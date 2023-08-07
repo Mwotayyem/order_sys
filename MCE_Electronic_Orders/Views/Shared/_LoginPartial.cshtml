@@ -1,26 +1,78 @@
-﻿@using Microsoft.AspNetCore.Identity
-@inject SignInManager<IdentityUser> SignInManager
-@inject UserManager<IdentityUser> UserManager
+﻿@using Microsoft.AspNet.Identity
+@if (User.Identity.IsAuthenticated)
+{
+    using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", @class = "navbar-right" }))
+    {
+        @Html.AntiForgeryToken()
 
-<ul class="navbar-nav">
-    @if (SignInManager.IsSignedIn(User))
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity.Name!</a>
-        </li>
-        <li class="nav-item">
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
-            </form>
-        </li>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav mr-auto">
+                <li class="nav-item active">
+                    <a class="nav-link" asp-controller="Home" asp-action="index">Home <span class="sr-only">(current)</span></a>
+                </li>
+                @if (User.Identity.IsAuthenticated && User.IsInRole("Company"))
+                {
+
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Companies" asp-action="index">Companies</a>
+                    </li>
+                }
+                @if (User.Identity.IsAuthenticated && User.IsInRole("Items"))
+                {
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Items" asp-action="index">Items</a>
+                    </li>
+                }
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="StoreItems" asp-action="index">Store Items</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="TempTrans" asp-action="index">TransAction</a>
+                </li>
+                <form class="form-inline my-2 my-lg-0" asp-controller="Search" asp-action="Search">
+                    <input class="form-control mr-sm-2" type="search" name="Text" placeholder="Search" aria-label="Search">
+                    <button class="btn btn-outline-success my-2 my-sm-0" type="submit">Search</button>
+                </form>
+                <ul class="nav navbar-nav navbar-right">
+                    @*@if (User.Identity.IsAuthenticated && User.IsInRole("Admin"))*@
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                Administrator
+                            </a>
+                            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
+                                <a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>
+                                <a class="dropdown-item" asp-controller="Admin" asp-action="Index">All User</a>
+                                <a class="dropdown-item" asp-controller="Admin" asp-action="Create">Create User</a>
+                                <a class="dropdown-item" asp-controller="Role" asp-action="Index">All Roles</a>
+                                <a class="dropdown-item" asp-controller="Role" asp-action="Create">Create Role</a>
+                                <a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
+                                <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
+                                <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+
+
+
+                <ul class="nav navbar-nav navbar-right">
+                    <li>
+                        @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
+                        @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                    </li>
+                    <a asp-controller="Account" asp-action="Logout" class="btn btn-danger">Logout</a>
+
+                    <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
+                </ul>
+            </ul>
+
+
+        </div>
+
+
     }
-    else
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
-        </li>
-    }
-</ul>
+
+}
