@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using MCE_Electronic_Orders.Models;
 
 #nullable disable
 
@@ -17,14 +18,14 @@ namespace MCE_Electronic_Orders.Models
         {
         }
 
-        public virtual DbSet<StoreView> StoreViews { get; set; }
+        public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
             {
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see http://go.microsoft.com/fwlink/?LinkId=723263.
-                optionsBuilder.UseOracle("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=commdiv;Password=commdivpass;");
+                optionsBuilder.UseOracle("User Id=Commdiv;Password=Commdivpass;Data Source=192.168.30.15:1521/mce;Connection Timeout=600;min pool size=0;connection lifetime=18000;PERSIST SECURITY INFO=True;");
             }
         }
 
@@ -32,87 +33,63 @@ namespace MCE_Electronic_Orders.Models
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
 
-            modelBuilder.Entity<StoreView>(entity =>
+            modelBuilder.Entity<MarketBranchDtl>(entity =>
             {
-                entity.HasNoKey();
+                entity.HasKey(e => e.BranchIdNo)
+                    .HasName("MARKET_BRANCH_DTL_PK");
 
-                entity.ToView("STORE_VIEW");
+                entity.ToTable("MARKET_BRANCH_DTL");
 
-                entity.Property(e => e.Exdate)
+                entity.Property(e => e.BranchIdNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("BRANCH_ID_NO");
+
+                entity.Property(e => e.CreatedDate)
                     .HasColumnType("DATE")
-                    .HasColumnName("EXDATE");
+                    .HasColumnName("CREATED_DATE");
 
-                entity.Property(e => e.MssCqty)
-                    .HasPrecision(10)
-                    .HasColumnName("MSS_CQTY");
+                entity.Property(e => e.CreatedUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER");
 
-                entity.Property(e => e.MssEnterDate)
+                entity.Property(e => e.ItemName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_NAME");
+
+                entity.Property(e => e.ItemNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_NO");
+
+                entity.Property(e => e.ItemPrice)
+                    .HasColumnType("FLOAT")
+                    .HasColumnName("ITEM_PRICE");
+
+                entity.Property(e => e.ItemQty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_QTY");
+
+                entity.Property(e => e.ItemStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_STATUS");
+
+                entity.Property(e => e.ItemTotalPrice)
+                    .HasColumnType("FLOAT")
+                    .HasColumnName("ITEM_TOTAL_PRICE");
+
+                entity.Property(e => e.ModifiedDate)
                     .HasColumnType("DATE")
-                    .HasColumnName("MSS_ENTER_DATE");
+                    .HasColumnName("MODIFIED_DATE");
 
-                entity.Property(e => e.MssExdate)
-                    .HasColumnType("DATE")
-                    .HasColumnName("MSS_EXDATE");
-
-                entity.Property(e => e.MssFlag)
-                    .HasMaxLength(1)
+                entity.Property(e => e.ModifiedUser)
+                    .HasMaxLength(250)
                     .IsUnicode(false)
-                    .HasColumnName("MSS_FLAG");
+                    .HasColumnName("MODIFIED_USER");
 
-                entity.Property(e => e.MssLinkno)
-                    .HasMaxLength(11)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_LINKNO");
-
-                entity.Property(e => e.MssOrder)
-                    .HasMaxLength(15)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_ORDER");
-
-                entity.Property(e => e.MssProd)
-                    .HasMaxLength(8)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_PROD");
-
-                entity.Property(e => e.MssQty)
-                    .HasPrecision(10)
-                    .HasColumnName("MSS_QTY");
-
-                entity.Property(e => e.MssStat)
-                    .HasMaxLength(1)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_STAT");
-
-                entity.Property(e => e.MssStdate)
-                    .HasColumnType("DATE")
-                    .HasColumnName("MSS_STDATE");
-
-                entity.Property(e => e.MssStno)
-                    .IsRequired()
-                    .HasMaxLength(8)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_STNO");
-
-                entity.Property(e => e.MssStop)
-                    .HasMaxLength(1)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_STOP");
-
-                entity.Property(e => e.MssStore)
-                    .IsRequired()
-                    .HasMaxLength(3)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_STORE");
-
-                entity.Property(e => e.MssTtyno)
-                    .HasMaxLength(10)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_TTYNO");
-
-                entity.Property(e => e.MssType)
-                    .HasMaxLength(1)
-                    .IsUnicode(false)
-                    .HasColumnName("MSS_TYPE");
+                entity.Property(e => e.OrderNo)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("ORDER_NO");
             });
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
@@ -135,5 +112,7 @@ namespace MCE_Electronic_Orders.Models
         }
 
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+
+        public DbSet<MCE_Electronic_Orders.Models.MarketBranchHd> MarketBranchHd { get; set; }
     }
 }
