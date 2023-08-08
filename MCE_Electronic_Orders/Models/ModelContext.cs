@@ -17,8 +17,10 @@ namespace MCE_Electronic_Orders.Models
         {
         }
 
+        public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
+        public virtual DbSet<StoreView> StoreViews { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -32,6 +34,93 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+
+            modelBuilder.Entity<CommdivView>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("COMMDIV_VIEW");
+
+                entity.Property(e => e.AggSbstr)
+                    .HasMaxLength(8)
+                    .IsUnicode(false)
+                    .HasColumnName("AGG_SBSTR");
+
+                entity.Property(e => e.AggStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGG_STATUS");
+
+                entity.Property(e => e.AgrmntCompCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_COMP_CODE");
+
+                entity.Property(e => e.AgrmntEndDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("AGRMNT_END_DATE");
+
+                entity.Property(e => e.AgrmntNo)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_NO");
+
+                entity.Property(e => e.AgrmntNote)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_NOTE");
+
+                entity.Property(e => e.AgrmntProfitRatio)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_PROFIT_RATIO");
+
+                entity.Property(e => e.AgrmntReciveType)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_RECIVE_TYPE");
+
+                entity.Property(e => e.AgrmntStartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("AGRMNT_START_DATE");
+
+                entity.Property(e => e.AgrmntTarget)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_TARGET");
+
+                entity.Property(e => e.AgrmntTypeCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_TYPE_CODE");
+
+                entity.Property(e => e.CompName)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("COMP_NAME");
+
+                entity.Property(e => e.CompStartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("COMP_START_DATE");
+
+                entity.Property(e => e.CompStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("COMP_STATUS");
+
+                entity.Property(e => e.ItemPurcahsePrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_PURCAHSE_PRICE");
+
+                entity.Property(e => e.ItemSalesPrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_SALES_PRICE");
+
+                entity.Property(e => e.ItemsName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEMS_NAME");
+
+                entity.Property(e => e.ItmesStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITMES_STATUS");
+            });
 
             modelBuilder.Entity<MarketBranchDtl>(entity =>
             {
@@ -150,6 +239,89 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Status)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("STATUS");
+            });
+
+            modelBuilder.Entity<StoreView>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("STORE_VIEW");
+
+                entity.Property(e => e.Exdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("EXDATE");
+
+                entity.Property(e => e.MssCqty)
+                    .HasPrecision(10)
+                    .HasColumnName("MSS_CQTY");
+
+                entity.Property(e => e.MssEnterDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("MSS_ENTER_DATE");
+
+                entity.Property(e => e.MssExdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("MSS_EXDATE");
+
+                entity.Property(e => e.MssFlag)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_FLAG");
+
+                entity.Property(e => e.MssLinkno)
+                    .HasMaxLength(11)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_LINKNO");
+
+                entity.Property(e => e.MssOrder)
+                    .HasMaxLength(15)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_ORDER");
+
+                entity.Property(e => e.MssProd)
+                    .HasMaxLength(8)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_PROD");
+
+                entity.Property(e => e.MssQty)
+                    .HasPrecision(10)
+                    .HasColumnName("MSS_QTY");
+
+                entity.Property(e => e.MssStat)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_STAT");
+
+                entity.Property(e => e.MssStdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("MSS_STDATE");
+
+                entity.Property(e => e.MssStno)
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_STNO");
+
+                entity.Property(e => e.MssStop)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_STOP");
+
+                entity.Property(e => e.MssStore)
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_STORE");
+
+                entity.Property(e => e.MssTtyno)
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_TTYNO");
+
+                entity.Property(e => e.MssType)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("MSS_TYPE");
             });
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");

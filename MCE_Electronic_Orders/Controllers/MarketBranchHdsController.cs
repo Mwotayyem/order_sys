@@ -45,7 +45,21 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: MarketBranchHds/Create
         public IActionResult Create()
         {
-            return View();
+            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.AgrmntCompCode).Distinct();
+
+            var _Companies = from c in _context.CommdivViews
+                             select c;
+
+            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+            //var xx = new SelectList(_context.StoreViews.ToList(), "CompName", "AgrmntCompCode");
+            //ViewBag.OrderNo = xx;
+            var model = new Mixed_Header()
+            {
+                Header_Collection = _context.MarketBranchHds.ToList()
+            };
+
+            return View(model);
         }
 
         // POST: MarketBranchHds/Create
@@ -147,6 +161,34 @@ namespace MCE_Electronic_Orders.Controllers
         private bool MarketBranchHdExists(decimal id)
         {
             return _context.MarketBranchHds.Any(e => e.OrderNo == id);
+        }
+
+
+
+
+        [HttpPost]
+        public JsonResult GetData(string CompName)
+        {
+            if (CompName != null && CompName.Length >= 2)
+            {
+                var _CompName = _context.CommdivViews.Select(o => new { o.AgrmntCompCode,o.CompName}).Where(m => m.CompName.Contains(CompName));
+                if (_CompName.Count() > 0)
+                {
+                    return new JsonResult(_CompName.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+                }
+            }
+            else
+            {
+                ViewBag.HasPassport = false;
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+            }
+
         }
     }
 }
