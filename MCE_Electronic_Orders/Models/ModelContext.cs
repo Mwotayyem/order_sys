@@ -1,7 +1,6 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using MCE_Electronic_Orders.Models;
 
 #nullable disable
 
@@ -19,13 +18,14 @@ namespace MCE_Electronic_Orders.Models
         }
 
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
+        public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
             {
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see http://go.microsoft.com/fwlink/?LinkId=723263.
-                optionsBuilder.UseOracle("User Id=Commdiv;Password=Commdivpass;Data Source=192.168.30.15:1521/mce;Connection Timeout=600;min pool size=0;connection lifetime=18000;PERSIST SECURITY INFO=True;");
+                optionsBuilder.UseOracle("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=COMMDIV;Password=COMMDIVPASS;");
             }
         }
 
@@ -90,6 +90,66 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.OrderNo)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("ORDER_NO");
+
+                entity.HasOne(d => d.OrderNoNavigation)
+                    .WithMany(p => p.MarketBranchDtls)
+                    .HasForeignKey(d => d.OrderNo)
+                    .HasConstraintName("MARKET_BRANCH_DTL_FK");
+            });
+
+            modelBuilder.Entity<MarketBranchHd>(entity =>
+            {
+                entity.HasKey(e => e.OrderNo)
+                    .HasName("MARKET_BRANCH_HD_PK");
+
+                entity.ToTable("MARKET_BRANCH_HD");
+
+                entity.Property(e => e.OrderNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDER_NO");
+
+                entity.Property(e => e.AggNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGG_NO");
+
+                entity.Property(e => e.CompName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("COMP_NAME");
+
+                entity.Property(e => e.CompNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("COMP_NO");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("CREATED_DATE");
+
+                entity.Property(e => e.CreatedUser)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER");
+
+                entity.Property(e => e.ModifiedDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("MODIFIED_DATE");
+
+                entity.Property(e => e.ModifiedUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("MODIFIED_USER");
+
+                entity.Property(e => e.ReceiptSer)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("RECEIPT_SER");
+
+                entity.Property(e => e.RequsetDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("REQUSET_DATE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("STATUS");
             });
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
@@ -112,7 +172,5 @@ namespace MCE_Electronic_Orders.Models
         }
 
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
-
-        public DbSet<MCE_Electronic_Orders.Models.MarketBranchHd> MarketBranchHd { get; set; }
     }
 }

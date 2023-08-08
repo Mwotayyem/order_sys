@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
 
 #nullable disable
 
@@ -8,7 +7,11 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class MarketBranchHd
     {
-        [Key]
+        public MarketBranchHd()
+        {
+            MarketBranchDtls = new HashSet<MarketBranchDtl>();
+        }
+
         public decimal OrderNo { get; set; }
         public decimal? CompNo { get; set; }
         public string CompName { get; set; }
@@ -20,5 +23,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public string ModifiedUser { get; set; }
+
+        public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
     }
 }

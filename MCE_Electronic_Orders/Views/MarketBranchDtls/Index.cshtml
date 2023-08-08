@@ -13,9 +13,6 @@
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.OrderNo)
-            </th>
-            <th>
                 @Html.DisplayNameFor(model => model.ItemNo)
             </th>
             <th>
@@ -45,15 +42,15 @@
             <th>
                 @Html.DisplayNameFor(model => model.ItemTotalPrice)
             </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrderNoNavigation)
+            </th>
             <th></th>
         </tr>
     </thead>
     <tbody>
 @foreach (var item in Model) {
         <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.OrderNo)
-            </td>
             <td>
                 @Html.DisplayFor(modelItem => item.ItemNo)
             </td>
@@ -83,6 +80,9 @@
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrderNoNavigation.OrderNo)
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.BranchIdNo">Edit</a> |

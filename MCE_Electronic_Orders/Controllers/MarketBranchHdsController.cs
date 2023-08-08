@@ -21,7 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: MarketBranchHds
         public async Task<IActionResult> Index()
         {
-            return View(await _context.MarketBranchHd.ToListAsync());
+            return View(await _context.MarketBranchHds.ToListAsync());
         }
 
         // GET: MarketBranchHds/Details/5
@@ -32,7 +32,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var marketBranchHd = await _context.MarketBranchHd
+            var marketBranchHd = await _context.MarketBranchHds
                 .FirstOrDefaultAsync(m => m.OrderNo == id);
             if (marketBranchHd == null)
             {
@@ -72,7 +72,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var marketBranchHd = await _context.MarketBranchHd.FindAsync(id);
+            var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
             if (marketBranchHd == null)
             {
                 return NotFound();
@@ -123,7 +123,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var marketBranchHd = await _context.MarketBranchHd
+            var marketBranchHd = await _context.MarketBranchHds
                 .FirstOrDefaultAsync(m => m.OrderNo == id);
             if (marketBranchHd == null)
             {
@@ -138,15 +138,15 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(decimal id)
         {
-            var marketBranchHd = await _context.MarketBranchHd.FindAsync(id);
-            _context.MarketBranchHd.Remove(marketBranchHd);
+            var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
+            _context.MarketBranchHds.Remove(marketBranchHd);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
         private bool MarketBranchHdExists(decimal id)
         {
-            return _context.MarketBranchHd.Any(e => e.OrderNo == id);
+            return _context.MarketBranchHds.Any(e => e.OrderNo == id);
         }
     }
 }

@@ -21,7 +21,8 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: MarketBranchDtls
         public async Task<IActionResult> Index()
         {
-            return View(await _context.MarketBranchDtls.ToListAsync());
+            var modelContext = _context.MarketBranchDtls.Include(m => m.OrderNoNavigation);
+            return View(await modelContext.ToListAsync());
         }
 
         // GET: MarketBranchDtls/Details/5
@@ -33,6 +34,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var marketBranchDtl = await _context.MarketBranchDtls
+                .Include(m => m.OrderNoNavigation)
                 .FirstOrDefaultAsync(m => m.BranchIdNo == id);
             if (marketBranchDtl == null)
             {
@@ -45,6 +47,7 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: MarketBranchDtls/Create
         public IActionResult Create()
         {
+            ViewData["OrderNo"] = new SelectList(_context.MarketBranchHds, "OrderNo", "OrderNo");
             return View();
         }
 
@@ -61,6 +64,7 @@ namespace MCE_Electronic_Orders.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["OrderNo"] = new SelectList(_context.MarketBranchHds, "OrderNo", "OrderNo", marketBranchDtl.OrderNo);
             return View(marketBranchDtl);
         }
 
@@ -77,6 +81,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return NotFound();
             }
+            ViewData["OrderNo"] = new SelectList(_context.MarketBranchHds, "OrderNo", "OrderNo", marketBranchDtl.OrderNo);
             return View(marketBranchDtl);
         }
 
@@ -112,6 +117,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
+            ViewData["OrderNo"] = new SelectList(_context.MarketBranchHds, "OrderNo", "OrderNo", marketBranchDtl.OrderNo);
             return View(marketBranchDtl);
         }
 
@@ -124,6 +130,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var marketBranchDtl = await _context.MarketBranchDtls
+                .Include(m => m.OrderNoNavigation)
                 .FirstOrDefaultAsync(m => m.BranchIdNo == id);
             if (marketBranchDtl == null)
             {
