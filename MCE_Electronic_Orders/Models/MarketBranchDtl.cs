@@ -20,7 +20,6 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemPrice { get; set; }
         public decimal? ItemTotalPrice { get; set; }
         [Key]
-
         public decimal BranchIdNo { get; set; }
     }
 }
