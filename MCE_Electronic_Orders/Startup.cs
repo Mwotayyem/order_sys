@@ -36,6 +36,9 @@ namespace MCE_Electronic_Orders
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
 
+          services.AddDbContext<ModelContext>(options =>
+             options.UseOracle(
+                   Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
 
             //services.AddDbContext<AppIdentityDbContext>(options => options.UseSqlServer(Configuration["ConnectionStrings:DefaultConnection"]));
