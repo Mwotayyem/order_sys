@@ -1,103 +1,149 @@
-﻿@model MCE_Electronic_Orders.Models.Mixed_Header    
+﻿@model MCE_Electronic_Orders.Models.Mixed_Header_Details
 
 @{
     ViewData["Title"] = "Create";
 }
 
 <h1>Create</h1>
-
-<h4>MarketBranchHd</h4>
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="form-group">
+    <label asp-for="OrderNo" class="control-label"></label>
+    <input asp-for="OrderNo" class="form-control" />
+    <span asp-validation-for="OrderNo" class="text-danger"></span>
+</div>
+<div class="form-group">
+    <label asp-for="OrderNo2" class="control-label"></label>
+    <input asp-for="OrderNo2" class="form-control" />
+    <span asp-validation-for="OrderNo2" class="text-danger"></span>
+</div>
+<div class="form-group">
+    <label asp-for="ReceiptSer" class="control-label"></label>
+    <input asp-for="ReceiptSer" class="form-control" />
+    <span asp-validation-for="ReceiptSer" class="text-danger"></span>
+</div>
+<div class="form-group">
+    <label asp-for="Status" class="control-label"></label>
+    <input asp-for="Status" class="form-control" value="1" />
+    <span asp-validation-for="Status" class="text-danger"></span>
+</div>
+<div class="form-group">
+    <label asp-for="BranchIdNo" class="control-label"></label>
+    <input asp-for="BranchIdNo" class="form-control" />
+    <span asp-validation-for="BranchIdNo" class="text-danger"></span>
+</div>
+<h4>اضافة طلبية جديدة</h4>
 <hr />
+
 <div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="OrderNo" class="control-label"></label>
-                <input asp-for="OrderNo" class="form-control" />
-                <span asp-validation-for="OrderNo" class="text-danger"></span>
-            </div>
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="Create">
 
-            <div class="form-group">
-                <label asp-for="CompNo" class="control-label"></label>
-                <input asp-for="CompNo" class="form-control" />
-                <span asp-validation-for="CompNo" class="text-danger"></span>
-            </div>
+                <div style="display:flex" class="col-12">
+                    <div class="row">
 
-            <div class="form-group">
-                <label asp-for="CompName" class="control-label"></label>
-                <select asp-for="CompName" class="form-control" asp-items="ViewBag.CompNo">
-                    <option>--أختر--</option>
-                </select>
-                <span asp-validation-for="CompName" class="text-danger"></span>
-            </div>
-            @*<div class="form-group">
-                <label asp-for="CompName" class="control-label"></label>
-                <input asp-for="CompName" class="form-control" />
-            </div>*@
+                        <div class="form-group col-8">
+                            <label asp-for="CompName" class="control-label"></label>
+                            <select asp-for="CompName" class="form-control" asp-items="ViewBag.CompNo">
+                                <option>--أختر--</option>
+                            </select>
+                            <span asp-validation-for="CompName" class="text-danger"></span>
+                        </div>
 
+                        <div class="form-group col-4">
+                            <label asp-for="CompNo" class="control-label"></label>
+                            <input asp-for="CompNo" class="form-control" />
+                            <span asp-validation-for="CompNo" class="text-danger"></span>
+                        </div>
 
-            @*<div class="form-group">
-            <label asp-for="AggNo" class="control-label"></label>
-            <input asp-for="AggNo" class="form-control" />
-            <span asp-validation-for="AggNo" class="text-danger"></span>
-        </div>*@
-            <div class="form-group">
-                <label asp-for="RequsetDate" class="control-label"></label>
-                <input asp-for="RequsetDate" class="form-control" />
-                <span asp-validation-for="RequsetDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ReceiptSer" class="control-label"></label>
-                <input asp-for="ReceiptSer" class="form-control" />
-                <span asp-validation-for="ReceiptSer" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="CreatedUser" class="control-label"></label>
-                <input asp-for="CreatedUser" class="form-control" />
-                <span asp-validation-for="CreatedUser" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="CreatedDate" class="control-label"></label>
-                <input asp-for="CreatedDate" class="form-control" />
-                <span asp-validation-for="CreatedDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ModifiedDate" class="control-label"></label>
-                <input asp-for="ModifiedDate" class="form-control" />
-                <span asp-validation-for="ModifiedDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ModifiedUser" class="control-label"></label>
-                <input asp-for="ModifiedUser" class="form-control" />
-                <span asp-validation-for="ModifiedUser" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
-        </form>
+                    </div>
+                </div>
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th></th>
+                            <th></th>
+                            <th style="text-align: center;">اضافة مادة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="ItemNo" class="control-label"></label>
+                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" />
+                                    <span asp-validation-for="ItemNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="ItemName" class="control-label"></label>
+                                    <input asp-for="ItemName" class="form-control" />
+                                    <span asp-validation-for="ItemName" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="ItemQty" class="control-label"></label>
+                                    <input asp-for="ItemQty" class="form-control" />
+                                    <span asp-validation-for="ItemQty" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="ItemStatus" class="control-label"></label>
+                                    <input asp-for="ItemStatus" class="form-control" />
+                                    <span asp-validation-for="ItemStatus" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="ItemPrice" class="control-label"></label>
+                                    <input asp-for="ItemPrice" class="form-control" />
+                                    <span asp-validation-for="ItemPrice" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+
+                                <div class="form-group">
+                                    <label asp-for="ItemTotalPrice" class="control-label"></label>
+                                    <input asp-for="ItemTotalPrice" class="form-control" />
+                                    <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="form-group">
+                    <input type="submit" value="Create" class="btn btn-primary" />
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
+
+<h2>Header Table</h2>
 <table class="table">
     <thead>
         <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.OrderNo)
+            </th>
             <th>
                 @Html.DisplayNameFor(model => model.CompNo)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.CompName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.AggNo)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.RequsetDate)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.ReceiptSer)
@@ -111,12 +157,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.CreatedDate)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ModifiedDate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ModifiedUser)
-            </th>
+
             <th></th>
         </tr>
     </thead>
@@ -125,17 +166,15 @@
         {
             <tr>
                 <td>
+                    @Html.DisplayFor(modelItem => item.OrderNo)
+                </td>
+                <td>
                     @Html.DisplayFor(modelItem => item.CompNo)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.CompName)
                 </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.AggNo)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.RequsetDate)
-                </td>
+
                 <td>
                     @Html.DisplayFor(modelItem => item.ReceiptSer)
                 </td>
@@ -148,12 +187,8 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.CreatedDate)
                 </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ModifiedDate)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ModifiedUser)
-                </td>
+
+
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.OrderNo">Edit</a> |
                     <a asp-action="Details" asp-route-id="@item.OrderNo">Details</a> |
@@ -163,6 +198,75 @@
         }
     </tbody>
 </table>
+
+<br />
+<br />
+<h2>Details Table</h2>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemStatus)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.ItemPrice)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemTotalPrice)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrderNoNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Details_Collection)
+        {
+            <tr>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemQty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemStatus)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemPrice)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrderNoNavigation.OrderNo)
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.BranchIdNo">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.BranchIdNo">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
 <div>
     <a asp-action="Index">Back to List</a>
 </div>
@@ -173,33 +277,130 @@
 <script>
     $("[id$=CompName]").on('change', function () {
         $('#CompNo').val($("#CompName").val());
-        $('#CompNo').prop('disabled', true);
-     });
-    //$("[id$=CompName]").on('change', function () {
+        $('#CompNo').prop('readonly', true);
+    });
 
-    //    var id = $("#CompName").val();
-    //        $.ajax({
-    //            url: "/MarketBranchHds/GetData",
-    //            type: "POST",
-    //            data: { "CompName": id },
-    //            success: function (response) {
-    //                $(response).each(function () {
-    //                    $('#CompNo').val(this.AgrmntCompCode);
-    //                    //$('#ItmBarcode').val(this.ItmBarcode);
-    //                    $('#CompNo').prop('disabled', true);
-    //                    //$('#ItmBarcode').prop('disabled', true);
 
-    //                })
-    //            },
-    //            error: function (request, status, error) {
-    //                alert(request.responseText);
-    //                alert("No")
+    $(document).ready(function () {
+        $.ajax({
+            url: "/MarketBranchHds/GetMaxOrder",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#OrderNo').val(response);
+                    $('#OrderNo2').val(response);
+                    $('#OrderNo').prop('readonly', true);
+                    $('#OrderNo2').prop('readonly', true);
+                    $('#CompNo').prop('readonly', true);
 
-    //            }
-    //        });
-    //    });
-   
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+
+        $.ajax({
+            url: "/MarketBranchHds/ReceiptSer",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#ReceiptSer').val(response);
+                    $('#ReceiptSer').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+    });
+
+
+</script>
+
+<script>
+
+    $("[id$=ItemNo]").keyup(function () {
+        var itm_no = $("#ItemNo").val();
+        var ItemQty = $("#ItemQty").val();
+
+        $.ajax({
+            url: "/MarketBranchHds/GetData",
+            type: "POST",
+            data: { "Barcode": itm_no },
+            success: function (response) {
+                $(response).each(function () {
+                  
+                    //$('#ItmPrice').val(this.ItmPrice);
+                    //$('#ItmPrice').prop('disabled', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert("No")
+
+            }
+        });
+    });
+
+
+
+
+
+
+
+
+
+    $("[id$=]").keyup(function () {
+       
+        $.ajax({
+            url: "",
+            type: "POST",
+           
+            success: function (response2) {
+                $(response2).each(function () {
+                  
+
+                    //$('#ItmName').val(this.ItmName);
+                    //$('#ItmBarcode').val(this.ItmBarcode);
+                    //$('#ItmName').prop('disabled', true);
+                    //$('#ItmBarcode').prop('disabled', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+    });
+
 </script>
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }
+
+
+
+
+@*<div class="form-group">
+        <label asp-for="CompName" class="control-label"></label>
+        <input asp-for="CompName" class="form-control" />
+    </div>*@
+
+
+@*<div class="form-group">
+        <label asp-for="AggNo" class="control-label"></label>
+        <input asp-for="AggNo" class="form-control" />
+        <span asp-validation-for="AggNo" class="text-danger"></span>
+    </div>*@

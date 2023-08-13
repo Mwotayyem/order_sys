@@ -20,6 +20,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
+        public virtual DbSet<OrdarsSerial> OrdarsSerials { get; set; }
         public virtual DbSet<StoreView> StoreViews { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -90,6 +91,12 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER")
                     .HasColumnName("AGRMNT_TYPE_CODE");
 
+                entity.Property(e => e.Barcode)
+                    .IsRequired()
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE");
+
                 entity.Property(e => e.CompName)
                     .IsRequired()
                     .HasMaxLength(500)
@@ -104,6 +111,17 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER")
                     .HasColumnName("COMP_STATUS");
 
+                entity.Property(e => e.FullName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("FULL_NAME");
+
+                entity.Property(e => e.ItemCode)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_CODE");
+
                 entity.Property(e => e.ItemPurcahsePrice)
                     .HasColumnType("NUMBER")
                     .HasColumnName("ITEM_PURCAHSE_PRICE");
@@ -111,11 +129,6 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.ItemSalesPrice)
                     .HasColumnType("NUMBER")
                     .HasColumnName("ITEM_SALES_PRICE");
-
-                entity.Property(e => e.ItemsName)
-                    .HasMaxLength(500)
-                    .IsUnicode(false)
-                    .HasColumnName("ITEMS_NAME");
 
                 entity.Property(e => e.ItmesStatus)
                     .HasColumnType("NUMBER")
@@ -215,9 +228,14 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("CREATED_DATE");
 
                 entity.Property(e => e.CreatedUser)
-                    .HasMaxLength(1)
+                    .HasMaxLength(250)
                     .IsUnicode(false)
                     .HasColumnName("CREATED_USER");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("FLAG")
+                    .HasDefaultValueSql("0 ");
 
                 entity.Property(e => e.ModifiedDate)
                     .HasColumnType("DATE")
@@ -239,6 +257,43 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Status)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("STATUS");
+            });
+
+            modelBuilder.Entity<OrdarsSerial>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("ORDARS_SERIAL");
+
+                entity.Property(e => e.SerUnit)
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .IsUnicode(false)
+                    .HasColumnName("SER_UNIT");
+
+                entity.Property(e => e.SerV2serial)
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnName("SER_V2SERIAL");
+
+                entity.Property(e => e.SerV3serial)
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnName("SER_V3SERIAL");
+
+                entity.Property(e => e.SerV4serial)
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnName("SER_V4SERIAL");
+
+                entity.Property(e => e.SerV5serial)
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnName("SER_V5SERIAL");
             });
 
             modelBuilder.Entity<StoreView>(entity =>

@@ -24,6 +24,8 @@ namespace MCE_Electronic_Orders.Models
         public string CompName { get; set; }
         public decimal? CompStatus { get; set; }
         public DateTime? CompStartDate { get; set; }
-        public string ItemsName { get; set; }
+        public string Barcode { get; set; }
+        public string ItemCode { get; set; }
+        public string FullName { get; set; }
     }
 }

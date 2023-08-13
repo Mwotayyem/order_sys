@@ -36,6 +36,11 @@ namespace MCE_Electronic_Orders
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
+            services.AddControllersWithViews()
+    .AddNewtonsoftJson(options =>
+    options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
+);
+
 
             services.AddDbContext<ModelContext>(options =>
                options.UseOracle(
@@ -98,10 +103,9 @@ namespace MCE_Electronic_Orders
                 opts.SignIn.RequireConfirmedEmail = true;
             });*/
 
-            services.AddControllersWithViews();
 
-           
-          
+
+
             services.AddRazorPages();
 
 
@@ -152,7 +156,7 @@ namespace MCE_Electronic_Orders
                 endpoints.MapRazorPages();
                 endpoints.MapControllerRoute(
                     name: "default",
-                    pattern: "{controller=login}/{action=Index}/{id?}");
+                    pattern: "{controller=MarketBranchHds}/{action=create}/{id?}");
             });
 
         }
