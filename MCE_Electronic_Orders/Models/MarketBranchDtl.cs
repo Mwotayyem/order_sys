@@ -7,9 +7,9 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class MarketBranchDtl
     {
-        public decimal? OrderNo { get; set; }
+        public decimal OrderNo { get; set; }
         public decimal? ItemNo { get; set; }
-        public string ItemName { get; set; }
+        public string? ItemName { get; set; }
         public decimal? ItemQty { get; set; }
         public decimal? ItemStatus { get; set; }
         public DateTime? CreatedDate { get; set; }

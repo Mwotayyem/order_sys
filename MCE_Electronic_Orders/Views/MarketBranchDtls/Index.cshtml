@@ -13,9 +13,6 @@
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.ItemNo)
-            </th>
-            <th>
                 @Html.DisplayNameFor(model => model.ItemName)
             </th>
             <th>
@@ -43,6 +40,9 @@
                 @Html.DisplayNameFor(model => model.ItemTotalPrice)
             </th>
             <th>
+                @Html.DisplayNameFor(model => model.BranchIdNo)
+            </th>
+            <th>
                 @Html.DisplayNameFor(model => model.OrderNoNavigation)
             </th>
             <th></th>
@@ -51,9 +51,6 @@
     <tbody>
 @foreach (var item in Model) {
         <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.ItemNo)
-            </td>
             <td>
                 @Html.DisplayFor(modelItem => item.ItemName)
             </td>
@@ -82,12 +79,15 @@
                 @Html.DisplayFor(modelItem => item.ItemTotalPrice)
             </td>
             <td>
+                @Html.DisplayFor(modelItem => item.BranchIdNo)
+            </td>
+            <td>
                 @Html.DisplayFor(modelItem => item.OrderNoNavigation.OrderNo)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.BranchIdNo">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.BranchIdNo">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.BranchIdNo">Delete</a>
+                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
             </td>
         </tr>
 }
