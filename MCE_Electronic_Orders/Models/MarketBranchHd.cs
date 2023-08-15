@@ -24,6 +24,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? ModifiedDate { get; set; }
         public string ModifiedUser { get; set; }
         public decimal Flag { get; set; }
+        public decimal BranchNo { get; set; }
 
         public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
     }

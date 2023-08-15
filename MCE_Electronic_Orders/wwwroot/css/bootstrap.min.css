@@ -2284,7 +2284,8 @@ progress {
 }
 
     .form-control[type=file]:not(:disabled):not([readonly]) {
-        cursor: pointer
+        cursor: pointer;
+        color: #b9b9b9;
     }
 
 .form-control:focus {
@@ -2317,7 +2318,7 @@ progress {
 }
 
 .form-control:disabled {
-    background-color: var(--bs-secondary-bg);
+    background-color: #b9b9b9;
     opacity: 1
 }
 
@@ -2366,11 +2367,11 @@ progress {
 }
 
 .form-control:hover:not(:disabled):not([readonly])::-webkit-file-upload-button {
-    background-color: var(--bs-secondary-bg)
+    background-color: #b9b9b9
 }
 
 .form-control:hover:not(:disabled):not([readonly])::file-selector-button {
-    background-color: var(--bs-secondary-bg)
+    background-color: #b9b9b9
 }
 
 .form-control-plaintext {
@@ -2455,7 +2456,8 @@ textarea.form-control-lg {
 }
 
     .form-control-color:not(:disabled):not([readonly]) {
-        cursor: pointer
+        cursor: pointer;
+        color: #b9b9b9;
     }
 
     .form-control-color::-moz-color-swatch {

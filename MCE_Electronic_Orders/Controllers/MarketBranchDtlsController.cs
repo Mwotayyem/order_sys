@@ -35,7 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var marketBranchDtl = await _context.MarketBranchDtls
                 .Include(m => m.OrderNoNavigation)
-                .FirstOrDefaultAsync(m => m.BranchIdNo == id);
+                .FirstOrDefaultAsync(m => m.OrderNo == id);
             if (marketBranchDtl == null)
             {
                 return NotFound();
@@ -92,7 +92,7 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(decimal id, [Bind("OrderNo,ItemNo,ItemName,ItemQty,ItemStatus,CreatedDate,CreatedUser,ModifiedUser,ModifiedDate,ItemPrice,ItemTotalPrice,BranchIdNo")] MarketBranchDtl marketBranchDtl)
         {
-            if (id != marketBranchDtl.BranchIdNo)
+            if (id != marketBranchDtl.OrderNo)
             {
                 return NotFound();
             }
@@ -106,7 +106,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!MarketBranchDtlExists(marketBranchDtl.BranchIdNo))
+                    if (!MarketBranchDtlExists(marketBranchDtl.OrderNo))
                     {
                         return NotFound();
                     }
@@ -131,7 +131,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var marketBranchDtl = await _context.MarketBranchDtls
                 .Include(m => m.OrderNoNavigation)
-                .FirstOrDefaultAsync(m => m.BranchIdNo == id);
+                .FirstOrDefaultAsync(m => m.OrderNo == id);
             if (marketBranchDtl == null)
             {
                 return NotFound();
@@ -153,7 +153,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         private bool MarketBranchDtlExists(decimal id)
         {
-            return _context.MarketBranchDtls.Any(e => e.BranchIdNo == id);
+            return _context.MarketBranchDtls.Any(e => e.OrderNo == id);
         }
     }
 }
