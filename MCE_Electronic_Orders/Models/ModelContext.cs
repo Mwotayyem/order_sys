@@ -21,6 +21,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
         public virtual DbSet<OrdarsSerial> OrdarsSerials { get; set; }
+        public virtual DbSet<OrdersLookupTable> OrdersLookupTables { get; set; }
         public virtual DbSet<StoreView> StoreViews { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -137,65 +138,78 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.Entity<MarketBranchDtl>(entity =>
             {
-                entity.HasKey(e => e.BranchIdNo)
+                entity.HasKey(e => new { e.OrderNo, e.ItemNo })
                     .HasName("MARKET_BRANCH_DTL_PK");
 
                 entity.ToTable("MARKET_BRANCH_DTL");
 
+                entity.Property(e => e.OrderNo)
+                    .HasColumnType("NUMBER(38)")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ORDER_NO");
+
+                entity.Property(e => e.ItemNo)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_NO");
+
                 entity.Property(e => e.BranchIdNo)
                     .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("BRANCH_ID_NO");
 
                 entity.Property(e => e.CreatedDate)
                     .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("CREATED_DATE");
 
                 entity.Property(e => e.CreatedUser)
                     .HasMaxLength(250)
                     .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("CREATED_USER");
 
                 entity.Property(e => e.ItemName)
                     .HasMaxLength(250)
                     .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_NAME");
-
-                entity.Property(e => e.ItemNo)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("ITEM_NO");
 
                 entity.Property(e => e.ItemPrice)
                     .HasColumnType("FLOAT")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_PRICE");
 
                 entity.Property(e => e.ItemQty)
                     .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_QTY");
 
                 entity.Property(e => e.ItemStatus)
                     .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_STATUS");
 
                 entity.Property(e => e.ItemTotalPrice)
                     .HasColumnType("FLOAT")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_TOTAL_PRICE");
 
                 entity.Property(e => e.ModifiedDate)
                     .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("MODIFIED_DATE");
 
                 entity.Property(e => e.ModifiedUser)
                     .HasMaxLength(250)
                     .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
                     .HasColumnName("MODIFIED_USER");
-
-                entity.Property(e => e.OrderNo)
-                    .HasColumnType("NUMBER(38)")
-                    .HasColumnName("ORDER_NO");
 
                 entity.HasOne(d => d.OrderNoNavigation)
                     .WithMany(p => p.MarketBranchDtls)
                     .HasForeignKey(d => d.OrderNo)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("MARKET_BRANCH_DTL_FK");
             });
 
@@ -213,6 +227,10 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.AggNo)
                     .HasColumnType("NUMBER")
                     .HasColumnName("AGG_NO");
+
+                entity.Property(e => e.BranchNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("BRANCH_NO");
 
                 entity.Property(e => e.CompName)
                     .HasMaxLength(250)
@@ -294,6 +312,26 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(10)
                     .IsUnicode(false)
                     .HasColumnName("SER_V5SERIAL");
+            });
+
+            modelBuilder.Entity<OrdersLookupTable>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToTable("ORDERS_LOOKUP_TABLE");
+
+                entity.Property(e => e.Code)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("CODE");
+
+                entity.Property(e => e.Descertion)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("DESCERTION");
+
+                entity.Property(e => e.Type)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("TYPE");
             });
 
             modelBuilder.Entity<StoreView>(entity =>
@@ -380,6 +418,8 @@ namespace MCE_Electronic_Orders.Models
             });
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
+
+            modelBuilder.HasSequence("DTL_SEQ");
 
             modelBuilder.HasSequence("ITEM_SRL_CODE_SEQ");
 

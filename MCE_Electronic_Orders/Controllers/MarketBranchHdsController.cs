@@ -12,6 +12,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     public class MarketBranchHdsController : Controller
     {
+        long Max;
         private readonly ModelContext _context;
 
         public MarketBranchHdsController(ModelContext context)
@@ -44,24 +45,24 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: MarketBranchHds/Create
-        public IActionResult Create()
+        public IActionResult Create(Mixed_Header_Details MHD)
         {
 
-            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            //var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
 
-            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-            //listi<string> mixed = (from H in _context.MarketBranchHds
-            //                      join D in _context.MarketBranchDtls
-            //                      on H.OrderNo equals D.OrderNo
-            //                      select H.ToString()).ToList();
-            var model = new Mixed_Header_Details()
-            {
-                Header_Collection = _context.MarketBranchHds.ToList(),
-                Details_Collection = _context.MarketBranchDtls.ToList()
-                //Mixed_Header_Collection = (IEnumerable<Mixed_Header_Details>)mixed.ToList()
-            };
+            //ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+            ////listi<string> mixed = (from H in _context.MarketBranchHds
+            ////                      join D in _context.MarketBranchDtls
+            ////                      on H.OrderNo equals D.OrderNo
+            ////                      select H.ToString()).ToList();
+            //var model = new Mixed_Header_Details()
+            //{
+            //    Header_Collection = _context.MarketBranchHds.ToList(),
+            //    Details_Collection = _context.MarketBranchDtls.ToList()
+            //    //Mixed_Header_Collection = (IEnumerable<Mixed_Header_Details>)mixed.ToList()
+            //};
 
-            return View(model);
+            return View(Get_Header_Details(MHD));
         }
 
         // POST: MarketBranchHds/Create
@@ -90,55 +91,109 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    marketBranchHd.CreatedDate = DateTime.Now;
-                    marketBranchHd.RequsetDate = DateTime.Now;
-                    marketBranchHd.CreatedUser = HttpContext.User.Identity.Name;
-                    MHD.CreatedUser2 = HttpContext.User.Identity.Name;
-                    MHD.CreatedDate2 = DateTime.Now;
-
-
-                    MHD.CreatedDate2 = DateTime.Now;
-
-                    // إضافة بيانات إلى الجدول MarketBranchHd
-                    _context.MarketBranchHds.Add(marketBranchHd);
-
-                    // إضافة بيانات إلى الجدول MarketBranchDtl
-                    var marketBranchDtl = new MarketBranchDtl
+                    long _Flag;
+                    long orderNo;
+                    try
                     {
-                        OrderNo = marketBranchHd.OrderNo,
-                        ItemNo = MHD.ItemNo,
-                        ItemName = MHD.ItemName,
-                        ItemQty = MHD.ItemQty,
-                        ItemStatus = MHD.ItemStatus,
-                        CreatedDate = MHD.CreatedDate2,
-                        CreatedUser = MHD.CreatedUser2,
-                        ModifiedUser = MHD.ModifiedUser2,
-                        ModifiedDate = MHD.ModifiedDate2,
-                        ItemPrice = MHD.ItemPrice,
-                        ItemTotalPrice = MHD.ItemTotalPrice,
-                        BranchIdNo = MHD.BranchIdNo
-                    };
-                    _context.MarketBranchDtls.Add(marketBranchDtl);
+                        orderNo = long.Parse(_context.MarketBranchHds.Where(m=>m.Flag==0).Max(o => o.OrderNo).ToString());
+                        if (orderNo == 0)
+                        {
+                            orderNo = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo +1).ToString());
 
-                    await _context.SaveChangesAsync();
+                        }
+                        var cc = _context.MarketBranchHds.Select(o => new { o.Flag, o.OrderNo, o.BranchNo }).Where(m => m.BranchNo == 313 && m.OrderNo == orderNo).SingleOrDefault();
+                        if (cc is null)
+                        {
+                            _Flag = -1;
+                        }
+                        else
+                        {
+                        _Flag = long.Parse(cc.Flag.ToString());
 
+                        }
 
-
-
-
-
-                    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
-
-                    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-
-                    var model = new Mixed_Header_Details()
+                    }
+                    catch (Exception)
                     {
-                        Header_Collection = _context.MarketBranchHds.ToList(),
-                        Details_Collection = _context.MarketBranchDtls.ToList()
-                    };
 
-                    return View(model);
-                    //return Ok("Inserted successfully!");
+                        _Flag = -1;
+                    }
+
+
+
+
+                    if (int.Parse(_Flag.ToString()) == -1)
+                    {
+
+
+                        marketBranchHd.CreatedDate = DateTime.Now;
+                        marketBranchHd.RequsetDate = DateTime.Now;
+                        marketBranchHd.CreatedUser = HttpContext.User.Identity.Name;
+                        marketBranchHd.BranchNo = 313;
+                        MHD.CreatedUser2 = HttpContext.User.Identity.Name;
+                        MHD.CreatedDate2 = DateTime.Now;
+
+
+                        MHD.CreatedDate2 = DateTime.Now;
+
+                        // إضافة بيانات إلى الجدول MarketBranchHd
+                        _context.MarketBranchHds.Add(marketBranchHd);
+
+
+                        // إضافة بيانات إلى الجدول MarketBranchDtl
+                        var marketBranchDtl = new MarketBranchDtl
+                        {
+                            OrderNo = marketBranchHd.OrderNo,
+                            ItemNo = MHD.ItemNo,
+                            ItemName = MHD.ItemName,
+                            ItemQty = MHD.ItemQty,
+                            ItemStatus = 1,
+                            CreatedDate = MHD.CreatedDate2,
+                            CreatedUser = MHD.CreatedUser2,
+                            ModifiedUser = MHD.ModifiedUser2,
+                            ModifiedDate = MHD.ModifiedDate2,
+                            ItemPrice = MHD.ItemPrice,
+                            ItemTotalPrice = MHD.ItemTotalPrice
+                        };
+                        _context.MarketBranchDtls.Add(marketBranchDtl);
+
+                        await _context.SaveChangesAsync();
+
+
+                        return View(Get_Header_Details(MHD));
+                    }
+                    else
+                    {
+                        MHD.CreatedUser2 = HttpContext.User.Identity.Name;
+                        MHD.CreatedDate2 = DateTime.Now;
+
+
+                        MHD.CreatedDate2 = DateTime.Now;
+
+                        long orderNo2 = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
+
+                        // إضافة بيانات إلى الجدول MarketBranchDtl
+                        var marketBranchDtl = new MarketBranchDtl
+                        {
+                            OrderNo = orderNo2,
+                            ItemNo = MHD.ItemNo,
+                            ItemName = MHD.ItemName,
+                            ItemQty = MHD.ItemQty,
+                            ItemStatus = 1,
+                            CreatedDate = MHD.CreatedDate2,
+                            CreatedUser = MHD.CreatedUser2,
+                            ModifiedUser = MHD.ModifiedUser2,
+                            ModifiedDate = MHD.ModifiedDate2,
+                            ItemPrice = MHD.ItemPrice,
+                            ItemTotalPrice = MHD.ItemTotalPrice
+
+                        };
+                        _context.MarketBranchDtls.Add(marketBranchDtl);
+
+                        await _context.SaveChangesAsync();
+                        return View(Get_Header_Details(MHD));
+                    }
+
                 }
                 else
                 {
@@ -271,7 +326,7 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
 
-                long Max = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
+                Max = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
                 if (Max.ToString().Length > 0)
                 {
                     return new JsonResult(Max + 1);
@@ -319,10 +374,10 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult GetData(string Barcode)
         {
-            if (Barcode != null && Barcode.Length >= 12)
+            if (Barcode != null && Barcode.Length >= 8)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.ItemCode.Contains(Barcode)).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.ItemCode.Contains(Barcode) && m.AgrmntNo == _AggNo);
 
                 if (_Item.Count() > 0)
                 {
@@ -343,5 +398,44 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+
+        
+        public IActionResult Edit_Flag(decimal order, Mixed_Header_Details MHD)
+        {
+
+
+            MarketBranchHd MHD2 = _context.MarketBranchHds.Where(f => f.OrderNo == order).FirstOrDefault();
+            if (MHD2 == null)
+            {
+                throw new Exception("");
+            }
+            MHD2.Flag = 1;
+            //_context.Update(marketBranchHd);
+            _context.SaveChanges();
+            //---------------------------------------------
+            return View("Create",Get_Header_Details(MHD));
+
+        }
+
+
+        public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
+        {
+            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+
+            List<MarketBranchDtl> query = (from d in _context.MarketBranchDtls
+                                           join h in _context.MarketBranchHds on d.OrderNo equals h.OrderNo
+                                           where h.Flag == 0
+                                           select d).ToList();
+
+            var model = new Mixed_Header_Details()
+            {
+                Header_Collection = _context.MarketBranchHds.Where(c => c.Flag == 0).ToList(),
+                Details_Collection = query.AsEnumerable()
+            };
+            return (model);
+
+        }
     }
 }

@@ -39,7 +39,7 @@ namespace MCE_Electronic_Orders.Controllers
                 if (appUser != null)
                 {
                     await signInManager.SignOutAsync();
-                    Microsoft.AspNetCore.Identity.SignInResult result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.Remember, false);
+                    Microsoft.AspNetCore.Identity.SignInResult result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe,lockoutOnFailure : false);
 
                     if (result.Succeeded)
                         return Redirect(login.ReturnUrl ?? "/");
@@ -119,7 +119,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [AllowAnonymous]
-        public async Task<IActionResult> LoginTwoStep(string email, string returnUrl)
+        public async Task<IActionResult>   LoginTwoStep(string email, string returnUrl)
         {
             var user = await userManager.FindByEmailAsync(email);
 
