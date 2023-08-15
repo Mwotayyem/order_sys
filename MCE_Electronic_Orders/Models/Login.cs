@@ -11,7 +11,7 @@ namespace MCE_Electronic_Orders.Models
         public string Password { get; set; }
 
         public string ReturnUrl { get; set; }
-
-        public bool Remember { get; set; }
+        [Required]
+        public bool RememberMe { get; set; }
     }
 }
