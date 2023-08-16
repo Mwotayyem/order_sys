@@ -17,6 +17,9 @@ namespace MCE_Electronic_Orders.Controllers
         {
             userManager = usrMgr;
             passwordHasher = passwordHash;
+            
+
+
         }
 
         public IActionResult Index()
@@ -35,6 +38,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     UserName = user.Name,
                     Email = user.Email,
+                    
                     //TwoFactorEnabled = true
                 };
 

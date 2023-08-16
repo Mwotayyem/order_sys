@@ -27,6 +27,9 @@ namespace MCE_Electronic_Orders.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("NUMBER(10)");
 
+                    b.Property<int>("BRANCHID")
+                        .HasColumnType("NUMBER(10)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("NVARCHAR2(2000)");
@@ -52,6 +55,9 @@ namespace MCE_Electronic_Orders.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("NVARCHAR2(256)");
 
+                    b.Property<int>("PHONENUM")
+                        .HasColumnType("NUMBER(10)");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("NVARCHAR2(2000)");
 
@@ -66,6 +72,9 @@ namespace MCE_Electronic_Orders.Migrations
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("NUMBER(1)");
+
+                    b.Property<int>("USERTYPE")
+                        .HasColumnType("NUMBER(10)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
