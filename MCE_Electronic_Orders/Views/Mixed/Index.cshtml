@@ -1,0 +1,321 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>قائمة الطلبات</h1>
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+<style>
+    .highlight {
+        --bs-table-color: white;
+        --bs-table-bg: red;
+        border-color: white;
+    }
+
+    .highlight2 {
+        --bs-table-color: white;
+        --bs-table-bg: red;
+        border-color: white;
+    }
+</style>
+@*<style>
+        .finish-order {
+            font-size: 14px;
+            padding: 20px 20px;
+        }
+
+        /* Styling for the tables */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+            .table th, .table td {
+                padding: 10px;
+                border: 2px solid #2e2929;
+                text-align: center;
+            }
+
+        /* Styling for the buttons */
+        .show-market-orders,
+        .show-order-details,
+        .edit-quantity,
+        .finish-order {
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .order-row.active {
+            box-shadow: 0px 0px 15px rgb(66 174 198 / 0.30);
+        }
+
+        .btn:hover {
+            background-color: #308ef3;
+        }
+
+
+        .finish-order {
+            background-color: #f44336;
+        }
+    </style>*@
+<!-- First Table: Orders of Markets -->
+<table class="table table-hover" id="tab1">
+    <thead>
+        <tr>
+            <th>OrderNo</th>
+            <th>CompNo</th>
+            <th>CompName</th>
+            <th>ReceiptSer</th>
+            <th>Status</th>
+            <th>CreatedDate</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
+        {
+            <tr class="table-success" data-order-no="@item.OrderNo">
+                <td>@item.OrderNo</td>
+                <td>@item.BranchNo</td>
+                <td>@item.ModifiedDate</td>
+                <td>@item.ModifiedUser</td>
+                <td class="status">@item.Status</td>
+                <td>@item.CreatedDate</td>
+                <td>
+                    <button class="show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Second Table: Orders of Specific Market -->
+<div id="market-orders" style="display: none;">
+    <h1>شاشة طلبات السوق</h1>
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>رقم الطلب</th>
+                <th>رقم الفرع</th>
+                <th>تاريخ التعديل</th>
+                <th>مستخدم التعديل</th>
+                <th>الحالة</th>
+                <th>تاريخ الإنشاء</th>
+                <th>الإجراءات</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما -->
+            @foreach (var marketOrder in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
+            {
+                <tr class="table-primary">
+                    <td>@marketOrder.OrderNo</td>
+                    <td>@marketOrder.BranchNo</td>
+                    <td>@marketOrder.ModifiedDate</td>
+                    <td>@marketOrder.ModifiedUser</td>
+                    <td>@marketOrder.Status</td>
+                    <td>@marketOrder.CreatedDate</td>
+                    <td>
+                        <button class="show-order-details" data-order-no="@marketOrder.OrderNo">تفاصيل</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="pagination">
+    @for (int i = 1; i <= ViewBag.totalPages; i++)
+    {
+        <a href="?pageNumber=@i">@i</a>
+    }
+</div>
+
+
+<!-- Third Table: Order Details -->
+<div id="order-details" style="display: none;">
+    <h1>تفاصيل الطلب</h1>
+    <div id="details-container">
+        <!-- The details table will be loaded here -->
+    </div>
+    <div>
+        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+        <button class="finish-order" data-order-no="">انهاء الطلب</button>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+
+
+        var tableRows = document.querySelectorAll("#tab1 tbody tr");
+
+        for (var i = 0; i < tableRows.length; i++) {
+            tableRows[i].addEventListener("click", function () {
+                var current = document.getElementsByClassName("highlight");
+
+                if (current.length > 0) {
+                    current[0].className = current[0].className.replace(" highlight", "");
+                }
+                this.className += " highlight";
+                console.log(this.rowIndex);
+            });
+        }
+
+
+        var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
+
+        for (var a = 0; a < tableRows2.length; a++) {
+            tableRows2[a].addEventListener("click", function () {
+                var current2 = document.getElementsByClassName("highlight2");
+
+                if (current2.length > 0) {
+                    current2[0].className = current2[0].className.replace(" highlight2", "");
+                }
+                this.className += " highlight2";
+                console.log(this.rowIndex);
+            });
+        }
+
+
+
+
+
+
+
+
+        $(document).ready(function () {
+            // Show Market Orders
+            $(".show-market-orders").click(function () {
+                $("#market-orders").show();
+                $("#order-details").hide();
+            });
+
+            // Show Order Details
+            $(".show-order-details").click(function () {
+                var OrderNo = $(this).data("order-no");
+                $.ajax({
+                    url: "/Mixed/GetDetails",
+                    type: "GET",
+                    data: { OrderNo: OrderNo },
+                    success: function (response) {
+                        var detailsTable = "<table  class='table table-hover'><thead><tr><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
+                        $.each(response, function (index, item) {
+                            detailsTable += "<tr  class='table-info'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></td></tr>";
+                        });
+                        detailsTable += "</tbody></table>";
+                        $("#details-container").html(detailsTable);
+                        // تحديث معرف الطلب الحالي للزر انهاء
+                        $(".finish-order").data("order-no", OrderNo);
+                        $("#order-details").show();
+                    }
+                });
+            });
+
+            // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
+            $(document).on("click", ".edit-quantity", function () {
+                // ... الكود  لتعديل الكمية ...
+                $(".edit-quantity").click(function () {
+                    var itemId = $(this).data('item-id');
+                    var oderno = $(this).data('order-no');
+                    var newQuantity = prompt("أدخل الكمية الجديدة:");
+                    if (newQuantity !== null) {
+                        if (parseInt(newQuantity) == 0) {
+                            alert("يجب ان تكون الكمية اكبر من صفر");
+                            return;
+                        }
+                        var maxQuantity = parseInt($(this).closest('tr').find('.item-qty').text());
+                        if (parseInt(newQuantity) > maxQuantity) {
+                            alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+                            return;
+                        }
+                        $.ajax({
+                            url: "/Mixed/EditQuantity",
+                            type: "POST",
+                            data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+                            success: function (response) {
+                                if (response.success) {
+                                    alert(response.message);
+                                    /*location.reload();*/
+                                } else {
+                                    alert(response.message);
+                                }
+                            },
+                            error: function (error) {
+                                console.log(error);
+                            }
+                        });
+
+                    }
+
+                });
+            });
+
+            // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
+            $(".finish-order").click(function () {
+                var OrderNo = $(this).data("order-no");
+                if (confirm("هل أنت متأكد من أنك تريد إنهاء الطلب؟")) {
+                    $.ajax({
+                        url: "/Mixed/FinishOrder",
+                        type: "POST",
+                        data: { OrderNo: OrderNo },
+                        success: function (response) {
+                            if (response.success) {
+                                alert(response.message);
+                                // تحديث حالة الطلب في الجدول الأول
+                                $(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
+                            } else {
+                                alert(response.message);
+                            }
+                        },
+                        error: function (error) {
+                            console.log(error);
+                        }
+                    });
+                }
+            });
+        });
+
+
+        $(document).ready(function () {
+            // عدد الصفوف التي تظهر في كل صفحة
+            var rowsPerPage = 10;
+
+            // العدد الإجمالي للصفوف
+            var totalRows = $(".order-row").length;
+
+            // حساب عدد الصفحات الكلي
+            var totalPages = Math.ceil(totalRows / rowsPerPage);
+
+            // إضافة أزرار الصفحات
+            for (var i = 1; i <= totalPages; i++) {
+                $(".pagination").append('<a href="#" class="page-link" data-page="' + i + '">' + i + '</a>');
+            }
+
+            // إظهار الصفوف المناسبة عند النقر على صفحة معينة
+            $(".page-link").click(function () {
+                var page = $(this).data("page");
+                var startIndex = (page - 1) * rowsPerPage;
+                var endIndex = page * rowsPerPage;
+
+                // إخفاء جميع الصفوف
+                $(".order-row").hide();
+
+                // إظهار الصفوف للصفحة المحددة
+                $(".order-row").slice(startIndex, endIndex).show();
+            });
+
+            // عرض الصفوف الأولى عند تحميل الصفحة
+            $(".page-link:first").click();
+        });
+
+
+
+    </script>
+}
