@@ -36,8 +36,10 @@ namespace MCE_Electronic_Orders.Models
             public DateTime? ModifiedDate { get; set; }
             [Display(Name = "اسم المعدل")]
             public string ModifiedUser { get; set; }
+            [Display(Name = "الاجراء")]
+            public string Nots { get; set; }
 
-            public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
+        public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
 
 
 
@@ -66,8 +68,10 @@ namespace MCE_Electronic_Orders.Models
             public decimal? ItemTotalPrice { get; set; }
             [Display(Name = "رقم السوق")]
             public decimal BranchIdNo { get; set; }
+             [Display(Name = "الاجراء")]
+            public decimal Nots2 { get; set; }
 
-            public virtual MarketBranchHd OrderNoNavigation { get; set; }
+        public virtual MarketBranchHd OrderNoNavigation { get; set; }
 
 
 

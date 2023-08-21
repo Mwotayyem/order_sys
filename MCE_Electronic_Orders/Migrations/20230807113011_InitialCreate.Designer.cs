@@ -10,7 +10,7 @@ using Oracle.EntityFrameworkCore.Metadata;
 namespace MCE_Electronic_Orders.Migrations
 {
     [DbContext(typeof(AppIdentityDbContext))]
-    [Migration("20230816061458_InitialCreate")]
+    [Migration("20230807113011_InitialCreate")]
     partial class InitialCreate
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,9 +27,6 @@ namespace MCE_Electronic_Orders.Migrations
                         .HasColumnType("NVARCHAR2(450)");
 
                     b.Property<int>("AccessFailedCount")
-                        .HasColumnType("NUMBER(10)");
-
-                    b.Property<int>("BRANCHID")
                         .HasColumnType("NUMBER(10)");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -57,9 +54,6 @@ namespace MCE_Electronic_Orders.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("NVARCHAR2(256)");
 
-                    b.Property<int>("PHONENUM")
-                        .HasColumnType("NUMBER(10)");
-
                     b.Property<string>("PasswordHash")
                         .HasColumnType("NVARCHAR2(2000)");
 
@@ -74,9 +68,6 @@ namespace MCE_Electronic_Orders.Migrations
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("NUMBER(1)");
-
-                    b.Property<int>("USERTYPE")
-                        .HasColumnType("NUMBER(10)");
 
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
