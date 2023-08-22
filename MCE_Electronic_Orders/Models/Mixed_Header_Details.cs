@@ -45,7 +45,7 @@ namespace MCE_Electronic_Orders.Models
              [Display(Name = "رقم الطلب")]
             public decimal? OrderNo2 { get; set; }
             [Display(Name = "رقم المادة")]
-            public decimal? ItemNo { get; set; }
+            public decimal ItemNo { get; set; }
             [Display(Name = "اسم المادة")]
             public string ItemName { get; set; }
             [Display(Name = "الكمية")]

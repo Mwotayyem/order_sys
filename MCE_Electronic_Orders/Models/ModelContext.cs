@@ -22,6 +22,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
         public virtual DbSet<OrdarsSerial> OrdarsSerials { get; set; }
         public virtual DbSet<OrdersLookupTable> OrdersLookupTables { get; set; }
+        public virtual DbSet<OrdersMarket> OrdersMarkets { get; set; }
         public virtual DbSet<StoreView> StoreViews { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -332,6 +333,63 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Type)
                     .HasColumnType("NUMBER")
                     .HasColumnName("TYPE");
+            });
+
+            modelBuilder.Entity<OrdersMarket>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("ORDERS_MARKETS");
+
+                entity.Property(e => e.ActiveFlag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ACTIVE_FLAG");
+
+                entity.Property(e => e.DbLink)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("DB_LINK");
+
+                entity.Property(e => e.IpAddress)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("IP_ADDRESS");
+
+                entity.Property(e => e.IsInvest)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("IS_INVEST");
+
+                entity.Property(e => e.MarketId)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("MARKET_ID");
+
+                entity.Property(e => e.MarketName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("MARKET_NAME");
+
+                entity.Property(e => e.NielsenCode)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("NIELSEN_CODE");
+
+                entity.Property(e => e.RegionId)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("REGION_ID");
+
+                entity.Property(e => e.RegionName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("REGION_NAME");
+
+                entity.Property(e => e.StoreCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STORE_CODE");
+
+                entity.Property(e => e.TnsName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("TNS_NAME");
             });
 
             modelBuilder.Entity<StoreView>(entity =>

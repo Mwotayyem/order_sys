@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -13,11 +15,16 @@ namespace MCE_Electronic_Orders.Controllers
         private UserManager<AppUser> userManager;
         private IPasswordHasher<AppUser> passwordHasher;
 
-        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash)
+        public ModelContext _context = new ModelContext();
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+
+
+        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash,ModelContext Commdiv, AppIdentityDbContext iden)
         {
             userManager = usrMgr;
             passwordHasher = passwordHash;
-            
+            _context = Commdiv;
+            _contextUsers = iden;
 
 
         }
@@ -27,8 +34,16 @@ namespace MCE_Electronic_Orders.Controllers
             return View(userManager.Users);
         }
 
-        public IActionResult Create() => View();
+        public IActionResult Create()
+        {
+            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
+            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName" );
+
+            return View();
+        }
         [HttpPost]
         public async Task<IActionResult> Create(User user)
         {
@@ -38,8 +53,10 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     UserName = user.Name,
                     Email = user.Email,
-                    
-                    //TwoFactorEnabled = true
+                    BRANCHID = user.BRANCHID,
+                    PHONENUM = user.PHONENUM,
+                    USERTYPE = user.USERTYPE,
+                   
                 };
 
                 IdentityResult result = await userManager.CreateAsync(appUser, user.Password);
@@ -61,7 +78,52 @@ namespace MCE_Electronic_Orders.Controllers
                 }*/
 
                 if (result.Succeeded)
+                {
+                    RoleModification model = new RoleModification();
+                    var userid1 = _contextUsers.Users.Select(o => new { o.Id,o.Email }).Where(m => m.Email== user.Email).SingleOrDefault();
+
+                    AppUser user2 = await userManager.FindByIdAsync(userid1.Id);
+                    if (user2 != null)
+                    {
+                        if (user.USERTYPE == 1)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "store");
+                            if (!result.Succeeded)
+                                Errors(result);
+
+                        }
+                        else if (user.USERTYPE == 2)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "mce");
+                            if (!result.Succeeded)
+                                Errors(result);
+
+                        }
+                        else if (user.USERTYPE == 3)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "comp");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                        else if (user.USERTYPE == 4)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "admin");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                       
+                    }
+                    //else
+                    //{
+                    //    result = await userManager.AddToRoleAsync(user2, "admin");
+                    //    if (!result.Succeeded)
+                    //        Errors(result);
+
+                    //}
+
                     return RedirectToAction("Index");
+                    //await userManager.AddToRolesAsync(user,"store");
+                }
                 else
                 {
                     foreach (IdentityError error in result.Errors)
@@ -70,6 +132,40 @@ namespace MCE_Electronic_Orders.Controllers
             }
             return View(user);
         }
+
+        //public async Task<IActionResult> Update(RoleModification model)
+        //{
+        //    IdentityResult result;
+        //    if (ModelState.IsValid)
+        //    {
+        //        foreach (string userId in model.AddIds ?? new string[] { })
+        //        {
+        //            AppUser user = await userManager.FindByIdAsync(userId);
+        //            if (user != null)
+        //            {
+        //                result = await userManager.AddToRoleAsync(user, model.RoleName);
+        //                if (!result.Succeeded)
+        //                    Errors(result);
+        //            }
+        //        }
+        //        foreach (string userId in model.DeleteIds ?? new string[] { })
+        //        {
+        //            AppUser user = await userManager.FindByIdAsync(userId);
+        //            if (user != null)
+        //            {
+        //                result = await userManager.RemoveFromRoleAsync(user, model.RoleName);
+        //                if (!result.Succeeded)
+        //                    Errors(result);
+        //            }
+        //        }
+        //    }
+
+        //    if (ModelState.IsValid)
+        //        return RedirectToAction(nameof(Index));
+        //    else
+        //        return await Update(model.RoleId);
+        //}
+
 
         public async Task<IActionResult> Update(string id)
         {
