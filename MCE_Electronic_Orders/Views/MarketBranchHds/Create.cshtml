@@ -4,66 +4,72 @@
     ViewData["Title"] = "Create";
 }
 
-<h1>Create</h1>
-
-
 <h4>اضافة طلبية جديدة</h4>
 <hr />
 @{
-    int Order_No=0;
+    int Order_No = 0;
 }
 <div class="row">
     <div class="container">
         <div class="col-md-12">
             <form asp-action="Create" id="myForm">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-                <div class="form-group">
-                    <label asp-for="OrderNo" class="control-label"></label>
-                    <input asp-for="OrderNo" class="form-control" />
-                    <span asp-validation-for="OrderNo" class="text-danger"></span>
-                </div>
-                <div class="form-group">
-                    <label asp-for="OrderNo2" class="control-label"></label>
-                    <input asp-for="OrderNo2" class="form-control" />
-                    <span asp-validation-for="OrderNo2" class="text-danger"></span>
-                </div>
-                <div class="form-group">
-                    <label asp-for="ReceiptSer" class="control-label"></label>
-                    <input asp-for="ReceiptSer" class="form-control" />
-                    <span asp-validation-for="ReceiptSer" class="text-danger"></span>
-                </div>
-                <div class="form-group">
-                    <label asp-for="Status" class="control-label"></label>
-                    <input asp-for="Status" class="form-control" value="1" />
-                    <span asp-validation-for="Status" class="text-danger"></span>
-                </div>
-                <div class="form-group">
-                    <label asp-for="BranchIdNo" class="control-label"></label>
-                    <input asp-for="BranchIdNo" class="form-control" />
-                    <span asp-validation-for="BranchIdNo" class="text-danger"></span>
-                </div>
-
-
+                <table>
+                    <thead>
+                        <tr>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="OrderNo" class="control-label"></label>
+                                    <input asp-for="OrderNo" class="form-control" />
+                                    <span asp-validation-for="OrderNo" class="text-danger"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label asp-for="OrderNo2" class="control-label"></label>
+                                    <input asp-for="OrderNo2" class="form-control" />
+                                    <span asp-validation-for="OrderNo2" class="text-danger"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label asp-for="ReceiptSer" class="control-label"></label>
+                                    <input asp-for="ReceiptSer" class="form-control" />
+                                    <span asp-validation-for="ReceiptSer" class="text-danger"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label asp-for="Status" class="control-label"></label>
+                                    <input asp-for="Status" class="form-control" value="1" />
+                                    <span asp-validation-for="Status" class="text-danger"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label asp-for="BranchIdNo" class="control-label"></label>
+                                    <input asp-for="BranchIdNo" class="form-control" />
+                                    <span asp-validation-for="BranchIdNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </thead>
+                </table>
+                <br />
+                <br />
                 <div style="display:flex" class="col-12">
                     <div class="row">
 
-                        <div class="form-group col-8">
+                        <div class="form-group col-8" style="text-align: center;">
                             <label asp-for="CompName" class="control-label"></label>
-                            <select asp-for="CompName" class="form-control" asp-items="ViewBag.CompNo">
-                                <option>--أختر--</option>
+                            <input asp-for="CompName" class="form-control" style="visibility:hidden" />
+
+                            <select id="CompName_DDL" class="form-control" asp-items="ViewBag.CompNo">
+                                <option style="text-align: center;">--أختر--</option>
                             </select>
                             <span asp-validation-for="CompName" class="text-danger"></span>
                         </div>
 
-                        <div class="form-group col-4">
+                        <div class="form-group col-4" style="text-align: center;">
                             <label asp-for="CompNo" class="control-label"></label>
                             <input asp-for="CompNo" class="form-control" />
                             <span asp-validation-for="CompNo" class="text-danger"></span>
                         </div>
-
                     </div>
                 </div>
+                <br />
                 <table class="table table-hover">
                     <thead>
                         <tr class="table-active" style="border-radius:5px">
@@ -79,26 +85,31 @@
 
                         <tr class="table-primary">
 
-                            <td>
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemNo" class="control-label"></label>
-                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" />
+                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemNo" class="text-danger"></span>
                                 </div>
+                                @*<div class="form-group">
+                                    <input type="submit" value="Generate Barcode" class="btn btn-primary" />
+
+                                </div>*@
                             </td>
 
-                            <td>
+
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemName" class="control-label"></label>
-                                    <input asp-for="ItemName" class="form-control" />
+                                    <input asp-for="ItemName" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemName" class="text-danger"></span>
                                 </div>
                             </td>
 
-                            <td>
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemQty" class="control-label"></label>
-                                    <input asp-for="ItemQty" class="form-control" />
+                                    <input asp-for="ItemQty" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemQty" class="text-danger"></span>
                                 </div>
                             </td>
@@ -109,18 +120,18 @@
                                         <span asp-validation-for="ItemStatus" class="text-danger"></span>
                                     </div>
                                 </td>*@
-                            <td>
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemPrice" class="control-label"></label>
-                                    <input asp-for="ItemPrice" class="form-control" />
+                                    <input asp-for="ItemPrice" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemPrice" class="text-danger"></span>
                                 </div>
                             </td>
-                            <td>
+                            <td style="text-align: center;">
 
                                 <div class="form-group">
                                     <label asp-for="ItemTotalPrice" class="control-label"></label>
-                                    <input asp-for="ItemTotalPrice" class="form-control" />
+                                    <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
                                 </div>
                             </td>
@@ -128,7 +139,7 @@
                         </tr>
                     </tbody>
                 </table>
-
+                <br />
                 <div class="form-group">
                     <input type="submit" value="اضافة" class="btn btn-primary" />
                 </div>
@@ -136,10 +147,11 @@
         </div>
     </div>
 </div>
+<br />
+<br />
 
-
-<h2>Header Table</h2>
-<table class="table">
+<h2>معلومات الشركة</h2>
+<table class="table table-bordered" style="text-align: center;">
     <thead>
         <tr>
             <th>
@@ -163,8 +175,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.CreatedDate)
             </th>
-
-            <th></th>
+            <th>
+                @Html.DisplayNameFor(model => model.Nots)
+            </th>
         </tr>
     </thead>
     <tbody>
@@ -194,13 +207,13 @@
                     @Html.DisplayFor(modelItem => item.CreatedDate)
                 </td>
                 @{
-                     Order_No = int.Parse(item.OrderNo.ToString());
+                    Order_No = int.Parse(item.OrderNo.ToString());
                 }
 
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.OrderNo">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.OrderNo">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.OrderNo">Delete</a>
+                <td style="text-align: center;">
+                    <a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">Delete</a>
                 </td>
             </tr>
         }
@@ -209,9 +222,9 @@
 
 <br />
 <br />
-<h2>Details Table</h2>
+<h2>معلومات المواد</h2>
 
-<table class="table">
+<table class="table table-bordered" style="text-align: center;">
     <thead>
         <tr>
             <th>
@@ -236,7 +249,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.OrderNoNavigation)
             </th>
-            <th></th>
+            <th>
+                @Html.DisplayNameFor(model => model.Nots2)
+            </th>
         </tr>
     </thead>
     <tbody>
@@ -265,10 +280,10 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.OrderNoNavigation.OrderNo)
                 </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.BranchIdNo">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.BranchIdNo">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo">Delete</a>
+                <td style="text-align: center;">
+                    <a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo" class="btn btn-danger">Delete</a>
                 </td>
 
             </tr>
@@ -287,22 +302,26 @@
 
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a asp-action="Index" class="btn btn-info">Back to List</a>
 </div>
+<link href="~/css/select2.css" rel="stylesheet" />
+@*<script src="~/js/jquery3.3.1.js"></script>*@
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
 
 
-
-<script src="~/js/jquery3.3.1.js"></script>
 <script>
-
-
-    $("[id$=CompName]").on('change', function () {
-        $('#CompNo').val($("#CompName").val());
+    $("[id$=CompName_DDL]").on('change', function () {
+        $('#CompNo').val($("#CompName_DDL").val());
         $('#CompNo').prop('readonly', true);
+        $("#CompName").val($("#CompName_DDL :selected").text());
+        $('.js-example-basic-single').select2();
     });
 
+   
 
     $(document).ready(function () {
+        
         $.ajax({
             url: "/MarketBranchHds/GetMaxOrder",
             type: "POST",
@@ -323,7 +342,6 @@
 
             }
         });
-
 
         $.ajax({
             url: "/MarketBranchHds/ReceiptSer",
@@ -376,8 +394,6 @@
         }
     });
 
-
-
     $("[id$=ItemQty]").on('change', function () {
         var ItemQty = $("#ItemQty").val();
         var ItemPrice = $("#ItemPrice").val();
@@ -387,7 +403,28 @@
 
     });
 </script>
+@*<script>
+        const submit = document.getElementById('form-group');
 
+        btn.addEventListener('click', function handleClick(event) {
+            // 👇️ if you are submitting a form (prevents page reload)
+            event.preventDefault();
+
+            const vItemNo = document.getElementById('ItemNo');
+            const vItemName = document.getElementById('ItemName');
+            const vItemQty = document.getElementById('ItemQty');
+            const vItemPrice = document.getElementById('ItemPrice');
+            const vItemTotalPrice = document.getElementById('ItemTotalPrice');
+
+            // 👇️ clear input field
+            vItemNo.value = '';
+            vItemName.value = '';
+            vItemQty.value = '';
+            vItemPrice.value = '';
+            vItemTotalPrice.value = '';
+        });
+
+    </script>*@
 
 <script>
 
@@ -417,3 +454,6 @@
         <input asp-for="AggNo" class="form-control" />
         <span asp-validation-for="AggNo" class="text-danger"></span>
     </div>*@
+@*@section Scripts{
+    @{ await Html.RenderPartialAsync("_ValidateionScriptsPartial");}
+}*@

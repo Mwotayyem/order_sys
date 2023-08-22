@@ -63,6 +63,7 @@ namespace MCE_Electronic_Orders.Controllers
             //};
 
             return View(Get_Header_Details(MHD));
+
         }
 
         // POST: MarketBranchHds/Create
@@ -91,6 +92,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (ModelState.IsValid)
                 {
+
+
                     long _Flag;
                     long orderNo;
                     try
@@ -156,7 +159,8 @@ namespace MCE_Electronic_Orders.Controllers
                         await _context.SaveChangesAsync();
 
 
-                        return View(Get_Header_Details(MHD));
+                        //return View(Get_Header_Details(MHD));
+                        return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
                     else
                     {
@@ -187,7 +191,8 @@ namespace MCE_Electronic_Orders.Controllers
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
                         await _context.SaveChangesAsync();
-                        return View(Get_Header_Details(MHD));
+                        //return View(Get_Header_Details(MHD));
+                        return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
 
                 }
