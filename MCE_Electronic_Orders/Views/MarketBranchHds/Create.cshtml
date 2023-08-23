@@ -14,61 +14,107 @@
         <div class="col-md-12">
             <form asp-action="Create" id="myForm">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <table>
+                <input asp-for="CompName" class="form-control" style="visibility:hidden" />
+                <div class="form-group" style="text-align: center; visibility:hidden">
+                    <label asp-for="OrderNo2" class="control-label"></label>
+                    <input asp-for="OrderNo2" class="form-control" />
+                    <span asp-validation-for="OrderNo2" class="text-danger"></span>
+                </div>
+                <table class="table table-hover">
                     <thead>
-                        <tr>
-                            <td>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">معلومات الفاتورة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="OrderNo" class="control-label"></label>
                                     <input asp-for="OrderNo" class="form-control" />
                                     <span asp-validation-for="OrderNo" class="text-danger"></span>
                                 </div>
-                                <div class="form-group">
-                                    <label asp-for="OrderNo2" class="control-label"></label>
-                                    <input asp-for="OrderNo2" class="form-control" />
-                                    <span asp-validation-for="OrderNo2" class="text-danger"></span>
-                                </div>
+                            </td>
+
+
+
+
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ReceiptSer" class="control-label"></label>
                                     <input asp-for="ReceiptSer" class="form-control" />
                                     <span asp-validation-for="ReceiptSer" class="text-danger"></span>
                                 </div>
+                            </td>
+                            @*<td>
+                                    <div class="form-group">
+                                        <label asp-for="ItemStatus" class="control-label"></label>
+                                        <input asp-for="ItemStatus" class="form-control" />
+                                        <span asp-validation-for="ItemStatus" class="text-danger"></span>
+                                    </div>
+                                </td>*@
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Status" class="control-label"></label>
                                     <input asp-for="Status" class="form-control" value="1" />
                                     <span asp-validation-for="Status" class="text-danger"></span>
                                 </div>
+                            </td>
+                            <td style="text-align: center;">
+
                                 <div class="form-group">
                                     <label asp-for="BranchIdNo" class="control-label"></label>
                                     <input asp-for="BranchIdNo" class="form-control" />
                                     <span asp-validation-for="BranchIdNo" class="text-danger"></span>
                                 </div>
                             </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+
+
+
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align: left;">الشركة</th>
+                            <th></th>
                         </tr>
                     </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 50%;">
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="CompName" class="control-label"></label>
+
+                                    <select id="CompName_DDL" class="form-control js-example-basic-single" asp-items="ViewBag.CompNo">
+                                        <option style="text-align: center;">--أختر--</option>
+                                    </select>
+                                    <span asp-validation-for="CompName" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="CompNo" class="control-label"></label>
+                                    <input asp-for="CompNo" class="form-control" />
+                                    <span asp-validation-for="CompNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                        </tr>
+                    </tbody>
                 </table>
-                <br />
-                <br />
-                <div style="display:flex" class="col-12">
-                    <div class="row">
 
-                        <div class="form-group col-8" style="text-align: center;">
-                            <label asp-for="CompName" class="control-label"></label>
-                            <input asp-for="CompName" class="form-control" style="visibility:hidden" />
 
-                            <select id="CompName_DDL" class="form-control" asp-items="ViewBag.CompNo">
-                                <option style="text-align: center;">--أختر--</option>
-                            </select>
-                            <span asp-validation-for="CompName" class="text-danger"></span>
-                        </div>
 
-                        <div class="form-group col-4" style="text-align: center;">
-                            <label asp-for="CompNo" class="control-label"></label>
-                            <input asp-for="CompNo" class="form-control" />
-                            <span asp-validation-for="CompNo" class="text-danger"></span>
-                        </div>
-                    </div>
-                </div>
                 <br />
                 <table class="table table-hover">
                     <thead>
@@ -92,9 +138,9 @@
                                     <span asp-validation-for="ItemNo" class="text-danger"></span>
                                 </div>
                                 @*<div class="form-group">
-                                    <input type="submit" value="Generate Barcode" class="btn btn-primary" />
+                                        <input type="submit" value="Generate Barcode" class="btn btn-primary" />
 
-                                </div>*@
+                                    </div>*@
                             </td>
 
 
@@ -141,7 +187,7 @@
                 </table>
                 <br />
                 <div class="form-group">
-                    <input type="submit" value="اضافة" class="btn btn-primary" />
+                    <input type="submit" value="اضافة" class="btn btn-outline-success" />
                 </div>
             </form>
         </div>
@@ -151,9 +197,9 @@
 <br />
 
 <h2>معلومات الشركة</h2>
-<table class="table table-bordered" style="text-align: center;">
+<table class="table table-hover" style="text-align: center;">
     <thead>
-        <tr>
+        <tr class="table-active">
             <th>
                 @Html.DisplayNameFor(model => model.OrderNo)
             </th>
@@ -183,7 +229,7 @@
     <tbody>
         @foreach (var item in Model.Header_Collection)
         {
-            <tr>
+            <tr class="table-primary">
                 <td>
                     @Html.DisplayFor(modelItem => item.OrderNo)
                 </td>
@@ -226,7 +272,7 @@
 
 <table class="table table-bordered" style="text-align: center;">
     <thead>
-        <tr>
+        <tr class="table-active">
             <th>
                 @Html.DisplayNameFor(model => model.ItemNo)
             </th>
@@ -257,7 +303,7 @@
     <tbody>
         @foreach (var item in Model.Details_Collection)
         {
-            <tr>
+            <tr class="table-primary">
                 <td>
                     @Html.DisplayFor(modelItem => item.ItemNo)
                 </td>
@@ -304,24 +350,23 @@
 <div>
     <a asp-action="Index" class="btn btn-info">Back to List</a>
 </div>
-<link href="~/css/select2.css" rel="stylesheet" />
 @*<script src="~/js/jquery3.3.1.js"></script>*@
+
+
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
-
-
 <script>
     $("[id$=CompName_DDL]").on('change', function () {
         $('#CompNo').val($("#CompName_DDL").val());
         $('#CompNo').prop('readonly', true);
         $("#CompName").val($("#CompName_DDL :selected").text());
-        $('.js-example-basic-single').select2();
     });
 
-   
+
 
     $(document).ready(function () {
-        
+
         $.ajax({
             url: "/MarketBranchHds/GetMaxOrder",
             type: "POST",
@@ -361,6 +406,7 @@
             }
         });
 
+        $('.js-example-basic-single').select2();
     });
 
 
@@ -455,5 +501,5 @@
         <span asp-validation-for="AggNo" class="text-danger"></span>
     </div>*@
 @*@section Scripts{
-    @{ await Html.RenderPartialAsync("_ValidateionScriptsPartial");}
-}*@
+        @{ await Html.RenderPartialAsync("_ValidateionScriptsPartial");}
+    }*@
