@@ -2,7 +2,9 @@
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Data;
+using System.Data.Entity;
 using System.Linq;
+using System.Threading.Tasks;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -18,29 +20,73 @@ namespace MCE_Electronic_Orders.Controllers
 
         public ActionResult Index()
         {
+            //var tables = new Mixed
+            //{
+            //    MarketBranchDtls = _context.MarketBranchDtls.ToList(),
+
+            //    MarketBranchHds = _context.MarketBranchHds.ToList()
+            //};
+
+            int pp,ss;
+            try
+            {
+            var xx= Request.QueryString.Value;
+                // Get a substring between two strings
+                int firstStringPosition = xx.ToString().IndexOf("p=");
+                int secondStringPosition = xx.ToString().IndexOf("s=");
+                int thirdStringPosition = xx.ToString().IndexOf("&");
+                string p = xx.ToString().Substring(firstStringPosition+2, thirdStringPosition-3);
+                string s = xx.ToString().Substring(secondStringPosition+2);
+
+                pp = int.Parse(p);
+                ss = int.Parse(s);
+
+            }
+            catch (Exception)
+            {
+
+                pp = 1;
+                ss = 10;
+            }
+            return View(Indexpages(pp,ss));
+        }
+
+        public Mixed Indexpages(int p = 1,int s=10)
+        {
             var tables = new Mixed
             {
                 MarketBranchDtls = _context.MarketBranchDtls.ToList(),
 
-                MarketBranchHds = _context.MarketBranchHds.ToList()
+                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s)
+
             };
-            return View(tables);
+
+            //int pageSize = 10; // حجم الصفحة، يمكنك تغييره حسب احتياجاتك.
+
+            //var totalItems = _context.MarketBranchHds.Count();
+            //var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
+
+            //if (page < 1)
+            //{
+            //    page = 1;
+            //}
+            //else if (page > totalPages)
+            //{
+            //    page = totalPages;
+            //}
+
+            //var itemsToDisplay = _context.MarketBranchHds
+            //    .OrderBy(x => x.OrderNo)
+            //    .Skip((page - 1) * pageSize)
+            //    .Take(pageSize)
+            //    .ToList();
+            ViewBag.TotalRecords = _context.MarketBranchHds.Count();
+            ViewBag.PageNo = p;
+            ViewBag.PageSize = s;
+
+
+            return tables;
         }
-
-        public IActionResult Indexpage(int pageNumber = 1)
-        {
-            int rowsPerPage = 10; // عدد الصفوف في كل صفحة
-
-            var dataForPage = _context.MarketBranchHds
-                .OrderBy(x => x.OrderNo)
-                .Skip((pageNumber - 1) * rowsPerPage)
-                .Take(rowsPerPage)
-                .ToList();
-
-            ViewBag.totalPages=(int)Math.Ceiling((double)_context.MarketBranchHds.Count()/rowsPerPage);
-            return View(dataForPage);
-        }
-
 
 
 
@@ -122,6 +168,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 }
+
 
 
 

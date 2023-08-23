@@ -591,3 +591,8 @@ label.valid {
     margin-bottom: 10px; } }
 
 /*# sourceMappingURL=style.css.map */
+.main {
+    background: #f8f8f8;
+    margin: 0 -11px -16px -13px;
+    padding: 0 0 0 0;
+}

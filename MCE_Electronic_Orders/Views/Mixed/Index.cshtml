@@ -5,7 +5,12 @@
 }
 
 <h1>قائمة الطلبات</h1>
+
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
 <style>
     .highlight {
         --bs-table-color: white;
@@ -19,135 +24,263 @@
         border-color: white;
     }
 </style>
-@*<style>
-        .finish-order {
-            font-size: 14px;
-            padding: 20px 20px;
-        }
-
-        /* Styling for the tables */
-        .table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-
-            .table th, .table td {
-                padding: 10px;
-                border: 2px solid #2e2929;
-                text-align: center;
-            }
-
-        /* Styling for the buttons */
-        .show-market-orders,
-        .show-order-details,
-        .edit-quantity,
-        .finish-order {
-            padding: 5px 10px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 3px;
-            cursor: pointer;
-        }
-
-        .order-row.active {
-            box-shadow: 0px 0px 15px rgb(66 174 198 / 0.30);
-        }
-
-        .btn:hover {
-            background-color: #308ef3;
-        }
 
 
-        .finish-order {
-            background-color: #f44336;
-        }
-    </style>*@
-<!-- First Table: Orders of Markets -->
-<table class="table table-hover" id="tab1">
-    <thead>
-        <tr>
-            <th>OrderNo</th>
-            <th>CompNo</th>
-            <th>CompName</th>
-            <th>ReceiptSer</th>
-            <th>Status</th>
-            <th>CreatedDate</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
-        {
-            <tr class="table-success" data-order-no="@item.OrderNo">
-                <td>@item.OrderNo</td>
-                <td>@item.BranchNo</td>
-                <td>@item.ModifiedDate</td>
-                <td>@item.ModifiedUser</td>
-                <td class="status">@item.Status</td>
-                <td>@item.CreatedDate</td>
-                <td>
-                    <button class="show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
 
-<!-- Second Table: Orders of Specific Market -->
-<div id="market-orders" style="display: none;">
-    <h1>شاشة طلبات السوق</h1>
-    <table class="table table-hover">
-        <thead>
-            <tr>
-                <th>رقم الطلب</th>
-                <th>رقم الفرع</th>
-                <th>تاريخ التعديل</th>
-                <th>مستخدم التعديل</th>
-                <th>الحالة</th>
-                <th>تاريخ الإنشاء</th>
-                <th>الإجراءات</th>
-            </tr>
-        </thead>
-        <tbody>
-            <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما -->
-            @foreach (var marketOrder in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
-            {
-                <tr class="table-primary">
-                    <td>@marketOrder.OrderNo</td>
-                    <td>@marketOrder.BranchNo</td>
-                    <td>@marketOrder.ModifiedDate</td>
-                    <td>@marketOrder.ModifiedUser</td>
-                    <td>@marketOrder.Status</td>
-                    <td>@marketOrder.CreatedDate</td>
-                    <td>
-                        <button class="show-order-details" data-order-no="@marketOrder.OrderNo">تفاصيل</button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+<div class="form-horizontal">
+    <h4>عرض فاتورة</h4>
+    <hr />
+
+    <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">الطلبيات</a>
+                </h4>
+            </div>
+            <div id="Orders" class="panel-collapse collapse in">
+                <div class="panel-body">
+                    <div class="form-group">
+
+                        @*<p>Header1</p>*@
+                        <div class="col-md-12">
+                            <!-- First Table: Orders of Markets -->
+                            <table class="table table-hover" id="tab1">
+                                <thead>
+                                    <tr class="table-primary">
+                                        <th>OrderNo</th>
+                                        <th>CompNo</th>
+                                        <th>CompName</th>
+                                        <th>ReceiptSer</th>
+                                        <th>Status</th>
+                                        <th>CreatedDate</th>
+                                        <th>Actions</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+
+                                    @foreach (var item in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
+                                    {
+                                        <tr class="table-light" data-order-no="@item.OrderNo">
+                                            <th>@item.OrderNo</th>
+                                            <td>@item.BranchNo</td>
+                                            <td>@item.ModifiedDate</td>
+                                            <td>@item.ModifiedUser</td>
+                                            <td class="status">@item.Status</td>
+                                            <td>@item.CreatedDate</td>
+
+                                            <td style="text-align: center;">
+                                                <a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                            </td>
+
+                                            <td></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+
+                            @*<paging total-records="@ViewBag.TotalRecords"
+        page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
+
+                            <paging total-records="@ViewBag.TotalRecords"
+                                    page-no="@ViewBag.PageNo"
+                                    page-size="@ViewBag.PageSize"
+                                    show-prev-next="true"
+                                    show-total-pages="true"
+                                    show-total-records="true"
+                                    show-page-size-nav="true"
+                                    show-first-numbered-page="true"
+                                    show-last-numbered-page="true"
+                                    gap-size="2"
+                                    max-displayed-pages="3"
+                                    query-string-key-page-no="p"
+                                    query-string-key-page-size="s"
+                                    query-string-value="@@(Request.QueryString.Value)"
+                                    page-size-nav-block-size="10"
+                                    page-size-nav-max-items="3"
+                                    page-size-nav-on-change="get"
+                                    page-size-nav-form-method="this.form.submit();"
+                                    class="row"
+                                    class-paging-control-div="col"
+                                    class-info-div="col"
+                                    class-page-size-div="col"
+                                    class-paging-control="pagination"
+                                    class-active-page="disabled"
+                                    class-disabled-jumping-button="disabled"
+                                    class-total-pages="badge badge-secondary"
+                                    class-total-records="badge badge-info"
+                                    text-page-size="Items per page:"
+                                    text-total-pages="pages"
+                                    text-total-records="records"
+                                    text-first="&laquo;"
+                                    text-last="&raquo;"
+                                    text-previous="&lsaquo;"
+                                    text-next="&rsaquo;"
+                                    sr-text-first="First"
+                                    sr-text-last="Last"
+                                    sr-text-previous="Previous"
+                                    sr-text-next="Next">
+                            </paging>
+
+                        </div>
+
+                    </div>
+                    <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrdersBtnNext">التالي</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="primary" id="OrderDetailsL" data-parent="#accordion" href="#OrderDetails">تفاصيل الطلبية</a>
+                </h4>
+            </div>
+            <div id="OrderDetails" class="panel-collapse collapse">
+                <div class="panel-body">
+                    <div class="form-group">
+                        @*<p>Header</p>*@
+                        <div class="col-md-12">
+                            <!-- Second Table: Orders of Specific Market -->
+                            <div id="market-orders" style="display: none;">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr class="table-primary">
+                                            <th>رقم الطلب</th>
+                                            <th>رقم الفرع</th>
+                                            <th>تاريخ التعديل</th>
+                                            <th>مستخدم التعديل</th>
+                                            <th>الحالة</th>
+                                            <th>تاريخ الإنشاء</th>
+                                            <th>الإجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما -->
+                                        @foreach (var marketOrder in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
+                                        {
+                                            <tr class="table-darklight">
+                                                <td>@marketOrder.OrderNo</td>
+                                                <td>@marketOrder.BranchNo</td>
+                                                <td>@marketOrder.ModifiedDate</td>
+                                                <td>@marketOrder.ModifiedUser</td>
+                                                <td>@marketOrder.Status</td>
+                                                <td>@marketOrder.CreatedDate</td>
+                                                <td style="text-align: center;">
+
+                                                    <a class="btn btn-warning show-order-details" data-order-no="@marketOrder.OrderNo">تفاصيل</a>
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                               
+                               
+
+                                </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderDetailsPrevBtn">رجوع</button>
+                <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrderDetailsNextBtn">التالي</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-primary">
+        <div class="panel-heading">
+            <h4 class="panel-title">
+                <a class="info" id="OrderItemsL" data-parent="#accordion" href="#OrderItems">مواد الطلبية</a>
+            </h4>
+        </div>
+        <div id="OrderItems" class="panel-collapse collapse">
+            <div class="panel-body">
+
+                <div class="form-group">
+                    @*<p>Header</p>*@
+                    <div class="col-md-12">
+
+                        <div>
+                            <!-- Third Table: Order Details -->
+                            <div id="order-details" style="display: none;">
+                                <div id="details-container">
+                                    <!-- The details table will be loaded here -->
+                                </div>
+                                <div>
+                                    <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+                                    <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>
+            </div>
+        </div>
+    </div>
+
 </div>
-<div class="pagination">
-    @for (int i = 1; i <= ViewBag.totalPages; i++)
-    {
-        <a href="?pageNumber=@i">@i</a>
+
+
+
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+@*<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>*@
+<script>
+    $('.show-market-orders').attr("onclick", "return $('#OrderDetails').collapse('show');")
+    $('.show-order-details').attr("onclick", "ShowHide()")
+    //$('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")
+    //$('.show-order-details').attr("onclick", "return  $('#OrderItems').collapse('show');")
+
+</script>
+<script>
+    function ShowHide() {
+        $('#OrderDetails').collapse('hide');
+        $('#OrderItems').collapse('show');
     }
-</div>
 
 
-<!-- Third Table: Order Details -->
-<div id="order-details" style="display: none;">
-    <h1>تفاصيل الطلب</h1>
-    <div id="details-container">
-        <!-- The details table will be loaded here -->
-    </div>
-    <div>
-        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-        <button class="finish-order" data-order-no="">انهاء الطلب</button>
-    </div>
-</div>
+    //OrdersBtn Buttons
+    $("#OrdersBtnNext").on("click", function () {
+        $("#OrderDetails").collapse('show');
+        $("#Orders").collapse('hide');
+    });
+    $("#OrdersL").on("click", function () {
+        $("#Orders").collapse('show');
+    });
+
+
+    //OrderDetails Buttons
+    $("#OrderDetailsNextBtn").on("click", function () {
+        $("#OrderItems").collapse('show');
+        $("#OrderDetails").collapse('hide');
+    });
+    $("#OrderDetailsPrevBtn").on("click", function () {
+        $("#Orders").collapse('show');
+        $("#OrderDetails").collapse('hide');
+    });
+
+    $("#OrderDetailsL").on("click", function () {
+        $("#OrderDetails").collapse('show');
+    });
+
+    //OrderItems Buttons
+
+    $("#OrderItemsPrevBtn").on("click", function () {
+        $("#OrderDetails").collapse('show');
+        $("#OrderItems").collapse('hide');
+    });
+    $("#OrderItemsL").on("click", function () {
+        $("#OrderItems").collapse('show');
+    });
+</script>
+
 
 
 @section Scripts {
@@ -164,7 +297,6 @@
                     current[0].className = current[0].className.replace(" highlight", "");
                 }
                 this.className += " highlight";
-                console.log(this.rowIndex);
             });
         }
 
@@ -179,7 +311,7 @@
                     current2[0].className = current2[0].className.replace(" highlight2", "");
                 }
                 this.className += " highlight2";
-                console.log(this.rowIndex);
+
             });
         }
 
@@ -205,9 +337,9 @@
                     type: "GET",
                     data: { OrderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover'><thead><tr><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
+                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
                         $.each(response, function (index, item) {
-                            detailsTable += "<tr  class='table-info'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></td></tr>";
+                            detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></td></tr>";
                         });
                         detailsTable += "</tbody></table>";
                         $("#details-container").html(detailsTable);
@@ -283,37 +415,10 @@
         });
 
 
-        $(document).ready(function () {
-            // عدد الصفوف التي تظهر في كل صفحة
-            var rowsPerPage = 10;
 
-            // العدد الإجمالي للصفوف
-            var totalRows = $(".order-row").length;
 
-            // حساب عدد الصفحات الكلي
-            var totalPages = Math.ceil(totalRows / rowsPerPage);
 
-            // إضافة أزرار الصفحات
-            for (var i = 1; i <= totalPages; i++) {
-                $(".pagination").append('<a href="#" class="page-link" data-page="' + i + '">' + i + '</a>');
-            }
 
-            // إظهار الصفوف المناسبة عند النقر على صفحة معينة
-            $(".page-link").click(function () {
-                var page = $(this).data("page");
-                var startIndex = (page - 1) * rowsPerPage;
-                var endIndex = page * rowsPerPage;
-
-                // إخفاء جميع الصفوف
-                $(".order-row").hide();
-
-                // إظهار الصفوف للصفحة المحددة
-                $(".order-row").slice(startIndex, endIndex).show();
-            });
-
-            // عرض الصفوف الأولى عند تحميل الصفحة
-            $(".page-link:first").click();
-        });
 
 
 

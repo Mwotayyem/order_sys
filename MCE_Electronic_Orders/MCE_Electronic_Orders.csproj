@@ -5,11 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Remove="wwwroot\css\forgetpassword\all.css" />
-    <Content Remove="wwwroot\css\forgetpassword\bootstrap.min.css" />
-    <Content Remove="wwwroot\css\forgetpassword\intlTelInput.css" />
-    <Content Remove="wwwroot\css\forgetpassword\style.css" />
-    <Content Remove="wwwroot\css\forgetpassword\style.css.map" />
     <Content Remove="wwwroot\css\Login\style.css" />
     <Content Remove="wwwroot\css\Login\style.css.map" />
     <Content Remove="wwwroot\img\newmce.png" />
@@ -42,11 +37,9 @@
     <None Include="Views\Shared\_ValidationScriptsPartial.cshtml" />
     <None Include="Views\_ViewImports.cshtml" />
     <None Include="Views\_ViewStart.cshtml" />
-    <None Include="wwwroot\css\forgetpassword\all.css" />
-    <None Include="wwwroot\css\forgetpassword\bootstrap.min.css" />
-    <None Include="wwwroot\css\forgetpassword\intlTelInput.css" />
-    <None Include="wwwroot\css\forgetpassword\style.css" />
-    <None Include="wwwroot\css\forgetpassword\style.css.map" />
+    <None Include="wwwroot\css\Login\all.css" />
+    <None Include="wwwroot\css\Login\bootstrap.min.css" />
+    <None Include="wwwroot\css\Login\intlTelInput.css" />
     <None Include="wwwroot\css\Login\style.css" />
     <None Include="wwwroot\css\Login\style.css.map" />
     <None Include="wwwroot\img\newmce.png" />
@@ -54,6 +47,7 @@
 
   <ItemGroup>
 	  <PackageReference Include="EntityFramework" Version="6.4.4" />
+	  <PackageReference Include="LazZiya.TagHelpers" Version="5.0.0" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.Core" Version="2.2.4" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.EntityFramework" Version="2.2.4" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.Owin" Version="2.2.4" />
