@@ -34,10 +34,11 @@
        }
 
     }
-    var password = document.getElementById("password")
-        , confirm_password = document.getElementById("confirm_password");
+    
 
     function validatePassword() {
+        var password = document.getElementById("password")
+        confirm_password = document.getElementById("confirm_password");
         if (password.value != confirm_password.value) {
             confirm_password.setCustomValidity("Passwords Don't Match");
         } else {
@@ -157,7 +158,7 @@
 
 
                     </form>
-                    <a href="http://localhost:64269/sign_in_form.aspx" class="images/newmce.png">انا لدي حساب مسبقا </a>
+                    <a href="/Account/Login" class="images/newmce.png">انا لدي حساب مسبقا </a>
                 </div>
 
             </div>
