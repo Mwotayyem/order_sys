@@ -135,10 +135,6 @@ namespace MCE_Electronic_Orders.Controllers
                         marketBranchHd.BranchNo = 313;
                         MHD.CreatedUser2 = HttpContext.User.Identity.Name;
                         MHD.CreatedDate2 = DateTime.Now;
-
-
-                        MHD.CreatedDate2 = DateTime.Now;
-
                         // إضافة بيانات إلى الجدول MarketBranchHd
                         _context.MarketBranchHds.Add(marketBranchHd);
 
@@ -176,22 +172,22 @@ namespace MCE_Electronic_Orders.Controllers
 
                         long orderNo2 = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
 
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
-                        var marketBranchDtl = new MarketBranchDtl
-                        {
-                            OrderNo = orderNo2,
-                            ItemNo = MHD.ItemNo,
-                            ItemName = MHD.ItemName,
-                            ItemQty = MHD.ItemQty,
-                            ItemStatus = 1,
-                            CreatedDate = MHD.CreatedDate2,
-                            CreatedUser = MHD.CreatedUser2,
-                            ModifiedUser = MHD.ModifiedUser2,
-                            ModifiedDate = MHD.ModifiedDate2,
-                            ItemPrice = MHD.ItemPrice,
-                            ItemTotalPrice = MHD.ItemTotalPrice
+                        //إضافة بيانات إلى الجدول MarketBranchDtl
+                       var marketBranchDtl = new MarketBranchDtl
+                       {
+                           OrderNo = orderNo2,
+                           ItemNo = MHD.ItemNo,
+                           ItemName = MHD.ItemName,
+                           ItemQty = MHD.ItemQty,
+                           ItemStatus = 1,
+                           CreatedDate = MHD.CreatedDate2,
+                           CreatedUser = MHD.CreatedUser2,
+                           ModifiedUser = MHD.ModifiedUser2,
+                           ModifiedDate = MHD.ModifiedDate2,
+                           ItemPrice = MHD.ItemPrice,
+                           ItemTotalPrice = MHD.ItemTotalPrice
 
-                        };
+                       };
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
                         await _context.SaveChangesAsync();

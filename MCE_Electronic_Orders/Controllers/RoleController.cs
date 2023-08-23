@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    //[Authorize]
 
     public class RoleController : Controller
     {

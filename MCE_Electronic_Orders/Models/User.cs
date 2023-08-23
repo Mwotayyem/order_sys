@@ -13,5 +13,16 @@ namespace MCE_Electronic_Orders.Models
 
         [Required]
         public string Password { get; set; }
+
+        public string PHONENUM { get; set; }
+
+        public string BRANCHID { get; set; }
+
+        public int USERTYPE { get; set; }
+
+        
+
+      
     }
 }
+ 
