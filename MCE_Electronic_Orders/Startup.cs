@@ -30,7 +30,7 @@ namespace MCE_Electronic_Orders
         public void ConfigureServices(IServiceCollection services)
         {
 
-
+           
 
             services.AddDbContext<AppIdentityDbContext>(options =>
                options.UseOracle(
