@@ -149,9 +149,9 @@ namespace MCE_Electronic_Orders
             //});
             app.UseEndpoints(endpoints =>
             {
-       //         endpoints
-       //.MapControllers()
-       //.RequireAuthorization();
+                endpoints
+       .MapControllers()
+       .RequireAuthorization();
 
                 endpoints.MapRazorPages();
                 endpoints.MapControllerRoute(

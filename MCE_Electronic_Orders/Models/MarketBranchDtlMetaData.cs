@@ -17,6 +17,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الطلب")]
         public decimal? OrderNo { get; set; }
         [Display(Name = "رقم المادة")]
+        [RegularExpression(@"^\$?\d+(\.(\d{1}))?$")]
         public decimal? ItemNo { get; set; }
         [Display(Name = "اسم المادة")]
         public string ItemName { get; set; }

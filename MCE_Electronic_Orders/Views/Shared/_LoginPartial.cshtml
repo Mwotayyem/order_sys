@@ -1,72 +1,78 @@
 ﻿@using Microsoft.AspNet.Identity
 @if (User.Identity.IsAuthenticated)
 {
-    using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", @class = "navbar-right" }))
+    using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
     {
         @Html.AntiForgeryToken()
 
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav mr-auto">
-                <li class="nav-item active">
-                    <a class="nav-link" asp-controller="Home" asp-action="index">Home <span class="sr-only">(current)</span></a>
-                </li>
-                @if (User.Identity.IsAuthenticated && User.IsInRole("Company"))
-                {
-                }
-
-                <li class="nav-item">
-                    <a class="nav-link" asp-controller="MarketBranchHds" asp-action="index">Header</a>
-                </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="MarketBranchDtls" asp-action="index">Details</a>
-                    </li>
-                
-                @*<li class="nav-item">
-                    <a class="nav-link" asp-controller="TempTrans" asp-action="index">TransAction</a>
-                </li>*@
-                <form class="form-inline my-2 my-lg-0" asp-controller="Search" asp-action="Search">
-                    <input class="form-control mr-sm-2" type="search" name="Text" placeholder="Search" aria-label="Search">
-                    <button class="btn btn-outline-success my-2 my-sm-0" type="submit">Search</button>
-                <ul class="nav navbar-nav navbar-right">
-                    @*@if (User.Identity.IsAuthenticated && User.IsInRole("Admin"))*@
-                    @if (User.Identity.IsAuthenticated)
-                    {
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                Administrator
+        <div class="collapse navbar-collapse" id="navbarColor01" style="width: 1050px; ">
+            <div class="row">
+                <div class="col-4">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" asp-controller="Home" asp-action="index">
+                                الصفحة الرئيسية
                             </a>
-                            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
-                                <a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>
-                                <a class="dropdown-item" asp-controller="Admin" asp-action="Index">All User</a>
-                                <a class="dropdown-item" asp-controller="Admin" asp-action="Create">Create User</a>
-                                <a class="dropdown-item" asp-controller="Role" asp-action="Index">All Roles</a>
-                                <a class="dropdown-item" asp-controller="Role" asp-action="Create">Create Role</a>
-                                <a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
-                                <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
-                                <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>
-                            </div>
                         </li>
-                    }
-                </ul>
-                </form>
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("Company") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Mixed" asp-action="index">الطلب</a>
+                            </li>
+                        }
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("stroe") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="MarketBranchHds" asp-action="create">اضافة طلب</a>
+                            </li>
+                        }
 
 
+                    </ul>
+                </div>
+                <div class="col-3" style="display:flex">
+                    <form class="d-flex" asp-controller="Search" asp-action="Search">
+                        <input class="form-control me-sm-2" type="search" name="Text" placeholder="Search" aria-label="Search">
+                        <button class="btn btn-outline-success my-2 my-sm-0" type="submit">بحث</button>
+                    </form>
+                </div>
+                <div class="col-2">
+                    <ul class="nav navbar-nav navbar-right">
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    Administrator
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                    @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
+                                    <a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>
+                                    <a class="dropdown-item" asp-controller="Admin" asp-action="Index">All User</a>
+                                    <a class="dropdown-item" asp-controller="Admin" asp-action="Create">Create User</a>
+                                    <a class="dropdown-item" asp-controller="Role" asp-action="Index">All Roles</a>
+                                    <a class="dropdown-item" asp-controller="Role" asp-action="Create">Create Role</a>
+                                    <a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
+                                    <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
+                                    <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-3">
 
-                <ul class="nav navbar-nav navbar-right">
-                    <li>
-                        @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
-                        @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
-                    </li>
-                    <a asp-controller="Account" asp-action="Logout" class="btn btn-danger">Logout</a>
+                    <ul class="nav navbar-nav navbar-right">
+                        <li>
+                            @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
+                            @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                        </li>
+                        <a asp-controller="Account" asp-action="Logout" class="btn btn-danger">تسجيل خروج</a>
 
-                    <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
-                </ul>
-            </ul>
-
-
-        </div>
-
+                        <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
+                    </ul>
+                </div>
+                </div>
+            </div>
 
     }
 

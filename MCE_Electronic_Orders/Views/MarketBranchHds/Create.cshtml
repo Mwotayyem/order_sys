@@ -1,14 +1,10 @@
 ﻿@model MCE_Electronic_Orders.Models.Mixed_Header_Details
 
-@{
-    ViewData["Title"] = "Create";
-}
+@{ ViewData["Title"] = "Create"; }
 
 <h4>اضافة طلبية جديدة</h4>
 <hr />
-@{
-    int Order_No = 0;
-}
+@{ int Order_No = 0; }
 <div class="row">
     <div class="container">
         <div class="col-md-12">
@@ -61,7 +57,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Status" class="control-label"></label>
-                                    <input asp-for="Status" class="form-control" value="1" />
+                                    <input asp-for="Status" class="form-control" value="1" readonly />
                                     <span asp-validation-for="Status" class="text-danger"></span>
                                 </div>
                             </td>
@@ -69,7 +65,7 @@
 
                                 <div class="form-group">
                                     <label asp-for="BranchIdNo" class="control-label"></label>
-                                    <input asp-for="BranchIdNo" class="form-control" />
+                                    <input asp-for="BranchIdNo" class="form-control" readonly />
                                     <span asp-validation-for="BranchIdNo" class="text-danger"></span>
                                 </div>
                             </td>
@@ -92,10 +88,10 @@
                         <tr class="table-primary">
                             <td style="text-align: center; width: 50%;">
                                 <div class="form-group" style="text-align: center;">
-                                    <label asp-for="CompName" class="control-label"></label>
 
-                                    <select id="CompName_DDL" class="form-control js-example-basic-single" asp-items="ViewBag.CompNo">
-                                        <option style="text-align: center;">--أختر--</option>
+                                    <label asp-for="CompName" class="control-label"></label>
+                                    <select id="CompName_DDL" asp-for="CompName" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo">
+                                        <option>--أختر--</option>
                                     </select>
                                     <span asp-validation-for="CompName" class="text-danger"></span>
                                 </div>
@@ -229,40 +225,37 @@
     <tbody>
         @foreach (var item in Model.Header_Collection)
         {
-            <tr class="table-primary">
-                <td>
-                    @Html.DisplayFor(modelItem => item.OrderNo)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CompNo)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CompName)
-                </td>
+<tr class="table-primary">
+    <td>
+        @Html.DisplayFor(modelItem => item.OrderNo)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.CompNo)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.CompName)
+    </td>
 
-                <td>
-                    @Html.DisplayFor(modelItem => item.ReceiptSer)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Status)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CreatedUser)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CreatedDate)
-                </td>
-                @{
-                    Order_No = int.Parse(item.OrderNo.ToString());
-                }
+    <td>
+        @Html.DisplayFor(modelItem => item.ReceiptSer)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.Status)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.CreatedUser)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.CreatedDate)
+    </td>
+    @{ Order_No = int.Parse(item.OrderNo.ToString()); }
 
-                <td style="text-align: center;">
-                    <a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">Delete</a>
-                </td>
-            </tr>
-        }
+    <td style="text-align: center;">
+        <a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
+        <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |
+        <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">Delete</a>
+    </td>
+</tr>}
     </tbody>
 </table>
 
@@ -292,9 +285,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.ItemTotalPrice)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.OrderNoNavigation)
-            </th>
+           
             <th>
                 @Html.DisplayNameFor(model => model.Nots2)
             </th>
@@ -303,43 +294,43 @@
     <tbody>
         @foreach (var item in Model.Details_Collection)
         {
-            <tr class="table-primary">
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemNo)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemName)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemQty)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemStatus)
-                </td>
+<tr class="table-primary">
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemNo)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemName)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemQty)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemStatus)
+    </td>
 
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemPrice)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemTotalPrice)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.OrderNoNavigation.OrderNo)
-                </td>
-                <td style="text-align: center;">
-                    <a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
-                    <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |
-                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo" class="btn btn-danger">Delete</a>
-                </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemPrice)
+    </td>
+    <td>
+        @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+    </td>
+    
+    <td style="text-align: center;">
+        <a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+        <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |
+        <a asp-action="Delete" asp-route-id="@item.BranchIdNo" class="btn btn-danger">Delete</a>
+    </td>
 
-            </tr>
-        }
+</tr>}
     </tbody>
 </table>
 <br />
 <br />
 <div>
+    @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
+
     @Html.ActionLink("انهاء الفاتورة", "Edit_Flag", new { order = @Order_No })
+
     @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
     @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
 
@@ -350,12 +341,14 @@
 <div>
     <a asp-action="Index" class="btn btn-info">Back to List</a>
 </div>
+
+
 @*<script src="~/js/jquery3.3.1.js"></script>*@
-
-
 <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
+
 <script>
     $("[id$=CompName_DDL]").on('change', function () {
         $('#CompNo').val($("#CompName_DDL").val());
@@ -405,6 +398,24 @@
 
             }
         });
+
+        //$.ajax({
+        //    url: "/MarketBranchHds/GetUserBranch1",
+        //    type: "POST",
+        //    data: {},
+        //    success: function (response) {
+        //        $(response).each(function () {
+        //            $('#BranchIdNo').val(response).replace(',','');
+        //            $('#BranchIdNo').prop('readonly', true);
+
+        //        })
+        //    },
+        //    error: function (request, status, error) {
+        //        alert(request.responseText);
+        //        alert("No")
+
+        //    }
+        //});
 
         $('.js-example-basic-single').select2();
     });

@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNet.Identity;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -14,10 +16,16 @@ namespace MCE_Electronic_Orders.Controllers
     {
         long Max;
         private readonly ModelContext _context;
+        private Microsoft.AspNetCore.Identity.UserManager<AppUser> userManager;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-        public MarketBranchHdsController(ModelContext context)
+
+
+
+        public MarketBranchHdsController(ModelContext context, AppIdentityDbContext iden)
         {
             _context = context;
+            _contextUsers = iden;
         }
 
         // GET: MarketBranchHds
@@ -93,6 +101,8 @@ namespace MCE_Electronic_Orders.Controllers
                 if (ModelState.IsValid)
                 {
 
+               
+
 
                     long _Flag;
                     long orderNo;
@@ -132,7 +142,7 @@ namespace MCE_Electronic_Orders.Controllers
                         marketBranchHd.CreatedDate = DateTime.Now;
                         marketBranchHd.RequsetDate = DateTime.Now;
                         marketBranchHd.CreatedUser = HttpContext.User.Identity.Name;
-                        marketBranchHd.BranchNo = 313;
+                        marketBranchHd.BranchNo = GetUserBranch();
                         MHD.CreatedUser2 = HttpContext.User.Identity.Name;
                         MHD.CreatedDate2 = DateTime.Now;
                         // إضافة بيانات إلى الجدول MarketBranchHd
@@ -417,9 +427,22 @@ namespace MCE_Electronic_Orders.Controllers
             return View("Create",Get_Header_Details(MHD));
 
         }
+        [HttpPost]
+        public JsonResult GetUserBranch1()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            return new JsonResult(username.BRANCHID.ToList());
 
+        }
+        public decimal GetUserBranch()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
 
-        public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
+            return (decimal.Parse(username.BRANCHID.ToString()));
+
+        } public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
