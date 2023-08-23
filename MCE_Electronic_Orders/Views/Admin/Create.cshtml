@@ -22,16 +22,16 @@
     function comfun() {
         var xx = document.getElementById('USERTYPE');
         var Val = xx.value;
-        if (Val==3) {
+        if (Val == 3) {
             document.getElementById('sss').style.display = 'block';
-             document.getElementById('MMMM').style.display = 'none'; }
+            document.getElementById('MMMM').style.display = 'none';
+        }
 
-        
-       else if (Val == 1)
-       {
-           document.getElementById('MMMM').style.display = 'block';
-           document.getElementById('sss').style.display = 'none';
-       }
+
+        else if (Val == 1) {
+            document.getElementById('MMMM').style.display = 'block';
+            document.getElementById('sss').style.display = 'none';
+        }
 
     }
     var password = document.getElementById("password")
@@ -78,7 +78,7 @@
                         </div>
                         <div class="form-group">
                             @*<label for="email"><i class="zmdi zmdi-email"></i></label>
-                        <input type="email" name="email" id="email" placeholder="الايميل " required />*@
+                                <input type="email" name="email" id="email" placeholder="الايميل " required />*@
                             <label class="form-group" style="display: contents;">      البريد الالكتروني</label>
                             <input asp-for="Email" class="form-control" />
                         </div>
@@ -89,7 +89,7 @@
 
                         <div class="form-group">
                             @*<label asp-for="Password"></label>
-                        <input asp-for="Password" class="form-control" />*@
+                                <input asp-for="Password" class="form-control" />*@
                             <label asp-for="Password"><i class="zmdi zmdi-lock"></i></label>
                             <input type="Password" asp-for="Password" name="password" id="password" onchange="validatePassword()" placeholder="الرقم السري" required />
                         </div>
@@ -157,7 +157,7 @@
 
 
                     </form>
-                    <a href="http://localhost:64269/sign_in_form.aspx" class="images/newmce.png">انا لدي حساب مسبقا </a>
+                    <a href="https://localhost:44398/account/login" class="images/newmce.png">انا لدي حساب مسبقا </a>
                 </div>
 
             </div>
@@ -166,7 +166,7 @@
         <div>
             <a href="tel:00962771099600"> (00962771099600):اضغط هنا للاتصال بمركز المساعدة</a>
         </div>
-        
+
     </section>
 
     @*<div class="form-group">
@@ -204,5 +204,5 @@
 
         });
     </script>
-    
+
 </form>
