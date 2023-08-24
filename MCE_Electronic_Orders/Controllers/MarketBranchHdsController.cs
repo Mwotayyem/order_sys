@@ -385,10 +385,10 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult GetData(string Barcode)
         {
-            if (Barcode != null && Barcode.Length >= 8)
+            if (Barcode != null && Barcode.Length >= 13)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.ItemCode.Contains(Barcode)).Max(d => d.AgrmntNo);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.ItemCode.Contains(Barcode) && m.AgrmntNo == _AggNo);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo);
 
                 if (_Item.Count() > 0)
                 {

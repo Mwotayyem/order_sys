@@ -128,12 +128,12 @@
                         <tr class="table-primary">
 
                             <td style="text-align: center;">
-                                @*<div class="form-group">
-                                        <label asp-for="ItemNo" class="control-label"></label>
-                                        <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
-                                        <span asp-validation-for="ItemNo" class="text-danger"></span>
-                                    </div>*@
-
+                                <div class="form-group">
+                                    <label class="control-label">الباركود</label>
+                                    <input id="Txt_Barcode" class="form-control" autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemNo" class="control-label"></label>
                                     <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
@@ -144,9 +144,9 @@
 
 
                                 @*<div class="form-group">
-                                        <input type="submit" value="Generate Barcode" class="btn btn-primary" />
+            <input type="submit" value="Generate Barcode" class="btn btn-primary" />
 
-                                    </div>*@
+        </div>*@
                             </td>
 
 
@@ -438,8 +438,8 @@
 <script>
 
     $("[id$=ItemNo]").on('change', function () {
-        var itm_no = $("#ItemNo").val();
-        if (itm_no.length >= 8) {
+        var itm_no = $("#Txt_Barcode").val();
+        if (itm_no.length >= 13) {
             $.ajax({
                 url: "/MarketBranchHds/GetData",
                 type: "POST",
@@ -449,6 +449,9 @@
 
                         $('#ItemPrice').val(this.itemSalesPrice);
                         $('#ItemPrice').prop('readonly', true);
+
+                        $('#ItemNo').val(this.itemNo);
+                        $('#ItemNo').prop('readonly', true);
 
                         $('#ItemName').val(this.fullName);
                         $('#ItemName').prop('readonly', true);
