@@ -4218,6 +4218,7 @@ input[readonly] {
 }
 
 .navbar {
+    white-space: nowrap;
     --bs-navbar-padding-x: 0;
     --bs-navbar-padding-y: 1rem;
     --bs-navbar-color: rgba(var(--bs-emphasis-color-rgb), 0.65);
@@ -5094,7 +5095,7 @@ input[readonly] {
     --bs-pagination-padding-y: 0.375rem;
     --bs-pagination-font-size: 1rem;
     --bs-pagination-color: #fff;
-    --bs-pagination-bg: #18bc9c;
+    --bs-pagination-bg: #4e4e4e;
     --bs-pagination-border-width: 0;
     --bs-pagination-border-color: transparent;
     --bs-pagination-border-radius: var(--bs-border-radius);
@@ -5108,11 +5109,11 @@ input[readonly] {
     --bs-pagination-active-bg: #0f7864;
     --bs-pagination-active-border-color: transparent;
     --bs-pagination-disabled-color: #ecf0f1;
-    --bs-pagination-disabled-bg: #3be6c4;
+    --bs-pagination-disabled-bg: #3d5450d1;
     --bs-pagination-disabled-border-color: transparent;
     display: flex;
     padding-left: 0;
-    list-style: none
+    list-style: none;
 }
 
 .page-link {

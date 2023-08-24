@@ -100,11 +100,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (ModelState.IsValid)
                 {
-
-               
-
-
-                    long _Flag;
+  long _Flag;
                     long orderNo;
                     try
                     {
@@ -114,7 +110,7 @@ namespace MCE_Electronic_Orders.Controllers
                             orderNo = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo +1).ToString());
 
                         }
-                        var cc = _context.MarketBranchHds.Select(o => new { o.Flag, o.OrderNo, o.BranchNo }).Where(m => m.BranchNo == 313 && m.OrderNo == orderNo).SingleOrDefault();
+                        var cc = _context.MarketBranchHds.Select(o => new { o.Flag, o.OrderNo, o.BranchNo }).Where(m => m.BranchNo == GetUserBranch() && m.OrderNo == orderNo).SingleOrDefault();
                         if (cc is null)
                         {
                             _Flag = -1;
@@ -163,14 +159,19 @@ namespace MCE_Electronic_Orders.Controllers
                             ModifiedDate = MHD.ModifiedDate2,
                             ItemPrice = MHD.ItemPrice,
                             ItemTotalPrice = MHD.ItemTotalPrice
+                     
+
                         };
+                     
+
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
                         await _context.SaveChangesAsync();
 
 
-                        //return View(Get_Header_Details(MHD));
-                        return RedirectToAction("Create", Get_Header_Details(MHD));
+                        return View(Get_Header_Details(MHD));
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
                     else
                     {
@@ -198,11 +199,13 @@ namespace MCE_Electronic_Orders.Controllers
                            ItemTotalPrice = MHD.ItemTotalPrice
 
                        };
+
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
                         await _context.SaveChangesAsync();
-                        //return View(Get_Header_Details(MHD));
-                        return RedirectToAction("Create", Get_Header_Details(MHD));
+                        return View(Get_Header_Details(MHD));
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
 
                 }
@@ -243,6 +246,7 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(decimal id, [Bind("OrderNo,CompNo,CompName,AggNo,RequsetDate,ReceiptSer,Status,CreatedUser,CreatedDate,ModifiedDate,ModifiedUser")] MarketBranchHd marketBranchHd)
         {
+
             if (id != marketBranchHd.OrderNo)
             {
                 return NotFound();
@@ -440,10 +444,11 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var userid1 = User.Identity.GetUserId();
             var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
-
+            ViewBag.Branch_id = username.BRANCHID.ToString();
             return (decimal.Parse(username.BRANCHID.ToString()));
 
-        } public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
+        } 
+        public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");

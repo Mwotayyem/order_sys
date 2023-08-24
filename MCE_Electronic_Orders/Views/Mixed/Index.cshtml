@@ -1,5 +1,6 @@
 ﻿@model MCE_Electronic_Orders.Models.Mixed
-
+@using Microsoft.AspNet.Identity;
+@using System.Security.Claims;
 @{
     ViewData["Title"] = "Index";
 }
@@ -48,27 +49,25 @@
                             <table class="table table-hover" id="tab1">
                                 <thead>
                                     <tr class="table-primary">
-                                        <th>OrderNo</th>
-                                        <th>CompNo</th>
-                                        <th>CompName</th>
-                                        <th>ReceiptSer</th>
-                                        <th>Status</th>
-                                        <th>CreatedDate</th>
-                                        <th>Actions</th>
+                                        <th>رقم الطلب</th>
+                                        <th>اسم الشركة</th>
+                                        <th>تسلسل الفاتورة</th>
+                                        <th>الحالة</th>
+                                        <th>تاريخ الانشاء</th>
+                                        <th>الاجراء</th>
                                         <th></th>
                                     </tr>
                                 </thead>
                                 <tbody>
-
-                                    @foreach (var item in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
+                                    @*&& c.BranchNo== @ViewBag.Branch_id*@
+                                    @foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).OrderBy(x => x.OrderNo))
                                     {
                                         <tr class="table-light" data-order-no="@item.OrderNo">
                                             <th>@item.OrderNo</th>
-                                            <td>@item.BranchNo</td>
-                                            <td>@item.ModifiedDate</td>
-                                            <td>@item.ModifiedUser</td>
+                                            <td>@item.CompName</td>
+                                            <td>@item.ReceiptSer</td>
                                             <td class="status">@item.Status</td>
-                                            <td>@item.CreatedDate</td>
+                                            <td>@item.RequsetDate</td>
 
                                             <td style="text-align: center;">
                                                 <a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>
@@ -81,7 +80,7 @@
                             </table>
 
                             @*<paging total-records="@ViewBag.TotalRecords"
-        page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
+                                page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
 
                             <paging total-records="@ViewBag.TotalRecords"
                                     page-no="@ViewBag.PageNo"
@@ -143,30 +142,33 @@
                         @*<p>Header</p>*@
                         <div class="col-md-12">
                             <!-- Second Table: Orders of Specific Market -->
+                            <input type="hidden" id="branch_id" />
                             <div id="market-orders" style="display: none;">
+
                                 <table class="table table-hover">
                                     <thead>
                                         <tr class="table-primary">
-                                            <th>رقم الطلب</th>
-                                            <th>رقم الفرع</th>
-                                            <th>تاريخ التعديل</th>
-                                            <th>مستخدم التعديل</th>
+                                            @*<th>رقم الطلب</th>*@
+                                            <th>السوق</th>
+                                            @*<th>تاريخ التعديل</th>*@
+                                            @*<th>مستخدم التعديل</th>*@
                                             <th>الحالة</th>
-                                            <th>تاريخ الإنشاء</th>
-                                            <th>الإجراءات</th>
+                                            @*<th>تاريخ الإنشاء</th>*@
+                                            <th>الاجراء</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما -->
+                                        
+                                        <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما Where(c => c.BranchNo == ).-->
                                         @foreach (var marketOrder in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
                                         {
                                             <tr class="table-darklight">
-                                                <td>@marketOrder.OrderNo</td>
-                                                <td>@marketOrder.BranchNo</td>
-                                                <td>@marketOrder.ModifiedDate</td>
-                                                <td>@marketOrder.ModifiedUser</td>
+                                                @*<td>@marketOrder.OrderNo</td>*@
+                                                <td>@marketOrder.CompName</td>
+                                                @*<td>@marketOrder.ModifiedDate</td>*@
+                                                @*<td>@marketOrder.ModifiedUser</td>*@
                                                 <td>@marketOrder.Status</td>
-                                                <td>@marketOrder.CreatedDate</td>
+                                                @*<td>@marketOrder.CreatedDate</td>*@
                                                 <td style="text-align: center;">
 
                                                     <a class="btn btn-warning show-order-details" data-order-no="@marketOrder.OrderNo">تفاصيل</a>
@@ -176,10 +178,10 @@
                                         }
                                     </tbody>
                                 </table>
-                               
-                               
 
-                                </div>
+
+
+                            </div>
 
                         </div>
                     </div>
@@ -316,13 +318,27 @@
         }
 
 
-
-
-
-
-
-
         $(document).ready(function () {
+
+            $.ajax({
+                url: "/MarketBranchHds/GetUserBranch1",
+                type: "POST",
+                data: {},
+                success: function (response) {
+                    $(response).each(function () {
+                        var cc = response;
+                        alert(cc);
+                        $('#branch_id').val(cc);
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert(request.responseText);
+                    alert("No")
+
+                }
+            });
+
             // Show Market Orders
             $(".show-market-orders").click(function () {
                 $("#market-orders").show();
@@ -413,14 +429,6 @@
                 }
             });
         });
-
-
-
-
-
-
-
-
 
     </script>
 }

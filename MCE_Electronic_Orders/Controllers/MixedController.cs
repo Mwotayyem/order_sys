@@ -94,8 +94,13 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult Index(MarketBranchHd id)
         {
             MarketBranchHd u = (from c in this._context.MarketBranchHds
-                                where c.OrderNo == _context.MarketBranchHds.SingleOrDefault().OrderNo
+                                where (c.OrderNo == _context.MarketBranchHds.SingleOrDefault().OrderNo && c.Flag == 1)
                                 select c).FirstOrDefault();
+
+
+
+            //MarketBranchHd u = _context.MarketBranchHds.Where(c => c.OrderNo == _context.MarketBranchHds.SingleOrDefault().OrderNo && c.Flag == 1).FirstOrDefault();
+
 
             if (u != null)
             {

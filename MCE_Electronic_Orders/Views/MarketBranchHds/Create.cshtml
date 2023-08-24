@@ -117,8 +117,8 @@
                         <tr class="table-active" style="border-radius:5px">
                             <th></th>
                             <th></th>
-                            @*<th></th>*@
-                            <th style="text-align: center;">اضافة مادة</th>
+                            <th style="text-align: left;">اضافة مادة</th>
+                            <th></th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -136,7 +136,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemNo" class="control-label"></label>
-                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
+                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" readonly />
                                     <span asp-validation-for="ItemNo" class="text-danger"></span>
                                 </div>
 
@@ -153,7 +153,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemName" class="control-label"></label>
-                                    <input asp-for="ItemName" class="form-control" autocomplete="off" />
+                                    <input asp-for="ItemName" class="form-control" autocomplete="off" readonly/>
                                     <span asp-validation-for="ItemName" class="text-danger"></span>
                                 </div>
                             </td>
@@ -175,7 +175,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemPrice" class="control-label"></label>
-                                    <input asp-for="ItemPrice" class="form-control" autocomplete="off" />
+                                    <input asp-for="ItemPrice" class="form-control" autocomplete="off" readonly/>
                                     <span asp-validation-for="ItemPrice" class="text-danger"></span>
                                 </div>
                             </td>
@@ -183,7 +183,7 @@
 
                                 <div class="form-group">
                                     <label asp-for="ItemTotalPrice" class="control-label"></label>
-                                    <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" />
+                                    <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" readonly />
                                     <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
                                 </div>
                             </td>
@@ -341,7 +341,7 @@
 <div>
     @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
 
-    @Html.ActionLink("انهاء الفاتورة", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
+    @Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
 
     @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
     @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
@@ -371,6 +371,14 @@
 
 
     $(document).ready(function () {
+        $('#ItemNo').val('');
+        $('#Txt_Barcode').val('');
+        $('#ItemName').val('');
+        $('#ItemQty').val('');
+        $('#ItemPrice').val('');
+        $('#ItemTotalPrice').val('');
+
+
 
         $.ajax({
             url: "/MarketBranchHds/GetMaxOrder",
@@ -437,7 +445,7 @@
 
 <script>
 
-    $("[id$=ItemNo]").on('change', function () {
+    $("[id$=Txt_Barcode]").on('keyup', function () {
         var itm_no = $("#Txt_Barcode").val();
         if (itm_no.length >= 13) {
             $.ajax({
@@ -450,11 +458,14 @@
                         $('#ItemPrice').val(this.itemSalesPrice);
                         $('#ItemPrice').prop('readonly', true);
 
-                        $('#ItemNo').val(this.itemNo);
+                        $('#ItemNo').val(this.itemCode);
                         $('#ItemNo').prop('readonly', true);
 
                         $('#ItemName').val(this.fullName);
                         $('#ItemName').prop('readonly', true);
+
+                        $('#ItemQty').focus();
+
 
                     })
                 },

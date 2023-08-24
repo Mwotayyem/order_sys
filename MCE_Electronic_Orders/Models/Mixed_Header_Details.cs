@@ -26,7 +26,7 @@ namespace MCE_Electronic_Orders.Models
             public DateTime? RequsetDate { get; set; }
             [Display(Name = "تسلسل الفاتورة")]
             public decimal? ReceiptSer { get; set; }
-            [Display(Name = "حالة المادة")]
+            [Display(Name = "حالة الطلب")]
             public decimal? Status { get; set; }
             [Display(Name = "اسم المستخدم")]
             public string CreatedUser { get; set; }
@@ -53,6 +53,7 @@ namespace MCE_Electronic_Orders.Models
             [Display(Name = "اسم المادة")]
             public string ItemName { get; set; }
             [Display(Name = "الكمية")]
+            [Required]
             public decimal? ItemQty { get; set; }
             [Display(Name = "حالة المادة")]
             public decimal? ItemStatus { get; set; }

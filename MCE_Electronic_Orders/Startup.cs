@@ -149,14 +149,14 @@ namespace MCE_Electronic_Orders
             //});
             app.UseEndpoints(endpoints =>
             {
-                endpoints
-       .MapControllers()
-       .RequireAuthorization();
+       //         endpoints
+       //.MapControllers()
+       //.RequireAuthorization();
 
                 endpoints.MapRazorPages();
                 endpoints.MapControllerRoute(
                     name: "default",
-                    pattern: "{controller=MarketBranchHds}/{action=create}/{id?}");
+                    pattern: "{controller=Account}/{action=Login}/{id?}");
             });
 
         }
