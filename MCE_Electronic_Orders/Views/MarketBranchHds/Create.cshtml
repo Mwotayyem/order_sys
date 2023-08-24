@@ -128,11 +128,21 @@
                         <tr class="table-primary">
 
                             <td style="text-align: center;">
+                                @*<div class="form-group">
+                                        <label asp-for="ItemNo" class="control-label"></label>
+                                        <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
+                                        <span asp-validation-for="ItemNo" class="text-danger"></span>
+                                    </div>*@
+
                                 <div class="form-group">
                                     <label asp-for="ItemNo" class="control-label"></label>
                                     <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="ItemNo" class="text-danger"></span>
                                 </div>
+
+
+
+
                                 @*<div class="form-group">
                                         <input type="submit" value="Generate Barcode" class="btn btn-primary" />
 
@@ -225,37 +235,38 @@
     <tbody>
         @foreach (var item in Model.Header_Collection)
         {
-<tr class="table-primary">
-    <td>
-        @Html.DisplayFor(modelItem => item.OrderNo)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.CompNo)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.CompName)
-    </td>
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrderNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CompNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CompName)
+                </td>
 
-    <td>
-        @Html.DisplayFor(modelItem => item.ReceiptSer)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.Status)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.CreatedUser)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.CreatedDate)
-    </td>
-    @{ Order_No = int.Parse(item.OrderNo.ToString()); }
+                <td>
+                    @Html.DisplayFor(modelItem => item.ReceiptSer)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CreatedUser)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CreatedDate)
+                </td>
+                @{ Order_No = int.Parse(item.OrderNo.ToString()); }
 
-    <td style="text-align: center;">
-        <a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
-        <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |
-        <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">Delete</a>
-    </td>
-</tr>}
+                <td style="text-align: center;">
+                    <a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">Delete</a>
+                </td>
+            </tr>
+        }
     </tbody>
 </table>
 
@@ -285,7 +296,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.ItemTotalPrice)
             </th>
-           
+
             <th>
                 @Html.DisplayNameFor(model => model.Nots2)
             </th>
@@ -294,34 +305,35 @@
     <tbody>
         @foreach (var item in Model.Details_Collection)
         {
-<tr class="table-primary">
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemNo)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemName)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemQty)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemStatus)
-    </td>
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemQty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemStatus)
+                </td>
 
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemPrice)
-    </td>
-    <td>
-        @Html.DisplayFor(modelItem => item.ItemTotalPrice)
-    </td>
-    
-    <td style="text-align: center;">
-        <a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
-        <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |
-        <a asp-action="Delete" asp-route-id="@item.BranchIdNo" class="btn btn-danger">Delete</a>
-    </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemPrice)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+                </td>
 
-</tr>}
+                <td style="text-align: center;">
+                    <a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+                    <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |
+                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo" class="btn btn-danger">Delete</a>
+                </td>
+
+            </tr>
+        }
     </tbody>
 </table>
 <br />
@@ -329,7 +341,7 @@
 <div>
     @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
 
-    @Html.ActionLink("انهاء الفاتورة", "Edit_Flag", new { order = @Order_No })
+    @Html.ActionLink("انهاء الفاتورة", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
 
     @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
     @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
@@ -399,23 +411,23 @@
             }
         });
 
-        //$.ajax({
-        //    url: "/MarketBranchHds/GetUserBranch1",
-        //    type: "POST",
-        //    data: {},
-        //    success: function (response) {
-        //        $(response).each(function () {
-        //            $('#BranchIdNo').val(response).replace(',','');
-        //            $('#BranchIdNo').prop('readonly', true);
+        $.ajax({
+            url: "/MarketBranchHds/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#BranchIdNo').val(response);
+                    $('#BranchIdNo').prop('readonly', true);
 
-        //        })
-        //    },
-        //    error: function (request, status, error) {
-        //        alert(request.responseText);
-        //        alert("No")
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
 
-        //    }
-        //});
+            }
+        });
 
         $('.js-example-basic-single').select2();
     });
@@ -493,9 +505,7 @@
     });
 
 </script>
-@section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
-}
+
 
 
 
@@ -514,3 +524,7 @@
 @*@section Scripts{
         @{ await Html.RenderPartialAsync("_ValidateionScriptsPartial");}
     }*@
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -17,7 +17,7 @@
                         @if (User.Identity.IsAuthenticated && User.IsInRole("Company") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Mixed" asp-action="index">الطلب</a>
+                                <a class="nav-link" asp-controller="Mixed" asp-action="index">عرض الطلب</a>
                             </li>
                         }
                         @if (User.Identity.IsAuthenticated && User.IsInRole("stroe") || User.Identity.IsAuthenticated && User.IsInRole("admin"))

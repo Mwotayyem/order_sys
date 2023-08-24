@@ -432,7 +432,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var userid1 = User.Identity.GetUserId();
             var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
-            return new JsonResult(username.BRANCHID.ToList());
+            long BRANCHID = long.Parse(username.BRANCHID.ToString());
+            return new JsonResult(BRANCHID);
 
         }
         public decimal GetUserBranch()
