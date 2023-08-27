@@ -366,7 +366,7 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
 
-                long receipt_ser = long.Parse(_context.StoreViews.Max(o => o.MssStno).ToString());
+                long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit.Contains(GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
                 if (receipt_ser.ToString().Length > 0)
                 {
                     return new JsonResult(receipt_ser);
