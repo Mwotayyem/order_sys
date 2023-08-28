@@ -15,19 +15,19 @@ namespace MCE_Electronic_Orders.Models
     public class MarketBranchHdMetaData
     {
         [Display(Name = "رقم الطلب")]
-        public decimal OrderNo { get; set; }
+        public Int64 OrderNo { get; set; }
         [Display(Name = "رقم الشركة")]
-        public decimal? CompNo { get; set; }
+        public Int64? CompNo { get; set; }
         [Display(Name = "اسم الشركة")]
         public string CompName { get; set; }
         [Display(Name = "رقم الاتفاقية")]
-        public decimal? AggNo { get; set; }
+        public Int64? AggNo { get; set; }
         [Display(Name = "تاريخ الطلب")]
         public DateTime? RequsetDate { get; set; }
         [Display(Name = "تسلسل الفاتورة")]
-        public decimal? ReceiptSer { get; set; }
+        public Int64? ReceiptSer { get; set; }
         [Display(Name = "حالة المادة")]
-        public decimal? Status { get; set; }
+        public Int64? Status { get; set; }
         [Display(Name = "اسم المستخدم")]
         public string CreatedUser { get; set; }
         [Display(Name = "تاريخ الدخول")]
@@ -37,7 +37,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "اسم المعدل")]
         public string ModifiedUser { get; set; }
         [Display(Name = "حالة الطلب")]
-        public decimal Flag { get; set; }
+        public Int64 Flag { get; set; }
 
         public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
     }

@@ -1,4 +1,6 @@
 ﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNet.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Data;
@@ -9,14 +11,18 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class MixedController : Controller
+    public class OrdersController : Controller
     {
         private readonly ModelContext _context;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-        public MixedController(ModelContext context)
+
+        public OrdersController(ModelContext context, AppIdentityDbContext iden)
         {
             _context = context;
+            _contextUsers = iden;
         }
+       
 
         public ActionResult Index()
         {
@@ -27,31 +33,34 @@ namespace MCE_Electronic_Orders.Controllers
             //    MarketBranchHds = _context.MarketBranchHds.ToList()
             //};
 
-            int pp,ss;
+            int pp, ss;
             try
             {
-            var xx= Request.QueryString.Value;
+                var xx = Request.QueryString.Value;
                 // Get a substring between two strings
                 int firstStringPosition = xx.ToString().IndexOf("p=");
                 int secondStringPosition = xx.ToString().IndexOf("s=");
                 int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition+2, thirdStringPosition-3);
-                string s = xx.ToString().Substring(secondStringPosition+2);
+                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
+                string s = xx.ToString().Substring(secondStringPosition + 2);
 
                 pp = int.Parse(p);
                 ss = int.Parse(s);
-
+                GetUserBranch();
             }
             catch (Exception)
             {
 
                 pp = 1;
                 ss = 10;
+
+                GetUserBranch();
+
             }
-            return View(Indexpages(pp,ss));
+            return View(Indexpages(pp, ss));
         }
 
-        public Mixed Indexpages(int p = 1,int s=10)
+        public Mixed Indexpages(int p = 1, int s = 10)
         {
             var tables = new Mixed
             {
@@ -96,6 +105,7 @@ namespace MCE_Electronic_Orders.Controllers
             MarketBranchHd u = (from c in this._context.MarketBranchHds
                                 where (c.OrderNo == _context.MarketBranchHds.SingleOrDefault().OrderNo && c.Flag == 1)
                                 select c).FirstOrDefault();
+            GetUserBranch();
 
 
 
@@ -168,7 +178,14 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        public Int64 GetUserBranch()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            ViewBag.Branch_id = username.BRANCHID.ToString();
+            return (Int64.Parse(username.BRANCHID.ToString()));
 
+        }
     }
 
 

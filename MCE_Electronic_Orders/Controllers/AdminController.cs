@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    //[Authorize]
+    [Authorize]
     public class AdminController : Controller
     {
 
@@ -33,7 +33,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return View(userManager.Users);
         }
-
+        [AllowAnonymous]
         public IActionResult Create()
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
@@ -44,6 +44,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View();
         }
+        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> Create(User user)
         {
@@ -121,7 +122,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     //}
 
-                    return RedirectToAction("Index");
+                    return RedirectToAction("Index", "Home");
                     //await userManager.AddToRolesAsync(user,"store");
                 }
                 else
@@ -205,7 +206,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ModelState.AddModelError("", "User Not Found");
             return View(user);
         }
-
+        [AllowAnonymous]
         private void Errors(IdentityResult result)
         {
             foreach (IdentityError error in result.Errors)
