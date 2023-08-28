@@ -3644,7 +3644,7 @@ input[readonly] {
 
     .dropdown-toggle::after {
         display: inline-block;
-        margin-left: .255em;
+        margin-left: -2.745em;
         vertical-align: .255em;
         content: "";
         border-top: .3em solid;
@@ -4248,7 +4248,7 @@ input[readonly] {
 }
 
     .navbar > .container, .navbar > .container-fluid, .navbar > .container-lg, .navbar > .container-md, .navbar > .container-sm, .navbar > .container-xl, .navbar > .container-xxl {
-        display: flex;
+        display: -webkit-box ;
         flex-wrap: inherit;
         align-items: center;
         justify-content: space-between
@@ -4470,7 +4470,7 @@ input[readonly] {
     }
 
         .navbar-expand-lg .navbar-nav {
-            flex-direction: row
+            flex-direction: row-reverse
         }
 
             .navbar-expand-lg .navbar-nav .dropdown-menu {
@@ -9605,7 +9605,7 @@ input[readonly] {
 }
 
 .rounded-end-2 {
-    border-top-right-radius: var(--bs-border-radius) !important;
+    border-top-right-radius: 44PX !important;
     border-bottom-right-radius: var(--bs-border-radius) !important
 }
 
@@ -10141,7 +10141,7 @@ input[readonly] {
     }
 
     .me-sm-2 {
-        margin-right: .5rem !important
+        margin-right: 1.5rem !important 
     }
 
     .me-sm-3 {
