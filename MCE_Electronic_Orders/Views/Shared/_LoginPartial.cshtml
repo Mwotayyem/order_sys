@@ -14,10 +14,10 @@
                                 الصفحة الرئيسية
                             </a>
                         </li>
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("company") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Mixed" asp-action="index">عرض الطلب</a>
+                                <a class="nav-link" asp-controller="Orders" asp-action="index">عرض الطلب</a>
                             </li>
                         }
                         @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))

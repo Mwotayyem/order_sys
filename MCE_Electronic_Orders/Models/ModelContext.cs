@@ -50,11 +50,11 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("AGG_SBSTR");
 
                 entity.Property(e => e.AggStatus)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGG_STATUS");
 
                 entity.Property(e => e.AgrmntCompCode)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGRMNT_COMP_CODE");
 
                 entity.Property(e => e.AgrmntEndDate)
@@ -73,7 +73,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("AGRMNT_NOTE");
 
                 entity.Property(e => e.AgrmntProfitRatio)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGRMNT_PROFIT_RATIO");
 
                 entity.Property(e => e.AgrmntReciveType)
@@ -86,11 +86,11 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("AGRMNT_START_DATE");
 
                 entity.Property(e => e.AgrmntTarget)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGRMNT_TARGET");
 
                 entity.Property(e => e.AgrmntTypeCode)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGRMNT_TYPE_CODE");
 
                 entity.Property(e => e.Barcode)
@@ -110,7 +110,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("COMP_START_DATE");
 
                 entity.Property(e => e.CompStatus)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("COMP_STATUS");
 
                 entity.Property(e => e.FullName)
@@ -133,7 +133,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("ITEM_SALES_PRICE");
 
                 entity.Property(e => e.ItmesStatus)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("ITMES_STATUS");
             });
 
@@ -145,17 +145,17 @@ namespace MCE_Electronic_Orders.Models
                 entity.ToTable("MARKET_BRANCH_DTL");
 
                 entity.Property(e => e.OrderNo)
-                    .HasColumnType("NUMBER(38)")
+                    .HasColumnType("INT")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ORDER_NO");
 
                 entity.Property(e => e.ItemNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("Int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_NO");
 
                 entity.Property(e => e.BranchIdNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("BRANCH_ID_NO");
 
@@ -182,12 +182,12 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("ITEM_PRICE");
 
                 entity.Property(e => e.ItemQty)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_QTY");
 
                 entity.Property(e => e.ItemStatus)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_STATUS");
 
@@ -222,15 +222,15 @@ namespace MCE_Electronic_Orders.Models
                 entity.ToTable("MARKET_BRANCH_HD");
 
                 entity.Property(e => e.OrderNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("ORDER_NO");
 
                 entity.Property(e => e.AggNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("AGG_NO");
 
                 entity.Property(e => e.BranchNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("BRANCH_NO");
 
                 entity.Property(e => e.CompName)
@@ -239,7 +239,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("COMP_NAME");
 
                 entity.Property(e => e.CompNo)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("COMP_NO");
 
                 entity.Property(e => e.CreatedDate)
@@ -252,7 +252,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("CREATED_USER");
 
                 entity.Property(e => e.Flag)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("FLAG")
                     .HasDefaultValueSql("0 ");
 
@@ -266,7 +266,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("MODIFIED_USER");
 
                 entity.Property(e => e.ReceiptSer)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("RECEIPT_SER");
 
                 entity.Property(e => e.RequsetDate)
@@ -274,7 +274,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("REQUSET_DATE");
 
                 entity.Property(e => e.Status)
-                    .HasColumnType("NUMBER(38)")
+                    .HasColumnType("INT")
                     .HasColumnName("STATUS");
             });
 

@@ -39,7 +39,7 @@
                     <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">الطلبيات</a>
                 </h4>
             </div>
-            <div id="Orders" class="panel-collapse collapse in">
+            <div id="Orders" class="panel-collapse in collapse show">
                 <div class="panel-body">
                     <div class="form-group">
 
@@ -51,7 +51,7 @@
                                     <tr class="table-primary">
                                         <th>رقم الطلب</th>
                                         <th>اسم الشركة</th>
-                                        <th>تسلسل الفاتورة</th>
+                                        @*<th>تسلسل الفاتورة</th>*@
                                         <th>الحالة</th>
                                         <th>تاريخ الانشاء</th>
                                         <th>الاجراء</th>
@@ -59,18 +59,18 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @*&& c.BranchNo== @ViewBag.Branch_id*@
-                                    @foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).OrderBy(x => x.OrderNo))
+                                    @foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a=>a.CompNo == long.Parse(ViewBag.Branch_id)).OrderBy(x => x.OrderNo))
                                     {
                                         <tr class="table-light" data-order-no="@item.OrderNo">
                                             <th>@item.OrderNo</th>
                                             <td>@item.CompName</td>
-                                            <td>@item.ReceiptSer</td>
+                                            @*<td>@item.ReceiptSer</td>*@
                                             <td class="status">@item.Status</td>
                                             <td>@item.RequsetDate</td>
 
                                             <td style="text-align: center;">
-                                                <a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
                                             </td>
 
                                             <td></td>
@@ -133,101 +133,42 @@
         <div class="panel panel-primary">
             <div class="panel-heading">
                 <h4 class="panel-title">
-                    <a class="primary" id="OrderDetailsL" data-parent="#accordion" href="#OrderDetails">تفاصيل الطلبية</a>
+                    <a class="info" id="OrderItemsL" data-parent="#accordion" href="#OrderItems">مواد الطلبية</a>
                 </h4>
             </div>
-            <div id="OrderDetails" class="panel-collapse collapse">
+            <div id="OrderItems" class="panel-collapse collapse">
                 <div class="panel-body">
+
                     <div class="form-group">
                         @*<p>Header</p>*@
                         <div class="col-md-12">
-                            <!-- Second Table: Orders of Specific Market -->
-                            <input type="hidden" id="branch_id" />
-                            <div id="market-orders" style="display: none;">
 
-                                <table class="table table-hover">
-                                    <thead>
-                                        <tr class="table-primary">
-                                            @*<th>رقم الطلب</th>*@
-                                            <th>السوق</th>
-                                            @*<th>تاريخ التعديل</th>*@
-                                            @*<th>مستخدم التعديل</th>*@
-                                            <th>الحالة</th>
-                                            @*<th>تاريخ الإنشاء</th>*@
-                                            <th>الاجراء</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        
-                                        <!-- تم تغيير اسم الـ foreach لتجنب الخلط بينهما Where(c => c.BranchNo == ).-->
-                                        @foreach (var marketOrder in Model.MarketBranchHds.OrderBy(x => x.OrderNo))
-                                        {
-                                            <tr class="table-darklight">
-                                                @*<td>@marketOrder.OrderNo</td>*@
-                                                <td>@marketOrder.CompName</td>
-                                                @*<td>@marketOrder.ModifiedDate</td>*@
-                                                @*<td>@marketOrder.ModifiedUser</td>*@
-                                                <td>@marketOrder.Status</td>
-                                                @*<td>@marketOrder.CreatedDate</td>*@
-                                                <td style="text-align: center;">
-
-                                                    <a class="btn btn-warning show-order-details" data-order-no="@marketOrder.OrderNo">تفاصيل</a>
-                                                </td>
-
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-
-
-
-                            </div>
-
-                        </div>
-                    </div>
-                </div>
-
-                <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderDetailsPrevBtn">رجوع</button>
-                <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrderDetailsNextBtn">التالي</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="panel panel-primary">
-        <div class="panel-heading">
-            <h4 class="panel-title">
-                <a class="info" id="OrderItemsL" data-parent="#accordion" href="#OrderItems">مواد الطلبية</a>
-            </h4>
-        </div>
-        <div id="OrderItems" class="panel-collapse collapse">
-            <div class="panel-body">
-
-                <div class="form-group">
-                    @*<p>Header</p>*@
-                    <div class="col-md-12">
-
-                        <div>
-                            <!-- Third Table: Order Details -->
-                            <div id="order-details" style="display: none;">
-                                <div id="details-container">
-                                    <!-- The details table will be loaded here -->
-                                </div>
-                                <div>
-                                    <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-                                    <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
+                            <div>
+                                <!-- Third Table: Order Details -->
+                                <div id="order-details" style="display: none;">
+                                    <div id="details-container">
+                                        <!-- The details table will be loaded here -->
+                                    </div>
+                                    <div>
+                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+                                        <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
+
+                    <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>
                 </div>
-
-
-                <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>
             </div>
         </div>
-    </div>
 
+    </div>
 </div>
+
+
+
 
 
 
@@ -235,22 +176,22 @@
 <script src="~/js/Accordion/jquery310.min.js"></script>
 @*<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>*@
 <script>
-    $('.show-market-orders').attr("onclick", "return $('#OrderDetails').collapse('show');")
-    $('.show-order-details').attr("onclick", "ShowHide()")
+    $('.show-order-details').attr("onclick", "return $('#OrderItems').collapse('show');")
+    //$('.show-order-details').attr("onclick", "ShowHide()")
     //$('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")
     //$('.show-order-details').attr("onclick", "return  $('#OrderItems').collapse('show');")
 
 </script>
 <script>
-    function ShowHide() {
-        $('#OrderDetails').collapse('hide');
-        $('#OrderItems').collapse('show');
-    }
+    //function ShowHide() {
+    //    $('#OrderDetails').collapse('hide');
+    //    $('#OrderItems').collapse('show');
+    //}
 
 
     //OrdersBtn Buttons
     $("#OrdersBtnNext").on("click", function () {
-        $("#OrderDetails").collapse('show');
+        $("#OrderItems").collapse('show');
         $("#Orders").collapse('hide');
     });
     $("#OrdersL").on("click", function () {
@@ -258,19 +199,19 @@
     });
 
 
-    //OrderDetails Buttons
-    $("#OrderDetailsNextBtn").on("click", function () {
-        $("#OrderItems").collapse('show');
-        $("#OrderDetails").collapse('hide');
-    });
-    $("#OrderDetailsPrevBtn").on("click", function () {
-        $("#Orders").collapse('show');
-        $("#OrderDetails").collapse('hide');
-    });
+    ////OrderDetails Buttons
+    //$("#OrderDetailsNextBtn").on("click", function () {
+    //    $("#OrderItems").collapse('show');
+    //    $("#OrderDetails").collapse('hide');
+    //});
+    //$("#OrderDetailsPrevBtn").on("click", function () {
+    //    $("#Orders").collapse('show');
+    //    $("#OrderDetails").collapse('hide');
+    //});
 
-    $("#OrderDetailsL").on("click", function () {
-        $("#OrderDetails").collapse('show');
-    });
+    //$("#OrderDetailsL").on("click", function () {
+    //    $("#OrderDetails").collapse('show');
+    //});
 
     //OrderItems Buttons
 
@@ -288,7 +229,6 @@
 @section Scripts {
     <script>
 
-
         var tableRows = document.querySelectorAll("#tab1 tbody tr");
 
         for (var i = 0; i < tableRows.length; i++) {
@@ -303,19 +243,19 @@
         }
 
 
-        var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
+        //var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
 
-        for (var a = 0; a < tableRows2.length; a++) {
-            tableRows2[a].addEventListener("click", function () {
-                var current2 = document.getElementsByClassName("highlight2");
+        //for (var a = 0; a < tableRows2.length; a++) {
+        //    tableRows2[a].addEventListener("click", function () {
+        //        var current2 = document.getElementsByClassName("highlight2");
 
-                if (current2.length > 0) {
-                    current2[0].className = current2[0].className.replace(" highlight2", "");
-                }
-                this.className += " highlight2";
+        //        if (current2.length > 0) {
+        //            current2[0].className = current2[0].className.replace(" highlight2", "");
+        //        }
+        //        this.className += " highlight2";
 
-            });
-        }
+        //    });
+        //}
 
 
         $(document).ready(function () {
@@ -327,7 +267,6 @@
                 success: function (response) {
                     $(response).each(function () {
                         var cc = response;
-                        alert(cc);
                         $('#branch_id').val(cc);
 
                     })
@@ -341,17 +280,17 @@
 
             // Show Market Orders
             $(".show-market-orders").click(function () {
-                $("#market-orders").show();
-                $("#order-details").hide();
+                $("#OrderItems").show();
+                $("#Orders").hide();
             });
 
             // Show Order Details
             $(".show-order-details").click(function () {
                 var OrderNo = $(this).data("order-no");
                 $.ajax({
-                    url: "/Mixed/GetDetails",
+                    url: "/Orders/GetDetails",
                     type: "GET",
-                    data: { OrderNo: OrderNo },
+                    data: { orderNo: OrderNo },
                     success: function (response) {
                         var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
                         $.each(response, function (index, item) {
@@ -384,7 +323,7 @@
                             return;
                         }
                         $.ajax({
-                            url: "/Mixed/EditQuantity",
+                            url: "/Orders/EditQuantity",
                             type: "POST",
                             data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
                             success: function (response) {
@@ -410,7 +349,7 @@
                 var OrderNo = $(this).data("order-no");
                 if (confirm("هل أنت متأكد من أنك تريد إنهاء الطلب؟")) {
                     $.ajax({
-                        url: "/Mixed/FinishOrder",
+                        url: "/Orders/FinishOrder",
                         type: "POST",
                         data: { OrderNo: OrderNo },
                         success: function (response) {

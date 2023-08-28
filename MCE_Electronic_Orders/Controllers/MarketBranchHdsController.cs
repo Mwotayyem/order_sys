@@ -20,8 +20,6 @@ namespace MCE_Electronic_Orders.Controllers
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
 
-
-
         public MarketBranchHdsController(ModelContext context, AppIdentityDbContext iden)
         {
             _context = context;
@@ -29,28 +27,28 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: MarketBranchHds
-        public async Task<IActionResult> Index()
-        {
-            return View(await _context.MarketBranchHds.ToListAsync());
-        }
+        //public async Task<IActionResult> Index()
+        //{
+        //    return View(await _context.MarketBranchHds.ToListAsync());
+        //}
 
-        // GET: MarketBranchHds/Details/5
-        public async Task<IActionResult> Details(decimal? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
+        //// GET: MarketBranchHds/Details/5
+        //public async Task<IActionResult> Details(decimal? id)
+        //{
+        //    if (id == null)
+        //    {
+        //        return NotFound();
+        //    }
 
-            var marketBranchHd = await _context.MarketBranchHds
-                .FirstOrDefaultAsync(m => m.OrderNo == id);
-            if (marketBranchHd == null)
-            {
-                return NotFound();
-            }
+        //    var marketBranchHd = await _context.MarketBranchHds
+        //        .FirstOrDefaultAsync(m => m.OrderNo == id);
+        //    if (marketBranchHd == null)
+        //    {
+        //        return NotFound();
+        //    }
 
-            return View(marketBranchHd);
-        }
+        //    return View(marketBranchHd);
+        //}
 
         // GET: MarketBranchHds/Create
         public IActionResult Create(Mixed_Header_Details MHD)
@@ -77,21 +75,7 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: MarketBranchHds/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create2([Bind("OrderNo,CompNo,CompName,AggNo,RequsetDate,ReceiptSer,Status,CreatedUser,CreatedDate,ModifiedDate,ModifiedUser")] MarketBranchHd marketBranchHd)
-        {
-            if (ModelState.IsValid)
-            {
-                //var Header = new Mixed_Header_Details();
-                //Header.MarketBranchDtls.Add(new Mixed_Header_Details.MarketBranchDtl());
-                _context.Add(marketBranchHd);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(marketBranchHd);
-        }
-
+      
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(MarketBranchHd marketBranchHd, Mixed_Header_Details MHD)
@@ -220,61 +204,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-
-
-
-        // GET: MarketBranchHds/Edit/5
-        public async Task<IActionResult> Edit(decimal? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
-            if (marketBranchHd == null)
-            {
-                return NotFound();
-            }
-            return View(marketBranchHd);
-        }
-
-        // POST: MarketBranchHds/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(decimal id, [Bind("OrderNo,CompNo,CompName,AggNo,RequsetDate,ReceiptSer,Status,CreatedUser,CreatedDate,ModifiedDate,ModifiedUser")] MarketBranchHd marketBranchHd)
-        {
-
-            if (id != marketBranchHd.OrderNo)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(marketBranchHd);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!MarketBranchHdExists(marketBranchHd.OrderNo))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(marketBranchHd);
-        }
-
         // GET: MarketBranchHds/Delete/5
         public async Task<IActionResult> Delete(decimal? id)
         {
@@ -296,44 +225,23 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: MarketBranchHds/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(decimal id)
+        public IActionResult DeleteConfirmed(decimal id)
         {
-            var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
+            var marketBranchHd =  _context.MarketBranchHds.Find(id);
+            var orderno = marketBranchHd.OrderNo;
+
+            var marketBranchDTL =  _context.MarketBranchDtls.Where(x => x.OrderNo == orderno).ToList();
+            //var marketBranchDTL =  _context.MarketBranchDtls.Find(orderno);
+            _context.MarketBranchDtls.RemoveRange(marketBranchDTL);
             _context.MarketBranchHds.Remove(marketBranchHd);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+             _context.SaveChanges();
+            return RedirectToAction(nameof(Create));
         }
 
         private bool MarketBranchHdExists(decimal id)
         {
             return _context.MarketBranchHds.Any(e => e.OrderNo == id);
         }
-
-
-
-        //private void AddProducts(double salePrice, int taxValue)
-        //{
-        //    using (_context)
-        //    {
-
-        //        Product prodObject = new Product
-        //        {
-        //            PId = //NEW ID,
-        //            SalePrice = salePrice
-        //        };
-
-        //        Product_tax pTax = new Product_tax
-        //        {
-        //            pid = prodObject.PId,
-        //            taxid = taxValue
-        //        };
-
-        //        ctx.product.AddObject(prodObject);
-        //        ctx.Product_tax.AddObject(pTax);
-
-        //        ctx.SaveChanges();
-        //    }
-        //}
 
         [HttpPost]
         public JsonResult GetMaxOrder()
@@ -384,8 +292,6 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-
-
         [HttpPost]
         public JsonResult GetData(string Barcode)
         {
@@ -413,9 +319,8 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-
         
-        public IActionResult Edit_Flag(decimal order, Mixed_Header_Details MHD)
+        public IActionResult Edit_Flag(Int64 order, Mixed_Header_Details MHD)
         {
 
 
@@ -425,6 +330,8 @@ namespace MCE_Electronic_Orders.Controllers
                 throw new Exception("");
             }
             MHD2.Flag = 1;
+            MHD2.ModifiedDate = DateTime.Now;
+            MHD2.ModifiedUser = HttpContext.User.Identity.Name;
             //_context.Update(marketBranchHd);
             _context.SaveChanges();
             //---------------------------------------------
@@ -440,12 +347,21 @@ namespace MCE_Electronic_Orders.Controllers
             return new JsonResult(BRANCHID);
 
         }
-        public decimal GetUserBranch()
+
+        public JsonResult GetCurr_Status(int type, int code)
+        {
+            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code,o.Descertion }).Where(x=>x.Code== code && x.Type== type).OrderBy(v => v.Type);
+
+            return new JsonResult(_Status);
+
+        }
+
+        public Int64 GetUserBranch()
         {
             var userid1 = User.Identity.GetUserId();
             var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
             ViewBag.Branch_id = username.BRANCHID.ToString();
-            return (decimal.Parse(username.BRANCHID.ToString()));
+            return (Int64.Parse(username.BRANCHID.ToString()));
 
         } 
         public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
@@ -467,5 +383,74 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
 
         }
+
+        public JsonResult GetCurr_AggNo(long CompCode)
+        {
+            var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo,o.AgrmntCompCode,o.AgrmntEndDate }).Where(x=>x.AgrmntCompCode==CompCode).Max(o=> o.AgrmntNo).ToString());
+
+            return new JsonResult(_Companies_AggNo);
+
+        }
     }
 }
+
+
+
+
+
+
+
+
+
+//// GET: MarketBranchHds/Edit/5
+//public async Task<IActionResult> Edit(decimal? id)
+//{
+//    if (id == null)
+//    {
+//        return NotFound();
+//    }
+
+//    var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
+//    if (marketBranchHd == null)
+//    {
+//        return NotFound();
+//    }
+//    return View(marketBranchHd);
+//}
+
+
+
+
+
+//[HttpPost]
+//[ValidateAntiForgeryToken]
+//public async Task<IActionResult> Edit(decimal id, [Bind("OrderNo,CompNo,CompName,AggNo,RequsetDate,ReceiptSer,Status,CreatedUser,CreatedDate,ModifiedDate,ModifiedUser")] MarketBranchHd marketBranchHd)
+//{
+
+//    if (id != marketBranchHd.OrderNo)
+//    {
+//        return NotFound();
+//    }
+
+//    if (ModelState.IsValid)
+//    {
+//        try
+//        {
+//            _context.Update(marketBranchHd);
+//            await _context.SaveChangesAsync();
+//        }
+//        catch (DbUpdateConcurrencyException)
+//        {
+//            if (!MarketBranchHdExists(marketBranchHd.OrderNo))
+//            {
+//                return NotFound();
+//            }
+//            else
+//            {
+//                throw;
+//            }
+//        }
+//        return RedirectToAction(nameof(Index));
+//    }
+//    return View(marketBranchHd);
+//}

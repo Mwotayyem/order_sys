@@ -15,16 +15,17 @@ namespace MCE_Electronic_Orders.Models
     public class MarketBranchDtlMetaData
     {
         [Display(Name = "رقم الطلب")]
-        public decimal? OrderNo { get; set; }
+        [Key]
+        public Int64? OrderNo { get; set; }
         [Display(Name = "رقم المادة")]
         [RegularExpression(@"^\$?\d+(\.(\d{1}))?$")]
-        public decimal? ItemNo { get; set; }
+        public Int64? ItemNo { get; set; }
         [Display(Name = "اسم المادة")]
         public string ItemName { get; set; }
         [Display(Name = "الكمية")]
-        public decimal? ItemQty { get; set; }
+        public Int64? ItemQty { get; set; }
         [Display(Name = "حالة المادة")]
-        public decimal? ItemStatus { get; set; }
+        public Int64? ItemStatus { get; set; }
         [Display(Name = "تاريخ الدخول")]
         public DateTime? CreatedDate { get; set; }
         [Display(Name = "اسم المستخدم")]
@@ -38,7 +39,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "المجموع")]
         public decimal? ItemTotalPrice { get; set; }
         [Display(Name = "رقم السوق")]
-        public decimal BranchIdNo { get; set; }
+        public Int64 BranchIdNo { get; set; }
 
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
     }
