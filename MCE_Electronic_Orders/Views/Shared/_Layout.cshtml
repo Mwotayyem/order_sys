@@ -51,17 +51,45 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
-   
 
-   <script>
-       $(window).on('load', function () {
-           //$('.uloader').css('display', 'block');
-           //alert("hi");
-           $(".loader").fadeOut(2000);
-       });
-   </script>
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+    <script src="~/js/Searchable_DDL/select2.full.js"></script>
+    <script>$('.js-example-basic-single').select2();</script>
+    <script>  $("[id$=CompName_DDL]").on('change', function () {
+            $('#CompNo').val($("#CompName_DDL").val());
+            alert("ss");
+            $('#CompNo').prop('readonly', true);
+            $("#CompName").val($("#CompName_DDL :selected").text());
+
+
+            var xxx = $("#CompNo").val();
+            $.ajax({
+                url: "/MarketBranchHds/GetCurr_AggNo",
+                type: "POST",
+                data: { "CompCode": xxx },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#AggNo').val(response);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+            });
+
+        });</script>
+    <script>
+        $(window).on('load', function () {
+            //$('.uloader').css('display', 'block');
+            //alert("hi");
+            $(".loader").fadeOut(2000);
+        });
+    </script>
 </body>
 </html>
