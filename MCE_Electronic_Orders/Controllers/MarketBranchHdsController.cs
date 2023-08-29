@@ -9,9 +9,11 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNet.Identity;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "store,admin")]
     public class MarketBranchHdsController : Controller
     {
         long Max;
@@ -75,7 +77,7 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: MarketBranchHds/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-      
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(MarketBranchHd marketBranchHd, Mixed_Header_Details MHD)
@@ -84,14 +86,14 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (ModelState.IsValid)
                 {
-  long _Flag;
+                    long _Flag;
                     long orderNo;
                     try
                     {
-                        orderNo = long.Parse(_context.MarketBranchHds.Where(m=>m.Flag==0).Max(o => o.OrderNo).ToString());
+                        orderNo = long.Parse(_context.MarketBranchHds.Where(m => m.Flag == 0).Max(o => o.OrderNo).ToString());
                         if (orderNo == 0)
                         {
-                            orderNo = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo +1).ToString());
+                            orderNo = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo + 1).ToString());
 
                         }
                         var cc = _context.MarketBranchHds.Select(o => new { o.Flag, o.OrderNo, o.BranchNo }).Where(m => m.BranchNo == GetUserBranch() && m.OrderNo == orderNo).SingleOrDefault();
@@ -101,7 +103,7 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                         else
                         {
-                        _Flag = long.Parse(cc.Flag.ToString());
+                            _Flag = long.Parse(cc.Flag.ToString());
 
                         }
 
@@ -143,10 +145,10 @@ namespace MCE_Electronic_Orders.Controllers
                             ModifiedDate = MHD.ModifiedDate2,
                             ItemPrice = MHD.ItemPrice,
                             ItemTotalPrice = MHD.ItemTotalPrice
-                     
+
 
                         };
-                     
+
 
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
@@ -168,21 +170,21 @@ namespace MCE_Electronic_Orders.Controllers
                         long orderNo2 = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
 
                         //إضافة بيانات إلى الجدول MarketBranchDtl
-                       var marketBranchDtl = new MarketBranchDtl
-                       {
-                           OrderNo = orderNo2,
-                           ItemNo = MHD.ItemNo,
-                           ItemName = MHD.ItemName,
-                           ItemQty = MHD.ItemQty,
-                           ItemStatus = 1,
-                           CreatedDate = MHD.CreatedDate2,
-                           CreatedUser = MHD.CreatedUser2,
-                           ModifiedUser = MHD.ModifiedUser2,
-                           ModifiedDate = MHD.ModifiedDate2,
-                           ItemPrice = MHD.ItemPrice,
-                           ItemTotalPrice = MHD.ItemTotalPrice
+                        var marketBranchDtl = new MarketBranchDtl
+                        {
+                            OrderNo = orderNo2,
+                            ItemNo = MHD.ItemNo,
+                            ItemName = MHD.ItemName,
+                            ItemQty = MHD.ItemQty,
+                            ItemStatus = 1,
+                            CreatedDate = MHD.CreatedDate2,
+                            CreatedUser = MHD.CreatedUser2,
+                            ModifiedUser = MHD.ModifiedUser2,
+                            ModifiedDate = MHD.ModifiedDate2,
+                            ItemPrice = MHD.ItemPrice,
+                            ItemTotalPrice = MHD.ItemTotalPrice
 
-                       };
+                        };
 
                         _context.MarketBranchDtls.Add(marketBranchDtl);
 
@@ -205,7 +207,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: MarketBranchHds/Delete/5
-        public async Task<IActionResult> Delete(decimal? id)
+        public async Task<IActionResult> Delete(Int64? id)
         {
             if (id == null)
             {
@@ -225,20 +227,32 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: MarketBranchHds/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public IActionResult DeleteConfirmed(decimal id)
+        public IActionResult DeleteConfirmed(Int64 id)
         {
-            var marketBranchHd =  _context.MarketBranchHds.Find(id);
-            var orderno = marketBranchHd.OrderNo;
+            try
+            {
 
-            var marketBranchDTL =  _context.MarketBranchDtls.Where(x => x.OrderNo == orderno).ToList();
-            //var marketBranchDTL =  _context.MarketBranchDtls.Find(orderno);
-            _context.MarketBranchDtls.RemoveRange(marketBranchDTL);
-            _context.MarketBranchHds.Remove(marketBranchHd);
-             _context.SaveChanges();
-            return RedirectToAction(nameof(Create));
+
+                var marketBranchHd = _context.MarketBranchHds.Find(id);
+                var orderno = marketBranchHd.OrderNo;
+
+                var marketBranchDTL = _context.MarketBranchDtls.Where(x => x.OrderNo == orderno).ToList();
+                //var marketBranchDTL =  _context.MarketBranchDtls.Find(orderno);
+                _context.MarketBranchDtls.RemoveRange(marketBranchDTL);
+                _context.MarketBranchHds.Remove(marketBranchHd);
+                _context.SaveChanges();
+                return RedirectToAction(nameof(Create));
+            }
+            catch (Exception)
+            {
+                var marketBranchHd = _context.MarketBranchHds.Find(id);
+                _context.MarketBranchHds.Remove(marketBranchHd);
+                _context.SaveChanges();
+                return RedirectToAction(nameof(Create));
+            }
         }
 
-        private bool MarketBranchHdExists(decimal id)
+        private bool MarketBranchHdExists(Int64 id)
         {
             return _context.MarketBranchHds.Any(e => e.OrderNo == id);
         }
@@ -293,12 +307,12 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public JsonResult GetData(string Barcode)
+        public JsonResult GetData(string Barcode,Int64 CompNo)
         {
             if (Barcode != null && Barcode.Length >= 13)
             {
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo,o.AgrmntCompCode }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode==CompNo);
 
                 if (_Item.Count() > 0)
                 {
@@ -319,7 +333,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        
+
         public IActionResult Edit_Flag(Int64 order, Mixed_Header_Details MHD)
         {
 
@@ -335,7 +349,7 @@ namespace MCE_Electronic_Orders.Controllers
             //_context.Update(marketBranchHd);
             _context.SaveChanges();
             //---------------------------------------------
-            return View("Create",Get_Header_Details(MHD));
+            return View("Create", Get_Header_Details(MHD));
 
         }
         [HttpPost]
@@ -344,13 +358,15 @@ namespace MCE_Electronic_Orders.Controllers
             var userid1 = User.Identity.GetUserId();
             var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
             long BRANCHID = long.Parse(username.BRANCHID.ToString());
-            return new JsonResult(BRANCHID);
+            var MarketDetails = _context.OrdersMarkets.Select(o => new { o.MarketName, o.MarketId }).Where(x => x.MarketId == BRANCHID).ToList();
+            string MarketName = MarketDetails.Select(o => o.MarketName).ToString();
+            return new JsonResult(MarketDetails);
 
         }
 
         public JsonResult GetCurr_Status(int type, int code)
         {
-            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code,o.Descertion }).Where(x=>x.Code== code && x.Type== type).OrderBy(v => v.Type);
+            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
 
             return new JsonResult(_Status);
 
@@ -363,7 +379,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.Branch_id = username.BRANCHID.ToString();
             return (Int64.Parse(username.BRANCHID.ToString()));
 
-        } 
+        }
         public Mixed_Header_Details Get_Header_Details(Mixed_Header_Details MHD)
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
@@ -386,7 +402,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public JsonResult GetCurr_AggNo(long CompCode)
         {
-            var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo,o.AgrmntCompCode,o.AgrmntEndDate }).Where(x=>x.AgrmntCompCode==CompCode).Max(o=> o.AgrmntNo).ToString());
+            var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntCompCode, o.AgrmntEndDate }).Where(x => x.AgrmntCompCode == CompCode).Max(o => o.AgrmntNo).ToString());
 
             return new JsonResult(_Companies_AggNo);
 

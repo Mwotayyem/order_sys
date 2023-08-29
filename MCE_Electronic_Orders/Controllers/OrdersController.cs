@@ -1,8 +1,10 @@
 ﻿using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
 using System.Linq;
@@ -11,6 +13,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "comp")]
     public class OrdersController : Controller
     {
         private readonly ModelContext _context;
@@ -22,17 +25,11 @@ namespace MCE_Electronic_Orders.Controllers
             _context = context;
             _contextUsers = iden;
         }
-       
+
 
         public ActionResult Index()
         {
-            //var tables = new Mixed
-            //{
-            //    MarketBranchDtls = _context.MarketBranchDtls.ToList(),
-
-            //    MarketBranchHds = _context.MarketBranchHds.ToList()
-            //};
-
+           
             int pp, ss;
             try
             {
@@ -60,35 +57,36 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Indexpages(pp, ss));
         }
 
+
+        public JsonResult GetCurr_Status(int type, int code)
+        {
+            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+
+            return new JsonResult(_Status);
+
+        }
+
+
         public Mixed Indexpages(int p = 1, int s = 10)
         {
+   //         var x =
+   //from d in _context.MarketBranchHds
+   //join m in _context.OrdersMarkets on d.BranchNo equals m.MarketId
+   //select d.AggNo + d.BranchNo + d.CompName + d.CompNo + d.CreatedDate + d.CreatedUser +
+   //            d.Flag + d.ModifiedDate + d.ModifiedUser + d.OrderNo + d.ReceiptSer + d.RequsetDate + d.Status + m.MarketId + m.MarketName;
+          
             var tables = new Mixed
-            {
-                MarketBranchDtls = _context.MarketBranchDtls.ToList(),
+           {
+               MarketBranchDtls = _context.MarketBranchDtls.ToList(),
 
-                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s)
+                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s),
+
+                OrdersMarket = _context.OrdersMarkets.ToList(),
+
+                OrdersLookupTable= _context.OrdersLookupTables.ToList()
 
             };
 
-            //int pageSize = 10; // حجم الصفحة، يمكنك تغييره حسب احتياجاتك.
-
-            //var totalItems = _context.MarketBranchHds.Count();
-            //var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
-
-            //if (page < 1)
-            //{
-            //    page = 1;
-            //}
-            //else if (page > totalPages)
-            //{
-            //    page = totalPages;
-            //}
-
-            //var itemsToDisplay = _context.MarketBranchHds
-            //    .OrderBy(x => x.OrderNo)
-            //    .Skip((page - 1) * pageSize)
-            //    .Take(pageSize)
-            //    .ToList();
             ViewBag.TotalRecords = _context.MarketBranchHds.Count();
             ViewBag.PageNo = p;
             ViewBag.PageSize = s;
@@ -97,6 +95,11 @@ namespace MCE_Electronic_Orders.Controllers
             return tables;
         }
 
+        public IActionResult Index2()
+        {
+            // اعرض الصفحة الخاصة بالتأكيد من قبل المستخدم
+            return View();
+        }
 
 
         [HttpPost]
@@ -165,10 +168,14 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult FinishOrder(decimal OrderNo)
         {
-            var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo.Equals(OrderNo));
+            var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo == OrderNo);
             if (order != null)
             {
                 order.Status = 2;
+                order.ModifiedDate = DateTime.Now;
+                var userid1 = User.Identity.GetUserId();
+                var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
+                order.ModifiedUser = username.UserName.ToString();
                 _context.SaveChanges();
                 return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
             }
@@ -186,10 +193,109 @@ namespace MCE_Electronic_Orders.Controllers
             return (Int64.Parse(username.BRANCHID.ToString()));
 
         }
+
+        public IActionResult Delete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
+        {
+            MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
+            if (DTL2 == null)
+            {
+                throw new Exception("");
+            }
+            DTL2.ItemStatus = 3;
+            DTL2.ModifiedDate = DateTime.Now;
+            DTL2.ModifiedUser = HttpContext.User.Identity.Name;
+            _context.SaveChanges();
+
+
+            int pp, ss;
+            try
+            {
+                var xx = Request.QueryString.Value;
+                // Get a substring between two strings
+                int firstStringPosition = xx.ToString().IndexOf("p=");
+                int secondStringPosition = xx.ToString().IndexOf("s=");
+                int thirdStringPosition = xx.ToString().IndexOf("&");
+                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
+                string s = xx.ToString().Substring(secondStringPosition + 2);
+
+                pp = int.Parse(p);
+                ss = int.Parse(s);
+                GetUserBranch();
+            }
+            catch (Exception)
+            {
+
+                pp = 1;
+                ss = 10;
+
+                GetUserBranch();
+
+            }
+            return View(Indexpages(pp, ss));
+
+        }
+
+        public IActionResult UnDelete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
+        {
+            MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
+            if (DTL2 == null)
+            {
+                throw new Exception("");
+            }
+            DTL2.ItemStatus = 1;
+            DTL2.ModifiedDate = DateTime.Now;
+            DTL2.ModifiedUser = HttpContext.User.Identity.Name;
+            _context.SaveChanges();
+            GetUserBranch();
+
+            int pp, ss;
+            try
+            {
+                var xx = Request.QueryString.Value;
+                // Get a substring between two strings
+                int firstStringPosition = xx.ToString().IndexOf("p=");
+                int secondStringPosition = xx.ToString().IndexOf("s=");
+                int thirdStringPosition = xx.ToString().IndexOf("&");
+                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
+                string s = xx.ToString().Substring(secondStringPosition + 2);
+
+                pp = int.Parse(p);
+                ss = int.Parse(s);
+                GetUserBranch();
+            }
+            catch (Exception)
+            {
+
+                pp = 1;
+                ss = 10;
+
+                GetUserBranch();
+
+            }
+            return View(Indexpages(pp, ss));
+
+        }
+
+        [HttpPost]
+        public JsonResult GetUserBranch1()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            long BRANCHID = long.Parse(username.BRANCHID.ToString());
+            return new JsonResult(BRANCHID);
+
+        }
+
+
     }
 
-
 }
+
+
+
+
+
+
 
 
 

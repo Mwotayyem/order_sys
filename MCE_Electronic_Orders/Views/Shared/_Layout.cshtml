@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<<<<<<< HEAD
     <!--<title>@ViewData["Title"] - MCE_Electronic_Orders</title>-->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
         <link rel="stylesheet" href="~/css/site.css" />
@@ -22,6 +23,21 @@
         }
         .navbar-light .navbar-nav .nav-link {
             color: rgb(255 255 255);
+=======
+    <title>@ViewData["Title"] - MCE_Electronic_Orders</title>
+    @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+        <link rel="stylesheet" href="~/css/site.css" />*@
+    <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+        .loader {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            background: url(/img/Loader.gif) 50% 50% no-repeat rgb(249,249,249);
+>>>>>>> b48c018f74e90b44db2f2da06d9c8602795c78ad
         }
     </style>
 </head>
@@ -105,6 +121,8 @@
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
+            <div class="loader"></div>
+
         </main>
     </div>
 
@@ -115,9 +133,48 @@
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
-
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+
+
     @await RenderSectionAsync("Scripts", required: false)
+
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+    <script src="~/js/Searchable_DDL/select2.full.js"></script>
+    <script>$('.js-example-basic-single').select2();</script>
+    <script>  $("[id$=CompName_DDL]").on('change', function () {
+            $('#CompNo').val($("#CompName_DDL").val());
+            alert("ss");
+            $('#CompNo').prop('readonly', true);
+            $("#CompName").val($("#CompName_DDL :selected").text());
+
+
+            var xxx = $("#CompNo").val();
+            $.ajax({
+                url: "/MarketBranchHds/GetCurr_AggNo",
+                type: "POST",
+                data: { "CompCode": xxx },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#AggNo').val(response);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+            });
+
+        });</script>
+    <script>
+        $(window).on('load', function () {
+            //$('.uloader').css('display', 'block');
+            //alert("hi");
+            $(".loader").fadeOut(2000);
+        });
+    </script>
 </body>
 </html>
