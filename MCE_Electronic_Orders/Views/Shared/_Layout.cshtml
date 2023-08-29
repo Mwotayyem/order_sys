@@ -56,6 +56,18 @@
                     <div>
                         <ul class="navbar-nav mr-auto">
 
+<<<<<<< HEAD
+<<<<<<< HEAD
+    <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark" style="display: -webkit-box;">
+        <div class="container-fluid">
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarColor01" aria-controls="navbarColor01" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <partial name="_LoginPartial" />
+=======
+=======
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
 
                             <li class="nav-item active">
                                 <a class="nav-link active" asp-controller="Home" asp-action="index">
@@ -101,6 +113,10 @@
                 }
 
             }
+<<<<<<< HEAD
+>>>>>>> ec70a3b140a43ab9321859c5cf603381b477bded
+=======
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
         </div>
     </nav>
     
@@ -136,6 +152,9 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
+<<<<<<< HEAD
+
+=======
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
    
 
@@ -146,7 +165,45 @@
            $(".loader").fadeOut(2000);
        });
    </script>
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+    <script src="~/js/Searchable_DDL/select2.full.js"></script>
+    <script>$('.js-example-basic-single').select2();</script>
+    <script>  $("[id$=CompName_DDL]").on('change', function () {
+            $('#CompNo').val($("#CompName_DDL").val());
+            alert("ss");
+            $('#CompNo').prop('readonly', true);
+            $("#CompName").val($("#CompName_DDL :selected").text());
+
+
+            var xxx = $("#CompNo").val();
+            $.ajax({
+                url: "/MarketBranchHds/GetCurr_AggNo",
+                type: "POST",
+                data: { "CompCode": xxx },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#AggNo').val(response);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+            });
+
+        });</script>
+    <script>
+        $(window).on('load', function () {
+            //$('.uloader').css('display', 'block');
+            //alert("hi");
+            $(".loader").fadeOut(2000);
+        });
+    </script>
 </body>
 </html>
