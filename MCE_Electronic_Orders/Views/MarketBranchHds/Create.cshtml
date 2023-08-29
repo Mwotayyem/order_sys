@@ -373,9 +373,38 @@
     </div>*@
 
 
-<script src="~/js/jquery3.3.1.js"></script>
+@*<script src="~/js/jquery3.3.1.js"></script>*@
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
 <script>
+    $("[id$=CompName_DDL]").on('change', function () {
+        $('#CompNo').val($("#CompName_DDL").val());
+        $('#CompNo').prop('readonly', true);
+        $("#CompName").val($("#CompName_DDL :selected").text());
+
+
+        var xxx = $("#CompNo").val();
+        $.ajax({
+            url: "/MarketBranchHds/GetCurr_AggNo",
+            type: "POST",
+            data: { "CompCode": xxx },
+            success: function (response) {
+                $(response).each(function () {
+                    $('#AggNo').val(response);
+                })
+            },
+            error: function (request, status, error) {
+                alert("No")
+
+            }
+        });
+
+    });
+
+
+
     $(document).ready(function () {
         $('#ItemNo').val('');
         $('#Txt_Barcode').val('');
@@ -462,7 +491,7 @@
             }
         });
 
-        
+        $('.js-example-basic-single').select2();
     });
 
 
@@ -470,7 +499,6 @@
 
 <script>
 
-  
     $("[id$=Txt_Barcode]").on('keyup', function () {
         var itm_no = $("#Txt_Barcode").val();
         var Comp_No = $("#CompNo").val();
@@ -513,8 +541,6 @@
 
 
     });
-
-
 </script>
 @*<script>
         const submit = document.getElementById('form-group');
