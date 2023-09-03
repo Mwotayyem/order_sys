@@ -2,7 +2,7 @@
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "OrderItems";
 }
 
 <h1>قائمة الطلبات</h1>
@@ -39,7 +39,7 @@
                     <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">الطلبيات</a>
                 </h4>
             </div>
-            <div id="Orders" class="panel-collapse in collapse show">
+            <div id="Orders1">
                 <div class="panel-body">
                     <div class="form-group">
 
@@ -84,27 +84,27 @@
                                         {
                                             foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.CompNo == long.Parse(ViewBag.Branch_id) && a.Status == 1).OrderBy(x => x.OrderNo))
                                             {
-                                <tr class="table-light" data-order-no="@item.OrderNo">
-                                    <th>@item.OrderNo</th>
-                                    @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                    {
-                                        <td>@market.MarketName</td>
-                                    }
-                                    @*<td>@item.ReceiptSer</td>*@
-                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code==item.Status))
-                                    {
-                                        <td class="status">@Lockup.Descertion</td>
+                                                <tr class="table-light" data-order-no="@item.OrderNo">
+                                                    <th>@item.OrderNo</th>
+                                                    @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                    {
+                                                        <td>@market.MarketName</td>
+                                                    }
+                                                    @*<td>@item.ReceiptSer</td>*@
+                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                    {
+                                                        <td class="status">@Lockup.Descertion</td>
 
-                                    }
-                                    <td>@item.RequsetDate</td>
+                                                    }
+                                                    <td>@item.RequsetDate</td>
 
-                                    <td style="text-align: center;">
-                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                    </td>
+                                                    <td style="text-align: center;">
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                    </td>
 
-                                    <td></td>
-                                </tr>
+                                                    <td></td>
+                                                </tr>
                                             }
                                         }
                                     }
@@ -178,13 +178,14 @@
 
                             <div>
                                 <!-- Third Table: Order Details -->
-                                <div id="order-details" style="display: none;">
+                                <div id="order-details" @*style="display: none;"*@>
                                     <div id="details-container">
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
                                         <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
                                         <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
+                                      
                                     </div>
                                 </div>
                             </div>
@@ -203,57 +204,63 @@
 
 
 
-
-
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
 <script src="~/js/Accordion/jquery310.min.js"></script>
-@*<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>*@
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+
 <script>
-    $('.show-order-details').attr("onclick", "return $('#OrderItems').collapse('show');")
-    //$('.show-order-details').attr("onclick", "ShowHide()")
-    //$('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")
+
+    var jQuery_3_1_0 = jQuery.noConflict();
+    alert(jQuery_3_1_0);
+</script>
+
+<script>
+    jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
+    /*  $('.show-order-details').attr("onclick", "ShowHide()")*/
+    /* $('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")*/
     //$('.show-order-details').attr("onclick", "return  $('#OrderItems').collapse('show');")
 
 </script>
 <script>
-    //function ShowHide() {
-    //    $('#OrderDetails').collapse('hide');
-    //    $('#OrderItems').collapse('show');
-    //}
+    function ShowHide() {
+        jQuery_3_1_0('#OrderDetails').collapse('hide');
+        jQuery_3_1_0('#OrderItems').collapse('show');
+    }
 
 
     //OrdersBtn Buttons
-    $("#OrdersBtnNext").on("click", function () {
-        $("#OrderItems").collapse('show');
-        $("#Orders").collapse('hide');
+    jQuery_3_1_0("#OrdersBtnNext").on("click", function () {
+        jQuery_3_1_0("#OrderItems").collapse('show');
+        jQuery_3_1_0("#Orders").collapse('hide');
     });
-    $("#OrdersL").on("click", function () {
-        $("#Orders").collapse('show');
+    jQuery_3_1_0("#OrdersL").on("click", function () {
+        jQuery_3_1_0("#Orders").collapse('show');
     });
 
 
     ////OrderDetails Buttons
-    //$("#OrderDetailsNextBtn").on("click", function () {
-    //    $("#OrderItems").collapse('show');
-    //    $("#OrderDetails").collapse('hide');
+    //jQuery_3_1_0("#OrderDetailsNextBtn").on("click", function () {
+    //    jQuery_3_1_0("#OrderItems").collapse('show');
+    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
     //});
-    //$("#OrderDetailsPrevBtn").on("click", function () {
-    //    $("#Orders").collapse('show');
-    //    $("#OrderDetails").collapse('hide');
+    //jQuery_3_1_0("#OrderDetailsPrevBtn").on("click", function () {
+    //    jQuery_3_1_0("#Orders").collapse('show');
+    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
     //});
 
-    //$("#OrderDetailsL").on("click", function () {
-    //    $("#OrderDetails").collapse('show');
+    //jQuery_3_1_0("#OrderDetailsL").on("click", function () {
+    //    jQuery_3_1_0("#OrderDetails").collapse('show');
     //});
 
     //OrderItems Buttons
 
-    $("#OrderItemsPrevBtn").on("click", function () {
-        $("#OrderDetails").collapse('show');
-        $("#OrderItems").collapse('hide');
+    jQuery_3_1_0("#OrderItemsPrevBtn").on("click", function () {
+        jQuery_3_1_0("#OrderDetails").collapse('show');
+        jQuery_3_1_0("#OrderItems").collapse('hide');
     });
-    $("#OrderItemsL").on("click", function () {
-        $("#OrderItems").collapse('show');
+    jQuery_3_1_0("#OrderItemsL").on("click", function () {
+        jQuery_3_1_0("#OrderItems").collapse('show');
     });
 </script>
 
@@ -291,16 +298,16 @@
         //}
 
 
-        $(document).ready(function () {
+        jQuery_3_1_0(document).ready(function () {
 
-            $.ajax({
+            jQuery_3_1_0.ajax({
                 url: "/Orders/GetUserBranch1",
                 type: "POST",
                 data: {},
                 success: function (response) {
-                    $(response).each(function () {
+                    jQuery_3_1_0(response).each(function () {
                         var cc = response;
-                        $('#branch_id').val(cc);
+                        jQuery_3_1_0('#branch_id').val(cc);
 
                     })
                 },
@@ -316,21 +323,21 @@
 
 
             // Show Market Orders
-            $(".show-market-orders").click(function () {
-                $("#OrderItems").show();
-                $("#Orders").hide();
+            jQuery_3_1_0(".show-market-orders").click(function () {
+                jQuery_3_1_0("#OrderItems").show();
+                jQuery_3_1_0("#Orders").hide();
             });
 
             // Show Order Details
-            $(".show-order-details").click(function () {
-                var OrderNo = $(this).data("order-no");
-                $.ajax({
+            jQuery_3_1_0(".show-order-details").click(function () {
+                var OrderNo = jQuery_3_1_0(this).data("order-no");
+                jQuery_3_1_0.ajax({
                     url: "/Orders/GetDetails",
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th><th>زر الحذف</th></tr></thead><tbody>";
-                        $.each(response, function (index, item) {
+                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
+                        jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
                                 detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
 
@@ -349,10 +356,10 @@
 
                         detailsTable += "</tbody></table>";
 
-                        $("#details-container").html(detailsTable);
+                        jQuery_3_1_0("#details-container").html(detailsTable);
                         // تحديث معرف الطلب الحالي للزر انهاء
-                        $(".finish-order").data("order-no", OrderNo);
-                        $("#order-details").show();
+                        jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
+                        jQuery_3_1_0("#order-details").show();
                     }
                 });
             });
@@ -360,23 +367,23 @@
 
             // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
 
-            $(document).on("click", ".edit-quantity", function () {
-                var itemId = $(this).data('item-id');
-                var oderno = $(this).data('order-no');
+            jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+                var itemId = jQuery_3_1_0(this).data('item-id');
+                var oderno = jQuery_3_1_0(this).data('order-no');
                 var newQuantity = prompt("أدخل الكمية الجديدة:");
                 if (newQuantity !== null) {
                     if (parseInt(newQuantity) == 0) {
                         alert("يجب ان تكون الكمية اكبر من صفر");
                         return;
                     }
-                    var maxQuantity = parseInt($(this).closest('tr').find('.item-qty').text());
+                    var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
 
                     if (parseInt(newQuantity) > maxQuantity) {
                         alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
                         return;
                     }
 
-                    $.ajax({
+                    jQuery_3_1_0.ajax({
                         url: "/Orders/EditQuantity",
                         type: "POST",
                         data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
@@ -393,17 +400,17 @@
                             console.log(error);
                         }
                     });
-                    $(this).closest('tr').find('.item-qty').text(newQuantity);
+                    jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
 
                 }
 
             });
 
             // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
-            $(".finish-order").click(function () {
-                var OrderNo = $(this).data("order-no");
+            jQuery_3_1_0(".finish-order").click(function () {
+                var OrderNo = jQuery_3_1_0(this).data("order-no");
                 if (confirm("هل أنت متأكد من أنك تريد إنهاء الطلب؟")) {
-                    $.ajax({
+                    jQuery_3_1_0.ajax({
                         url: "/Orders/FinishOrder",
                         type: "POST",
                         data: { OrderNo: OrderNo },
@@ -411,7 +418,7 @@
                             if (response.success) {
                                 //alert(response.message);
                                 // تحديث حالة الطلب في الجدول الأول
-                                $(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
+                                jQuery_3_1_0(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
                             } else {
                                 alert(response.message);
                             }
@@ -426,20 +433,20 @@
 
 
             // التفاعل مع زر الحذف
-            $(document).on("click", ".delete-item", function () {
+            jQuery_3_1_0(document).on("click", ".delete-item", function () {
 
-                var OrderNo = $(this).data("order-no");
-                var itemId = $(this).data('item-id');
+                var OrderNo = jQuery_3_1_0(this).data("order-no");
+                var itemId = jQuery_3_1_0(this).data('item-id');
                 if (confirm("هل أنت متأكد من الحذف؟")) {
                     // تعطيل الأزرار في الصف المحذوف
-                    $(this).closest('tr').find('button').prop('disabled', true);
-                    $(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
-                    $(this).closest('tr').find('.undodelete-item').prop('disabled', false);
+                    jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
+                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
+                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
                     // وضع خط على الصف المحذوف
-                    $(this).closest('tr').css('text-decoration', 'line-through');
+                    jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
 
                     // استدعاء الحذف هنا باستخدام AJAX
-                    $.ajax({
+                    jQuery_3_1_0.ajax({
                         url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
                         type: "POST",
                         data: {
@@ -462,20 +469,20 @@
 
 
             // التفاعل مع زر التراجع عن الحذف
-            $(document).on("click", ".undodelete-item", function () {
+            jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
 
-                var OrderNo = $(this).data("order-no");
-                var itemId = $(this).data('item-id');
+                var OrderNo = jQuery_3_1_0(this).data("order-no");
+                var itemId = jQuery_3_1_0(this).data('item-id');
                 if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
                     // وضع خط على الصف المحذوف
-                    $(this).closest('tr').css('text-decoration', 'none');
+                    jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
                     // تعطيل الأزرار في الصف المحذوف
-                    $(this).closest('tr').find('button').prop('disabled', false);
+                    jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
 
-                    $(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
+                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
 
                     // استدعاء الحذف هنا باستخدام AJAX
-                    $.ajax({
+                    jQuery_3_1_0.ajax({
                         url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
                         type: "POST",
                         data: {
@@ -498,13 +505,13 @@
 
 
 
-            //$.ajax({
+            //jQuery_3_1_0.ajax({
             //    url: "/Orders/GetCurr_Status",
             //    type: "POST",
             //    data: { "type": 2, "code": 1 },
             //    success: function (response) {
-            //        $(response).each(function () {
-            //            $('.status').text(this.descertion);
+            //        jQuery_3_1_0(response).each(function () {
+            //            jQuery_3_1_0('.status').text(this.descertion);
             //        })
             //    },
             //    error: function (request, status, error) {
@@ -519,7 +526,6 @@
 
 
     </script>
-
 
 
 }

@@ -13,7 +13,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "comp")]
+    [Authorize]
     public class OrdersController : Controller
     {
         private readonly ModelContext _context;
@@ -26,7 +26,7 @@ namespace MCE_Electronic_Orders.Controllers
             _contextUsers = iden;
         }
 
-
+        [Authorize(Roles = "comp")]
         public ActionResult Index()
         {
            
@@ -55,6 +55,57 @@ namespace MCE_Electronic_Orders.Controllers
 
             }
             return View(Indexpages(pp, ss));
+        }
+
+        [Authorize(Roles = "store")]
+        public ActionResult getfinshedorders()
+        {
+
+            int pp, ss;
+            try
+            {
+                var xx = Request.QueryString.Value;
+                // Get a substring between two strings
+                int firstStringPosition = xx.ToString().IndexOf("p=");
+                int secondStringPosition = xx.ToString().IndexOf("s=");
+                int thirdStringPosition = xx.ToString().IndexOf("&");
+                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
+                string s = xx.ToString().Substring(secondStringPosition + 2);
+
+                pp = int.Parse(p);
+                ss = int.Parse(s);
+                GetUserBranch();
+            }
+            catch (Exception)
+            {
+
+                pp = 1;
+                ss = 10;
+
+                GetUserBranch();
+
+            }
+            return View(Indexpages(pp, ss));
+        }
+
+        [HttpPost]
+        public IActionResult getfinshedorders(decimal OrderNo)
+        {
+            var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo == OrderNo);
+            if (order != null)
+            {
+                order.Status = 3;
+                order.ModifiedDate = DateTime.Now;
+                var userid1 = User.Identity.GetUserId();
+                var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
+                order.ModifiedUser = username.UserName.ToString();
+                _context.SaveChanges();
+                return Json(new { success = true, message = "تم استلام الطلب." });
+            }
+            else
+            {
+                return Json(new { success = false, message = "لم يتم العثور على الطلب." });
+            }
         }
 
 
@@ -165,7 +216,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-
+        [HttpPost]
         public IActionResult FinishOrder(decimal OrderNo)
         {
             var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo == OrderNo);
@@ -184,6 +235,9 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { success = false, message = "لم يتم العثور على الطلب." });
             }
         }
+
+        
+
 
         public Int64 GetUserBranch()
         {
