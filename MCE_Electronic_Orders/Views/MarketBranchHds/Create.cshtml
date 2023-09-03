@@ -64,17 +64,18 @@
                                 </div>
                             </td>
                             @*<td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="AggNo" class="control-label"></label>
-                                    <input asp-for="AggNo" class="form-control" readonly />
-                                    <span asp-validation-for="AggNo" class="text-danger"></span>
-                                </div>
-                            </td>*@
+                                    <div class="form-group">
+                                        <label asp-for="AggNo" class="control-label"></label>
+                                        <input asp-for="AggNo" class="form-control" readonly />
+                                        <span asp-validation-for="AggNo" class="text-danger"></span>
+                                    </div>
+                                </td>*@
                             <td style="text-align: center;">
 
                                 <div class="form-group">
-                                    <label asp-for="BranchIdNo" class="control-label"></label>
-                                    <input asp-for="BranchIdNo" class="form-control" readonly />
+                                    <label  class="control-label">اسم السوق</label>
+                                    <input  id="MarketName" class="form-control" readonly />
+                                    <input type="hidden" asp-for="BranchIdNo" class="form-control" readonly />
                                     <span asp-validation-for="BranchIdNo" class="text-danger"></span>
                                 </div>
                             </td>
@@ -151,9 +152,9 @@
 
 
                                 @*<div class="form-group">
-                <input type="submit" value="Generate Barcode" class="btn btn-primary" />
+                                        <input type="submit" value="Generate Barcode" class="btn btn-primary" />
 
-            </div>*@
+                                    </div>*@
                             </td>
 
 
@@ -176,28 +177,28 @@
 
                             </td>
                             @*<td>
-            <div class="form-group">
-                <label asp-for="ItemStatus" class="control-label"></label>
-                <input asp-for="ItemStatus" class="form-control" />
-                <span asp-validation-for="ItemStatus" class="text-danger"></span>
-            </div>
-        </td>*@
+                                    <div class="form-group">
+                                        <label asp-for="ItemStatus" class="control-label"></label>
+                                        <input asp-for="ItemStatus" class="form-control" />
+                                        <span asp-validation-for="ItemStatus" class="text-danger"></span>
+                                    </div>
+                                </td>*@
                             @*<td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="ItemPrice" class="control-label"></label>
-                <input asp-for="ItemPrice" class="form-control" autocomplete="off" readonly />
-                <span asp-validation-for="ItemPrice" class="text-danger"></span>
-            </div>
-        </td>*@
+                                    <div class="form-group">
+                                        <label asp-for="ItemPrice" class="control-label"></label>
+                                        <input asp-for="ItemPrice" class="form-control" autocomplete="off" readonly />
+                                        <span asp-validation-for="ItemPrice" class="text-danger"></span>
+                                    </div>
+                                </td>*@
 
                             @*<td style="text-align: center;">
-                            
-                                <div class="form-group">
-                                    <label asp-for="ItemTotalPrice" class="control-label"></label>
-                                    <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" readonly />
-                                    <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
-                                </div>
-                            </td>*@
+
+                                    <div class="form-group">
+                                        <label asp-for="ItemTotalPrice" class="control-label"></label>
+                                        <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" readonly />
+                                        <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
+                                    </div>
+                                </td>*@
 
                         </tr>
                     </tbody>
@@ -239,44 +240,44 @@
                 @Html.DisplayNameFor(model => model.CreatedDate)
             </th>
             <th>
-               الاجراء
+                الاجراء
             </th>
         </tr>
     </thead>
     <tbody>
         @foreach (var item in Model.Header_Collection)
         {
-        <tr class="table-primary">
-            <td>
-                @Html.DisplayFor(modelItem => item.OrderNo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CompNo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CompName)
-            </td>
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrderNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CompNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CompName)
+                </td>
 
-            <td>
-                @Html.DisplayFor(modelItem => item.ReceiptSer)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Status)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CreatedUser)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CreatedDate)
-            </td>
-            @{ Order_No = int.Parse(item.OrderNo.ToString()); }
+                <td>
+                    @Html.DisplayFor(modelItem => item.ReceiptSer)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CreatedUser)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CreatedDate)
+                </td>
+                @{ Order_No = int.Parse(item.OrderNo.ToString()); }
 
-            <td style="text-align: center;">
-                @*<a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |*@
-                <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">حذف الطلب</a>
-            </td>
-        </tr>
+                <td style="text-align: center;">
+                    @*<a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
+                        <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |*@
+                    <a asp-action="Delete" asp-route-id="@item.OrderNo" class="btn btn-danger">حذف الطلب</a>
+                </td>
+            </tr>
         }
     </tbody>
 </table>
@@ -298,15 +299,15 @@
                 @Html.DisplayNameFor(model => model.ItemQty)
             </th>
             @*<th>
-                @Html.DisplayNameFor(model => model.ItemStatus)
-            </th>*@
+                    @Html.DisplayNameFor(model => model.ItemStatus)
+                </th>*@
 
             @*<th>
-                @Html.DisplayNameFor(model => model.ItemPrice)
-            </th>*@
+                    @Html.DisplayNameFor(model => model.ItemPrice)
+                </th>*@
             @*<th>
-                @Html.DisplayNameFor(model => model.ItemTotalPrice)
-            </th>*@
+                    @Html.DisplayNameFor(model => model.ItemTotalPrice)
+                </th>*@
 
             <th>
                 الاجراء
@@ -316,34 +317,34 @@
     <tbody>
         @foreach (var item in Model.Details_Collection)
         {
-        <tr class="table-primary">
-            <td>
-                @Html.DisplayFor(modelItem => item.ItemNo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ItemName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ItemQty)
-            </td>
-            @* <td>
-            @Html.DisplayFor(modelItem => item.ItemStatus)
-        </td>
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.ItemQty)
+                </td>
+                @* <td>
+                        @Html.DisplayFor(modelItem => item.ItemStatus)
+                    </td>
 
-        <td>
-            @Html.DisplayFor(modelItem => item.ItemPrice)
-        </td>
-        <td>
-            @Html.DisplayFor(modelItem => item.ItemTotalPrice)
-        </td>*@
+                    <td>
+                        @Html.DisplayFor(modelItem => item.ItemPrice)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+                    </td>*@
 
-            <td style="text-align: center;">
-                @*<a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
-            <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |*@
-                <a asp-action="Delete" asp-route-id="@item.BranchIdNo" asp-controller="MarketBranchDtls" class="btn btn-danger">حذف المادة</a>
-            </td>
+                <td style="text-align: center;">
+                    @*<a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+                        <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |*@
+                    <a asp-action="Delete" asp-route-id="@item.BranchIdNo" asp-controller="MarketBranchDtls" class="btn btn-danger">حذف المادة</a>
+                </td>
 
-        </tr>
+            </tr>
         }
     </tbody>
 </table>
@@ -351,8 +352,14 @@
 <br />
 <div>
     @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
+    @{ 
+        if (Model.Details_Collection.ToList().Count>0)
+        {
 
     @Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
+        }
+
+    }
 
     @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
     @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
@@ -362,43 +369,20 @@
 
 
 @*<div>
-    <a asp-action="Index" class="btn btn-info">Back to List</a>
-</div>*@
+        <a asp-action="Index" class="btn btn-info">Back to List</a>
+    </div>*@
 
 
+<<<<<<< HEAD
+<script src="~/js/jquery3.3.1.js"></script>
+=======
 @*<script src="~/js/jquery3.3.1.js"></script>*@
 <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
-
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
+
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
-
 <script>
-    $("[id$=CompName_DDL]").on('change', function () {
-        $('#CompNo').val($("#CompName_DDL").val());
-        $('#CompNo').prop('readonly', true);
-        $("#CompName").val($("#CompName_DDL :selected").text());
-
-
-        var xxx = $("#CompNo").val();
-        $.ajax({
-            url: "/MarketBranchHds/GetCurr_AggNo",
-            type: "POST",
-            data: { "CompCode": xxx },
-            success: function (response) {
-                $(response).each(function () {
-                    $('#AggNo').val(response);
-                })
-            },
-            error: function (request, status, error) {
-                alert("No")
-
-            }
-        });
-
-    });
-
-
-
     $(document).ready(function () {
         $('#ItemNo').val('');
         $('#Txt_Barcode').val('');
@@ -472,7 +456,8 @@
             data: {},
             success: function (response) {
                 $(response).each(function () {
-                    $('#BranchIdNo').val(response);
+                    $('#BranchIdNo').val(this.marketId);
+                    $('#MarketName').val(this.marketName);
                     $('#BranchIdNo').prop('readonly', true);
 
                 })
@@ -484,7 +469,7 @@
             }
         });
 
-        $('.js-example-basic-single').select2();
+        
     });
 
 
@@ -492,13 +477,16 @@
 
 <script>
 
+  
     $("[id$=Txt_Barcode]").on('keyup', function () {
         var itm_no = $("#Txt_Barcode").val();
+        var Comp_No = $("#CompNo").val();
+
         if (itm_no.length >= 13) {
             $.ajax({
                 url: "/MarketBranchHds/GetData",
                 type: "POST",
-                data: { "Barcode": itm_no },
+                data: { "Barcode": itm_no, CompNo: Comp_No },
                 success: function (response) {
                     $(response).each(function () {
 
@@ -517,7 +505,7 @@
                     })
                 },
                 error: function (request, status, error) {
-                    alert("No")
+                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
 
                 }
             });
@@ -532,6 +520,8 @@
 
 
     });
+
+
 </script>
 @*<script>
         const submit = document.getElementById('form-group');

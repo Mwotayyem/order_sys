@@ -20,9 +20,31 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemTotalPrice { get; set; }
         public Int64 BranchIdNo { get; set; }
 
+
+
+
+
+
+        public decimal MarketId { get; set; }
+        public string MarketName { get; set; }
+        public string IpAddress { get; set; }
+        public decimal? RegionId { get; set; }
+        public string RegionName { get; set; }
+        public decimal? StoreCode { get; set; }
+        public decimal? ActiveFlag { get; set; }
+        public string DbLink { get; set; }
+        public decimal? IsInvest { get; set; }
+        public string NielsenCode { get; set; }
+        public string TnsName { get; set; }
+
+
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
         public IEnumerable<MarketBranchHd> MarketBranchHds { get; set; }
         public IEnumerable<MarketBranchDtl> MarketBranchDtls { get; set; }
+        public IEnumerable<Mixed_Header_Details> MHD { get; set; }
+
+        public IEnumerable<OrdersMarket> OrdersMarket { get; set; }
+        public IEnumerable<OrdersLookupTable> OrdersLookupTable { get; set; }
 
     }
 }

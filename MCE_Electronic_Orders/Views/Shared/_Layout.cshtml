@@ -3,15 +3,29 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - نظام الطلبيات</title>
+    <title>@ViewData["Title"] - MCE_Electronic_Orders</title>
     @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
         <link rel="stylesheet" href="~/css/site.css" />*@
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="icon" type="image/x-icon" href="~/img/newmce.png">
 
 </head>
 <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            @if (User.Identity.IsAuthenticated)
+            {
+                using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <ul class="navbar-nav mr-auto">
 
+<<<<<<< HEAD
+<<<<<<< HEAD
     <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark" style="display: -webkit-box;">
         <div class="container-fluid">
             <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
@@ -19,14 +33,80 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <partial name="_LoginPartial" />
+=======
+=======
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
+
+                            <li class="nav-item active">
+                                <a class="nav-link active" asp-controller="Home" asp-action="index">
+                                    الصفحة الرئيسية
+                                </a>
+                            </li>
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Orders" asp-action="index">عرض الطلب</a>
+                                </li>
+                            }
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="MarketBranchHds" asp-action="create">اضافة طلب</a>
+                                </li>
+                            }
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        Administrator
+                                    </a>
+                                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                        @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
+                                        <a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Index">All User</a>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Create">Create User</a>
+                                        <a class="dropdown-item" asp-controller="Role" asp-action="Index">All Roles</a>
+                                        <a class="dropdown-item" asp-controller="Role" asp-action="Create">Create Role</a>
+                                        <a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
+                                        <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
+                                        <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+
+                    </div>
+
+
+                }
+
+            }
+<<<<<<< HEAD
+>>>>>>> ec70a3b140a43ab9321859c5cf603381b477bded
+=======
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
         </div>
     </nav>
+    
+
+
+    @*<nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark" style="display: -webkit-box;">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarColor01" aria-controls="navbarColor01" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+               
+            </div>
+        </nav>*@
 
 
 
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
+            <div class="loader"></div>
+
         </main>
     </div>
 
@@ -35,11 +115,63 @@
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer>
-    @*<script src="~/lib/jquery/dist/jquery.min.js"></script>*@
-
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+<<<<<<< HEAD
+
+=======
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+   
+
+   <script>
+       $(window).on('load', function () {
+           //$('.uloader').css('display', 'block');
+           //alert("hi");
+           $(".loader").fadeOut(2000);
+       });
+   </script>
+>>>>>>> fb605a05044659a4fcf7575b2e896bf647faa2ae
+
     @await RenderSectionAsync("Scripts", required: false)
+
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+    <script src="~/js/Searchable_DDL/select2.full.js"></script>
+    <script>$('.js-example-basic-single').select2();</script>
+    <script>  $("[id$=CompName_DDL]").on('change', function () {
+            $('#CompNo').val($("#CompName_DDL").val());
+            alert("ss");
+            $('#CompNo').prop('readonly', true);
+            $("#CompName").val($("#CompName_DDL :selected").text());
+
+
+            var xxx = $("#CompNo").val();
+            $.ajax({
+                url: "/MarketBranchHds/GetCurr_AggNo",
+                type: "POST",
+                data: { "CompCode": xxx },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#AggNo').val(response);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+            });
+
+        });</script>
+    <script>
+        $(window).on('load', function () {
+            //$('.uloader').css('display', 'block');
+            //alert("hi");
+            $(".loader").fadeOut(2000);
+        });
+    </script>
 </body>
 </html>

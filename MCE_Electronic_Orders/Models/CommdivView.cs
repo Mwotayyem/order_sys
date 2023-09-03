@@ -9,7 +9,7 @@ namespace MCE_Electronic_Orders.Models
     {
         public string AgrmntNo { get; set; }
         public string AggSbstr { get; set; }
-        public decimal AgrmntCompCode { get; set; }
+        public Int64 AgrmntCompCode { get; set; }
         public decimal? AgrmntTypeCode { get; set; }
         public DateTime? AgrmntStartDate { get; set; }
         public DateTime? AgrmntEndDate { get; set; }
