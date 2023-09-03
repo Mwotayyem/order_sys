@@ -9,13 +9,13 @@
 <div class="text-danger" asp-validation-summary="All"></div>
 
 <div class="main">
-    <!-- Sing in  Form -->
+    <!-- Sing in  Form https://localhost:44398/Admin/Create -->
     <section class="sign-in">
         <div class="container">
             <div class="signin-content">
                 <div class="signin-image">
                     <figure><img src="~/img/newmce.png" alt="sing up image"></figure>
-                    
+                    <a href="https://localhost:44398/Admin/Create" class="~/img/newmce.png">انشاء حساب جديد</a>
                 </div>
 
                 <div class="signin-form">
@@ -32,36 +32,32 @@
                                 <label asp-for="Password"><i class="zmdi zmdi-lock"></i></label>
                                 <input type="password" asp-for="Password" placeholder="الرقم السري" required />
                             </div>
-                            <div class="form-group">
-                                <input type="checkbox" asp-for="RememberMe" class="agree-term"   />
 
-                                <label for="remember-me" class="label-agree-term"><span><span></span></span>تذكرني</label>
+                            <div class="form-group">
+                                <label style="display: contents;">تــــذكرنـــي</label>
+
+                                <input style="display:block" type="checkbox" asp-for="RememberMe" class="agree-term" value="true" />
+
+
                                 <br />
+
+                                <a href="https://localhost:44398/Account/ForgotPassword" class="images/newmce.png">نسيت كلمة السر  </a>
                             </div>
-                               <br />
-                           
-                            <a href="/Account/ForgotPassword" class="images/newmce.png">نسيت كلمة السر  </a>
+
                             <div class="form-group form-button">
 
                                 <button style="font-weight: 800; color: white; background-color: #2c3e50; font-family: Arial; text-align:center; " class="form-submit" type="submit">دخول</button>
 
 
                             </div>
-                            <a href="/Admin/Create" class="~/img/newmce.png">انشاء حساب جديد</a>
                         </div>
-
                     </form>
-                    
                 </div>
+
             </div>
         </div>
     </section>
 
 </div>
 
-<script>
 
-
-
-
-</script>

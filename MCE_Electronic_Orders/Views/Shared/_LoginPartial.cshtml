@@ -1,19 +1,25 @@
 ﻿@using Microsoft.AspNet.Identity
-@if (User.Identity.IsAuthenticated)
-{
-    using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
-    {
-        @Html.AntiForgeryToken()
+<nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
+    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        @if (User.Identity.IsAuthenticated)
+        {
+            using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
+            {
+                @Html.AntiForgeryToken()
+                <div>
+                    <ul class="navbar-nav mr-auto">
 
-        <div class="collapse navbar-collapse" id="navbarColor01" style="width: 1050px; ">
-            <div class="row">
-                <div class="col-4">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
+
+                        <li class="nav-item active">
                             <a class="nav-link active" asp-controller="Home" asp-action="index">
                                 الصفحة الرئيسية
                             </a>
                         </li>
+                        
                         @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
@@ -26,13 +32,6 @@
                                 <a class="nav-link" asp-controller="MarketBranchHds" asp-action="create">اضافة طلب</a>
                             </li>
                         }
-
-
-                    </ul>
-                </div>
-
-                <div class="col-1">
-                    <ul class="nav navbar-nav navbar-right">
                         @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item dropdown">
@@ -52,33 +51,26 @@
                                 </div>
                             </li>
                         }
+                        <ul class="nav navbar-nav navbar-right" style="margin-right: 966px;">
+                            <li >
+                                @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
+                                @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                            </li>
+
+                            <div class="col-4">
+                                <a class="btn btn-danger" href="/Account/Logout" >تسجيل خروج</a>
+                            </div>
+                            <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
+                        </ul>
                     </ul>
+
                 </div>
 
-                <div class="col-3" style="display:flex">
-                    <form class="d-flex" asp-controller="Search" asp-action="Search">
-                        <input class="form-control me-sm-2" type="search" name="Text" placeholder="Search" aria-label="Search">
-                        <button class="btn btn-outline-success my-2 my-sm-0" type="submit">بحث</button>
-                    </form>
-                </div>
-                <div class="col-4">
 
-                    <ul class="nav navbar-nav navbar-right">
-                        <li>
-                            @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
-                            @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
-                        </li>
+            }
 
-                        <div class="col-4">
-                            <a class="btn btn-danger" href="/Account/Logout" style="MARGIN-RIGHT: 740px;">تسجيل خروج</a>
-                        </div>
-                        <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
-                    </ul>
-                </div>
-                
-            </div>
-            </div>
+        }
+    </div>
 
-    }
-
-}
+    
+</nav>

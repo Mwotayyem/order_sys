@@ -3,11 +3,29 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MCE_Electronic_Orders</title>
-    @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-        <link rel="stylesheet" href="~/css/site.css" />*@
-    <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+    <title>@ViewData["Title"] - نظام الطلبيات</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon"/>
+    @*<link href="~/css/bootstrap.min.css" rel="stylesheet" />*@
+
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
     <style>
+        .bg-light {
+            /* background-color: #2c4660!important; */
+            direction: rtl;
+            background-image: linear-gradient(to left, #26446a,#0e6237) !important;
+        }
+
+        .navbar-light .navbar-nav .active > .nav-link, .navbar-light .navbar-nav .nav-link.active, .navbar-light .navbar-nav .nav-link.show, .navbar-light .navbar-nav .show > .nav-link {
+            color: rgb(255 255 255 / 90%);
+        }
+
+        .navbar-light .navbar-nav .nav-link {
+            color: rgb(255 255 255);
+        }
         .loader {
             position: fixed;
             left: 0;
@@ -21,36 +39,31 @@
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark" style="display: -webkit-box;">
-        <div class="container-fluid">
-            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarColor01" aria-controls="navbarColor01" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <partial name="_LoginPartial" />
-        </div>
-    </nav>
 
+    <partial name="_LoginPartial" />
 
 
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
             <div class="loader"></div>
-
         </main>
     </div>
-
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy;  MCE_Electronic_Orders - @DateTime.Now.Year
+            &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer>
-    @*<script src="~/lib/jquery/dist/jquery.min.js"></script>*@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
+
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+
+  
 
 
     @await RenderSectionAsync("Scripts", required: false)
@@ -60,7 +73,8 @@
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
     <script src="~/js/Searchable_DDL/select2.full.js"></script>
     <script>$('.js-example-basic-single').select2();</script>
-    <script>  $("[id$=CompName_DDL]").on('change', function () {
+    <script>
+        $("[id$=CompName_DDL]").on('change', function () {
             $('#CompNo').val($("#CompName_DDL").val());
             alert("ss");
             $('#CompNo').prop('readonly', true);
