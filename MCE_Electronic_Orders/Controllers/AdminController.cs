@@ -129,6 +129,14 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     foreach (IdentityError error in result.Errors)
                         ModelState.AddModelError("", error.Description);
+
+
+                    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+                    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+                    var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+                    ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+
                 }
             }
             return View(user);

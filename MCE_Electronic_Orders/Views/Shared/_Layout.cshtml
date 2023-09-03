@@ -26,6 +26,15 @@
         .navbar-light .navbar-nav .nav-link {
             color: rgb(255 255 255);
         }
+        .loader {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            background: url(/img/Loader.gif) 50% 50% no-repeat rgb(249,249,249);
+        }
     </style>
 </head>
 <body>
@@ -37,6 +46,7 @@
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
+            <div class="loader"></div>
         </main>
     </div>
     <footer class="border-top footer text-muted">
@@ -53,13 +63,7 @@
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
 
-    <script>
-        $(window).on('load', function () {
-            //$('.uloader').css('display', 'block');
-            //alert("hi");
-            $(".loader").fadeOut(2000);
-        });
-    </script>
+  
 
 
     @await RenderSectionAsync("Scripts", required: false)

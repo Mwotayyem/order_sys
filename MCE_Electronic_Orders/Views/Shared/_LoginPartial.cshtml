@@ -19,6 +19,7 @@
                                 الصفحة الرئيسية
                             </a>
                         </li>
+                        
                         @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
@@ -50,6 +51,17 @@
                                 </div>
                             </li>
                         }
+                        <ul class="nav navbar-nav navbar-right" style="margin-right: 966px;">
+                            <li >
+                                @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
+                                @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                            </li>
+
+                            <div class="col-4">
+                                <a class="btn btn-danger" href="/Account/Logout" >تسجيل خروج</a>
+                            </div>
+                            <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
+                        </ul>
                     </ul>
 
                 </div>
@@ -59,4 +71,6 @@
 
         }
     </div>
+
+    
 </nav>
