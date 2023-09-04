@@ -26,7 +26,7 @@ namespace MCE_Electronic_Orders.Controllers
             _contextUsers = iden;
         }
 
-        [Authorize(Roles = "comp")]
+        [Authorize(Roles = "comp,admin")]
         public ActionResult Index()
         {
            
@@ -57,7 +57,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Indexpages(pp, ss));
         }
 
-        [Authorize(Roles = "store")]
+        [Authorize(Roles = "store,admin")]
         public ActionResult getfinshedorders()
         {
 

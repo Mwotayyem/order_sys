@@ -4,46 +4,7 @@
     <TargetFramework>net5.0</TargetFramework>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Content Remove="wwwroot\css\Login\style.css" />
-    <Content Remove="wwwroot\css\Login\style.css.map" />
-    <Content Remove="wwwroot\img\newmce.png" />
-  </ItemGroup>
 
-  <ItemGroup>
-    <None Include="Views\Account\AccessDenied.cshtml" />
-    <None Include="Views\Account\ForgotPassword.cshtml" />
-    <None Include="Views\Account\ForgotPasswordConfirmation.cshtml" />
-    <None Include="Views\Account\Login.cshtml" />
-    <None Include="Views\Account\LoginTwoStep.cshtml" />
-    <None Include="Views\Account\ResetPassword.cshtml" />
-    <None Include="Views\Account\ResetPasswordConfirmation.cshtml" />
-    <None Include="Views\Admin\Create.cshtml" />
-    <None Include="Views\Admin\Index.cshtml" />
-    <None Include="Views\Admin\Update.cshtml" />
-    <None Include="Views\Claims\Create.cshtml" />
-    <None Include="Views\Claims\Index.cshtml" />
-    <None Include="Views\Email\ConfirmEmail.cshtml" />
-    <None Include="Views\Email\Error.cshtml" />
-    <None Include="Views\Home\Index.cshtml" />
-    <None Include="Views\Home\Privacy.cshtml" />
-    <None Include="Views\Login\Index.cshtml" />
-    <None Include="Views\Role\Create.cshtml" />
-    <None Include="Views\Role\Index.cshtml" />
-    <None Include="Views\Role\Update.cshtml" />
-    <None Include="Views\Shared\Error.cshtml" />
-    <None Include="Views\Shared\_Layout.cshtml" />
-    <None Include="Views\Shared\_LoginPartial.cshtml" />
-    <None Include="Views\Shared\_ValidationScriptsPartial.cshtml" />
-    <None Include="Views\_ViewImports.cshtml" />
-    <None Include="Views\_ViewStart.cshtml" />
-    <None Include="wwwroot\css\Login\all.css" />
-    <None Include="wwwroot\css\Login\bootstrap.min.css" />
-    <None Include="wwwroot\css\Login\intlTelInput.css" />
-    <None Include="wwwroot\css\Login\style.css" />
-    <None Include="wwwroot\css\Login\style.css.map" />
-    <None Include="wwwroot\img\newmce.png" />
-  </ItemGroup>
 
   <ItemGroup>
 	  <PackageReference Include="EntityFramework" Version="6.4.4" />
@@ -66,6 +27,20 @@
 	  </PackageReference>
 	  <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="5.0.2" />
 	  <PackageReference Include="Oracle.EntityFrameworkCore" Version="5.21.90" />
+  </ItemGroup>
+
+
+
+  <ItemGroup>
+    <Content Update="Views\Admin\Create.cshtml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Views\Admin\Index.cshtml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Update="Views\Admin\Update.cshtml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

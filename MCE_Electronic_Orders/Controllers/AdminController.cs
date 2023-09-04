@@ -50,11 +50,16 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (ModelState.IsValid)
             {
+                var UserBranchNo = user.BRANCHID;
+                if (UserBranchNo==null)
+                {
+                    UserBranchNo = "1";
+                }
                 AppUser appUser = new AppUser
                 {
                     UserName = user.Name,
                     Email = user.Email,
-                    BRANCHID = user.BRANCHID,
+                    BRANCHID = UserBranchNo,
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
                    

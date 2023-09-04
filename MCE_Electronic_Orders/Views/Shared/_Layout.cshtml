@@ -4,14 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - نظام الطلبيات</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />*@
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" />
     <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon"/>
     @*<link href="~/css/bootstrap.min.css" rel="stylesheet" />*@
 
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
     <style>
         .bg-light {
             /* background-color: #2c4660!important; */
@@ -54,8 +52,7 @@
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-
+@*<script src="~/lib/jquery/dist/jquery.js"></script>*@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
@@ -76,7 +73,6 @@
     <script>
         $("[id$=CompName_DDL]").on('change', function () {
             $('#CompNo').val($("#CompName_DDL").val());
-            alert("ss");
             $('#CompNo').prop('readonly', true);
             $("#CompName").val($("#CompName_DDL :selected").text());
 
