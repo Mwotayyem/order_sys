@@ -48,12 +48,12 @@
                                 </div>
                             </td>
                             @*<td>
-                                    <div class="form-group">
-                                        <label asp-for="ItemStatus" class="control-label"></label>
-                                        <input asp-for="ItemStatus" class="form-control" />
-                                        <span asp-validation-for="ItemStatus" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        <div class="form-group">
+                            <label asp-for="ItemStatus" class="control-label"></label>
+                            <input asp-for="ItemStatus" class="form-control" />
+                            <span asp-validation-for="ItemStatus" class="text-danger"></span>
+                        </div>
+                    </td>*@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Status" class="control-label"></label>
@@ -64,17 +64,17 @@
                                 </div>
                             </td>
                             @*<td style="text-align: center;">
-                                    <div class="form-group">
-                                        <label asp-for="AggNo" class="control-label"></label>
-                                        <input asp-for="AggNo" class="form-control" readonly />
-                                        <span asp-validation-for="AggNo" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        <div class="form-group">
+                            <label asp-for="AggNo" class="control-label"></label>
+                            <input asp-for="AggNo" class="form-control" readonly />
+                            <span asp-validation-for="AggNo" class="text-danger"></span>
+                        </div>
+                    </td>*@
                             <td style="text-align: center;">
 
                                 <div class="form-group">
-                                    <label  class="control-label">اسم السوق</label>
-                                    <input  id="MarketName" class="form-control" readonly />
+                                    <label class="control-label">اسم السوق</label>
+                                    <input id="MarketName" class="form-control" readonly />
                                     <input type="hidden" asp-for="BranchIdNo" class="form-control" readonly />
                                     <span asp-validation-for="BranchIdNo" class="text-danger"></span>
                                 </div>
@@ -152,9 +152,9 @@
 
 
                                 @*<div class="form-group">
-                                        <input type="submit" value="Generate Barcode" class="btn btn-primary" />
+                            <input type="submit" value="Generate Barcode" class="btn btn-primary" />
 
-                                    </div>*@
+                        </div>*@
                             </td>
 
 
@@ -177,36 +177,39 @@
 
                             </td>
                             @*<td>
-                                    <div class="form-group">
-                                        <label asp-for="ItemStatus" class="control-label"></label>
-                                        <input asp-for="ItemStatus" class="form-control" />
-                                        <span asp-validation-for="ItemStatus" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        <div class="form-group">
+                            <label asp-for="ItemStatus" class="control-label"></label>
+                            <input asp-for="ItemStatus" class="form-control" />
+                            <span asp-validation-for="ItemStatus" class="text-danger"></span>
+                        </div>
+                    </td>*@
                             @*<td style="text-align: center;">
-                                    <div class="form-group">
-                                        <label asp-for="ItemPrice" class="control-label"></label>
-                                        <input asp-for="ItemPrice" class="form-control" autocomplete="off" readonly />
-                                        <span asp-validation-for="ItemPrice" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        <div class="form-group">
+                            <label asp-for="ItemPrice" class="control-label"></label>
+                            <input asp-for="ItemPrice" class="form-control" autocomplete="off" readonly />
+                            <span asp-validation-for="ItemPrice" class="text-danger"></span>
+                        </div>
+                    </td>*@
 
                             @*<td style="text-align: center;">
 
-                                    <div class="form-group">
-                                        <label asp-for="ItemTotalPrice" class="control-label"></label>
-                                        <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" readonly />
-                                        <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        <div class="form-group">
+                            <label asp-for="ItemTotalPrice" class="control-label"></label>
+                            <input asp-for="ItemTotalPrice" class="form-control" autocomplete="off" readonly />
+                            <span asp-validation-for="ItemTotalPrice" class="text-danger"></span>
+                        </div>
+                    </td>*@
 
                         </tr>
                     </tbody>
                 </table>
                 <br />
+               @if (!User.IsInRole("admin"))
+                {
                 <div class="form-group">
                     <input type="submit" value="اضافة" class="btn btn-outline-success" />
                 </div>
+                }
             </form>
         </div>
     </div>
@@ -352,19 +355,20 @@
 <br />
 <div>
     @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
-    @{ 
+    @{
         if (Model.Details_Collection.ToList().Count>0)
         {
-
-    @Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
+        @if (!User.IsInRole("admin"))
+                {
+        @Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
         }
-
+    }
     }
 
-    @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
-    @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
+        @*<input type="submit" value="انهاء الفاتورة" class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1" />*@
+        @*<a class="nav-link" asp-controller="MarketBranchHds" asp-action="Edit_Flag" asp-route-id="1">انهاء</a>*@
 
-</div>
+    </div>
 <br />
 
 

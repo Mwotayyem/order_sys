@@ -64,20 +64,23 @@
                                         {
                                             foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1 && c.Status == 1).OrderBy(x => x.OrderNo))
                                             {
-                                                <tr class="table-light" data-order-no="@item.OrderNo">
-                                                    <th>@item.OrderNo</th>
-                                                    <td>@item.CompName</td>
-                                                    @*<td>@item.ReceiptSer</td>*@
-                                                    <td class="status">@item.Status</td>
-                                                    <td>@item.RequsetDate</td>
+                                                                        <tr class="table-light" data-order-no="@item.OrderNo">
+                                                                            <th>@item.OrderNo</th>
+                                                                            @foreach (var item2 in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                                            {
+                                                                            <td>@item2.MarketName</td>
+                                                                            }
+                                                                            @*<td>@item.ReceiptSer</td>*@
+                                                                            <td class="status">@item.Status</td>
+                                                                            <td>@item.RequsetDate</td>
 
-                                                    <td style="text-align: center;">
-                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                    </td>
+                                                                            <td style="text-align: center;">
+                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                                            </td>
 
-                                                    <td></td>
-                                                </tr>
+                                                                            <td></td>
+                                                                        </tr>
                                             }
                                         }
                                         else
