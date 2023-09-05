@@ -359,7 +359,8 @@
                         detailsTable += "</tbody></table>";
 
                         jQuery_3_1_0("#details-container").html(detailsTable);
-                        // تحديث معرف الطلب الحالي للزر انهاء
+                        // تحديث معرف الطلب الحالي للزر 
+
                         jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
                         jQuery_3_1_0("#order-details").show();
                     }
@@ -421,8 +422,10 @@
                                 //alert(response.message);
                                 // تحديث حالة الطلب في الجدول الأول
                                 jQuery_3_1_0(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
+                                location.reload();
                             } else {
                                 alert(response.message);
+
                             }
                         },
                         error: function (error) {
