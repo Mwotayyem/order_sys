@@ -62,7 +62,7 @@ namespace MCE_Electronic_Orders.Controllers
                     /*if (result.IsLockedOut)
                         ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
                 }
-                ModelState.AddModelError(nameof(login.Email), "Login Failed: Invalid Email or password");
+                ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
             }
             return View(login);
         }
@@ -168,7 +168,11 @@ namespace MCE_Electronic_Orders.Controllers
 
             var user = await userManager.FindByEmailAsync(email);
             if (user == null)
-                return RedirectToAction(nameof(ForgotPasswordConfirmation));
+            {
+                //return RedirectToAction(nameof(ForgotPasswordConfirmation));
+                ModelState.AddModelError("Error", "اسم المستخدم غير موجود في قاعدة البيانات");
+                return View();
+            }
 
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
             var link = Url.Action("ResetPassword", "Account", new { token, email = user.Email }, Request.Scheme);
@@ -180,7 +184,8 @@ namespace MCE_Electronic_Orders.Controllers
                 return RedirectToAction("ForgotPasswordConfirmation");
             else
             {
-                // log email failed 
+                ModelState.AddModelError("Error", "يوجد خلل في رسال الرابط");
+
             }
             return View(email);
         }

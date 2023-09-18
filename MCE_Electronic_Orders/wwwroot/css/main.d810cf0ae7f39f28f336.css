@@ -1,0 +1,43 @@
+﻿
+
+.Search {
+    background-color: #083860ab;
+    width: 100%;
+    border-radius: 7px 7px 0 0px;
+    margin: 5px 0 0px 0;
+    text-align: justify;
+}
+
+.pagecontroller {
+    position: relative;
+    display: block;
+    padding: 0.5rem 0.75rem;
+    margin-left: -1px;
+    line-height: 1.25;
+    color: #007bff;
+    background-color: #fff;
+    border: 1px solid #dee2e6;
+}
+.pagesControllers{
+    display:flex
+}
+#numrows {
+    position: relative;
+    padding: 0.5rem 0.75rem;
+    margin-left: -1px;
+    line-height: 1.25;
+    color: #590505;
+    background-color: #e5353500;
+    border: 1px solid #104479;
+    border-radius: 8px;
+}
+#myInput, #myInput2 {
+    position: relative;
+    padding: 0.5rem 0.75rem;
+    margin-left: -1px;
+    line-height: 1.25;
+    color: #590505;
+    background-color: #e5353500;
+    border: 1px solid #104479;
+    border-radius: 8px;
+}

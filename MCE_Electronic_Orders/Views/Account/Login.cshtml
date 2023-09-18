@@ -6,7 +6,6 @@
 
 
 @*<h1 class="bg-info text-white">Login</h1>*@
-<div class="text-danger" asp-validation-summary="All"></div>
 
 <div class="main">
     <!-- Sing in  Form https://localhost:44398/Admin/Create -->
@@ -28,20 +27,21 @@
                             <div class="form-group">
                                 <label asp-for="Email"><i class="zmdi zmdi-account material-icons-name"></i></label>
                                 <input asp-for="Email" type="text" placeholder="اسم المستخدم" required />
+
+
                             </div>
                             <div class="form-group">
                                 <label asp-for="Password"><i class="zmdi zmdi-lock"></i></label>
                                 <input type="password" asp-for="Password" placeholder="الرقم السري" required />
+
                             </div>
+                            <div class="text-danger validation" asp-validation-summary="All"></div>
 
-                            <div class="form-group">
-                                <label style="display: contents;">تــــذكرنـــي</label>
-
+                            <div class="form-group" style="display:flex">
                                 <input style="display:block" type="checkbox" asp-for="RememberMe" class="agree-term" value="true" />
-
-
-                                <br />
-
+                                <label style="display: contents;">تــــذكرنـــي</label>
+                            </div>
+                            <div class="form-group">
                                 <a href="~/Account/ForgotPassword" class="images/newmce.png">نسيت كلمة السر  </a>
                             </div>
 

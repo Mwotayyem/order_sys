@@ -4,9 +4,14 @@
     <TargetFramework>net5.0</TargetFramework>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="Models\IdentityUser_Metadata.cs" />
+  </ItemGroup>
+
 
 
   <ItemGroup>
+	  <PackageReference Include="BoldReports.AspNet.Core" Version="5.2.33" />
 	  <PackageReference Include="EntityFramework" Version="6.4.4" />
 	  <PackageReference Include="LazZiya.TagHelpers" Version="5.0.0" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.Core" Version="2.2.4" />

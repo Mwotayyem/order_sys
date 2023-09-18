@@ -288,10 +288,10 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
 
-                long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit.Contains(GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
+                long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit == (GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
                 if (receipt_ser.ToString().Length > 0)
                 {
-                    return new JsonResult(receipt_ser);
+                    return new JsonResult(receipt_ser+1);
                 }
                 else
                 {
@@ -301,7 +301,7 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
 
-                return Json(1);
+                return Json("null");
             }
 
         }

@@ -130,7 +130,8 @@ namespace MCE_Electronic_Orders.Controllers
            {
                MarketBranchDtls = _context.MarketBranchDtls.ToList(),
 
-                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s),
+                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate),
+                //MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s),
 
                 OrdersMarket = _context.OrdersMarkets.ToList(),
 
@@ -146,11 +147,6 @@ namespace MCE_Electronic_Orders.Controllers
             return tables;
         }
 
-        public IActionResult Index2()
-        {
-            // اعرض الصفحة الخاصة بالتأكيد من قبل المستخدم
-            return View();
-        }
 
 
         [HttpPost]
@@ -186,6 +182,8 @@ namespace MCE_Electronic_Orders.Controllers
             var details = _context.MarketBranchDtls
                 .Where(d => d.OrderNo == orderNo)
                 .ToList();
+
+
 
             return Json(details);
         }
@@ -340,7 +338,11 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-
+        [AllowAnonymous]
+        public ActionResult Datatable()
+        {
+            return View();
+        }
     }
 
 }

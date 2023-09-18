@@ -282,7 +282,7 @@ body {
 }
 
 .signup {
-    margin-bottom: 150px;
+    margin-bottom: 0px;
 }
 
 .signup-content {
@@ -414,11 +414,9 @@ input {
         }
 
     input[type=checkbox]:not(old) {
-        width: 2em;
-        margin: 0;
+        width: 0.8em;
+        margin: 0 0 0 16px;
         padding: 0;
-        font-size: 1em;
-        display: none;
     }
 
         input[type=checkbox]:not(old) + label {
@@ -709,4 +707,3 @@ label.valid {
 }
 
 /*# sourceMappingURL=style.css.map */
-

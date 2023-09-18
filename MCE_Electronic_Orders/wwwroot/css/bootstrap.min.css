@@ -1,4 +1,9 @@
- 
+.validation {
+    font-size: large !important;
+    direction: rtl !important;
+    text-align: initial !important;
+    white-space: nowrap !important;
+} 
 
 :root, [data-bs-theme=light] {
     --bs-blue: #2c3e50;

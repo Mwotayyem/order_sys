@@ -8,17 +8,18 @@ namespace MCE_Electronic_Orders.Models
         public bool SendEmailTwoFactorCode(string userEmail, string code)
         {
             MailMessage mailMessage = new MailMessage();
-            mailMessage.From = new MailAddress("Rami_roosan07@yahoo.com");
+            mailMessage.From = new MailAddress("ra.rousan@gmail.com");
             mailMessage.To.Add(new MailAddress(userEmail));
+
 
             mailMessage.Subject = "Two Factor Code";
             mailMessage.IsBodyHtml = true;
             mailMessage.Body = code;
 
             SmtpClient client = new SmtpClient();
-            client.Credentials = new System.Net.NetworkCredential("Rami_roosan07@yahoo.com", "yourpassword");
-            client.Host = "smtpout.secureserver.net";
-            client.Port = 80;
+            client.Credentials = new System.Net.NetworkCredential("ra.rousan@gmail.com", "P#######");
+            client.Host = "smtp.gmail.net";
+            client.Port = 587;
 
             try
             {
@@ -35,17 +36,18 @@ namespace MCE_Electronic_Orders.Models
         public bool SendEmail(string userEmail, string confirmationLink)
         {
             MailMessage mailMessage = new MailMessage();
-            mailMessage.From = new MailAddress("care@yogihosting.com");
+            mailMessage.From = new MailAddress("ra.rousan@gmail.com");
             mailMessage.To.Add(new MailAddress(userEmail));
+
 
             mailMessage.Subject = "Confirm your email";
             mailMessage.IsBodyHtml = true;
             mailMessage.Body = confirmationLink;
 
             SmtpClient client = new SmtpClient();
-            client.Credentials = new System.Net.NetworkCredential("care@yogihosting.com", "yourpassword");
-            client.Host = "smtpout.secureserver.net";
-            client.Port = 80;
+            client.Credentials = new System.Net.NetworkCredential("ra.rousan@gmail.com", "P#######");
+            client.Host = "smtp.gmail.net";
+            client.Port = 587;
 
             try
             {
@@ -62,7 +64,7 @@ namespace MCE_Electronic_Orders.Models
         public bool SendEmailPasswordReset(string userEmail, string link)
         {
             MailMessage mailMessage = new MailMessage();
-            mailMessage.From = new MailAddress("care@yogihosting.com");
+            mailMessage.From = new MailAddress("ra.rousan@gmail.com");
             mailMessage.To.Add(new MailAddress(userEmail));
 
             mailMessage.Subject = "Password Reset";
@@ -70,9 +72,9 @@ namespace MCE_Electronic_Orders.Models
             mailMessage.Body = link;
 
             SmtpClient client = new SmtpClient();
-            client.Credentials = new System.Net.NetworkCredential("care@yogihosting.com", "yourpassword");
-            client.Host = "smtpout.secureserver.net";
-            client.Port = 80;
+            client.Credentials = new System.Net.NetworkCredential("ra.rousan@gmail.com", "P#######");
+            client.Host = "smtp.gmail.net";
+            client.Port = 587;
 
             try
             {

@@ -64,6 +64,7 @@
 
 
     @await RenderSectionAsync("Scripts", required: false)
+    <bold-script-manager></bold-script-manager>
 
     <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 
@@ -75,7 +76,6 @@
             $('#CompNo').val($("#CompName_DDL").val());
             $('#CompNo').prop('readonly', true);
             $("#CompName").val($("#CompName_DDL :selected").text());
-
 
             var xxx = $("#CompNo").val();
             $.ajax({
@@ -93,6 +93,7 @@
                 }
             });
 
+         
         });</script>
     <script>
         $(window).on('load', function () {
@@ -101,5 +102,6 @@
             $(".loader").fadeOut(2000);
         });
     </script>
+
 </body>
 </html>

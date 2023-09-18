@@ -64,8 +64,24 @@ namespace MCE_Electronic_Orders.Controllers
                     USERTYPE = user.USERTYPE,
                    
                 };
+                IdentityResult result;
+                var EmailExisit = await userManager.FindByEmailAsync(appUser.Email);
+                if (EmailExisit is null)
+                {
+                 result = await userManager.CreateAsync(appUser, user.Password);
+                }
+                else
+                {
+                    ModelState.AddModelError("Error", "هذا المستخدم موجود مسبقاً");
 
-                IdentityResult result = await userManager.CreateAsync(appUser, user.Password);
+                    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+                    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+                    var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+                    ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+                    return View();
+
+                }
 
                 // uncomment for email confirmation (link - https://www.yogihosting.com/aspnet-core-identity-email-confirmation/)
                 /*if (result.Succeeded)
@@ -143,8 +159,19 @@ namespace MCE_Electronic_Orders.Controllers
                     ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
 
                 }
-            }
             return View(user);
+            }
+            else
+            {
+
+                var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+                ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+                var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+                ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+
+            return View(user);
+            }
         }
 
         //public async Task<IActionResult> Update(RoleModification model)

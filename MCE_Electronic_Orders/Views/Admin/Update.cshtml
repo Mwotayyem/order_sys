@@ -1,24 +1,345 @@
 ﻿@model AppUser
 @{
-	ViewData["Title"] = "UPDATE USER";
+    ViewData["Title"] = "تعديل مستخدم";
 }
 
-<h1 class="bg-info text-white">Update User</h1>
-<a asp-action="Index" class="btn btn-secondary">Back</a>
-<div asp-validation-summary="All" class="text-danger"></div>
+<style>
+    .progress {
+        height: 5px;
+    }
 
-<form asp-action="Update" method="post">
-	<div class="form-group">
-		<label asp-for="Id"></label>
-		<input asp-for="Id" class="form-control" disabled />
-	</div>
-	<div class="form-group">
-		<label asp-for="Email"></label>
-		<input asp-for="Email" class="form-control" />
-	</div>
-	<div class="form-group">
-		<label for="password">Password</label>
-		<input name="password" class="form-control" />
-	</div>
-	<button type="submit" class="btn btn-primary">Save</button>
-</form>
+    .control-label {
+        text-align: left !important;
+        padding-bottom: 7px;
+    }
+
+    .form-horizontal {
+        padding: 25px 20px;
+        border: 1px solid #eee;
+        border-radius: 5px;
+    }
+
+    select.form-control:focus {
+        border-color: #e9ab66;
+        box-shadow: none;
+    }
+
+    .block-help {
+        font-weight: 300;
+    }
+
+    .terms {
+        text-decoration: underline;
+    }
+
+    .modal {
+        text-align: center;
+        padding: 0 !important;
+    }
+
+        .modal:before {
+            content: '';
+            display: inline-block;
+            height: 100%;
+            vertical-align: middle;
+            margin-right: -4px;
+        }
+
+    .modal-dialog {
+        display: inline-block;
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .divider {
+        position: absolute;
+        height: 2px;
+        border: 1px solid #eee;
+        width: 100%;
+        top: 10px;
+        z-index: -5;
+    }
+
+    .ex-account {
+        position: relative;
+    }
+
+        .ex-account p {
+            background-color: rgba(255, 255, 255, 0.41);
+        }
+
+    select:hover {
+        color: #444645;
+        background: #ddd;
+    }
+
+    .fa-file-text {
+        color: #edda39;
+    }
+
+    .mar-top-bot-50 {
+        margin-top: 50px;
+        margin-bottom: 50px;
+    }
+
+    .fa-check:before {
+        content: "√";
+        color: #8ae78a;
+        font-size: 18px;
+        font-weight: bolder;
+    }
+
+    .fa-file-text:before {
+        content: "×";
+        color: red;
+        font-size: 17px;
+        font-weight: bolder;
+    }
+</style>
+
+
+<h1 class="bg-info text-white">تعديل مستخدم</h1>
+<a asp-action="Index" class="btn btn-secondary">Back</a>
+<div asp-validation-summary="All" class="text-danger validation"></div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-12 col-md-offset-12 col-sm-12 col-sm-offset-12">
+            <form asp-action="Update" method="post">
+
+                <fieldset>
+                    <!-- Id input-->
+                    <div class="form-group">
+                        <label asp-for="Id"></label>
+                        <div class="col-md-12">
+                            <input asp-for="Id" class="form-control" disabled />
+                        </div>
+                    </div>
+                    <!-- Email input-->
+                    <div class="form-group">
+                        <label asp-for="Email"></label>
+                        <div class="col-md-12">
+                            <input asp-for="Email" class="form-control" />
+                            <label id="lblError" class="text-danger validation"></label>
+                        </div>
+                    </div>
+
+
+                    <!-- Password input-->
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <div class="col-md-12">
+                            <input id="password" name="password" class="form-control" />
+                            <div id="popover-password">
+                                <p>Password Strength: <span id="result"> </span></p>
+                                <div class="progress">
+                                    <div id="password-strength" class="progress-bar progress-bar-success" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" style="width:0%">
+                                    </div>
+                                </div>
+                                <ul class="list-unstyled">
+                                    <li class=""><span class="low-upper-case"><i class="fa fa-file-text" aria-hidden="true"></i></span>&nbsp; 1 lowercase &amp; 1 uppercase</li>
+                                    <li class=""><span class="one-number"><i class="fa fa-file-text" aria-hidden="true"></i></span> &nbsp;1 number (0-9)</li>
+                                    <li class=""><span class="one-special-char"><i class="fa fa-file-text" aria-hidden="true"></i></span> &nbsp;1 Special Character (!@@#$%^&*).</li>
+                                    <li class=""><span class="eight-character"><i class="fa fa-file-text" aria-hidden="true"></i></span>&nbsp; Atleast 8 Character</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Password input-->
+                    @*<div class="form-group">
+                            <label class="col-md-12 control-label" for="passwordinput">Password Confirmation <span id="popover-cpassword" class="hide pull-right block-help"><i class="fa fa-info-circle text-danger" aria-hidden="true"></i> Password don't match</span></label>
+                            <div class="col-md-12">
+                                <input id="confirm-password" name="confirm-password" type="password" placeholder="" class="form-control input-md">
+                            </div>
+                        </div>*@
+
+                    <div class="form-group">
+                        <div class="col-md-12">
+                            <button type="submit" id="Save" class="btn btn-primary">Save</button>
+
+                        </div>
+                    </div>
+                </fieldset>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    $(window).on('load', function () {
+        $('#Save').prop('disabled', 'true');
+        CheckEmail();
+    });
+    var Email;
+    var Pass;
+
+    
+    $("[id$=Email]").on('keyup', function () {
+
+        var email = document.getElementById("Email").value;
+        var lblError = document.getElementById("lblError");
+        lblError.innerHTML = "";
+        var expr = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@@[a-zA-Z0-9-]+.(?:\.[a-zA-Z0-9-]+)*$/;
+        if (!expr.test(email)) {
+            lblError.innerHTML = "Invalid email address.";
+            //$('#Save').prop('disabled', 'true');
+            Email = 0
+        }
+        else {
+            lblError.innerHTML = "";
+
+            Email = 1
+        }
+        CheckBtn();
+    });
+
+
+    $(document).ready(function () {
+
+        $('#password').keyup(function () {
+            var password = $('#password').val();
+            if (checkStrength(password) == false) {
+            }
+        });
+
+        //$('#confirm-password').blur(function () {
+        //    if ($('#password').val() !== $('#confirm-password').val()) {
+        //        $('#popover-cpassword').removeClass('hide');
+        //        $('#sign-up').attr('disabled', true);
+        //    } else {
+        //        $('#popover-cpassword').addClass('hide');
+        //    }
+        //});
+
+
+       function checkStrength(password) {
+           var strength = 0;
+
+            if (password.match(/([a-z].*[A-Z])|([A-Z].*[a-z])/)) {
+                strength += 1;
+                $('.low-upper-case').addClass('text-success');
+                $('.low-upper-case i').removeClass('fa-file-text').addClass('fa-check');
+                $('#popover-password-top').addClass('hide');
+
+
+            } else {
+                $('.low-upper-case').removeClass('text-success');
+                $('.low-upper-case i').addClass('fa-file-text').removeClass('fa-check');
+                $('#popover-password-top').removeClass('hide');
+            }
+
+            //If it has numbers and characters, increase strength value.
+            if (password.match(/([a-zA-Z])/) && password.match(/([0-9])/)) {
+                strength += 1;
+                $('.one-number').addClass('text-success');
+                $('.one-number i').removeClass('fa-file-text').addClass('fa-check');
+                $('#popover-password-top').addClass('hide');
+
+            } else {
+                $('.one-number').removeClass('text-success');
+                $('.one-number i').addClass('fa-file-text').removeClass('fa-check');
+                $('#popover-password-top').removeClass('hide');
+            }
+
+            //If it has one special character, increase strength value.
+            if (password.match(/([!,%,&,@@,#,$,^,*,?,_,~])/)) {
+                strength += 1;
+                $('.one-special-char').addClass('text-success');
+                $('.one-special-char i').removeClass('fa-file-text').addClass('fa-check');
+                $('#popover-password-top').addClass('hide');
+
+            } else {
+                $('.one-special-char').removeClass('text-success');
+                $('.one-special-char i').addClass('fa-file-text').removeClass('fa-check');
+                $('#popover-password-top').removeClass('hide');
+            }
+
+            if (password.length > 7) {
+                strength += 1;
+                $('.eight-character').addClass('text-success');
+                $('.eight-character i').removeClass('fa-file-text').addClass('fa-check');
+                $('#popover-password-top').addClass('hide');
+
+            } else {
+                $('.eight-character').removeClass('text-success');
+                $('.eight-character i').addClass('fa-file-text').removeClass('fa-check');
+                $('#popover-password-top').removeClass('hide');
+            }
+
+
+
+
+            // If value is less than 2
+
+            if (strength < 2) {
+                $('#result').removeClass()
+                $('#password-strength').addClass('progress-bar-danger');
+
+                $('#result').addClass('text-danger').text('Very Week');
+                $('#password-strength').css('width', '10%');
+                Pass = 0
+                CheckBtn();
+                CheckEmail();
+              
+            } else if (strength == 2) {
+                $('#result').addClass('good');
+                $('#password-strength').removeClass('progress-bar-danger');
+                $('#password-strength').addClass('progress-bar-warning');
+                $('#result').addClass('text-warning').text('Week')
+                $('#password-strength').css('width', '60%');
+                Pass = 0
+                CheckBtn();
+                CheckEmail();
+                return 'Week'
+            } else if (strength == 4) {
+                $('#result').removeClass()
+                $('#result').addClass('strong');
+                $('#password-strength').removeClass('progress-bar-warning');
+                $('#password-strength').addClass('progress-bar-success');
+                $('#result').addClass('text-success').text('Strength');
+                $('#password-strength').css('width', '100%');
+                Pass = 1
+                CheckBtn();
+                CheckEmail();
+                return 'Strong'
+            }
+
+        }
+
+    });
+
+
+   
+
+    function CheckBtn() {
+        if (Email == 1 && Pass==1) {
+            $('#Save').prop('disabled', '');
+        }
+        else {
+
+            $('#Save').prop('disabled', 'true');
+
+        }
+    }
+
+    function CheckEmail() {
+        if (Email == undefined) {
+
+            var email = document.getElementById("Email").value;
+            var expr = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
+            if (!expr.test(email)) {
+
+                Email = 0
+            }
+            else {
+
+                Email = 1
+            }
+        }
+    }
+</script>
+
+
+
+
+

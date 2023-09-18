@@ -9,27 +9,62 @@
 
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
-
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
 
 <style>
     .highlight {
         --bs-table-color: white;
-        --bs-table-bg: #64151585;
+        --bs-table-bg: #64151585 !important;
         border-color: white;
+        --bs-table-bg: #64151585 !important;
+        --bs-table-color: #000;
+        --bs-table-border-color: #64151585 !important;
+        --bs-table-striped-bg: #64151585 !important;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #64151585 !important;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #64151585 !important;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
     }
 
     .highlight2 {
         --bs-table-color: white;
-        --bs-table-bg: #64151585;
+        --bs-table-bg: #64151585 !important;
         border-color: white;
+        --bs-table-bg: #64151585 !important;
+        --bs-table-color: #000;
+        --bs-table-border-color: #64151585 !important;
+        --bs-table-striped-bg: #64151585 !important;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #64151585 !important;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #64151585 !important;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
+    }
+
+    .receivd {
+        --bs-table-bg: #5dd17b;
+        --bs-table-color: #000;
+        --bs-table-border-color: #5dd17b;
+        --bs-table-striped-bg: #5dd17b;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #5dd17b;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #5dd17b;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
     }
 </style>
-
+<link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 
 
 <div class="form-horizontal">
-    <h4>عرض فاتورة</h4>
+    <h4>عرض الطلبات</h4>
     <hr />
 
     <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
@@ -46,117 +81,95 @@
                         @*<p>Header1</p>*@
                         <div class="col-md-12">
                             <!-- First Table: Orders of Markets -->
-                            <table class="table table-hover" id="tab1">
-                                <thead>
-                                    <tr class="table-primary">
-                                        <th>رقم الطلب</th>
-                                        <th>اسم السوق</th>
-                                        @*<th>تسلسل الفاتورة</th>*@
-                                        <th>الحالة</th>
-                                        <th>تاريخ الانشاء</th>
-                                        <th>الاجراء</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @{
-                                        if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                                        {
-                                            foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1 && c.Status == 1).OrderBy(x => x.OrderNo))
+                            <div class="card-body">
+                                <input id="myInput" type="text" placeholder="بحث ...">
+                                @*<table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">*@
+                                <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
+                                    <thead>
+                                        <tr class="table-primary">
+                                            <th>رقم الطلب</th>
+                                            <th>اسم السوق</th>
+                                            @*<th>تسلسل الفاتورة</th>*@
+                                            <th>الحالة</th>
+                                            <th>تاريخ الانشاء</th>
+                                            <th>الاجراء</th>
+
+                                        </tr>
+                                    </thead>
+                                    <tbody id="myTable">
+                                        @{
+                                            if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                             {
-                                                                        <tr class="table-light" data-order-no="@item.OrderNo">
-                                                                            <th>@item.OrderNo</th>
-                                                                            @foreach (var item2 in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                                            {
-                                                                            <td>@item2.MarketName</td>
-                                                                            }
-                                                                            @*<td>@item.ReceiptSer</td>*@
-                                                                            <td class="status">@item.Status</td>
-                                                                            <td>@item.RequsetDate</td>
+                                                foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1 && c.Status == 1).OrderBy(x => x.OrderNo))
+                                                {
+                                                                                <tr class="table-light" data-order-no="@item.OrderNo">
+                                                                                    <th>@item.OrderNo</th>
+                                                                                    @foreach (var item2 in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                                                    {
+                                                                                        <td>@item2.MarketName</td>
+                                                                                    }
+                                                                                    @*<td>@item.ReceiptSer</td>*@
+                                                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                                                    {
+                                                                                        <td class="status">@Lockup.Descertion</td>
 
-                                                                            <td style="text-align: center;">
-                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                                            </td>
+                                                                                    }
+                                                                                    <td>@item.RequsetDate</td>
 
-                                                                            <td></td>
-                                                                        </tr>
+                                                                                    <td style="text-align: center;">
+                                                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                                                    </td>
+
+                                                                                </tr>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.CompNo == long.Parse(ViewBag.Branch_id) && a.Status == 1).OrderBy(x => x.OrderNo))
+                                                {
+                                                    <tr class="table-light" data-order-no="@item.OrderNo">
+                                                        <th>@item.OrderNo</th>
+                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                        {
+                                                            <td>@market.MarketName</td>
+                                                        }
+                                                        @*<td>@item.ReceiptSer</td>*@
+                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                        {
+                                                            <td class="status">@Lockup.Descertion</td>
+
+                                                        }
+                                                        <td>@item.RequsetDate</td>
+
+                                                        <td style="text-align: center;">
+                                                            <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                        </td>
+
+                                                    </tr>
+                                                }
                                             }
                                         }
-                                        else
-                                        {
-                                            foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.CompNo == long.Parse(ViewBag.Branch_id) && a.Status == 1).OrderBy(x => x.OrderNo))
-                                            {
-                                                <tr class="table-light" data-order-no="@item.OrderNo">
-                                                    <th>@item.OrderNo</th>
-                                                    @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                    {
-                                                        <td>@market.MarketName</td>
-                                                    }
-                                                    @*<td>@item.ReceiptSer</td>*@
-                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                    {
-                                                        <td class="status">@Lockup.Descertion</td>
 
-                                                    }
-                                                    <td>@item.RequsetDate</td>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-primary">
+                                            <th>رقم الطلب</th>
+                                            <th>اسم السوق</th>
+                                            @*<th>تسلسل الفاتورة</th>*@
+                                            <th>الحالة</th>
+                                            <th>تاريخ الانشاء</th>
+                                            <th>الاجراء</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
 
-                                                    <td style="text-align: center;">
-                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                    </td>
-
-                                                    <td></td>
-                                                </tr>
-                                            }
-                                        }
-                                    }
-
-                                </tbody>
-                            </table>
 
                             @*<paging total-records="@ViewBag.TotalRecords"
                                 page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
 
-                            <paging total-records="@ViewBag.TotalRecords"
-                                    page-no="@ViewBag.PageNo"
-                                    page-size="@ViewBag.PageSize"
-                                    show-prev-next="true"
-                                    show-total-pages="true"
-                                    show-total-records="true"
-                                    show-page-size-nav="true"
-                                    show-first-numbered-page="true"
-                                    show-last-numbered-page="true"
-                                    gap-size="2"
-                                    max-displayed-pages="3"
-                                    query-string-key-page-no="p"
-                                    query-string-key-page-size="s"
-                                    query-string-value="@@(Request.QueryString.Value)"
-                                    page-size-nav-block-size="10"
-                                    page-size-nav-max-items="3"
-                                    page-size-nav-on-change="get"
-                                    page-size-nav-form-method="this.form.submit();"
-                                    class="row"
-                                    class-paging-control-div="col"
-                                    class-info-div="col"
-                                    class-page-size-div="col"
-                                    class-paging-control="pagination"
-                                    class-active-page="disabled"
-                                    class-disabled-jumping-button="disabled"
-                                    class-total-pages="badge badge-secondary"
-                                    class-total-records="badge badge-info"
-                                    text-page-size="Items per page:"
-                                    text-total-pages="pages"
-                                    text-total-records="records"
-                                    text-first="&laquo;"
-                                    text-last="&raquo;"
-                                    text-previous="&lsaquo;"
-                                    text-next="&rsaquo;"
-                                    sr-text-first="First"
-                                    sr-text-last="Last"
-                                    sr-text-previous="Previous"
-                                    sr-text-next="Next">
-                            </paging>
 
                         </div>
 
@@ -188,7 +201,7 @@
                                     <div>
                                         <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
                                         <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
-                                      
+
                                     </div>
                                 </div>
                             </div>
@@ -205,17 +218,36 @@
 </div>
 
 
-
-
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
 <script src="~/js/Accordion/jquery310.min.js"></script>
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
-
-
 <script>
 
     var jQuery_3_1_0 = jQuery.noConflict();
 </script>
+<script>
+    $(document).ready(function () {
+        $("#myInput").on("keyup", function () {
+            var value = $(this).val().toLowerCase();
+            $("#myTable tr").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
+
+</script>
+<script>
+
+    function GetData(filter) {
+        var value = filter.value
+        value = value.toString().toLowerCase();
+
+        jQuery_3_1_0("#myTable2 tr").filter(function () {
+            jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+        });
+    }
+</script>
+
 
 <script>
     jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
@@ -265,8 +297,28 @@
         jQuery_3_1_0("#OrderItems").collapse('show');
     });
 </script>
+<script src="~/js/tableManager.js"></script>
 
 
+<script type="text/javascript">
+    // basic usage
+    jQuery_3_1_0('.tablemanager').tablemanager({
+        firstSort: [[3, 0], [2, 0], [1, 'asc']],
+        disable: ["last"],
+        appendFilterby: true,
+        dateFormat: [[4, "mm-dd-yyyy"]],
+        debug: true,
+        vocabulary: {
+            voc_filter_by: 'Filter By',
+            voc_type_here_filter: 'Filter...',
+            voc_show_rows: 'عدد السجلات الحالية'
+        },
+        pagination: true,
+        showrows: [5, 10, 20, 50, 100],
+        disableFilterBy: [1]
+    });
+  
+</script>
 
 @section Scripts {
     <script>
@@ -338,19 +390,18 @@
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم العنصر</th><th>الكمية</th><th>الحالة</th><th>السعر</th><th>السعر الإجمالي</th><th>تعديل الكمية</th></tr></thead><tbody>";
+                        var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>تعديل الكمية</th></tr></thead><tbody id='myTable2'>";
                         jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
 
                             }
 
 
-                            detailsTable += "<td></td>";
 
 
 
@@ -359,7 +410,7 @@
                         detailsTable += "</tbody></table>";
 
                         jQuery_3_1_0("#details-container").html(detailsTable);
-                        // تحديث معرف الطلب الحالي للزر 
+                        // تحديث معرف الطلب الحالي للزر
 
                         jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
                         jQuery_3_1_0("#order-details").show();
