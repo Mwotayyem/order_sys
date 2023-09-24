@@ -276,11 +276,11 @@
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
 
 <script>
-    $(document).ready(function () {
-        $("#myInput").on("keyup", function () {
-            var value = $(this).val().toLowerCase();
-            $("#myTable tr").filter(function () {
-                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+    jQuery_3_1_0(document).ready(function () {
+        jQuery_3_1_0("#myInput").on("keyup", function () {
+            var value = jQuery_3_1_0(this).val().toLowerCase();
+            jQuery_3_1_0("#myTable tr").filter(function () {
+                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
             });
         });
     });
@@ -292,8 +292,8 @@
         var value = filter.value
         value = value.toString().toLowerCase();
 
-        $("#myTable2 tr").filter(function () {
-            $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+        jQuery_3_1_0("#myTable2 tr").filter(function () {
+            jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
         });
     }
 </script>
@@ -306,7 +306,7 @@
 <script src="~/js/tableManager.js"></script>
 <script type="text/javascript">
     // basic usage
-    $('.tablemanager').tablemanager({
+    jQuery_3_1_0('.tablemanager').tablemanager({
         firstSort: [[3, 0], [2, 0], [1, 'asc']],
         disable: ["last"],
         appendFilterby: true,
@@ -450,11 +450,11 @@
                         var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;'  class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>تعديل الكمية</th></tr></thead><tbody id='myTable2'>";
                         jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td></tr>";
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td>" + item.itemPrice + "</td><td>" + item.itemTotalPrice + "</td></tr>";
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></tr>";
 
                             }
 
@@ -466,7 +466,7 @@
                         // تحديث معرف الطلب الحالي للزر انهاء
                         jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
                         jQuery_3_1_0("#order-details").show();
-                        $('.finish-order').css('display', 'block');
+                        jQuery_3_1_0('.finish-order').css('display', 'block');
                     }
                 });
             });
@@ -485,11 +485,11 @@
                         var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;'  class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody id='myTable2'>";
                         jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td></tr>";
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td></tr>";
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus + "</td></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td></tr>";
 
                             }
 
@@ -506,7 +506,7 @@
                         // تحديث معرف الطلب الحالي للزر انهاء
                         jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
                         jQuery_3_1_0("#order-details").show();
-                        $('.finish-order').css('display', 'none');
+                        jQuery_3_1_0('.finish-order').css('display', 'none');
 
 
 

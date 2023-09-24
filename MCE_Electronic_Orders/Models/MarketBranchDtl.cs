@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -14,6 +15,8 @@ namespace MCE_Electronic_Orders.Models
         public string ItemName { get; set; }
         public Int64? ItemQty { get; set; }
         public Int64? ItemStatus { get; set; }
+        [NotMapped]
+        public string ItemStatus2 { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }
         public string ModifiedUser { get; set; }
