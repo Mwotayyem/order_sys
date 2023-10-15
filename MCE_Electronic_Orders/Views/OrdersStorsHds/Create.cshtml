@@ -1,0 +1,660 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Stors_Hd_Dtls
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>المستودعات الرئيسية</h4>
+<hr />
+@{ int Order_No = 0; }
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="Create" id="myForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="form-group" style="text-align: center; visibility:hidden">
+                    <label asp-for="OrderDtlNo" class="control-label"></label>
+                    <input asp-for="OrderDtlNo" class="form-control" />
+                    <span asp-validation-for="OrderDtlNo" class="text-danger"></span>
+                </div>
+                <table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">
+
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: center;">معلومات الفاتورة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersReqNo" class="control-label"></label>
+                                    <input asp-for="OrdersReqNo" class="form-control" />
+                                    <span asp-validation-for="OrdersReqNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersReceiptSer" class="control-label"></label>
+                                    <input asp-for="OrdersReceiptSer" class="form-control" readonly required />
+                                    <span asp-validation-for="OrdersReceiptSer" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersStatus" class="control-label"></label>
+                                    <input id="Status_Desc" class="form-control" readonly />
+                                    <input type="hidden" asp-for="OrdersStatus" class="form-control" readonly />
+                                    <span asp-validation-for="OrdersStatus" class="text-danger"></span>
+                                    
+                                </div>
+                            </td>
+
+                            @*<td style="text-align: center;">
+                                    <div class="form-group">
+                                        <label asp-for="OrdersStatusDesc" class="control-label"></label>
+                                        <input id="Status_Desc" class="form-control" readonly />
+                                        <input type="hidden" asp-for="OrdersStatusDesc" class="form-control" readonly />
+                                        <span asp-validation-for="OrdersStatusDesc" class="text-danger"></span>
+                                        <input type="hidden" asp-for="OrdersLinkNo" class="form-control" readonly />
+                                    </div>
+                                </td>*@
+
+
+                            @*<td>
+                                    <div class="form-group">
+                                        <label asp-for="OrdersStatusDesc" class="control-label"></label>
+                                        <input asp-for="OrdersStatusDesc" class="form-control" />
+                                        <span asp-validation-for="OrdersStatusDesc" class="text-danger"></span>
+                                    </div>
+                                </td>*@
+
+
+                            @*<td style="text-align: center;">
+                                    <div class="form-group">
+                                        <label asp-for="OrdersLinkNo" class="control-label"></label>
+                                        <input asp-for="OrdersLinkNo" class="form-control" readonly />
+                                        <span asp-validation-for="OrdersLinkNo" class="text-danger"></span>
+                                    </div>
+                                </td>*@
+
+                            <td style="text-align: center;">
+
+                                <div class="form-group">
+                                    <label class="control-label">اسم السوق</label>
+                                    <input id="MarketName" class="form-control" readonly />
+                                    <input type="hidden" asp-for="DtlMarketId" class="form-control" readonly />
+                                    <span asp-validation-for="DtlMarketId" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 50%;">
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="OrdersUnitDesc" class="control-label"></label>
+
+                                    @if (Model.HD_Collection.Count() > 0)
+                                    {
+
+                                        @foreach (var item in Model.HD_Collection)
+                                        {
+                                            @if (item.OrdersFlag == 0)
+                                            {
+
+                                                <select id="CompName_DDL" asp-for="OrdersUnitDesc" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
+                                                    <option>--أختر--</option>
+                                                </select>
+                                                var compno = item.OrdersUnit;
+                                                var COMPNAME = item.OrdersUnitDesc;
+                                                <input type="hidden" id="CompNoHidden" value="@compno" />
+                                                <input type="hidden" id="COMPNAMEHidden" value="@COMPNAME" />
+
+                                                <script>
+                                                    $(window).on('load', function () {
+                                                        $("#OrdersUnit").val($("#CompNoHidden").val());
+                                                        $("#OrdersUnitDesc").val($("#CompNoHidden").val());
+                                                        var compno = $("#CompNoHidden").val();
+                                                        var compname = $("#COMPNAMEHidden").val();
+                                                        $("#CompName_DDL option[value='" + compno + "']").attr('selected', 'selected');
+                                                        $(".select2-selection__rendered").text(compname);
+                                                    });
+                                                </script>
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <select id="CompName_DDL" asp-for="OrdersUnitDesc" class="js-example-basic-single form-control" asp-items="ViewBag.Barcode">
+                                            <option> المستودعات الرئيسية</option>
+                                        </select>
+                                    }
+                                    <span asp-validation-for="OrdersUnitDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                            @*<td style="text-align: center;">
+            <div class="form-group" style="text-align: center;">
+                <label asp-for="OrdersUnit" class="control-label"></label>
+                <input asp-for="OrdersUnit" class="form-control" />
+                <span asp-validation-for="OrdersUnit" class="text-danger"></span>
+            </div>
+        </td>*@
+
+
+                            <td>
+                            </td>
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersLinkNo" class="control-label"></label>
+                                    <input id="OrdersLinkNo" class="form-control" readonly />
+                                    <input type="hidden" asp-for="OrdersLinkNo" class="form-control" readonly />
+                                    <span asp-validation-for="OrdersLinkNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersExdate" class="control-label"></label>
+                                    <input id="OrdersExdate" class="form-control" readonly />
+                                    <input type="hidden" asp-for="OrdersExdate" class="form-control" readonly />
+                                    <span asp-validation-for="OrdersExdate" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                            @*<td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OrdersExdate" class="control-label"></label>
+                                    <input asp-for="OrdersExdate" class="form-control" readonly />
+                                    <span asp-validation-for="OrdersExdate" class="text-danger"></span>
+                                </div>
+
+
+
+                            </td>*@
+
+
+
+
+
+                            @*<tr class="table-primary">
+            <td style="text-align: center; width: 50%;">
+                <div class="form-group" style="text-align: center;">
+
+                    <label asp-for="OrdersUnitDesc" class="control-label"></label>
+                    <select id="CompName_DDL" asp-for="OrdersUnitDesc" class="js-example-basic-single form-control" asp-items="ViewBag.OrdersUnit">
+                        <option> المستودعات الرئيسية </option>
+                    </select>
+                    <span asp-validation-for="OrdersUnitDesc" class="text-danger"></span>
+                </div>
+            </td>
+
+            <td>
+            </td>
+            <td>
+            </td>
+
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="OrdersLinkNo" class="control-label"></label>
+                    <input asp-for="OrdersLinkNo" class="form-control" />
+                    <span asp-validation-for="OrdersLinkNo" class="text-danger"></span>
+                </div>
+            </td>
+        </tr>*@
+
+
+</tbody>
+                </table>
+
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align: left;"></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                </table>
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th></th>
+                            <th style="text-align: center;">اضافة مادة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label class="control-label">الباركود</label>
+                                    <input id="Txt_Barcode3" class="form-control" autocomplete="off" />
+                                </div>
+                            </td>
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DtlItemno" class="control-label"></label>
+                                    <input asp-for="DtlItemno" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="DtlItemno" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DtlItemDesc" class="control-label"></label>
+                                    <input asp-for="DtlItemDesc" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="DtlItemDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DtlItemQty" class="control-label"></label>
+                                    <input asp-for="DtlItemQty" class="form-control" />
+                                    <span asp-validation-for="DtlItemQty" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DtlStoreNo" class="control-label"></label>
+                                    <input asp-for="DtlStoreNo" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="DtlStoreNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+
+
+                @if (!User.IsInRole("admin"))
+                {
+                    <div class="form-group">
+                        <input type="submit" value="اضافة" class="btn btn-outline-success" />
+                    </div>
+                }
+
+            </form>
+        </div>
+    </div>
+</div>
+<br />
+<br />
+<h2>معلومات الطلب</h2>
+<table class="table table-hover" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersReqNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersUnitDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersReceiptSer)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersStatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersCreateduser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersCreateddate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersLinkNo)
+            </th>
+
+            <th>
+                الاجراء
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.HD_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersReqNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersUnitDesc)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersReceiptSer)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersStatus)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersCreateduser)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersCreateddate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.OrdersLinkNo)
+                </td>
+
+                @{ Order_No = int.Parse(item.OrdersReqNo.ToString()); }
+
+                <td style="text-align: center;">
+                    @*<a asp-action="Edit" asp-route-id="@item.OrderNo" class="btn btn-info">Edit</a> |
+                        <a asp-action="Details" asp-route-id="@item.OrderNo" class="btn btn-info">Details</a> |*@
+                    <a asp-action="Delete" asp-route-id="@item.OrdersReqNo" class="btn btn-danger">حذف الطلب</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<br />
+<br />
+<h2>معلومات المواد</h2>
+
+<table class="table table-bordered" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlStoreNo)
+            </th>
+
+            @*<th>
+                    @Html.DisplayNameFor(model => model.ItemPrice)
+                </th>*@
+            @*<th>
+                    @Html.DisplayNameFor(model => model.ItemTotalPrice)
+                </th>*@
+
+            <th>
+                الاجراء
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.DTL_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.DtlItemno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DtlItemDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DtlItemQty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DtlStoreNo)
+                </td>
+
+                @*<td>
+                        @Html.DisplayFor(modelItem => item.ItemPrice)
+                    </td>
+                    <td>
+                        @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+                    </td>*@
+
+                <td style="text-align: center;">
+                    @*<a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+                        <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |*@
+                    <a asp-action="Delete" asp-route-id="@item.DtlStoreSeq" asp-controller="OrdersStoreDtls" class="btn btn-danger">حذف المادة</a>
+                </td>
+
+            </tr>
+        }
+    </tbody>
+</table>
+<br />
+<br />
+<div>
+
+    @{
+        if (Model.DTL_Collection.ToList().Count > 0)
+        {
+            @if (!User.IsInRole("admin"))
+            {
+                @Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })
+            }
+        }
+    }
+
+
+</div>
+<br />
+
+<script src="~/js/jquery3.3.1.js"></script>
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#DtlItemno').val('');
+        $('#Txt_Barcode3').val('');
+        $('#DtlItemDesc').val('');
+        $('#DtlItemQty').val('');
+        $('#DtlStoreNo').val('');
+        //$('#ItemTotalPrice').val('');
+
+
+
+        $.ajax({
+            url: "/OrdersStorsHds/GetCurr_Status",
+            type: "POST",
+            data: { "type": 2, "code": 1 },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#Status_Desc').val(this.descertion);
+                    $('#OrdersStatus').val(this.code);
+
+
+
+                })
+            },
+            error: function (request, status, error) {
+
+            }
+        });
+
+
+        $.ajax({
+            url: "/OrdersStorsHds/GetMaxOrder",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#OrdersReqNo').val(response);
+                    $('#OrderDtlNo').val(response);
+                    $('#OrdersReqNo').prop('readonly', true);
+                    $('#OrderDtlNo').prop('readonly', true);
+                    $('#OrdersUnit').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                /*alert(request.responseText);*/
+                /*alert("No")*/
+
+            }
+        });
+
+
+
+        $.ajax({
+            url: "/OrdersStorsHds/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#DtlMarketId').val(this.marketId);
+                    $('#MarketName').val(this.marketName);
+                    $('#DtlMarketId').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                /*alert(request.responseText);*/
+                /*alert("No")*/
+
+            }
+        });
+
+        $.ajax({
+            url: "/OrdersStorsHds/ReceiptSer",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#OrdersReceiptSer').val(response);
+                    $('#OrdersReceiptSer').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                /*alert(request.responseText);*/
+                /*alert("No")*/
+
+            }
+        });
+    });
+
+
+
+    $("[id$=Txt_Barcode3]").on('change', function () {
+        var itm_no = $("#Txt_Barcode3").val();
+
+        if (itm_no.length >= 13) {
+            $.ajax({
+                url: "/OrdersStorsHds/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no },
+                success: function (response) {
+                    $(response).each(function () {
+
+
+                        //$('#ItemPrice').val(this.itemSalesPrice);
+                        //$('#ItemPrice').prop('readonly', true);
+
+                        $('#DtlItemno').val(this.itmNo);
+                        $('#DtlItemno').prop('readonly', true);
+
+                        $('#DtlItemDesc').val(this.itmName);
+                        $('#DtlItemDesc').prop('readonly', true);
+
+
+                        $('#DtlStoreNo').val(this.mssStore);
+                        $('#DtlStoreNo').prop('readonly', true);
+
+
+
+                        $('#DtlItemQty').val(this.mssQty);
+                        $('#DtlItemQty').prop(true);
+
+
+                    })
+                },
+                error: function (request, status, error) {
+                //    alert("هذه المادة ليست على هذا المستودع")
+                    $('#Txt_Barcode').select();
+                }
+            });
+        }
+    });
+
+    $("[id$=DtlItemQty]").on('change', function () {
+        var DtlItemQty = $("#DtlItemQty").val();
+        var ItemPrice = $("#ItemPrice").val();
+        $('#ItemTotalPrice').val(DtlItemQty * ItemPrice);
+        $('#ItemTotalPrice').prop('readonly', true);
+
+
+    });
+
+
+</script>
+
+<script>
+    $("[id$=Txt_Barcode3]").on('change', function () {
+        var itm_no = $("#Txt_Barcode3").val();
+            $.ajax({
+                url: "/OrdersStorsHds/GetCurr_AggNo",
+                type: "POST",
+                data: { "bar": itm_no },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#OrdersLinkNo').val(response.agrmntNo);
+                        var d = new Date(response.agrmntEndDate)
+                        var DD = d.getFullYear() + "/" + d.getMonth() + "/" + d.getDate();
+                        $('#OrdersExdate').val(DD);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+            });
+    });
+
+    //$("[id$=Txt_Barcode3]").on('change', function () {
+    //    var itm_no = $("#Txt_Barcode3").val();
+    //    $.ajax({
+    //        url: "/OrdersStorsHds/GetCurr_AggNo",
+    //        type: "POST",
+    //        data: { "_Agg_Details": itm_no },
+    //        success: function (response) {
+    //            $(response).each(function () {
+    //                $('#OrdersExdate').val(response.agrmntEndDate);
+    //            })
+    //        },
+    //        error: function (request, status, error) {
+    //            alert("No")
+
+    //        }
+    //    });
+    //});
+
+
+
+    </script>
+
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+</script>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

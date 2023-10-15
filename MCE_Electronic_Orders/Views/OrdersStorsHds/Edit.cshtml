@@ -1,0 +1,114 @@
+﻿@model MCE_Electronic_Orders.Models.OrdersStorsHd
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>OrdersStorsHd</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="OrdersReqNo" />
+            <div class="form-group">
+                <label asp-for="OrdersLinkNo" class="control-label"></label>
+                <input asp-for="OrdersLinkNo" class="form-control" />
+                <span asp-validation-for="OrdersLinkNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersStartDate" class="control-label"></label>
+                <input asp-for="OrdersStartDate" class="form-control" />
+                <span asp-validation-for="OrdersStartDate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersExdate" class="control-label"></label>
+                <input asp-for="OrdersExdate" class="form-control" />
+                <span asp-validation-for="OrdersExdate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersStoreNo" class="control-label"></label>
+                <input asp-for="OrdersStoreNo" class="form-control" />
+                <span asp-validation-for="OrdersStoreNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersStatus" class="control-label"></label>
+                <input asp-for="OrdersStatus" class="form-control" />
+                <span asp-validation-for="OrdersStatus" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersStatusDesc" class="control-label"></label>
+                <input asp-for="OrdersStatusDesc" class="form-control" />
+                <span asp-validation-for="OrdersStatusDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersUnit" class="control-label"></label>
+                <input asp-for="OrdersUnit" class="form-control" />
+                <span asp-validation-for="OrdersUnit" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersUnitDesc" class="control-label"></label>
+                <input asp-for="OrdersUnitDesc" class="form-control" />
+                <span asp-validation-for="OrdersUnitDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersRequsetDate" class="control-label"></label>
+                <input asp-for="OrdersRequsetDate" class="form-control" />
+                <span asp-validation-for="OrdersRequsetDate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersReceiptSer" class="control-label"></label>
+                <input asp-for="OrdersReceiptSer" class="form-control" />
+                <span asp-validation-for="OrdersReceiptSer" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersCreateduser" class="control-label"></label>
+                <input asp-for="OrdersCreateduser" class="form-control" />
+                <span asp-validation-for="OrdersCreateduser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersCreateddate" class="control-label"></label>
+                <input asp-for="OrdersCreateddate" class="form-control" />
+                <span asp-validation-for="OrdersCreateddate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersModifieduser" class="control-label"></label>
+                <input asp-for="OrdersModifieduser" class="form-control" />
+                <span asp-validation-for="OrdersModifieduser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersMarketid" class="control-label"></label>
+                <input asp-for="OrdersMarketid" class="form-control" />
+                <span asp-validation-for="OrdersMarketid" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersFlag" class="control-label"></label>
+                <input asp-for="OrdersFlag" class="form-control" />
+                <span asp-validation-for="OrdersFlag" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrderMarketName" class="control-label"></label>
+                <input asp-for="OrderMarketName" class="form-control" />
+                <span asp-validation-for="OrderMarketName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OrdersModifieddate" class="control-label"></label>
+                <input asp-for="OrdersModifieddate" class="form-control" />
+                <span asp-validation-for="OrdersModifieddate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

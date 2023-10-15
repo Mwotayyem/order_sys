@@ -1,0 +1,107 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersStoreDtl>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItembar)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlFlag)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlStoreNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreatedUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreatedDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlMarketId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlModifiedUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlModifiedDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlCqty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlItemstatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrderDtlNoNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItembar)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlFlag)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemQty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlStoreNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreatedUser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreatedDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlMarketId)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlModifiedUser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlModifiedDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlCqty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemstatus)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrderDtlNoNavigation.OrdersReqNo)
+            </td>
+            <td>
+                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

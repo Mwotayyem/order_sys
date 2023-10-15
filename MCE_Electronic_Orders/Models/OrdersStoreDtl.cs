@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -22,6 +23,8 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? DtlModifiedDate { get; set; }
         public decimal? DtlCqty { get; set; }
         public decimal? DtlItemstatus { get; set; }
+        [NotMapped]
+        public string DtlItItemStatus2 { get; set; }
 
         public virtual OrdersStorsHd OrderDtlNoNavigation { get; set; }
     }

@@ -1,0 +1,131 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersStorsHd>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersLinkNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersStartDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersExdate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersStoreNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersStatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersStatusDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersUnit)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersUnitDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersRequsetDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersReceiptSer)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersCreateduser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersCreateddate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersModifieduser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersMarketid)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersFlag)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrderMarketName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.OrdersModifieddate)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersLinkNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersStartDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersExdate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersStoreNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersStatus)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersStatusDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersUnit)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersUnitDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersRequsetDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersReceiptSer)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersCreateduser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersCreateddate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersModifieduser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersMarketid)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersFlag)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrderMarketName)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.OrdersModifieddate)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.OrdersReqNo">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.OrdersReqNo">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.OrdersReqNo">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

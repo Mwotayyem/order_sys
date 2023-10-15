@@ -1,0 +1,97 @@
+﻿@model MCE_Electronic_Orders.Models.OrdersStoreDtl
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>OrdersStoreDtl</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="OrderDtlNo" class="control-label"></label>
+                <select asp-for="OrderDtlNo" class ="form-control" asp-items="ViewBag.OrderDtlNo"></select>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlItemno" class="control-label"></label>
+                <input asp-for="DtlItemno" class="form-control" />
+                <span asp-validation-for="DtlItemno" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlItembar" class="control-label"></label>
+                <input asp-for="DtlItembar" class="form-control" />
+                <span asp-validation-for="DtlItembar" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlFlag" class="control-label"></label>
+                <input asp-for="DtlFlag" class="form-control" />
+                <span asp-validation-for="DtlFlag" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlItemDesc" class="control-label"></label>
+                <input asp-for="DtlItemDesc" class="form-control" />
+                <span asp-validation-for="DtlItemDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlItemQty" class="control-label"></label>
+                <input asp-for="DtlItemQty" class="form-control" />
+                <span asp-validation-for="DtlItemQty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlStoreNo" class="control-label"></label>
+                <input asp-for="DtlStoreNo" class="form-control" />
+                <span asp-validation-for="DtlStoreNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CreatedUser" class="control-label"></label>
+                <input asp-for="CreatedUser" class="form-control" />
+                <span asp-validation-for="CreatedUser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CreatedDate" class="control-label"></label>
+                <input asp-for="CreatedDate" class="form-control" />
+                <span asp-validation-for="CreatedDate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlMarketId" class="control-label"></label>
+                <input asp-for="DtlMarketId" class="form-control" />
+                <span asp-validation-for="DtlMarketId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlStoreSeq" class="control-label"></label>
+                <input asp-for="DtlStoreSeq" class="form-control" />
+                <span asp-validation-for="DtlStoreSeq" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlModifiedUser" class="control-label"></label>
+                <input asp-for="DtlModifiedUser" class="form-control" />
+                <span asp-validation-for="DtlModifiedUser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlCqty" class="control-label"></label>
+                <input asp-for="DtlCqty" class="form-control" />
+                <span asp-validation-for="DtlCqty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DtlItemstatus" class="control-label"></label>
+                <input asp-for="DtlItemstatus" class="form-control" />
+                <span asp-validation-for="DtlItemstatus" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
