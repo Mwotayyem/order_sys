@@ -1,84 +1,115 @@
 ﻿@using Microsoft.AspNet.Identity
+<div class="row">
+    <div class="col-12">
+
 <nav class="navbar navbar-expand-lg navbar-light bg-light">
     <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">الطلبية الالكترونية</a>
     <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
     </button>
+    
     <div class="collapse navbar-collapse" id="navbarSupportedContent">
         @if (User.Identity.IsAuthenticated)
         {
+            <nav style="margin: 0 795px 0 0 ">
+                <ul class="nav navbar-nav text-left">
+                    <li>
+                        @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage", style = "color: white;" })
+                        @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                    </li>
+
+                    <li>
+                        <a class="btn btn-danger" href="/Account/Logout">تسجيل خروج</a>
+                    </li>
+                </ul>
+
+            </nav>
             using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
             {
                 @Html.AntiForgeryToken()
-                <div>
-                    <ul class="navbar-nav mr-auto">
+                <div class="row">
+                    <div class="col-12">
+                        <ul class="navbar-nav mr-auto text-right">
 
 
-                        <li class="nav-item active">
-                            <a class="nav-link active" asp-controller="Home" asp-action="index">
-                                الصفحة الرئيسية
-                            </a>
-                        </li>
-
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="MarketBranchHds" asp-action="create">اضافة طلب</a>
-                        </li>
-                        }
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Orders" asp-action="index">عرض طلبات الاسواق</a>
-                        </li>
-                        }
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Orders" asp-action="getfinshedorders">عرض الطلبات المنتهية</a>
-                        </li>
-                        }
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                        <li class="nav-item dropdown" style="direction: rtl;">
-                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                الاعدادات
-                            </a>
-                            <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
-                                @*<a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>*@
-                                <a class="dropdown-item" asp-controller="Admin" asp-action="Index">عرض المستخدمين</a>
-                                <a class="dropdown-item" asp-controller="Admin" asp-action="Create">انشاء مستخدم</a>
-                                <a class="dropdown-item" asp-controller="Role" asp-action="Index">عرض الصلاحيات</a>
-                                <a class="dropdown-item" asp-controller="Role" asp-action="Create">انشاء صلاحية</a>
-                                @*<a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
-                                <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
-                                <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>*@
-                            </div>
-                        </li>
-                        }
-                        <ul class="nav navbar-nav navbar-right" style="margin-right: 765px;">
-                            <li>
-                                @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage",style= "color: white;    margin-left: 38%;" })
-                                @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+                            <li class="nav-item active">
+                                <a class="nav-link active" asp-controller="Home" asp-action="index">
+                                    الصفحة الرئيسية
+                                </a>
                             </li>
 
-                            <div class="col-4">
-                                <a class="btn btn-danger" href="/Account/Logout">تسجيل خروج</a>
-                            </div>
-                            <li>@*<a href="javascript:document.getElementById('logoutForm').submit()">Log off</a>*@</li>
-                        </ul>
-                    </ul>
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="MarketBranchHds" asp-action="create">اضافة طلب</a>
+                                </li>
+                            }
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Orders" asp-action="index">عرض طلبات الاسواق</a>
+                                </li>
+                            }
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Orders" asp-action="getfinshedorders">عرض الطلبات المنتهية</a>
+                                </li>
+                            }
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("ElectricDistripution") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item dropdown" style="direction: rtl; margin: 0 0 0 9%">
+                                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        التوزيعة الالكترونية
+                                    </a>
+                                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                        <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="Create">انشاء التوزيعة الالكترونية</a>
+                                        <a class="dropdown-item" asp-controller="Dest_Mixed_Store" asp-action="Index">تقارير التوزيعة الالكترونية</a>
+                                    </div>
+                                </li>
 
+                            }
+
+
+                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                            {
+                                <li class="nav-item dropdown" style="direction: rtl;">
+                                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        الاعدادات
+                                    </a>
+                                    <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                        @*<a class="dropdown-item" asp-controller="Home" asp-action="Index">Main</a>*@
+                                        @*<a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-ReturnUrl="/">Login</a>*@
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Index">عرض المستخدمين</a>
+                                        <a class="dropdown-item" asp-controller="Admin" asp-action="Create">انشاء مستخدم</a>
+                                        <a class="dropdown-item" asp-controller="Role" asp-action="Index">عرض الصلاحيات</a>
+                                        <a class="dropdown-item" asp-controller="Role" asp-action="Create">انشاء صلاحية</a>
+                                        @*<a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
+                                        <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
+                                        <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>*@
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+
+
+                    </div>
                 </div>
 
 
             }
 
         }
+
     </div>
 
-    
+
 </nav>
+    </div>
+   
+</div>
+
+
+
 
 <script src="~/lib/jquery/dist/jquery.js"></script>

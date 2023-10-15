@@ -18,12 +18,17 @@ namespace MCE_Electronic_Orders.Models
         }
 
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
+        public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
+        public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
         public virtual DbSet<OrdarsSerial> OrdarsSerials { get; set; }
         public virtual DbSet<OrdersLookupTable> OrdersLookupTables { get; set; }
         public virtual DbSet<OrdersMarket> OrdersMarkets { get; set; }
-        public virtual DbSet<StoreView> StoreViews { get; set; }
+        public virtual DbSet<OrdersStoreDtl> OrdersStoreDtls { get; set; }
+        public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
+        public virtual DbSet<StoreViewM> StoreViewMs { get; set; }
+        //public virtual DbSet<StoreView> StoreViews { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -137,6 +142,104 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("ITMES_STATUS");
             });
 
+            modelBuilder.Entity<ElDstpOrderDtl>(entity =>
+            {
+                entity.HasKey(e => e.DstpSeq)
+                    .HasName("EL_DSTP_ORDER_DTL_PK");
+
+                entity.ToTable("EL_DSTP_ORDER_DTL");
+
+                entity.Property(e => e.DstpSeq)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DSTP_SEQ");
+
+                entity.Property(e => e.DstpDtlItemName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DSTP_DTL_ITEM_NAME");
+
+                entity.Property(e => e.DstpDtlMarketId)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_DTL_MARKET_ID");
+
+                entity.Property(e => e.DstpDtlMarketName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DSTP_DTL_MARKET_NAME");
+
+                entity.Property(e => e.DstpDtlSer)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_DTL_SER");
+
+                entity.Property(e => e.DstpItemQty)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_ITEM_QTY");
+
+                entity.Property(e => e.Dstpitennum)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTPITENNUM");
+
+                entity.HasOne(d => d.DstpDtlSerNavigation)
+                    .WithMany(p => p.ElDstpOrderDtls)
+                    .HasForeignKey(d => d.DstpDtlSer)
+                    .HasConstraintName("EL_DSTP_ORDER_DTL_FK");
+            });
+
+            modelBuilder.Entity<ElDstpOrderHd>(entity =>
+            {
+                entity.HasKey(e => e.DstpSrl)
+                    .HasName("EL_DSTP_ORDER_HD_PK");
+
+                entity.ToTable("EL_DSTP_ORDER_HD");
+
+                entity.Property(e => e.DstpSrl)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_SRL");
+
+                entity.Property(e => e.DstpCreateDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("DSTP_CREATE_DATE");
+
+                entity.Property(e => e.DstpCreateUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DSTP_CREATE_USER");
+
+                entity.Property(e => e.DstpItemBar)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_ITEM_BAR");
+
+                entity.Property(e => e.DstpItemDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DSTP_ITEM_DESC");
+
+                entity.Property(e => e.DstpItemsNo)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_ITEMS_NO");
+
+                entity.Property(e => e.DstpMarketId)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_MARKET_ID");
+
+                entity.Property(e => e.DstpMarketName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DSTP_MARKET_NAME");
+
+                entity.Property(e => e.DstpStoreNo)
+                    .HasColumnType("int")
+                    .HasColumnName("DSTP_STORE_NO");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("int")
+                    .HasColumnName("FLAG");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("int")
+                    .HasColumnName("STATUS");
+            });
             modelBuilder.Entity<MarketBranchDtl>(entity =>
             {
                 entity.HasKey(e => new { e.OrderNo, e.ItemNo })
@@ -392,11 +495,175 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("TNS_NAME");
             });
 
-            modelBuilder.Entity<StoreView>(entity =>
+            modelBuilder.Entity<OrdersStoreDtl>(entity =>
+            {
+                entity.HasKey(e => new { e.OrderDtlNo, e.DtlItemno, e.DtlStoreSeq })
+                    .HasName("ORDERS_STORE_DTL_PK");
+
+                entity.ToTable("ORDERS_STORE_DTL");
+
+                entity.Property(e => e.OrderDtlNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDER_DTL_NO");
+
+                entity.Property(e => e.DtlItemno)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_ITEMNO");
+
+                entity.Property(e => e.DtlStoreSeq)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DTL_STORE_SEQ");
+
+                entity.Property(e => e.CreatedDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("CREATED_DATE");
+
+                entity.Property(e => e.CreatedUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER");
+
+                entity.Property(e => e.DtlCqty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_CQTY");
+
+                entity.Property(e => e.DtlFlag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_FLAG");
+
+                entity.Property(e => e.DtlItemDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DTL_ITEM_DESC");
+
+                entity.Property(e => e.DtlItemQty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_ITEM_QTY");
+
+                entity.Property(e => e.DtlItembar)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DTL_ITEMBAR");
+
+                entity.Property(e => e.DtlItemstatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_ITEMSTATUS");
+
+                entity.Property(e => e.DtlMarketId)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_MARKET_ID");
+
+                entity.Property(e => e.DtlModifiedDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("DTL_MODIFIED_DATE");
+
+                entity.Property(e => e.DtlModifiedUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DTL_MODIFIED_USER");
+
+                entity.Property(e => e.DtlStoreNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("DTL_STORE_NO");
+
+                entity.HasOne(d => d.OrderDtlNoNavigation)
+                    .WithMany(p => p.OrdersStoreDtls)
+                    .HasForeignKey(d => d.OrderDtlNo)
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("SYS_C0016343");
+            });
+
+            modelBuilder.Entity<OrdersStorsHd>(entity =>
+            {
+                entity.HasKey(e => e.OrdersReqNo)
+                    .HasName("ORDERS_STORS_HD_PK");
+
+                entity.ToTable("ORDERS_STORS_HD");
+
+                entity.Property(e => e.OrdersReqNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_REQ_NO");
+
+                entity.Property(e => e.OrderMarketName)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ORDER_MARKET_NAME");
+
+                entity.Property(e => e.OrdersCreateddate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ORDERS_CREATEDDATE");
+
+                entity.Property(e => e.OrdersCreateduser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ORDERS_CREATEDUSER");
+
+                entity.Property(e => e.OrdersExdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ORDERS_EXDATE");
+
+                entity.Property(e => e.OrdersFlag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_FLAG");
+
+                entity.Property(e => e.OrdersLinkNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_LINK_NO");
+
+                entity.Property(e => e.OrdersMarketid)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_MARKETID");
+
+                entity.Property(e => e.OrdersModifieddate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ORDERS_MODIFIEDDATE");
+
+                entity.Property(e => e.OrdersModifieduser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ORDERS_MODIFIEDUSER");
+
+                entity.Property(e => e.OrdersReceiptSer)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_RECEIPT_SER");
+
+                entity.Property(e => e.OrdersRequsetDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ORDERS_REQUSET_DATE");
+
+                entity.Property(e => e.OrdersStartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ORDERS_START_DATE");
+
+                entity.Property(e => e.OrdersStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_STATUS");
+
+                entity.Property(e => e.OrdersStatusDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ORDERS_STATUS_DESC");
+
+                entity.Property(e => e.OrdersStoreNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_STORE_NO");
+
+                entity.Property(e => e.OrdersUnit)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ORDERS_UNIT");
+
+                entity.Property(e => e.OrdersUnitDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ORDERS_UNIT_DESC");
+            });
+
+            modelBuilder.Entity<StoreViewM>(entity =>
             {
                 entity.HasNoKey();
 
-                entity.ToView("STORE_VIEW");
+                entity.ToView("STORE_VIEW_M");
 
                 entity.Property(e => e.Exdate)
                     .HasColumnType("DATE")
@@ -473,17 +740,118 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(1)
                     .IsUnicode(false)
                     .HasColumnName("MSS_TYPE");
+                entity.Property(e => e.Uint)
+                 .HasColumnType("NUMBER")
+                 .HasColumnName("UINT");
+
+                entity.Property(e => e.UnitDesc)
+                    .HasMaxLength(14)
+                    .IsUnicode(false)
+                    .HasColumnName("UNIT_DESC")
+                    .IsFixedLength(true);
             });
+
+
+            //modelBuilder.Entity<StoreView>(entity =>
+            //{
+            //    entity.HasNoKey();
+
+            //    entity.ToView("STORE_VIEW");
+
+            //    entity.Property(e => e.Exdate)
+            //        .HasColumnType("DATE")
+            //        .HasColumnName("EXDATE");
+
+            //    entity.Property(e => e.MssCqty)
+            //        .HasPrecision(10)
+            //        .HasColumnName("MSS_CQTY");
+
+            //    entity.Property(e => e.MssEnterDate)
+            //        .HasColumnType("DATE")
+            //        .HasColumnName("MSS_ENTER_DATE");
+
+            //    entity.Property(e => e.MssExdate)
+            //        .HasColumnType("DATE")
+            //        .HasColumnName("MSS_EXDATE");
+
+            //    entity.Property(e => e.MssFlag)
+            //        .HasMaxLength(1)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_FLAG");
+
+            //    entity.Property(e => e.MssLinkno)
+            //        .HasMaxLength(11)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_LINKNO");
+
+            //    entity.Property(e => e.MssOrder)
+            //        .HasMaxLength(15)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_ORDER");
+
+            //    entity.Property(e => e.MssProd)
+            //        .HasMaxLength(8)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_PROD");
+
+            //    entity.Property(e => e.MssQty)
+            //        .HasPrecision(10)
+            //        .HasColumnName("MSS_QTY");
+
+            //    entity.Property(e => e.MssStat)
+            //        .HasMaxLength(1)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_STAT");
+
+            //    entity.Property(e => e.MssStdate)
+            //        .HasColumnType("DATE")
+            //        .HasColumnName("MSS_STDATE");
+
+            //    entity.Property(e => e.MssStno)
+            //        .IsRequired()
+            //        .HasMaxLength(8)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_STNO");
+
+            //    entity.Property(e => e.MssStop)
+            //        .HasMaxLength(1)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_STOP");
+
+            //    entity.Property(e => e.MssStore)
+            //        .IsRequired()
+            //        .HasMaxLength(3)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_STORE");
+
+            //    entity.Property(e => e.MssTtyno)
+            //        .HasMaxLength(10)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_TTYNO");
+
+            //    entity.Property(e => e.MssType)
+            //        .HasMaxLength(1)
+            //        .IsUnicode(false)
+            //        .HasColumnName("MSS_TYPE");
+            //});
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
 
             modelBuilder.HasSequence("DTL_SEQ");
 
+            modelBuilder.HasSequence("EL_DSTP_ORDER_DTL_SEQ");
+
             modelBuilder.HasSequence("ITEM_SRL_CODE_SEQ");
+
+            modelBuilder.HasSequence("ITEM_TRANSACTION_SEQ");
 
             modelBuilder.HasSequence("MCEPOS_ITEMS_SEQ");
 
             modelBuilder.HasSequence("OFFERS_SEQ");
+
+            modelBuilder.HasSequence("ORDERS_STORE_DTL_SEQ");
+
+            modelBuilder.HasSequence("ORDERS_STORE_DTL2_SEQ");
 
             modelBuilder.HasSequence("PRICE_SEQ");
 
@@ -492,6 +860,10 @@ namespace MCE_Electronic_Orders.Models
             modelBuilder.HasSequence("SQ_AspNetRoleClaims");
 
             modelBuilder.HasSequence("SQ_AspNetUserClaims");
+
+            modelBuilder.HasSequence("STORE_CHECK_ITEMS_DTL_SEQ");
+
+            modelBuilder.HasSequence("STORE_CHECK_ITEMS_SEQ");
 
             OnModelCreatingPartial(modelBuilder);
         }

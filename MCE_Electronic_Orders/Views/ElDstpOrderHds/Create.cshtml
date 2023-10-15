@@ -1,0 +1,470 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Dstp_HD_DTL
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<h4>ElDstpOrderHd</h4>
+<hr />
+
+<style>
+    select {
+        width: 20em;
+    }
+</style>
+
+<br />
+@{ int DstpSrl = 0; }
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="Create" id="myForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table class="table table-hover">
+
+                    <tbody>
+
+                        <tr class="table-primary">
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpSrl" class="control-label"></label>
+                                    <input asp-for="DstpSrl" class="form-control" />
+                                    <span asp-validation-for="DstpSrl" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label class="control-label" asp-for="DstpItemBar">الباركود</label>
+                                    <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" required />
+                                    <span asp-validation-for="DstpItemBar" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpItemsNo" class="control-label"></label>
+                                    <input asp-for="DstpItemsNo" id="DstpItems" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="DstpItemsNo" class="text-danger"></span>
+                                </div>
+
+
+                            </td>
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpItemDesc" class="control-label"></label>
+                                    <input asp-for="DstpItemDesc" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="DstpItemDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Status" class="control-label"></label>
+                                    <input id="Status_Desc" class="form-control" readonly />
+                                    <input type="hidden" asp-for="Status" class="form-control" readonly />
+                                    <span asp-validation-for="Status" class="text-danger"></span>
+
+                                </div>
+                            </td>
+
+
+
+
+                        </tr>
+
+                    </tbody>
+                </table>
+
+                <hr />
+                <div class="container">
+                    <h1>الاسواق</h1>
+                    <div class="row">
+                  
+
+                            @*<hr />
+                                <label>Select 2</label>
+                                <select name="field2" id="field2" multiple multiselect-search="true" multiselect-select-all="true" multiselect-max-items="3" asp-items="ViewBag.CompName" onchange="console.log(this.selectedOptions)">
+                                </select>*@
+
+
+                            <div class="container">
+
+                                <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
+
+
+                            </div>
+                            <span asp-validation-for="DstpDtlMarketId" class="text-danger"></span>
+                        <br />
+                        <div class="form-group">
+                            <input type="submit" value="اضافة" class="btn btn-outline-success" id="insert" style="display:none" />
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<br />
+<br />
+<br />
+<h2>معلومات الطلب</h2>
+<table class="table table-hover" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.DstpSrl)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemsNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpCreateUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpCreateDate)
+            </th>
+            @*<th>
+                    الاجراء
+                </th>*@
+
+
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.ElD_HD_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpSrl)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpItemsNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpItemDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpCreateUser)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpCreateDate)
+                <td>
+                <th>
+
+                    <!--<td style="text-align: center;">
+                        <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>-->
+                    @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                    <!--</td>-->
+                </th>
+
+
+            </tr>
+
+        }
+    </tbody>
+</table>
+
+<table class="table table-bordered" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlMarketName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlSer)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlItemName)
+            </th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var item in Model.ElD_DTL_Collection)
+        {
+
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpDtlMarketName)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpDtlSer)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpItemQty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpDtlItemName)
+                </td>
+
+            </tr>
+
+        }
+
+    </tbody>
+
+</table>
+
+<br />
+<br />
+@{
+    if (Model.ElD_HD_Collection.ToList().Count > 0)
+    {
+        <div>
+            <a asp-action="Edit_check_flag" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
+        </div>
+        @*@Html.ActionLink("حفظ الطلب", "Edit_Flag", new { order = @Order_No }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
+    }
+
+}
+
+
+
+
+
+<script src="~/js/multiselect-dropdown.js"></script>
+
+
+
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+<script src="~/js/jquery3.3.1.js"></script>
+
+<script>
+
+    //$(document).ready(function () {
+    //    $('#DstpItemsNo').val('');
+    //    $('#Txt_Barcode').val('');
+    //    $('#DstpItemDesc').val('');
+
+    $.ajax({
+        url: "/ElDstpOrderHds/GetCurr_Status",
+        type: "POST",
+        data: { "type": 2, "code": 1 },
+        success: function (response) {
+            $(response).each(function () {
+
+                $('#Status_Desc').val(this.descertion);
+                $('#Status').val(this.code);
+
+            })
+        },
+        error: function (request, status, error) {
+
+        }
+    });
+    $("[id$=Txt_Barcode2]").on('keyup', function () {
+        var itm_no = $("#Txt_Barcode2").val();
+        /* var Comp_No = $("#CompNo").val();*/
+
+        if (itm_no.length >= 13) {
+            $.ajax({
+                url: "/ElDstpOrderHds/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no/*, CompNo: Comp_No*/ },
+                success: function (response) {
+                    $(response).each(function () {
+
+                        //$('#ItemPrice').val(this.itemSalesPrice);
+                        //$('#ItemPrice').prop('readonly', true);
+
+                        $('#DstpItems').val(this.itemCode);
+                        $('#DstpItems').prop('readonly', true);
+
+                        $('#DstpItemDesc').val(this.fullName);
+                        $('#DstpItemDesc').prop('readonly', true);
+
+                        $('#ItemQty').focus();
+
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+
+                }
+            });
+        }
+    });
+
+
+
+    $("[id$=ItemQty]").on('change', function () {
+        var ItemQty = $("#ItemQty").val();
+        var ItemPrice = $("#ItemPrice").val();
+        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
+        $('#ItemTotalPrice').prop('readonly', true);
+
+
+    });
+    $.ajax({
+        url: "/ElDstpOrderHds/GetMaxOrder",
+        type: "POST",
+        data: {},
+        success: function (response) {
+            $(response).each(function () {
+                $('#DstpSrl').val(response);
+                $('#DstpDtlSer').val(response);
+                $('#DstpSrl').prop('readonly', true);
+                $('#OrderNo2').prop('readonly', true);
+                $('#DstpDtlSer').prop('readonly', true);
+
+            })
+        },
+        error: function (request, status, error) {
+            alert(request.responseText);
+            alert("No")
+
+        }
+    });
+
+
+    $("[id$=lstMarkets]").on('change', function () {
+        var SelectedMarkets = $("#lstMarkets").val();
+        if (SelectedMarkets != null) {
+            $('#insert').css('display', 'block');
+        }
+        else {
+            $('#insert').css('display', 'none');
+        }
+
+
+    });
+
+
+
+</script>
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+</script>
+
+<script type="text/javascript">
+    $(function () {
+        $('#lstMarkets').multiselect({
+            includeSelectAllOption: true
+        });
+    });
+
+</script>
+
+<script>
+    $.ajax({
+        url: "/ElDstpOrderHds/OnPostSubmit",
+        type: "POST",
+        data: {},
+        success: function (response) {
+            $(response).each(function () {
+
+
+
+                $('#DstpMarketId').val(this.StoreCode);
+                $('#DstpMarketId').prop('readonly', true);
+
+                $('#DstpMarketName').val(this.MarketName);
+                $('#DstpMarketName').prop('readonly', true);
+            })
+
+
+
+            $("[#capNo1]").on('click', function () {
+                var cap_no = $("#DstpSrl").val();
+                alert(cap_no)
+                $.ajax({
+                    url: "/ElDstpOrderHds/Edit_check_flag",
+                    type: "POST",
+                    data: { "cap": cap_no },
+                    success: function (response) {
+                        $(response).each(function () {
+
+                            $('#DstpSrl').val(this.captureNo1);
+
+                        })
+                    },
+
+                });
+
+            });
+
+
+
+            //// Show Market Orders
+            //jQuery_3_1_0(".show-market-orders").click(function () {
+            //    jQuery_3_1_0("#OrderItems").show();
+            //    jQuery_3_1_0("#Orders").hide();
+            //});
+
+
+
+            //// Show Order Details
+            //jQuery_3_1_0(".show-order-details").click(function () {
+            //    var OrderNo = jQuery_3_1_0(this).data("DstpDtlSer");
+            //    jQuery_3_1_0.ajax({
+            //        url: "/ElDstpOrderHds/GetDetails",
+            //        type: "GET",
+            //        data: { DstpSrl: OrderNo },
+            //        success: function (response) {
+            //            var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th> اسم السوق	</th><th>رقم التوزيعه	</th><th>الكميه</th><th>اسم الماده</th></tr></thead><tbody>";
+            //            jQuery_3_1_0.each(response, function (index, item) {
+            //                if (item.itemStatus == 3) {
+            //                    detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.DstpMarketName + "</td><td>" + item.DstpSrl + "</td><td class='item-qty'>" + item.DstpItemQty + "</td><td>" + item.DstpItemDesc "</td>' </td></tr>";
+
+            //                }
+            //                else {
+            //                    detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.DstpMarketName + "</td><td>" + item.DstpSrl + "</td><td class='item-qty'>" + item.DstpItemQty + "</td><td>" + item.DstpItemDesc "</td>'  </td></tr>";
+            //                }
+
+
+            //                detailsTable += "<td></td>";
+
+
+
+            //            });
+
+            //            detailsTable += "</tbody></table>";
+
+            //            jQuery_3_1_0("#details-container").html(detailsTable);
+            //            // تحديث معرف الطلب الحالي للزر انهاء
+            //            jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
+            //            jQuery_3_1_0("#order-details").show();
+            //        }
+            //    });
+            //});
+
+
+</script>

@@ -1,0 +1,57 @@
+﻿@model MCE_Electronic_Orders.Models.ElDstpOrderDtl
+
+@{
+    ViewData["Title"] = "Delete";
+}
+
+<h1>Delete</h1>
+
+<h3>Are you sure you want to delete this?</h3>
+<div>
+    <h4>ElDstpOrderDtl</h4>
+    <hr />
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlItemName)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlItemName)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlMarketId)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlMarketId)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlMarketName)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlMarketName)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpItemQty)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpItemQty)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.Dstpitennum)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.Dstpitennum)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlSerNavigation)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlSerNavigation.DstpSrl)
+        </dd class>
+    </dl>
+    
+    <form asp-action="Delete">
+        <input type="hidden" asp-for="DstpSeq" />
+        <input type="submit" value="Delete" class="btn btn-danger" /> |
+        <a asp-action="Index">Back to List</a>
+    </form>
+</div>

@@ -4485,6 +4485,7 @@ input[readonly] {
             display: flex !important;
             flex-basis: auto;
             direction: ltr;
+            justify-content: right;
         }
 
         .navbar-expand-lg .navbar-toggler {

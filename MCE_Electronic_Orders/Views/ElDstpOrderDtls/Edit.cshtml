@@ -1,0 +1,56 @@
+﻿@model MCE_Electronic_Orders.Models.ElDstpOrderDtl
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>ElDstpOrderDtl</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="DstpDtlSer" class="control-label"></label>
+                <select asp-for="DstpDtlSer" class="form-control" asp-items="ViewBag.DstpDtlSer"></select>
+                <span asp-validation-for="DstpDtlSer" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DstpDtlItemName" class="control-label"></label>
+                <input asp-for="DstpDtlItemName" class="form-control" />
+                <span asp-validation-for="DstpDtlItemName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DstpDtlMarketId" class="control-label"></label>
+                <input asp-for="DstpDtlMarketId" class="form-control" />
+                <span asp-validation-for="DstpDtlMarketId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DstpDtlMarketName" class="control-label"></label>
+                <input asp-for="DstpDtlMarketName" class="form-control" />
+                <span asp-validation-for="DstpDtlMarketName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DstpItemQty" class="control-label"></label>
+                <input asp-for="DstpItemQty" class="form-control" />
+                <span asp-validation-for="DstpItemQty" class="text-danger"></span>
+            </div>
+            <input type="hidden" asp-for="DstpSeq" />
+            <div class="form-group">
+                <label asp-for="Dstpitennum" class="control-label"></label>
+                <input asp-for="Dstpitennum" class="form-control" />
+                <span asp-validation-for="Dstpitennum" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+

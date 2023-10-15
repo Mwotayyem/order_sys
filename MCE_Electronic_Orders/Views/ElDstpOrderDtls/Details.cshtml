@@ -1,0 +1,54 @@
+﻿@model MCE_Electronic_Orders.Models.ElDstpOrderDtl
+
+@{
+    ViewData["Title"] = "Details";
+}
+
+<h1>Details</h1>
+
+<div>
+    <h4>ElDstpOrderDtl</h4>
+    <hr />
+    <dl class="row">
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlItemName)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlItemName)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlMarketId)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlMarketId)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlMarketName)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlMarketName)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpItemQty)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpItemQty)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.Dstpitennum)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.Dstpitennum)
+        </dd>
+        <dt class = "col-sm-2">
+            @Html.DisplayNameFor(model => model.DstpDtlSerNavigation)
+        </dt>
+        <dd class = "col-sm-10">
+            @Html.DisplayFor(model => model.DstpDtlSerNavigation.DstpSrl)
+        </dd>
+    </dl>
+</div>
+<div>
+    <a asp-action="Edit" asp-route-id="@Model.DstpSeq">Edit</a> |
+    <a asp-action="Index">Back to List</a>
+</div>

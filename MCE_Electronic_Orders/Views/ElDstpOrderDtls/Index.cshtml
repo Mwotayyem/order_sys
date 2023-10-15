@@ -1,0 +1,65 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.ElDstpOrderDtl>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlItemName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlMarketId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlMarketName)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Dstpitennum)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlSerNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.DstpDtlItemName)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DstpDtlMarketId)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DstpDtlMarketName)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DstpItemQty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Dstpitennum)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DstpDtlSerNavigation.DstpSrl)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.DstpSeq">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.DstpSeq">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.DstpSeq">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>
