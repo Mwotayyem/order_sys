@@ -7317,7 +7317,7 @@ input[readonly] {
     display: inline-block;
     min-height: 1em;
     vertical-align: middle;
-    cursor: wait;
+    cursor: pointer;
     background-color: currentcolor;
     opacity: .5
 }
