@@ -27,6 +27,9 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OrdersMarket> OrdersMarkets { get; set; }
         public virtual DbSet<OrdersStoreDtl> OrdersStoreDtls { get; set; }
         public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
+        public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
+        public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
+
         public virtual DbSet<StoreViewM> StoreViewMs { get; set; }
         //public virtual DbSet<StoreView> StoreViews { get; set; }
 
@@ -751,7 +754,123 @@ namespace MCE_Electronic_Orders.Models
                     .IsFixedLength(true);
             });
 
+            modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
+            {
+                entity.HasKey(e => e.Seq)
+                    .HasName("STORE_CHECK_ITEMS_DTL_PK");
 
+                entity.ToTable("STORE_CHECK_ITEMS_DTL");
+
+                entity.Property(e => e.Seq)
+                    .HasColumnType("int")
+                    .HasColumnName("SEQ");
+
+                entity.Property(e => e.Batchno)
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCHNO");
+
+                entity.Property(e => e.Bookno)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BOOKNO");
+
+                entity.Property(e => e.Itemname)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEMNAME");
+
+                entity.Property(e => e.Itemno)
+                    .HasColumnType("int")
+                    .HasColumnName("ITEMNO");
+
+                entity.Property(e => e.Itemqty)
+                    .HasColumnType("int")
+                    .HasColumnName("ITEMQTY");
+
+                entity.Property(e => e.Note)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("NOTE");
+
+                entity.Property(e => e.Result)
+                    .HasColumnType("int(38)")
+                    .HasColumnName("RESULT");
+            });
+
+            modelBuilder.Entity<StoreCheckItemsHd>(entity =>
+            {
+                entity.HasKey(e => e.Captureno)
+                    .HasName("STORE_CHECK_ITEMS_HD_PK");
+
+                entity.ToTable("STORE_CHECK_ITEMS_HD");
+
+                entity.Property(e => e.Captureno)
+                    .HasColumnType("int")
+                    .HasColumnName("CAPTURENO");
+
+                entity.Property(e => e.Aggno)
+                    .HasColumnType("int")
+                    .HasColumnName("AGGNO");
+
+                entity.Property(e => e.Batchno)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCHNO");
+
+                entity.Property(e => e.Bookdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("BOOKDATE");
+
+                entity.Property(e => e.Bookno)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BOOKNO");
+
+                entity.Property(e => e.Compname)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("COMPNAME");
+
+                entity.Property(e => e.Compno)
+                    .HasColumnType("int")
+                    .HasColumnName("COMPNO");
+
+                entity.Property(e => e.Createduser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATEDUSER");
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DESCRIPTION");
+
+                entity.Property(e => e.Enddate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ENDDATE");
+
+                entity.Property(e => e.Enterdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ENTERDATE");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("int")
+                    .HasColumnName("FLAG");
+
+                entity.Property(e => e.Receiptser)
+                    .HasColumnType("int")
+                    .HasColumnName("RECEIPTSER");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("int")
+                    .HasColumnName("STATUS");
+
+                entity.Property(e => e.Strdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("STRDATE");
+            });
             //modelBuilder.Entity<StoreView>(entity =>
             //{
             //    entity.HasNoKey();

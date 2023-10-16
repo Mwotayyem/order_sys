@@ -27,6 +27,14 @@ namespace MCE_Electronic_Orders.Controllers
             _context = context;
             _contextUsers = iden;
         }
+        [AllowAnonymous]
+        public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD,int type, int code)
+        {
+
+            return View(Get_Header_Details_Companies(MHD,type, code));
+
+        }
+
 
         // GET: MarketBranchHds
         //public async Task<IActionResult> Index()
@@ -283,15 +291,16 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
+        [HttpPost]
         public JsonResult ReceiptSer()
         {
             try
             {
 
-                long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit == (GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
+                long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit.Contains(GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
                 if (receipt_ser.ToString().Length > 0)
                 {
-                    return new JsonResult(receipt_ser+1);
+                    return new JsonResult(receipt_ser);
                 }
                 else
                 {
@@ -301,10 +310,11 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
 
-                return Json("null");
+                return Json(1);
             }
 
         }
+
 
         [HttpPost]
         public JsonResult GetData(string Barcode,Int64 CompNo)
@@ -333,6 +343,238 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        [HttpPost]
+        public JsonResult GetData1(string Barcode, long Comp_No)
+        {
+            if (Barcode != null && Barcode.Length >= 13)
+            {
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+
+                if (_Item.Count() > 0)
+                {
+                    return new JsonResult(_Item.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+                }
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+            }
+
+        }
+        public void EDT()
+        {
+            StoreCheckItemsHd ed = _context.StoreCheckItemsHds.Where(f => f.Flag == -1).FirstOrDefault();
+            if (ed == null)
+            {
+                throw new Exception("");
+            }
+            ed.Flag = 0;
+            _context.Update(ed);
+            _context.SaveChanges();
+
+
+        }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> savedata(StoreCheckItemsHd StoreCheckItemsHd, Mixed_Check_Hd_Dtl DTL)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    long _Flag;
+                    long capno;
+                    try
+                    {
+                        capno = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
+                        if (capno == 0)
+                        {
+                            capno = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno + 1).ToString());
+
+                        }
+                        var cc = _context.StoreCheckItemsHds.Select(o => new { o.Flag, o.Captureno }).Where(m => m.Captureno == capno).SingleOrDefault();
+
+                        if (cc is null)
+                        {
+                            _Flag = -1;
+                        }
+                        else
+                        {
+                            _Flag = long.Parse(cc.Flag.ToString());
+
+                        }
+
+                    }
+                    catch (Exception)
+
+                    {
+
+                        _Flag = -1;
+                    }
+
+
+
+
+                    if (int.Parse(_Flag.ToString()) == -1)
+                    {
+
+
+
+                        StoreCheckItemsHd.Flag = _Flag;
+                        StoreCheckItemsHd.Enterdate = DateTime.Now;
+                        StoreCheckItemsHd.Createduser = HttpContext.User.Identity.Name;
+                        //StoreCheckItemsHd.BranchNo = GetUserBranch();
+                        //DTL.CreatedUser2 = HttpContext.User.Identity.Name;
+                        //DTL.CreatedDate2 = DateTime.Now;
+                        // إضافة بيانات إلى الجدول MarketBranchHd
+
+                        _context.StoreCheckItemsHds.Add(StoreCheckItemsHd);
+                        //capno = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
+
+                        _context.SaveChanges();
+                        EDT();
+                        // إضافة بيانات إلى الجدول MarketBranchDtl
+                        var StoreCheckItemsDtls = new StoreCheckItemsDtl
+                        { //add capno
+                          //
+                            CAPTURENO = DTL.CAPTURENO,
+                            Itemno = DTL.Itemno,
+                            Itemname = DTL.Itemname,
+                            Itemqty = DTL.Itemqty,
+                            //ItemStatus = 1,
+                            //CreatedDate = DTL.CreatedDate2,
+                            //CreatedUser = DTL.CreatedUser2,
+                            //ModifiedUser = DTL.ModifiedUser2,
+                            //ModifiedDate = DTL.ModifiedDate2,
+                            Batchno = DTL.Batchno,
+                            Result = DTL.Result,
+                            Note = DTL.Note,
+                            Bookno = DTL.Bookno
+
+
+                        };
+
+
+                        _context.StoreCheckItemsDtls.Add(StoreCheckItemsDtls);
+
+                        await _context.SaveChangesAsync();
+                        return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
+                        
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(MHD));
+                    }
+                    else
+                    {
+                        //    MHD.CreatedUser2 = HttpContext.User.Identity.Name;
+                        //    MHD.CreatedDate2 = DateTime.Now;
+
+
+                        //    MHD.CreatedDate2 = DateTime.Now;
+
+                        long cap2 = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno).ToString());
+
+                        //إضافة بيانات إلى الجدول MarketBranchDtl
+                        var marketstoreDtl = new StoreCheckItemsDtl
+                        {
+
+
+                            CAPTURENO = DTL.Captureno,
+                            Itemno = DTL.Itemno,
+                            Itemname = DTL.Itemname,
+                            Itemqty = DTL.Itemqty,
+                            //ItemStatus = 1,
+                            //CreatedDate = MHD.CreatedDate2,
+                            //CreatedUser = MHD.CreatedUser2,
+                            //ModifiedUser = MHD.ModifiedUser2,
+                            //ModifiedDate = MHD.ModifiedDate2,
+                            Note = DTL.Note,
+                            Bookno = DTL.Bookno,
+                            Result = DTL.Result,
+                            Batchno = DTL.Batchno
+                        };
+
+                        _context.StoreCheckItemsDtls.Add(marketstoreDtl);
+
+                        await _context.SaveChangesAsync();
+
+                        return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
+                        //return View("Mixed_Check_Hd_Dtl", DTL);
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(MHD));
+                    }
+
+                }
+                else
+                {
+                    return BadRequest("Failed to insert!");
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+            }
+        }
+
+
+
+        public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
+        {
+
+
+            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+            StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
+            var flag_update1 = _context.StoreCheckItemsHds.Select(o => new { o.Captureno, o.Flag }).Where(m => m.Captureno == m.Captureno && m.Flag == 0).SingleOrDefault();
+
+            if (flag_update != null)
+            {
+
+                flag_update.Flag = 1;
+                //throw new Exception("");
+            }
+            //edt_flag.Flag = 1;
+
+            _context.Update(flag_update);
+            _context.SaveChanges();
+            return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
+
+        }
+
+
+        [HttpPost]
+        public JsonResult GetMaxCap()
+        {
+            try
+            {
+
+                Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 1).Max(o => o.Captureno).ToString());
+                if (Max.ToString().Length > 0)
+                {
+                    return new JsonResult(Max + 1);
+                }
+                else
+                {
+                    return Json(1);
+                    //return Json(1, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+                }
+            }
+            catch (Exception ex)
+            {
+
+                return Json(1);
+            }
+
+        }
 
         public IActionResult Edit_Flag(Int64 order, Mixed_Header_Details MHD)
         {
@@ -399,7 +641,53 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
 
         }
+        
+        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
+        {
+            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              where h.Flag == 0
+                                              select i).ToList();
+            var model = new Mixed_Check_Hd_Dtl()
+            {
 
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
+                DTLS_Collection = query.AsEnumerable()
+            };
+            return model;
+
+
+        }
+        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies1(Mixed_Check_Hd_Dtl MHD)
+        {
+            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              where h.Flag == 0
+                                              select i).ToList();
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
+                DTLS_Collection = query.AsEnumerable()
+            };
+            return model;
+
+
+        }
+        [HttpPost]
+        public JsonResult Agreementnumber(long CompCode)
+        {
+            var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntCompCode, o.AgrmntEndDate }).Where(x => x.AgrmntCompCode == CompCode).Max(o => o.AgrmntNo).ToString());
+
+            return new JsonResult(_Companies_AggNo);
+
+        }
         public JsonResult GetCurr_AggNo(long CompCode)
         {
             var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntCompCode, o.AgrmntEndDate }).Where(x => x.AgrmntCompCode == CompCode).Max(o => o.AgrmntNo).ToString());

@@ -1,0 +1,857 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h4>اضافة طلب جديد</h4>
+<hr />
+
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+
+
+            <form asp-action="savedata" id="myForm">
+
+
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align:center;"></th>
+                            <th style="text-align: revert;">معلومات الضبط</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Captureno" class="control-label"></label>
+                                    <input id="captureNo1" asp-for="Captureno" class="form-control" />
+                                </div>
+                            </td>
+
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Description" class="control-label"></label>
+                                    <input id="description1" asp-for="Description" class="form-control" />
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Status" class="control-label"></label>
+                                    <input id="Status_Desc" class="form-control" readonly />
+                                    <input type="hidden" asp-for="Status" class="form-control" readonly />
+                                    <span asp-validation-for="Status" class="text-danger"></span>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align:center;"></th>
+                            <th style="text-align: revert; ">معلومات اضافية</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr class="table-primary">
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Enterdate" class="control-label"></label>
+                                    <input type="date" asp-for="Enterdate" id="Enterdate" class="form-control" />
+                                </div>
+                            </td>
+
+                            @*<td style="text-align: center;">*@
+                            @*<div class="form-group" style="text-align: center;">*@
+                            @*<label asp-for="CompNo" class="control-label">  </label>*@
+                            <input asp-for="Compno" class="form-control" />
+                            @*<span asp-validation-for="CompNo" class="text-danger"></span>*@
+                            @*</div>*@
+                            @*</td>*@
+                            <td style="text-align: center; padding: 30PX;">
+                                <div class="form-group">
+                                    <label asp-for="Compname" class="control-label"></label>
+                                    <select id="CompanyName_DDL2" asp-for="Compname" class="js-example-basic-single form-control" asp-items="ViewBag.Compno">
+                                        <option>--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="Compname" class="text-danger"></span>
+
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="Aggno" class="control-label">رقم الاتفاقية</label>
+                                    <input asp-for="Aggno" class="form-control" readonly />
+                                    <span asp-validation-for="Aggno" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                        </tr>
+                    </tbody>
+                </table>
+                <table class="table">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">اضافة مادة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label class="control-label">الباركود</label>
+                                    <input id="Txt_Barcode1" class="form-control" autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Itemno" class="control-label"></label>
+                                    <input asp-for="Itemno" id="ItemNo" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="Itemno" class="text-danger"></span>
+                                </div>
+
+                            </td>
+
+
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Itemname" class="control-label"></label>
+                                    <input asp-for="Itemname" id="ItemName" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="Itemname" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Itemqty" class="control-label"></label>
+                                    <input asp-for="Itemqty" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="Itemqty" class="text-danger"></span>
+                                </div>
+
+
+                            </td>
+
+                        </tr>
+
+
+                    <td>
+
+                        <div class="form-group" style="visibility:hidden">
+                            <label asp-for="Batchno1" class="control-label"></label>
+                            <input asp-for="Batchno1" id="Batchno1" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Batchno1" class="text-danger"></span>
+                        </div>
+
+                    </td>
+                    <tr class="table-primary">
+                        <td style="text-align: center;">
+                            <div class="form-group">
+                                <label asp-for="Batchno" class="control-label"></label>
+                                <input asp-for="Batchno" id="Batchno" class="form-control" autocomplete="off" />
+                                <span asp-validation-for="Batchno" class="text-danger"></span>
+                            </div>
+
+                        </td>
+
+
+
+                        <td style="text-align: center;">
+                            <div class="form-group">
+                                <label asp-for="Strdate" class="control-label"></label>
+                                <input asp-for="Strdate" type="date" id="StrDate" class="form-control" />
+                                <span asp-validation-for="Strdate" class="text-danger"></span>
+                            </div>
+                        </td>
+                        <td style="text-align: center;">
+                            <div class="form-group">
+                                <label asp-for="Enddate" class="control-label"></label>
+                                <input asp-for="Enddate" type="date" id="Enddate" class="form-control" />
+                                <span asp-validation-for="Enddate" class="text-danger"></span>
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <div class="form-group">
+                                <label asp-for="Bookno" class="control-label"></label>
+                                <input asp-for="Bookno" id="Bookno" class="form-control" />
+                                <span asp-validation-for="Bookno" class="text-danger"></span>
+                            </div>
+                        </td>
+
+                        <div class="form-group" style="visibility:hidden">
+                            <label asp-for="Bookno1" class="control-label"></label>
+                            <input asp-for="Bookno1" id="Bookno1" class="form-control" />
+                            <span asp-validation-for="Bookno1" class="text-danger"></span>
+                        </div>
+                        </td>
+                    </tr>
+
+                    <tr class="table-primary">
+
+                        <td style="text-align:center;">
+                            <div class="form-group">
+                                <label asp-for="Bookdate" class="control-label"></label>
+                                <input asp-for="Bookdate" type="date" id="Bookdate" class="form-control" />
+                                <span asp-validation-for="Bookdate" class="text-danger"></span>
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <div class="form-group">
+                                <label asp-for="Result" class="control-label"></label>
+                                @*<input id="result" class="form-control" />*@
+                                <select id="result" class="form-control">
+                                    <option> --</option>
+                                    <option value="ناجح">ناجح</option>
+                                    <option value="راسب">راسب</option>
+
+                                </select>
+
+
+
+
+
+
+
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                            <div class="form-group">
+                                <label asp-for="Note" class="control-label"></label>
+                                <input asp-for="Note" class="form-control" />
+                            </div>
+                        </td>
+                        <td style="text-align:center;">
+                        </td>
+                    </tr>
+
+                    </tbody>
+
+
+                </table>
+
+
+
+                <br />
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" value="حفظ">اضافة</button>
+
+                </div>
+                @*<form asp-action="Edit_check_flag" method="post">
+                    <button type="submit" class="btn btn-primary">EDIT_FLAG</button>
+                        </form>*@
+
+
+            </form>
+        </div>
+    </div>
+</div>
+<br />
+<br />
+
+
+
+<br />
+<br />
+<h2>معلومات المواد</h2>
+
+<table class="table table-bordered" id="newTable">
+
+    <thead>
+
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.Captureno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Description)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Batchno)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Strdate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Enddate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookdate)
+            </th>
+
+
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model.HdR_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.Captureno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Description)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Batchno)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.Strdate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Enddate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookdate)
+                </td>
+
+
+            </tr>
+        }
+    </tbody>
+
+
+
+
+</table>
+
+
+<table class="table table-bordered" id="newTable">
+
+    <thead>
+
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.Seq)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Itemno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Itemname)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Itemqty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Batchno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Result)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Note)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CAPTURENO)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Note)
+            </th>
+
+
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model.DTLS_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.Seq)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemname)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemqty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Batchno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Result)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Note)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CAPTURENO)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Note)
+                </td>
+            </tr>
+        }
+    </tbody>
+
+
+
+</table>
+<br />
+<br />
+
+<br />
+<div>
+    <a asp-action="Edit_check_flag" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
+</div>
+
+@*@if (!User.IsInRole("admin"))
+    {
+    <div class="form-group">
+        <input type="submit" value="اضافة" class="btn btn-outline-success" />
+    </div>
+    }*@
+
+<script>
+    $(document).ready(function () {
+        $("#myform").submit(function (event) {
+            event.preventDefault();
+        });
+    });
+
+</script>
+
+<script src="~/js/jquery3.3.1.js"></script>
+
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#ItemNo').val('');
+        $('#Txt_Barcode').val('');
+        $('#ItemName').val('');
+        $('#Itemqty').val('');
+        $('#ItemPrice').val('');
+        $('#ItemTotalPrice').val('');
+
+
+
+        $.ajax({
+            url: "/MarketBranchHds/GetCurr_Status",
+            type: "POST",
+            data: { "type": 3, "code": 1 },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#Status_Desc').val(this.descertion);
+                    $('#Status').val(this.code);
+
+                })
+            },
+            error: function (request, status, error) {
+
+            }
+        });
+
+
+
+
+
+        $.ajax({
+            url: "/MarketBranchHds/GetMaxOrder",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#OrderNo').val(response);
+                    $('#OrderNo2').val(response);
+                    $('#OrderNo').prop('readonly', true);
+                    $('#OrderNo2').prop('readonly', true);
+                    $('#CompNo').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+        $.ajax({
+            url: "/MarketBranchHds/ReceiptSer",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#ReceiptSer').val(response);
+                    $('#ReceiptSer').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+        $.ajax({
+            url: "/MarketBranchHds/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#BranchIdNo').val(this.marketId);
+                    $('#MarketName').val(this.marketName);
+                    $('#BranchIdNo').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+
+    });
+
+
+
+
+
+
+</script>
+<script>
+    $(document).ready(function () {
+        $('#StrDate').change(function () {
+            checkDateValidity();
+        });
+
+        $('#Enddate').change(function () {
+            checkDateValidity();
+        });
+
+        function checkDateValidity() {
+            var stdate = $('#StrDate').val();
+            var endate = $('#Enddate').val();
+
+
+
+            if (stdate && endate) {
+
+                var stdate2 = new Date(stdate);
+                var endate2 = new Date(endate);
+                if (stdate2 > endate2) {
+                    alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
+                    $('#Enddate').val('');
+                }
+            }
+        }
+    });
+</script>
+<script>
+
+
+    $("[id$=Txt_Barcode1]").on('keyup', function () {
+        var itm_no = $("#Txt_Barcode1").val();
+        var Comp_No = $("#CompanyName_DDL2").val();
+        if (itm_no.length >= 13) {
+            $.ajax({
+                url: "/MarketBranchHds/GetData1",
+                type: "POST",
+                data: { "Barcode": itm_no, "Comp_No": Comp_No },
+                success: function (response) {
+                    $(response).each(function () {
+
+                        $('#ItemPrice').val(this.itemSalesPrice);
+                        $('#ItemPrice').prop('readonly', true);
+
+                        $('#ItemNo').val(this.itemCode);
+                        $('#ItemNo').prop('readonly', true);
+
+                        $('#ItemName').val(this.fullName);
+                        $('#ItemName').prop('readonly', true);
+
+                        $('#Itemqty').focus();
+
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+
+                }
+            });
+        }
+    });
+
+
+    $("[id$=Itemqty]").on('change', function () {
+        var ItemQty = $("#Itemqty").val();
+        var ItemPrice = $("#ItemPrice").val();
+        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
+        $('#ItemTotalPrice').prop('readonly', true);
+
+
+    });
+
+
+
+
+    $(window).on('load', function () {
+        $("#Compno").val($("#CompNoHidden").val());
+        $("#Compname").val($("#CompNoHidden").val());
+        var compno = $("#CompNoHidden").val();
+        var compname = $("#COMPNAMEHidden").val();
+        $("#CompanyName_DDL2 option[value='" + compno + "']").attr('selected', 'selected');
+        $(".select2-selection__rendered").text(compname);
+    });
+
+
+
+</script>
+
+
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+    $(document).ready(function () {
+        $('#add-table').click(function () {
+            // جمع بيانات الحقول
+            var $('#captureNo1').val();
+            var Description = $('#description1').val();
+            var ItemNo = $('#ItemNo').val();
+            var Itemqty = $('#Itemqty').val();
+            var Itemname = $('#ItemName').val();
+            var Batchno = $('#Batchno').val();
+            var Strdate = $('#StrDate').val();
+            var Enddate = $('#Enddate').val();
+            var Bookno = $('#Bookno').val();
+            var Bookdate = $('#Bookdate').val();
+            var Result = $('#result').val();
+            var Note = $('#Note').val();
+            var deleteBtn = '<button class="btn btn-danger btn-sm delete">حذف</button>';
+
+            // إنشاء صف جديد في الجدول بدمج جميع الحقول
+            var newRow = '<tr>' +
+                '<td>' + Captureno + '</td>' +
+                '<td>' + Description + '</td>' +
+                '<td>' + ItemNo + '</td>' +
+                '<td>' + Itemname + '</td>' +
+                '<td>' + Itemqty + '</td>' +
+                '<td>' + Batchno + '</td>' +
+                '<td>' + Strdate + '</td>' +
+                '<td>' + Enddate + '</td>' +
+                '<td>' + Bookno + '</td>' +
+                '<td>' + Bookdate + '</td>' +
+                '<td>' + Result + '</td>' +
+                '<td>' + Note + '</td>' +
+                '<td>' + deleteBtn + '</td>' +
+                '</tr>';
+
+            // إنشاء جدول جديد إذا لم يتم إنشاؤه بعد
+            if ($('#newTable tbody').length == 0) {
+                $('#newTable').append('<tbody></tbody>');
+            }
+
+            // إضافة الصف إلى الجدول الجديد
+            $('#newTable tbody').append(newRow);
+
+            // مسح محتوى الحقول
+            $('#captureNo1').val('');
+            $('#description1').val('');
+            $('#ItemNo').val('');
+            $('#Itemqty').val('');
+            $('#ItemName').val('');
+            $('#Batchno').val('');
+            $('#StrDate').val('');
+            $('#Enddate').val('');
+            $('#Bookno').val('');
+            $('#Bookdate').val('');
+            $('#result').val('');
+            $('#Note').val('');
+
+            // عرض الجدول الجديد
+            $('#newTable').show();
+        });
+    });
+
+
+
+
+
+
+
+
+
+    //    $(document).ready(function () {
+    //        $('#myForm').submit(function (event) {
+    //            event.preventDefault(); // منع إعادة تحميل الصفحة عند الضغط على زر الحفظ
+
+    //            // اجمع البيانات من حقول الإدخال
+    //            var formData = $('#myForm').serialize();
+
+    //            // أرسل البيانات إلى الواجهة الخلفية باستخدام AJAX
+    //            $.ajax({
+    //                url: $('#myForm').attr('action'),
+    //                type: 'POST',
+    //                data: formData,
+    //                success: function (data) {
+    //                    // إضافة البيانات المحفوظة إلى الجدول بعد الحفظ
+    //                    var newRow = '<tr>';
+    //                    newRow += '<td>' + data.captureNo1 + '</td>';
+    //                    '<td>' + data.description1 + '</td>';
+    //                    '<td>' + data.ItemNo + '</td>';
+    //                    '<td>' + data.Itemqty + '</td>';
+    //                    '<td>' + data.ItemName + '</td>';
+    //                    '<td>' + data.Batchno + '</td>';
+    //                    '<td>' + data.StrDate + '</td>';
+    //                    '<td>' + data.Enddate + '</td>';
+    //                    '<td>' + data.Bookno + '</td>';
+    //                    '<td>' + data.result + '</td>';
+    //                    '<td>' + data.Note + '</td>';
+    //                    '<button class="btn btn-danger btn-sm delete">حذف</button>';
+    //                    // ... (بقية الحقول)
+    //                    newRow += '</tr>';
+
+    //                    $('#data-table tbody').append(newRow);
+
+    //                    // مسح محتوى حقول الإدخال بعد الحفظ
+    //                    $('#myForm')[0].reset();
+    //                }
+    //            });
+    //        });
+    //});
+
+
+
+    $('#newTable').on('click', '.delete', function () {
+
+        $(this).closest('tr').remove();
+        var confirmdelet = confirm("هل انت متاكد من مسح معلومات السطر؟")
+        if (confirmdelet) {
+            $(this).closest('tr').remove();
+        }
+    });
+
+    $('#newTable').on('click', '.delete', function () {
+
+        $(this).closest('tr').remove();
+
+        $('#newTable tr').each(function (i) {
+            $(this).find('td:eq(0)').text(i + 1);
+        });
+
+    });
+
+
+
+
+</script>
+
+<script>
+    $.ajax({
+        url: "/MarketBranchHds/GetCurr_Status",
+        type: "POST",
+        data: { "type": 3, "code": 1 },
+        success: function (response) {
+            $(response).each(function () {
+
+                $('#Status_Desc').val(this.descertion);
+                $('#Status').val(this.code);
+
+            })
+        },
+        error: function (request, status, error) {
+
+        }
+    });
+</script>
+<script>
+    $.ajax({
+        url: "/MarketBranchHds/GetMaxCap",
+        type: "POST",
+        data: {},
+        success: function (response) {
+            $(response).each(function () {
+                $('#captureNo1').val(response);
+                $('#OrderNo2').val(response);
+                $('#captureNo1').prop('readonly', true);
+                $('#OrderNo2').prop('readonly', true);
+                $('#CompNo').prop('readonly', true);
+
+            })
+        },
+        error: function (request, status, error) {
+            alert(request.responseText);
+            alert("No")
+
+        }
+    });
+
+
+    $("[#capNo1]").on('click', function () {
+        var cap_no = $("#captureNo1").val();
+        alert(cap_no)
+        $.ajax({
+            url: "/MarketBranchHds/Edit_check_flag",
+            type: "POST",
+            data: { "cap": cap_no },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#captureNo1').val(this.captureNo1);
+
+                })
+            },
+
+        });
+
+    });
+
+</script>
+
+
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -94,7 +94,34 @@
             });
 
          
-        });</script>
+        });
+        $("[id$=CompanyName_DDL2]").on('change', function () {
+
+            var xy = $("#CompanyName_DDL2").val();
+
+            $.ajax({
+                url: "/MarketBranchHds/Agreementnumber",
+                type: "POST",
+                data: { "CompCode": xy },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#Aggno').val(response);
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("No")
+
+                }
+
+            });
+
+
+
+
+        });
+
+    </script>
     <script>
         $(window).on('load', function () {
             //$('.uloader').css('display', 'block');
