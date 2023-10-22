@@ -1,0 +1,139 @@
+﻿@model MCE_Electronic_Orders.Models.OrdersFinMaster
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>OrdersFinMaster</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="MasterSeq" class="control-label"></label>
+                <input asp-for="MasterSeq" class="form-control" />
+                <span asp-validation-for="MasterSeq" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MarketNo" class="control-label"></label>
+                <input asp-for="MarketNo" class="form-control" />
+                <span asp-validation-for="MarketNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MarketDesc" class="control-label"></label>
+                <input asp-for="MarketDesc" class="form-control" />
+                <span asp-validation-for="MarketDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SupplierNo" class="control-label"></label>
+                <input asp-for="SupplierNo" class="form-control" />
+                <span asp-validation-for="SupplierNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SupplierDesc" class="control-label"></label>
+                <input asp-for="SupplierDesc" class="form-control" />
+                <span asp-validation-for="SupplierDesc" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="TotalVal" class="control-label"></label>
+                <input asp-for="TotalVal" class="form-control" />
+                <span asp-validation-for="TotalVal" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DateTrn" class="control-label"></label>
+                <input asp-for="DateTrn" class="form-control" />
+                <span asp-validation-for="DateTrn" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="UserMan" class="control-label"></label>
+                <input asp-for="UserMan" class="form-control" />
+                <span asp-validation-for="UserMan" class="text-danger"></span>
+            </div>
+            <input type="hidden" asp-for="VoucherNo" />
+            <div class="form-group">
+                <label asp-for="SumCostVal" class="control-label"></label>
+                <input asp-for="SumCostVal" class="form-control" />
+                <span asp-validation-for="SumCostVal" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SumPriceVal" class="control-label"></label>
+                <input asp-for="SumPriceVal" class="form-control" />
+                <span asp-validation-for="SumPriceVal" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VoucherNote" class="control-label"></label>
+                <input asp-for="VoucherNote" class="form-control" />
+                <span asp-validation-for="VoucherNote" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VoucherStatus" class="control-label"></label>
+                <input asp-for="VoucherStatus" class="form-control" />
+                <span asp-validation-for="VoucherStatus" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VoucherType" class="control-label"></label>
+                <input asp-for="VoucherType" class="form-control" />
+                <span asp-validation-for="VoucherType" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CircleFlag" class="control-label"></label>
+                <input asp-for="CircleFlag" class="form-control" />
+                <span asp-validation-for="CircleFlag" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PayNo" class="control-label"></label>
+                <input asp-for="PayNo" class="form-control" />
+                <span asp-validation-for="PayNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ToTradeUser" class="control-label"></label>
+                <input asp-for="ToTradeUser" class="form-control" />
+                <span asp-validation-for="ToTradeUser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ToTradeDate" class="control-label"></label>
+                <input asp-for="ToTradeDate" class="form-control" />
+                <span asp-validation-for="ToTradeDate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ToFincUser" class="control-label"></label>
+                <input asp-for="ToFincUser" class="form-control" />
+                <span asp-validation-for="ToFincUser" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ToFincDate" class="control-label"></label>
+                <input asp-for="ToFincDate" class="form-control" />
+                <span asp-validation-for="ToFincDate" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="UpdateFlag" class="control-label"></label>
+                <input asp-for="UpdateFlag" class="form-control" />
+                <span asp-validation-for="UpdateFlag" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="SupplierNatId" class="control-label"></label>
+                <input asp-for="SupplierNatId" class="form-control" />
+                <span asp-validation-for="SupplierNatId" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CompVouno" class="control-label"></label>
+                <input asp-for="CompVouno" class="form-control" />
+                <span asp-validation-for="CompVouno" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

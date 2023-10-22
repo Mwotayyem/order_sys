@@ -557,28 +557,7 @@
 
 
 </script>
-@*<script>
-        const submit = document.getElementById('form-group');
 
-        btn.addEventListener('click', function handleClick(event) {
-            // 👇️ if you are submitting a form (prevents page reload)
-            event.preventDefault();
-
-            const vItemNo = document.getElementById('ItemNo');
-            const vItemName = document.getElementById('ItemName');
-            const vItemQty = document.getElementById('ItemQty');
-            const vItemPrice = document.getElementById('ItemPrice');
-            const vItemTotalPrice = document.getElementById('ItemTotalPrice');
-
-            // 👇️ clear input field
-            vItemNo.value = '';
-            vItemName.value = '';
-            vItemQty.value = '';
-            vItemPrice.value = '';
-            vItemTotalPrice.value = '';
-        });
-
-    </script>*@
 
 <script>
 
@@ -593,22 +572,6 @@
 
 
 
-
-
-@*<div class="form-group">
-        <label asp-for="CompName" class="control-label"></label>
-        <input asp-for="CompName" class="form-control" />
-    </div>*@
-
-
-@*<div class="form-group">
-        <label asp-for="AggNo" class="control-label"></label>
-        <input asp-for="AggNo" class="form-control" />
-        <span asp-validation-for="AggNo" class="text-danger"></span>
-    </div>*@
-@*@section Scripts{
-        @{ await Html.RenderPartialAsync("_ValidateionScriptsPartial");}
-    }*@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}

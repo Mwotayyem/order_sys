@@ -1,0 +1,440 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using MCE_Electronic_Orders.Models;
+using Microsoft.AspNet.Identity;
+using Microsoft.AspNetCore.Http;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class Voucher_MastersController : Controller
+    {
+        private readonly ModelContext _context;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+
+        public Voucher_MastersController(ModelContext context, AppIdentityDbContext iden)
+        {
+            _context = context;
+            _contextUsers = iden;
+        }
+
+        // GET: Voucher_Masters
+        public async Task<IActionResult> Index()
+        {
+            return View(await _context.OrdersFinMasters.ToListAsync());
+        }
+
+        // GET: Voucher_Masters/Details/5
+        public async Task<IActionResult> Details(string id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var ordersFinMaster = await _context.OrdersFinMasters
+                .FirstOrDefaultAsync(m => m.VoucherNo == id);
+            if (ordersFinMaster == null)
+            {
+                return NotFound();
+            }
+
+            return View(ordersFinMaster);
+        }
+
+        // GET: Voucher_Masters/Create
+        public IActionResult Create(Mixed_Vouchers_HD VHD)
+        {
+            return View(Get_Master_Details_Companies(VHD));
+        }
+
+        // POST: Voucher_Masters/Create
+        // To protect from overposting attacks, enable the specific properties you want to bind to.
+        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("MasterSeq,MarketNo,MarketDesc,SupplierNo,SupplierDesc,TotalVal,DateTrn,UserMan,VoucherNo,SumCostVal,SumPriceVal,VoucherNote,VoucherStatus,VoucherType,CircleFlag,PayNo,ToTradeUser,ToTradeDate,ToFincUser,ToFincDate,UpdateFlag,SupplierNatId,CompVouno")] OrdersFinMaster VM, Mixed_Vouchers_HD VHD)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    long _Flag;
+                    string VoucherNo;
+                    try
+                    {
+                        VoucherNo = _context.OrdersFinMasters.Where(m => m.Flag == 0).Max(o => o.VoucherNo).ToString();
+                        if (VoucherNo == "0")
+                        {
+                            VoucherNo = _context.OrdersFinMasters.Max(o => o.VoucherNo + 1).ToString();
+
+                        }
+                        var cc = _context.OrdersFinMasters.Select(o => new { o.Flag, o.VoucherNo, o.MarketNo }).Where(m => m.MarketNo == GetUserBranch() && m.VoucherNo == VoucherNo).SingleOrDefault();
+                        if (cc is null)
+                        {
+                            _Flag = -1;
+                        }
+                        else
+                        {
+                            _Flag = long.Parse(cc.Flag.ToString());
+
+                        }
+
+                    }
+                    catch (Exception)
+                    {
+
+                        _Flag = -1;
+                    }
+
+
+
+
+                    if (int.Parse(_Flag.ToString()) == -1)
+                    {
+
+                        VM.PayNo = int.Parse(DateTime.Now.Month.ToString() + DateTime.Now.Year.ToString());
+                        VM.UpdateFlag = 1;
+                        VM.VoucherStatus = 1;
+                        // إضافة بيانات إلى الجدول ORDERS_FIN_MASTER
+                        _context.OrdersFinMasters.Add(VM);
+
+
+                        // إضافة بيانات إلى الجدول MarketBranchDtl
+                        var VD= new OrdersFinDetail
+                        {
+                            DtlsReqno = VHD.DtlsReqno,
+                            DtlsVoucherNo = VM.VoucherNo,
+                            ItemNo = VHD.ItemNo,
+                            ItemDesc = VHD.ItemDesc,
+                            CostVal=VHD.CostVal,
+                            PriceVal = VHD.PriceVal,
+                            Qty = VHD.Qty,
+                            TotalVal = VHD.TotalVal,
+                            DtlsSeq = VHD.DtlsSeq,
+                            CostDiff = VHD.CostDiff,
+                            PriceDiff = VHD.PriceDiff,
+                            ReturnReason = VHD.ReturnReason,
+                            Barcode = VHD.Barcode,
+                        };
+
+
+                        _context.OrdersFinDetails.Add(VD);
+
+                        await _context.SaveChangesAsync();
+
+
+                        return View(Get_Master_Details_Companies(VHD));
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(VHD));
+                    }
+                    else
+                    {
+                       
+
+                        string VoucherNo2 = _context.OrdersFinMasters.Max(o => o.VoucherNo).ToString();
+                        // إضافة بيانات إلى الجدول MarketBranchDtl
+                        var VD = new OrdersFinDetail
+                        {
+                            DtlsReqno = VHD.DtlsReqno,
+                            DtlsVoucherNo = VoucherNo2,
+                            ItemNo = VHD.ItemNo,
+                            ItemDesc = VHD.ItemDesc,
+                            CostVal = VHD.CostVal,
+                            PriceVal = VHD.PriceVal,
+                            Qty = VHD.Qty,
+                            TotalVal = VHD.TotalVal,
+                            DtlsSeq = VHD.DtlsSeq,
+                            CostDiff = VHD.CostDiff,
+                            PriceDiff = VHD.PriceDiff,
+                            ReturnReason = VHD.ReturnReason,
+                            Barcode = VHD.Barcode,
+                        };
+
+
+                        _context.OrdersFinDetails.Add(VD);
+
+                        await _context.SaveChangesAsync();
+                        return View(Get_Master_Details_Companies(VHD));
+                        //return RedirectToAction(nameof(Create));
+                        //return RedirectToAction("Create", Get_Header_Details(VHD));
+                    }
+
+                }
+                else
+                {
+                    return BadRequest("Failed to insert!");
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+            }
+
+
+
+
+
+
+        }
+
+        public IActionResult Edit_Flag(string VoucherNo, Mixed_Vouchers_HD VHD)
+        {
+
+
+            OrdersFinMaster VM = _context.OrdersFinMasters.Where(f => f.VoucherNo == VoucherNo).FirstOrDefault();
+            if (VM == null)
+            {
+                throw new Exception("");
+            }
+            VM.Flag = 1;
+
+
+            OrdersFinDetail VD = _context.OrdersFinDetails.Where(f => f.DtlsVoucherNo == VM.VoucherNo).FirstOrDefault();
+
+            VD.DtlsSeq = VM.MasterSeq;
+            
+            
+
+            _context.OrdersFinDetails.Add(VD);
+            _context.SaveChanges();
+            //---------------------------------------------
+            return View("Create",Get_Master_Details_Companies(VHD));
+
+        }
+
+        public Int64 GetUserBranch()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            ViewBag.Branch_id = username.BRANCHID.ToString();
+            return (Int64.Parse(username.BRANCHID.ToString()));
+
+        }
+
+        // GET: Voucher_Masters/Edit/5
+        public async Task<IActionResult> Edit(string id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
+            if (ordersFinMaster == null)
+            {
+                return NotFound();
+            }
+            return View(ordersFinMaster);
+        }
+
+        // POST: Voucher_Masters/Edit/5
+        // To protect from overposting attacks, enable the specific properties you want to bind to.
+        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(string id, [Bind("MasterSeq,MarketNo,MarketDesc,SupplierNo,SupplierDesc,TotalVal,DateTrn,UserMan,VoucherNo,SumCostVal,SumPriceVal,VoucherNote,VoucherStatus,VoucherType,CircleFlag,PayNo,ToTradeUser,ToTradeDate,ToFincUser,ToFincDate,UpdateFlag,SupplierNatId,CompVouno")] OrdersFinMaster ordersFinMaster)
+        {
+            if (id != ordersFinMaster.VoucherNo)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(ordersFinMaster);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!OrdersFinMasterExists(ordersFinMaster.VoucherNo))
+                    {
+                        return NotFound();
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+                return RedirectToAction(nameof(Index));
+            }
+            return View(ordersFinMaster);
+        }
+
+        // GET: Voucher_Masters/Delete/5
+        public async Task<IActionResult> Delete(string id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var ordersFinMaster = await _context.OrdersFinMasters
+                .FirstOrDefaultAsync(m => m.VoucherNo == id);
+            if (ordersFinMaster == null)
+            {
+                return NotFound();
+            }
+
+            return View(ordersFinMaster);
+        }
+
+        // POST: Voucher_Masters/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(string id)
+        {
+            var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
+            _context.OrdersFinMasters.Remove(ordersFinMaster);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        private bool OrdersFinMasterExists(string id)
+        {
+            return _context.OrdersFinMasters.Any(e => e.VoucherNo == id);
+        }
+
+
+
+        public Mixed_Vouchers_HD Get_Master_Details_Companies(Mixed_Vouchers_HD VHD)
+        {
+
+           
+
+
+            var _Companies2 = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "CompNo", "CompName");
+
+            var _VoucherType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 6).Distinct();
+            ViewBag.VoucherType = new SelectList(_VoucherType, "Code", "Descertion");
+
+            var _VoucherReason = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 7).Distinct();
+            ViewBag.VoucherReason = new SelectList(_VoucherReason, "Code", "Descertion");
+
+            var _VoucherStatus = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 8).Distinct();
+            ViewBag.VoucherStatus = new SelectList(_VoucherStatus, "Code", "Descertion");
+
+            List<OrdersFinDetail> query = (from i in _context.OrdersFinDetails
+                                           join h in _context.OrdersFinMasters on i.DtlsVoucherNo equals h.VoucherNo
+                                           where h.Flag == 0
+                                           select i).ToList();
+
+            var model = new Mixed_Vouchers_HD()
+            {
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6 || r.Type == 7 || r.Type == 8).ToList(),
+                //LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6).ToList(),
+                Master_Collections = _context.OrdersFinMasters.Where(c => c.Flag == 0).ToList(),
+                Details_Collections = query.AsEnumerable()
+            };
+
+            return model;
+
+
+        }
+
+
+        [HttpPost]
+        public JsonResult Fill_CompVouno(long CompNo)
+        {
+          
+            var _CompVouno = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status, o.OrderNo }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3 && w.CompNo == CompNo).OrderBy(v => v.CompName);
+            ViewBag.CompVouno = new SelectList(_CompVouno, "OrderNo", "OrderNo");
+
+            if (_CompVouno.Count() > 0)
+            {
+                return new JsonResult(_CompVouno.ToList());
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+            }
+
+        }
+
+
+
+
+        public JsonResult GetUserBranch1()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            long BRANCHID = long.Parse(username.BRANCHID.ToString());
+            var MarketDetails = _context.OrdersMarkets.Select(o => new { o.MarketName, o.MarketId }).Where(x => x.MarketId == BRANCHID).ToList();
+            string MarketName = MarketDetails.Select(o => o.MarketName).ToString();
+            return new JsonResult(MarketDetails);
+
+        }
+
+        [HttpPost]
+        public JsonResult GetMaxVoucherNo()
+        {
+            long Max;
+            try
+            {
+               
+                Max = long.Parse(_context.OrdersFinMasters.Where(m => m.MarketNo == GetUserBranch()).Max(o => o.VoucherNo).ToString());
+                if (Max.ToString().Length > 0)
+                {
+                    return new JsonResult(Max + 1);
+                }
+                else
+                {
+                    return Json(1);
+                    //return Json(1, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+                }
+            }
+            catch (Exception ex)
+            {
+
+                return Json(1);
+            }
+
+        }
+
+        [HttpPost]
+        public JsonResult GetData(string Barcode, Int64 CompNo)
+        {
+            if (Barcode != null && Barcode.Length >= 13)
+            {
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
+
+                if (_Item.Count() > 0)
+                {
+                    return new JsonResult(_Item.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+                }
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+            }
+
+        }
+
+
+        //[HttpPost]
+        //public JsonResult GetCurr_AggNo(long CompCode)
+        //{
+        //    var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntCompCode, o.AgrmntEndDate }).Where(x => x.AgrmntCompCode == CompCode).Max(o => o.AgrmntNo).ToString());
+
+        //    return new JsonResult(_Companies_AggNo);
+
+        //}
+    }
+}

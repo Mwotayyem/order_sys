@@ -1,0 +1,161 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersFinMaster>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.MasterSeq)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.MarketNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.MarketDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SupplierNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SupplierDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.TotalVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DateTrn)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.UserMan)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SumCostVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SumPriceVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherNote)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherStatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherType)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CircleFlag)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PayNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ToTradeUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ToTradeDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ToFincUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ToFincDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.UpdateFlag)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SupplierNatId)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CompVouno)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.MasterSeq)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.MarketNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.MarketDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SupplierNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SupplierDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.TotalVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DateTrn)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.UserMan)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SumCostVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SumPriceVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.VoucherNote)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.VoucherStatus)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.VoucherType)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CircleFlag)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PayNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ToTradeUser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ToTradeDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ToFincUser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ToFincDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.UpdateFlag)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SupplierNatId)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CompVouno)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.VoucherNo">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.VoucherNo">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.VoucherNo">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

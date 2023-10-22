@@ -7,7 +7,7 @@
     @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />*@
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" />
-    <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon"/>
+    <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon" />
     @*<link href="~/css/bootstrap.min.css" rel="stylesheet" />*@
 
     <style>
@@ -24,6 +24,7 @@
         .navbar-light .navbar-nav .nav-link {
             color: rgb(255 255 255);
         }
+
         .loader {
             position: fixed;
             left: 0;
@@ -52,7 +53,7 @@
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer>
-@*<script src="~/lib/jquery/dist/jquery.js"></script>*@
+    @*<script src="~/lib/jquery/dist/jquery.js"></script>*@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
@@ -60,7 +61,7 @@
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
 
-  
+
 
 
     @await RenderSectionAsync("Scripts", required: false)
@@ -93,7 +94,7 @@
                 }
             });
 
-         
+
         });
         $("[id$=CompanyName_DDL2]").on('change', function () {
 
@@ -120,6 +121,91 @@
 
 
         });
+
+        $("[id$=SupplierDesc_DDL]").on('change', function () {
+            $('#SupplierNo').val($("#SupplierDesc_DDL").val());
+            $('#SupplierNo').prop('readonly', true);
+            $("#SupplierDesc").val($("#SupplierDesc_DDL :selected").text());
+
+            var SelectedText_SupplierNo = $("#VoucherType_DDL :selected").val();
+            if (SelectedText_SupplierNo == 2) {
+
+                var CompNo = $("#SupplierNo").val();
+
+                $.ajax({
+                    url: "/Voucher_Masters/Fill_CompVouno",
+                    type: "POST",
+                    data: { "CompNo": CompNo },
+                    //data: {},
+                    success: function (response1) {
+
+                        $(response1).each(function (i, data) {
+                            var div_data = "<option value=" + response1[i].orderNo + ">" + response1[i].orderNo + "</option>";
+                            cleardropdown();
+                            $(div_data).appendTo('#CompVouno_DDL');
+                        });
+
+
+                    },
+                    error: function (request, status, error) {
+
+
+                    }
+                });
+            }
+
+        });
+
+        function cleardropdown() {
+            // To clear dropdown values we need to write code like as shown below
+            $('#CompVouno_DDL').empty();
+            // Bind new values to dropdown
+            $('#CompVouno_DDL').each(function () {
+                // Create option
+                var option = $("<option />");
+                option.attr("value", '0').text('-- اختر --');
+                $('#CompVouno_DDL').append(option);
+            });
+        }
+        $("[id$=VoucherType_DDL]").on('change', function () {
+            var SelectedText_SupplierNo = $("#VoucherType_DDL :selected").val();
+            if (SelectedText_SupplierNo == 2) {
+                document.getElementById('CompVouno_div').style.visibility = 'initial';
+
+                var CompNo = $("#SupplierNo").val();
+
+                $.ajax({
+                    url: "/Voucher_Masters/Fill_CompVouno",
+                    type: "POST",
+                    data: { "CompNo": CompNo },
+                    //data: {},
+                    success: function (response1) {
+
+                        $(response1).each(function (i, data) {
+                            var div_data = "<option value=" + response1[i].orderNo + ">" + response1[i].orderNo + "</option>";
+                            cleardropdown();
+                            $(div_data).appendTo('#CompVouno_DDL');
+                        });
+
+
+                    },
+                    error: function (request, status, error) {
+
+
+                    }
+                });
+            }
+            else {
+                document.getElementById('CompVouno_div').style.visibility = 'hidden';
+
+            }
+
+            $('#SupplierNo').val($("#SupplierDesc_DDL").val());
+            $('#SupplierNo').prop('readonly', true);
+            $("#SupplierDesc").val($("#SupplierDesc_DDL :selected").text());
+        });
+
+
 
     </script>
     <script>

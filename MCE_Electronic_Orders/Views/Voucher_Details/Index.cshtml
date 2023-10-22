@@ -1,0 +1,101 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersFinDetail>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlsReqno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ItemDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CostVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PriceVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Qty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.TotalVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlsSeq)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CostDiff)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.PriceDiff)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ReturnReason)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Barcode)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DtlsVoucherNoNavigation)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlsReqno)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ItemDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CostVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PriceVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Qty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.TotalVal)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlsSeq)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CostDiff)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.PriceDiff)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ReturnReason)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.Barcode)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlsVoucherNoNavigation.VoucherNo)
+            </td>
+            <td>
+                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
+                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

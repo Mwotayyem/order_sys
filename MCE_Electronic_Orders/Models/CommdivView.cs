@@ -27,5 +27,6 @@ namespace MCE_Electronic_Orders.Models
         public string Barcode { get; set; }
         public string ItemCode { get; set; }
         public string FullName { get; set; }
+        public decimal? COST_PRICE { get; set; }
     }
 }
