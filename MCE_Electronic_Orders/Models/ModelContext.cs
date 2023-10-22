@@ -32,7 +32,6 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
 
-        public virtual DbSet<ItemsOrderTotal> ItemsOrderTotals { get; set; }
 
         public virtual DbSet<StoreViewM> StoreViewMs { get; set; }
 
@@ -195,27 +194,9 @@ namespace MCE_Electronic_Orders.Models
             });
 
 
-            modelBuilder.Entity<ItemsOrderTotal>(entity =>
-            {
-                entity.HasNoKey();
 
-                entity.ToTable("ITEMS_ORDER_TOTAL");
 
-                entity.Property(e => e.ItemNo)
-                    .HasMaxLength(50)
-                    .IsUnicode(false)
-                    .HasColumnName("ITEM_NO");
-
-                entity.Property(e => e.ItemQtyTotal)
-                    .HasColumnType("int")
-                    .HasColumnName("ITEM_QTY_TOTAL");
-
-                entity.Property(e => e.MaxVal)
-                    .HasColumnType("int")
-                    .HasColumnName("MAX_VAL");
-            });
-
-            modelBuilder.Entity<ElDstpOrderHd>(entity =>
+        modelBuilder.Entity<ElDstpOrderHd>(entity =>
             {
                 entity.HasKey(e => e.DstpSrl)
                     .HasName("EL_DSTP_ORDER_HD_PK");
