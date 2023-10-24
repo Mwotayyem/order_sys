@@ -145,10 +145,15 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(decimal id)
         {
-            var ordersFinDetail = await _context.OrdersFinDetails.FindAsync(id);
+            //var ordersFinDetail =  _context.OrdersFinDetails.Find(id);
+            var ordersFinDetail = await _context.OrdersFinDetails
+              .Include(o => o.DtlsVoucherNoNavigation)
+              .FirstOrDefaultAsync(m => m.ItemNo == id);
+
             _context.OrdersFinDetails.Remove(ordersFinDetail);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("create", "Voucher_Masters");
+            //return RedirectToAction(nameof(Index));
         }
 
         private bool OrdersFinDetailExists(decimal id)

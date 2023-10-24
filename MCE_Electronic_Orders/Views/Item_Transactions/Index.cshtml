@@ -1,0 +1,358 @@
+﻿@model MCE_Electronic_Orders.Models.ItemsTotalTransaction
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+
+<link href="~/Dashboard/css/fontawesome-free/css/all.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
+<link href="~/Dashboard/css/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/icheck-bootstrap/icheck-bootstrap.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/jqvmap/jqvmap.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/dist/css/adminlte.min.css?v=3.2.0" rel="stylesheet" />
+<link href="~/Dashboard/css/overlayScrollbars/css/OverlayScrollbars.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/daterangepicker/daterangepicker.css" rel="stylesheet" />
+<link href="~/Dashboard/css/summernote/summernote-bs4.min.css" rel="stylesheet" />
+
+
+<div class="wrapper">
+
+    @foreach (var item in Model.ItemsTotal_Collections)
+    {
+        <div class="content-wrapper">
+
+            <div class="content-header">
+                <div class="container-fluid">
+                    <div class="row mb-2">
+                        <div class="col-sm-6">
+                            <h1 class="m-0">Dashboard</h1>
+                        </div>
+                        <form method="post" enctype="multipart/form-data" asp-controller="Item_Transactions" asp-action="index2">
+
+                            <div class="col-sm-6">
+                                <div class="form-group">
+                                    <label class="control-label">رقم المادة</label>
+                                    <input asp-for="ItemNo" class="form-control" />
+                                </div>
+                                <div class="form-group">
+                                    @{
+                                        var ItemNo = item.ItemNo;
+                                        <input type="hidden" id="ItemNoHidden" value="@ItemNo" />
+
+                                        <button id="search" type="submit" class="btn btn-primary">بحث</button>
+
+
+                                        @*@Html.ActionLink("بحث", "Index2", new { ItemNo = ItemNo }, htmlAttributes: new { @class = "btn btn-primary" })*@
+                                    }
+                                </div>
+                                @*<ol class="breadcrumb float-sm-right">
+                                        <li class="breadcrumb-item"><a href="#">Home</a></li>
+                                        <li class="breadcrumb-item active">Dashboard v1</li>
+                                    </ol>*@
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+            <section class="content">
+                <div class="container-fluid">
+
+                    <div class="row">
+                        <div class="col-lg-3 col-6">
+
+                            <div class="small-box bg-info">
+                                <div class="inner">
+                                    <h3>  @Html.DisplayFor(modelItem => item.OriginalQty)</h3>
+                                    <p>Original Qty</p>
+                                </div>
+                                <div class="icon">
+                                    <i class="ion ion-bag"></i>
+                                </div>
+                                <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-6">
+
+                            <div class="small-box bg-success">
+                                <div class="inner">
+                                    <h3>
+                                        @Html.DisplayFor(modelItem => item.DamagedQty)
+
+                                        @*<sup style="font-size: 20px">%</sup>*@
+                                    </h3>
+                                    <p>Damaged Qty</p>
+                                </div>
+                                <div class="icon">
+                                    <i class="ion ion-stats-bars"></i>
+                                </div>
+                                <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-6">
+
+                            <div class="small-box bg-warning">
+                                <div class="inner">
+                                    <h3>
+                                        @Html.DisplayFor(modelItem => item.NetQty)
+
+                                    </h3>
+                                    <p>Net Qty</p>
+                                </div>
+                                <div class="icon">
+                                    <i class="ion ion-person-add"></i>
+                                </div>
+                                <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-3 col-6">
+
+                            <div class="small-box bg-danger">
+                                <div class="inner">
+                                    <h3>
+                                        @Html.DisplayFor(modelItem => item.LimitQty)
+
+                                    </h3>
+                                    <p>Limit Qty</p>
+                                </div>
+                                <div class="icon">
+                                    <i class="ion ion-pie-graph"></i>
+                                </div>
+                                <a href="#" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    @*<div class="row">
+
+                        <section class="col-lg-7 connectedSortable">
+
+                            <div class="card">
+                                <div class="card-header">
+                                    <h3 class="card-title">
+                                        <i class="fas fa-chart-pie mr-1"></i>
+                                        Sales
+                                    </h3>
+                                    <div class="card-tools">
+                                        <ul class="nav nav-pills ml-auto">
+                                            <li class="nav-item">
+                                                <a class="nav-link active" href="#revenue-chart" data-toggle="tab">Area</a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a class="nav-link" href="#sales-chart" data-toggle="tab">Donut</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="tab-content p-0">
+
+                                        <div class="chart tab-pane" id="revenue-chart" style="position: relative; height: 300px;">
+                                            <canvas id="revenue-chart-canvas" height="300" style="height: 300px;"></canvas>
+                                        </div>
+                                        <div class="chart tab-pane active" id="sales-chart" style="position: relative; height: 300px;">
+                                            <canvas id="sales-chart-canvas" height="300" style="height: 300px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </section>
+
+
+                        <section class="col-lg-5 connectedSortable">
+                            <div class="card bg-gradient-success">
+                                <div class="card-header border-0">
+                                    <h3 class="card-title">
+                                        <i class="far fa-calendar-alt"></i>
+                                        Calendar
+                                    </h3>
+
+                                    <div class="card-tools">
+
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-success btn-sm dropdown-toggle" data-toggle="dropdown" data-offset="-52">
+                                                <i class="fas fa-bars"></i>
+                                            </button>
+                                            <div class="dropdown-menu" role="menu">
+                                                <a href="#" class="dropdown-item">Add new event</a>
+                                                <a href="#" class="dropdown-item">Clear events</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#" class="dropdown-item">View calendar</a>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-success btn-sm" data-card-widget="collapse">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-success btn-sm" data-card-widget="remove">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                                <div class="card-body pt-0">
+
+                                    <div id="calendar" style="width: 100%"></div>
+                                </div>
+
+                            </div>
+
+                            <div class="card bg-gradient-primary" style="display:none">
+                                <div class="card-header border-0">
+                                    <h3 class="card-title">
+                                        <i class="fas fa-map-marker-alt mr-1"></i>
+                                        Visitors
+                                    </h3>
+
+                                    <div class="card-tools">
+                                        <button type="button" class="btn btn-primary btn-sm daterange" title="Date range">
+                                            <i class="far fa-calendar-alt"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-primary btn-sm" data-card-widget="collapse" title="Collapse">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                    </div>
+
+                                </div>
+                                <div class="card-body">
+                                    <div id="world-map" style="height: 250px; width: 100%;"></div>
+                                </div>
+
+                                <div class="card-footer bg-transparent">
+                                    <div class="row">
+                                        <div class="col-4 text-center">
+                                            <div id="sparkline-1"></div>
+                                            <div class="text-white">Visitors</div>
+                                        </div>
+
+                                        <div class="col-4 text-center">
+                                            <div id="sparkline-2"></div>
+                                            <div class="text-white">Online</div>
+                                        </div>
+
+                                        <div class="col-4 text-center">
+                                            <div id="sparkline-3"></div>
+                                            <div class="text-white">Sales</div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                            </div>
+
+
+                            <div class="card bg-gradient-info" style="display:none">
+                                <div class="card-header border-0">
+                                    <h3 class="card-title">
+                                        <i class="fas fa-th mr-1"></i>
+                                        Sales Graph
+                                    </h3>
+                                    <div class="card-tools">
+                                        <button type="button" class="btn bg-info btn-sm" data-card-widget="collapse">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <button type="button" class="btn bg-info btn-sm" data-card-widget="remove">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <canvas class="chart" id="line-chart" style="min-height: 250px; height: 250px; max-height: 250px; max-width: 100%;"></canvas>
+                                </div>
+
+                                <div class="card-footer bg-transparent">
+                                    <div class="row">
+                                        <div class="col-4 text-center">
+                                            <input type="text" class="knob" data-readonly="true" value="20" data-width="60" data-height="60" data-fgColor="#39CCCC">
+                                            <div class="text-white">Mail-Orders</div>
+                                        </div>
+
+                                        <div class="col-4 text-center">
+                                            <input type="text" class="knob" data-readonly="true" value="50" data-width="60" data-height="60" data-fgColor="#39CCCC">
+                                            <div class="text-white">Online</div>
+                                        </div>
+
+                                        <div class="col-4 text-center">
+                                            <input type="text" class="knob" data-readonly="true" value="30" data-width="60" data-height="60" data-fgColor="#39CCCC">
+                                            <div class="text-white">In-Store</div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+
+                        </section>
+
+                    </div>*@
+
+                </div>
+            </section>
+
+
+        </div>
+
+
+    }
+    <aside class="control-sidebar control-sidebar-dark">
+    </aside>
+
+</div>
+
+<script src="~/js/jquery3.3.1.js"></script>
+<script src="~/Dashboard/js/jquery/jquery.min.js"></script>
+<script src="~/Dashboard/js/jquery-ui/jquery-ui.min.js"></script>
+
+<script>
+    $.widget.bridge('uibutton', $.ui.button)
+</script>
+<script src="~/Dashboard/js/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/Dashboard/js/chart.js/Chart.min.js"></script>
+<script src="~/Dashboard/js/sparklines/sparkline.js"></script>
+<script src="~/Dashboard/js/jqvmap/jquery.vmap.min.js"></script>
+<script src="~/Dashboard/js/jqvmap/maps/jquery.vmap.usa.js"></script>
+<script src="~/Dashboard/js/jquery-knob/jquery.knob.min.js"></script>
+<script src="~/Dashboard/js/moment/moment.min.js"></script>
+<script src="~/Dashboard/css/daterangepicker/daterangepicker.js"></script>
+<script src="~/Dashboard/css/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js"></script>
+<script src="~/Dashboard/css/summernote/summernote-bs4.min.js"></script>
+<script src="~/Dashboard/css/overlayScrollbars/js/jquery.overlayScrollbars.min.js"></script>
+<script src="~/Dashboard/css/dist/js/adminlte.js?v=3.2.0"></script>
+<script src="~/Dashboard/css/dist/js/demo.js"></script>
+<script src="~/Dashboard/css/dist/js/pages/dashboard.js"></script>
+
+
+@*<script>
+        $("[id$=Search]").on('click', function () {
+            var itm_no = $("#ItemNo").val();
+
+            $.ajax({
+                url: "/Item_Transactions/Index2",
+                type: "POST",
+                data: { "ItemNo": itm_no },
+                success: function (response) {
+                    $(response).each(function () {
+                        alert(this.iTEM_NO);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("المادة غير موجودة");
+                    $('#Txt_Barcode').select();
+                }
+            });
+
+        });
+    </script>*@

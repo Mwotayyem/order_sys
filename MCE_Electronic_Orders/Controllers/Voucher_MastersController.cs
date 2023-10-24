@@ -102,10 +102,12 @@ namespace MCE_Electronic_Orders.Controllers
                         VM.VoucherStatus = 1;
                         // إضافة بيانات إلى الجدول ORDERS_FIN_MASTER
                         _context.OrdersFinMasters.Add(VM);
+                        await _context.SaveChangesAsync();
+                        var VM2 = _context.OrdersFinMasters.Select(o => new { o.MasterSeq, o.VoucherNo }).Where(c => c.VoucherNo == VM.VoucherNo).SingleOrDefault();
 
 
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
-                        var VD= new OrdersFinDetail
+                        // إضافة بيانات إلى الجدول V_Dtl
+                        var VD = new OrdersFinDetail
                         {
                             DtlsReqno = VHD.DtlsReqno,
                             DtlsVoucherNo = VM.VoucherNo,
@@ -115,7 +117,7 @@ namespace MCE_Electronic_Orders.Controllers
                             PriceVal = VHD.PriceVal,
                             Qty = VHD.Qty,
                             TotalVal = VHD.TotalVal,
-                            DtlsSeq = VHD.DtlsSeq,
+                            DtlsSeq = VM2.MasterSeq,
                             CostDiff = VHD.CostDiff,
                             PriceDiff = VHD.PriceDiff,
                             ReturnReason = VHD.ReturnReason,
@@ -134,9 +136,11 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     else
                     {
-                       
+
 
                         string VoucherNo2 = _context.OrdersFinMasters.Max(o => o.VoucherNo).ToString();
+
+                        var VM2 = _context.OrdersFinMasters.Select(o => new { o.MasterSeq, o.VoucherNo }).Where(c=>c.VoucherNo==VoucherNo2).SingleOrDefault();
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var VD = new OrdersFinDetail
                         {
@@ -148,7 +152,7 @@ namespace MCE_Electronic_Orders.Controllers
                             PriceVal = VHD.PriceVal,
                             Qty = VHD.Qty,
                             TotalVal = VHD.TotalVal,
-                            DtlsSeq = VHD.DtlsSeq,
+                            DtlsSeq = VM2.MasterSeq,
                             CostDiff = VHD.CostDiff,
                             PriceDiff = VHD.PriceDiff,
                             ReturnReason = VHD.ReturnReason,
@@ -172,7 +176,8 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+                return BadRequest("لا يمكن تكرار المادة في نفس الضبط مرتين");
+                //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
 
 
@@ -200,7 +205,6 @@ namespace MCE_Electronic_Orders.Controllers
             
             
 
-            _context.OrdersFinDetails.Add(VD);
             _context.SaveChanges();
             //---------------------------------------------
             return View("Create",Get_Master_Details_Companies(VHD));

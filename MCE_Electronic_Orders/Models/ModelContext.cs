@@ -32,6 +32,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
 
+        public virtual DbSet<ItemsTotalTransaction> ItemsTotalTransactions { get; set; }
+
 
         public virtual DbSet<StoreViewM> StoreViewMs { get; set; }
 
@@ -193,10 +195,38 @@ namespace MCE_Electronic_Orders.Models
                     .HasConstraintName("EL_DSTP_ORDER_DTL_FK");
             });
 
+            modelBuilder.Entity<ItemsTotalTransaction>(entity =>
+            {
+                entity.HasKey(e => e.ItemNo)
+                    .HasName("ITEMS_TOTAL_TRANSACTION_PK");
+
+                entity.ToTable("ITEMS_TOTAL_TRANSACTION");
+
+                entity.Property(e => e.ItemNo)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_NO");
+
+                entity.Property(e => e.DamagedQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("DAMAGED_QTY");
+
+                entity.Property(e => e.LimitQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("LIMIT_QTY");
+
+                entity.Property(e => e.NetQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("NET_QTY");
+
+                entity.Property(e => e.OriginalQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("ORIGINAL_QTY");
+            });
 
 
 
-        modelBuilder.Entity<ElDstpOrderHd>(entity =>
+            modelBuilder.Entity<ElDstpOrderHd>(entity =>
             {
                 entity.HasKey(e => e.DstpSrl)
                     .HasName("EL_DSTP_ORDER_HD_PK");

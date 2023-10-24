@@ -1,0 +1,53 @@
+﻿@model MCE_Electronic_Orders.Models.ItemsTotalTransaction
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>ItemsTotalTransaction</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="ItemNo" class="control-label"></label>
+                <input asp-for="ItemNo" class="form-control" />
+                <span asp-validation-for="ItemNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OriginalQty" class="control-label"></label>
+                <input asp-for="OriginalQty" class="form-control" />
+                <span asp-validation-for="OriginalQty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="DamagedQty" class="control-label"></label>
+                <input asp-for="DamagedQty" class="form-control" />
+                <span asp-validation-for="DamagedQty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="NetQty" class="control-label"></label>
+                <input asp-for="NetQty" class="form-control" />
+                <span asp-validation-for="NetQty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="LimitQty" class="control-label"></label>
+                <input asp-for="LimitQty" class="form-control" />
+                <span asp-validation-for="LimitQty" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
