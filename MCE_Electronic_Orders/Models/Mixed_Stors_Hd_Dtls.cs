@@ -58,7 +58,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم المادة")]
         public int DtlItemno { get; set; }
         [Display(Name = "باركود المادة")]
-        public Int64? DtlItembar { get; set; }
+        public string DtlItembar { get; set; }
         [Display(Name = "حالة الطلب")]
         public Int64? DtlFlag { get; set; }
         [Display(Name = "اسم المادة")]

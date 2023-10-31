@@ -243,7 +243,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label class="control-label">الباركود</label>
-                                    <input id="Txt_Barcode3" class="form-control" autocomplete="off" />
+                                    <input id="Txt_Barcode3" asp-for="DtlItembar" class="form-control" autocomplete="off" />
                                 </div>
                             </td>
 
@@ -373,6 +373,9 @@
     <thead>
         <tr class="table-active">
             <th>
+                @Html.DisplayNameFor(model => model.DtlItembar)
+            </th>
+            <th>
                 @Html.DisplayNameFor(model => model.DtlItemno)
             </th>
             <th>
@@ -386,11 +389,11 @@
             </th>
 
             @*<th>
-                    @Html.DisplayNameFor(model => model.ItemPrice)
-                </th>*@
+            @Html.DisplayNameFor(model => model.ItemPrice)
+        </th>*@
             @*<th>
-                    @Html.DisplayNameFor(model => model.ItemTotalPrice)
-                </th>*@
+            @Html.DisplayNameFor(model => model.ItemTotalPrice)
+        </th>*@
 
             <th>
                 الاجراء
@@ -400,34 +403,37 @@
     <tbody>
         @foreach (var item in Model.DTL_Collection)
         {
-            <tr class="table-primary">
-                <td>
-                    @Html.DisplayFor(modelItem => item.DtlItemno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.DtlItemDesc)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.DtlItemQty)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.DtlStoreNo)
-                </td>
+        <tr class="table-primary">
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItembar)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemno)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemDesc)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlItemQty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.DtlStoreNo)
+            </td>
 
-                @*<td>
-                        @Html.DisplayFor(modelItem => item.ItemPrice)
-                    </td>
-                    <td>
-                        @Html.DisplayFor(modelItem => item.ItemTotalPrice)
-                    </td>*@
+            @*<td>
+            @Html.DisplayFor(modelItem => item.ItemPrice)
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.ItemTotalPrice)
+        </td>*@
 
-                <td style="text-align: center;">
-                    @*<a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
-                        <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |*@
-                    <a asp-action="Delete" asp-route-id="@item.DtlStoreSeq" asp-controller="OrdersStoreDtls" class="btn btn-danger">حذف المادة</a>
-                </td>
+            <td style="text-align: center;">
+                @*<a asp-action="Edit" asp-route-id="@item.BranchIdNo" class="btn btn-info">Edit</a> |
+            <a asp-action="Details" asp-route-id="@item.BranchIdNo" class="btn btn-info">Details</a> |*@
+                <a asp-action="Delete" asp-route-id="@item.DtlStoreSeq" asp-controller="OrdersStoreDtls" class="btn btn-danger">حذف المادة</a>
+            </td>
 
-            </tr>
+        </tr>
         }
     </tbody>
 </table>

@@ -123,6 +123,7 @@ namespace MCE_Electronic_Orders.Controllers
                         var ordersStoreDtl = new OrdersStoreDtl
                         {
                             OrderDtlNo = HD.OrdersReqNo,
+                            DtlItembar = HD.DtlItembar,
                             DtlItemno = HD.DtlItemno,
                             DtlItemDesc = HD.DtlItemDesc,
                             DtlItemQty = HD.DtlItemQty,
@@ -160,6 +161,7 @@ namespace MCE_Electronic_Orders.Controllers
                         var ordersStoreDtl = new OrdersStoreDtl
                         {
                             OrderDtlNo = OrderDtlNo,
+                            DtlItembar = HD.DtlItembar,
                             DtlItemno = HD.DtlItemno,
                             DtlItemDesc = HD.DtlItemDesc,
                             DtlItemQty = HD.DtlItemQty,
