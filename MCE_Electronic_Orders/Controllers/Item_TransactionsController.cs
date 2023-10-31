@@ -19,34 +19,52 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: Item_Transactions
-       
+
         public IActionResult Index(ItemsTotalTransaction TT)
         {
 
             return View(Get_Master_Details_Companies(TT, TT.ItemNo));
         }
 
-       
-        public IActionResult Index2( string ItemNo)
+
+        public IActionResult Index2(string ItemNo)
         {
 
-            return View("Index", Get_Master_Details_Companies( ItemNo));
+            return View("Index", Get_Master_Details_Companies(ItemNo));
         }
 
         public ItemsTotalTransaction Get_Master_Details_Companies(ItemsTotalTransaction TT, string ItemNo)
         {
             try
             {
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo && m.AgrmntNo == _AggNo);
+
+                List<ItemsTotalTransaction> query = (from d in _context.ItemsTotalTransactions
+                                                     join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
+                                                     select d).ToList();
+
+
+
+                //var query = (from d in _context.ItemsTotalTransactions
+                //             join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
+                //             select new
+                //             {
+                //                 ItemNo = h.ItemCode,
+                //                 ItmName = h.FullName,
+                //                 OriginalQty = d.OriginalQty,
+                //                 DamagedQty = d.DamagedQty,
+                //                 NetQty = d.NetQty,
+                //                 LimitQty = d.LimitQty
+                //             }).ToList();
 
 
                 if (ItemNo != null)
                 {
-                    var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.ItemCode.Contains(ItemNo)).Max(d => d.AgrmntNo);
-                    var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo && m.AgrmntNo == _AggNo);
 
                     var model = new ItemsTotalTransaction()
                     {
-                        ItemsTotal_Collections = _context.ItemsTotalTransactions.Where(o => o.ItemNo == ItemNo).ToList()
+                        ItemsTotal_Collections = query.Where(o => o.ItemNo == ItemNo).ToList()
                     };
                     return model;
                     //return View(await _Item.SingleOrDefaultAsync());
@@ -56,7 +74,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     var model = new ItemsTotalTransaction()
                     {
-                        ItemsTotal_Collections = _context.ItemsTotalTransactions.ToList()
+                        ItemsTotal_Collections = query.Take(1)
                     };
                     return model;
                 }
@@ -76,44 +94,67 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        public ItemsTotalTransaction Get_Master_Details_Companies(string ItemNo)
+        [HttpPost]
+        public JsonResult Get_Master_Details_Companies(string ItemNo)
         {
             try
             {
 
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo).Max(d => d.AgrmntNo);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo && m.AgrmntNo == _AggNo);
 
-                if (ItemNo != null)
+                var query = (from d in _context.ItemsTotalTransactions
+                             join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
+                             select new
+                             {
+                                 ItemNo = h.ItemCode,
+                                 ItmName = h.FullName,
+                                 OriginalQty = d.OriginalQty,
+                                 DamagedQty = d.DamagedQty,
+                                 NetQty = d.NetQty,
+                                 LimitQty = d.LimitQty
+                             }).Where(i => i.ItemNo == ItemNo).Distinct().ToList();
+
+
+                if (query.Count() > 0)
                 {
-                    var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.ItemCode.Contains(ItemNo)).Max(d => d.AgrmntNo);
-                    var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo && m.AgrmntNo == _AggNo);
-
-                    var model = new ItemsTotalTransaction()
-                    {
-                        ItemsTotal_Collections = _context.ItemsTotalTransactions.Where(o => o.ItemNo == ItemNo).ToList()
-                    };
-                    return model;
-                    //return View(await _Item.SingleOrDefaultAsync());
-
+                    return new JsonResult(query.ToList());
                 }
                 else
                 {
-                    var model = new ItemsTotalTransaction()
-                    {
-                        ItemsTotal_Collections = _context.ItemsTotalTransactions.ToList()
-                    };
-                    return model;
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
                 }
+
+
+
+                //if (ItemNo != null)
+                //{
+                //    var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.ItemCode.Contains(ItemNo)).Max(d => d.AgrmntNo);
+                //    var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.COST_PRICE }).Where(m => m.ItemCode == ItemNo && m.AgrmntNo == _AggNo);
+
+                //    var model = new ItemsTotalTransaction()
+                //    {
+                //        ItemsTotal_Collections = _context.ItemsTotalTransactions.Where(o => o.ItemNo == ItemNo).ToList()
+                //    };
+                //    return model;
+                //    //return View(await _Item.SingleOrDefaultAsync());
+
+                //}
+                //else
+                //{
+                //    var model = new ItemsTotalTransaction()
+                //    {
+                //        ItemsTotal_Collections = _context.ItemsTotalTransactions.ToList()
+                //    };
+                //    return model;
+                //}
 
             }
             catch (Exception ex)
             {
-                var model = new ItemsTotalTransaction()
-                {
-                    ItemsTotal_Collections = _context.ItemsTotalTransactions.ToList()
-                };
-
-                return model;
-
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
             }
 
         }
@@ -244,7 +285,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-   
+
 
     }
 }

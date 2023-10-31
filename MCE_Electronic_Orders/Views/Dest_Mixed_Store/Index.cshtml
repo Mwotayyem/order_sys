@@ -50,12 +50,12 @@
                                 <thead>
                                     <tr class="table-primary">
                                         <th>رقم الطلب</th>
-                                        <th>اسم السوق</th>
+                                        <th>رقم المادة</th>
                                         @*<th>تسلسل الفاتورة</th>*@
-                                        <th>الحالة</th>
+                                        <th>اسم المادة</th>
+                                        <th> حالة التوزيعة</th>
                                         <th>تاريخ الانشاء</th>
                                         <th>الاجراء</th>
-                                        <th></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -64,60 +64,65 @@
                                         {
                                             foreach (var item in Model.ElDstpOrderHds.Where(c => c.Flag == 1 && c.Status == 1).OrderBy(x => x.DstpSrl))
                                             {
-                                                                        <tr class="table-light" data-order-no="@item.DstpSrl">
-                                                                            <th>@item.DstpSrl</th>
-                                                                            @*<td>@item.CompName</td>*@
-                                                                            @*<td>@item.ReceiptSer</td>*@
-                                                                            <td class="DstpItemsNo">@item.DstpItemsNo</td>
-                                                                            <td class="DstpItemDesc">@item.DstpItemDesc</td>
-                                                                            <td class="status">@item.Status</td>
-                                                                            <td>@item.DstpCreateDate</td>
+                                        <tr class="table-light" data-order-no="@item.DstpSrl">
+                                            <th>@item.DstpSrl</th>
+                                            @{
+                                                <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
+                                            }
+                                            @*<td>@item.CompName</td>*@
+                                            @*<td>@item.ReceiptSer</td>*@
+                                            <td class="DstpItemsNo">@item.DstpItemsNo</td>
+                                            <td class="DstpItemDesc">@item.DstpItemDesc</td>
+                                            <td class="status">@item.Status</td>
+                                            <td>@item.DstpCreateDate</td>
 
-                                                                            <td style="text-align: center;">
-                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
-                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                                            </td>
+                                            <td style="text-align: center;">
+                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
+                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                            </td>
 
-                                                                            <td></td>
-                                                                        </tr>
+                                            <td></td>
+                                        </tr>
                                             }
                                         }
                                         else
                                         {
                                             foreach (var item in Model.ElDstpOrderHds.Where(c => c.Flag == 1).OrderBy(x => x.DstpSrl))
                                             {
-                                                <tr class="table-light" data-order-no="@item.DstpSrl">
-                                                    <th>@item.DstpSrl</th>
-                                                    @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.DstpMarketId))
+                                        <tr class="table-light" data-order-no="@item.DstpSrl">
+                                            <th>@item.DstpSrl</th>
+                                            @{
+                                                <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
+                                            }
+                                            @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.DstpMarketId))
                                                     {
-                                                        <td>@market.MarketName</td>
+                                            <td>@market.MarketName</td>
                                                     }
-                                                    @*<td>@item.ReceiptSer</td>*@
-                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                            @*<td>@item.ReceiptSer</td>*@
+                                            @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
                                                     {
-                                                        <td class="status">@Lockup.Descertion</td>
+                                            <td class="status">@Lockup.Descertion</td>
 
                                                     }
-                                                    <td>@item.DstpCreateDate</td>
+                                            <td>@item.DstpCreateDate</td>
 
-                                                    <td style="text-align: center;">
-                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
-                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                    </td>
+                                            <td style="text-align: center;">
+                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
+                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                            </td>
 
-                                                    <td></td>
-                                                </tr>
+                                            <td></td>
+                                        </tr>
                                             }
                                         }
                                     }
-
                                 </tbody>
                             </table>
 
                             @*<paging total-records="@ViewBag.TotalRecords"
                                 page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
 
-                            <paging total-records="@ViewBag.TotalRecords"
+                            @*<paging total-records="@ViewBag.TotalRecords"
                                     page-no="@ViewBag.PageNo"
                                     page-size="@ViewBag.PageSize"
                                     show-prev-next="true"
@@ -155,7 +160,7 @@
                                     sr-text-last="Last"
                                     sr-text-previous="Previous"
                                     sr-text-next="Next">
-                            </paging>
+                            </paging>*@
 
                         </div>
 
@@ -185,9 +190,7 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
-                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-                                        <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
-
+                                        <a id="capNo1" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
                                     </div>
                                 </div>
                             </div>
@@ -284,6 +287,24 @@
         }
 
 
+        jQuery_3_1_0('#capNo1').on('click', function () {
+            var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
+            alert(cap_no)
+            jQuery_3_1_0.ajax({
+                url: "/Dest_Mixed_Store/Edit_check_flag",
+                type: "POST",
+                data: { "cap": cap_no },
+                success: function (response) {
+                    jQuery_3_1_0(response).each(function () {
+
+                        jQuery_3_1_0('#DstpSrl').val(this.DstpSrl);
+
+                    })
+                },
+
+            });
+
+        });
         //var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
 
         //for (var a = 0; a < tableRows2.length; a++) {
@@ -330,6 +351,7 @@
             });
 
             // Show Order Details
+     
             jQuery_3_1_0(".show-order-details").click(function () {
                 var OrderNo = jQuery_3_1_0(this).data("order-no");
                 jQuery_3_1_0.ajax({
@@ -337,14 +359,14 @@
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th></tr></thead><tbody>";
+                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم المادة</th><th>السوق</th><th>الكمية</th></tr></thead><tbody>";
                         jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlItemName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td> </tr>";
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlItemName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
 
                             }
 

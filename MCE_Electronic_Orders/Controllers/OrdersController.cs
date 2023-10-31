@@ -1,12 +1,18 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
 using System.Data.Entity;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
@@ -18,12 +24,13 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+        private readonly IConfiguration _configuration;
 
-
-        public OrdersController(ModelContext context, AppIdentityDbContext iden)
+        public OrdersController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
             _context = context;
             _contextUsers = iden;
+            _configuration = configuration;
         }
 
         [Authorize(Roles = "comp,admin")]
@@ -100,6 +107,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
                 order.ModifiedUser = username.UserName.ToString();
                 _context.SaveChanges();
+               
                 return Json(new { success = true, message = "تم استلام الطلب." });
             }
             else
@@ -225,6 +233,20 @@ namespace MCE_Electronic_Orders.Controllers
                 var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
                 order.ModifiedUser = username.UserName.ToString();
                 _context.SaveChanges();
+
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_MARKET_BRANCH";
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("BRANCH_ORDER_NO", OracleDbType.Int64).Value = OrderNo;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                }
+
                 return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
             }
             else

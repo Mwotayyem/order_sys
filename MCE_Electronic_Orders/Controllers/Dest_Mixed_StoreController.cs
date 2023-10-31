@@ -3,6 +3,7 @@ using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -27,34 +28,11 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [Authorize(Roles = "comp,admin")]
-        public ActionResult Index()
+        public ActionResult Index(distrputionmix DTL)
         {
 
-            int pp, ss;
-            try
-            {
-                var xx = Request.QueryString.Value;
-                // Get a substring between two strings
-                int firstStringPosition = xx.ToString().IndexOf("p=");
-                int secondStringPosition = xx.ToString().IndexOf("s=");
-                int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-                string s = xx.ToString().Substring(secondStringPosition + 2);
-
-                pp = int.Parse(p);
-                ss = int.Parse(s);
-                GetUserBranch();
-            }
-            catch (Exception)
-            {
-
-                pp = 1;
-                ss = 10;
-
-                GetUserBranch();
-
-            }
-            return View(Indexpages(pp, ss));
+           
+            return View(Get_Header_Details(DTL));
         }
 
         [Authorize(Roles = "store,admin")]
@@ -158,7 +136,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             ElDstpOrderHd u = (from c in this._context.ElDstpOrderHds
                                where (c.DstpSrl == _context.ElDstpOrderHds.SingleOrDefault().DstpSrl && c.Flag == 1)
-                                select c).FirstOrDefault();
+                               select c).FirstOrDefault();
             GetUserBranch();
 
 
@@ -180,14 +158,48 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View();
         }
+        public IActionResult Edit_check_flag(Int64 cap, distrputionmix DTL, ElDstpOrderHd MHD)
+        {
 
+            try
+            {
+
+                ////StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Flag == 1);
+                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == cap && m.Flag == 1).SingleOrDefault();
+
+                /* v*//*ar xx = long.Parse(_context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(o => o.DstpSrl == SelectListItem. && o.Flag == 1).ToString());*/
+
+                ////var Max1 = long.Parse(_context.ElDstpOrderHds.Where(e => e.Flag == 1).Max(o => o.DstpSrl).ToString());
+                //ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == Max1 && x.Flag == 1);
+                //var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == Max1 && m.Flag == 1).SingleOrDefault();
+
+                if (flag_update != null)
+                {
+
+                    flag_update.Flag = 2;
+                    //throw new Exception("");
+                }
+                //edt_flag.Flag = 1;
+
+                _context.Update(flag_update);
+                _context.SaveChanges();
+            }
+            catch (Exception)
+            {
+
+
+            }
+            //distrputionmix DTL = new distrputionmix();
+            return View("Index", Get_Header_Details(DTL));
+        }
 
         public IActionResult GetDetails(decimal orderNo)
         {
             var details = _context.ElDstpOrderDtls
                 .Where(d => d.DstpDtlSer == orderNo)
                 .ToList();
-            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 ).ToList();
+            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1).ToList();
             return Json(details);
         }
 
@@ -206,7 +218,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             //var Ordern = _context.MarketBranchDtls.Select(s => s.OrderNo).Where(x => x.Equals(itemNo)).ToString().SingleOrDefault();
             var item = _context.ElDstpOrderDtls.Where(d => d.Dstpitennum == itemNo
-            && d.DstpDtlSer == OrderNo ).SingleOrDefault();
+            && d.DstpDtlSer == OrderNo).SingleOrDefault();
 
             if (item != null)
             {
@@ -260,87 +272,28 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        //public IActionResult Delete(Int64 itemId, Int64 orderno, Mixed_Dstp_HD_DTL MHD)
-        //{
-        //    ElDstpOrderDtls DTL2 = _context.ElDstpOrderDtls.Where(f => f.Dstpitennum == itemId && f.DstpDtlSer == orderno).FirstOrDefault();
-        //    if (DTL2 == null)
-        //    {
-        //        throw new Exception("");
-        //    }
-        //    DTL2.ItemStatus = 3;
-        //    DTL2.ModifiedDate = DateTime.Now;
-        //    DTL2.ModifiedUser = HttpContext.User.Identity.Name;
-        //    _context.SaveChanges();
+        public distrputionmix Get_Header_Details(distrputionmix MHD)
+        {
+            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+            List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
+                                          join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
+                                          where h.Flag == 1
+                                          select d).ToList();
 
 
-        //    int pp, ss;
-        //    try
-        //    {
-        //        var xx = Request.QueryString.Value;
-        //        // Get a substring between two strings
-        //        int firstStringPosition = xx.ToString().IndexOf("p=");
-        //        int secondStringPosition = xx.ToString().IndexOf("s=");
-        //        int thirdStringPosition = xx.ToString().IndexOf("&");
-        //        string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-        //        string s = xx.ToString().Substring(secondStringPosition + 2);
+            var model = new distrputionmix()
+            {
+                ElDstpOrderHds = _context.ElDstpOrderHds.Where(e => e.Flag == 1).ToList(),
+                ElDstpOrderDtls = query.AsEnumerable(),
+                OrdersMarket = _context.OrdersMarkets.ToList(),
 
-        //        pp = int.Parse(p);
-        //        ss = int.Parse(s);
-        //        GetUserBranch();
-        //    }
-        //    catch (Exception)
-        //    {
+            };
 
-        //        pp = 1;
-        //        ss = 10;
+            return (model);
 
-        //        GetUserBranch();
+        }
 
-        //    }
-        //    return View(Indexpages(pp, ss));
-
-        //}
-
-        //public IActionResult UnDelete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
-        //{
-        //    MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
-        //    if (DTL2 == null)
-        //    {
-        //        throw new Exception("");
-        //    }
-        //    DTL2.ItemStatus = 1;
-        //    DTL2.ModifiedDate = DateTime.Now;
-        //    DTL2.ModifiedUser = HttpContext.User.Identity.Name;
-        //    _context.SaveChanges();
-        //    GetUserBranch();
-
-        //    int pp, ss;
-        //    try
-        //    {
-        //        var xx = Request.QueryString.Value;
-        //        // Get a substring between two strings
-        //        int firstStringPosition = xx.ToString().IndexOf("p=");
-        //        int secondStringPosition = xx.ToString().IndexOf("s=");
-        //        int thirdStringPosition = xx.ToString().IndexOf("&");
-        //        string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-        //        string s = xx.ToString().Substring(secondStringPosition + 2);
-
-        //        pp = int.Parse(p);
-        //        ss = int.Parse(s);
-        //        GetUserBranch();
-        //    }
-        //    catch (Exception)
-        //    {
-
-        //        pp = 1;
-        //        ss = 10;
-
-        //        GetUserBranch();
-
-        //    }
-        //    return View(Indexpages(pp, ss));
-
-        //}
 
         [HttpPost]
         public JsonResult GetUserBranch1()

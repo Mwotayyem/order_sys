@@ -378,18 +378,17 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Flag != 1
+                                          where h.Flag == null
                                           select d).ToList();
 
 
             var model = new Mixed_Dstp_HD_DTL()
             {
-                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e=>e.Flag !=1).ToList(),
+                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Flag == null).ToList(),
                 ElD_DTL_Collection = query.AsEnumerable(),
                 Market_Collection = _context.OrdersMarkets.ToList(),
 
             };
-
             return (model);
 
         }

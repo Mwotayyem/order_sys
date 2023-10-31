@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using System.Data;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -15,11 +18,12 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
-
-        public Voucher_MastersController(ModelContext context, AppIdentityDbContext iden)
+        private readonly IConfiguration _configuration;
+        public Voucher_MastersController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
             _context = context;
             _contextUsers = iden;
+            _configuration = configuration;
         }
 
         // GET: Voucher_Masters
@@ -206,6 +210,21 @@ namespace MCE_Electronic_Orders.Controllers
             
 
             _context.SaveChanges();
+
+
+            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+            using (constr)
+            {
+                OracleCommand cmd = new OracleCommand();
+                constr.Open();
+                cmd.Connection = constr;
+                cmd.CommandText = "ORDERS_VOUCHERS";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("VOUCHER_NO", OracleDbType.Int64).Value = VoucherNo;
+                cmd.ExecuteNonQuery();
+                constr.Close();
+            }
+
             //---------------------------------------------
             return View("Create",Get_Master_Details_Companies(VHD));
 

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -13,6 +14,8 @@ namespace MCE_Electronic_Orders.Models
         }
 
         public string ItemNo { get; set; }
+        [NotMapped]
+        public string FullName { get; set; }
         public decimal? OriginalQty { get; set; }
         public decimal? DamagedQty { get; set; }
         public decimal? NetQty { get; set; }
