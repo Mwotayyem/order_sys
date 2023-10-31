@@ -43,11 +43,11 @@ namespace MCE_Electronic_Orders.Controllers
                 OracleCommand cmd = new OracleCommand();
                 constr.Open();
                 cmd.Connection = constr;
-                cmd.CommandText = "GetSaleQty";
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
-                cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
-                cmd.ExecuteNonQuery();
+                cmd.CommandText = "select GetSaleQty("+ mrkno + "," + itmno + ") from dual";
+                cmd.CommandType = CommandType.Text;
+                //cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
+                //cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
+             var cc =   cmd.ExecuteScalar();
                 constr.Close();
             }
             //_context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
