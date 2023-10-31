@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -19,19 +21,22 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+        private readonly IConfiguration _configuration;
 
 
-        public Dest_Mixed_StoreController(ModelContext context, AppIdentityDbContext iden)
+        public Dest_Mixed_StoreController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
             _context = context;
             _contextUsers = iden;
+            _configuration = configuration;
+
         }
 
         [Authorize(Roles = "comp,admin")]
         public ActionResult Index(distrputionmix DTL)
         {
 
-           
+
             return View(Get_Header_Details(DTL));
         }
 
@@ -163,27 +168,36 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-
-                ////StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
                 ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Flag == 1);
                 var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == cap && m.Flag == 1).SingleOrDefault();
-
-                /* v*//*ar xx = long.Parse(_context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(o => o.DstpSrl == SelectListItem. && o.Flag == 1).ToString());*/
-
-                ////var Max1 = long.Parse(_context.ElDstpOrderHds.Where(e => e.Flag == 1).Max(o => o.DstpSrl).ToString());
-                //ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == Max1 && x.Flag == 1);
-                //var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == Max1 && m.Flag == 1).SingleOrDefault();
 
                 if (flag_update != null)
                 {
 
                     flag_update.Flag = 2;
-                    //throw new Exception("");
                 }
-                //edt_flag.Flag = 1;
 
                 _context.Update(flag_update);
                 _context.SaveChanges();
+
+
+
+
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                }
+
+
+
             }
             catch (Exception)
             {

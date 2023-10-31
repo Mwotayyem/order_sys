@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using System.Data;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -20,12 +23,16 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly ModelContext _context;
         private Microsoft.AspNetCore.Identity.UserManager<AppUser> userManager;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+        private readonly IConfiguration _configuration;
 
 
-        public MarketBranchHdsController(ModelContext context, AppIdentityDbContext iden)
+
+        public MarketBranchHdsController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
             _context = context;
             _contextUsers = iden;
+            _configuration = configuration;
+
         }
         [AllowAnonymous]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD,int type, int code)
@@ -291,7 +298,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        [HttpPost]
         public JsonResult ReceiptSer()
         {
             try
@@ -546,6 +552,21 @@ namespace MCE_Electronic_Orders.Controllers
 
             _context.Update(flag_update);
             _context.SaveChanges();
+
+
+            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+            using (constr)
+            {
+                OracleCommand cmd = new OracleCommand();
+                constr.Open();
+                cmd.Connection = constr;
+                cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
+                cmd.ExecuteNonQuery();
+                constr.Close();
+            }
+
             return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
         }

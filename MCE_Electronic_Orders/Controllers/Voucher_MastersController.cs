@@ -207,10 +207,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             VD.DtlsSeq = VM.MasterSeq;
             
-            
-
             _context.SaveChanges();
-
 
             OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
             using (constr)

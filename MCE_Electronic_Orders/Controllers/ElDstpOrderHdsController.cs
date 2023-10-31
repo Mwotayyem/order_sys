@@ -9,20 +9,25 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Http;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+using Oracle.ManagedDataAccess.Client;
+using System.Data;
+using Microsoft.Extensions.Configuration;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     public class ElDstpOrderHdsController : Controller
     {
+        private readonly IConfiguration _configuration;
 
         private readonly ModelContext _context;
         long Max;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
-        public ElDstpOrderHdsController(ModelContext context, AppIdentityDbContext iden)
+        public ElDstpOrderHdsController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
 
             _contextUsers = iden;
             _context = context;
+            _configuration = configuration;
         }
 
         public IActionResult Create(Mixed_Dstp_HD_DTL des)
@@ -32,7 +37,20 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public void ExecuteStoredProcedure(Int64 mrkno, Int64 itmno)
         {
-            _context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
+            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("MarketsData"));
+            using (constr)
+            {
+                OracleCommand cmd = new OracleCommand();
+                constr.Open();
+                cmd.Connection = constr;
+                cmd.CommandText = "GetSaleQty";
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
+                cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
+                cmd.ExecuteNonQuery();
+                constr.Close();
+            }
+            //_context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
         }
 
 
@@ -132,8 +150,9 @@ namespace MCE_Electronic_Orders.Controllers
                                         DstpSeq = decimal.Parse(id.ToString())
                                     };
 
-                                    //}; var ab = long.Parse(elDstpOrderDtl2.Dstpitennum.ToString());
-                                    //ExecuteStoredProcedure(long.Parse(id), ab);
+                                    //};
+                                    var ab = long.Parse(elDstpOrderDtl2.Dstpitennum.ToString());
+                                    ExecuteStoredProcedure(long.Parse(id), ab);
                                     //_context.ElDstpOrderDtls.Attach(elDstpOrderDtl2).State= EntityState.Added;
                                     _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
 
@@ -365,10 +384,7 @@ namespace MCE_Electronic_Orders.Controllers
         //        _context = context;
         //    }
 
-        public void ExecuteStoredProcedure(int BrId, string ItemNo)
-        {
-            _context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {BrId}, {ItemNo}");
-        }
+      
 
 
 
