@@ -773,14 +773,15 @@
 
     $('#VoucherNo_Btn').on('click', function () {
         var VoucherNo = $('#VoucherNoHidden').val();
-        if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
+        if (confirm("سيتم ترحيل الضبط بشكل نهائي ,هل أنت متأكد من ترحيل الضبط؟")) {
             $.ajax({
                 url: "/Voucher_Masters/Edit_Flag",
                 type: "POST",
                 data: { "VoucherNo": VoucherNo },
                 success: function (response) {
                     alert(response.message);
-                    location.reload();
+                    window.location.href ="/Voucher_Masters/create"
+                    //location.reload();
                 },
                 error: function (response) {
                     alert(response.message);

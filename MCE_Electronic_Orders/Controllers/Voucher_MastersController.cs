@@ -180,7 +180,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest("لا يمكن تكرار المادة في نفس الضبط مرتين");
+                return Json(new { success = false, message = "لا يمكن تكرار المادة في نفس الضبط مرتين" });
                 //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
 

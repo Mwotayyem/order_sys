@@ -128,7 +128,7 @@
             $("#SupplierDesc").val($("#SupplierDesc_DDL :selected").text());
 
             var SelectedText_SupplierNo = $("#VoucherType_DDL :selected").val();
-            if (SelectedText_SupplierNo == 2) {
+            if (SelectedText_SupplierNo == 3) {
 
                 var CompNo = $("#SupplierNo").val();
 
@@ -169,7 +169,7 @@
         }
         $("[id$=VoucherType_DDL]").on('change', function () {
             var SelectedText_SupplierNo = $("#VoucherType_DDL :selected").val();
-            if (SelectedText_SupplierNo == 2) {
+            if (SelectedText_SupplierNo == 3) {
                 document.getElementById('CompVouno_div').style.visibility = 'initial';
 
                 var CompNo = $("#SupplierNo").val();
