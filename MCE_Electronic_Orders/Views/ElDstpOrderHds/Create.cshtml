@@ -88,21 +88,21 @@
                 <div class="container">
                     <h1>الاسواق</h1>
                     <div class="row">
-                  
-
-                            @*<hr />
-                                <label>Select 2</label>
-                                <select name="field2" id="field2" multiple multiselect-search="true" multiselect-select-all="true" multiselect-max-items="3" asp-items="ViewBag.CompName" onchange="console.log(this.selectedOptions)">
-                                </select>*@
 
 
-                            <div class="container">
+                        @*<hr />
+                            <label>Select 2</label>
+                            <select name="field2" id="field2" multiple multiselect-search="true" multiselect-select-all="true" multiselect-max-items="3" asp-items="ViewBag.CompName" onchange="console.log(this.selectedOptions)">
+                            </select>*@
 
-                                <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
+
+                        <div class="container">
+
+                            <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
 
 
-                            </div>
-                            <span asp-validation-for="DstpDtlMarketId" class="text-danger"></span>
+                        </div>
+                        <span asp-validation-for="DstpDtlMarketId" class="text-danger"></span>
                         <br />
                         <div class="form-group">
                             <input type="submit" value="اضافة" class="btn btn-outline-success" id="insert" style="display:none" />
@@ -139,9 +139,10 @@
             <th>
                 @Html.DisplayNameFor(model => model.DstpCreateDate)
             </th>
-            @*<th>
-                    الاجراء
-                </th>*@
+
+            <th>
+
+            </th>
 
 
         </tr>
@@ -168,13 +169,7 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpCreateDate)
                 <td>
-                <th>
 
-                    <!--<td style="text-align: center;">
-                        <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>-->
-                    @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                    <!--</td>-->
-                </th>
 
 
             </tr>
@@ -423,48 +418,13 @@
 
 
 
-            //// Show Market Orders
-            //jQuery_3_1_0(".show-market-orders").click(function () {
-            //    jQuery_3_1_0("#OrderItems").show();
-            //    jQuery_3_1_0("#Orders").hide();
-            //});
+</script>
 
 
-
-            //// Show Order Details
-            //jQuery_3_1_0(".show-order-details").click(function () {
-            //    var OrderNo = jQuery_3_1_0(this).data("DstpDtlSer");
-            //    jQuery_3_1_0.ajax({
-            //        url: "/ElDstpOrderHds/GetDetails",
-            //        type: "GET",
-            //        data: { DstpSrl: OrderNo },
-            //        success: function (response) {
-            //            var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th> اسم السوق	</th><th>رقم التوزيعه	</th><th>الكميه</th><th>اسم الماده</th></tr></thead><tbody>";
-            //            jQuery_3_1_0.each(response, function (index, item) {
-            //                if (item.itemStatus == 3) {
-            //                    detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.DstpMarketName + "</td><td>" + item.DstpSrl + "</td><td class='item-qty'>" + item.DstpItemQty + "</td><td>" + item.DstpItemDesc "</td>' </td></tr>";
-
-            //                }
-            //                else {
-            //                    detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.DstpMarketName + "</td><td>" + item.DstpSrl + "</td><td class='item-qty'>" + item.DstpItemQty + "</td><td>" + item.DstpItemDesc "</td>'  </td></tr>";
-            //                }
-
-
-            //                detailsTable += "<td></td>";
-
-
-
-            //            });
-
-            //            detailsTable += "</tbody></table>";
-
-            //            jQuery_3_1_0("#details-container").html(detailsTable);
-            //            // تحديث معرف الطلب الحالي للزر انهاء
-            //            jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
-            //            jQuery_3_1_0("#order-details").show();
-            //        }
-            //    });
-            //});
-
-
+<script>
+    $(window).on('load', function () {
+        //$('.uloader').css('display', 'block');
+        //alert("hi");
+        $(".loader").fadeOut(2000);
+    });
 </script>

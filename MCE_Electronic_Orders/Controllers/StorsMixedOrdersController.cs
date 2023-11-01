@@ -233,24 +233,34 @@ namespace MCE_Electronic_Orders.Controllers
                 var userid1 = User.Identity.GetUserId();
                 var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
                 order.OrdersModifieduser = username.UserName.ToString();
-                _context.SaveChanges();
-
-
-
-                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using (constr)
+                try
                 {
-                    OracleCommand cmd = new OracleCommand();
-                    constr.Open();
-                    cmd.Connection = constr;
-                    cmd.CommandText = "ORDERS_STORES_TRANSACTION";
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = ordersReqNo;
-                    cmd.ExecuteNonQuery();
-                    constr.Close();
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "ORDERS_STORES_TRANSACTION";
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = ordersReqNo;
+
+                        cmd.ExecuteNonQuery();
+                        constr.Close();
+                        _context.SaveChanges();
+                        return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+
+
+                    }
+                }
+                catch (Exception ex)
+                {
+
+                    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
                 }
 
-                return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+
             }
             else
             {

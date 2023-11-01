@@ -497,6 +497,8 @@
 
 
             VoucherNo = int.Parse(item.VoucherNo.ToString());
+            <input type="hidden" id="VoucherNoHidden" value="@VoucherNo" />
+
         }
     </tbody>
 </table>
@@ -599,7 +601,9 @@
         {
             @if (!User.IsInRole("admin"))
             {
-                @Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })
+    <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
+
+                @*@Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
             }
         }
     }
@@ -763,6 +767,27 @@
         $('#PriceDiff').prop('readonly', true);
 
 
+    });
+
+
+
+    $('#VoucherNo_Btn').on('click', function () {
+        var VoucherNo = $('#VoucherNoHidden').val();
+        if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
+            $.ajax({
+                url: "/Voucher_Masters/Edit_Flag",
+                type: "POST",
+                data: { "VoucherNo": VoucherNo },
+                success: function (response) {
+                    alert(response.message);
+                    location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+            });
+        }
     });
 
 

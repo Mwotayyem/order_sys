@@ -201,25 +201,28 @@ namespace MCE_Electronic_Orders.Controllers
                 throw new Exception("");
             }
             VM.Flag = 1;
-
-
             OrdersFinDetail VD = _context.OrdersFinDetails.Where(f => f.DtlsVoucherNo == VM.VoucherNo).FirstOrDefault();
-
             VD.DtlsSeq = VM.MasterSeq;
-            
-            _context.SaveChanges();
-
-            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-            using (constr)
+            try
             {
-                OracleCommand cmd = new OracleCommand();
-                constr.Open();
-                cmd.Connection = constr;
-                cmd.CommandText = "ORDERS_VOUCHERS";
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("VOUCHER_NO", OracleDbType.Int64).Value = VoucherNo;
-                cmd.ExecuteNonQuery();
-                constr.Close();
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_VOUCHERS";
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("VOUCHER_NO", OracleDbType.Int64).Value = VoucherNo;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                    _context.SaveChanges();
+                    return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
             }
 
             //---------------------------------------------

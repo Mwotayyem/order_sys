@@ -533,7 +533,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-
+        [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
         {
 
@@ -551,21 +551,33 @@ namespace MCE_Electronic_Orders.Controllers
             //edt_flag.Flag = 1;
 
             _context.Update(flag_update);
-            _context.SaveChanges();
 
-
-            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-            using (constr)
+            try
             {
-                OracleCommand cmd = new OracleCommand();
-                constr.Open();
-                cmd.Connection = constr;
-                cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
-                cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
-                cmd.ExecuteNonQuery();
-                constr.Close();
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                    _context.SaveChanges();
+                    return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                }
             }
+            catch (Exception ex)
+            {
+
+                return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+            }
+
+
+
 
             return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 

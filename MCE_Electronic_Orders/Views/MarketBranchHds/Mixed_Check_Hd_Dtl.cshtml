@@ -429,7 +429,8 @@
 
 <br />
 <div>
-    <a asp-action="Edit_check_flag" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
+    <a id="capNo1" class="btn btn-outline-danger">حفظ</a>
+    @*<a asp-action="Edit_check_flag" id="capNo1" class="btn btn-info">حفظ</a>*@
 </div>
 
 @*@if (!User.IsInRole("admin"))
@@ -548,6 +549,30 @@
 
     });
 
+    $('#capNo1').on('click', function () {
+        var cap_no = $("#captureNo1").val();
+
+        if (confirm("هل أنت متأكد من ترحيل المعلومات؟")) {
+            $.ajax({
+                url: "/MarketBranchHds/Edit_check_flag",
+                type: "POST",
+                data: { "cap": cap_no },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#captureNo1').val(this.captureNo1);
+                    })
+                    alert(response.message);
+                    location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+
+            });
+        }
+    });
+
 
 
 
@@ -657,7 +682,7 @@
     $(document).ready(function () {
         $('#add-table').click(function () {
             // جمع بيانات الحقول
-            var $('#captureNo1').val();
+            var Captureno=$('#captureNo1').val();
             var Description = $('#description1').val();
             var ItemNo = $('#ItemNo').val();
             var Itemqty = $('#Itemqty').val();
@@ -718,49 +743,6 @@
 
 
 
-
-
-
-
-
-    //    $(document).ready(function () {
-    //        $('#myForm').submit(function (event) {
-    //            event.preventDefault(); // منع إعادة تحميل الصفحة عند الضغط على زر الحفظ
-
-    //            // اجمع البيانات من حقول الإدخال
-    //            var formData = $('#myForm').serialize();
-
-    //            // أرسل البيانات إلى الواجهة الخلفية باستخدام AJAX
-    //            $.ajax({
-    //                url: $('#myForm').attr('action'),
-    //                type: 'POST',
-    //                data: formData,
-    //                success: function (data) {
-    //                    // إضافة البيانات المحفوظة إلى الجدول بعد الحفظ
-    //                    var newRow = '<tr>';
-    //                    newRow += '<td>' + data.captureNo1 + '</td>';
-    //                    '<td>' + data.description1 + '</td>';
-    //                    '<td>' + data.ItemNo + '</td>';
-    //                    '<td>' + data.Itemqty + '</td>';
-    //                    '<td>' + data.ItemName + '</td>';
-    //                    '<td>' + data.Batchno + '</td>';
-    //                    '<td>' + data.StrDate + '</td>';
-    //                    '<td>' + data.Enddate + '</td>';
-    //                    '<td>' + data.Bookno + '</td>';
-    //                    '<td>' + data.result + '</td>';
-    //                    '<td>' + data.Note + '</td>';
-    //                    '<button class="btn btn-danger btn-sm delete">حذف</button>';
-    //                    // ... (بقية الحقول)
-    //                    newRow += '</tr>';
-
-    //                    $('#data-table tbody').append(newRow);
-
-    //                    // مسح محتوى حقول الإدخال بعد الحفظ
-    //                    $('#myForm')[0].reset();
-    //                }
-    //            });
-    //        });
-    //});
 
 
 
@@ -829,24 +811,7 @@
     });
 
 
-    $("[#capNo1]").on('click', function () {
-        var cap_no = $("#captureNo1").val();
-        alert(cap_no)
-        $.ajax({
-            url: "/MarketBranchHds/Edit_check_flag",
-            type: "POST",
-            data: { "cap": cap_no },
-            success: function (response) {
-                $(response).each(function () {
-
-                    $('#captureNo1').val(this.captureNo1);
-
-                })
-            },
-
-        });
-
-    });
+   
 
 </script>
 

@@ -35,7 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Header_Details(des));
 
         }
-        public void ExecuteStoredProcedure(Int64 mrkno, Int64 itmno)
+        public Int64 ExecuteStoredProcedure(Int64 mrkno, Int64 itmno)
         {
             OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("MarketsData"));
             using (constr)
@@ -47,8 +47,9 @@ namespace MCE_Electronic_Orders.Controllers
                 cmd.CommandType = CommandType.Text;
                 //cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
                 //cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
-             var cc =   cmd.ExecuteScalar();
+             var QTY =   cmd.ExecuteScalar();
                 constr.Close();
+                return (long)Math.Ceiling(double.Parse(QTY.ToString()));
             }
             //_context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
         }
@@ -139,20 +140,20 @@ namespace MCE_Electronic_Orders.Controllers
                                     //Message += "Id: " + id + "  Fruit Name: " + name + "\\n";
 
                                     // إضافة بيانات إلى الجدول MarketBranchDtl
+                                    var ab = long.Parse(elDstpOrderHd.DstpItemsNo.ToString());
+                                    var QTY=ExecuteStoredProcedure(long.Parse(id), ab);
                                     elDstpOrderDtl2 = new ElDstpOrderDtl
                                     {
                                         DstpDtlSer = elDstpOrderHd.DstpSrl,
                                         DstpDtlItemName = elDstpOrderHd.DstpItemDesc,
                                         DstpDtlMarketName = name.ToString(),
                                         DstpDtlMarketId = long.Parse(id.ToString()),
-                                        DstpItemQty = MHD.DstpItemQty,
+                                        DstpItemQty = QTY,
                                         Dstpitennum = elDstpOrderHd.DstpItemsNo,
-                                        DstpSeq = decimal.Parse(id.ToString())
-                                    };
+                                        DstpSeq = int.Parse(id.ToString())
 
                                     //};
-                                    var ab = long.Parse(elDstpOrderDtl2.Dstpitennum.ToString());
-                                    ExecuteStoredProcedure(long.Parse(id), ab);
+                                    };
                                     //_context.ElDstpOrderDtls.Attach(elDstpOrderDtl2).State= EntityState.Added;
                                     _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
 

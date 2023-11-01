@@ -163,6 +163,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View();
         }
+        [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, distrputionmix DTL, ElDstpOrderHd MHD)
         {
 
@@ -178,34 +179,43 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 _context.Update(flag_update);
-                _context.SaveChanges();
+              
 
 
 
-
-                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using (constr)
+                try
                 {
-                    OracleCommand cmd = new OracleCommand();
-                    constr.Open();
-                    cmd.Connection = constr;
-                    cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
-                    cmd.ExecuteNonQuery();
-                    constr.Close();
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
+                        cmd.ExecuteNonQuery();
+                        constr.Close();
+                        _context.SaveChanges();
+                        return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    
+                    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
                 }
 
 
-
             }
-            catch (Exception)
+            catch (Exception ex)
             {
 
-
             }
+                return View("Index", Get_Header_Details(DTL));
             //distrputionmix DTL = new distrputionmix();
-            return View("Index", Get_Header_Details(DTL));
+         
         }
 
         public IActionResult GetDetails(decimal orderNo)

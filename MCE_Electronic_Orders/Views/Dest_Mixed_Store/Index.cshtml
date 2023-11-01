@@ -119,48 +119,7 @@
                                 </tbody>
                             </table>
 
-                            @*<paging total-records="@ViewBag.TotalRecords"
-                                page-no="@ViewBag.PageNo" page-size="@ViewBag.PageSize"></paging>*@
-
-                            @*<paging total-records="@ViewBag.TotalRecords"
-                                    page-no="@ViewBag.PageNo"
-                                    page-size="@ViewBag.PageSize"
-                                    show-prev-next="true"
-                                    show-total-pages="true"
-                                    show-total-records="true"
-                                    show-page-size-nav="true"
-                                    show-first-numbered-page="true"
-                                    show-last-numbered-page="true"
-                                    gap-size="2"
-                                    max-displayed-pages="3"
-                                    query-string-key-page-no="p"
-                                    query-string-key-page-size="s"
-                                    query-string-value="@@(Request.QueryString.Value)"
-                                    page-size-nav-block-size="10"
-                                    page-size-nav-max-items="3"
-                                    page-size-nav-on-change="get"
-                                    page-size-nav-form-method="this.form.submit();"
-                                    class="row"
-                                    class-paging-control-div="col"
-                                    class-info-div="col"
-                                    class-page-size-div="col"
-                                    class-paging-control="pagination"
-                                    class-active-page="disabled"
-                                    class-disabled-jumping-button="disabled"
-                                    class-total-pages="badge badge-secondary"
-                                    class-total-records="badge badge-info"
-                                    text-page-size="Items per page:"
-                                    text-total-pages="pages"
-                                    text-total-records="records"
-                                    text-first="&laquo;"
-                                    text-last="&raquo;"
-                                    text-previous="&lsaquo;"
-                                    text-next="&rsaquo;"
-                                    sr-text-first="First"
-                                    sr-text-last="Last"
-                                    sr-text-previous="Previous"
-                                    sr-text-next="Next">
-                            </paging>*@
+                  
 
                         </div>
 
@@ -190,7 +149,7 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
-                                        <a id="capNo1" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
+                                        <a id="capNo1"  class="btn btn-info">حفظ</a>
                                     </div>
                                 </div>
                             </div>
@@ -221,9 +180,7 @@
 
 <script>
     jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
-    /*  $('.show-order-details').attr("onclick", "ShowHide()")*/
-    /* $('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")*/
-    //$('.show-order-details').attr("onclick", "return  $('#OrderItems').collapse('show');")
+   
 
 </script>
 <script>
@@ -243,20 +200,6 @@
     });
 
 
-    ////OrderDetails Buttons
-    //jQuery_3_1_0("#OrderDetailsNextBtn").on("click", function () {
-    //    jQuery_3_1_0("#OrderItems").collapse('show');
-    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
-    //});
-    //jQuery_3_1_0("#OrderDetailsPrevBtn").on("click", function () {
-    //    jQuery_3_1_0("#Orders").collapse('show');
-    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
-    //});
-
-    //jQuery_3_1_0("#OrderDetailsL").on("click", function () {
-    //    jQuery_3_1_0("#OrderDetails").collapse('show');
-    //});
-
     //OrderItems Buttons
 
     jQuery_3_1_0("#OrderItemsPrevBtn").on("click", function () {
@@ -266,6 +209,11 @@
     jQuery_3_1_0("#OrderItemsL").on("click", function () {
         jQuery_3_1_0("#OrderItems").collapse('show');
     });
+
+
+
+
+
 </script>
 
 
@@ -289,21 +237,19 @@
 
         jQuery_3_1_0('#capNo1').on('click', function () {
             var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
-            alert(cap_no)
-            jQuery_3_1_0.ajax({
-                url: "/Dest_Mixed_Store/Edit_check_flag",
-                type: "POST",
-                data: { "cap": cap_no },
-                success: function (response) {
-                    jQuery_3_1_0(response).each(function () {
-
-                        jQuery_3_1_0('#DstpSrl').val(this.DstpSrl);
-
-                    })
-                },
-
-            });
-
+            if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
+                jQuery_3_1_0.ajax({
+                    url: "/Dest_Mixed_Store/Edit_check_flag",
+                    type: "POST",
+                    data: { "cap": cap_no },
+                    success: function (response) {
+                        alert(response.message);
+                    },
+                    error: function (response) {
+                        alert(response.message);
+                    }
+                });
+            }
         });
         //var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
 

@@ -679,7 +679,7 @@ namespace MCE_Electronic_Orders.Models
                 entity.ToView("ORDERS_MARKETS");
 
                 entity.Property(e => e.ActiveFlag)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("ACTIVE_FLAG");
 
                 entity.Property(e => e.DbLink)
@@ -693,11 +693,11 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("IP_ADDRESS");
 
                 entity.Property(e => e.IsInvest)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("IS_INVEST");
 
                 entity.Property(e => e.MarketId)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("MARKET_ID");
 
                 entity.Property(e => e.MarketName)
@@ -711,7 +711,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("NIELSEN_CODE");
 
                 entity.Property(e => e.RegionId)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("REGION_ID");
 
                 entity.Property(e => e.RegionName)
@@ -720,7 +720,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("REGION_NAME");
 
                 entity.Property(e => e.StoreCode)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("STORE_CODE");
 
                 entity.Property(e => e.TnsName)

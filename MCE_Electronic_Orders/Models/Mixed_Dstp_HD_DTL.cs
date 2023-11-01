@@ -17,15 +17,15 @@ namespace MCE_Electronic_Orders.Models
             elDstpOrderDtls = new HashSet<ElDstpOrderDtl>();
         }
         [Display(Name = "رقم التوزيعه")]
-        public decimal DstpSrl { get; set; }
+        public long DstpSrl { get; set; }
         [Display(Name = "رقم الماده")]
-        public decimal? DstpItemsNo { get; set; }
+        public long? DstpItemsNo { get; set; }
         [Display(Name = " الباركود")]
-        public decimal? DstpItemBar { get; set; }
+        public long? DstpItemBar { get; set; }
         [Display(Name = "اسم الماده")]
         public string DstpItemDesc { get; set; }
         [Display(Name = "رقم السوق ")]
-        public Int64 DstpMarketId { get; set; }
+        public long DstpMarketId { get; set; }
         [Display(Name = "اسم السوق")]
         public string DstpMarketName { get; set; }
         public bool Selected { get; set; }
@@ -33,39 +33,39 @@ namespace MCE_Electronic_Orders.Models
         public string DstpCreateUser { get; set; }
         [Display(Name = "تاريخ الدخول")]
         public DateTime? DstpCreateDate { get; set; }
-        public decimal? Flag { get; set; }
+        public long? Flag { get; set; }
         [Display(Name = " حالة التوزيعه")]
-        public decimal? Status { get; set; }
-        public decimal? DstpStoreNo { get; set; }
+        public long? Status { get; set; }
+        public long? DstpStoreNo { get; set; }
 
         public virtual ICollection<ElDstpOrderDtl> elDstpOrderDtls { get; set; }
 
 
         [Display(Name = "رقم التوزيعه")]
-        public decimal DstpDtlSer { get; set; }
+        public long DstpDtlSer { get; set; }
         [Display(Name = "اسم الماده")]
 
         public string DstpDtlItemName { get; set; }
         [Display(Name = "رقم السوق ")]
-        public decimal? DstpDtlMarketId { get; set; }
+        public long? DstpDtlMarketId { get; set; }
         [Display(Name = "اسم السوق")]
         public string DstpDtlMarketName { get; set; }
         [Display(Name = "الكميه")]
-        public decimal? DstpItemQty { get; set; }
-        public decimal? Dstpitennum { get; set; }
-        public decimal DstpSeq { get; set; }
+        public long? DstpItemQty { get; set; }
+        public long? Dstpitennum { get; set; }
+        public long DstpSeq { get; set; }
         public virtual ElDstpOrderHd OrderNoNavigation { get; set; }
         //***********************Marktes*********************
 
-        public decimal MarketId { get; set; }
+        public long MarketId { get; set; }
         public string MarketName { get; set; }
         public string IpAddress { get; set; }
-        public decimal? RegionId { get; set; }
+        public long? RegionId { get; set; }
         public string RegionName { get; set; }
-        public decimal? StoreCode { get; set; }
-        public decimal? ActiveFlag { get; set; }
+        public long? StoreCode { get; set; }
+        public long? ActiveFlag { get; set; }
         public string DbLink { get; set; }
-        public decimal? IsInvest { get; set; }
+        public long? IsInvest { get; set; }
         public string NielsenCode { get; set; }
         public string TnsName { get; set; }
 

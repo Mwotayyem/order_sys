@@ -469,9 +469,8 @@
                         data: { OrdersReqNo: ordersReqNo },
                         success: function (response) {
                             if (response.success) {
-                                //alert(response.message);
-                                // تحديث حالة الطلب في الجدول الأول
-                                jQuery_3_1_0(".order-row[data-order-no='" + OrdersReqNo + "']").find(".status").text("2");
+                           
+                                alert(response.message);
                                 location.reload();
                             } else {
                                 alert(response.message);

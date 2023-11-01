@@ -12,17 +12,17 @@ namespace MCE_Electronic_Orders.Models
             ElDstpOrderDtls = new HashSet<ElDstpOrderDtl>();
         }
 
-        public decimal DstpSrl { get; set; }
-        public decimal? DstpItemsNo { get; set; }
-        public decimal? DstpItemBar { get; set; }
+        public long DstpSrl { get; set; }
+        public long? DstpItemsNo { get; set; }
+        public long? DstpItemBar { get; set; }
         public string DstpItemDesc { get; set; }
-        public decimal? DstpMarketId { get; set; }
+        public long? DstpMarketId { get; set; }
         public string DstpMarketName { get; set; }
         public string DstpCreateUser { get; set; }
         public DateTime? DstpCreateDate { get; set; }
-        public decimal? Flag { get; set; }
-        public decimal? Status { get; set; }
-        public decimal? DstpStoreNo { get; set; }
+        public long? Flag { get; set; }
+        public long? Status { get; set; }
+        public long? DstpStoreNo { get; set; }
 
         public virtual ICollection<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
     }

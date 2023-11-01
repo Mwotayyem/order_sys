@@ -568,8 +568,8 @@
                             if (response.success) {
                                 //alert(response.message);
                                 // تحديث حالة الطلب في الجدول الأول
-                                jQuery_3_1_0(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("3");
-
+                             
+                                alert(response.message);
                                 location.reload();
                             } else {
                                 alert(response.message);
