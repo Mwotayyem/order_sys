@@ -11,9 +11,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "market,trade,admin")]
     public class Voucher_MastersController : Controller
     {
         private readonly ModelContext _context;
@@ -27,10 +29,10 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: Voucher_Masters
-        public async Task<IActionResult> Index()
-        {
-            return View(await _context.OrdersFinMasters.ToListAsync());
-        }
+        //public async Task<IActionResult> Index()
+        //{
+        //    return View(await _context.OrdersFinMasters.ToListAsync());
+        //}
 
 
         // GET: Voucher_Masters
@@ -41,25 +43,26 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        // GET: Voucher_Masters/Details/5
-        public async Task<IActionResult> Details(string id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
+        //// GET: Voucher_Masters/Details/5
+        //public async Task<IActionResult> Details(string id)
+        //{
+        //    if (id == null)
+        //    {
+        //        return NotFound();
+        //    }
 
-            var ordersFinMaster = await _context.OrdersFinMasters
-                .FirstOrDefaultAsync(m => m.VoucherNo == id);
-            if (ordersFinMaster == null)
-            {
-                return NotFound();
-            }
+        //    var ordersFinMaster = await _context.OrdersFinMasters
+        //        .FirstOrDefaultAsync(m => m.VoucherNo == id);
+        //    if (ordersFinMaster == null)
+        //    {
+        //        return NotFound();
+        //    }
 
-            return View(ordersFinMaster);
-        }
+        //    return View(ordersFinMaster);
+        //}
 
         // GET: Voucher_Masters/Create
+        [Authorize(Roles = "market,admin")]
         public IActionResult Create(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
@@ -70,6 +73,7 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "market,admin")]
         public async Task<IActionResult> Create([Bind("MasterSeq,MarketNo,MarketDesc,SupplierNo,SupplierDesc,TotalVal,DateTrn,UserMan,VoucherNo,SumCostVal,SumPriceVal,VoucherNote,VoucherStatus,VoucherType,CircleFlag,PayNo,ToTradeUser,ToTradeDate,ToFincUser,ToFincDate,UpdateFlag,SupplierNatId,CompVouno")] OrdersFinMaster VM, Mixed_Vouchers_HD VHD)
         {
             try
@@ -200,7 +204,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         }
-
+        [Authorize(Roles = "market,admin")]
         public IActionResult Edit_Flag(string VoucherNo, Mixed_Vouchers_HD VHD)
         {
 
@@ -249,40 +253,98 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        // GET: Voucher_Masters/Edit/5
-        public async Task<IActionResult> Edit(string id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
+        //// GET: Voucher_Masters/Edit/5
+        //public async Task<IActionResult> Edit(string id)
+        //{
+        //    if (id == null)
+        //    {
+        //        return NotFound();
+        //    }
 
-            var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
-            if (ordersFinMaster == null)
-            {
-                return NotFound();
-            }
-            return View(ordersFinMaster);
-        }
+        //    var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
+        //    if (ordersFinMaster == null)
+        //    {
+        //        return NotFound();
+        //    }
+        //    return View(ordersFinMaster);
+        //}
 
         // POST: Voucher_Masters/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Edit(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
+        //{
+        //    id = Request.Form["VoucherNo"].First();
+        //    if (id != ordersFinMaster.VoucherNo)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    if (ModelState.IsValid)
+        //    {
+        //        try
+        //        {
+        //            _context.Update(ordersFinMaster);
+        //            await _context.SaveChangesAsync();
+        //        }
+        //        catch (DbUpdateConcurrencyException)
+        //        {
+        //            if (!OrdersFinMasterExists(ordersFinMaster.VoucherNo))
+        //            {
+        //                return NotFound();
+        //            }
+        //            else
+        //            {
+        //                throw;
+        //            }
+        //        }
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    return View(ordersFinMaster);
+        //}
+
+        // GET: Voucher_Masters/Delete/5
+        [Authorize(Roles = "trade,admin")]
+        public async Task<IActionResult> Delete(Mixed_Vouchers_HD VHD)
         {
+            return View(Get_Master_Details_Companies(VHD));
+        }
+
+        //POST: Voucher_Masters/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "trade,admin")]
+        public async Task<IActionResult> DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
+        {
+            id = Request.Form["VoucherNo"].First();
             if (id != ordersFinMaster.VoucherNo)
             {
                 return NotFound();
             }
-
             if (ModelState.IsValid)
             {
                 try
                 {
-                    _context.Update(ordersFinMaster);
-                    await _context.SaveChangesAsync();
+                        OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                        using (constr)
+                        {
+                            OracleCommand cmd = new OracleCommand();
+                            constr.Open();
+                            cmd.Connection = constr;
+                            cmd.CommandText = "UPDATE ORDERS_FIN_MASTER SET USERNAME_DELETED=N'"+ordersFinMaster.Usernamedeleted+ "' , DATE_DELETED = sysdate, DELETE_NOTE = N'"+ordersFinMaster.Deletenote+ "', VOUCHER_STATUS=1 WHERE VOUCHER_NO="+id+"";
+                            cmd.CommandType = CommandType.Text;
+                            cmd.ExecuteNonQuery();
+                            constr.Close();
+                            _context.SaveChanges();
+                        TempData["Message"] = "تم حذف الضبط بنجاح";
+                        //return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+                        return RedirectToAction("Delete");
+                    }
+                    //ordersFinMaster.VoucherStatus = 1;
+                    //_context.Update(ordersFinMaster);
+                    //await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
@@ -298,23 +360,10 @@ namespace MCE_Electronic_Orders.Controllers
                 return RedirectToAction(nameof(Index));
             }
             return View(ordersFinMaster);
-        }
-
-        // GET: Voucher_Masters/Delete/5
-        public async Task<IActionResult> Delete(Mixed_Vouchers_HD VHD)
-        {
-            return View(Get_Master_Details_Companies(VHD));
-        }
-
-        // POST: Voucher_Masters/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(string id)
-        {
-            var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
-            _context.OrdersFinMasters.Remove(ordersFinMaster);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            //var ordersFinMaster = await _context.OrdersFinMasters.FindAsync(id);
+            //_context.OrdersFinMasters.Remove(ordersFinMaster);
+            //await _context.SaveChangesAsync();
+            //return RedirectToAction(nameof(Index));
         }
 
         private bool OrdersFinMasterExists(string id)
@@ -471,7 +520,7 @@ namespace MCE_Electronic_Orders.Controllers
         public JsonResult GetVoucherData(string VoucherNo)
         {
 
-            var _Voucher = _context.OrdersFinMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal,o.TotalVal }).Where(m => m.VoucherNo == VoucherNo).SingleOrDefault();
+            var _Voucher = _context.OrdersFinMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal,o.TotalVal }).Where(m => m.VoucherNo == VoucherNo && m.VoucherStatus!=1).SingleOrDefault();
             var _voucher_type = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 6 && r.Code == _Voucher.VoucherType).SingleOrDefault();
             var _voucher_Status = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 8 && r.Code == _Voucher.VoucherStatus).SingleOrDefault();
 
@@ -507,14 +556,5 @@ namespace MCE_Electronic_Orders.Controllers
            
 
         }
-
-        //[HttpPost]
-        //public JsonResult GetCurr_AggNo(long CompCode)
-        //{
-        //    var _Companies_AggNo = long.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntCompCode, o.AgrmntEndDate }).Where(x => x.AgrmntCompCode == CompCode).Max(o => o.AgrmntNo).ToString());
-
-        //    return new JsonResult(_Companies_AggNo);
-
-        //}
     }
 }

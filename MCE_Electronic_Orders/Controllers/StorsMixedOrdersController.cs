@@ -15,7 +15,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "admin,comp,store")]
     public class StorsMixedOrdersController : Controller
     {
         private readonly ModelContext _context;
@@ -92,6 +92,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "store,admin")]
         public IActionResult FineshedOrderStore(decimal OrderNo)
         {
             var order = _context.OrdersStorsHds.SingleOrDefault(o => o.OrdersReqNo == OrderNo);

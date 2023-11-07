@@ -12,7 +12,7 @@ using Microsoft.AspNet.Identity;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "store,admin")]
+    [Authorize(Roles = "market,store,admin")]
     public class OrdersStorsHdsController : Controller
     {
         long Max;
@@ -52,6 +52,7 @@ namespace MCE_Electronic_Orders.Controllers
         //}
 
         // GET: OrdersStorsHds/Create
+        [Authorize(Roles = "admin,market")]
         public IActionResult Create(Mixed_Stors_Hd_Dtls HD)
         {
             return View(GetHeaderDetails(HD));
@@ -70,6 +71,7 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "admin,market")]
         //public async Task<IActionResult> Create([Bind("OrdersReqNo,OrdersLinkNo,OrdersStartDate,OrdersExdate,OrdersStoreNo,OrdersCqty,OrdersQty,OrdersStatus,OrdersStatusDesc,OrdersUnit,OrdersUnitDesc,OrdersRequsetDate,OrdersReceiptSer,OrdersCreateduser,OrdersCreateddate,OrdersModifieduser,OrdersMarketid,OrdersFlag,OrderMarketName")] OrdersStorsHd ordersStorsHd)
         public async Task<IActionResult> Create(OrdersStorsHd ordersStorsHd, Mixed_Stors_Hd_Dtls HD)
         {

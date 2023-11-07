@@ -24,14 +24,14 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        [Authorize(Roles = "comp,admin")]
+        //[Authorize(Roles = "comp,admin,market")]
         public ActionResult Index(Mixed_Dstp_HD_DTL DTL)
         {
 
             return View(Get_Header_Details(DTL));
         }
 
-        [Authorize(Roles = "store,admin")]
+        //[Authorize(Roles = "store,admin")]
         public ActionResult Fineshed_Dest_Store(Mixed_Dstp_HD_DTL DTL)
         {
             return View(Get_Header_Details(DTL));
@@ -242,19 +242,56 @@ namespace MCE_Electronic_Orders.Controllers
 
         public Mixed_Dstp_HD_DTL Get_Header_Details(Mixed_Dstp_HD_DTL MHD)
         {
+
             var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Flag == 2
+                                          where h.Flag == 2 && d.DstpDtlMarketId == GetUserBranch()
                                           select d).ToList();
+
+            List<ElDstpOrderHd> query2 = (from h in _context.ElDstpOrderHds
+                                         join d in _context.ElDstpOrderDtls on h.DstpSrl equals d.DstpDtlSer
+                                          where h.Flag == 2 && d.DstpDtlMarketId == GetUserBranch()
+                                         select h).ToList();
+
+
+
+
+            //var query = (from d in _context.ElDstpOrderDtls
+            //                 join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
+            //                 where h.Flag == 2 && d.DstpDtlMarketId==GetUserBranch()
+            //                 select new
+            //                 {
+            //                     DstpDtlSer = d.DstpDtlSer,
+            //                     DstpDtlItemName = d.DstpDtlItemName,
+            //                     DstpDtlMarketId = d.DstpDtlMarketId,
+            //                     DstpDtlMarketName = d.DstpDtlMarketName,
+            //                     DstpItemQty = d.DstpItemQty,
+            //                     DstpSeq = d.DstpSeq,
+            //                     Dstpitennum = d.Dstpitennum,
+            //                     DstpSrl = h.DstpSrl,
+            //                     DstpItemsNo = h.DstpItemsNo,
+            //                     DstpItemBar = h.DstpItemBar,
+            //                     DstpItemDesc = h.DstpItemDesc,
+            //                     DstpMarketId = h.DstpMarketId,
+            //                     DstpMarketName = h.DstpMarketName,
+            //                     DstpCreateUser = h.DstpCreateUser,
+            //                     Flag = h.Flag,
+            //                     Status = h.Status,
+            //                     DstpStoreNo = h.DstpStoreNo
+            //                 }).ToList();
+
 
 
             var model = new Mixed_Dstp_HD_DTL()
             {
-                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Flag == 2).ToList(),
+                //ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Flag == 2).ToList(),
+                ElD_HD_Collection = query2.AsEnumerable(),
                 ElD_DTL_Collection = query.AsEnumerable(),
                 Market_Collection = _context.OrdersMarkets.ToList(),
+                OrdersLookupTable= _context.OrdersLookupTables.ToList()
 
             };
 

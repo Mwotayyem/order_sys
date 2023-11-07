@@ -19,44 +19,44 @@
     <div class="row">
         <div class="container">
             <div class="col-md-12">
-                
-                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                    <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
-                        <thead>
-                            <tr class="table-active" style="border-radius:5px">
-                                <th></th>
-                                <th style="text-align: center;">معلومات الضبط المراد حذفة</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
 
-                            <tr class="table-primary">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: center;">معلومات الضبط المراد حذفة</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
 
-                                <td style="text-align: center;" colspan="3">
-                                    <div class="form-group">
-                                        <label asp-for="VoucherNo" class="control-label"></label>
-                                        <input asp-for="VoucherNo" class="form-control" required />
-                                        <span asp-validation-for="VoucherNo" class="text-danger"></span>
-                                    </div>
-                                </td>
+                        <tr class="table-primary">
 
-                            </tr>
-                            <tr class="table-primary">
+                            <td style="text-align: center;" colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="VoucherNo" class="control-label"></label>
+                                    <input asp-for="VoucherNo" class="form-control" required />
+                                    <span asp-validation-for="VoucherNo" class="text-danger"></span>
+                                </div>
+                            </td>
 
-                                <td style="text-align: center;" colspan="3">
-                                    <div class="form-group">
-                                        <label asp-for="Deletenote" class="control-label"></label>
-                                        <textarea asp-for="Deletenote" class="form-control" required></textarea>
-                                        <span asp-validation-for="Deletenote" class="text-danger"></span>
-                                    </div>
+                        </tr>
+                        <tr class="table-primary">
 
-                                </td>
+                            <td style="text-align: center;" colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="Deletenote" class="control-label"></label>
+                                    <textarea asp-for="Deletenote" class="form-control" required></textarea>
+                                    <span asp-validation-for="Deletenote" class="text-danger"></span>
+                                </div>
 
-                            </tr>
-                        </tbody>
-                    </table>
-                    <br />
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+                <br />
 
             </div>
         </div>
@@ -65,177 +65,179 @@
     <div class="row" style=" margin-top: -2%;">
         <div class="container">
             <div class="col-md-12">
-               
-                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                    <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
-                        <thead>
 
-                        </thead>
-                        <tbody>
-                            <tr class="table-primary">
-                                <td style="text-align: center;">
-                                    <div class="form-group">
-                                        <label asp-for="MarketNo" class="control-label"></label>
-                                        <input asp-for="MarketNo" class="form-control" readonly />
-                                        <span asp-validation-for="MarketNo" class="text-danger"></span>
-                                    </div>
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
 
-
-                                </td>
-                                <td style="text-align: center;" colspan="2">
-                                    <div class="form-group">
-                                        <label asp-for="MarketDesc" class="control-label"></label>
-                                        <input asp-for="MarketDesc" class="form-control" readonly />
-                                        <span asp-validation-for="MarketDesc" class="text-danger"></span>
-                                    </div>
-
-                                </td>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="MarketNo" class="control-label"></label>
+                                    <input asp-for="MarketNo" class="form-control" readonly />
+                                    <span asp-validation-for="MarketNo" class="text-danger"></span>
+                                </div>
 
 
-                            </tr>
-                            <tr class="table-primary">
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="VoucherType" class="control-label"></label>
-                                        <input id="VoucherType" class="form-control" readonly />
-                                        <span asp-validation-for="VoucherType" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="VoucherStatus" class="control-label"></label>
-                                        <input id="VoucherStatus" class="form-control" readonly />
-                                        <span asp-validation-for="VoucherStatus" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="VoucherNote" class="control-label"></label>
-                                        <textarea asp-for="VoucherNote" class="form-control" readonly></textarea>
-                                        <span asp-validation-for="VoucherNote" class="text-danger"></span>
-                                    </div>
-                                </td>
-                            </tr>
+                            </td>
+                            <td style="text-align: center;" colspan="2">
+                                <div class="form-group">
+                                    <label asp-for="MarketDesc" class="control-label"></label>
+                                    <input asp-for="MarketDesc" class="form-control" readonly />
+                                    <span asp-validation-for="MarketDesc" class="text-danger"></span>
+                                </div>
 
-                            <tr class="table-primary">
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="SupplierNo" class="control-label"></label>
-                                        <input asp-for="SupplierNo" class="form-control" readonly />
-                                        <span asp-validation-for="SupplierNo" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td colspan="2">
-                                    <div class="form-group">
-                                        <label asp-for="SupplierDesc" class="control-label"></label>
-                                        <input asp-for="SupplierDesc" class="form-control" readonly></input>
+                            </td>
 
-                                        @*@if (Model.Master_Collections.Count() > 0)
+
+                        </tr>
+                        <tr class="table-primary">
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="VoucherType" class="control-label"></label>
+                                    <input id="VoucherType" class="form-control" readonly />
+                                    <span asp-validation-for="VoucherType" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="VoucherStatus" class="control-label"></label>
+                                    <input id="VoucherStatus" class="form-control" readonly />
+                                    <span asp-validation-for="VoucherStatus" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="VoucherNote" class="control-label"></label>
+                                    <textarea asp-for="VoucherNote" class="form-control" readonly></textarea>
+                                    <span asp-validation-for="VoucherNote" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="SupplierNo" class="control-label"></label>
+                                    <input asp-for="SupplierNo" class="form-control" readonly />
+                                    <span asp-validation-for="SupplierNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td colspan="2">
+                                <div class="form-group">
+                                    <label asp-for="SupplierDesc" class="control-label"></label>
+                                    <input asp-for="SupplierDesc" class="form-control" readonly></input>
+
+                                    @*@if (Model.Master_Collections.Count() > 0)
+                                        {
+
+                                            @foreach (var item in Model.Master_Collections)
                                             {
-
-                                                @foreach (var item in Model.Master_Collections)
+                                                @if (item.Flag == 0)
                                                 {
-                                                    @if (item.Flag == 0)
-                                                    {
 
-                                                        <select id="SupplierDesc_DDL" asp-for="SupplierDesc" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
-                                                            <option>--أختر--</option>
-                                                        </select>
-                                                        var SupplierNo = item.SupplierNo;
-                                                        var SupplierDesc = item.SupplierDesc;
-                                                        var Notes = item.VoucherNote;
-                                                        <input type="hidden" id="SupplierNoHidden" value="@SupplierNo" />
-                                                        <input type="hidden" id="SupplierDescHidden" value="@SupplierDesc" />
-                                                        <input type="hidden" id="NotesDescHidden" value="@Notes" />
+                                                    <select id="SupplierDesc_DDL" asp-for="SupplierDesc" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
+                                                        <option>--أختر--</option>
+                                                    </select>
+                                                    var SupplierNo = item.SupplierNo;
+                                                    var SupplierDesc = item.SupplierDesc;
+                                                    var Notes = item.VoucherNote;
+                                                    <input type="hidden" id="SupplierNoHidden" value="@SupplierNo" />
+                                                    <input type="hidden" id="SupplierDescHidden" value="@SupplierDesc" />
+                                                    <input type="hidden" id="NotesDescHidden" value="@Notes" />
 
-                                                        <script>
-                                                            $(window).on('load', function () {
-                                                                $("#SupplierNo").val($("#SupplierNoHidden").val());
-                                                                $("#SupplierDesc").val($("#SupplierNoHidden").val());
-                                                                var SupplierNo = $("#SupplierNoHidden").val();
-                                                                var SupplierDesc = $("#SupplierDescHidden").val();
-                                                                var Notes = $("#NotesDescHidden").val();
-                                                                $("#SupplierDesc_DDL option[value='" + SupplierNo + "']").attr('selected', 'selected');
-                                                                $("#select2-SupplierDesc_DDL-container").text(SupplierDesc);
-                                                                $("#VoucherNote").text(Notes);
+                                                    <script>
+                                                        $(window).on('load', function () {
+                                                            $("#SupplierNo").val($("#SupplierNoHidden").val());
+                                                            $("#SupplierDesc").val($("#SupplierNoHidden").val());
+                                                            var SupplierNo = $("#SupplierNoHidden").val();
+                                                            var SupplierDesc = $("#SupplierDescHidden").val();
+                                                            var Notes = $("#NotesDescHidden").val();
+                                                            $("#SupplierDesc_DDL option[value='" + SupplierNo + "']").attr('selected', 'selected');
+                                                            $("#select2-SupplierDesc_DDL-container").text(SupplierDesc);
+                                                            $("#VoucherNote").text(Notes);
 
 
-                                                            });
-                                                        </script>
-                                                    }
+                                                        });
+                                                    </script>
                                                 }
                                             }
-                                            else
-                                            {
-                                                <select id="SupplierDesc_DDL" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo " disabled>
-                                                    <option value="-1">--أختر--</option>
-                                                </select>
+                                        }
+                                        else
+                                        {
+                                            <select id="SupplierDesc_DDL" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo " disabled>
+                                                <option value="-1">--أختر--</option>
+                                            </select>
 
 
 
-                                                <input type="hidden" asp-for="SupplierDesc" />
+                                            <input type="hidden" asp-for="SupplierDesc" />
 
 
 
-                                            }*@
-                                        <span asp-validation-for="SupplierDesc" class="text-danger"></span>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr class="table-primary">
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="Usernamedeleted" class="control-label"></label>
-                                        <input asp-for="Usernamedeleted" class="form-control" readonly value="@User.Identity.GetUserName()" />
-                                        <span asp-validation-for="Usernamedeleted" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td colspan="2">
-                                    <div class="form-group">
-                                        <label asp-for="Datedeleted" class="control-label"></label>
-                                        <input type="datetime" asp-for="Datedeleted" class="form-control" readonly value="@DateTime.Now.ToString()" />
-                                        <span asp-validation-for="Datedeleted" class="text-danger"></span>
-                                    </div>
-                                </td>
+                                        }*@
+                                    <span asp-validation-for="SupplierDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="Usernamedeleted" class="control-label"></label>
+                                    <input asp-for="Usernamedeleted" class="form-control" readonly value="@User.Identity.GetUserName()" />
+                                    <span asp-validation-for="Usernamedeleted" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td colspan="2">
+                                <div class="form-group">
+                                    <label asp-for="Datedeleted" class="control-label"></label>
+                                    <input type="datetime" asp-for="Datedeleted" class="form-control" readonly value="@DateTime.Now.ToString()" />
+                                    <span asp-validation-for="Datedeleted" class="text-danger"></span>
+                                </div>
+                            </td>
 
-                            </tr>
-                            <tr class="table-primary">
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="SumCostVal" class="control-label"></label>
-                                        <input asp-for="SumCostVal" class="form-control" readonly />
-                                        <span asp-validation-for="SumCostVal" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="SumPriceVal" class="control-label"></label>
-                                        <input asp-for="SumPriceVal" class="form-control" readonly disabled />
-                                        <span asp-validation-for="SumPriceVal" class="text-danger"></span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="form-group">
-                                        <label asp-for="TotalVal" class="control-label"></label>
-                                        <input asp-for="TotalVal" class="form-control" readonly />
-                                        <span asp-validation-for="TotalVal" class="text-danger"></span>
-                                    </div>
-                                </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="SumCostVal" class="control-label"></label>
+                                    <input asp-for="SumCostVal" class="form-control" readonly />
+                                    <span asp-validation-for="SumCostVal" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="SumPriceVal" class="control-label"></label>
+                                    <input asp-for="SumPriceVal" class="form-control" readonly disabled />
+                                    <span asp-validation-for="SumPriceVal" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="TotalVal" class="control-label"></label>
+                                    <input asp-for="TotalVal" class="form-control" readonly />
+                                    <span asp-validation-for="TotalVal" class="text-danger"></span>
+                                </div>
+                            </td>
 
-                            </tr>
-                        </tbody>
-                    </table>
-                    <br />
+                        </tr>
+                    </tbody>
+                </table>
+                <br />
 
             </div>
         </div>
     </div>
     @*@if (!User.IsInRole("admin"))
-    {*@
-    @*}*@   
-        <div class="form-group">
-            <input type="submit" value="حذف" asp-route-id="@VoucherNo" class="btn btn-outline-danger" />
-        </div>
+        {*@
+    @*}*@
+    <div class="form-group">
+        @*<a asp-action="Edit" class="btn btn-outline-danger" asp-route-id="0">حذف</a>*@
+
+        <input type="submit" value="حذف" asp-route-id="0" class="btn btn-outline-danger" />
+    </div>
 </form>
 <br />
 <a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="2">Print</a>
@@ -249,6 +251,13 @@
 
 
 <script>
+    $(function () {
+        var MSG = '@TempData["Message"]';
+        if (MSG != null && MSG != '') {
+            alert(MSG)
+        }
+
+    });
     $(document).ready(function () {
         //$('#Barcode').val('');
         //$('#ItemDesc').val('');
@@ -260,7 +269,6 @@
         //$('#PriceDiff').val('');
         //$('#DtlsReqno').val('');
         //$('#TotalVal1').val('');
-
 
         $.ajax({
             url: "/Voucher_Masters/GetUserBranch1",
@@ -288,10 +296,11 @@
 
 <script>
 
+
     $("[id$=VoucherNo]").on('keypress', function (e) {
         if (e.which == 13) {
             var VoucherNo = $("#VoucherNo").val();
-         
+
             $.ajax({
                 url: "/Voucher_Masters/GetVoucherData",
                 type: "POST",
@@ -308,20 +317,17 @@
                         $('#SupplierNo').val(this.supplierNo);
                         $('#SupplierDesc').val(this.supplierDesc);
                         $('#VoucherNote').val(this.voucherNote);
-                        alert(this.voucherStatus);
+                        $('#Deletenote').focus();
+
                     })
                 },
                 error: function (request, status, error) {
-                    alert("الضبط غير موجود")
+                    alert("الضبط غير موجود او انه تم انهائه مسبقاً")
                     $('#VoucherNo').select();
                 }
             });
         }
     });
-
-
-
-
 
     $('#VoucherNo_Btn').on('click', function () {
         var VoucherNo = $('#VoucherNoHidden').val();

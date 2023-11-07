@@ -12,9 +12,11 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+[Authorize]
     public class ElDstpOrderHdsController : Controller
     {
         private readonly IConfiguration _configuration;
