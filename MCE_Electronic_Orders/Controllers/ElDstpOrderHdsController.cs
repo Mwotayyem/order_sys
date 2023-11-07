@@ -60,6 +60,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "trade,admin")]
         public async Task<IActionResult> Create(ElDstpOrderHd elDstpOrderHd, Mixed_Dstp_HD_DTL MHD)
         {
             try

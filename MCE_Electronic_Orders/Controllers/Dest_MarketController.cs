@@ -24,7 +24,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        [Authorize(Roles = "supply_inv,admin")]
+        [Authorize(Roles = "superviser_store,market,admin")]
 
         public ActionResult Index(Mixed_Dstp_HD_DTL DTL)
         {
