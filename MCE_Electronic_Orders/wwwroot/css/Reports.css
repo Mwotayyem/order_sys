@@ -1,0 +1,11 @@
+﻿@media print {
+    #header, #footer{
+        visibility:hidden !important;
+        display:none !important;
+    }
+}
+
+
+.MsoNormal {
+    margin: -1px 0 -6px 0;
+}

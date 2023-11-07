@@ -1,153 +1,363 @@
-﻿@model MCE_Electronic_Orders.Models.OrdersFinMaster
-
+﻿@model MCE_Electronic_Orders.Models.Mixed_Vouchers_HD
+@using Microsoft.AspNet.Identity
 @{
-    ViewData["Title"] = "Delete";
+    ViewData["Title"] = "حذف ضبط";
 }
 
-<h1>Delete</h1>
+<h1>حذف ضبط</h1>
 
-<h3>Are you sure you want to delete this?</h3>
-<div>
-    <h4>OrdersFinMaster</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MasterSeq)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.MasterSeq)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MarketNo)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.MarketNo)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.MarketDesc)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.MarketDesc)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.SupplierNo)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.SupplierNo)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.SupplierDesc)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.SupplierDesc)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.TotalVal)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.TotalVal)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.DateTrn)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.DateTrn)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UserMan)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UserMan)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.SumCostVal)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.SumCostVal)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.SumPriceVal)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.SumPriceVal)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.VoucherNote)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.VoucherNote)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.VoucherStatus)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.VoucherStatus)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.VoucherType)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.VoucherType)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CircleFlag)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CircleFlag)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.PayNo)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.PayNo)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToTradeUser)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToTradeUser)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToTradeDate)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToTradeDate)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToFincUser)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToFincUser)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToFincDate)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToFincDate)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UpdateFlag)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UpdateFlag)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.SupplierNatId)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.SupplierNatId)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CompVouno)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CompVouno)
-        </dd>
-    </dl>
-    
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="VoucherNo" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
-    </form>
-</div>
+
+<style>
+    label {
+        display: block;
+    }
+</style>
+@{int VoucherNo = 0; }
+<h4>اضافة ضبط جديد</h4>
+<hr />
+<form asp-action="Edit" id="myForm">
+    <div class="row">
+        <div class="container">
+            <div class="col-md-12">
+                
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                        <thead>
+                            <tr class="table-active" style="border-radius:5px">
+                                <th></th>
+                                <th style="text-align: center;">معلومات الضبط المراد حذفة</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+
+                            <tr class="table-primary">
+
+                                <td style="text-align: center;" colspan="3">
+                                    <div class="form-group">
+                                        <label asp-for="VoucherNo" class="control-label"></label>
+                                        <input asp-for="VoucherNo" class="form-control" required />
+                                        <span asp-validation-for="VoucherNo" class="text-danger"></span>
+                                    </div>
+                                </td>
+
+                            </tr>
+                            <tr class="table-primary">
+
+                                <td style="text-align: center;" colspan="3">
+                                    <div class="form-group">
+                                        <label asp-for="Deletenote" class="control-label"></label>
+                                        <textarea asp-for="Deletenote" class="form-control" required></textarea>
+                                        <span asp-validation-for="Deletenote" class="text-danger"></span>
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        </tbody>
+                    </table>
+                    <br />
+
+            </div>
+        </div>
+    </div>
+
+    <div class="row" style=" margin-top: -2%;">
+        <div class="container">
+            <div class="col-md-12">
+               
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                        <thead>
+
+                        </thead>
+                        <tbody>
+                            <tr class="table-primary">
+                                <td style="text-align: center;">
+                                    <div class="form-group">
+                                        <label asp-for="MarketNo" class="control-label"></label>
+                                        <input asp-for="MarketNo" class="form-control" readonly />
+                                        <span asp-validation-for="MarketNo" class="text-danger"></span>
+                                    </div>
+
+
+                                </td>
+                                <td style="text-align: center;" colspan="2">
+                                    <div class="form-group">
+                                        <label asp-for="MarketDesc" class="control-label"></label>
+                                        <input asp-for="MarketDesc" class="form-control" readonly />
+                                        <span asp-validation-for="MarketDesc" class="text-danger"></span>
+                                    </div>
+
+                                </td>
+
+
+                            </tr>
+                            <tr class="table-primary">
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="VoucherType" class="control-label"></label>
+                                        <input id="VoucherType" class="form-control" readonly />
+                                        <span asp-validation-for="VoucherType" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="VoucherStatus" class="control-label"></label>
+                                        <input id="VoucherStatus" class="form-control" readonly />
+                                        <span asp-validation-for="VoucherStatus" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="VoucherNote" class="control-label"></label>
+                                        <textarea asp-for="VoucherNote" class="form-control" readonly></textarea>
+                                        <span asp-validation-for="VoucherNote" class="text-danger"></span>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <tr class="table-primary">
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="SupplierNo" class="control-label"></label>
+                                        <input asp-for="SupplierNo" class="form-control" readonly />
+                                        <span asp-validation-for="SupplierNo" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td colspan="2">
+                                    <div class="form-group">
+                                        <label asp-for="SupplierDesc" class="control-label"></label>
+                                        <input asp-for="SupplierDesc" class="form-control" readonly></input>
+
+                                        @*@if (Model.Master_Collections.Count() > 0)
+                                            {
+
+                                                @foreach (var item in Model.Master_Collections)
+                                                {
+                                                    @if (item.Flag == 0)
+                                                    {
+
+                                                        <select id="SupplierDesc_DDL" asp-for="SupplierDesc" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
+                                                            <option>--أختر--</option>
+                                                        </select>
+                                                        var SupplierNo = item.SupplierNo;
+                                                        var SupplierDesc = item.SupplierDesc;
+                                                        var Notes = item.VoucherNote;
+                                                        <input type="hidden" id="SupplierNoHidden" value="@SupplierNo" />
+                                                        <input type="hidden" id="SupplierDescHidden" value="@SupplierDesc" />
+                                                        <input type="hidden" id="NotesDescHidden" value="@Notes" />
+
+                                                        <script>
+                                                            $(window).on('load', function () {
+                                                                $("#SupplierNo").val($("#SupplierNoHidden").val());
+                                                                $("#SupplierDesc").val($("#SupplierNoHidden").val());
+                                                                var SupplierNo = $("#SupplierNoHidden").val();
+                                                                var SupplierDesc = $("#SupplierDescHidden").val();
+                                                                var Notes = $("#NotesDescHidden").val();
+                                                                $("#SupplierDesc_DDL option[value='" + SupplierNo + "']").attr('selected', 'selected');
+                                                                $("#select2-SupplierDesc_DDL-container").text(SupplierDesc);
+                                                                $("#VoucherNote").text(Notes);
+
+
+                                                            });
+                                                        </script>
+                                                    }
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <select id="SupplierDesc_DDL" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo " disabled>
+                                                    <option value="-1">--أختر--</option>
+                                                </select>
+
+
+
+                                                <input type="hidden" asp-for="SupplierDesc" />
+
+
+
+                                            }*@
+                                        <span asp-validation-for="SupplierDesc" class="text-danger"></span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="table-primary">
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="Usernamedeleted" class="control-label"></label>
+                                        <input asp-for="Usernamedeleted" class="form-control" readonly value="@User.Identity.GetUserName()" />
+                                        <span asp-validation-for="Usernamedeleted" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td colspan="2">
+                                    <div class="form-group">
+                                        <label asp-for="Datedeleted" class="control-label"></label>
+                                        <input type="datetime" asp-for="Datedeleted" class="form-control" readonly value="@DateTime.Now.ToString()" />
+                                        <span asp-validation-for="Datedeleted" class="text-danger"></span>
+                                    </div>
+                                </td>
+
+                            </tr>
+                            <tr class="table-primary">
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="SumCostVal" class="control-label"></label>
+                                        <input asp-for="SumCostVal" class="form-control" readonly />
+                                        <span asp-validation-for="SumCostVal" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="SumPriceVal" class="control-label"></label>
+                                        <input asp-for="SumPriceVal" class="form-control" readonly disabled />
+                                        <span asp-validation-for="SumPriceVal" class="text-danger"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="form-group">
+                                        <label asp-for="TotalVal" class="control-label"></label>
+                                        <input asp-for="TotalVal" class="form-control" readonly />
+                                        <span asp-validation-for="TotalVal" class="text-danger"></span>
+                                    </div>
+                                </td>
+
+                            </tr>
+                        </tbody>
+                    </table>
+                    <br />
+
+            </div>
+        </div>
+    </div>
+    @*@if (!User.IsInRole("admin"))
+    {*@
+    @*}*@   
+        <div class="form-group">
+            <input type="submit" value="حذف" asp-route-id="@VoucherNo" class="btn btn-outline-danger" />
+        </div>
+</form>
+<br />
+<a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="2">Print</a>
+
+
+<br />
+<script src="~/js/jquery3.3.1.js"></script>
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+
+
+<script>
+    $(document).ready(function () {
+        //$('#Barcode').val('');
+        //$('#ItemDesc').val('');
+        //$('#ItemNo').val('');
+        //$('#Qty').val('');
+        //$('#CostVal').val('');
+        //$('#CostDiff').val('');
+        //$('#PriceVal').val('');
+        //$('#PriceDiff').val('');
+        //$('#DtlsReqno').val('');
+        //$('#TotalVal1').val('');
+
+
+        $.ajax({
+            url: "/Voucher_Masters/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#MarketNo').val(this.marketId);
+                    $('#MarketDesc').val(this.marketName);
+                    $('#MarketNo').prop('readonly', true);
+                    $('#MarketDesc').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                //alert(request.responseText);
+                //alert("No")
+
+            }
+        });
+
+    });
+
+</script>
+
+<script>
+
+    $("[id$=VoucherNo]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var VoucherNo = $("#VoucherNo").val();
+         
+            $.ajax({
+                url: "/Voucher_Masters/GetVoucherData",
+                type: "POST",
+                data: { "VoucherNo": VoucherNo },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#VoucherStatus').val(this.voucherStatus);
+                        $('#VoucherType').val(this.voucherType);
+                        $('#MarketDesc').val(this.marketDesc);
+                        $('#MarketNo').val(this.marketNo);
+                        $('#SumPriceVal').val(this.sumPriceVal);
+                        $('#SumCostVal').val(this.sumCostVal);
+                        $('#TotalVal').val(this.totalVal);
+                        $('#SupplierNo').val(this.supplierNo);
+                        $('#SupplierDesc').val(this.supplierDesc);
+                        $('#VoucherNote').val(this.voucherNote);
+                        alert(this.voucherStatus);
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("الضبط غير موجود")
+                    $('#VoucherNo').select();
+                }
+            });
+        }
+    });
+
+
+
+
+
+    $('#VoucherNo_Btn').on('click', function () {
+        var VoucherNo = $('#VoucherNoHidden').val();
+        if (confirm("سيتم حذف الضبط بشكل نهائي ,هل أنت متأكد من حذف الضبط؟")) {
+            $.ajax({
+                url: "/Voucher_Masters/Edit_Flag",
+                type: "POST",
+                data: { "VoucherNo": VoucherNo },
+                success: function (response) {
+                    alert(response.message);
+                    window.location.href = "/Voucher_Masters/create"
+                    location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+            });
+        }
+    });
+
+
+</script>
+
+
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+</script>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

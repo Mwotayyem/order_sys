@@ -2477,6 +2477,15 @@ input[readonly] {
     background-color: #bcbcbc !important;
 }
 
+textarea[readonly] {
+    cursor: pointer;
+    background-color: #bcbcbc !important;
+}
+
+select[disabled] {
+    cursor: pointer;
+    background-color: #bcbcbc !important;
+}
 .form-control-color::-moz-color-swatch {
     border: 0 !important;
     border-radius: var(--bs-border-radius)

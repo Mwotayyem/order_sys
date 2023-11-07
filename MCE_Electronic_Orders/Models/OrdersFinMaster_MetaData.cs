@@ -69,6 +69,12 @@ namespace MCE_Electronic_Orders.Models
             public decimal? SupplierNatId { get; set; }
             [Display(Name = "فاتورة الشركة")]
             public decimal? CompVouno { get; set; }
+            [Display(Name = "اسم مستخدم حذف الضبط")]
+            public string Usernamedeleted { get; set; }
+            [Display(Name = "تاريخ حذف الضبط")]
+            public DateTime? Datedeleted { get; set; }
+            [Display(Name = "سبب حذف الضبط")]
+            public string Deletenote { get; set; }
             public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }
 
         }

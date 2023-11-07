@@ -34,7 +34,10 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? ToFincDate { get; set; }
         public byte? UpdateFlag { get; set; }
         public decimal? SupplierNatId { get; set; }
-        public decimal? CompVouno { get; set; }
+        public Int64? CompVouno { get; set; }
+        public string Usernamedeleted { get; set; }
+        public DateTime? Datedeleted { get; set; }
+        public string Deletenote { get; set; }
         public int Flag { get; set; }
 
         public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }

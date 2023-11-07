@@ -571,6 +571,20 @@ namespace MCE_Electronic_Orders.Models
                     .HasPrecision(2)
                     .HasColumnName("VOUCHER_TYPE");
 
+                entity.Property(e => e.Usernamedeleted)
+                    .HasMaxLength(300)
+                    .IsUnicode(false)
+                    .HasColumnName("USERNAME_DELETED");
+
+                entity.Property(e => e.Datedeleted)
+                   .HasColumnType("DATE")
+                   .HasColumnName("DATE_DELETED");
+
+                entity.Property(e => e.Deletenote)
+                   .HasMaxLength(300)
+                   .IsUnicode(false)
+                   .HasColumnName("DELETE_NOTE");
+
                 entity.Property(e => e.Flag)
                     .HasColumnType("int")
                     .HasColumnName("FLAG");
@@ -612,7 +626,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("COST_VAL");
 
                 entity.Property(e => e.DtlsReqno)
-                    .HasColumnType("NUMBER(20)")
+                    .HasColumnType("int")
                     .HasColumnName("DTLS_REQNO");
 
                 entity.Property(e => e.DtlsSeq)

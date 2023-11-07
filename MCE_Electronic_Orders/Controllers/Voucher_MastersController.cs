@@ -32,6 +32,15 @@ namespace MCE_Electronic_Orders.Controllers
             return View(await _context.OrdersFinMasters.ToListAsync());
         }
 
+
+        // GET: Voucher_Masters
+        public IActionResult RPT_Main_Vouchers(string id)
+        {
+            return View(Get_Master_Details_ForReport(id));
+        }
+
+
+
         // GET: Voucher_Masters/Details/5
         public async Task<IActionResult> Details(string id)
         {
@@ -103,7 +112,8 @@ namespace MCE_Electronic_Orders.Controllers
 
                         VM.PayNo = int.Parse(DateTime.Now.Month.ToString() + DateTime.Now.Year.ToString());
                         VM.UpdateFlag = 1;
-                        VM.VoucherStatus = 1;
+                        VM.VoucherStatus = 2;
+                        VM.Deletenote = " ";
                         // إضافة بيانات إلى الجدول ORDERS_FIN_MASTER
                         _context.OrdersFinMasters.Add(VM);
                         await _context.SaveChangesAsync();
@@ -117,7 +127,7 @@ namespace MCE_Electronic_Orders.Controllers
                             DtlsVoucherNo = VM.VoucherNo,
                             ItemNo = VHD.ItemNo,
                             ItemDesc = VHD.ItemDesc,
-                            CostVal=VHD.CostVal,
+                            CostVal = VHD.CostVal,
                             PriceVal = VHD.PriceVal,
                             Qty = VHD.Qty,
                             TotalVal = VHD.TotalVal,
@@ -144,7 +154,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                         string VoucherNo2 = _context.OrdersFinMasters.Max(o => o.VoucherNo).ToString();
 
-                        var VM2 = _context.OrdersFinMasters.Select(o => new { o.MasterSeq, o.VoucherNo }).Where(c=>c.VoucherNo==VoucherNo2).SingleOrDefault();
+                        var VM2 = _context.OrdersFinMasters.Select(o => new { o.MasterSeq, o.VoucherNo }).Where(c => c.VoucherNo == VoucherNo2).SingleOrDefault();
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var VD = new OrdersFinDetail
                         {
@@ -226,7 +236,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             //---------------------------------------------
-            return View("Create",Get_Master_Details_Companies(VHD));
+            return View("Create", Get_Master_Details_Companies(VHD));
 
         }
 
@@ -260,7 +270,7 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(string id, [Bind("MasterSeq,MarketNo,MarketDesc,SupplierNo,SupplierDesc,TotalVal,DateTrn,UserMan,VoucherNo,SumCostVal,SumPriceVal,VoucherNote,VoucherStatus,VoucherType,CircleFlag,PayNo,ToTradeUser,ToTradeDate,ToFincUser,ToFincDate,UpdateFlag,SupplierNatId,CompVouno")] OrdersFinMaster ordersFinMaster)
+        public async Task<IActionResult> Edit(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
         {
             if (id != ordersFinMaster.VoucherNo)
             {
@@ -291,21 +301,9 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: Voucher_Masters/Delete/5
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(Mixed_Vouchers_HD VHD)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var ordersFinMaster = await _context.OrdersFinMasters
-                .FirstOrDefaultAsync(m => m.VoucherNo == id);
-            if (ordersFinMaster == null)
-            {
-                return NotFound();
-            }
-
-            return View(ordersFinMaster);
+            return View(Get_Master_Details_Companies(VHD));
         }
 
         // POST: Voucher_Masters/Delete/5
@@ -329,7 +327,7 @@ namespace MCE_Electronic_Orders.Controllers
         public Mixed_Vouchers_HD Get_Master_Details_Companies(Mixed_Vouchers_HD VHD)
         {
 
-           
+
 
 
             var _Companies2 = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3).OrderBy(v => v.CompName).Distinct();
@@ -362,11 +360,30 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        public Mixed_Vouchers_HD Get_Master_Details_ForReport(string VoucherNo)
+        {
 
+            List<OrdersFinDetail> query = (from i in _context.OrdersFinDetails
+                                           join h in _context.OrdersFinMasters on i.DtlsVoucherNo equals h.VoucherNo
+                                           where h.VoucherNo == VoucherNo
+                                           select i).ToList();
+
+            var model = new Mixed_Vouchers_HD()
+            {
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6 || r.Type == 7 || r.Type == 8).ToList(),
+                //LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6).ToList(),
+                Master_Collections = _context.OrdersFinMasters.Where(c => c.VoucherNo == VoucherNo).ToList(),
+                Details_Collections = query.AsEnumerable()
+            };
+
+            return model;
+
+
+        }
         [HttpPost]
         public JsonResult Fill_CompVouno(long CompNo)
         {
-          
+
             var _CompVouno = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status, o.OrderNo }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3 && w.CompNo == CompNo).OrderBy(v => v.CompName);
             ViewBag.CompVouno = new SelectList(_CompVouno, "OrderNo", "OrderNo");
 
@@ -403,7 +420,7 @@ namespace MCE_Electronic_Orders.Controllers
             long Max;
             try
             {
-               
+
                 Max = long.Parse(_context.OrdersFinMasters.Where(m => m.MarketNo == GetUserBranch()).Max(o => o.VoucherNo).ToString());
                 if (Max.ToString().Length > 0)
                 {
@@ -450,6 +467,46 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        [HttpPost]
+        public JsonResult GetVoucherData(string VoucherNo)
+        {
+
+            var _Voucher = _context.OrdersFinMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal,o.TotalVal }).Where(m => m.VoucherNo == VoucherNo).SingleOrDefault();
+            var _voucher_type = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 6 && r.Code == _Voucher.VoucherType).SingleOrDefault();
+            var _voucher_Status = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 8 && r.Code == _Voucher.VoucherStatus).SingleOrDefault();
+
+            var query = (from m in _context.OrdersFinMasters
+                          join l in _context.OrdersFinMasters on m.VoucherNo equals l.VoucherNo
+                         select new
+                         {
+                             VoucherNo = m.VoucherNo,
+                             MarketNo = m.MarketNo,
+                             MarketDesc = m.MarketDesc,
+                             VoucherType = _voucher_type.Descertion,
+                             VoucherStatus = _voucher_Status.Descertion,
+                             VoucherNote = m.VoucherNote,
+                             SupplierNo = m.SupplierNo,
+                             SupplierDesc = m.SupplierDesc,
+                             SumCostVal = m.SumCostVal,
+                             SumPriceVal = m.SumPriceVal,
+                             TotalVal = m.TotalVal
+                         }).SingleOrDefault();
+
+
+            if (query.VoucherNo != null)
+                {
+                    return new JsonResult(query);
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+                }
+           
+           
+
+        }
 
         //[HttpPost]
         //public JsonResult GetCurr_AggNo(long CompCode)

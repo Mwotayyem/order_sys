@@ -7,7 +7,7 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class OrdersFinDetail
     {
-        public decimal? DtlsReqno { get; set; }
+        public Int64? DtlsReqno { get; set; }
         public Int64 ItemNo { get; set; }
         public string ItemDesc { get; set; }
         public decimal CostVal { get; set; }

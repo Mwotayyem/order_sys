@@ -591,6 +591,7 @@
     </tbody>
 </table>
 
+<a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="2">Print</a> 
 
 <br />
 <br />
@@ -601,7 +602,7 @@
         {
             @if (!User.IsInRole("admin"))
             {
-    <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
+                <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
 
                 @*@Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
             }
@@ -689,8 +690,8 @@
         var selectedSupplierDesc = SupplierDesc.value;
         var VoucherType = document.getElementById("VoucherType_DDL");
         var selectedVoucherType = VoucherType.value;
-       
-        if (selectedVoucherReason=="--أختر--") {
+
+        if (selectedVoucherReason == "--أختر--") {
             alert("يجب اختيار سبب ارجاع المادة")
             event.preventDefault();
             return false;
@@ -705,7 +706,7 @@
             event.preventDefault();
             return false;
         }
-      
+
     }
 
 
@@ -780,7 +781,7 @@
                 data: { "VoucherNo": VoucherNo },
                 success: function (response) {
                     alert(response.message);
-                    window.location.href ="/Voucher_Masters/create"
+                    window.location.href = "/Voucher_Masters/create"
                     //location.reload();
                 },
                 error: function (response) {

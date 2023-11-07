@@ -66,7 +66,13 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "الرقم الوطني للشركة")]
         public decimal? SupplierNatId { get; set; }
         [Display(Name = "فاتورة الشركة")]
-        public decimal? CompVouno { get; set; }
+        public Int64? CompVouno { get; set; }
+        [Display(Name = "اسم مستخدم حذف الضبط")]
+        public string Usernamedeleted { get; set; }
+        [Display(Name = "تاريخ حذف الضبط")]
+        public DateTime? Datedeleted { get; set; }
+        [Display(Name = "سبب حذف الضبط")]
+        public string Deletenote { get; set; }
         public int Flag { get; set; }
 
 
@@ -76,7 +82,7 @@ namespace MCE_Electronic_Orders.Models
 
 
         [Display(Name = "رقم الاتفاقية")]
-        public decimal? DtlsReqno { get; set; }
+        public Int64? DtlsReqno { get; set; }
 
         [Display(Name = "رقم المادة")]
         public Int64 ItemNo { get; set; }
