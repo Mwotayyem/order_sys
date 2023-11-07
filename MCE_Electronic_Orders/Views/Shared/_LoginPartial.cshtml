@@ -61,7 +61,7 @@
                                         </li>
                                     }
 
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("store"))
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
                                     {
                                         <li class="nav-item dropdown" style="direction: rtl; margin: 0 0 0 9%">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -71,12 +71,18 @@
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="OrdersStorsHds" asp-action="create">اضافة طلب مستودعات</a>
+                                                }
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") ||  User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
                                                     <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="FineshedOrderStore">فواتير المستودعات المنتهية</a>
-
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="index">عرض طلبات المستودعات من الاسواق</a>
+
+                                                }
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="Mixed_Check_Hd_Dtl">توريد مواد المستودعات</a>
 
                                                 }

@@ -32,6 +32,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
+        [Authorize(Roles = "trade,admin")]
         public IActionResult Create(Mixed_Dstp_HD_DTL des)
         {
             return View(Get_Header_Details(des));

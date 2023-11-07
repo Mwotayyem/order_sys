@@ -16,7 +16,8 @@ using System.Data;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "store,admin")]
+    //[Authorize(Roles = "store,admin")]
+    [Authorize]
     public class MarketBranchHdsController : Controller
     {
         long Max;
@@ -34,7 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
 
         }
-        [AllowAnonymous]
+        [Authorize(Roles = "trade,admin")]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD,int type, int code)
         {
 

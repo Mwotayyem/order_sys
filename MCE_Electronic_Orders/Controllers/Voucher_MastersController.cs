@@ -15,7 +15,8 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "market,trade,admin")]
+    //[Authorize(Roles = "market,trade,admin")]
+    [Authorize]
     public class Voucher_MastersController : Controller
     {
         private readonly ModelContext _context;

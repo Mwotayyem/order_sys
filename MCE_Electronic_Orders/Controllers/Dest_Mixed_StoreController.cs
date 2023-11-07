@@ -32,7 +32,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        [Authorize(Roles = "comp,admin")]
+        [Authorize(Roles = "market,admin,superviser_store")]
         public ActionResult Index(distrputionmix DTL)
         {
 

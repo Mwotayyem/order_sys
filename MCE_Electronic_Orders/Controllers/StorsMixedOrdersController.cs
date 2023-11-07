@@ -15,7 +15,8 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "admin,comp,store")]
+    //[Authorize(Roles = "admin,comp,store,supply_inv")]
+    [Authorize]
     public class StorsMixedOrdersController : Controller
     {
         private readonly ModelContext _context;
@@ -29,66 +30,18 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-        [Authorize(Roles = "comp,admin")]
+        [Authorize(Roles = "comp,admin,supply_inv")]
         public ActionResult Index()
         {
-
-            int pp, ss;
-            try
-            {
-                var xx = Request.QueryString.Value;
-                // Get a substring between two strings
-                int firstStringPosition = xx.ToString().IndexOf("p=");
-                int secondStringPosition = xx.ToString().IndexOf("s=");
-                int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-                string s = xx.ToString().Substring(secondStringPosition + 2);
-
-                pp = int.Parse(p);
-                ss = int.Parse(s);
-                GetUserBranch();
-            }
-            catch (Exception)
-            {
-
-                pp = 1;
-                ss = 10;
-
-                GetUserBranch();
-
-            }
-            return View(Indexpages(pp, ss));
+            GetUserBranch();
+            return View(GetHeader_Details());
         }
 
-        [Authorize(Roles = "store,admin")]
+        [Authorize(Roles = "market,admin,superviser_store")]
         public ActionResult FineshedOrderStore()
         {
-
-            int pp, ss;
-            try
-            {
-                var xx = Request.QueryString.Value;
-                // Get a substring between two strings
-                int firstStringPosition = xx.ToString().IndexOf("p=");
-                int secondStringPosition = xx.ToString().IndexOf("s=");
-                int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-                string s = xx.ToString().Substring(secondStringPosition + 2);
-
-                pp = int.Parse(p);
-                ss = int.Parse(s);
-                GetUserBranch();
-            }
-            catch (Exception)
-            {
-
-                pp = 1;
-                ss = 10;
-
-                GetUserBranch();
-
-            }
-            return View(Indexpages(pp, ss));
+            GetUserBranch();
+            return View(GetHeader_Details());
         }
 
         [HttpPost]
@@ -122,26 +75,20 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        public StoresMixedViews Indexpages(int p = 1, int s = 10)
+        public StoresMixedViews GetHeader_Details()
         {
-           
+
             var tables = new StoresMixedViews
             {
                 OrdersStoreDtls = _context.OrdersStoreDtls.ToList(),
 
                 OrdersStorsHds = _context.OrdersStorsHds.OrderBy(x => x.OrdersCreateddate),
-                //OrdersStorsHds = _context.OrdersStorsHds.OrderBy(x => x.OrdersCreateddate).Skip((p - 1) * s).Take(s),
 
                 OrdersMarket = _context.OrdersMarkets.ToList(),
 
                 OrdersLookupTable = _context.OrdersLookupTables.ToList()
 
             };
-
-            ViewBag.TotalRecords = _context.OrdersStorsHds.Count();
-            ViewBag.PageNo = p;
-            ViewBag.PageSize = s;
-
 
             return tables;
         }
@@ -199,7 +146,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult EditQuantity(decimal itemNo, int newQuantity, decimal OrderNo)
         {
-            
+
             var item = _context.OrdersStoreDtls.Where(d => d.DtlItemno == itemNo
             && d.OrderDtlNo == OrderNo && d.DtlItemstatus == 1).SingleOrDefault();
 
@@ -294,31 +241,11 @@ namespace MCE_Electronic_Orders.Controllers
             _context.SaveChanges();
 
 
-            int pp, ss;
-            try
-            {
-                var xx = Request.QueryString.Value;
-                // Get a substring between two strings
-                int firstStringPosition = xx.ToString().IndexOf("p=");
-                int secondStringPosition = xx.ToString().IndexOf("s=");
-                int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-                string s = xx.ToString().Substring(secondStringPosition + 2);
 
-                pp = int.Parse(p);
-                ss = int.Parse(s);
-                GetUserBranch();
-            }
-            catch (Exception)
-            {
 
-                pp = 1;
-                ss = 10;
+            GetUserBranch();
 
-                GetUserBranch();
-
-            }
-            return View(Indexpages(pp, ss));
+            return View(GetHeader_Details());
 
         }
 
@@ -335,31 +262,9 @@ namespace MCE_Electronic_Orders.Controllers
             _context.SaveChanges();
             GetUserBranch();
 
-            int pp, ss;
-            try
-            {
-                var xx = Request.QueryString.Value;
-                // Get a substring between two strings
-                int firstStringPosition = xx.ToString().IndexOf("p=");
-                int secondStringPosition = xx.ToString().IndexOf("s=");
-                int thirdStringPosition = xx.ToString().IndexOf("&");
-                string p = xx.ToString().Substring(firstStringPosition + 2, thirdStringPosition - 3);
-                string s = xx.ToString().Substring(secondStringPosition + 2);
 
-                pp = int.Parse(p);
-                ss = int.Parse(s);
-                GetUserBranch();
-            }
-            catch (Exception)
-            {
-
-                pp = 1;
-                ss = 10;
-
-                GetUserBranch();
-
-            }
-            return View(Indexpages(pp, ss));
+            GetUserBranch();
+            return View(GetHeader_Details());
 
         }
 

@@ -12,7 +12,8 @@ using Microsoft.AspNet.Identity;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "market,store,admin")]
+    //[Authorize(Roles = "market,store,admin")]
+    [Authorize]
     public class OrdersStorsHdsController : Controller
     {
         long Max;
