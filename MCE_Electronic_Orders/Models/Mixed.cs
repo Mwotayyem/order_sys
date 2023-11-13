@@ -42,6 +42,7 @@ namespace MCE_Electronic_Orders.Models
         public IEnumerable<MarketBranchHd> MarketBranchHds { get; set; }
         public IEnumerable<MarketBranchDtl> MarketBranchDtls { get; set; }
         public IEnumerable<Mixed_Header_Details> MHD { get; set; }
+        public IEnumerable<CommdivView> CommdivViews { get; set; }
 
         public IEnumerable<OrdersMarket> OrdersMarket { get; set; }
         public IEnumerable<OrdersLookupTable> OrdersLookupTable { get; set; }

@@ -186,8 +186,14 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("DSTP_ITEM_QTY");
 
                 entity.Property(e => e.Dstpitennum)
-                    .HasColumnType("int")
-                    .HasColumnName("DSTPITENNUM");
+                   .HasMaxLength(30)
+                   .IsUnicode(false)
+                   .HasColumnName("DSTPITENNUM");
+
+               
+                entity.Property(e => e.Flag)
+                 .HasColumnType("int")
+                 .HasColumnName("FLAG");
 
                 entity.HasOne(d => d.DstpDtlSerNavigation)
                     .WithMany(p => p.ElDstpOrderDtls)
@@ -259,22 +265,12 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("int")
                     .HasColumnName("DSTP_ITEMS_NO");
 
-                entity.Property(e => e.DstpMarketId)
-                    .HasColumnType("int")
-                    .HasColumnName("DSTP_MARKET_ID");
-
-                entity.Property(e => e.DstpMarketName)
-                    .HasMaxLength(250)
-                    .IsUnicode(false)
-                    .HasColumnName("DSTP_MARKET_NAME");
+               
+              
 
                 entity.Property(e => e.DstpStoreNo)
                     .HasColumnType("int")
                     .HasColumnName("DSTP_STORE_NO");
-
-                entity.Property(e => e.Flag)
-                    .HasColumnType("int")
-                    .HasColumnName("FLAG");
 
                 entity.Property(e => e.Status)
                     .HasColumnType("int")

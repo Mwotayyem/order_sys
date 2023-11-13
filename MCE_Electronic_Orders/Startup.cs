@@ -96,7 +96,7 @@ namespace MCE_Electronic_Orders
             services.Configure<IdentityOptions>(opts =>
             {
                 opts.Lockout.AllowedForNewUsers = true;
-                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(30);
                 opts.Lockout.MaxFailedAccessAttempts = 3;
             });
 
@@ -159,7 +159,14 @@ namespace MCE_Electronic_Orders
                 endpoints.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+
+                endpoints.MapControllerRoute(
+                    name: "ForReports",
+                    pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}");
+
             });
+
 
         }
     }

@@ -53,7 +53,7 @@ namespace MCE_Electronic_Orders.Models
             public byte VoucherType { get; set; }
             [Display(Name = "رقم التحويل")]
             public byte? CircleFlag { get; set; }
-            [Display(Name = "رقم الترحيل")]
+            [Display(Name = "رقم الدفعة")]
             public int? PayNo { get; set; }
             [Display(Name = "اسم مستخدم التجارية")]
             public string ToTradeUser { get; set; }

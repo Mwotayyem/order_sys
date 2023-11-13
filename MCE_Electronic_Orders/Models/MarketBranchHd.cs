@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -19,6 +20,10 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? RequsetDate { get; set; }
         public Int64? ReceiptSer { get; set; }
         public Int64? Status { get; set; }
+        [NotMapped]
+        public string StatusName { get; set; }
+        [NotMapped]
+        public string MarketName { get; set; }
         public string CreatedUser { get; set; }
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }

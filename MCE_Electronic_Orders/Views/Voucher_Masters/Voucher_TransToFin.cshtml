@@ -1,0 +1,117 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Vouchers_HD
+@using Microsoft.AspNet.Identity;
+@using System.Security.Claims;
+@{
+    ViewData["Title"] = "ترحيل الضبوطات الى الشعبة المالية";
+}
+
+<h1>قائمة الضبوطات</h1>
+
+
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+
+<link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
+
+<div class="form-horizontal">
+    <h4>عرض الضبوطات الغير مرحلة</h4>
+    <hr />
+
+    <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">الضبوطات</a>
+                </h4>
+            </div>
+            <div>
+                <div class="panel-body">
+                    <div class="form-group">
+                        <div class="col-md-12">
+                            <div class="card-body">
+                                <input id="myInput" type="text" placeholder="بحث ...">
+                                <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
+                                    <thead>
+                                        <tr class="table-primary">
+                                            <th>رقم الدفعة</th>
+                                            <th>رقم الضبط</th>
+                                            <th>اسم السوق</th>
+                                            <th>تاريخ الانشاء</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="myTable">
+                                        @{
+                                            foreach (var item in Model.OrdersFinMasters.Where(c => c.Flag == 1).Where(a => a.VoucherStatus == 2).OrderByDescending(x => x.PayNo).OrderBy(x => x.MarketDesc).OrderBy(x => x.VoucherNo))
+                                            {
+
+                                                <tr class="table-light" data-order-no="@item.PayNo">
+                                                    <th>@item.PayNo</th>
+                                                    <input type="hidden" id="PayNoHidden" value="@item.PayNo"/>
+                                                    <th>@item.VoucherNo</th>
+                                                    <td>@item.MarketDesc</td>
+                                                    <td>@item.DateTrn</td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-primary">
+                                            <th>رقم الدفعة</th>
+                                            <th>رقم الطلب</th>
+                                            <th>اسم السوق</th>
+                                            <th>تاريخ الانشاء</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!User.IsInRole("admin"))
+                    {
+                        <a id="Transfer_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+
+
+<script>
+
+    var jQuery_3_1_0 = jQuery.noConflict();
+
+</script>
+<script src="~/js/tableManager.js"></script>
+<script type="text/javascript">
+    jQuery_3_1_0('#Transfer_Btn').on('click', function () {
+        var PayNo = jQuery_3_1_0('#VoucherNoHidden').val();
+        if (confirm("سيتم ترحيل الضبط بشكل نهائي ,هل أنت متأكد من ترحيل الضبط؟")) {
+            jQuery_3_1_0.ajax({
+                url: "/Voucher_Masters/TransferToFin",
+                type: "POST",
+                data: { "PayNo": VoucherNo },
+                success: function (response) {
+                    alert(response.message);
+                    window.location.href = "/Voucher_Masters/create"
+                    //location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+            });
+        }
+    });
+</script>
+
+<!-- External jQuery -->

@@ -67,25 +67,25 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    long _Flag;
+                    long _Status;
                     long orderNo;
                     try
                     {
 
-                        orderNo = long.Parse(_context.ElDstpOrderHds.Where(m => m.Flag == 0).Max(o => o.DstpSrl).ToString());
+                        orderNo = long.Parse(_context.ElDstpOrderHds.Where(m => m.Status == 1).Max(o => o.DstpSrl).ToString());
                         if (orderNo == 0)
                         {
                             orderNo = long.Parse(_context.ElDstpOrderHds.Max(o => o.DstpSrl + 1).ToString());
 
                         }
-                        var cc = _context.ElDstpOrderHds.Select(o => new { o.Flag, o.DstpSrl, o.DstpMarketId }).Where(m => m.DstpMarketId == GetUserBranch() && m.DstpSrl == orderNo).SingleOrDefault();
+                        var cc = _context.ElDstpOrderHds.Select(o => new { o.Status, o.DstpSrl }).Where(m => m.DstpSrl == orderNo).SingleOrDefault();
                         if (cc is null)
                         {
-                            _Flag = -1;
+                            _Status = -1;
                         }
                         else
                         {
-                            _Flag = long.Parse(cc.Flag.ToString());
+                            _Status = long.Parse(cc.Status.ToString());
 
                         }
 
@@ -93,12 +93,12 @@ namespace MCE_Electronic_Orders.Controllers
                     catch (Exception)
                     {
 
-                        _Flag = -1;
+                        _Status = -1;
                     }
 
 
 
-                    if (int.Parse(_Flag.ToString()) == -1)
+                    if (int.Parse(_Status.ToString()) == -1)
                     {
                         _market1 = (from OrdersMarkets in _context.OrdersMarkets
                                     select new SelectListItem
@@ -111,7 +111,7 @@ namespace MCE_Electronic_Orders.Controllers
                         {
 
 
-                            if (int.Parse(_Flag.ToString()) == -1)
+                            if (int.Parse(_Status.ToString()) == -1)
                             {
 
                                 //MHD.DstpMarketId = long.Parse(id.ToString());
@@ -153,7 +153,8 @@ namespace MCE_Electronic_Orders.Controllers
                                         DstpDtlMarketName = name.ToString(),
                                         DstpDtlMarketId = long.Parse(id.ToString()),
                                         DstpItemQty = QTY,
-                                        Dstpitennum = elDstpOrderHd.DstpItemsNo,
+                                        Flag = 0,
+                                        Dstpitennum = elDstpOrderHd.DstpItemsNo.ToString(),
                                         DstpSeq = int.Parse(id.ToString())
 
                                     //};
@@ -243,14 +244,14 @@ namespace MCE_Electronic_Orders.Controllers
 
                 //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
 
-                var Max1 = long.Parse(_context.ElDstpOrderHds.Where(e => e.Flag == null).Max(o => o.DstpSrl).ToString());
-                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == Max1 && x.Flag == null);
-                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == Max1 && m.Flag == null).SingleOrDefault();
+                var Max1 = long.Parse(_context.ElDstpOrderHds.Where(e => e.Status == 1).Max(o => o.DstpSrl).ToString());
+                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == Max1 && x.Status == 1);
+                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Status }).Where(m => m.DstpSrl == Max1 && m.Status == 1).SingleOrDefault();
 
                 if (flag_update != null)
                 {
 
-                    flag_update.Flag = 1;
+                    flag_update.Status = 2;
                     //throw new Exception("");
                 }
                 //edt_flag.Flag = 1;
@@ -363,31 +364,7 @@ namespace MCE_Electronic_Orders.Controllers
         public List<SelectListItem> _market1 { get; set; }
 
 
-        public void OnGet()
-        {
-            //var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
 
-
-            _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                        select new SelectListItem
-                        {
-                            Text = OrdersMarkets.MarketName,
-                            Value = OrdersMarkets.StoreCode.ToString()
-                        }).ToList();
-            _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
-
-        }
-
-
-        //public class UserRepository
-        //{
-
-        //    private readonly DbContext _context;
-        //    public UserRepository(DbContext context)
-        //    {
-        //        _context = context;
-        //    }
 
       
 
@@ -399,13 +376,13 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Flag == null
+                                          where h.Status == 1
                                           select d).ToList();
 
 
             var model = new Mixed_Dstp_HD_DTL()
             {
-                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Flag == null).ToList(),
+                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Status == 1).ToList(),
                 ElD_DTL_Collection = query.AsEnumerable(),
                 Market_Collection = _context.OrdersMarkets.ToList(),
 

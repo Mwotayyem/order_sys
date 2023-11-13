@@ -512,37 +512,39 @@
 <script>
 
 
-    $("[id$=Txt_Barcode]").on('keyup', function () {
-        var itm_no = $("#Txt_Barcode").val();
-        var Comp_No = $("#CompNo").val();
+    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode").val();
+            var Comp_No = $("#CompNo").val();
 
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/MarketBranchHds/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no, CompNo: Comp_No },
-                success: function (response) {
-                    $(response).each(function () {
+            if (itm_no.length >= 13) {
+                $.ajax({
+                    url: "/MarketBranchHds/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no, CompNo: Comp_No },
+                    success: function (response) {
+                        $(response).each(function () {
 
-                        $('#ItemPrice').val(this.itemSalesPrice);
-                        $('#ItemPrice').prop('readonly', true);
+                            $('#ItemPrice').val(this.itemSalesPrice);
+                            $('#ItemPrice').prop('readonly', true);
 
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
+                            $('#ItemNo').val(this.itemCode);
+                            $('#ItemNo').prop('readonly', true);
 
-                        $('#ItemName').val(this.fullName);
-                        $('#ItemName').prop('readonly', true);
+                            $('#ItemName').val(this.fullName);
+                            $('#ItemName').prop('readonly', true);
 
-                        $('#ItemQty').focus();
+                            $('#ItemQty').focus();
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
-                    $('#Txt_Barcode').select();
-                }
-            });
+                        })
+                    },
+                    error: function (request, status, error) {
+                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+                        $('#Txt_Barcode').select();
+                    }
+                });
+            }
         }
     });
 

@@ -60,62 +60,31 @@
                                 </thead>
                                 <tbody>
                                     @{
-                                        if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                                        {
-                                            foreach (var item in Model.ElD_HD_Collection.Where(c => c.Flag == 2 && c.Status == 1).OrderBy(x => x.DstpSrl))
+                                      
+                                            foreach (var item in Model.ElD_HD_Collection.OrderBy(x => x.DstpSrl))
                                             {
-                                                                        <tr class="table-light" data-order-no="@item.DstpSrl">
-                                                                            <th>@item.DstpSrl</th>
-                                                                            @{
-                                                                                <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
-                                                                            }
-                                                                            @*<td>@item.CompName</td>*@
-                                                                            @*<td>@item.ReceiptSer</td>*@
-                                                                            <td class="DstpItemsNo">@item.DstpItemsNo</td>
-                                                                            <td class="DstpItemDesc">@item.DstpItemDesc</td>
-                                                                            <td class="status">@item.Status</td>
-                                                                            <td>@item.DstpCreateDate</td>
+                                                <tr class="table-light" data-order-no="@item.DstpSrl">
+                                                    <th>@item.DstpSrl</th>
+                                                    @{
+                                                        <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
+                                                    }
+                                                    @*<td>@item.CompName</td>*@
+                                                    @*<td>@item.ReceiptSer</td>*@
+                                                    <td class="DstpItemsNo">@item.DstpItemsNo</td>
+                                                    <td class="DstpItemDesc">@item.DstpItemDesc</td>
+                                                    <td class="status">@item.Status</td>
+                                                    <td>@item.DstpCreateDate</td>
 
-                                                                            <td style="text-align: center;">
-                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
-                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                                            </td>
+                                                    <td style="text-align: center;">
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
+                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_EL_Orders_Markets_RPT" class="btn btn-outline-success" asp-route-no="@item.DstpSrl">طباعة</a>
 
-                                                                            <td></td>
-                                                                        </tr>
+                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                    </td>
+
+                                                </tr>
                                             }
-                                        }
-                                        else
-                                        {
-                                            foreach (var item in Model.ElD_HD_Collection.Where(c => c.Flag == 2).OrderBy(x => x.DstpSrl))
-                                            {
-                                <tr class="table-light" data-order-no="@item.DstpSrl">
-                                    <th>@item.DstpSrl</th>
-                                    @{
-                                        <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
-                                    }
-
-                                    @foreach (var market in Model.Market_Collection.Where(c => c.MarketId == item.DstpMarketId))
-                                    {
-                                        <td>@market.MarketName</td>
-                                    }
-                                    @*<td>@item.ReceiptSer</td>*@
-                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                    {
-                                        <td class="status">@Lockup.Descertion</td>
-
-                                    }
-                                    <td>@item.DstpCreateDate</td>
-
-                                    <td style="text-align: center;">
-                                        <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
-                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                    </td>
-
-                                    <td></td>
-                                </tr>
-                                            }
-                                        }
+                                       
                                     }
 
                                 </tbody>
@@ -250,7 +219,7 @@
         }
 
 
-      
+
 
 
         jQuery_3_1_0(document).ready(function () {

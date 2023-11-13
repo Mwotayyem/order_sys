@@ -19,15 +19,12 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم التوزيعه")]
         public long DstpSrl { get; set; }
         [Display(Name = "رقم الماده")]
-        public long? DstpItemsNo { get; set; }
+        public long DstpItemsNo { get; set; }
         [Display(Name = " الباركود")]
-        public long? DstpItemBar { get; set; }
+        public string DstpItemBar { get; set; }
         [Display(Name = "اسم الماده")]
         public string DstpItemDesc { get; set; }
-        [Display(Name = "رقم السوق ")]
-        public long DstpMarketId { get; set; }
-        [Display(Name = "اسم السوق")]
-        public string DstpMarketName { get; set; }
+       
         public bool Selected { get; set; }
         [Display(Name = "اسم المستخدم")]
         public string DstpCreateUser { get; set; }
@@ -52,7 +49,7 @@ namespace MCE_Electronic_Orders.Models
         public string DstpDtlMarketName { get; set; }
         [Display(Name = "الكميه")]
         public long? DstpItemQty { get; set; }
-        public long? Dstpitennum { get; set; }
+        public string Dstpitennum { get; set; }
         public long DstpSeq { get; set; }
         public virtual ElDstpOrderHd OrderNoNavigation { get; set; }
         //***********************Marktes*********************
@@ -82,6 +79,7 @@ namespace MCE_Electronic_Orders.Models
         public IEnumerable<OrdersLookupTable> OrdersLookupTable { get; set; }
         public IEnumerable<OrdersStorsHd> Orders_HDT_Collection { get; set; }
         public IEnumerable<OrdersStoreDtl> Orders_DTLS_Collection { get; set; }
+        public IEnumerable<CommdivView> CommdivViews { get; set; }
 
 
        

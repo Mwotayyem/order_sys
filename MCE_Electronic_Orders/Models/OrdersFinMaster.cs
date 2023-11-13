@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -19,14 +20,18 @@ namespace MCE_Electronic_Orders.Models
         public string SupplierDesc { get; set; }
         public decimal TotalVal { get; set; }
         public DateTime DateTrn { get; set; }
+        [NotMapped]
+        public DateTime DateFrom { get; set; }
+        [NotMapped]
+        public DateTime DateTo { get; set; }
         public string UserMan { get; set; }
         public string VoucherNo { get; set; }
         public decimal SumCostVal { get; set; }
         public decimal SumPriceVal { get; set; }
         public string VoucherNote { get; set; }
-        public byte? VoucherStatus { get; set; }
-        public byte VoucherType { get; set; }
-        public byte? CircleFlag { get; set; }
+        public int? VoucherStatus { get; set; }
+        public int VoucherType { get; set; }
+        public int? CircleFlag { get; set; }
         public int? PayNo { get; set; }
         public string ToTradeUser { get; set; }
         public DateTime? ToTradeDate { get; set; }

@@ -710,46 +710,48 @@
     }
 
 
-    $("[id$=Barcode]").on('change', function () {
-        var itm_no = $("#Barcode").val();
-        var Comp_No = $("#SupplierDesc_DDL").val();
+    $("[id$=Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Barcode").val();
+            var Comp_No = $("#SupplierDesc_DDL").val();
 
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/Voucher_Masters/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no, CompNo: Comp_No },
-                success: function (response) {
-                    $(response).each(function () {
+            if (itm_no.length >= 13) {
+                $.ajax({
+                    url: "/Voucher_Masters/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no, CompNo: Comp_No },
+                    success: function (response) {
+                        $(response).each(function () {
 
-                        $('#ItemPrice').val(this.itemSalesPrice);
-                        $('#ItemPrice').prop('readonly', true);
+                            $('#ItemPrice').val(this.itemSalesPrice);
+                            $('#ItemPrice').prop('readonly', true);
 
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
+                            $('#ItemNo').val(this.itemCode);
+                            $('#ItemNo').prop('readonly', true);
 
-                        $('#ItemDesc').val(this.fullName);
-                        $('#ItemDesc').prop('readonly', true);
+                            $('#ItemDesc').val(this.fullName);
+                            $('#ItemDesc').prop('readonly', true);
 
-                        $('#CostVal').val(this.cosT_PRICE);
-                        $('#CostVal').prop('readonly', true);
+                            $('#CostVal').val(this.cosT_PRICE);
+                            $('#CostVal').prop('readonly', true);
 
-                        $('#PriceVal').val(this.itemSalesPrice);
-                        $('#PriceVal').prop('readonly', true);
+                            $('#PriceVal').val(this.itemSalesPrice);
+                            $('#PriceVal').prop('readonly', true);
 
-                        $('#DtlsReqno').val(this.agrmntNo);
-                        $('#DtlsReqno').prop('readonly', true);
+                            $('#DtlsReqno').val(this.agrmntNo);
+                            $('#DtlsReqno').prop('readonly', true);
 
-                        $('#Qty').focus();
+                            $('#Qty').focus();
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
-                    $('#Txt_Barcode').select();
-                }
-            });
+                        })
+                    },
+                    error: function (request, status, error) {
+                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+                        $('#Txt_Barcode').select();
+                    }
+                });
+            }
         }
     });
 

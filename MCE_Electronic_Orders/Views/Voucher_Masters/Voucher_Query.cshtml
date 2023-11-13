@@ -1,0 +1,545 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Vouchers_HD
+@using Microsoft.AspNet.Identity
+@{
+    ViewData["Title"] = "شاشة الاستعلام عن الضبوطات";
+
+}
+<style>
+    label {
+        display: block;
+    }
+</style>
+@{int flag1 = 1; int VoucherNo = 1; }
+<h1>شاشة الاستعلام عن الضبوطات</h1>
+
+<hr />
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="Voucher_Query" id="myForm" >
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: center;">معلومات الضبط</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="VoucherNo" class="control-label"></label>
+                                    <input asp-for="VoucherNo" class="form-control" />
+                                    <span asp-validation-for="VoucherNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;" >
+                                <div class="form-group">
+                                    <label asp-for="MarketDesc" class="control-label"></label>
+                                    <select id="MarketDesc_DDL" asp-for="MarketDesc" class="js-example-basic-single form-control" asp-items="ViewBag.Markets">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+                                    <span asp-validation-for="MarketDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="MarketNo" class="control-label"></label>
+                                    <input asp-for="MarketNo" class="form-control"  readonly/>
+                                    <span asp-validation-for="MarketNo" class="text-danger"></span>
+                                </div>
+
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="VoucherType" class="control-label"></label>
+                                    <select id="VoucherType_DDL2" asp-for="VoucherType" class="js-example-basic-single form-control" asp-items="ViewBag.VoucherType">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+                                    <input type="hidden" id="VoucherTypeHidden" asp-for="VoucherType" value="0"/>
+
+
+                                    <span asp-validation-for="VoucherType" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <label class="control-label">من تاريخ</label>
+                                <input type="date" asp-for="DateFrom" id="DateFrom" class="form-control" />
+                            </td>
+                            <td style="text-align: center;">
+                                <label class="control-label">الى تاريخ</label>
+                                <input type="date" asp-for="DateTo"  id="DateTo" class="form-control" />
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="VoucherStatus" class="control-label"></label>
+                                    <select id="VoucherStatus_DDL2" asp-for="VoucherStatus" class="js-example-basic-single form-control" asp-items=" ViewBag.VoucherStatus">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+                                    <input type="hidden" id="VoucherStatusHidden" asp-for="VoucherStatus" value="0"/>
+
+                                    <span asp-validation-for="VoucherStatus" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label asp-for="SupplierNo" class="control-label"></label>
+                                    <input asp-for="SupplierNo" class="form-control" readonly />
+                                    <span asp-validation-for="SupplierNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td >
+                                <div class="form-group">
+                                    <label asp-for="SupplierDesc" class="control-label"></label>
+                                    <select id="SupplierDesc_DDL" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo_search ">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="SupplierDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="PayNo" class="control-label"></label>
+                                    <input asp-for="PayNo" class="form-control" />
+                                    <span asp-validation-for="PayNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+              
+                <br />
+               
+                    <div class="form-group">
+                        <input type="submit" value="بحث" class="btn btn-outline-primary" />
+                    </div>
+            </form>
+        </div>
+    </div>
+</div>
+<h2>معلومات الضبط الرئيسية</h2>
+<table class="table table-hover" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.MasterSeq)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.MarketNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.MarketDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherType)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CompVouno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SupplierNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SupplierDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.UserMan)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DateTrn)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherNote)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SumCostVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SumPriceVal)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.TotalVal)
+            </th>
+
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Master_Collections)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.MasterSeq)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.MarketNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.MarketDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.VoucherNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.VoucherType)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CompVouno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.SupplierNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.SupplierDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.UserMan)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DateTrn)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.VoucherNote)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.SumCostVal)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.SumPriceVal)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.TotalVal)
+                </td>
+            </tr>
+
+
+            VoucherNo = int.Parse(item.VoucherNo.ToString());
+            <input type="hidden" id="VoucherNoHidden" value="@VoucherNo" />
+
+        }
+    </tbody>
+</table>
+
+<br />
+<br />
+<h2>مواد الضبط</h2>
+
+<table class="table table-bordered" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+
+            <td>
+                @Html.DisplayNameFor(model => model.Barcode)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.ItemDesc)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.ItemNo)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.Qty)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.CostVal)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.CostDiff)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.PriceVal)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.PriceDiff)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.ReturnReason)
+            </td>
+            <td></td>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Details_Collections)
+        {
+            <tr class="table-primary">
+                <th>
+                    @Html.DisplayFor(modelItem => item.Barcode)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.ItemDesc)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.ItemNo)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.Qty)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.CostVal)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.CostDiff)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.PriceVal)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.PriceDiff)
+                </th>
+                @{
+                    var ReasonType = item.ReturnReason;
+                    foreach (var item2 in Model.LookupTable_Collections.Where(t => t.Code == ReasonType && t.Type == 7))
+                    {
+
+                        var ReasonType_Text = item2.Descertion;
+
+                        <th>
+                            @ReasonType_Text
+                            @*@Html.DisplayFor(modelItem => item.ReturnReason)*@
+                        </th>
+                    }
+                }
+                <td>
+                    <a asp-action="Delete" asp-controller="Voucher_Details" asp-route-id="@item.ItemNo" class="btn btn-danger">حذف المادة</a>
+                </td>
+
+            </tr>
+        }
+    </tbody>
+</table>
+<table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+    <thead>
+        <tr class="table-active" style="border-radius:5px">
+            <th></th>
+            <th style="text-align: center;">المجاميع</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+
+        <tr class="table-primary">
+            <td>
+                <div class="form-group">
+                    <label asp-for="SumCostVal" class="control-label"></label>
+                    <input asp-for="SumCostVal" class="form-control" readonly />
+                    <span asp-validation-for="SumCostVal" class="text-danger"></span>
+                </div>
+            </td>
+            <td>
+                <div class="form-group">
+                    <label asp-for="SumPriceVal" class="control-label"></label>
+                    <input asp-for="SumPriceVal" class="form-control" readonly disabled />
+                    <span asp-validation-for="SumPriceVal" class="text-danger"></span>
+                </div>
+            </td>
+            <td>
+                <div class="form-group">
+                    <label asp-for="TotalVal" class="control-label"></label>
+                    <input asp-for="TotalVal" class="form-control" readonly />
+                    <span asp-validation-for="TotalVal" class="text-danger"></span>
+                </div>
+            </td>
+
+        </tr>
+    </tbody>
+</table>
+<a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="2">Print</a>
+
+<br />
+<br />
+<div>
+    @*@Html.ActionLink("انهاء الفاتورة ", "Edit_Flag", "", htmlAttributes: new { order = Order_No, @class = "btn btn-outline-danger" })*@
+    @{
+        if (Model.Details_Collections.ToList().Count > 0)
+        {
+            
+                <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
+
+                @*@Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
+            
+        }
+    }
+
+
+</div>
+<br />
+<script src="~/js/jquery3.3.1.js"></script>
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+
+
+<script>
+    $(document).ready(function () {
+        $('#Barcode').val('');
+        $('#ItemDesc').val('');
+        $('#ItemNo').val('');
+        $('#Qty').val('');
+        $('#CostVal').val('');
+        $('#CostDiff').val('');
+        $('#PriceVal').val('');
+        $('#PriceDiff').val('');
+        $('#DtlsReqno').val('');
+        $('#TotalVal1').val('');
+
+
+
+
+
+        $("[id$=MarketDesc_DDL2]").on('change', function () {
+            $('#MarketNo').val($("#MarketDesc_DDL2").val());
+            $('#MarketNo').prop('readonly', true);
+            $("#MarketDesc_DDL2").val($("#MarketDesc_DDL2 :selected").text());
+        });
+
+        $("[id$=VoucherType_DDL2]").on('change', function () {
+            var VoucherType_DDL = $("#VoucherType_DDL2").val();
+            $('#VoucherTypeHidden').val(VoucherType_DDL);
+        });
+
+        $("[id$=VoucherStatus_DDL2]").on('change', function () {
+            $('#VoucherStatusHidden').val($("#VoucherStatus_DDL2").val());
+            var VoucherStatus_DDL = $("#VoucherStatus_DDL2").val();
+
+        });
+      
+
+        $.ajax({
+            url: "/Voucher_Masters/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#MarketNo').val(this.marketId);
+                    $('#MarketDesc').val(this.marketName);
+                    $('#MarketNo').prop('readonly', true);
+                    $('#MarketDesc').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                //alert(request.responseText);
+                //alert("No")
+
+            }
+        });
+
+
+    });
+
+
+</script>
+
+<script>
+    $("[id$=Barcode]").on('change', function () {
+        var itm_no = $("#Barcode").val();
+        var Comp_No = $("#SupplierDesc_DDL").val();
+
+        if (itm_no.length >= 13) {
+            $.ajax({
+                url: "/Voucher_Masters/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no, CompNo: Comp_No },
+                success: function (response) {
+                    $(response).each(function () {
+
+                        $('#ItemPrice').val(this.itemSalesPrice);
+                        $('#ItemPrice').prop('readonly', true);
+
+                        $('#ItemNo').val(this.itemCode);
+                        $('#ItemNo').prop('readonly', true);
+
+                        $('#ItemDesc').val(this.fullName);
+                        $('#ItemDesc').prop('readonly', true);
+
+                        $('#CostVal').val(this.cosT_PRICE);
+                        $('#CostVal').prop('readonly', true);
+
+                        $('#PriceVal').val(this.itemSalesPrice);
+                        $('#PriceVal').prop('readonly', true);
+
+                        $('#DtlsReqno').val(this.agrmntNo);
+                        $('#DtlsReqno').prop('readonly', true);
+
+                        $('#Qty').focus();
+
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+                    $('#Txt_Barcode').select();
+                }
+            });
+        }
+    });
+
+    $("[id$=Qty]").on('change', function () {
+
+        var Qty = $("#Qty").val();
+        var CostVal = $("#CostVal").val();
+        var PriceVal = $("#PriceVal").val();
+        $('#CostDiff').val((CostVal * Qty).toFixed(3));
+        $('#PriceDiff').val((PriceVal * Qty).toFixed(3));
+        $('#TotalVal1').val((PriceVal * Qty).toFixed(3));
+        $('#TotalVal').val((PriceVal * Qty).toFixed(3));
+        $('#SumCostVal').val((CostVal * Qty).toFixed(3));
+        $('#SumPriceVal').val((PriceVal * Qty).toFixed(3));
+        $('#CostDiff').prop('readonly', true);
+        $('#PriceDiff').prop('readonly', true);
+
+
+    });
+
+
+
+    $('#VoucherNo_Btn').on('click', function () {
+        var VoucherNo = $('#VoucherNoHidden').val();
+        if (confirm("سيتم ترحيل الضبط بشكل نهائي ,هل أنت متأكد من ترحيل الضبط؟")) {
+            $.ajax({
+                url: "/Voucher_Masters/Edit_Flag",
+                type: "POST",
+                data: { "VoucherNo": VoucherNo },
+                success: function (response) {
+                    alert(response.message);
+                    window.location.href = "/Voucher_Masters/create"
+                    //location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+            });
+        }
+    });
+
+
+</script>
+
+
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+</script>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

@@ -117,7 +117,14 @@
                                                         <td>@item.OrdersRequsetDate</td>
 
                                                         <td style="text-align: center;">
+                                                            @*asp-route-type="1" فاتورة صرف
+                                                              asp-route-type="2" فاتورة ايراد
+                                                              asp-route-type="3" وصل استلام
+                                                            *@
+
                                                             <a class="btn btn-warning show-order-details" data-order-no="@item.OrdersReqNo">عرض الطلبات</a>
+
+                                                            <a asp-controller="Reports" asp-action="Spend_Income_MixedStoreOrders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrdersReqNo">طباعة</a>
                                                             @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
                                                         </td>
 
@@ -144,6 +151,7 @@
 
                                                         <td style="text-align: center;">
                                                             <a class="btn btn-warning show-order-details" data-order-no="@item.OrdersReqNo">عرض الطلبات</a>
+
                                                             @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
                                                         </td>
 
@@ -469,7 +477,7 @@
                         data: { OrdersReqNo: ordersReqNo },
                         success: function (response) {
                             if (response.success) {
-                           
+
                                 alert(response.message);
                                 location.reload();
                             } else {

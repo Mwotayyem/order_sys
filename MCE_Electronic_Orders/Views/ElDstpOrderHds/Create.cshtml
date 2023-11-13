@@ -17,6 +17,30 @@
     select {
         width: 20em;
     }
+
+    .bg-light {
+        /* background-color: #2c4660!important; */
+        direction: rtl;
+        background-image: linear-gradient(to left, #26446a,#0e6237) !important;
+    }
+
+    .navbar-light .navbar-nav .active > .nav-link, .navbar-light .navbar-nav .nav-link.active, .navbar-light .navbar-nav .nav-link.show, .navbar-light .navbar-nav .show > .nav-link {
+        color: rgb(255 255 255 / 90%);
+    }
+
+    .navbar-light .navbar-nav .nav-link {
+        color: rgb(255 255 255);
+    }
+
+    .loader {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
+        background: url(/img/Loader.gif) 50% 50% no-repeat rgb(249,249,249);
+    }
 </style>
 
 <br />
@@ -24,7 +48,7 @@
 <div class="row">
     <div class="container">
         <div class="col-md-12">
-            <form asp-action="Create" id="myForm">
+            <form asp-action="Create" id="myForm" onsubmit="loader()">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <table class="table table-hover">
 
@@ -221,10 +245,11 @@
 
     </tbody>
 
-</table>
 
-<br />
-<br />
+
+
+
+</table>
 @{
     if (Model.ElD_HD_Collection.ToList().Count > 0)
     {
@@ -235,8 +260,9 @@
     }
 
 }
-
-
+<br />
+<br />
+<div class="loader"></div>
 
 
 
@@ -245,9 +271,9 @@
 
 
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+@*<div>
+        <a asp-action="Index">Back to List</a>
+    </div>*@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
@@ -264,7 +290,7 @@
     $.ajax({
         url: "/ElDstpOrderHds/GetCurr_Status",
         type: "POST",
-        data: { "type": 2, "code": 1 },
+        data: { "type": 10, "code": 1 },
         success: function (response) {
             $(response).each(function () {
 
@@ -277,37 +303,39 @@
 
         }
     });
-    $("[id$=Txt_Barcode2]").on('keyup', function () {
-        var itm_no = $("#Txt_Barcode2").val();
-        /* var Comp_No = $("#CompNo").val();*/
+    $("[id$=Txt_Barcode2]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode2").val();
+            /* var Comp_No = $("#CompNo").val();*/
 
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/ElDstpOrderHds/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no/*, CompNo: Comp_No*/ },
-                success: function (response) {
-                    $(response).each(function () {
+            if (itm_no.length >= 13) {
+                $.ajax({
+                    url: "/ElDstpOrderHds/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no/*, CompNo: Comp_No*/ },
+                    success: function (response) {
+                        $(response).each(function () {
 
-                        //$('#ItemPrice').val(this.itemSalesPrice);
-                        //$('#ItemPrice').prop('readonly', true);
+                            //$('#ItemPrice').val(this.itemSalesPrice);
+                            //$('#ItemPrice').prop('readonly', true);
 
-                        $('#DstpItems').val(this.itemCode);
-                        $('#DstpItems').prop('readonly', true);
+                            $('#DstpItems').val(this.itemCode);
+                            $('#DstpItems').prop('readonly', true);
 
-                        $('#DstpItemDesc').val(this.fullName);
-                        $('#DstpItemDesc').prop('readonly', true);
+                            $('#DstpItemDesc').val(this.fullName);
+                            $('#DstpItemDesc').prop('readonly', true);
 
-                        $('#ItemQty').focus();
+                            $('#ItemQty').focus();
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+                        })
+                    },
+                    error: function (request, status, error) {
+                        alert("هذه المادة غير موجودة")
 
-                }
-            });
+                    }
+                });
+            }
         }
     });
 
@@ -422,9 +450,9 @@
 
 
 <script>
-    $(window).on('load', function () {
+    function loader() {
         //$('.uloader').css('display', 'block');
         //alert("hi");
         $(".loader").fadeOut(2000);
-    });
+    }
 </script>

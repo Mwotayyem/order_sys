@@ -104,7 +104,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult Index(ElDstpOrderHd id)
         {
             ElDstpOrderHd u = (from c in this._context.ElDstpOrderHds
-                               where (c.DstpSrl == _context.ElDstpOrderHds.SingleOrDefault().DstpSrl && c.Flag == 2)
+                               where (c.DstpSrl == _context.ElDstpOrderHds.SingleOrDefault().DstpSrl && c.Status == 3)
                                select c).FirstOrDefault();
             GetUserBranch();
 
@@ -136,13 +136,13 @@ namespace MCE_Electronic_Orders.Controllers
                 //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
 
 
-                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Flag == 2);
-                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == cap && m.Flag == 2).SingleOrDefault();
+                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Status == 3);
+                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Status }).Where(m => m.DstpSrl == cap && m.Status == 3).SingleOrDefault();
 
                 if (flag_update != null)
                 {
 
-                    flag_update.Flag = 3;
+                    flag_update.Status = 4;
                     //throw new Exception("");
                 }
                 //edt_flag.Flag = 1;
@@ -162,7 +162,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult GetDetails(decimal orderNo)
         {
             var details = _context.ElDstpOrderDtls
-                .Where(d => d.DstpDtlSer == orderNo)
+                .Where(d => d.DstpDtlSer == orderNo && d.Flag==1 && d.DstpDtlMarketId == GetUserBranch())
                 .ToList();
             var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1).ToList();
             return Json(details);
@@ -249,13 +249,13 @@ namespace MCE_Electronic_Orders.Controllers
 
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Flag == 2 && d.DstpDtlMarketId == GetUserBranch()
+                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag==1
                                           select d).ToList();
 
             List<ElDstpOrderHd> query2 = (from h in _context.ElDstpOrderHds
                                          join d in _context.ElDstpOrderDtls on h.DstpSrl equals d.DstpDtlSer
-                                          where h.Flag == 2 && d.DstpDtlMarketId == GetUserBranch()
-                                         select h).ToList();
+                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag == 1
+                                          select h).ToList();
 
 
 

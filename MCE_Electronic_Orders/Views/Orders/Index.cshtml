@@ -118,6 +118,8 @@
 
                                                                                     <td style="text-align: center;">
                                                                                         <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                                                        <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
+
                                                                                         @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
                                                                                     </td>
 
@@ -144,7 +146,7 @@
 
                                                         <td style="text-align: center;">
                                                             <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+
                                                         </td>
 
                                                     </tr>

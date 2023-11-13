@@ -14,9 +14,11 @@ namespace MCE_Electronic_Orders.Models
         public string DstpDtlMarketName { get; set; }
         public long? DstpItemQty { get; set; }
         public long DstpSeq { get; set; }
-        public long? Dstpitennum { get; set; }
+        public string Dstpitennum { get; set; }
+    
         [NotMapped]
-        public long? DstpitennumStatus2 { get; set; }
+        public string CompName { get; set; }
+        public long? Flag { get; set; }
 
 
         public virtual ElDstpOrderHd DstpDtlSerNavigation { get; set; }

@@ -21,12 +21,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.DstpItemDesc)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DstpMarketId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DstpMarketName)
-            </th>
+          
             <th></th>
         </tr>
     </thead>
@@ -42,12 +37,7 @@
             <td>
                 @Html.DisplayFor(modelItem => item.DstpItemDesc)
             </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DstpMarketId)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DstpMarketName)
-            </td>
+           
             <td>
                 <a asp-action="Edit" asp-route-id="@item.DstpSrl">Edit</a> |
                 <a asp-action="Details" asp-route-id="@item.DstpSrl">Details</a> |

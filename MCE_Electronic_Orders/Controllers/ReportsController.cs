@@ -1,0 +1,253 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using MCE_Electronic_Orders.Models;
+using Microsoft.AspNet.Identity;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class ReportsController : Controller
+    {
+        private readonly ModelContext _context;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+        private readonly IConfiguration _configuration;
+        public ReportsController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
+        {
+            _context = context;
+            _contextUsers = iden;
+            _configuration = configuration;
+        }
+        // GET: ReportsController
+        //public ActionResult Index()
+        //{
+        //    return View();
+        //}
+
+        // GET: ReportsController/Details/5
+
+
+        public IActionResult Spend_Income_MixedStoreOrders_RPT(string no, StoresMixedViews sm)
+        {
+            //ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+
+            var header = _context.OrdersStorsHds.Where(d => d.OrdersReqNo == int.Parse(no)).ToList();
+            var details = _context.OrdersStoreDtls.Where(d => d.OrderDtlNo == int.Parse(no)).ToList();
+            var Price = _context.CommdivViews.ToList();
+            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].DtlItemstatus).ToList();
+            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == header[0].OrdersMarketid).Distinct().SingleOrDefault();
+            details[0].DtlItItemStatus2 = itm_status[0].Descertion;
+            header[0].OrderMarketName = _market1.MarketName;
+            var tables = new StoresMixedViews
+            {
+                OrdersStorsHds = header,
+                OrdersStoreDtls = details,
+                OrdersMarket = _context.OrdersMarkets.ToList(),
+                OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                CommdivViews = Price
+            };
+
+            return View(tables);
+
+        }
+
+        public IActionResult Spend_Income_Orders_RPT(string no, Mixed sm)
+        {
+            var header = _context.MarketBranchHds.Where(d => d.OrderNo == int.Parse(no)).ToList();
+            var details = _context.MarketBranchDtls.Where(d => d.OrderNo == int.Parse(no)).ToList();
+            var Price = _context.CommdivViews.ToList();
+            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
+            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == header[0].BranchNo).Distinct().SingleOrDefault();
+            header[0].StatusName = itm_status[0].Descertion;
+            header[0].MarketName = _market1.MarketName;
+
+            var tables = new Mixed
+            {
+                MarketBranchDtls = details,
+
+                MarketBranchHds = header,
+
+                OrdersMarket = _context.OrdersMarkets.ToList(),
+
+                OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                CommdivViews = Price
+
+            };
+
+
+            return View(tables);
+
+        }
+
+
+        public IActionResult Spend_Income_EL_Orders_Supply_RPT(string no)
+        {
+            var tables = new Mixed_Dstp_HD_DTL();
+
+
+            var header = _context.ElDstpOrderHds.Where(d => d.DstpSrl == int.Parse(no)).ToList();
+            var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.Flag == 1).OrderBy(r => r.DstpDtlMarketId).ToList();
+            if (details.Count > 0)
+            {
+
+
+                //var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.DstpDtlMarketId == GetUserBranch()).ToList();
+
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.CompName }).Where(m => m.ItemCode == header[0].DstpItemsNo.ToString()).FirstOrDefault();
+
+
+                var Price = _context.CommdivViews.ToList();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 10 && a.Code == header[0].Status).ToList();
+                var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == details[0].DstpDtlMarketId).Distinct().SingleOrDefault();
+                header[0].Status_name = itm_status[0].Descertion;
+                details[0].CompName = _AggNo.CompName;
+
+                tables = new Mixed_Dstp_HD_DTL
+                {
+                    ElD_HD_Collection = header,
+
+                    ElD_DTL_Collection = details,
+
+                    Market_Collection = _context.OrdersMarkets.ToList(),
+
+                    OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                    CommdivViews = Price
+
+                };
+
+                return View(tables);
+            }
+            else
+            {
+                return Json(new { message = "يرجى ترحيل التوزيعة للاسواق المحددة اولاً" });
+
+            }
+            //return new JsonResult(new { Url = "Reports/Spend_Income_EL_Orders_Markets_RPT" },tables);
+
+
+        }
+
+        public IActionResult Spend_Income_EL_Orders_Markets_RPT(string no, Mixed sm)
+        {
+            var tables = new Mixed_Dstp_HD_DTL();
+
+
+            var header = _context.ElDstpOrderHds.Where(d => d.DstpSrl == int.Parse(no)).ToList();
+            var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.Flag == 1 && d.DstpDtlMarketId== GetUserBranch()).OrderBy(r => r.DstpDtlMarketId).ToList();
+            if (details.Count > 0)
+            {
+
+
+                //var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.DstpDtlMarketId == GetUserBranch()).ToList();
+
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.CompName }).Where(m => m.ItemCode == header[0].DstpItemsNo.ToString()).FirstOrDefault();
+
+
+                var Price = _context.CommdivViews.ToList();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 10 && a.Code == header[0].Status).ToList();
+                var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == details[0].DstpDtlMarketId).Distinct().SingleOrDefault();
+                header[0].Status_name = itm_status[0].Descertion;
+                details[0].CompName = _AggNo.CompName;
+                header[0].Market_name = _market1.MarketName;
+
+                tables = new Mixed_Dstp_HD_DTL
+                {
+                    ElD_HD_Collection = header,
+
+                    ElD_DTL_Collection = details,
+
+                    Market_Collection = _context.OrdersMarkets.ToList(),
+
+                    OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                    CommdivViews = Price
+
+                };
+
+                return View(tables);
+            }
+            else
+            {
+                return Json(new { message = "يرجى ترحيل التوزيعة للاسواق المحددة اولاً" });
+
+            }
+            //return new JsonResult(new { Url = "Reports/Spend_Income_EL_Orders_Markets_RPT" },tables);
+
+
+
+        }
+
+        public Int64 GetUserBranch()
+        {
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+            return (Int64.Parse(username.BRANCHID.ToString()));
+
+        }
+        //// GET: ReportsController/Create
+        //public ActionResult Create()
+        //{
+        //    return View();
+        //}
+
+        //// POST: ReportsController/Create
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public ActionResult Create(IFormCollection collection)
+        //{
+        //    try
+        //    {
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    catch
+        //    {
+        //        return View();
+        //    }
+        //}
+
+        //// GET: ReportsController/Edit/5
+        //public ActionResult Edit(int id)
+        //{
+        //    return View();
+        //}
+
+        //// POST: ReportsController/Edit/5
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public ActionResult Edit(int id, IFormCollection collection)
+        //{
+        //    try
+        //    {
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    catch
+        //    {
+        //        return View();
+        //    }
+        //}
+
+        //// GET: ReportsController/Delete/5
+        //public ActionResult Delete(int id)
+        //{
+        //    return View();
+        //}
+
+        //// POST: ReportsController/Delete/5
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public ActionResult Delete(int id, IFormCollection collection)
+        //{
+        //    try
+        //    {
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    catch
+        //    {
+        //        return View();
+        //    }
+        //}
+    }
+}

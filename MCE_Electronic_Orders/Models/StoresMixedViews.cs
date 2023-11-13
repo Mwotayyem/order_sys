@@ -51,6 +51,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual OrdersStorsHd OrderDtlNoNavigation { get; set; }
         public IEnumerable<OrdersStorsHd> OrdersStorsHds { get; set; }
         public IEnumerable<OrdersStoreDtl> OrdersStoreDtls { get; set; }
+        public IEnumerable<CommdivView> CommdivViews { get; set; }
         public IEnumerable<Mixed_Stors_Hd_Dtls> HD { get; set; }
 
         public IEnumerable<OrdersMarket> OrdersMarket { get; set; }

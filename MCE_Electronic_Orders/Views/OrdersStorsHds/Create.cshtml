@@ -553,44 +553,46 @@
 
 
 
-    $("[id$=Txt_Barcode3]").on('change', function () {
-        var itm_no = $("#Txt_Barcode3").val();
+    $("[id$=Txt_Barcode3]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode3").val();
 
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/OrdersStorsHds/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no },
-                success: function (response) {
-                    $(response).each(function () {
-
-
-                        //$('#ItemPrice').val(this.itemSalesPrice);
-                        //$('#ItemPrice').prop('readonly', true);
-
-                        $('#DtlItemno').val(this.itmNo);
-                        $('#DtlItemno').prop('readonly', true);
-
-                        $('#DtlItemDesc').val(this.itmName);
-                        $('#DtlItemDesc').prop('readonly', true);
+            if (itm_no.length >= 13) {
+                $.ajax({
+                    url: "/OrdersStorsHds/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no },
+                    success: function (response) {
+                        $(response).each(function () {
 
 
-                        $('#DtlStoreNo').val(this.mssStore);
-                        $('#DtlStoreNo').prop('readonly', true);
+                            //$('#ItemPrice').val(this.itemSalesPrice);
+                            //$('#ItemPrice').prop('readonly', true);
+
+                            $('#DtlItemno').val(this.itmNo);
+                            $('#DtlItemno').prop('readonly', true);
+
+                            $('#DtlItemDesc').val(this.itmName);
+                            $('#DtlItemDesc').prop('readonly', true);
+
+
+                            $('#DtlStoreNo').val(this.mssStore);
+                            $('#DtlStoreNo').prop('readonly', true);
 
 
 
-                        $('#DtlItemQty').val(this.mssQty);
-                        $('#DtlItemQty').prop(true);
+                            $('#DtlItemQty').val(this.mssQty);
+                            $('#DtlItemQty').prop(true);
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                //    alert("هذه المادة ليست على هذا المستودع")
-                    $('#Txt_Barcode').select();
-                }
-            });
+                        })
+                    },
+                    error: function (request, status, error) {
+                        //    alert("هذه المادة ليست على هذا المستودع")
+                        $('#Txt_Barcode').select();
+                    }
+                });
+            }
         }
     });
 
@@ -607,8 +609,9 @@
 </script>
 
 <script>
-    $("[id$=Txt_Barcode3]").on('change', function () {
-        var itm_no = $("#Txt_Barcode3").val();
+    $("[id$=Txt_Barcode3]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode3").val();
             $.ajax({
                 url: "/OrdersStorsHds/GetCurr_AggNo",
                 type: "POST",
@@ -626,6 +629,7 @@
 
                 }
             });
+        }
     });
 
     //$("[id$=Txt_Barcode3]").on('change', function () {

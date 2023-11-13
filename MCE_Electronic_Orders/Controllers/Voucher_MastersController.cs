@@ -15,7 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    //[Authorize(Roles = "market,trade,admin")]
+    //[Authorize(Roles = "fin,market,trade,admin")]
     [Authorize]
     public class Voucher_MastersController : Controller
     {
@@ -42,7 +42,63 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Master_Details_ForReport(id));
         }
 
+        [Authorize(Roles = "admin")]
+        public IActionResult Voucher_TransToFin(Mixed_Vouchers_HD VHD)
+        {
+            return View(Get_Master_Details_Companies(VHD));
+        }
 
+        [HttpPost]
+        [Authorize(Roles = "admin")]
+        public IActionResult Voucher_TransToFin(string PayNo)
+        {
+            return View();
+        }
+
+
+
+        [Authorize(Roles = "trade,fin,admin")]
+        public IActionResult Voucher_Query(Mixed_Vouchers_HD VHD)
+        {
+            return View(Get_Master_Details_Companies(VHD));
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "trade,fin,admin")]
+        public IActionResult Voucher_Query()
+        {
+            string VoucherNo = Request.Form["VoucherNo"].First();
+            string MarketNo = Request.Form["MarketNo"].First();
+            var VoucherType_DDL = Request.Form["VoucherType"].First();
+            var VoucherStatus_DDL = Request.Form["VoucherStatus"].First();
+            string df = Request.Form["DateFrom"];
+            DateTime DateFrom = DateTime.Parse(df);
+            string dt = Request.Form["DateTo"];
+            DateTime DateTo = DateTime.Parse(dt);
+            //var DateFrom = new DateTime(long.Parse(Request.Form["DateFrom"].First().ToString()));
+            //var DateTo = new DateTime(long.Parse(Request.Query["DateTo"].First().ToString()));
+            var SupplierNo = Request.Form["SupplierNo"].First();
+            var PayNo = Request.Form["PayNo"].First();
+            if (PayNo=="")
+            {
+                PayNo = "0";
+            }
+
+            List<OrdersFinDetail> query = (from i in _context.OrdersFinDetails
+                                           join h in _context.OrdersFinMasters on i.DtlsVoucherNo equals h.VoucherNo
+                                           where (h.VoucherNo == VoucherNo || h.VoucherNo=="0")
+                                           && (h.MarketNo == int.Parse(MarketNo) || h.MarketNo ==0)
+                                           && (h.VoucherType == int.Parse(VoucherType_DDL) || h.VoucherType == 0)
+                                           && (h.VoucherStatus == int.Parse(VoucherStatus_DDL)|| h.VoucherStatus==0)
+                                           && ((h.DateTrn >= DateFrom && h.DateTrn <= DateTo) || h.DateTrn == null)
+                                           && (h.SupplierNo == int.Parse(SupplierNo) || h.SupplierNo == 0)
+                                           && (h.PayNo == int.Parse(PayNo) || h.PayNo == 0)
+
+                                           select i).ToList();
+            Mixed_Vouchers_HD VHD = new Mixed_Vouchers_HD();
+            Get_Master_Details_Companies(VHD);
+            return View(query);
+        }
 
         //// GET: Voucher_Masters/Details/5
         //public async Task<IActionResult> Details(string id)
@@ -308,7 +364,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         // GET: Voucher_Masters/Delete/5
         [Authorize(Roles = "trade,admin")]
-        public async Task<IActionResult> Delete(Mixed_Vouchers_HD VHD)
+        public IActionResult Delete(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
         }
@@ -317,7 +373,7 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "trade,admin")]
-        public async Task<IActionResult> DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
+        public IActionResult DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersFinMaster ordersFinMaster)
         {
             id = Request.Form["VoucherNo"].First();
             if (id != ordersFinMaster.VoucherNo)
@@ -328,17 +384,17 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 try
                 {
-                        OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                        using (constr)
-                        {
-                            OracleCommand cmd = new OracleCommand();
-                            constr.Open();
-                            cmd.Connection = constr;
-                            cmd.CommandText = "UPDATE ORDERS_FIN_MASTER SET USERNAME_DELETED=N'"+ordersFinMaster.Usernamedeleted+ "' , DATE_DELETED = sysdate, DELETE_NOTE = N'"+ordersFinMaster.Deletenote+ "', VOUCHER_STATUS=1 WHERE VOUCHER_NO="+id+"";
-                            cmd.CommandType = CommandType.Text;
-                            cmd.ExecuteNonQuery();
-                            constr.Close();
-                            _context.SaveChanges();
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "UPDATE ORDERS_FIN_MASTER SET USERNAME_DELETED=N'" + ordersFinMaster.Usernamedeleted + "' , DATE_DELETED = sysdate, DELETE_NOTE = N'" + ordersFinMaster.Deletenote + "', VOUCHER_STATUS=1 WHERE VOUCHER_NO=" + id + "";
+                        cmd.CommandType = CommandType.Text;
+                        cmd.ExecuteNonQuery();
+                        constr.Close();
+                        _context.SaveChanges();
                         TempData["Message"] = "تم حذف الضبط بنجاح";
                         //return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
                         return RedirectToAction("Delete");
@@ -383,6 +439,11 @@ namespace MCE_Electronic_Orders.Controllers
             var _Companies2 = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "CompNo", "CompName");
 
+
+            var _Companies = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.Status == 3).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo_search = new SelectList(_Companies, "CompNo", "CompName");
+
+
             var _VoucherType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 6).Distinct();
             ViewBag.VoucherType = new SelectList(_VoucherType, "Code", "Descertion");
 
@@ -391,6 +452,10 @@ namespace MCE_Electronic_Orders.Controllers
 
             var _VoucherStatus = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 8).Distinct();
             ViewBag.VoucherStatus = new SelectList(_VoucherStatus, "Code", "Descertion");
+
+
+            var _Markets = _context.OrdersMarkets.Select(o => new { o.MarketId, o.MarketName }).Distinct();
+            ViewBag.Markets = new SelectList(_Markets, "MarketId", "MarketName");
 
             List<OrdersFinDetail> query = (from i in _context.OrdersFinDetails
                                            join h in _context.OrdersFinMasters on i.DtlsVoucherNo equals h.VoucherNo
@@ -402,6 +467,8 @@ namespace MCE_Electronic_Orders.Controllers
                 LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6 || r.Type == 7 || r.Type == 8).ToList(),
                 //LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6).ToList(),
                 Master_Collections = _context.OrdersFinMasters.Where(c => c.Flag == 0).ToList(),
+                OrdersFinMasters = _context.OrdersFinMasters.ToList(),
+
                 Details_Collections = query.AsEnumerable()
             };
 
@@ -521,12 +588,12 @@ namespace MCE_Electronic_Orders.Controllers
         public JsonResult GetVoucherData(string VoucherNo)
         {
 
-            var _Voucher = _context.OrdersFinMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal,o.TotalVal }).Where(m => m.VoucherNo == VoucherNo && m.VoucherStatus!=1).SingleOrDefault();
+            var _Voucher = _context.OrdersFinMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal, o.TotalVal }).Where(m => m.VoucherNo == VoucherNo && m.VoucherStatus != 1).SingleOrDefault();
             var _voucher_type = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 6 && r.Code == _Voucher.VoucherType).SingleOrDefault();
             var _voucher_Status = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 8 && r.Code == _Voucher.VoucherStatus).SingleOrDefault();
 
             var query = (from m in _context.OrdersFinMasters
-                          join l in _context.OrdersFinMasters on m.VoucherNo equals l.VoucherNo
+                         join l in _context.OrdersFinMasters on m.VoucherNo equals l.VoucherNo
                          select new
                          {
                              VoucherNo = m.VoucherNo,
@@ -544,17 +611,17 @@ namespace MCE_Electronic_Orders.Controllers
 
 
             if (query.VoucherNo != null)
-                {
-                    return new JsonResult(query);
-                }
-                else
-                {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+            {
+                return new JsonResult(query);
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
 
-                }
-           
-           
+            }
+
+
 
         }
     }

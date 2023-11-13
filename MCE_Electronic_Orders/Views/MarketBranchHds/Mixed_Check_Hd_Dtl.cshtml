@@ -610,36 +610,38 @@
 <script>
 
 
-    $("[id$=Txt_Barcode1]").on('keyup', function () {
-        var itm_no = $("#Txt_Barcode1").val();
-        var Comp_No = $("#CompanyName_DDL2").val();
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/MarketBranchHds/GetData1",
-                type: "POST",
-                data: { "Barcode": itm_no, "Comp_No": Comp_No },
-                success: function (response) {
-                    $(response).each(function () {
+    $("[id$=Txt_Barcode1]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode1").val();
+            var Comp_No = $("#CompanyName_DDL2").val();
+            if (itm_no.length >= 13) {
+                $.ajax({
+                    url: "/MarketBranchHds/GetData1",
+                    type: "POST",
+                    data: { "Barcode": itm_no, "Comp_No": Comp_No },
+                    success: function (response) {
+                        $(response).each(function () {
 
-                        $('#ItemPrice').val(this.itemSalesPrice);
-                        $('#ItemPrice').prop('readonly', true);
+                            $('#ItemPrice').val(this.itemSalesPrice);
+                            $('#ItemPrice').prop('readonly', true);
 
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
+                            $('#ItemNo').val(this.itemCode);
+                            $('#ItemNo').prop('readonly', true);
 
-                        $('#ItemName').val(this.fullName);
-                        $('#ItemName').prop('readonly', true);
+                            $('#ItemName').val(this.fullName);
+                            $('#ItemName').prop('readonly', true);
 
-                        $('#Itemqty').focus();
+                            $('#Itemqty').focus();
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+                        })
+                    },
+                    error: function (request, status, error) {
+                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
 
-                }
-            });
+                    }
+                });
+            }
         }
     });
 

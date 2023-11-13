@@ -40,6 +40,16 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Header_Details(DTL));
         }
 
+
+        public IActionResult GetDetails_Market(decimal marketid)
+        {
+            var details = _context.ElDstpOrderDtls
+                .Where(d => d.DstpDtlMarketId == marketid)
+                .ToList();
+            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1).ToList();
+            return Json(details);
+        }
+
         [Authorize(Roles = "store,admin")]
         public ActionResult Fineshed_Dest_Store()
         {
@@ -140,7 +150,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult Index(ElDstpOrderHd id)
         {
             ElDstpOrderHd u = (from c in this._context.ElDstpOrderHds
-                               where (c.DstpSrl == _context.ElDstpOrderHds.SingleOrDefault().DstpSrl && c.Flag == 1)
+                               where (c.DstpSrl == _context.ElDstpOrderHds.SingleOrDefault().DstpSrl && c.Status == 2)
                                select c).FirstOrDefault();
             GetUserBranch();
 
@@ -163,65 +173,81 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View();
         }
+        public List<SelectListItem> _market1 { get; set; }
         [HttpPost]
-        public IActionResult Edit_check_flag(Int64 cap, distrputionmix DTL, ElDstpOrderHd MHD)
+        public IActionResult Edit_check_flag(Int64 cap, List<string> Checked_Markets, distrputionmix DTL, ElDstpOrderHd MHD)
         {
 
             try
             {
-                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Flag == 1);
-                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Flag }).Where(m => m.DstpSrl == cap && m.Flag == 1).SingleOrDefault();
-
-                if (flag_update != null)
+                for (int i = 0; i < Checked_Markets.Count; i++)
                 {
 
-                    flag_update.Flag = 2;
-                }
 
-                _context.Update(flag_update);
-              
+                    ElDstpOrderDtl flag_update = _context.ElDstpOrderDtls.FirstOrDefault(x => x.DstpDtlSer == cap && x.Flag == 0 && x.DstpDtlMarketId == long.Parse(Checked_Markets[i].ToString()));
+                    //ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Status == 2 && x.DstpMarketId== long.Parse(Checked_Markets[i].ToString()));
 
-
-
-                try
-                {
-                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                    using (constr)
+                    if (flag_update != null)
                     {
-                        OracleCommand cmd = new OracleCommand();
-                        constr.Open();
-                        cmd.Connection = constr;
-                        cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
-                        cmd.ExecuteNonQuery();
-                        constr.Close();
-                        _context.SaveChanges();
-                        return Json(new { success = true, message = "تم الحفظ بنجاح" });
+
+                        flag_update.Flag = 1;
                     }
-                }
-                catch (Exception ex)
-                {
+
+                    _context.Update(flag_update);
+
+                    try
+                    {
+                        int m_id = int.Parse(Checked_Markets[i]);
+                        OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                        using (constr)
+                        {
+                            OracleCommand cmd = new OracleCommand();
+                            constr.Open();
+                            cmd.Connection = constr;
+                            cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
+                            cmd.CommandType = CommandType.StoredProcedure;
+                            cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
+                            cmd.Parameters.Add("MARKET_ID", OracleDbType.Int64).Value = m_id;
+                            cmd.ExecuteNonQuery();
+                            constr.Close();
+                            _context.SaveChanges();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+
+                        return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+                    }
+
                     
-                    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+                }
+                var details_rest = _context.ElDstpOrderDtls.Where(x => x.DstpDtlSer == cap && x.Flag == 0).ToList();
+                ElDstpOrderHd header = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
+
+                if (details_rest.Count == 0)
+                {
+                    header.Status = 3;
+                    _context.Update(header);
+                    _context.SaveChanges();
 
                 }
-
+                return Json(new { success = true, message = "تم الحفظ بنجاح" });
 
             }
             catch (Exception ex)
             {
 
             }
-                return View("Index", Get_Header_Details(DTL));
+            return View("Index", Get_Header_Details(DTL));
             //distrputionmix DTL = new distrputionmix();
-         
+
         }
 
         public IActionResult GetDetails(decimal orderNo)
         {
             var details = _context.ElDstpOrderDtls
-                .Where(d => d.DstpDtlSer == orderNo)
+                .Where(d => d.DstpDtlSer == orderNo && d.Flag == 0)
                 .ToList();
             var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1).ToList();
             return Json(details);
@@ -241,7 +267,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult EditQuantity(decimal itemNo, int newQuantity, decimal OrderNo)
         {
             //var Ordern = _context.MarketBranchDtls.Select(s => s.OrderNo).Where(x => x.Equals(itemNo)).ToString().SingleOrDefault();
-            var item = _context.ElDstpOrderDtls.Where(d => d.Dstpitennum == itemNo
+            var item = _context.ElDstpOrderDtls.Where(d => d.Dstpitennum == itemNo.ToString()
             && d.DstpDtlSer == OrderNo).SingleOrDefault();
 
             if (item != null)
@@ -302,13 +328,13 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Flag == 1
+                                          where h.Status == 2
                                           select d).ToList();
 
 
             var model = new distrputionmix()
             {
-                ElDstpOrderHds = _context.ElDstpOrderHds.Where(e => e.Flag == 1).ToList(),
+                ElDstpOrderHds = _context.ElDstpOrderHds.Where(e => e.Status == 2).ToList(),
                 ElDstpOrderDtls = query.AsEnumerable(),
                 OrdersMarket = _context.OrdersMarkets.ToList(),
 

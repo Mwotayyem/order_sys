@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -31,6 +32,16 @@ namespace MCE_Electronic_Orders.Models
         //اوتماتيك
         [DisplayFormat(ApplyFormatInEditMode =true,DataFormatString ="{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime DateTrn { get; set; }
+        [Display(Name = "تاريخ من")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+
+        [NotMapped]
+        public DateTime DateFrom { get; set; }
+        [Display(Name = "تاريخ الى")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+
+        [NotMapped]
+        public DateTime DateTo { get; set; }
         [Display(Name = "اسم منشئ الضبط")]
         public string UserMan { get; set; }
         [Display(Name = "رقم الضبط")]
@@ -51,7 +62,7 @@ namespace MCE_Electronic_Orders.Models
         public byte VoucherType { get; set; }
         [Display(Name = "رقم التحويل")]
         public byte? CircleFlag { get; set; }
-        [Display(Name = "رقم الترحيل")]
+        [Display(Name = "رقم الدفعة")]
         public int? PayNo { get; set; }
         [Display(Name = "اسم مستخدم التجارية")]
         public string ToTradeUser { get; set; }
@@ -77,6 +88,7 @@ namespace MCE_Electronic_Orders.Models
 
 
         public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }
+        public virtual ICollection<OrdersFinMaster> OrdersFinMasters { get; set; }
 
 
 
@@ -124,6 +136,7 @@ namespace MCE_Electronic_Orders.Models
         public IEnumerable<OrdersLookupTable> LookupTable_Collections { get; set; }
         public IEnumerable<OrdersFinDetail> Details_Collections { get; set; }
         public IEnumerable<OrdersFinMaster> Master_Collections { get; set; }
+        public IEnumerable<OrdersMarket> OrdersMarket { get; set; }
 
     }
 }

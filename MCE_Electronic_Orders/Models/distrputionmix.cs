@@ -11,8 +11,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? DstpItemsNo { get; set; }
         public decimal? DstpItemBar { get; set; }
         public string DstpItemDesc { get; set; }
-        public decimal? DstpMarketId { get; set; }
-        public string DstpMarketName { get; set; }
+ 
         public string DstpCreateUser { get; set; }
         public DateTime? DstpCreateDate { get; set; }
         public decimal? Flag { get; set; }
@@ -27,7 +26,7 @@ namespace MCE_Electronic_Orders.Models
         public string DstpDtlMarketName { get; set; }
         public decimal? DstpItemQty { get; set; }
         public decimal DstpSeq { get; set; }
-        public decimal? Dstpitennum { get; set; }
+        public string Dstpitennum { get; set; }
 
 
 
