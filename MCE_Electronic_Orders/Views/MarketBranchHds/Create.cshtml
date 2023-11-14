@@ -10,7 +10,6 @@
         <div class="col-md-12">
             <form asp-action="Create" id="myForm">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <input asp-for="CompName" class="form-control" style="visibility:hidden" />
                 <div class="form-group" style="text-align: center; visibility:hidden">
                     <label asp-for="OrderNo2" class="control-label"></label>
                     <input asp-for="OrderNo2" class="form-control" />
@@ -99,42 +98,43 @@
                             <td style="text-align: center; width: 50%;">
                                 <div class="form-group" style="text-align: center;">
                                     <label asp-for="CompName" class="control-label"></label>
+                                    <input asp-for="CompName" class="form-control" readonly/>
 
-                                    @if (Model.Header_Collection.Count() > 0)
-                                    {
+                                    @*@if (Model.Header_Collection.Count() > 0)
+        {
 
-                                        @foreach (var item in Model.Header_Collection)
-                                        {
-                                            @if (item.Flag == 0)
-                                            {
+            @foreach (var item in Model.Header_Collection)
+            {
+                @if (item.Flag == 0)
+                {
 
-                                                <select id="CompName_DDL" asp-for="CompName" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
-                                                    <option>--أختر--</option>
-                                                </select>
-                                                var compno = item.CompNo;
-                                                var COMPNAME = item.CompName;
-                                                <input type="hidden" id="CompNoHidden" value="@compno" />
-                                                <input type="hidden" id="COMPNAMEHidden" value="@COMPNAME" />
+                    <select id="CompName_DDL" asp-for="CompName" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo" disabled>
+                        <option>--أختر--</option>
+                    </select>
+                    var compno = item.CompNo;
+                    var COMPNAME = item.CompName;
+                    <input type="hidden" id="CompNoHidden" value="@compno" />
+                    <input type="hidden" id="COMPNAMEHidden" value="@COMPNAME" />
 
-                                                <script>
-                                                    $(window).on('load', function () {
-                                                        $("#CompNo").val($("#CompNoHidden").val());
-                                                        $("#CompName").val($("#CompNoHidden").val());
-                                                        var compno = $("#CompNoHidden").val();
-                                                        var compname = $("#COMPNAMEHidden").val();
-                                                        $("#CompName_DDL option[value='" + compno + "']").attr('selected', 'selected');
-                                                        $(".select2-selection__rendered").text(compname);
-                                                    });
-                                                </script>
-                                            }
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <select id="CompName_DDL" asp-for="CompName" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo">
-                                            <option>--أختر--</option>
-                                        </select>
-                                    }
+                    <script>
+                        $(window).on('load', function () {
+                            $("#CompNo").val($("#CompNoHidden").val());
+                            $("#CompName").val($("#CompNoHidden").val());
+                            var compno = $("#CompNoHidden").val();
+                            var compname = $("#COMPNAMEHidden").val();
+                            $("#CompName_DDL option[value='" + compno + "']").attr('selected', 'selected');
+                            $(".select2-selection__rendered").text(compname);
+                        });
+                    </script>
+                }
+            }
+        }
+        else
+        {
+            <select id="CompName_DDL" asp-for="CompName" class="js-example-basic-single form-control" asp-items="ViewBag.CompNo">
+                <option>--أختر--</option>
+            </select>
+        }*@
                                     <span asp-validation-for="CompName" class="text-danger"></span>
                                 </div>
                             </td>
@@ -533,6 +533,13 @@
 
                             $('#ItemName').val(this.fullName);
                             $('#ItemName').prop('readonly', true);
+
+                            $('#CompNo').val(this.agrmntCompCode);
+                            $('#CompNo').prop('readonly', true);
+
+
+                            $('#CompName').val(this.compName);
+                            $('#CompName').prop('readonly', true);
 
                             $('#ItemQty').focus();
 

@@ -98,61 +98,33 @@
                                     </thead>
                                     <tbody id="myTable">
                                         @{
-                                            if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+
+                                            foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.CompNo == long.Parse(ViewBag.Branch_id)).OrderBy(x => x.OrderNo))
                                             {
-                                                foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1 && c.Status == 1).OrderBy(x => x.OrderNo))
-                                                {
-                                                                                <tr class="table-light" data-order-no="@item.OrderNo">
-                                                                                    <th>@item.OrderNo</th>
-                                                                                    @foreach (var item2 in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                                                    {
-                                                                                        <td>@item2.MarketName</td>
-                                                                                    }
-                                                                                    @*<td>@item.ReceiptSer</td>*@
-                                                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                                                    {
-                                                                                        <td class="status">@Lockup.Descertion</td>
+                                                <tr class="table-light" data-order-no="@item.OrderNo">
+                                                    <th>@item.OrderNo</th>
+                                                    @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                    {
+                                                        <td>@market.MarketName</td>
+                                                    }
+                                                    @*<td>@item.ReceiptSer</td>*@
+                                                    @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                    {
+                                                        <td class="status">@Lockup.Descertion</td>
 
-                                                                                    }
-                                                                                    <td>@item.RequsetDate</td>
+                                                    }
+                                                    <td>@item.RequsetDate</td>
 
-                                                                                    <td style="text-align: center;">
-                                                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                                                        <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
+                                                    <td style="text-align: center;">
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                       
 
-                                                                                        @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                                                    </td>
+                                                    </td>
 
-                                                                                </tr>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.CompNo == long.Parse(ViewBag.Branch_id) && a.Status == 1).OrderBy(x => x.OrderNo))
-                                                {
-                                                    <tr class="table-light" data-order-no="@item.OrderNo">
-                                                        <th>@item.OrderNo</th>
-                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                        {
-                                                            <td>@market.MarketName</td>
-                                                        }
-                                                        @*<td>@item.ReceiptSer</td>*@
-                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                        {
-                                                            <td class="status">@Lockup.Descertion</td>
-
-                                                        }
-                                                        <td>@item.RequsetDate</td>
-
-                                                        <td style="text-align: center;">
-                                                            <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-
-                                                        </td>
-
-                                                    </tr>
-                                                }
+                                                </tr>
                                             }
                                         }
+
 
                                     </tbody>
                                     <tfoot>
@@ -176,7 +148,7 @@
                         </div>
 
                     </div>
-                    <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrdersBtnNext">التالي</button>
+                    @*<button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrdersBtnNext">التالي</button>*@
                 </div>
             </div>
         </div>
@@ -200,9 +172,8 @@
                                     <div id="details-container">
                                         <!-- The details table will be loaded here -->
                                     </div>
-                                    <div>
-                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-                                        <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">انهاء الطلب</button>
+                                    <div id="button1">
+
 
                                     </div>
                                 </div>
@@ -211,7 +182,7 @@
                     </div>
 
 
-                    <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>
+                    @*<button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>*@
                 </div>
             </div>
         </div>
@@ -319,12 +290,12 @@
         showrows: [5, 10, 20, 50, 100],
         disableFilterBy: [1]
     });
-  
+
 </script>
 
 @section Scripts {
     <script>
-
+      
         var tableRows = document.querySelectorAll("#tab1 tbody tr");
 
         for (var i = 0; i < tableRows.length; i++) {
@@ -337,21 +308,6 @@
                 this.className += " highlight";
             });
         }
-
-
-        //var tableRows2 = document.querySelectorAll("#market-orders tbody tr");
-
-        //for (var a = 0; a < tableRows2.length; a++) {
-        //    tableRows2[a].addEventListener("click", function () {
-        //        var current2 = document.getElementsByClassName("highlight2");
-
-        //        if (current2.length > 0) {
-        //            current2[0].className = current2[0].className.replace(" highlight2", "");
-        //        }
-        //        this.className += " highlight2";
-
-        //    });
-        //}
 
 
         jQuery_3_1_0(document).ready(function () {
@@ -374,208 +330,33 @@
                 }
             });
 
+        });
 
 
-
-
-            // Show Market Orders
-            jQuery_3_1_0(".show-market-orders").click(function () {
-                jQuery_3_1_0("#OrderItems").show();
-                jQuery_3_1_0("#Orders").hide();
-            });
-
-            // Show Order Details
-            jQuery_3_1_0(".show-order-details").click(function () {
-                var OrderNo = jQuery_3_1_0(this).data("order-no");
+        // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
+        jQuery_3_1_0(document).on("click", ".finish-order", function () {
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            if (confirm("هل أنت متأكد من أنك تريد إنهاء الطلب؟")) {
                 jQuery_3_1_0.ajax({
-                    url: "/Orders/GetDetails",
-                    type: "GET",
-                    data: { orderNo: OrderNo },
+                    url: "/Orders/FinishOrder",
+                    type: "POST",
+                    data: { OrderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>تعديل الكمية</th></tr></thead><tbody id='myTable2'>";
-                        jQuery_3_1_0.each(response, function (index, item) {
-                            if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
+                        if (response.success) {
+                            //alert(response.message);
+                            // تحديث حالة الطلب في الجدول الأول
+                            jQuery_3_1_0(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
+                            location.reload();
+                        } else {
+                            alert(response.message);
 
-                            }
-                            else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
-
-                            }
-
-
-
-
-
-                        });
-
-                        detailsTable += "</tbody></table>";
-
-                        jQuery_3_1_0("#details-container").html(detailsTable);
-                        // تحديث معرف الطلب الحالي للزر
-
-                        jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
-                        jQuery_3_1_0("#order-details").show();
+                        }
+                    },
+                    error: function (error) {
+                        console.log(error);
                     }
                 });
-            });
-
-
-            // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
-
-            jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
-                var itemId = jQuery_3_1_0(this).data('item-id');
-                var oderno = jQuery_3_1_0(this).data('order-no');
-                var newQuantity = prompt("أدخل الكمية الجديدة:");
-                if (newQuantity !== null) {
-                    if (parseInt(newQuantity) == 0) {
-                        alert("يجب ان تكون الكمية اكبر من صفر");
-                        return;
-                    }
-                    var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
-
-                    if (parseInt(newQuantity) > maxQuantity) {
-                        alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
-                        return;
-                    }
-
-                    jQuery_3_1_0.ajax({
-                        url: "/Orders/EditQuantity",
-                        type: "POST",
-                        data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
-                        success: function (response) {
-                            if (response.success) {
-                                alert(response.message);
-
-                                /*location.reload();*/
-                            } else {
-                                alert(response.message);
-                            }
-                        },
-                        error: function (error) {
-                            console.log(error);
-                        }
-                    });
-                    jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
-
-                }
-
-            });
-
-            // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
-            jQuery_3_1_0(".finish-order").click(function () {
-                var OrderNo = jQuery_3_1_0(this).data("order-no");
-                if (confirm("هل أنت متأكد من أنك تريد إنهاء الطلب؟")) {
-                    jQuery_3_1_0.ajax({
-                        url: "/Orders/FinishOrder",
-                        type: "POST",
-                        data: { OrderNo: OrderNo },
-                        success: function (response) {
-                            if (response.success) {
-                                //alert(response.message);
-                                // تحديث حالة الطلب في الجدول الأول
-                                jQuery_3_1_0(".order-row[data-order-no='" + OrderNo + "']").find(".status").text("2");
-                                location.reload();
-                            } else {
-                                alert(response.message);
-
-                            }
-                        },
-                        error: function (error) {
-                            console.log(error);
-                        }
-                    });
-                }
-            });
-
-
-
-            // التفاعل مع زر الحذف
-            jQuery_3_1_0(document).on("click", ".delete-item", function () {
-
-                var OrderNo = jQuery_3_1_0(this).data("order-no");
-                var itemId = jQuery_3_1_0(this).data('item-id');
-                if (confirm("هل أنت متأكد من الحذف؟")) {
-                    // تعطيل الأزرار في الصف المحذوف
-                    jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
-                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
-                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
-                    // وضع خط على الصف المحذوف
-                    jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
-
-                    // استدعاء الحذف هنا باستخدام AJAX
-                    jQuery_3_1_0.ajax({
-                        url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                        type: "POST",
-                        data: {
-                            itemId: itemId,
-                            orderno: OrderNo
-                        },
-                        success: function (res) {
-                            if (res.success) {
-                                // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                                alert("تم الحذف بنجاح");
-                            } else {
-                                // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                                alert("فشل الحذف!");
-                            }
-                        }
-                    });
-                }
-
-            });
-
-
-            // التفاعل مع زر التراجع عن الحذف
-            jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
-
-                var OrderNo = jQuery_3_1_0(this).data("order-no");
-                var itemId = jQuery_3_1_0(this).data('item-id');
-                if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
-                    // وضع خط على الصف المحذوف
-                    jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
-                    // تعطيل الأزرار في الصف المحذوف
-                    jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
-
-                    jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
-
-                    // استدعاء الحذف هنا باستخدام AJAX
-                    jQuery_3_1_0.ajax({
-                        url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                        type: "POST",
-                        data: {
-                            itemId: itemId,
-                            orderno: OrderNo
-                        },
-                        success: function (res) {
-                            if (res.success) {
-                                // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                                alert("تم الحذف بنجاح");
-                            } else {
-                                // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                                alert("فشل الحذف!");
-                            }
-                        }
-                    });
-                }
-
-            });
-
-
-
-            //jQuery_3_1_0.ajax({
-            //    url: "/Orders/GetCurr_Status",
-            //    type: "POST",
-            //    data: { "type": 2, "code": 1 },
-            //    success: function (response) {
-            //        jQuery_3_1_0(response).each(function () {
-            //            jQuery_3_1_0('.status').text(this.descertion);
-            //        })
-            //    },
-            //    error: function (request, status, error) {
-
-            //    }
-            //});
+            }
 
         });
 
@@ -583,8 +364,185 @@
 
 
 
+
+
+        // Show Market Orders
+        jQuery_3_1_0(".show-market-orders").click(function () {
+            jQuery_3_1_0("#OrderItems").show();
+            jQuery_3_1_0("#Orders").hide();
+        });
+
+
+        // Show Order Details
+        jQuery_3_1_0(".show-order-details").click(function () {
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            jQuery_3_1_0.ajax({
+                url: "/Orders/GetDetails",
+                type: "GET",
+                data: { orderNo: OrderNo },
+                success: function (response) {
+                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>تعديل الكمية</th></tr></thead><tbody id='myTable2'>";
+                    var button = "";
+                    jQuery_3_1_0.each(response, function (index, item) {
+                        if (this.orderStatus == 1) {
+
+                            if (this.itemStatus == 3) {
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
+                                button = "<button class='btn btn-danger btn-md pull-right finish-order' data-order-no=''>انهاء الطلب</button>"
+
+                            }
+                            else {
+                                detailsTable += "<tr  class='table-active'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
+                                button = "<button class='btn btn-danger btn-md pull-right finish-order' data-order-no=''>انهاء الطلب</button>"
+
+                            }
+
+                        }
+                        else {
+                            detailsTable += "<tr  class='table-active'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td></td></tr>";
+                            button = ""
+
+                        }
+
+
+
+
+
+                    });
+
+                    detailsTable += "</tbody></table>";
+
+                    jQuery_3_1_0("#details-container").html(detailsTable);
+                    jQuery_3_1_0("#button1").html(button);
+                    // تحديث معرف الطلب الحالي للزر
+
+                    jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
+                    jQuery_3_1_0("#order-details").show();
+                }
+            });
+        });
+
+
+        // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
+
+        jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+            var itemId = jQuery_3_1_0(this).data('item-id');
+            var oderno = jQuery_3_1_0(this).data('order-no');
+            var newQuantity = prompt("أدخل الكمية الجديدة:");
+            if (newQuantity !== null) {
+                if (parseInt(newQuantity) == 0) {
+                    alert("يجب ان تكون الكمية اكبر من صفر");
+                    return;
+                }
+                var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+
+                if (parseInt(newQuantity) > maxQuantity) {
+                    alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+                    return;
+                }
+
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/EditQuantity",
+                    type: "POST",
+                    data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+
+                            /*location.reload();*/
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function (error) {
+                        console.log(error);
+                    }
+                });
+                jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
+
+            }
+
+        });
+
+   
+
+
+
+        // التفاعل مع زر الحذف
+        jQuery_3_1_0(document).on("click", ".delete-item", function () {
+
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            var itemId = jQuery_3_1_0(this).data('item-id');
+            if (confirm("هل أنت متأكد من الحذف؟")) {
+                // تعطيل الأزرار في الصف المحذوف
+                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
+                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
+                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
+                // وضع خط على الصف المحذوف
+                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
+
+                // استدعاء الحذف هنا باستخدام AJAX
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
+                    type: "POST",
+                    data: {
+                        itemId: itemId,
+                        orderno: OrderNo
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
+                            alert("تم الحذف بنجاح");
+                        } else {
+                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
+                            alert("فشل الحذف!");
+                        }
+                    }
+                });
+            }
+
+        });
+
+
+        // التفاعل مع زر التراجع عن الحذف
+        jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
+
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            var itemId = jQuery_3_1_0(this).data('item-id');
+            if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
+                // وضع خط على الصف المحذوف
+                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
+                // تعطيل الأزرار في الصف المحذوف
+                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
+
+                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
+
+                // استدعاء الحذف هنا باستخدام AJAX
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
+                    type: "POST",
+                    data: {
+                        itemId: itemId,
+                        orderno: OrderNo
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
+                            alert("تم الحذف بنجاح");
+                        } else {
+                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
+                            alert("فشل الحذف!");
+                        }
+                    }
+                });
+            }
+
+        });
+
+
     </script>
 
 
-}
 
+
+}

@@ -17,6 +17,9 @@ namespace MCE_Electronic_Orders.Models
         public Int64? ItemStatus { get; set; }
         [NotMapped]
         public string ItemStatus2 { get; set; }
+        
+        [NotMapped]
+        public long? OrderStatus { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }
         public string ModifiedUser { get; set; }

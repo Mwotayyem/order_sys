@@ -45,7 +45,7 @@
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                                الامانات
+                                                الطلبيات
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
@@ -55,12 +55,12 @@
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                    <a class="dropdown-item" asp-controller="Orders" asp-action="index">عرض طلبات الاسواق</a>
+                                                    <a class="dropdown-item" asp-controller="Orders" asp-action="index">عرض الطلبات</a>
 
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                    <a class="dropdown-item" asp-controller="Orders" asp-action="getfinshedorders">عرض الطلبات المنتهية</a>
+                                                    <a class="dropdown-item" asp-controller="Orders" asp-action="getfinshedorders">عرض الطلبات</a>
                                                 }
 
                                             </div>

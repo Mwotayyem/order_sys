@@ -313,23 +313,23 @@ namespace MCE_Electronic_Orders.Controllers
             if (Barcode != null && Barcode.Length >= 13)
             {
 
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntNo);
 
-                
-                var _MssStno = (from d in _context.StoreViewMs
-                                join h in _context.CommdivViews on d.MssStno equals h.ItemCode
-                                where h.Barcode == Barcode && h.AgrmntNo == _AggNo.ToString() && d.MssCqty > 0
-                                select new
-                                {
-                                    ItmNo = h.ItemCode,
-                                    ItmName = h.FullName,
-                                    MssCqty = d.MssCqty,
-                                    MssStore = d.MssStore
-                                }).ToList();
+                var _MssStno = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode && m.AgrmntNo ==_AggNo.ToString()).ToList();
+                //var _MssStno = (from d in _context.StoreViewMs
+                //                join h in _context.CommdivViews on d.MssStno equals h.ItemCode
+                //                where h.Barcode == Barcode && h.AgrmntNo == _AggNo.ToString()
+                //                select new
+                //                {
+                //                    ItmNo = h.ItemCode,
+                //                    ItmName = h.FullName,
+                //                    MssCqty = d.MssCqty,
+                //                    MssStore = d.MssStore
+                //                }).ToList();
 
                
 
-                if (_MssStno is not null )
+                if (_MssStno.Count>0 )
                 {
                     return new JsonResult(_MssStno);
                    

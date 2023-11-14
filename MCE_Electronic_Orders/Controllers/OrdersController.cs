@@ -131,8 +131,13 @@ namespace MCE_Electronic_Orders.Controllers
             var details = _context.MarketBranchDtls
                 .Where(d => d.OrderNo == orderNo)
                 .ToList();
+            var header = _context.MarketBranchHds
+               .Where(d => d.OrderNo == orderNo)
+               .ToList();
             var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
             details[0].ItemStatus2 = itm_status[0].Descertion;
+            details[0].OrderStatus = header[0].Status;
+
             return Json(details);
         }
 

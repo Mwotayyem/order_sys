@@ -4,9 +4,8 @@
     ViewData["Title"] = "Create";
 }
 
-<h1>Create</h1>
 
-<h4>المستودعات الرئيسية</h4>
+<h4>اضافة طلب</h4>
 <hr />
 @{ int Order_No = 0; }
 <div class="row">
@@ -273,7 +272,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="DtlStoreNo" class="control-label"></label>
-                                    <input asp-for="DtlStoreNo" class="form-control" autocomplete="off" />
+                                    <input asp-for="DtlStoreNo" class="form-control" autocomplete="off" value="1" readonly />
                                     <span asp-validation-for="DtlStoreNo" class="text-danger"></span>
                                 </div>
                             </td>
@@ -554,6 +553,7 @@
 
 
     $("[id$=Txt_Barcode3]").on('keypress', function (e) {
+        
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode3").val();
 
@@ -569,20 +569,20 @@
                             //$('#ItemPrice').val(this.itemSalesPrice);
                             //$('#ItemPrice').prop('readonly', true);
 
-                            $('#DtlItemno').val(this.itmNo);
+                            $('#DtlItemno').val(this.itemCode);
                             $('#DtlItemno').prop('readonly', true);
 
-                            $('#DtlItemDesc').val(this.itmName);
+                            $('#DtlItemDesc').val(this.fullName);
                             $('#DtlItemDesc').prop('readonly', true);
 
 
-                            $('#DtlStoreNo').val(this.mssStore);
-                            $('#DtlStoreNo').prop('readonly', true);
+                            //$('#DtlStoreNo').val(this.mssStore);
+                            //$('#DtlStoreNo').prop('readonly', true);
 
 
 
-                            $('#DtlItemQty').val(this.mssQty);
-                            $('#DtlItemQty').prop(true);
+                            //$('#DtlItemQty').val(this.mssQty);
+                            //$('#DtlItemQty').prop(true);
 
 
                         })

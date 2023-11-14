@@ -328,8 +328,10 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (Barcode != null && Barcode.Length >= 13)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo,o.AgrmntCompCode }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode==CompNo);
+
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntNo);
+                var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode,o.AgrmntCompCode }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntCompCode);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo,o.AgrmntCompCode,o.CompName }).Where(m => m.Barcode==Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode== _CompNo);
 
                 if (_Item.Count() > 0)
                 {
