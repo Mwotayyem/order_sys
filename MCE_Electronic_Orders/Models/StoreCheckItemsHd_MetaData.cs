@@ -26,6 +26,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الاتفاقية")]
         public decimal? Aggno { get; set; }
         [Display(Name = "تاريخ الادخال")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
         [Display(Name = "رقم الضبط")]
         public decimal? Receiptser { get; set; }

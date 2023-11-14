@@ -7,8 +7,8 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class StoreCheckItemsDtl
     {
-        public decimal Seq { get; set; }
-        public decimal Itemno { get; set; }
+        public long Seq { get; set; }
+        public string Itemno { get; set; }
         public string Itemname { get; set; }
         public decimal? Itemqty { get; set; }
         public string Batchno { get; set; }

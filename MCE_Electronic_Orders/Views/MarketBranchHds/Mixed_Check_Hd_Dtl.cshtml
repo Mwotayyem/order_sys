@@ -69,7 +69,7 @@
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Enterdate" class="control-label"></label>
-                                    <input type="date" asp-for="Enterdate" id="Enterdate" class="form-control" />
+                                    <input type="datetime"  asp-for="Enterdate"  value="@DateTime.Now" class="form-control" readonly/>
                                 </div>
                             </td>
 

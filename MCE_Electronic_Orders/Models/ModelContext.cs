@@ -1023,8 +1023,10 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("ITEMNAME");
 
                 entity.Property(e => e.Itemno)
-                    .HasColumnType("int")
-                    .HasColumnName("ITEMNO");
+                   .HasMaxLength(30)
+                   .IsUnicode(false)
+                   .HasColumnName("ITEMNO");
+
 
                 entity.Property(e => e.Itemqty)
                     .HasColumnType("int")

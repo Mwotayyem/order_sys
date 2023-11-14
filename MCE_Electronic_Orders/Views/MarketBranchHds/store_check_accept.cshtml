@@ -1,0 +1,640 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+
+<h4>طلبات التوريد(مستودعات) </h4>
+<hr />
+
+<h2>معلومات المواد</h2>
+
+<table class="table table-bordered" id="newTable">
+
+    <thead>
+
+        <tr class="table-active">
+
+            <th>
+                @Html.DisplayNameFor(model => model.Captureno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Description)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Batchno)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Strdate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Enddate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookdate)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                الاجراء
+            </th>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model.HdR_Collection)
+        {
+            <tr class="table-primary" data-rowid="@item.Captureno">
+                <td>
+                    @Html.DisplayFor(modelItem => item.Captureno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Description)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Batchno)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.Strdate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Enddate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookdate)
+                </td>
+                <th>
+                    @foreach (var item2 in Model.OrdersLookupTables)
+                    {
+                        <p> @item2.Descertion</p>
+                    }
+                    </th>
+                <td>
+                    <button class="show-request" data-rowid="@item.Captureno">عرض الطلبات</button>
+
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2>تفاصيل المواد</h2>
+<table class="table table-bordered" id="newTable2" style="display: none">
+
+    <thead>
+
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.Seq)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Itemno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Itemname)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Itemqty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Batchno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Result)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Note)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Bookno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CAPTURENO)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Note)
+            </th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var item in Model.DTLS_Collection)
+        {
+            <input type="hidden" id="CapturenoHidden" value="@item.CAPTURENO" />
+
+            <tr class="table-primary" data-rowid="@item.CAPTURENO">
+                <td>
+                    @Html.DisplayFor(modelItem => item.Seq)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemname)
+                </td>
+
+                <td>
+                    @Html.DisplayFor(modelItem => item.Itemqty)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Batchno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Result)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Note)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Bookno)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.CAPTURENO)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Note)
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<br />
+<br />
+
+<br />
+<div>
+    @*<button id="saveButton">حفظ</button>*@
+    @*<a id="capNo1" class="btn btn-outline-danger">حفظ</a>*@
+    <a style="display:none" id="capNo1" class="btn btn-info">حفظ</a>
+</div>
+
+@*@if (!User.IsInRole("admin"))
+    {
+    <div class="form-group">
+        <input type="submit" value="اضافة" class="btn btn-outline-success" />
+    </div>
+    }*@
+
+<script>
+
+    $(document).ready(function () {
+        $(".show-request").click(function () {
+            // إزالة تأثير التحديد من جميع الصفوف
+            $("#newTable tbody tr").removeClass("selected-row");
+
+            // الحصول على الصف الذي يحتوي على الزر الذي تم النقر عليه
+            var row = $(this).closest('tr');
+
+            // الحصول على الهوية الفريدة للصف
+            var rowId = row.data('rowid');
+
+            // إظهار الجدول المناسب باستخدام الهوية الفريدة للصف
+            $("#newTable2 tbody tr").hide(); // إخفاء كل الصفوف في الجدول الثاني
+            $("#newTable2 tbody tr[data-rowid='" + rowId + "']").show(); // إظهار الصف المحدد
+
+            // تحديد الصف بلون للتمييز
+            row.addClass("selected-row");
+
+            $("#newTable2").show(); // إظهار الجدول الثاني
+
+            // إظهار أو إخفاء زر "حفظ" بناءً على رؤية الجدول الثاني
+            if ($("#newTable2").is(":visible")) {
+                $("#capNo1").show();
+            } else {
+                $("#capNo1").hide();
+            }
+
+            // قم بتنقل إلى الموقع الذي يحتوي على تفاصيل الصف المحدد باستخدام rowId
+            // يمكنك استخدام AJAX لجلب البيانات من الخادم إذا كان ذلك ضروريًا
+        });
+    });
+
+    // شيفرة إضافية للتعامل مع رؤية الجدول في البداية
+    $(document).ready(function () {
+        // إظهار أو إخفاء زر "حفظ" بناءً على رؤية الجدول الثاني في البداية
+        if ($("#newTable2").is(":visible")) {
+            $("#capNo1").show();
+        } else {
+            $("#capNo1").hide();
+        }
+    });
+
+
+
+</script>
+
+
+
+<style>
+    /* تحديد لون الخلفية للصف المحدد */
+    .selected-row {
+        background-color: red;
+    }
+</style>
+
+
+
+<script>
+    $(document).ready(function () {
+        $("#myform").submit(function (event) {
+            event.preventDefault();
+        });
+    });
+
+</script>
+
+<script src="~/js/jquery3.3.1.js"></script>
+
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#ItemNo').val('');
+        $('#Txt_Barcode').val('');
+        $('#ItemName').val('');
+        $('#Itemqty').val('');
+        $('#ItemPrice').val('');
+        $('#ItemTotalPrice').val('');
+
+
+
+        //$.ajax({
+        //    url: "/MarketBranchHds/GetCurr_Status",
+        //    type: "POST",
+        //    data: { "type": 3, "code": 2 },
+        //    success: function (response) {
+        //        $(response).each(function () {
+
+        //            alert(this.descertion)
+        //            $('.Status_Desc').val(this.descertion);
+
+        //        })
+        //    },
+        //    error: function (request, status, error) {
+
+        //    }
+        //});
+
+
+
+
+
+        $.ajax({
+            url: "/MarketBranchHds/GetMaxOrder",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#OrderNo').val(response);
+                    $('#OrderNo2').val(response);
+                    $('#OrderNo').prop('readonly', true);
+                    $('#OrderNo2').prop('readonly', true);
+                    $('#CompNo').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+        $.ajax({
+            url: "/MarketBranchHds/ReceiptSer",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#ReceiptSer').val(response);
+                    $('#ReceiptSer').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+        $.ajax({
+            url: "/MarketBranchHds/GetUserBranch1",
+            type: "POST",
+            data: {},
+            success: function (response) {
+                $(response).each(function () {
+                    $('#BranchIdNo').val(this.marketId);
+                    $('#MarketName').val(this.marketName);
+                    $('#BranchIdNo').prop('readonly', true);
+
+                })
+            },
+            error: function (request, status, error) {
+                alert(request.responseText);
+                alert("No")
+
+            }
+        });
+
+
+    });
+
+    $('#capNo1').on('click', function () {
+        var cap_no = $("#CapturenoHidden").val();
+       
+        if (confirm("هل أنت متأكد من ترحيل المعلومات؟")) {
+            $.ajax({
+                url: "/MarketBranchHds/Edit_check_flag2",
+                type: "POST",
+                data: { "cap": cap_no },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#captureNo1').val(this.captureNo1);
+                    })
+                    alert(response.message);
+                    location.reload();
+                },
+                error: function (response) {
+                    alert(response.message);
+                    location.reload();
+                }
+
+            });
+        }
+    });
+
+
+
+    //$('#capNo1').on('click', function () {
+    //    var cap_no = $("#captureNo1").val();
+
+    //    if (confirm("هل أنت متأكد من ترحيل المعلومات؟")) {
+    //        $.ajax({
+    //            url: "/MarketBranchHds/Edit_check_flag2",
+    //            type: "POST",
+    //            data: { "cap": cap_no },
+    //            success: function (response) {
+    //                $(response).each(function () {
+    //                    $('#captureNo1').val(this.captureNo1);
+    //                })
+    //                alert(response.message);
+    //                location.reload();
+    //            },
+    //            error: function (response) {
+    //                alert(response.message);
+    //                location.reload();
+    //            }
+
+    //        });
+    //    }
+    //});
+
+
+
+
+
+
+</script>
+<script>
+    $(document).ready(function () {
+        $('#StrDate').change(function () {
+            checkDateValidity();
+        });
+
+        $('#Enddate').change(function () {
+            checkDateValidity();
+        });
+
+        function checkDateValidity() {
+            var stdate = $('#StrDate').val();
+            var endate = $('#Enddate').val();
+
+
+
+            if (stdate && endate) {
+
+                var stdate2 = new Date(stdate);
+                var endate2 = new Date(endate);
+                if (stdate2 > endate2) {
+                    alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
+                    $('#Enddate').val('');
+                }
+            }
+        }
+    });
+</script>
+<script>
+
+
+    $("[id$=Txt_Barcode1]").on('keyup', function () {
+        var itm_no = $("#Txt_Barcode1").val();
+        var Comp_No = $("#CompanyName_DDL2").val();
+        if (itm_no.length >= 13) {
+            $.ajax({
+                url: "/MarketBranchHds/GetData1",
+                type: "POST",
+                data: { "Barcode": itm_no, "Comp_No": Comp_No },
+                success: function (response) {
+                    $(response).each(function () {
+
+                        $('#ItemPrice').val(this.itemSalesPrice);
+                        $('#ItemPrice').prop('readonly', true);
+
+                        $('#ItemNo').val(this.itemCode);
+                        $('#ItemNo').prop('readonly', true);
+
+                        $('#ItemName').val(this.fullName);
+                        $('#ItemName').prop('readonly', true);
+
+                        $('#Itemqty').focus();
+
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+
+                }
+            });
+        }
+    });
+
+
+    $("[id$=Itemqty]").on('change', function () {
+        var ItemQty = $("#Itemqty").val();
+        var ItemPrice = $("#ItemPrice").val();
+        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
+        $('#ItemTotalPrice').prop('readonly', true);
+
+
+    });
+
+
+
+
+    $(window).on('load', function () {
+        $("#Compno").val($("#CompNoHidden").val());
+        $("#Compname").val($("#CompNoHidden").val());
+        var compno = $("#CompNoHidden").val();
+        var compname = $("#COMPNAMEHidden").val();
+        $("#CompanyName_DDL2 option[value='" + compno + "']").attr('selected', 'selected');
+        $(".select2-selection__rendered").text(compname);
+    });
+
+
+
+</script>
+
+
+<script>
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+    $(document).ready(function () {
+        $('#add-table').click(function () {
+            // جمع بيانات الحقول
+            var Captureno = $('#captureNo1').val();
+            var Description = $('#description1').val();
+            var ItemNo = $('#ItemNo').val();
+            var Itemqty = $('#Itemqty').val();
+            var Itemname = $('#ItemName').val();
+            var Batchno = $('#Batchno').val();
+            var Strdate = $('#StrDate').val();
+            var Enddate = $('#Enddate').val();
+            var Bookno = $('#Bookno').val();
+            var Bookdate = $('#Bookdate').val();
+            var Result = $('#result').val();
+            var Note = $('#Note').val();
+            var deleteBtn = '<button class="btn btn-danger btn-sm delete">حذف</button>';
+
+            // إنشاء صف جديد في الجدول بدمج جميع الحقول
+            var newRow = '<tr>' +
+                '<td>' + Captureno + '</td>' +
+                '<td>' + Description + '</td>' +
+                '<td>' + ItemNo + '</td>' +
+                '<td>' + Itemname + '</td>' +
+                '<td>' + Itemqty + '</td>' +
+                '<td>' + Batchno + '</td>' +
+                '<td>' + Strdate + '</td>' +
+                '<td>' + Enddate + '</td>' +
+                '<td>' + Bookno + '</td>' +
+                '<td>' + Bookdate + '</td>' +
+                '<td>' + Result + '</td>' +
+                '<td>' + Note + '</td>' +
+                '<td>' + deleteBtn + '</td>' +
+                '</tr>';
+
+            // إنشاء جدول جديد إذا لم يتم إنشاؤه بعد
+            if ($('#newTable tbody').length == 0) {
+                $('#newTable').append('<tbody></tbody>');
+            }
+
+            // إضافة الصف إلى الجدول الجديد
+            $('#newTable tbody').append(newRow);
+
+            // مسح محتوى الحقول
+            $('#captureNo1').val('');
+            $('#description1').val('');
+            $('#ItemNo').val('');
+            $('#Itemqty').val('');
+            $('#ItemName').val('');
+            $('#Batchno').val('');
+            $('#StrDate').val('');
+            $('#Enddate').val('');
+            $('#Bookno').val('');
+            $('#Bookdate').val('');
+            $('#result').val('');
+            $('#Note').val('');
+
+            // عرض الجدول الجديد
+            $('#newTable').show();
+        });
+    });
+
+
+
+
+
+
+
+    $('#newTable').on('click', '.delete', function () {
+
+        $(this).closest('tr').remove();
+        var confirmdelet = confirm("هل انت متاكد من مسح معلومات السطر؟")
+        if (confirmdelet) {
+            $(this).closest('tr').remove();
+        }
+    });
+
+    $('#newTable').on('click', '.delete', function () {
+
+        $(this).closest('tr').remove();
+
+        $('#newTable tr').each(function (i) {
+            $(this).find('td:eq(0)').text(i + 1);
+        });
+
+    });
+
+
+
+
+</script>
+
+
+
+
+ 
+<script>
+    $.ajax({
+        url: "/MarketBranchHds/GetMaxCap",
+        type: "POST",
+        data: {},
+        success: function (response) {
+            $(response).each(function () {
+                $('#captureNo1').val(response);
+                $('#OrderNo2').val(response);
+                $('#captureNo1').prop('readonly', true);
+                $('#OrderNo2').prop('readonly', true);
+                $('#CompNo').prop('readonly', true);
+
+            })
+        },
+        error: function (request, status, error) {
+            alert(request.responseText);
+            alert("No")
+
+        }
+    });
+
+
+
+
+</script>
+
+
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

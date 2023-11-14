@@ -584,6 +584,76 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        [HttpPost]
+        public IActionResult Edit_check_flag2(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
+        {
+
+            var curr_flag = 0;
+            var make_flag = 0;
+
+            if (User.IsInRole("supply_inv"))
+            {
+                curr_flag = 1;
+                make_flag = 2;
+            }
+            else if (User.IsInRole("superviser_store"))
+            {
+                curr_flag = 2;
+                make_flag = 3;
+
+            }
+            else
+            {
+                curr_flag = 0;
+                make_flag = 0;
+
+            }
+
+            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+            StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == cap && x.Flag == curr_flag);
+            //var flag_update1 = _context.StoreCheckItemsHds.Select(o => new { o.Captureno, o.Flag }).Where(m => m.Captureno == m.Captureno && m.Flag == 0).SingleOrDefault();
+
+            if (flag_update != null)
+            {
+
+                flag_update.Flag = make_flag;
+                //throw new Exception("");
+            }
+            //edt_flag.Flag = 1;
+
+            _context.Update(flag_update);
+
+            try
+            {
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                    _context.SaveChanges();
+                    return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                }
+            }
+            catch (Exception ex)
+            {
+
+                return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+            }
+
+
+
+            return RedirectToAction("store_check_accept", "MarketBranchHds");
+
+        }
+
+
 
         [HttpPost]
         public JsonResult GetMaxCap()
@@ -729,6 +799,52 @@ namespace MCE_Electronic_Orders.Controllers
             return new JsonResult(_Companies_AggNo);
 
         }
+
+
+        [Authorize(Roles = "superviser_store,supply_inv,trade,admin")]
+        public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
+        {
+            //var Userid = User.Identity.GetUserId().FirstOrDefault();
+            //var user = userManager.FindByIdAsync(Userid.ToString()).ToString();
+            //var role = userManager.GetRolesAsync(user);
+            var curr_flag = 0;
+            if (User.IsInRole("supply_inv"))
+            {
+                curr_flag = 1;
+            }
+           else if(User.IsInRole("superviser_store"))
+            {
+                curr_flag = 2;
+
+            }
+            else
+            {
+                curr_flag =0;
+
+            }
+
+
+            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              where h.Flag == curr_flag
+                                              select i).ToList();
+            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).ToList(),
+                DTLS_Collection = query.AsEnumerable(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 3 && r.Code == 2)
+            };
+
+
+
+
+            return View(model);
+
+        }
+
     }
 }
 

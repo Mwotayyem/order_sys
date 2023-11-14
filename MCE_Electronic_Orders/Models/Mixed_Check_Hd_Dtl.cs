@@ -13,7 +13,7 @@ namespace MCE_Electronic_Orders.Models
             StoreCheckItemsDtls = new HashSet<StoreCheckItemsDtl>();
         }
 
-        [Display(Name = "رقم التشغيلة")]
+        [Display(Name = "رقم الضبط")]
         public decimal Captureno { get; set; }
         [Display(Name = "الوصف")]
         public string Description { get; set; }
@@ -24,6 +24,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الاتفاقية")]
         public decimal? Aggno { get; set; }
         [Display(Name = "تاريخ الادخال")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
         [Display(Name = "رقم الضبط")]
         public decimal? Receiptser { get; set; }
@@ -31,7 +32,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
-        [Display(Name = "رقم الدفعة")]
+        [Display(Name = "رقم التشغيلة")]
         public string Batchno { get; set; }
         [Display(Name = "التاريخ من")]
         public DateTime? Strdate { get; set; }
@@ -52,7 +53,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "التسلسل")]
         public decimal Seq { get; set; }
         [Display(Name = "رقم المادة")]
-        public decimal Itemno { get; set; }
+        public string Itemno { get; set; }
         [Display(Name = "اسم المادة")]
         public string Itemname { get; set; }
         [Display(Name = "الكمية")]
@@ -71,6 +72,8 @@ namespace MCE_Electronic_Orders.Models
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }
+        public IEnumerable<OrdersLookupTable> OrdersLookupTables { get; set; }
+
 
     }
 }
