@@ -30,6 +30,10 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? CreatedDate { get; set; }
         [Display(Name = "اسم المستخدم")]
         public string CreatedUser { get; set; }
+
+        [Display(Name = "الباركود")]
+        public string Barcode { get; set; }
+
         [Display(Name = "اسم المعدل")]
         public string ModifiedUser { get; set; }
         [Display(Name = "تاريخ التعديل")]

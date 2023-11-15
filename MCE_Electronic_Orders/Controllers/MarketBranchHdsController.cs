@@ -36,10 +36,10 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         [Authorize(Roles = "trade,admin")]
-        public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD,int type, int code)
+        public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
 
-            return View(Get_Header_Details_Companies(MHD,type, code));
+            return View(Get_Header_Details_Companies(MHD, type, code));
 
         }
 
@@ -324,14 +324,23 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        public JsonResult GetData(string Barcode,Int64 CompNo)
+        public JsonResult GetData(string Barcode, Int64 CompNo)
         {
             if (Barcode != null && Barcode.Length >= 13)
             {
 
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntNo);
-                var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode,o.AgrmntCompCode }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntCompCode);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo,o.AgrmntCompCode,o.CompName }).Where(m => m.Barcode==Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode== _CompNo);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
+                var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == _CompNo);
+
+
+                //var query = (from d in _context.CommdivViews
+                //             join h in _context.MarketBranchHds on d.OrderNo equals h.OrderNo
+                //             where h.Flag == 0
+                //             select new
+                //             {
+
+                //             }).ToList();
 
                 if (_Item.Count() > 0)
                 {
@@ -479,7 +488,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                         await _context.SaveChangesAsync();
                         return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-                        
+
                         //return RedirectToAction(nameof(Create));
                         //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
@@ -747,7 +756,7 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
 
         }
-        
+
         public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
@@ -814,14 +823,14 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 curr_flag = 1;
             }
-           else if(User.IsInRole("superviser_store"))
+            else if (User.IsInRole("superviser_store"))
             {
                 curr_flag = 2;
 
             }
             else
             {
-                curr_flag =0;
+                curr_flag = 0;
 
             }
 

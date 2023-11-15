@@ -309,6 +309,13 @@ namespace MCE_Electronic_Orders.Models
                     .ValueGeneratedOnAdd()
                     .HasColumnName("CREATED_USER");
 
+                entity.Property(e => e.Barcode)
+                   .HasMaxLength(13)
+                   .IsUnicode(false)
+                   .ValueGeneratedOnAdd()
+                   .HasColumnName("BARCODE");
+
+
                 entity.Property(e => e.ItemName)
                     .HasMaxLength(250)
                     .IsUnicode(false)

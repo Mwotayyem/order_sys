@@ -28,30 +28,6 @@ namespace MCE_Electronic_Orders.Controllers
             _contextUsers = iden;
         }
 
-        //// GET: OrdersStorsHds
-        //public async Task<IActionResult> Index()
-        //{
-        //    return View(await _context.OrdersStorsHds.ToListAsync());
-        //}
-
-        //// GET: OrdersStorsHds/Details/5
-        //public async Task<IActionResult> Details(decimal? id)
-        //{
-        //    if (id == null)
-        //    {
-        //        return NotFound();
-        //    }
-
-        //    var ordersStorsHd = await _context.OrdersStorsHds
-        //        .FirstOrDefaultAsync(m => m.OrdersReqNo == id);
-        //    if (ordersStorsHd == null)
-        //    {
-        //        return NotFound();
-        //    }
-
-        //    return View(ordersStorsHd);
-        //}
-
         // GET: OrdersStorsHds/Create
         [Authorize(Roles = "admin,market")]
         public IActionResult Create(Mixed_Stors_Hd_Dtls HD)
@@ -59,12 +35,6 @@ namespace MCE_Electronic_Orders.Controllers
             return View(GetHeaderDetails(HD));
 
         }
-
-
-        //public IActionResult Create()
-        //{
-        //    return View();
-        //}
 
 
         // POST: OrdersStorsHds/Create
@@ -298,15 +268,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        //public class AA
-        //{
-        //    public string MssStno { get; set; }
-        //    public string MssCqty { get; set; }
-        //    public string MssStore { get; set; }
-        //    public string ItemCode { get; set; }
-        //    public string FullName { get; set; }
-        //    public string Barcode { get; set; }
-        //}
+      
         [HttpPost]
         public JsonResult GetData(string Barcode)
         {
@@ -316,17 +278,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntNo);
 
                 var _MssStno = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode && m.AgrmntNo ==_AggNo.ToString()).ToList();
-                //var _MssStno = (from d in _context.StoreViewMs
-                //                join h in _context.CommdivViews on d.MssStno equals h.ItemCode
-                //                where h.Barcode == Barcode && h.AgrmntNo == _AggNo.ToString()
-                //                select new
-                //                {
-                //                    ItmNo = h.ItemCode,
-                //                    ItmName = h.FullName,
-                //                    MssCqty = d.MssCqty,
-                //                    MssStore = d.MssStore
-                //                }).ToList();
-
+                
                
 
                 if (_MssStno.Count>0 )
@@ -427,21 +379,6 @@ namespace MCE_Electronic_Orders.Controllers
             return new JsonResult(_Agg_Details);
 
         }
-
-        //public JsonResult end_AggNo(DateTime agrmntEndDate)
-        //{
-        //    DateTime  _end_AggNo = DateTime.Parse(_context.CommdivViews.Select(o => new { o.AgrmntNo, o.AgrmntEndDate, o.Barcode }).Where(x => x.AgrmntEndDate == agrmntEndDate).Max(o => o.AgrmntNo));
-        //    return new JsonResult(_end_AggNo);
-
-        //}
-
-        //public JsonResult Agreement(long CompCode1)
-        //{
-        //    var _Companies_AggNo = long.Parse(_context.StoreViewMs.Select(o => new { o.MssLinkno, o.MssExdate, o.MssQty }).Where(x => x.MssQty == CompCode1).Max(o => o.MssLinkno).ToString());
-
-        //    return new JsonResult(_Companies_AggNo);
-
-        //}
 
 
     }
