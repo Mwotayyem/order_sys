@@ -93,13 +93,18 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        public IActionResult Spend_Income_EL_Orders_Supply_RPT(string no)
+        public IActionResult Spend_Income_EL_Orders_Supply_RPT(string no , List<string> Checked_Markets)
         {
             var tables = new Mixed_Dstp_HD_DTL();
+            List<ElDstpOrderDtl> details = new List<ElDstpOrderDtl>();
 
 
             var header = _context.ElDstpOrderHds.Where(d => d.DstpSrl == int.Parse(no)).ToList();
-            var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.Flag == 1).OrderBy(r => r.DstpDtlMarketId).ToList();
+            for (int i = 0; i < Checked_Markets.Count; i++)
+            {
+            details.Add(_context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.Flag == 1 && d.DstpDtlMarketId== long.Parse(Checked_Markets[i])).OrderBy(r => r.DstpDtlMarketId).FirstOrDefault());
+
+            }
             if (details.Count > 0)
             {
 
@@ -113,7 +118,6 @@ namespace MCE_Electronic_Orders.Controllers
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 10 && a.Code == header[0].Status).ToList();
                 var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == details[0].DstpDtlMarketId).Distinct().SingleOrDefault();
                 header[0].Status_name = itm_status[0].Descertion;
-                details[0].CompName = _AggNo.CompName;
 
                 tables = new Mixed_Dstp_HD_DTL
                 {

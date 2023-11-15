@@ -100,8 +100,34 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
+
                 if (ModelState.IsValid)
                 {
+                    var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntNo);
+                    var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntCompCode);
+
+                    var _Item = (from d in _context.CommdivViews
+                                 join h in _context.ItemsTotalTransactions on d.ItemCode equals h.ItemNo
+                                 where d.Barcode == MHD.Barcode && d.AgrmntNo == _AggNo.ToString() && d.AgrmntCompCode == _CompNo
+                                 select new
+                                 {
+                                     StoreNo = h.Storeid
+                                 }).ToList();
+
+                    string StoreId = "";
+                    for (int i = 0; i < _Item.Count; i++)
+                    {
+                        if (_Item[i].StoreNo.ToString() == "1000")
+                        {
+                            StoreId = "1000";
+                            break;
+                        }
+                        else
+                        {
+                            StoreId = _Item[i].StoreNo.ToString();
+                        }
+                    }
+
                     long _Flag;
                     long orderNo;
                     try
@@ -143,6 +169,7 @@ namespace MCE_Electronic_Orders.Controllers
                         marketBranchHd.BranchNo = GetUserBranch();
                         MHD.CreatedUser2 = HttpContext.User.Identity.Name;
                         MHD.CreatedDate2 = DateTime.Now;
+
                         // إضافة بيانات إلى الجدول MarketBranchHd
                         _context.MarketBranchHds.Add(marketBranchHd);
 
@@ -160,8 +187,9 @@ namespace MCE_Electronic_Orders.Controllers
                             ModifiedUser = MHD.ModifiedUser2,
                             ModifiedDate = MHD.ModifiedDate2,
                             ItemPrice = MHD.ItemPrice,
-                            ItemTotalPrice = MHD.ItemTotalPrice
-
+                            ItemTotalPrice = MHD.ItemTotalPrice,
+                            Barcode = MHD.Barcode,
+                            Storeid = int.Parse(StoreId)
 
                         };
 
@@ -198,8 +226,9 @@ namespace MCE_Electronic_Orders.Controllers
                             ModifiedUser = MHD.ModifiedUser2,
                             ModifiedDate = MHD.ModifiedDate2,
                             ItemPrice = MHD.ItemPrice,
-                            ItemTotalPrice = MHD.ItemTotalPrice
-
+                            ItemTotalPrice = MHD.ItemTotalPrice,
+                            Barcode = MHD.Barcode,
+                            Storeid = int.Parse(StoreId)
                         };
 
                         _context.MarketBranchDtls.Add(marketBranchDtl);
@@ -218,7 +247,8 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+                return BadRequest("Failed to insert!");
+                //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
 
@@ -330,17 +360,30 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
-                var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == _CompNo);
+                if (CompNo == 0)
+                {
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
+
+                }
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
 
 
-                //var query = (from d in _context.CommdivViews
-                //             join h in _context.MarketBranchHds on d.OrderNo equals h.OrderNo
-                //             where h.Flag == 0
+                //var _Item = (from d in _context.CommdivViews
+                //             join h in _context.ItemsTotalTransactions on d.ItemCode equals h.ItemNo
+                //             where d.Barcode == Barcode && d.AgrmntNo == _AggNo && d.AgrmntCompCode == _CompNo
                 //             select new
                 //             {
-
+                //                 FullName = d.FullName,
+                //                 ItemCode = d.ItemCode,
+                //                 ItemSalesPrice = d.ItemSalesPrice,
+                //                 Barcode = d.Barcode,
+                //                 AgrmntNo = d.AgrmntNo,
+                //                 AgrmntCompCode = d.AgrmntCompCode,
+                //                 CompName = d.CompName,
+                //                 StoreNo = h.Storeid
                 //             }).ToList();
+
+
 
                 if (_Item.Count() > 0)
                 {

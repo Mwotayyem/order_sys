@@ -22,13 +22,16 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
         private readonly IConfiguration _configuration;
+        private readonly IHttpContextAccessor _HttpContextAccessor;
 
 
-        public Dest_Mixed_StoreController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
+
+        public Dest_Mixed_StoreController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration,IHttpContextAccessor HttpContextAccessor)
         {
             _context = context;
             _contextUsers = iden;
             _configuration = configuration;
+            _HttpContextAccessor = HttpContextAccessor;
 
         }
 
@@ -232,6 +235,11 @@ namespace MCE_Electronic_Orders.Controllers
                     _context.SaveChanges();
 
                 }
+
+
+
+                ViewBag.Checked_Markets = Checked_Markets;
+                ViewBag.cap = cap;
                 return Json(new { success = true, message = "تم الحفظ بنجاح" });
 
             }
@@ -239,6 +247,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
             }
+
+            //return View("Spend_Income_EL_Orders_Supply_RPT", "Reporting");
             return View("Index", Get_Header_Details(DTL));
             //distrputionmix DTL = new distrputionmix();
 

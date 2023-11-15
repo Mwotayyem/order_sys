@@ -52,6 +52,7 @@
     <form asp-action="Delete">
         <input type="hidden" asp-for="DstpSeq" />
         <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
+        <a asp-controller="ElDstpOrderHds" asp-action="create" class="btn btn-secondary">تراجع عن الحذف</a>
+
     </form>
 </div>

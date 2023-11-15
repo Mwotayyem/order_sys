@@ -74,7 +74,7 @@
                                                 المستودعات
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @*@if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="OrdersStorsHds" asp-action="create">اضافة طلب مستودعات</a>
                                                 }
@@ -86,7 +86,7 @@
                                                 {
                                                     <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="index">عرض طلبات المستودعات من الاسواق</a>
 
-                                                }
+                                                }*@
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="Mixed_Check_Hd_Dtl">توريد مواد المستودعات</a>

@@ -44,6 +44,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemTotalPrice { get; set; }
         [Display(Name = "رقم السوق")]
         public Int64 BranchIdNo { get; set; }
+        public Int64 Storeid { get; set; }
 
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
     }

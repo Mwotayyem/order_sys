@@ -20,6 +20,8 @@ namespace MCE_Electronic_Orders.Models
         public decimal? DamagedQty { get; set; }
         public decimal? NetQty { get; set; }
         public decimal? LimitQty { get; set; }
+        public decimal? Storeid { get; set; }
+        public decimal? Transid { get; set; }
 
 
         public  ICollection<ItemsTotalTransaction> ItemsTotal{ get; set; }

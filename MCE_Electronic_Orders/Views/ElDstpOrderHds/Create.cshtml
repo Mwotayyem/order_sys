@@ -4,13 +4,13 @@
     ViewData["Title"] = "Create";
 }
 
-<h1>Create</h1>
+<h1>التوزيعة الالكترونية</h1>
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
 
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
 
-<h4>ElDstpOrderHd</h4>
+<h4>انشاء توزيعة جديدة</h4>
 <hr />
 
 <style>
@@ -110,7 +110,7 @@
 
                 <hr />
                 <div class="container">
-                    <h1>الاسواق</h1>
+                    <h2>اختر الاسواق</h2>
                     <div class="row">
 
 
@@ -128,9 +128,19 @@
                         </div>
                         <span asp-validation-for="DstpDtlMarketId" class="text-danger"></span>
                         <br />
-                        <div class="form-group">
-                            <input type="submit" value="اضافة" class="btn btn-outline-success" id="insert" style="display:none" />
-                        </div>
+                        @{
+
+                            @if (!User.IsInRole("admin"))
+                            {
+                                <div class="form-group">
+                                    <input type="submit" value="اضافة" class="btn btn-outline-success" id="insert" style="display:none" />
+                                </div>
+                            }
+                        }
+
+
+
+
                     </div>
                 </div>
             </form>
@@ -141,7 +151,7 @@
 <br />
 <br />
 <br />
-<h2>معلومات الطلب</h2>
+<h2>معلومات التوزيعة</h2>
 <table class="table table-hover" style="text-align: center;">
     <thead>
         <tr class="table-active">
@@ -164,8 +174,8 @@
                 @Html.DisplayNameFor(model => model.DstpCreateDate)
             </th>
 
-            <th>
-
+            <th colspan="3">
+                الاجراء
             </th>
 
 
@@ -194,7 +204,10 @@
                     @Html.DisplayFor(modelItem => item.DstpCreateDate)
                 <td>
 
+                <td>
+                    <a asp-action="Delete" asp-route-id="@item.DstpSrl" class="btn btn-danger">حذف التوزيعة</a>
 
+                <td>
 
             </tr>
 
@@ -217,6 +230,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.DstpDtlItemName)
             </th>
+            <th>
+                الاجراء
+            </th>
         </tr>
     </thead>
 
@@ -238,7 +254,10 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpDtlItemName)
                 </td>
+                <td>
+                    <a asp-controller="ElDstpOrderDtls" asp-action="Delete" asp-route-id="@item.DstpSeq" class="btn btn-danger">حذف السوق</a>
 
+                </td>
             </tr>
 
         }

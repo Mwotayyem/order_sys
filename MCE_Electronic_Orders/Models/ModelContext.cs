@@ -31,6 +31,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
+        public virtual DbSet<MceStore> MceStores { get; set; }
 
         public virtual DbSet<ItemsTotalTransaction> ItemsTotalTransactions { get; set; }
 
@@ -49,6 +50,27 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+
+            modelBuilder.Entity<MceStore>(entity =>
+            {
+                entity.HasKey(e => e.StoreNo)
+                    .HasName("TRANS_ITEM_NO_PK");
+
+                entity.ToTable("MCE_STORE");
+
+                entity.Property(e => e.StoreNo)
+                    .HasColumnType("int")
+                    .HasColumnName("STORE_NO");
+
+                entity.Property(e => e.StoreDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("STORE_DESC");
+
+                entity.Property(e => e.StoreStatus)
+                    .HasColumnType("int")
+                    .HasColumnName("STORE_STATUS");
+            });
 
             modelBuilder.Entity<CommdivView>(entity =>
             {
@@ -217,6 +239,14 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("DAMAGED_QTY");
 
+                entity.Property(e => e.Storeid)
+                  .HasColumnType("NUMBER(38)")
+                  .HasColumnName("STOREID");
+
+                entity.Property(e => e.Transid)
+                  .HasColumnType("NUMBER(38)")
+                  .HasColumnName("TRANS_ID");
+
                 entity.Property(e => e.LimitQty)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("LIMIT_QTY");
@@ -292,6 +322,11 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("Int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_NO");
+
+                entity.Property(e => e.Storeid)
+                  .HasColumnType("Int")
+                  .ValueGeneratedOnAdd()
+                  .HasColumnName("STORE_ID");
 
                 entity.Property(e => e.BranchIdNo)
                     .HasColumnType("int")

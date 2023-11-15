@@ -122,7 +122,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: ElDstpOrderDtls/Delete/5
-        public async Task<IActionResult> Delete(decimal? id)
+        public async Task<IActionResult> Delete(long? id)
         {
             if (id == null)
             {
@@ -143,12 +143,12 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: ElDstpOrderDtls/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(decimal id)
+        public async Task<IActionResult> DeleteConfirmed(long id)
         {
             var elDstpOrderDtl = await _context.ElDstpOrderDtls.FindAsync(id);
             _context.ElDstpOrderDtls.Remove(elDstpOrderDtl);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Create", "ElDstpOrderHds");
         }
 
         private bool ElDstpOrderDtlExists(decimal id)

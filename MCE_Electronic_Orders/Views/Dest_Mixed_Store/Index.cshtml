@@ -65,15 +65,16 @@
                                         {
                                             <tr class="table-light" data-order-no="@item.DstpSrl">
                                                 <th>@item.DstpSrl</th>
-                                                @{
-                                                    <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
-                                                }
+
                                                 <td class="DstpItemsNo">@item.DstpItemsNo</td>
                                                 <td class="DstpItemDesc">@item.DstpItemDesc</td>
                                                 <td class="status">@item.Status</td>
                                                 <td>@item.DstpCreateDate</td>
 
                                                 <td style="text-align: center;">
+
+                                                    <input type="hidden" id="DstpSrlHidden"  />
+
                                                     <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
                                                     @*<a id="Print" class="btn btn-outline-success" data-order-no="@item.DstpSrl">طباعة</a>*@
                                                     <a asp-controller="Reports" id="Print" asp-action="Spend_Income_EL_Orders_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.DstpSrl">طباعة</a>
@@ -83,7 +84,7 @@
                                             </tr>
                                         }
 
-                                    
+
                                     }
                                 </tbody>
                                 <tfoot>
@@ -214,7 +215,7 @@
             });
         }
 
-       
+
 
         jQuery_3_1_0('#capNo1').on('click', function () {
             var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
@@ -231,7 +232,8 @@
                     data: { "cap": cap_no, "Checked_Markets": market_id },
                     success: function (response) {
                         alert(response.message);
-                        location.reload();
+                       
+                        window.location.href = "Reports/Spend_Income_EL_Orders_Supply_RPT?no=" + cap_no + "&Checked_Markets=" + market_id +"";
                     },
                     error: function (response) {
                         alert(response.message);
@@ -277,6 +279,8 @@
 
             jQuery_3_1_0(".show-order-details").click(function () {
                 var OrderNo = jQuery_3_1_0(this).data("order-no");
+                $('#DstpSrlHidden').val(OrderNo);
+
                 jQuery_3_1_0.ajax({
                     url: "/Dest_Mixed_Store/GetDetails",
                     type: "GET",

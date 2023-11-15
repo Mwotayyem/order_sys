@@ -328,12 +328,12 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: ElDstpOrderHds/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(decimal id)
+        public async Task<IActionResult> DeleteConfirmed(long id)
         {
             var elDstpOrderHd = await _context.ElDstpOrderHds.FindAsync(id);
             _context.ElDstpOrderHds.Remove(elDstpOrderHd);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Create");
         }
         [HttpPost]
         public IActionResult GetDetails(decimal orderNo)
