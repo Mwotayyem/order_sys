@@ -212,7 +212,7 @@ namespace MCE_Electronic_Orders.Models
                    .IsUnicode(false)
                    .HasColumnName("DSTPITENNUM");
 
-               
+
                 entity.Property(e => e.Flag)
                  .HasColumnType("int")
                  .HasColumnName("FLAG");
@@ -295,8 +295,8 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("int")
                     .HasColumnName("DSTP_ITEMS_NO");
 
-               
-              
+
+
 
                 entity.Property(e => e.DstpStoreNo)
                     .HasColumnType("int")
@@ -1048,11 +1048,26 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("int")
                     .HasColumnName("SEQ");
 
+                entity.Property(e => e.ItmFlage)
+                                   .HasColumnType("int")
+                                   .HasColumnName("ITM_FLAGE");
+                
+                
+                entity.Property(e => e.ReceivedQty)
+                                   .HasColumnType("int")
+                                   .HasColumnName("RECEIVED_QTY");
+
                 entity.Property(e => e.Batchno)
                     .IsRequired()
                     .HasMaxLength(250)
                     .IsUnicode(false)
                     .HasColumnName("BATCHNO");
+
+                entity.Property(e => e.Barcode)
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE");
 
                 entity.Property(e => e.Bookno)
                     .HasMaxLength(250)
@@ -1080,8 +1095,9 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("NOTE");
 
                 entity.Property(e => e.Result)
-                    .HasColumnType("int(38)")
-                    .HasColumnName("RESULT");
+                   .HasMaxLength(30)
+                   .IsUnicode(false)
+                   .HasColumnName("RESULT");
             });
 
             modelBuilder.Entity<StoreCheckItemsHd>(entity =>

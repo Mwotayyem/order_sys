@@ -409,8 +409,14 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (Barcode != null && Barcode.Length >= 13)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode.Contains(Barcode)).Max(d => d.AgrmntNo);
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode.Contains(Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
+                if (Comp_No == 0)
+                {
+                    Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
+
+                }
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+
 
                 if (_Item.Count() > 0)
                 {
@@ -495,34 +501,26 @@ namespace MCE_Electronic_Orders.Controllers
                         StoreCheckItemsHd.Flag = _Flag;
                         StoreCheckItemsHd.Enterdate = DateTime.Now;
                         StoreCheckItemsHd.Createduser = HttpContext.User.Identity.Name;
-                        //StoreCheckItemsHd.BranchNo = GetUserBranch();
-                        //DTL.CreatedUser2 = HttpContext.User.Identity.Name;
-                        //DTL.CreatedDate2 = DateTime.Now;
-                        // إضافة بيانات إلى الجدول MarketBranchHd
+                        StoreCheckItemsHd.Description = DTL.Description;
+
+
 
                         _context.StoreCheckItemsHds.Add(StoreCheckItemsHd);
-                        //capno = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
 
                         _context.SaveChanges();
                         EDT();
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var StoreCheckItemsDtls = new StoreCheckItemsDtl
-                        { //add capno
-                          //
+                        {
                             CAPTURENO = DTL.CAPTURENO,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
-                            //ItemStatus = 1,
-                            //CreatedDate = DTL.CreatedDate2,
-                            //CreatedUser = DTL.CreatedUser2,
-                            //ModifiedUser = DTL.ModifiedUser2,
-                            //ModifiedDate = DTL.ModifiedDate2,
                             Batchno = DTL.Batchno,
                             Result = DTL.Result,
                             Note = DTL.Note,
-                            Bookno = DTL.Bookno
-
+                            Bookno = DTL.Bookno,
+                            Barcode=DTL.Barcode
 
                         };
 
@@ -532,17 +530,10 @@ namespace MCE_Electronic_Orders.Controllers
                         await _context.SaveChangesAsync();
                         return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
-                        //return RedirectToAction(nameof(Create));
-                        //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
                     else
                     {
-                        //    MHD.CreatedUser2 = HttpContext.User.Identity.Name;
-                        //    MHD.CreatedDate2 = DateTime.Now;
-
-
-                        //    MHD.CreatedDate2 = DateTime.Now;
-
+                       
                         long cap2 = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno).ToString());
 
                         //إضافة بيانات إلى الجدول MarketBranchDtl
@@ -562,7 +553,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
                             Result = DTL.Result,
-                            Batchno = DTL.Batchno
+                            Batchno = DTL.Batchno,
+                            Barcode = DTL.Barcode   
                         };
 
                         _context.StoreCheckItemsDtls.Add(marketstoreDtl);
@@ -570,9 +562,7 @@ namespace MCE_Electronic_Orders.Controllers
                         await _context.SaveChangesAsync();
 
                         return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-                        //return View("Mixed_Check_Hd_Dtl", DTL);
-                        //return RedirectToAction(nameof(Create));
-                        //return RedirectToAction("Create", Get_Header_Details(MHD));
+                   
                     }
 
                 }
@@ -606,33 +596,6 @@ namespace MCE_Electronic_Orders.Controllers
             //edt_flag.Flag = 1;
 
             _context.Update(flag_update);
-
-            try
-            {
-                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using (constr)
-                {
-                    OracleCommand cmd = new OracleCommand();
-                    constr.Open();
-                    cmd.Connection = constr;
-                    cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
-                    cmd.ExecuteNonQuery();
-                    constr.Close();
-                    _context.SaveChanges();
-                    return Json(new { success = true, message = "تم الحفظ بنجاح" });
-                }
-            }
-            catch (Exception ex)
-            {
-
-                return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
-
-            }
-
-
-
 
             return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
@@ -832,7 +795,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
-                DTLS_Collection = query.AsEnumerable()
+                DTLS_Collection = query.OrderByDescending(c=>c.Seq).AsEnumerable()
             };
             return model;
 
@@ -882,14 +845,13 @@ namespace MCE_Electronic_Orders.Controllers
                                               join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
                                               where h.Flag == curr_flag
                                               select i).ToList();
-            var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
 
             var model = new Mixed_Check_Hd_Dtl()
             {
 
-                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).ToList(),
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v=>v.Captureno).ToList(),
                 DTLS_Collection = query.AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 3 && r.Code == 2)
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code == 1      )
             };
 
 
@@ -906,9 +868,32 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
+//try
+//{
+//    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+//    using (constr)
+//    {
+//        OracleCommand cmd = new OracleCommand();
+//        constr.Open();
+//        cmd.Connection = constr;
+//        cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
+//        cmd.CommandType = CommandType.StoredProcedure;
+//        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
+//        cmd.ExecuteNonQuery();
+//        constr.Close();
+//        _context.SaveChanges();
+//        return Json(new { success = true, message = "تم الحفظ بنجاح" });
+//    }
+//}
+//catch (Exception ex)
+//{
+
+//    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+//}
 
 
-
+//*************************************
 
 //// GET: MarketBranchHds/Edit/5
 //public async Task<IActionResult> Edit(decimal? id)

@@ -4,7 +4,7 @@
     ViewData["Title"] = "Create";
 }
 
-<h4>اضافة طلب جديد</h4>
+<h4>طلب توريد جديد</h4>
 <hr />
 
 <div class="row">
@@ -12,7 +12,7 @@
         <div class="col-md-12">
 
 
-            <form asp-action="savedata" id="myForm">
+            <form asp-action="savedata" id="myForm" onsubmit="CheckResult()">
 
 
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -21,7 +21,7 @@
                     <thead>
                         <tr class="table-active" style="border-radius:5px">
                             <th style="text-align:center;"></th>
-                            <th style="text-align: revert;">معلومات الضبط</th>
+                            <th style="text-align: revert;">معلومات التوريد</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -52,47 +52,81 @@
                             </td>
 
                         </tr>
-                    </tbody>
-                </table>
-
-                <table class="table table-hover">
-                    <thead>
-                        <tr class="table-active" style="border-radius:5px">
-                            <th style="text-align:center;"></th>
-                            <th style="text-align: revert; ">معلومات اضافية</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-
+                 
                         <tr class="table-primary">
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Enterdate" class="control-label"></label>
-                                    <input type="datetime"  asp-for="Enterdate"  value="@DateTime.Now" class="form-control" readonly/>
+                                    <input type="datetime" asp-for="Enterdate" value="@DateTime.Now" class="form-control" readonly />
                                 </div>
                             </td>
+                            <input asp-for="Compno" class="form-control" style="display:none;" />
 
-                            @*<td style="text-align: center;">*@
-                            @*<div class="form-group" style="text-align: center;">*@
-                            @*<label asp-for="CompNo" class="control-label">  </label>*@
-                            <input asp-for="Compno" class="form-control" />
-                            @*<span asp-validation-for="CompNo" class="text-danger"></span>*@
-                            @*</div>*@
-                            @*</td>*@
-                            <td style="text-align: center; padding: 30PX;">
-                                <div class="form-group">
+                            @*<td style="text-align: center;">
+                                    <div class="form-group" style="text-align: center;">
+                                        <label asp-for="Compno" class="control-label">  </label>
+                                        <span asp-validation-for="Compno" class="text-danger"></span>
+                                    </div>
+                                </td>*@
+                            <td style="text-align: center;">
+                                <div class="form-group" style="text-align: center;">
                                     <label asp-for="Compname" class="control-label"></label>
-                                    <select id="CompanyName_DDL2" asp-for="Compname" class="js-example-basic-single form-control" asp-items="ViewBag.Compno">
-                                        <option>--أختر--</option>
-                                    </select>
+                                    <input asp-for="Compname" class="form-control" readonly />
+                                    @{
+                                        @foreach (var item in Model.HdR_Collection)
+                                        {
+                                            @if (item.Flag == 0)
+                                            {
+                                                var compno = item.Compno;
+                                                var COMPNAME = item.Compname;
+                                                var Aggno = item.Aggno;
+                                                var Desc = item.Description;
+                                                <input type="hidden" id="CompNoHidden" value="@compno" />
+                                                <input type="hidden" id="COMPNAMEHidden" value="@COMPNAME" />
+                                                <input type="hidden" id="AggnoHidden" value="@Aggno" />
+                                                <input type="hidden" id="DescHidden" value="@Desc" />
+                                                <script>
+                                                    $(window).on('load', function () {
+                                                        $("#CompNo").val($("#CompNoHidden").val());
+                                                        $("#CompName").val($("#COMPNAMEHidden").val());
+                                                        $("#Aggno").val($("#AggnoHidden").val());
+                                                        $("#Description").val($("#DescHidden").val());
+
+                                                        var compno = $("#CompNoHidden").val();
+                                                        var compname = $("#COMPNAMEHidden").val();
+                                                        var Aggno = $("#AggnoHidden").val();
+                                                        var Desc = $("#DescHidden").val();
+
+                                                        $("#Compname").val(compname);
+                                                        $("#Compno").val(compno);
+                                                        $("#Aggno").val(Aggno);
+                                                        $("#description1").val(Desc);
+                                                        if (Desc.length > 0) {
+                                                            $('#description1').prop('readonly', true);
+                                                        }
+                                                    });
+                                                </script>
+                                            }
+                                        }
+                                    }
 
                                     <span asp-validation-for="Compname" class="text-danger"></span>
-
                                 </div>
+
+
+
+                                @*<div class="form-group">
+                                        <label asp-for="Compname" class="control-label"></label>
+                                        <select id="CompanyName_DDL2" asp-for="Compname" class="js-example-basic-single form-control" asp-items="ViewBag.Compno">
+                                            <option>--أختر--</option>
+                                        </select>
+
+                                        <span asp-validation-for="Compname" class="text-danger"></span>
+
+                                    </div>*@
                             </td>
                             <td>
-                                <div class="form-group">
+                                <div class="form-group" style="text-align-last: center;">
                                     <label asp-for="Aggno" class="control-label">رقم الاتفاقية</label>
                                     <input asp-for="Aggno" class="form-control" readonly />
                                     <span asp-validation-for="Aggno" class="text-danger"></span>
@@ -107,7 +141,8 @@
                     <thead>
                         <tr class="table-active" style="border-radius:5px">
                             <th></th>
-                            <th style="text-align: left;">اضافة مادة</th>
+                            <th></th>
+                            <th style="text-align: center;">اضافة مادة</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -115,9 +150,12 @@
                     <tbody>
                         <tr class="table-primary">
                             <td style="text-align: center;">
+
+
                                 <div class="form-group">
-                                    <label class="control-label">الباركود</label>
-                                    <input id="Txt_Barcode1" class="form-control" autocomplete="off" />
+                                    <label asp-for="Barcode" class="control-label"></label>
+                                    <input asp-for="Barcode" id="Txt_Barcode1" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align: center;">
@@ -128,10 +166,6 @@
                                 </div>
 
                             </td>
-
-
-
-
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Itemname" class="control-label"></label>
@@ -139,8 +173,6 @@
                                     <span asp-validation-for="Itemname" class="text-danger"></span>
                                 </div>
                             </td>
-
-
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Itemqty" class="control-label"></label>
@@ -150,98 +182,82 @@
 
 
                             </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Batchno" class="control-label"></label>
+                                    <input asp-for="Batchno" id="Batchno" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="Batchno" class="text-danger"></span>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+                        </tr>
+                        <tr class="table-primary">
+                            
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Strdate" class="control-label"></label>
+                                    <input type="date" asp-for="Strdate" asp-format="{0:dd-MM-yyyy}" id="StrDate"  class="form-control" />
+                                    <span asp-validation-for="Strdate" class="text-danger"></span>
+                                </div>
+                                </td>
+                                <td style="text-align: center;">
+                                    <div class="form-group">
+                                        <label asp-for="Enddate" class="control-label"></label>
+                                        <input type="date" asp-for="Enddate" asp-format="{0:dd-MM-yyyy}" id="Enddate" class="form-control" />
+                                        <span asp-validation-for="Enddate" class="text-danger"></span>
+                                    </div>
+                                </td>
+                            <td style="text-align:center;" colspan="2">
+                                <div class="form-group">
+                                    <label asp-for="Bookno" class="control-label"></label>
+                                    <input asp-for="Bookno" id="Bookno" class="form-control" />
+                                    <span asp-validation-for="Bookno" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Bookdate" class="control-label"></label>
+                                    <input asp-for="Bookdate" type="date" id="Bookdate" class="form-control" />
+                                    <span asp-validation-for="Bookdate" class="text-danger"></span>
+                                </div>
+                            </td>
+                            @*<div class="form-group" style="display:none">
+                                    <label asp-for="Bookno1" class="control-label"></label>
+                                    <input asp-for="Bookno1" id="Bookno1" class="form-control" />
+                                    <span asp-validation-for="Bookno1" class="text-danger"></span>
+                                </div>*@
 
                         </tr>
 
-
-                    <td>
-
-                        <div class="form-group" style="visibility:hidden">
-                            <label asp-for="Batchno1" class="control-label"></label>
-                            <input asp-for="Batchno1" id="Batchno1" class="form-control" autocomplete="off" />
-                            <span asp-validation-for="Batchno1" class="text-danger"></span>
-                        </div>
-
-                    </td>
-                    <tr class="table-primary">
-                        <td style="text-align: center;">
-                            <div class="form-group">
-                                <label asp-for="Batchno" class="control-label"></label>
-                                <input asp-for="Batchno" id="Batchno" class="form-control" autocomplete="off" />
-                                <span asp-validation-for="Batchno" class="text-danger"></span>
-                            </div>
-
-                        </td>
+                        <tr class="table-primary">
 
 
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Result" class="control-label"></label>
+                                    @*<input type="checkbox" id="result" class="form-control" />*@
+                                    <select id="result" asp-for="Result" class="form-control">
+                                        <option  value="0"> --أختر-- </option>
+                                        <option value="1">الصرف قبل ظهور نتيجة الفحص</option>
+                                        <option value="2">الصرف بعد ظهور نتيجة الفحص</option>
 
-                        <td style="text-align: center;">
-                            <div class="form-group">
-                                <label asp-for="Strdate" class="control-label"></label>
-                                <input asp-for="Strdate" type="date" id="StrDate" class="form-control" />
-                                <span asp-validation-for="Strdate" class="text-danger"></span>
-                            </div>
-                        </td>
-                        <td style="text-align: center;">
-                            <div class="form-group">
-                                <label asp-for="Enddate" class="control-label"></label>
-                                <input asp-for="Enddate" type="date" id="Enddate" class="form-control" />
-                                <span asp-validation-for="Enddate" class="text-danger"></span>
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Bookno" class="control-label"></label>
-                                <input asp-for="Bookno" id="Bookno" class="form-control" />
-                                <span asp-validation-for="Bookno" class="text-danger"></span>
-                            </div>
-                        </td>
+                                    </select>
+                                    <span asp-validation-for="Result" class="text-danger"></span>
 
-                        <div class="form-group" style="visibility:hidden">
-                            <label asp-for="Bookno1" class="control-label"></label>
-                            <input asp-for="Bookno1" id="Bookno1" class="form-control" />
-                            <span asp-validation-for="Bookno1" class="text-danger"></span>
-                        </div>
-                        </td>
-                    </tr>
+                                </div>
+                            </td>
+                            <td style="text-align:center;" colspan="4">
+                                <div class="form-group">
+                                    <label asp-for="Note" class="control-label"></label>
+                                    <input asp-for="Note" class="form-control" />
+                                </div>
+                            </td>
 
-                    <tr class="table-primary">
-
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Bookdate" class="control-label"></label>
-                                <input asp-for="Bookdate" type="date" id="Bookdate" class="form-control" />
-                                <span asp-validation-for="Bookdate" class="text-danger"></span>
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Result" class="control-label"></label>
-                                @*<input id="result" class="form-control" />*@
-                                <select id="result" class="form-control">
-                                    <option> --</option>
-                                    <option value="ناجح">ناجح</option>
-                                    <option value="راسب">راسب</option>
-
-                                </select>
-
-
-
-
-
-
-
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Note" class="control-label"></label>
-                                <input asp-for="Note" class="form-control" />
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                        </td>
-                    </tr>
+                        </tr>
 
                     </tbody>
 
@@ -252,7 +268,7 @@
 
                 <br />
                 <div class="form-group">
-                    <button type="submit" class="btn btn-primary" value="حفظ">اضافة</button>
+                    <button type="submit" class="btn btn-primary">اضافة</button>
 
                 </div>
                 @*<form asp-action="Edit_check_flag" method="post">
@@ -363,27 +379,27 @@
             <th>
                 @Html.DisplayNameFor(model => model.Batchno)
             </th>
-            <th>
+            @*<th>
                 @Html.DisplayNameFor(model => model.Result)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.Note)
-            </th>
+            </th>*@
             <th>
                 @Html.DisplayNameFor(model => model.Bookno)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.CAPTURENO)
             </th>
-            <th>
+            @*<th>
                 @Html.DisplayNameFor(model => model.Note)
-            </th>
+            </th>*@
 
 
     </thead>
 
     <tbody>
-        @foreach (var item in Model.DTLS_Collection)
+        @foreach (var item in Model.DTLS_Collection.OrderByDescending(c => c.Seq))
         {
             <tr class="table-primary">
                 <td>
@@ -402,21 +418,21 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.Batchno)
                 </td>
-                <td>
+                @*<td>
                     @Html.DisplayFor(modelItem => item.Result)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.Note)
-                </td>
+                </td>*@
                 <td>
                     @Html.DisplayFor(modelItem => item.Bookno)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.CAPTURENO)
                 </td>
-                <td>
+                @*<td>
                     @Html.DisplayFor(modelItem => item.Note)
-                </td>
+                </td>*@
             </tr>
         }
     </tbody>
@@ -561,12 +577,19 @@
                     $(response).each(function () {
                         $('#captureNo1').val(this.captureNo1);
                     })
+                    if (window.history.replaceState) {
+                        window.history.replaceState(null, null, window.location.href)
+                    }
+                    window.location = window.location.protocol + "/MarketBranchHds/Mixed_Check_Hd_Dtl";
                     alert(response.message);
-                    location.reload();
                 },
                 error: function (response) {
+                    if (window.history.replaceState) {
+                        window.history.replaceState(null, null, window.location.href)
+                    }
+                    window.location = window.location.protocol + "/MarketBranchHds/Mixed_Check_Hd_Dtl";
+
                     alert(response.message);
-                    location.reload();
                 }
 
             });
@@ -594,7 +617,6 @@
             var endate = $('#Enddate').val();
 
 
-
             if (stdate && endate) {
 
                 var stdate2 = new Date(stdate);
@@ -605,7 +627,17 @@
                 }
             }
         }
+
+
     });
+    function CheckResult(e) {
+            var result = $('#result').val();
+
+            alert(result)
+            if (result==0) {
+                e.preventDefault();
+            }
+        }
 </script>
 <script>
 
@@ -613,7 +645,7 @@
     $("[id$=Txt_Barcode1]").on('keypress', function (e) {
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode1").val();
-            var Comp_No = $("#CompanyName_DDL2").val();
+            var Comp_No = $("#CompNoHidden").val();
             if (itm_no.length >= 13) {
                 $.ajax({
                     url: "/MarketBranchHds/GetData1",
@@ -630,6 +662,17 @@
 
                             $('#ItemName').val(this.fullName);
                             $('#ItemName').prop('readonly', true);
+
+                            $('#Compno').val(this.agrmntCompCode);
+                            $('#Compno').prop('readonly', true);
+
+
+                            $('#Compname').val(this.compName);
+                            $('#Compname').prop('readonly', true);
+
+
+                            $('#Aggno').val(this.agrmntNo);
+                            $('#Aggno').prop('readonly', true);
 
                             $('#Itemqty').focus();
 
@@ -655,20 +698,6 @@
 
     });
 
-
-
-
-    $(window).on('load', function () {
-        $("#Compno").val($("#CompNoHidden").val());
-        $("#Compname").val($("#CompNoHidden").val());
-        var compno = $("#CompNoHidden").val();
-        var compname = $("#COMPNAMEHidden").val();
-        $("#CompanyName_DDL2 option[value='" + compno + "']").attr('selected', 'selected');
-        $(".select2-selection__rendered").text(compname);
-    });
-
-
-
 </script>
 
 
@@ -684,7 +713,7 @@
     $(document).ready(function () {
         $('#add-table').click(function () {
             // جمع بيانات الحقول
-            var Captureno=$('#captureNo1').val();
+            var Captureno = $('#captureNo1').val();
             var Description = $('#description1').val();
             var ItemNo = $('#ItemNo').val();
             var Itemqty = $('#Itemqty').val();
@@ -813,7 +842,7 @@
     });
 
 
-   
+
 
 </script>
 

@@ -191,12 +191,16 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpItemsNo)
                 </td>
-                <td>
+                <td id="">
                     @Html.DisplayFor(modelItem => item.DstpItemDesc)
                 </td>
+                @foreach (var item2 in Model.OrdersLookupTable.Where(c=>c.Type==10 && c.Code==1))
+                {
+
                 <td>
-                    @Html.DisplayFor(modelItem => item.Status)
+                   @item2.Descertion
                 </td>
+                }
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpCreateUser)
                 </td>

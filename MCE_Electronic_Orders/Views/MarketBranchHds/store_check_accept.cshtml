@@ -1,175 +1,260 @@
 ﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "طلبات التوريد(مستودعات)";
 }
 
 
 <h4>طلبات التوريد(مستودعات) </h4>
 <hr />
 
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<style>
+    .highlight {
+        --bs-table-color: white;
+        --bs-table-bg: #64151585 !important;
+        border-color: white;
+        --bs-table-bg: #64151585 !important;
+        --bs-table-color: #000;
+        --bs-table-border-color: #64151585 !important;
+        --bs-table-striped-bg: #64151585 !important;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #64151585 !important;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #64151585 !important;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
+    }
+
+    .highlight2 {
+        --bs-table-color: white;
+        --bs-table-bg: #64151585 !important;
+        border-color: white;
+        --bs-table-bg: #64151585 !important;
+        --bs-table-color: #000;
+        --bs-table-border-color: #64151585 !important;
+        --bs-table-striped-bg: #64151585 !important;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #64151585 !important;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #64151585 !important;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
+    }
+
+    .receivd {
+        --bs-table-bg: #5dd17b;
+        --bs-table-color: #000;
+        --bs-table-border-color: #5dd17b;
+        --bs-table-striped-bg: #5dd17b;
+        --bs-table-striped-color: #000;
+        --bs-table-active-bg: #5dd17b;
+        --bs-table-active-color: #000;
+        --bs-table-hover-bg: #5dd17b;
+        --bs-table-hover-color: #000;
+        color: var(--bs-table-color);
+        border-color: var(--bs-table-border-color);
+    }
+</style>
+<link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
+
 <h2>معلومات المواد</h2>
 
-<table class="table table-bordered" id="newTable">
+<div id="Orders1">
+    <div class="panel-body">
+        <div class="form-group">
+            <div class="col-md-12">
+                <div class="card-body">
+                    <input id="myInput" type="text" placeholder="بحث ...">
+                    <table class="table table-bordered" id="newTable">
 
-    <thead>
+                        <thead>
 
-        <tr class="table-active">
+                            <tr class="table-active">
 
-            <th>
-                @Html.DisplayNameFor(model => model.Captureno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Batchno)
-            </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Captureno)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Description)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Batchno)
+                                </th>
 
-            <th>
-                @Html.DisplayNameFor(model => model.Strdate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Enddate)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Bookno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Bookdate)
-            </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Strdate)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Enddate)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Bookno)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Bookdate)
+                                </th>
 
-            <th>
-                @Html.DisplayNameFor(model => model.Status)
-            </th>
-            <th>
-                الاجراء
-            </th>
-    </thead>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Status)
+                                </th>
+                                <th>
+                                    الاجراء
+                                </th>
+                        </thead>
 
-    <tbody>
-        @foreach (var item in Model.HdR_Collection)
-        {
-            <tr class="table-primary" data-rowid="@item.Captureno">
-                <td>
-                    @Html.DisplayFor(modelItem => item.Captureno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Description)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Batchno)
-                </td>
+                        <tbody>
+                            @foreach (var item in Model.HdR_Collection)
+                            {
+                                <tr class="table-primary" data-rowid="@item.Captureno">
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Captureno)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Description)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Batchno)
+                                    </td>
 
-                <td>
-                    @Html.DisplayFor(modelItem => item.Strdate)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Enddate)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Bookno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Bookdate)
-                </td>
-                <th>
-                    @foreach (var item2 in Model.OrdersLookupTables)
-                    {
-                        <p> @item2.Descertion</p>
-                    }
-                    </th>
-                <td>
-                    <button class="show-request" data-rowid="@item.Captureno">عرض الطلبات</button>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Strdate)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Enddate)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Bookno)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Bookdate)
+                                    </td>
+                                    <th>
+                                        @foreach (var item2 in Model.OrdersLookupTables)
+                                        {
+                                            <p> @item2.Descertion</p>
+                                        }
+                                    </th>
+                                    <td>
+                                        <button class="show-request" data-rowid="@item.Captureno">عرض الطلبات</button>
 
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
 
+
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
 <h2>تفاصيل المواد</h2>
-<table class="table table-bordered" id="newTable2" style="display: none">
 
-    <thead>
+<div >
+    <div class="panel-body">
+        <div class="form-group">
+            <div class="col-md-12">
+                <div class="card-body">
+                    <table class="table table-bordered" id="newTable2" style="display: none">
+                    <input id="myInput2" type="text" placeholder="بحث ..." onkeyup="GetData(this)">
 
-        <tr class="table-active">
-            <th>
-                @Html.DisplayNameFor(model => model.Seq)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Itemno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Itemname)
-            </th>
+                        <thead>
 
-            <th>
-                @Html.DisplayNameFor(model => model.Itemqty)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Batchno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Result)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Note)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Bookno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CAPTURENO)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Note)
-            </th>
-        </tr>
-    </thead>
+                            <tr class="table-active">
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Seq)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Itemno)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Itemname)
+                                </th>
 
-    <tbody>
-        @foreach (var item in Model.DTLS_Collection)
-        {
-            <input type="hidden" id="CapturenoHidden" value="@item.CAPTURENO" />
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Itemqty)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Batchno)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Result)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Note)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Bookno)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.CAPTURENO)
+                                </th>
+                                <th>
+                                    @Html.DisplayNameFor(model => model.Note)
+                                </th>
+                                <th>الاجراء</th>
+                            </tr>
+                        </thead>
 
-            <tr class="table-primary" data-rowid="@item.CAPTURENO">
-                <td>
-                    @Html.DisplayFor(modelItem => item.Seq)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Itemno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Itemname)
-                </td>
+                        <tbody>
+                            @foreach (var item in Model.DTLS_Collection)
+                            {
+                                <input type="hidden" id="CapturenoHidden" value="@item.CAPTURENO" />
 
-                <td>
-                    @Html.DisplayFor(modelItem => item.Itemqty)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Batchno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Result)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Note)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Bookno)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.CAPTURENO)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Note)
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                                <tr class="table-primary" data-rowid="@item.CAPTURENO">
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Seq)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Itemno)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Itemname)
+                                    </td>
 
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Itemqty)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Batchno)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Result)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Note)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Bookno)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.CAPTURENO)
+                                    </td>
+                                    <td>
+                                        @Html.DisplayFor(modelItem => item.Note)
+                                    </td>
+                                    <td>
+
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
 <br />
 <br />
 
@@ -187,7 +272,76 @@
     </div>
     }*@
 
+
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+
+
+<style>
+    /* تحديد لون الخلفية للصف المحدد */
+    .selected-row {
+        background-color: red;
+    }
+</style>
+
+
+
+
+
+<script src="~/js/jquery3.3.1.js"></script>
+
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
 <script>
+
+    // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
+
+    jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+        var itemId = jQuery_3_1_0(this).data('item-id');
+        var oderno = jQuery_3_1_0(this).data('order-no');
+        var newQuantity = prompt("أدخل الكمية الجديدة:");
+        if (newQuantity !== null) {
+            if (parseInt(newQuantity) == 0) {
+                alert("يجب ان تكون الكمية اكبر من صفر");
+                return;
+            }
+            var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+
+            if (parseInt(newQuantity) > maxQuantity) {
+                alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+                return;
+            }
+
+            jQuery_3_1_0.ajax({
+                url: "/Orders/EditQuantity",
+                type: "POST",
+                data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+
+                        /*location.reload();*/
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function (error) {
+                    console.log(error);
+                }
+            });
+            jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
+
+        }
+
+    });
+
+
+
 
     $(document).ready(function () {
         $(".show-request").click(function () {
@@ -221,7 +375,6 @@
         });
     });
 
-    // شيفرة إضافية للتعامل مع رؤية الجدول في البداية
     $(document).ready(function () {
         // إظهار أو إخفاء زر "حفظ" بناءً على رؤية الجدول الثاني في البداية
         if ($("#newTable2").is(":visible")) {
@@ -231,38 +384,23 @@
         }
     });
 
+    $(document).ready(function () {
+        $("#myInput").on("keyup", function () {
+            var value = $(this).val().toLowerCase();
+            $("#myTable tr").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
 
 
-</script>
-
-
-
-<style>
-    /* تحديد لون الخلفية للصف المحدد */
-    .selected-row {
-        background-color: red;
-    }
-</style>
-
-
-
-<script>
     $(document).ready(function () {
         $("#myform").submit(function (event) {
             event.preventDefault();
         });
     });
 
-</script>
 
-<script src="~/js/jquery3.3.1.js"></script>
-
-<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
-<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
-
-
-<script src="~/js/Searchable_DDL/select2.full.js"></script>
-<script>
     $(document).ready(function () {
         $('#ItemNo').val('');
         $('#Txt_Barcode').val('');
@@ -270,29 +408,6 @@
         $('#Itemqty').val('');
         $('#ItemPrice').val('');
         $('#ItemTotalPrice').val('');
-
-
-
-        //$.ajax({
-        //    url: "/MarketBranchHds/GetCurr_Status",
-        //    type: "POST",
-        //    data: { "type": 3, "code": 2 },
-        //    success: function (response) {
-        //        $(response).each(function () {
-
-        //            alert(this.descertion)
-        //            $('.Status_Desc').val(this.descertion);
-
-        //        })
-        //    },
-        //    error: function (request, status, error) {
-
-        //    }
-        //});
-
-
-
-
 
         $.ajax({
             url: "/MarketBranchHds/GetMaxOrder",
@@ -357,7 +472,7 @@
 
     $('#capNo1').on('click', function () {
         var cap_no = $("#CapturenoHidden").val();
-       
+
         if (confirm("هل أنت متأكد من ترحيل المعلومات؟")) {
             $.ajax({
                 url: "/MarketBranchHds/Edit_check_flag2",
@@ -367,51 +482,26 @@
                     $(response).each(function () {
                         $('#captureNo1').val(this.captureNo1);
                     })
+                    if (window.history.replaceState) {
+                        window.history.replaceState(null, null, window.location.href)
+                    }
+                    window.location = window.location.href;
                     alert(response.message);
-                    location.reload();
+                    alert(window.location)
                 },
                 error: function (response) {
+                    if (window.history.replaceState) {
+                        window.history.replaceState(null, null, window.location.href)
+                    }
+                    window.location = window.location.href;
+                    alert(wwindow.location)
                     alert(response.message);
-                    location.reload();
                 }
 
             });
         }
     });
 
-
-
-    //$('#capNo1').on('click', function () {
-    //    var cap_no = $("#captureNo1").val();
-
-    //    if (confirm("هل أنت متأكد من ترحيل المعلومات؟")) {
-    //        $.ajax({
-    //            url: "/MarketBranchHds/Edit_check_flag2",
-    //            type: "POST",
-    //            data: { "cap": cap_no },
-    //            success: function (response) {
-    //                $(response).each(function () {
-    //                    $('#captureNo1').val(this.captureNo1);
-    //                })
-    //                alert(response.message);
-    //                location.reload();
-    //            },
-    //            error: function (response) {
-    //                alert(response.message);
-    //                location.reload();
-    //            }
-
-    //        });
-    //    }
-    //});
-
-
-
-
-
-
-</script>
-<script>
     $(document).ready(function () {
         $('#StrDate').change(function () {
             checkDateValidity();
@@ -438,71 +528,57 @@
             }
         }
     });
-</script>
-<script>
+
+    //$("[id$=Txt_Barcode1]").on('keyup', function () {
+    //    var itm_no = $("#Txt_Barcode1").val();
+    //    var Comp_No = $("#CompanyName_DDL2").val();
+    //    if (itm_no.length >= 13) {
+    //        $.ajax({
+    //            url: "/MarketBranchHds/GetData1",
+    //            type: "POST",
+    //            data: { "Barcode": itm_no, "Comp_No": Comp_No },
+    //            success: function (response) {
+    //                $(response).each(function () {
+
+    //                    $('#ItemPrice').val(this.itemSalesPrice);
+    //                    $('#ItemPrice').prop('readonly', true);
+
+    //                    $('#ItemNo').val(this.itemCode);
+    //                    $('#ItemNo').prop('readonly', true);
+
+    //                    $('#ItemName').val(this.fullName);
+    //                    $('#ItemName').prop('readonly', true);
+
+    //                    $('#Itemqty').focus();
 
 
-    $("[id$=Txt_Barcode1]").on('keyup', function () {
-        var itm_no = $("#Txt_Barcode1").val();
-        var Comp_No = $("#CompanyName_DDL2").val();
-        if (itm_no.length >= 13) {
-            $.ajax({
-                url: "/MarketBranchHds/GetData1",
-                type: "POST",
-                data: { "Barcode": itm_no, "Comp_No": Comp_No },
-                success: function (response) {
-                    $(response).each(function () {
+    //                })
+    //            },
+    //            error: function (request, status, error) {
+    //                alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
 
-                        $('#ItemPrice').val(this.itemSalesPrice);
-                        $('#ItemPrice').prop('readonly', true);
+    //            }
+    //        });
+    //    }
+    //});
 
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
-
-                        $('#ItemName').val(this.fullName);
-                        $('#ItemName').prop('readonly', true);
-
-                        $('#Itemqty').focus();
+    //$("[id$=Itemqty]").on('change', function () {
+    //    var ItemQty = $("#Itemqty").val();
+    //    var ItemPrice = $("#ItemPrice").val();
+    //    $('#ItemTotalPrice').val(ItemQty * ItemPrice);
+    //    $('#ItemTotalPrice').prop('readonly', true);
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+    //});
 
-                }
-            });
-        }
-    });
-
-
-    $("[id$=Itemqty]").on('change', function () {
-        var ItemQty = $("#Itemqty").val();
-        var ItemPrice = $("#ItemPrice").val();
-        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
-        $('#ItemTotalPrice').prop('readonly', true);
-
-
-    });
-
-
-
-
-    $(window).on('load', function () {
-        $("#Compno").val($("#CompNoHidden").val());
-        $("#Compname").val($("#CompNoHidden").val());
-        var compno = $("#CompNoHidden").val();
-        var compname = $("#COMPNAMEHidden").val();
-        $("#CompanyName_DDL2 option[value='" + compno + "']").attr('selected', 'selected');
-        $(".select2-selection__rendered").text(compname);
-    });
-
-
-
-</script>
-
-
-<script>
+    //$(window).on('load', function () {
+    //    $("#Compno").val($("#CompNoHidden").val());
+    //    $("#Compname").val($("#CompNoHidden").val());
+    //    var compno = $("#CompNoHidden").val();
+    //    var compname = $("#COMPNAMEHidden").val();
+    //    $("#CompanyName_DDL2 option[value='" + compno + "']").attr('selected', 'selected');
+    //    $(".select2-selection__rendered").text(compname);
+    //});
 
     const form = document.getElementById('myForm');
     form.addEventListener('keypress', function (e) {
@@ -572,41 +648,27 @@
         });
     });
 
+   
 
+    //$('#newTable').on('click', '.delete', function () {
 
+    //    $(this).closest('tr').remove();
+    //    var confirmdelet = confirm("هل انت متاكد من مسح معلومات السطر؟")
+    //    if (confirmdelet) {
+    //        $(this).closest('tr').remove();
+    //    }
+    //});
 
+    //$('#newTable').on('click', '.delete', function () {
 
+    //    $(this).closest('tr').remove();
 
+    //    $('#newTable tr').each(function (i) {
+    //        $(this).find('td:eq(0)').text(i + 1);
+    //    });
 
-    $('#newTable').on('click', '.delete', function () {
+    //});
 
-        $(this).closest('tr').remove();
-        var confirmdelet = confirm("هل انت متاكد من مسح معلومات السطر؟")
-        if (confirmdelet) {
-            $(this).closest('tr').remove();
-        }
-    });
-
-    $('#newTable').on('click', '.delete', function () {
-
-        $(this).closest('tr').remove();
-
-        $('#newTable tr').each(function (i) {
-            $(this).find('td:eq(0)').text(i + 1);
-        });
-
-    });
-
-
-
-
-</script>
-
-
-
-
- 
-<script>
     $.ajax({
         url: "/MarketBranchHds/GetMaxCap",
         type: "POST",
@@ -627,10 +689,6 @@
 
         }
     });
-
-
-
-
 </script>
 
 

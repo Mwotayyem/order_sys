@@ -385,6 +385,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Status == 1).ToList(),
                 ElD_DTL_Collection = query.AsEnumerable(),
                 Market_Collection = _context.OrdersMarkets.ToList(),
+                OrdersLookupTable = _context.OrdersLookupTables.ToList()
 
             };
             return (model);

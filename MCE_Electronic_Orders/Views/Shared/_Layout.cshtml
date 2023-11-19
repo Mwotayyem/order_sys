@@ -96,31 +96,31 @@
 
 
         });
-        $("[id$=CompanyName_DDL2]").on('change', function () {
+        //$("[id$=CompanyName_DDL2]").on('change', function () {
 
-            var xy = $("#CompanyName_DDL2").val();
+        //    var xy = $("#CompanyName_DDL2").val();
 
-            $.ajax({
-                url: "/MarketBranchHds/Agreementnumber",
-                type: "POST",
-                data: { "CompCode": xy },
-                success: function (response) {
-                    $(response).each(function () {
-                        $('#Aggno').val(response);
+        //    $.ajax({
+        //        url: "/MarketBranchHds/Agreementnumber",
+        //        type: "POST",
+        //        data: { "CompCode": xy },
+        //        success: function (response) {
+        //            $(response).each(function () {
+        //                $('#Aggno').val(response);
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("No")
+        //            })
+        //        },
+        //        error: function (request, status, error) {
+        //            alert("No")
 
-                }
+        //        }
 
-            });
-
-
+        //    });
 
 
-        });
+
+
+        //});
 
         $("[id$=SupplierDesc_DDL]").on('change', function () {
             $('#SupplierNo').val($("#SupplierDesc_DDL").val());

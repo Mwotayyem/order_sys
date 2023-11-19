@@ -15,37 +15,56 @@ namespace MCE_Electronic_Orders.Models
     }
     public partial class StoreCheckItemsHd_MetaData
     {
+        [Required]
         [Display(Name = "التسلسل")]
-        public decimal Captureno { get; set; }
+        public long Captureno { get; set; }
         [Display(Name = "الوصف")]
         public string Description { get; set; }
         [Display(Name = "رقم الشركة")]
-        public decimal? Compno { get; set; }
+        [Required]
+
+        public long Compno { get; set; }
         [Display(Name = "اسم الشركة")]
+        [Required]
+
         public string Compname { get; set; }
         [Display(Name = "رقم الاتفاقية")]
-        public decimal? Aggno { get; set; }
+        public long Aggno { get; set; }
         [Display(Name = "تاريخ الادخال")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
         [Display(Name = "رقم الضبط")]
-        public decimal? Receiptser { get; set; }
+
+        public long? Receiptser { get; set; }
         [Display(Name = "الحالة")]
-        public decimal? Status { get; set; }
+        public long Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
         [Display(Name = "رقم التشغيلة")]
+        [Required]
+
         public string Batchno { get; set; }
-        [Display(Name ="التاريخ من")]
+        [Required]
+        [Display(Name = "تاريخ التوريد من")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
-        [Display(Name = "التاريخ الى")]
+        [Required]
+        [Display(Name = "تاريخ التوريد الى")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
+
         public DateTime? Enddate { get; set; }
         [Display(Name = "رقم الكتاب")]
+        [Required]
+
         public string Bookno { get; set; }
         [Display(Name = "تاريخ الكتاب")]
+        [Required]
+
         public DateTime? Bookdate { get; set; }
         [Display(Name = "الحالة")]
-        public decimal? Flag { get; set; }
+        public long Flag { get; set; }
        
     }
 }

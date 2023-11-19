@@ -9,22 +9,33 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class StoreCheckItemsHd
     {
-        public decimal Captureno { get; set; }
+        public long Captureno { get; set; }
         public string Description { get; set; }
-        public decimal? Compno { get; set; }
+        public long Compno { get; set; }
         public string Compname { get; set; }
-        public decimal? Aggno { get; set; }
+        public long Aggno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
-        public decimal? Receiptser { get; set; }
-        public decimal? Status { get; set; }
+        public long? Receiptser { get; set; }
+        public long Status { get; set; }
+        [NotMapped]
+        public string StatusName { get; set; }
         public string Createduser { get; set; }
         public string Batchno { get; set; }
+        [Required]
+        [Display(Name = "تاريخ التوريد من")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
+        [Required]
+        [Display(Name = "تاريخ التوريد الى")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
+
         public DateTime? Enddate { get; set; }
         public string Bookno { get; set; }
         public DateTime? Bookdate { get; set; }
-        public decimal? Flag { get; set; }
+        public long Flag { get; set; }
         [NotMapped]
         public string Note { get; set; }
     }

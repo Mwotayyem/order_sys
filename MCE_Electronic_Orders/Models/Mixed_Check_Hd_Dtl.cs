@@ -13,66 +13,94 @@ namespace MCE_Electronic_Orders.Models
             StoreCheckItemsDtls = new HashSet<StoreCheckItemsDtl>();
         }
 
-        [Display(Name = "رقم الضبط")]
-        public decimal Captureno { get; set; }
-        [Display(Name = "الوصف")]
+        [Required]
+        [Display(Name = "رقم التوريد")]
+        public long Captureno { get; set; }
+        [Required]
+        [Display(Name = "الوصف")]       
         public string Description { get; set; }
+        [Required]
         [Display(Name = "رقم الشركة")]
-        public decimal? Compno { get; set; }
+        public long Compno { get; set; }
+        [Required]
         [Display(Name = "اسم الشركة")]
         public string Compname { get; set; }
+        [Required]
         [Display(Name = "رقم الاتفاقية")]
-        public decimal? Aggno { get; set; }
+        public long Aggno { get; set; }
+        [Required]
         [Display(Name = "تاريخ الادخال")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
+        [Required]
         [Display(Name = "رقم الضبط")]
-        public decimal? Receiptser { get; set; }
+        public long Receiptser { get; set; }
         [Display(Name = "الحالة")]
-        public decimal? Status { get; set; }
+        public long Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
+        [Required]
         [Display(Name = "رقم التشغيلة")]
         public string Batchno { get; set; }
-        [Display(Name = "التاريخ من")]
+        [Required]
+        [Display(Name = "تاريخ التوريد من")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
-        [Display(Name = "التاريخ الى")]
+        [Required]
+        [Display(Name = "تاريخ التوريد الى")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+        [DataType(DataType.Date)]
+
         public DateTime? Enddate { get; set; }
+        [Required]
         [Display(Name = "رقم الكتاب")]
         public string Bookno { get; set; }
+        [Required]
         [Display(Name = "تاريخ الكتاب")]
         public DateTime? Bookdate { get; set; }
         [Display(Name = "الحالة")]
-        public decimal? Flag { get; set; }
+        public long Flag { get; set; }
+        
+        [Required]
+        [Display(Name = "الباركود")]
+        public string Barcode { get; set; }
 
 
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
 
 
+        public long? ItmFlage { get; set; }
+        [Display(Name = "الكمية المراد استلامها")]
+        public long? ReceivedQty { get; set; }
         [Display(Name = "التسلسل")]
-        public decimal Seq { get; set; }
+        public long Seq { get; set; }
+        [Required]
         [Display(Name = "رقم المادة")]
         public string Itemno { get; set; }
+        [Required]
         [Display(Name = "اسم المادة")]
         public string Itemname { get; set; }
+        [Required]
         [Display(Name = "الكمية")]
-        public decimal? Itemqty { get; set; }
+        public long Itemqty { get; set; }
         [Display(Name = "رقم الدفعة")]
         public string Batchno1 { get; set; }
-        [Display(Name = "النتيجة")]
-        public decimal? Result { get; set; }
+        [Display(Name = "الصرف قبل / بعد ")]
+        public string Result { get; set; }
         [Display(Name = "ملاحظات")]
         public string Note { get; set; }
         [Display(Name = "رقم الكتاب")]
         public string Bookno1 { get; set; }
-        [Display(Name = "رقم التشغيلة")]
-        public decimal? CAPTURENO { get; set; }
+        [Display(Name = "رقم التوريد")]
+        public long CAPTURENO { get; set; }
 
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }
         public IEnumerable<OrdersLookupTable> OrdersLookupTables { get; set; }
+        public IEnumerable<CommdivView> CommdivViews { get; set; }
 
 
     }

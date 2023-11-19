@@ -120,7 +120,7 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
-                                        <a id="capNo1" asp-route-id="capNo1" class="btn btn-info">حفظ</a>
+                                        <a id="capNo1" asp-route-id="capNo1" class="btn btn-info">استلام</a>
                                     </div>
 
 
@@ -260,14 +260,14 @@
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>رقم المادة</th><th>اسم المادة</th><th>السوق</th><th>الكمية</th></tr></thead><tbody>";
+                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>السوق</th><th>الكمية</th></tr></thead><tbody>";
                         jQuery_3_1_0.each(response, function (index, item) {
                             if (item.itemStatus == 3) {
-                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlItemName + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td> </tr>";
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td> </tr>";
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlItemName + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
 
                             }
 
