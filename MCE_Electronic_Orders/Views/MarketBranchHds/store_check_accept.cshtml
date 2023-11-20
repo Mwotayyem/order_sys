@@ -184,23 +184,16 @@
                                     @Html.DisplayNameFor(model => model.Itemqty)
                                 </th>
                                 <th>
-                                    @Html.DisplayNameFor(model => model.Batchno)
-                                </th>
-                                <th>
                                     @Html.DisplayNameFor(model => model.Result)
                                 </th>
                                 <th>
                                     @Html.DisplayNameFor(model => model.Note)
                                 </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.Bookno)
-                                </th>
+                               
                                 <th>
                                     @Html.DisplayNameFor(model => model.CAPTURENO)
                                 </th>
-                                <th>
-                                    @Html.DisplayNameFor(model => model.Note)
-                                </th>
+                             
                                 <th>الاجراء</th>
                             </tr>
                         </thead>
@@ -208,9 +201,9 @@
                         <tbody>
                             @foreach (var item in Model.DTLS_Collection)
                             {
-                                <input type="hidden" id="CapturenoHidden" value="@item.CAPTURENO" />
+                                <input type="hidden" id="CapturenoHidden" value="@item.Captureno" />
 
-                                <tr class="table-primary" data-rowid="@item.CAPTURENO">
+                                <tr class="table-primary" data-rowid="@item.Captureno">
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Seq)
                                     </td>
@@ -224,24 +217,18 @@
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Itemqty)
                                     </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Batchno)
-                                    </td>
+                               
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Result)
                                     </td>
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Note)
                                     </td>
+                                   
                                     <td>
-                                        @Html.DisplayFor(modelItem => item.Bookno)
+                                        @Html.DisplayFor(modelItem => item.Captureno)
                                     </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.CAPTURENO)
-                                    </td>
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Note)
-                                    </td>
+                                  
                                     <td>
 
                                     </td>
@@ -301,44 +288,44 @@
 
     // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
 
-    jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
-        var itemId = jQuery_3_1_0(this).data('item-id');
-        var oderno = jQuery_3_1_0(this).data('order-no');
-        var newQuantity = prompt("أدخل الكمية الجديدة:");
-        if (newQuantity !== null) {
-            if (parseInt(newQuantity) == 0) {
-                alert("يجب ان تكون الكمية اكبر من صفر");
-                return;
-            }
-            var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+    //jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+    //    var itemId = jQuery_3_1_0(this).data('item-id');
+    //    var oderno = jQuery_3_1_0(this).data('order-no');
+    //    var newQuantity = prompt("أدخل الكمية الجديدة:");
+    //    if (newQuantity !== null) {
+    //        if (parseInt(newQuantity) == 0) {
+    //            alert("يجب ان تكون الكمية اكبر من صفر");
+    //            return;
+    //        }
+    //        var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
 
-            if (parseInt(newQuantity) > maxQuantity) {
-                alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
-                return;
-            }
+    //        if (parseInt(newQuantity) > maxQuantity) {
+    //            alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+    //            return;
+    //        }
 
-            jQuery_3_1_0.ajax({
-                url: "/Orders/EditQuantity",
-                type: "POST",
-                data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
-                success: function (response) {
-                    if (response.success) {
-                        alert(response.message);
+    //        jQuery_3_1_0.ajax({
+    //            url: "/Orders/EditQuantity",
+    //            type: "POST",
+    //            data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+    //            success: function (response) {
+    //                if (response.success) {
+    //                    alert(response.message);
 
-                        /*location.reload();*/
-                    } else {
-                        alert(response.message);
-                    }
-                },
-                error: function (error) {
-                    console.log(error);
-                }
-            });
-            jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
+    //                    /*location.reload();*/
+    //                } else {
+    //                    alert(response.message);
+    //                }
+    //            },
+    //            error: function (error) {
+    //                console.log(error);
+    //            }
+    //        });
+    //        jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
 
-        }
+    //    }
 
-    });
+    //});
 
 
 

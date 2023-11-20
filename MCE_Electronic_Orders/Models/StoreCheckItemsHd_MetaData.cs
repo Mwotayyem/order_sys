@@ -25,7 +25,6 @@ namespace MCE_Electronic_Orders.Models
 
         public long Compno { get; set; }
         [Display(Name = "اسم الشركة")]
-        [Required]
 
         public string Compname { get; set; }
         [Display(Name = "رقم الاتفاقية")]
@@ -44,7 +43,6 @@ namespace MCE_Electronic_Orders.Models
         [Required]
 
         public string Batchno { get; set; }
-        [Required]
         [Display(Name = "تاريخ التوريد من")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
@@ -56,11 +54,9 @@ namespace MCE_Electronic_Orders.Models
 
         public DateTime? Enddate { get; set; }
         [Display(Name = "رقم الكتاب")]
-        [Required]
 
         public string Bookno { get; set; }
         [Display(Name = "تاريخ الكتاب")]
-        [Required]
 
         public DateTime? Bookdate { get; set; }
         [Display(Name = "الحالة")]

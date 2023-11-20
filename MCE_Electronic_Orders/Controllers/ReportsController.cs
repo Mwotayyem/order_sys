@@ -202,7 +202,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (header.Count > 0)
             {
 
-                var details = _context.StoreCheckItemsDtls.Where(d => d.CAPTURENO == int.Parse(no)).ToList();
+                var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
                 var Price = _context.CommdivViews.ToList();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
                 header[0].StatusName = itm_status[0].Descertion;

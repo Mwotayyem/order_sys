@@ -24,6 +24,7 @@ namespace MCE_Electronic_Orders.Models
         public string Status_name { get; set; }
         [NotMapped]
         public string Market_name { get; set; }
+        public string BookNo { get; set; }
 
         public long? DstpStoreNo { get; set; }
 

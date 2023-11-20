@@ -376,15 +376,13 @@
             <th>
                 @Html.DisplayNameFor(model => model.Itemqty)
             </th>
+
             <th>
-                @Html.DisplayNameFor(model => model.Batchno)
-            </th>
-            @*<th>
                 @Html.DisplayNameFor(model => model.Result)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Note)
-            </th>*@
+             <th>
+            @Html.DisplayNameFor(model => model.Note)
+        </th>
             <th>
                 @Html.DisplayNameFor(model => model.Bookno)
             </th>
@@ -392,11 +390,11 @@
                 @Html.DisplayNameFor(model => model.CAPTURENO)
             </th>
             @*<th>
-                @Html.DisplayNameFor(model => model.Note)
-            </th>*@
+            @Html.DisplayNameFor(model => model.Note)
+        </th>*@
 
 
-    </thead>
+</thead>
 
     <tbody>
         @foreach (var item in Model.DTLS_Collection.OrderByDescending(c => c.Seq))
@@ -415,20 +413,18 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.Itemqty)
                 </td>
+               
                 <td>
-                    @Html.DisplayFor(modelItem => item.Batchno)
-                </td>
-                @*<td>
                     @Html.DisplayFor(modelItem => item.Result)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.Note)
-                </td>*@
+                </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.Bookno)
                 </td>
                 <td>
-                    @Html.DisplayFor(modelItem => item.CAPTURENO)
+                    @Html.DisplayFor(modelItem => item.Captureno)
                 </td>
                 @*<td>
                     @Html.DisplayFor(modelItem => item.Note)

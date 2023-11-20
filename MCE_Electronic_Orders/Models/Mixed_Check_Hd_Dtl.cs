@@ -57,6 +57,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الكتاب")]
         public string Bookno { get; set; }
         [Required]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+
         [Display(Name = "تاريخ الكتاب")]
         public DateTime? Bookdate { get; set; }
         [Display(Name = "الحالة")]
@@ -71,9 +73,6 @@ namespace MCE_Electronic_Orders.Models
 
 
 
-        public long? ItmFlage { get; set; }
-        [Display(Name = "الكمية المراد استلامها")]
-        public long? ReceivedQty { get; set; }
         [Display(Name = "التسلسل")]
         public long Seq { get; set; }
         [Required]
@@ -85,8 +84,6 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "الكمية")]
         public long Itemqty { get; set; }
-        [Display(Name = "رقم الدفعة")]
-        public string Batchno1 { get; set; }
         [Display(Name = "الصرف قبل / بعد ")]
         public string Result { get; set; }
         [Display(Name = "ملاحظات")]

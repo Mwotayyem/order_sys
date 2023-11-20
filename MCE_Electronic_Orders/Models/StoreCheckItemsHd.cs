@@ -22,18 +22,18 @@ namespace MCE_Electronic_Orders.Models
         public string StatusName { get; set; }
         public string Createduser { get; set; }
         public string Batchno { get; set; }
-        [Required]
-        [Display(Name = "تاريخ التوريد من")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
         [Required]
-        [Display(Name = "تاريخ التوريد الى")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
 
         public DateTime? Enddate { get; set; }
+
         public string Bookno { get; set; }
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+
         public DateTime? Bookdate { get; set; }
         public long Flag { get; set; }
         [NotMapped]

@@ -15,9 +15,7 @@ namespace MCE_Electronic_Orders.Models
     
         public partial class StoreCheckItemsDtl_MetaData
         {
-        [Display(Name = "الكمية المراد استلامها")]
-        public long? ReceivedQty { get; set; }
-        public long? ItmFlage { get; set; }
+       
         [Display(Name = "التسلسل")]
         public long Seq { get; set; }
         [Display(Name = "رقم المادة")]
@@ -26,8 +24,7 @@ namespace MCE_Electronic_Orders.Models
         public string Itemname { get; set; }
         [Display(Name = "الكمية")]
         public long Itemqty { get; set; }
-        [Display(Name = "رقم التشغيلة")]
-        public string Batchno { get; set; }
+        
         [Display(Name = "قبل / بعد الصرف")]
 
         public string Result { get; set; }
@@ -35,8 +32,7 @@ namespace MCE_Electronic_Orders.Models
         public string Note { get; set; }
         [Display(Name = "رقم الكتاب")]
         public string Bookno { get; set; }
-        [Display(Name = "رقم الضبط")]
-        public long CAPTURENO { get; set; }
+        
         [Display(Name = "الباركود")]
         public string Barcode { get; set; }
 

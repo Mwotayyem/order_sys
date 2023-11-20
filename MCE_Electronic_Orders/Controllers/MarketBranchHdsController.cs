@@ -512,11 +512,10 @@ namespace MCE_Electronic_Orders.Controllers
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var StoreCheckItemsDtls = new StoreCheckItemsDtl
                         {
-                            CAPTURENO = DTL.CAPTURENO,
+                            Captureno = DTL.CAPTURENO,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
-                            Batchno = DTL.Batchno,
                             Result = DTL.Result,
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
@@ -541,7 +540,7 @@ namespace MCE_Electronic_Orders.Controllers
                         {
 
 
-                            CAPTURENO = DTL.Captureno,
+                            Captureno = DTL.Captureno,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
@@ -553,7 +552,6 @@ namespace MCE_Electronic_Orders.Controllers
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
                             Result = DTL.Result,
-                            Batchno = DTL.Batchno,
                             Barcode = DTL.Barcode   
                         };
 
@@ -585,7 +583,6 @@ namespace MCE_Electronic_Orders.Controllers
 
             //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
-            var flag_update1 = _context.StoreCheckItemsHds.Select(o => new { o.Captureno, o.Flag }).Where(m => m.Captureno == m.Captureno && m.Flag == 0).SingleOrDefault();
 
             if (flag_update != null)
             {
@@ -596,8 +593,9 @@ namespace MCE_Electronic_Orders.Controllers
             //edt_flag.Flag = 1;
 
             _context.Update(flag_update);
-
-            return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
+            _context.SaveChanges();
+            return Json(new { success = true, message = "تم الحفظ بنجاح" });
+            //return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
         }
 
@@ -769,7 +767,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == 0
                                               select i).ToList();
             var model = new Mixed_Check_Hd_Dtl()
@@ -788,7 +786,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == 0
                                               select i).ToList();
             var model = new Mixed_Check_Hd_Dtl()
@@ -842,7 +840,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-                                              join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
+                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == curr_flag
                                               select i).ToList();
 

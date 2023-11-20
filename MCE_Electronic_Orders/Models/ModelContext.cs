@@ -16,7 +16,6 @@ namespace MCE_Electronic_Orders.Models
             : base(options)
         {
         }
-
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
         public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }
@@ -31,6 +30,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
+        public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
         public virtual DbSet<MceStore> MceStores { get; set; }
 
         public virtual DbSet<ItemsTotalTransaction> ItemsTotalTransactions { get; set; }
@@ -281,6 +281,14 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(250)
                     .IsUnicode(false)
                     .HasColumnName("DSTP_CREATE_USER");
+
+
+                entity.Property(e => e.BookNo)
+                   .IsRequired()
+                   .HasMaxLength(150)
+                   .IsUnicode(false)
+                   .HasColumnName("BOOK_NO");
+
 
                 entity.Property(e => e.DstpItemBar)
                     .HasColumnType("int")
@@ -1036,7 +1044,61 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("UNIT_DESC")
                     .IsFixedLength(true);
             });
+            modelBuilder.Entity<StoreCheckItemsReceivedDtl>(entity =>
+            {
+                entity.HasKey(e => e.Seq)
+                    .HasName("STORE_CHECK_ITEMS_RECEIVED__PK");
 
+                entity.ToTable("STORE_CHECK_ITEMS_RECEIVED_DTL");
+
+                entity.Property(e => e.Seq)
+                    .HasColumnType("int")
+                    .HasColumnName("SEQ");
+
+                entity.Property(e => e.BatchNo)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO");
+
+                entity.Property(e => e.CaptureNo)
+                    .HasColumnType("int")
+                    .HasColumnName("CAPTURE_NO");
+
+                entity.Property(e => e.EndDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("END_DATE");
+
+                entity.Property(e => e.ReceivedQty)
+                    .HasColumnType("int")
+                    .HasColumnName("RECEIVED_QTY");
+
+                entity.Property(e => e.Result)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT");
+
+                entity.Property(e => e.ResultDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("RESULT_DATE");
+
+                entity.Property(e => e.SeqDtl)
+                    .HasColumnType("int")
+                    .HasColumnName("SEQ_DTL");
+
+                entity.Property(e => e.StartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("START_DATE");
+
+                entity.Property(e => e.Store_Id)
+                   .HasColumnType("int")
+                   .HasColumnName("STORE_ID");
+
+                entity.HasOne(d => d.SeqDtlNavigation)
+                    .WithMany(p => p.StoreCheckItemsReceivedDtls)
+                    .HasForeignKey(d => d.SeqDtl)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("SEQ_DTL");
+            });
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
             {
                 entity.HasKey(e => e.Seq)
@@ -1047,21 +1109,6 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Seq)
                     .HasColumnType("int")
                     .HasColumnName("SEQ");
-
-                entity.Property(e => e.ItmFlage)
-                                   .HasColumnType("int")
-                                   .HasColumnName("ITM_FLAGE");
-                
-                
-                entity.Property(e => e.ReceivedQty)
-                                   .HasColumnType("int")
-                                   .HasColumnName("RECEIVED_QTY");
-
-                entity.Property(e => e.Batchno)
-                    .IsRequired()
-                    .HasMaxLength(250)
-                    .IsUnicode(false)
-                    .HasColumnName("BATCHNO");
 
                 entity.Property(e => e.Barcode)
                     .IsRequired()
@@ -1098,6 +1145,12 @@ namespace MCE_Electronic_Orders.Models
                    .HasMaxLength(30)
                    .IsUnicode(false)
                    .HasColumnName("RESULT");
+
+
+                entity.Property(e => e.Captureno)
+                   .HasColumnType("int")
+                   .HasColumnName("CAPTURENO");
+
             });
 
             modelBuilder.Entity<StoreCheckItemsHd>(entity =>
@@ -1172,88 +1225,6 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("DATE")
                     .HasColumnName("STRDATE");
             });
-            //modelBuilder.Entity<StoreView>(entity =>
-            //{
-            //    entity.HasNoKey();
-
-            //    entity.ToView("STORE_VIEW");
-
-            //    entity.Property(e => e.Exdate)
-            //        .HasColumnType("DATE")
-            //        .HasColumnName("EXDATE");
-
-            //    entity.Property(e => e.MssCqty)
-            //        .HasPrecision(10)
-            //        .HasColumnName("MSS_CQTY");
-
-            //    entity.Property(e => e.MssEnterDate)
-            //        .HasColumnType("DATE")
-            //        .HasColumnName("MSS_ENTER_DATE");
-
-            //    entity.Property(e => e.MssExdate)
-            //        .HasColumnType("DATE")
-            //        .HasColumnName("MSS_EXDATE");
-
-            //    entity.Property(e => e.MssFlag)
-            //        .HasMaxLength(1)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_FLAG");
-
-            //    entity.Property(e => e.MssLinkno)
-            //        .HasMaxLength(11)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_LINKNO");
-
-            //    entity.Property(e => e.MssOrder)
-            //        .HasMaxLength(15)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_ORDER");
-
-            //    entity.Property(e => e.MssProd)
-            //        .HasMaxLength(8)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_PROD");
-
-            //    entity.Property(e => e.MssQty)
-            //        .HasPrecision(10)
-            //        .HasColumnName("MSS_QTY");
-
-            //    entity.Property(e => e.MssStat)
-            //        .HasMaxLength(1)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_STAT");
-
-            //    entity.Property(e => e.MssStdate)
-            //        .HasColumnType("DATE")
-            //        .HasColumnName("MSS_STDATE");
-
-            //    entity.Property(e => e.MssStno)
-            //        .IsRequired()
-            //        .HasMaxLength(8)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_STNO");
-
-            //    entity.Property(e => e.MssStop)
-            //        .HasMaxLength(1)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_STOP");
-
-            //    entity.Property(e => e.MssStore)
-            //        .IsRequired()
-            //        .HasMaxLength(3)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_STORE");
-
-            //    entity.Property(e => e.MssTtyno)
-            //        .HasMaxLength(10)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_TTYNO");
-
-            //    entity.Property(e => e.MssType)
-            //        .HasMaxLength(1)
-            //        .IsUnicode(false)
-            //        .HasColumnName("MSS_TYPE");
-            //});
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
 
@@ -1265,9 +1236,13 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.HasSequence("ITEM_TRANSACTION_SEQ");
 
+            modelBuilder.HasSequence("ITEMS_TOTAL_TRANSACTION_SEQ");
+
             modelBuilder.HasSequence("MCEPOS_ITEMS_SEQ");
 
             modelBuilder.HasSequence("OFFERS_SEQ");
+
+            modelBuilder.HasSequence("ORDERS_FIN_MASTER_SEQ");
 
             modelBuilder.HasSequence("ORDERS_STORE_DTL_SEQ");
 
