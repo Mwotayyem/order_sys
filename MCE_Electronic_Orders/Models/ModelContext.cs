@@ -1093,6 +1093,16 @@ namespace MCE_Electronic_Orders.Models
                    .HasColumnType("int")
                    .HasColumnName("STORE_ID");
 
+                entity.Property(e => e.CreatedDate)
+                   .HasColumnType("DATE")
+                   .HasColumnName("CARETED_DATE");
+
+                entity.Property(e => e.CreatedUser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER");
+
+
                 entity.HasOne(d => d.SeqDtlNavigation)
                     .WithMany(p => p.StoreCheckItemsReceivedDtls)
                     .HasForeignKey(d => d.SeqDtl)

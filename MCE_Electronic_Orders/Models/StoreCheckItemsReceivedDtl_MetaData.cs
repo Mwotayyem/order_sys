@@ -49,6 +49,9 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "المستودع")]
         public long Store_Id { get; set; }
 
+        public DateTime? CreatedDate { get; set; }
+        public string CreatedUser { get; set; }
+
 
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
 
