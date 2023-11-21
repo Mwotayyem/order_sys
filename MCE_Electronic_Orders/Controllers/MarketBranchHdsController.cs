@@ -44,29 +44,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        // GET: MarketBranchHds
-        //public async Task<IActionResult> Index()
-        //{
-        //    return View(await _context.MarketBranchHds.ToListAsync());
-        //}
-
-        //// GET: MarketBranchHds/Details/5
-        //public async Task<IActionResult> Details(decimal? id)
-        //{
-        //    if (id == null)
-        //    {
-        //        return NotFound();
-        //    }
-
-        //    var marketBranchHd = await _context.MarketBranchHds
-        //        .FirstOrDefaultAsync(m => m.OrderNo == id);
-        //    if (marketBranchHd == null)
-        //    {
-        //        return NotFound();
-        //    }
-
-        //    return View(marketBranchHd);
-        //}
 
         // GET: MarketBranchHds/Create
         public IActionResult Create(Mixed_Header_Details MHD)
@@ -415,7 +392,7 @@ namespace MCE_Electronic_Orders.Controllers
                     Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName,o.COST_PRICE }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
 
 
                 if (_Item.Count() > 0)
@@ -519,8 +496,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Result = DTL.Result,
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
-                            Barcode=DTL.Barcode
-
+                            Barcode=DTL.Barcode,
+                            CostPrice=DTL.CostPrice
                         };
 
 
@@ -552,7 +529,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
                             Result = DTL.Result,
-                            Barcode = DTL.Barcode   
+                            Barcode = DTL.Barcode,
+                            CostPrice = DTL.CostPrice
                         };
 
                         _context.StoreCheckItemsDtls.Add(marketstoreDtl);
@@ -765,6 +743,11 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+            var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code,o.Descertion}).Where(r=>r.Type==11 && r.Code!=0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
+
+
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
                                               join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
@@ -774,7 +757,9 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
-                DTLS_Collection = query.AsEnumerable()
+                DTLS_Collection = query.AsEnumerable(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+
             };
             return model;
 
@@ -793,7 +778,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
-                DTLS_Collection = query.OrderByDescending(c=>c.Seq).AsEnumerable()
+                DTLS_Collection = query.OrderByDescending(c => c.Seq).AsEnumerable(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
             };
             return model;
 
@@ -849,7 +835,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v=>v.Captureno).ToList(),
                 DTLS_Collection = query.AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code == 1      )
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code!=0 ).ToList()
             };
 
 

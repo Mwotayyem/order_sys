@@ -12,7 +12,7 @@
         <div class="col-md-12">
 
 
-            <form asp-action="savedata" id="myForm" onsubmit="CheckResult()">
+            <form asp-action="savedata" id="myForm">
 
 
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -52,7 +52,7 @@
                             </td>
 
                         </tr>
-                 
+
                         <tr class="table-primary">
                             <td style="text-align:center;">
                                 <div class="form-group">
@@ -195,22 +195,22 @@
                         <tr class="table-primary">
                         </tr>
                         <tr class="table-primary">
-                            
+
 
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Strdate" class="control-label"></label>
-                                    <input type="date" asp-for="Strdate" asp-format="{0:dd-MM-yyyy}" id="StrDate"  class="form-control" />
+                                    <input type="date" asp-for="Strdate" asp-format="{0:dd-MM-yyyy}" id="StrDate" class="form-control" />
                                     <span asp-validation-for="Strdate" class="text-danger"></span>
                                 </div>
-                                </td>
-                                <td style="text-align: center;">
-                                    <div class="form-group">
-                                        <label asp-for="Enddate" class="control-label"></label>
-                                        <input type="date" asp-for="Enddate" asp-format="{0:dd-MM-yyyy}" id="Enddate" class="form-control" />
-                                        <span asp-validation-for="Enddate" class="text-danger"></span>
-                                    </div>
-                                </td>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Enddate" class="control-label"></label>
+                                    <input type="date" asp-for="Enddate" asp-format="{0:dd-MM-yyyy}" id="Enddate" class="form-control" />
+                                    <span asp-validation-for="Enddate" class="text-danger"></span>
+                                </div>
+                            </td>
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
@@ -240,20 +240,29 @@
                                 <div class="form-group">
                                     <label asp-for="Result" class="control-label"></label>
                                     @*<input type="checkbox" id="result" class="form-control" />*@
-                                    <select id="result" asp-for="Result" class="form-control">
-                                        <option  value="0"> --أختر-- </option>
-                                        <option value="1">الصرف قبل ظهور نتيجة الفحص</option>
-                                        <option value="2">الصرف بعد ظهور نتيجة الفحص</option>
 
+                                    <select id="result" asp-for="Result" class="js-example-basic-single form-control" asp-items="ViewBag.SupplyType">
+                                        <option value="0">--أختر--</option>
                                     </select>
+
                                     <span asp-validation-for="Result" class="text-danger"></span>
 
                                 </div>
                             </td>
-                            <td style="text-align:center;" colspan="4">
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="CostPrice" class="control-label"></label>
+                                    <input asp-for="CostPrice" class="form-control" />
+                                    <span asp-validation-for="CostPrice" class="text-danger"></span>
+
+                                </div>
+                            </td>
+                            <td style="text-align:center;" colspan="3">
                                 <div class="form-group">
                                     <label asp-for="Note" class="control-label"></label>
                                     <input asp-for="Note" class="form-control" />
+                                    <span asp-validation-for="Note" class="text-danger"></span>
+
                                 </div>
                             </td>
 
@@ -378,11 +387,16 @@
             </th>
 
             <th>
+                @Html.DisplayNameFor(model => model.CostPrice)
+
+            </th>
+            <th>
                 @Html.DisplayNameFor(model => model.Result)
             </th>
-             <th>
-            @Html.DisplayNameFor(model => model.Note)
-        </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Note)
+            </th>
             <th>
                 @Html.DisplayNameFor(model => model.Bookno)
             </th>
@@ -390,11 +404,11 @@
                 @Html.DisplayNameFor(model => model.CAPTURENO)
             </th>
             @*<th>
-            @Html.DisplayNameFor(model => model.Note)
-        </th>*@
+                    @Html.DisplayNameFor(model => model.Note)
+                </th>*@
 
 
-</thead>
+    </thead>
 
     <tbody>
         @foreach (var item in Model.DTLS_Collection.OrderByDescending(c => c.Seq))
@@ -413,10 +427,19 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.Itemqty)
                 </td>
-               
                 <td>
-                    @Html.DisplayFor(modelItem => item.Result)
+                    @Html.DisplayFor(modelItem => item.CostPrice)
+                   
                 </td>
+
+                @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Code == int.Parse(item.Result)))
+                {
+
+                    <td>
+                        @item2.Descertion.ToString()
+                    </td>
+                }
+
                 <td>
                     @Html.DisplayFor(modelItem => item.Note)
                 </td>
@@ -427,8 +450,8 @@
                     @Html.DisplayFor(modelItem => item.Captureno)
                 </td>
                 @*<td>
-                    @Html.DisplayFor(modelItem => item.Note)
-                </td>*@
+                        @Html.DisplayFor(modelItem => item.Note)
+                    </td>*@
             </tr>
         }
     </tbody>
@@ -476,6 +499,7 @@
         $('#Itemqty').val('');
         $('#ItemPrice').val('');
         $('#ItemTotalPrice').val('');
+        $('#CostPrice').val('');
 
 
 
@@ -626,14 +650,17 @@
 
 
     });
-    function CheckResult(e) {
-            var result = $('#result').val();
+    $(".btn-primary").on('click', function (e) {
+        var result = $('#result').val();
 
-            alert(result)
-            if (result==0) {
-                e.preventDefault();
-            }
+
+        if (result == 0) {
+            alert("يرجى تحديد نوع الصرف اولاً")
+            e.preventDefault();
         }
+
+    });
+
 </script>
 <script>
 
@@ -669,6 +696,9 @@
 
                             $('#Aggno').val(this.agrmntNo);
                             $('#Aggno').prop('readonly', true);
+
+
+                            $('#CostPrice').val(this.cosT_PRICE);
 
                             $('#Itemqty').focus();
 

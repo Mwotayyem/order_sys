@@ -21,6 +21,7 @@ namespace MCE_Electronic_Orders.Models
         public string Bookno { get; set; }
         public long Captureno { get; set; }
         public string Barcode { get; set; }
+        public decimal? CostPrice { get; set; }
 
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
     }

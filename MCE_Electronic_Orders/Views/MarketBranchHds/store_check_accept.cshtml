@@ -135,7 +135,7 @@
                                         @Html.DisplayFor(modelItem => item.Bookdate)
                                     </td>
                                     <th>
-                                        @foreach (var item2 in Model.OrdersLookupTables)
+                                        @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 &&c.Code==1))
                                         {
                                             <p> @item2.Descertion</p>
                                         }
@@ -216,21 +216,26 @@
 
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Itemqty)
+
                                     </td>
-                               
-                                    <td>
-                                        @Html.DisplayFor(modelItem => item.Result)
-                                    </td>
+
+                                    @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 11 && c.Code == 1))
+                                    {
+
+                                        <td>
+                                            @item2.Descertion.ToString()
+                                        </td>
+                                    }
+
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Note)
                                     </td>
-                                   
+
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Captureno)
                                     </td>
-                                  
-                                    <td>
 
+                                    <td>
                                     </td>
                                 </tr>
                             }

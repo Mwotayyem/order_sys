@@ -35,6 +35,9 @@ namespace MCE_Electronic_Orders.Models
         
         [Display(Name = "الباركود")]
         public string Barcode { get; set; }
+        [Display(Name = "سعر التكلفة")]
+
+        public decimal CostPrice { get; set; }
 
     }
 }

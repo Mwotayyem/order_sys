@@ -1161,6 +1161,11 @@ namespace MCE_Electronic_Orders.Models
                    .HasColumnType("int")
                    .HasColumnName("CAPTURENO");
 
+
+                entity.Property(e => e.CostPrice)
+                   .HasColumnType("NUMBER(20,3)")
+                   .HasColumnName("COST_PRICE");
+
             });
 
             modelBuilder.Entity<StoreCheckItemsHd>(entity =>

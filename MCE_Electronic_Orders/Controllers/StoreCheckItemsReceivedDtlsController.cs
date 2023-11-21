@@ -58,10 +58,12 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,ReceivedQty,StartDate,EndDate,ResultDate,Result,Store_Id")] StoreCheckItemsReceivedDtl storeCheckItemsReceivedDtl, StoreCheckItemsHd StoreCheckItemsHd,MceStore MceStore)
+        public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,ReceivedQty,StartDate,EndDate,ResultDate,Result,Store_Id,CreatedDate,CreatedUser")] StoreCheckItemsReceivedDtl storeCheckItemsReceivedDtl, StoreCheckItemsHd StoreCheckItemsHd,MceStore MceStore)
         {
             if (ModelState.IsValid)
             {
+                storeCheckItemsReceivedDtl.CreatedDate = DateTime.Now;
+                storeCheckItemsReceivedDtl.CreatedUser = HttpContext.User.Identity.Name;
                 _context.Add(storeCheckItemsReceivedDtl);
                 await _context.SaveChangesAsync();
             }
