@@ -200,28 +200,30 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Strdate" class="control-label"></label>
-                                    <input type="date" asp-for="Strdate" asp-format="{0:dd-MM-yyyy}" id="StrDate" class="form-control" />
+                                    <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" onchange="compareDates()" readonly />
                                     <span asp-validation-for="Strdate" class="text-danger"></span>
                                 </div>
+                                <span id="error-message" class="text-danger" style="display:none;">تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء</span>
+
                             </td>
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Enddate" class="control-label"></label>
-                                    <input type="date" asp-for="Enddate" asp-format="{0:dd-MM-yyyy}" id="Enddate" class="form-control" />
+                                    <input type="date" asp-for="Enddate" id="Enddate" class="form-control" onchange="compareDates()" />
                                     <span asp-validation-for="Enddate" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
-                                    <input asp-for="Bookno" id="Bookno" class="form-control" />
+                                    <input asp-for="Bookno"  id="Bookno" class="form-control" />
                                     <span asp-validation-for="Bookno" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Bookdate" class="control-label"></label>
-                                    <input asp-for="Bookdate" type="date" id="Bookdate" class="form-control" />
+                                    <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly/>
                                     <span asp-validation-for="Bookdate" class="text-danger"></span>
                                 </div>
                             </td>
@@ -616,40 +618,63 @@
         }
     });
 
-
+    
 
 
 
 
 </script>
 <script>
-    $(document).ready(function () {
-        $('#StrDate').change(function () {
-            checkDateValidity();
-        });
+    function compareDates() {
+        var startDate = new Date(document.getElementById('StrDate').value);
+        var endDate = new Date(document.getElementById('Enddate').value);
 
-        $('#Enddate').change(function () {
-            checkDateValidity();
-        });
-
-        function checkDateValidity() {
-            var stdate = $('#StrDate').val();
-            var endate = $('#Enddate').val();
+        if (endDate <= startDate) {
+            alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
+              $('#Enddate').val('');
 
 
-            if (stdate && endate) {
 
-                var stdate2 = new Date(stdate);
-                var endate2 = new Date(endate);
-                if (stdate2 > endate2) {
-                    alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
-                    $('#Enddate').val('');
-                }
-            }
-        }
+        } 
+    }
+    
+       
+      
+    
+
+</script>
+<script>
+
+   
+   
+
+    //$(document).ready(function () {
+    //    $('#StrDate').change(function () {
+    //        checkDateValidity();
+    //    });
+
+    //    $('#Enddate').change(function () {
+    //        checkDateValidity();
+    //    });
+
+    //    function checkDateValidity() {
+    //        var stdate = $('#StrDate').val();
+    //        var endate = $('#Enddate').val();
 
 
-    });
+    //        if (stdate && endate) {
+
+    //            var stdate2 = new Date(StrDate);
+    //            var endate2 = new Date(Enddate);
+    //            if (stdate2 > endate2) {
+    //                alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
+    //                $('#Enddate').val('');
+    //            }
+    //        }
+    //    }
+
+
+    //});
     $(".btn-primary").on('click', function (e) {
         var result = $('#result').val();
 

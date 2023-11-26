@@ -381,6 +381,29 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        public IActionResult GetDetails(decimal Captureno)
+        {
+            var details = _context.StoreCheckItemsDtls
+                .Where(d => d.Captureno == Captureno)
+                .ToList();
+            var header = _context.StoreCheckItemsHds
+               .Where(d => d.Captureno == Captureno)
+               .ToList();
+            for (int i = 0; i < details.Count; i++)
+            {
+                var code = int.Parse(details[i].Result);
+
+
+
+            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
+            details[i].Result = itm_status[0].Descertion;
+            
+            }
+
+            return Json(details);
+        }
+
+
         [HttpPost]
         public JsonResult GetData1(string Barcode, long Comp_No)
         {
@@ -428,6 +451,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -800,7 +824,12 @@ namespace MCE_Electronic_Orders.Controllers
             return new JsonResult(_Companies_AggNo);
 
         }
+        public IActionResult Search(DateTime startDate, DateTime endDate)
+        {
+            var results = _context.StoreCheckItemsHds.Where(x => x.Strdate >= startDate && x.Enddate <= endDate);
 
+            return View(results);
+        }
 
         [Authorize(Roles = "superviser_store,supply_inv,trade,admin")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
@@ -852,82 +881,3 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-//try
-//{
-//    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-//    using (constr)
-//    {
-//        OracleCommand cmd = new OracleCommand();
-//        constr.Open();
-//        cmd.Connection = constr;
-//        cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
-//        cmd.CommandType = CommandType.StoredProcedure;
-//        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = flag_update.Captureno;
-//        cmd.ExecuteNonQuery();
-//        constr.Close();
-//        _context.SaveChanges();
-//        return Json(new { success = true, message = "تم الحفظ بنجاح" });
-//    }
-//}
-//catch (Exception ex)
-//{
-
-//    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
-
-//}
-
-
-//*************************************
-
-//// GET: MarketBranchHds/Edit/5
-//public async Task<IActionResult> Edit(decimal? id)
-//{
-//    if (id == null)
-//    {
-//        return NotFound();
-//    }
-
-//    var marketBranchHd = await _context.MarketBranchHds.FindAsync(id);
-//    if (marketBranchHd == null)
-//    {
-//        return NotFound();
-//    }
-//    return View(marketBranchHd);
-//}
-
-
-
-
-
-//[HttpPost]
-//[ValidateAntiForgeryToken]
-//public async Task<IActionResult> Edit(decimal id, [Bind("OrderNo,CompNo,CompName,AggNo,RequsetDate,ReceiptSer,Status,CreatedUser,CreatedDate,ModifiedDate,ModifiedUser")] MarketBranchHd marketBranchHd)
-//{
-
-//    if (id != marketBranchHd.OrderNo)
-//    {
-//        return NotFound();
-//    }
-
-//    if (ModelState.IsValid)
-//    {
-//        try
-//        {
-//            _context.Update(marketBranchHd);
-//            await _context.SaveChangesAsync();
-//        }
-//        catch (DbUpdateConcurrencyException)
-//        {
-//            if (!MarketBranchHdExists(marketBranchHd.OrderNo))
-//            {
-//                return NotFound();
-//            }
-//            else
-//            {
-//                throw;
-//            }
-//        }
-//        return RedirectToAction(nameof(Index));
-//    }
-//    return View(marketBranchHd);
-//}
