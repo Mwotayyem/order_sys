@@ -21,7 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: MceStores
         public async Task<IActionResult> Index()
         {
-            return View(await _context.MceStores.ToListAsync());
+            return View(await _context.MceStores.OrderByDescending(c=>c.StoreNo).ToListAsync());
         }
 
         // GET: MceStores/Details/5
@@ -59,9 +59,9 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 _context.Add(mceStore);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Create));
             }
-            return View(mceStore);
+            return View("Create");
         }
 
         // GET: MceStores/Edit/5

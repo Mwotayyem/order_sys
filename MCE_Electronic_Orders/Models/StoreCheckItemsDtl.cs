@@ -12,14 +12,14 @@ namespace MCE_Electronic_Orders.Models
             StoreCheckItemsReceivedDtls = new HashSet<StoreCheckItemsReceivedDtl>();
         }
 
-        public long Seq { get; set; }
+        public long? Seq { get; set; }
         public string Itemno { get; set; }
         public string Itemname { get; set; }
         public long? Itemqty { get; set; }
         public string Result { get; set; }
         public string Note { get; set; }
         public string Bookno { get; set; }
-        public long Captureno { get; set; }
+        public long? Captureno { get; set; }
         public string Barcode { get; set; }
         public decimal? CostPrice { get; set; }
 

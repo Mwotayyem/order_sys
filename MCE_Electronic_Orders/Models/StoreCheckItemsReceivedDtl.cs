@@ -16,7 +16,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? EndDate { get; set; }
         public DateTime? ResultDate { get; set; }
         public string Result { get; set; }
-        public long Store_Id { get; set; }
+        public long? Store_Id { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }
 

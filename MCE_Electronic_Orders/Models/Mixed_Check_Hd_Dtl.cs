@@ -15,31 +15,31 @@ namespace MCE_Electronic_Orders.Models
 
         [Required]
         [Display(Name = "رقم التوريد")]
-        public long Captureno { get; set; }
+        public long? Captureno { get; set; }
         [Required]
         [Display(Name = "الوصف")]       
         public string Description { get; set; }
         [Required]
         [Display(Name = "رقم الشركة")]
-        public long Compno { get; set; }
-        [Required]
+        public long? Compno { get; set; }
+       
         [Display(Name = "اسم الشركة")]
         public string Compname { get; set; }
         [Required]
         [Display(Name = "رقم الاتفاقية")]
-        public long Aggno { get; set; }
+        public long? Aggno { get; set; }
         [Required]
         [Display(Name = "تاريخ الادخال")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
-        [Required]
+        
         [Display(Name = "رقم الضبط")]
-        public long Receiptser { get; set; }
+        public long? Receiptser { get; set; }
         [Display(Name = "الحالة")]
         public long Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
-        [Required]
+        
         [Display(Name = "رقم التشغيلة")]
         public string Batchno { get; set; }
         [Required]
@@ -47,7 +47,7 @@ namespace MCE_Electronic_Orders.Models
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
-        [Required]
+        //[Required]
         [Display(Name = "تاريخ التوريد الى")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
@@ -78,12 +78,12 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "رقم المادة")]
         public string Itemno { get; set; }
-        [Required]
+        //[Required]
         [Display(Name = "اسم المادة")]
         public string Itemname { get; set; }
         [Required]
         [Display(Name = "الكمية")]
-        public long Itemqty { get; set; }
+        public long? Itemqty { get; set; }
         [Display(Name = "الصرف قبل / بعد ")]
         public string Result { get; set; }
         [Display(Name = "ملاحظات")]
@@ -93,7 +93,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم التوريد")]
         public long CAPTURENO { get; set; }
         [Display(Name = "سعر التكلفة")]
-        public decimal CostPrice { get; set; }
+        public decimal? CostPrice { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }

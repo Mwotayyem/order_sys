@@ -17,10 +17,13 @@
     <thead>
         <tr class="table-primary">
             <th>
+                @Html.DisplayNameFor(model => model.StoreStatus)
+            </th>
+            <th>
                 @Html.DisplayNameFor(model => model.StoreDesc)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.StoreStatus)
+                @Html.DisplayNameFor(model => model.StoreNo)
             </th>
             <th></th>
         </tr>
@@ -30,6 +33,9 @@
         {
             <tr class="table-light">
                 <td style="text-align: center;">
+                    @Html.DisplayFor(modelItem => item.StoreNo)
+                </td>
+                <td style="text-align: center;">
                     @Html.DisplayFor(modelItem => item.StoreDesc)
                 </td>
                 <td>
@@ -38,7 +44,7 @@
                 <td>
                     @*t type="submit" value="حفظ" class="btn btn-primary"*@
                     <a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.StoreNo">تعديل</a> |
-                    <a asp-action="Details" asp-route-id="@item.StoreNo" hidden>Details</a> |
+                    <a asp-action="Details" asp-route-id="@item.StoreNo" hidden>Details</a> 
                     @*<input type="submit" value="حذف" class="btn btn-danger" />*@
                     <a type="submit" asp-action="Delete" class="btn btn-danger" asp-route-id="@item.StoreNo">حذف</a>
                 </td>

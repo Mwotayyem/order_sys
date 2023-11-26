@@ -135,7 +135,7 @@
                                         @Html.DisplayFor(modelItem => item.Bookdate)
                                     </td>
                                     <th>
-                                        @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 &&c.Code==1))
+                                        @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == 1))
                                         {
                                             <p> @item2.Descertion</p>
                                         }
@@ -159,13 +159,13 @@
 </div>
 <h2>تفاصيل المواد</h2>
 
-<div >
+<div>
     <div class="panel-body">
         <div class="form-group">
             <div class="col-md-12">
                 <div class="card-body">
                     <table class="table table-bordered" id="newTable2" style="display: none">
-                    <input id="myInput2" type="text" placeholder="بحث ..." onkeyup="GetData(this)">
+                        <input id="myInput2" type="text" placeholder="بحث ..." onkeyup="GetData(this)">
 
                         <thead>
 
@@ -189,11 +189,11 @@
                                 <th>
                                     @Html.DisplayNameFor(model => model.Note)
                                 </th>
-                               
+
                                 <th>
                                     @Html.DisplayNameFor(model => model.CAPTURENO)
                                 </th>
-                             
+
                                 <th>الاجراء</th>
                             </tr>
                         </thead>
@@ -211,8 +211,21 @@
                                         @Html.DisplayFor(modelItem => item.Itemno)
                                     </td>
                                     <td>
-                                        @Html.DisplayFor(modelItem => item.Itemname)
+                                        @{
+                                            var max_agg = Model.CommdivViews.Where(c => c.ItemCode == item.Itemno).Max(c => c.AgrmntNo);
+                                            foreach (var item2 in Model.CommdivViews.Where(c => c.ItemCode == item.Itemno && c.AgrmntNo == max_agg).Distinct())
+                                            {
+
+
+                                                @item2.FullName.ToString()
+
+
+                                            }
+                                        }
                                     </td>
+                                    @*<td>
+                                            @Html.DisplayFor(modelItem => item.Itemname)
+                                        </td>*@
 
                                     <td>
                                         @Html.DisplayFor(modelItem => item.Itemqty)
@@ -640,7 +653,7 @@
         });
     });
 
-   
+
 
     //$('#newTable').on('click', '.delete', function () {
 
