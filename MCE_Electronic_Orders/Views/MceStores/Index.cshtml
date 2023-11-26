@@ -1,0 +1,54 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.MceStore>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+@*<h1>Index</h1>*@
+
+
+<p>
+    <br />
+    <br />
+    <a asp-action="Create" class="btn btn-primary">انشاء مستودع جديد</a>
+</p>
+<br />
+<table style="width: 100%; text-align: center;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
+    <thead>
+        <tr class="table-primary">
+            <th>
+                @Html.DisplayNameFor(model => model.StoreStatus)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.StoreDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.StoreNo)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="myTable">
+        @foreach (var item in Model)
+        {
+            <tr class="table-light">
+                <td style="text-align: center;">
+                    @Html.DisplayFor(modelItem => item.StoreNo)
+                </td>
+                <td style="text-align: center;">
+                    @Html.DisplayFor(modelItem => item.StoreDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.StoreStatus)
+                </td>
+                <td>
+                    @*t type="submit" value="حفظ" class="btn btn-primary"*@
+                    <a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.StoreNo">تعديل</a> |
+                    <a asp-action="Details" asp-route-id="@item.StoreNo" hidden>Details</a> 
+                    @*<input type="submit" value="حذف" class="btn btn-danger" />*@
+                    <a type="submit" asp-action="Delete" class="btn btn-danger" asp-route-id="@item.StoreNo">حذف</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -45,7 +45,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم السوق")]
         public Int64 BranchIdNo { get; set; }
         public Int64 Storeid { get; set; }
-
+        [Display(Name = "رقم المستودع")]
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
     }
 }

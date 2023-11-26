@@ -863,8 +863,10 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v=>v.Captureno).ToList(),
+
                 DTLS_Collection = query.AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code!=0 ).ToList()
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code != 0).ToList(),
+                CommdivViews = _context.CommdivViews.ToList()
             };
 
 

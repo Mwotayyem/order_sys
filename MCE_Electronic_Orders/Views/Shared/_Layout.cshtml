@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - نظام الطلبيات</title>
     @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />*@
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+    <script>
+        $(window).on('load', function () {
+            //$('.uloader').css('display', 'block');
+            //alert("hi");
+            $(".loader").fadeOut(2000);
+        });
+    </script>
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" />
     <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon" />
@@ -58,7 +67,6 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
 
 
-    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
 
 
@@ -207,13 +215,6 @@
 
 
 
-    </script>
-    <script>
-        $(window).on('load', function () {
-            //$('.uloader').css('display', 'block');
-            //alert("hi");
-            $(".loader").fadeOut(2000);
-        });
     </script>
 
 </body>

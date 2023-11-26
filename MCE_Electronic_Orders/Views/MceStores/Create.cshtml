@@ -1,0 +1,91 @@
+﻿@model MCE_Electronic_Orders.Models.MceStore
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>انشاء مستودع </h1>
+
+@*<h4>المستودع</h4>*@
+<hr />
+<br />
+<div class="row">
+
+    <div class="container">
+        <div class="col-md-8">
+            <form asp-action="Create">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align: center;">المستودع</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 100%;">
+                                <div class="form-group" style="text-align: center;">
+
+
+                                    <label asp-for="StoreNo" class="control-label">رقم مستودع</label>
+                                    <input asp-for="StoreNo" class="form-control" />
+                                    <span asp-validation-for="StoreNo" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 100%;">
+                                <div class="form-group" style="text-align: center;">
+
+
+                                    <label asp-for="StoreDesc" class="control-label">وصف المستودع</label>
+                                    <input asp-for="StoreDesc" class="form-control" />
+                                    <span asp-validation-for="StoreDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 100%;">
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="StoreStatus" class="control-label">حالة المستودع</label>
+                                    <input type="checkbox" asp-for="StoreStatus" />
+                                    <span asp-validation-for="StoreStatus" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td style="text-align: center; width: 100%;">
+                                <div class="form-group" style="text-align: left;">
+
+                                    <input type="submit" value="اضافة" class="btn btn-primary" />
+
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+        </table>
+
+        </form>
+    </div>
+    </div>
+
+    <br />
+
+    @*<div class="form-group" style="text-align: left;">
+
+        <input type="submit" value="اضافة" class="btn btn-primary" />
+
+    </div>*@
+
+</div>
+    <div>
+
+
+        <a asp-action="Index" >الرجوع الى الخلف</a>
+    </div>
+
+    @section Scripts {
+        @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    }

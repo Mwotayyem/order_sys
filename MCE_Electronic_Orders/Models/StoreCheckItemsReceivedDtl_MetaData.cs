@@ -17,7 +17,7 @@ namespace MCE_Electronic_Orders.Models
     {
         [Required]
         [Display(Name = "التسلسل")]
-        public long Seq { get; set; }
+        public long? Seq { get; set; }
         [Required]
         [Display(Name = "رقم التوريد")]
         public long? CaptureNo { get; set; }
@@ -47,7 +47,7 @@ namespace MCE_Electronic_Orders.Models
         public string Result { get; set; }
         [Required]
         [Display(Name = "المستودع")]
-        public long Store_Id { get; set; }
+        public long? Store_Id { get; set; }
 
         public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }

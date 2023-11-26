@@ -47,7 +47,7 @@ namespace MCE_Electronic_Orders.Models
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
-        [Required]
+        //[Required]
         [Display(Name = "تاريخ التوريد الى")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
