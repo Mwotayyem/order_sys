@@ -160,10 +160,29 @@ namespace MCE_Electronic_Orders
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}");
 
+                endpoints.MapRazorPages();
+                endpoints.MapControllerRoute(
+                    name: "For_storecheckItemsReceived",
+                    pattern: "{controller=StoreCheckItemsReceivedDtls}/{action=Create}/{seq?}/{Captureno?}/{result?}/{qty?}");
+
 
                 endpoints.MapControllerRoute(
                     name: "ForReports",
                     pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}");
+
+                //app.UseEndpoints(endpoints =>
+                //{
+
+                //    endpoints.MapControllerRoute(
+                //      name: "storecheckItemsReceived",
+                //      pattern: "/StoreCheckItemsReceivedDtls/{action=Index}/{id?}");
+
+                //    endpoints.MapControllerRoute(
+                //       name: "StoreCheckItemsReceivedDtls",
+                //       pattern: "/storecheckItemsReceived/create",
+                //       defaults: new { controller = "StoreCheckItemsReceivedDtls", action = "Create" });
+
+                //});
 
             });
 

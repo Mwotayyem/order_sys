@@ -1,6 +1,7 @@
 ﻿@model MCE_Electronic_Orders.Models.StoreCheckItemsReceivedDtl
 
 @{
+    Layout = null;
     ViewData["Title"] = "Create";
 }
 
@@ -14,15 +15,17 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
                 <label asp-for="CaptureNo" class="control-label"></label>
-                @*<input asp-for="CaptureNo" class="form-control" />*@
-                <select asp-for="CaptureNo" class="form-control" asp-items="ViewBag.capture_no"></select>
+                <input asp-for="CaptureNo" class="form-control" readonly/>
+                @*<select asp-for="CaptureNo" class="form-control" asp-items="ViewBag.capture_no"></select>*@
 
                 <span asp-validation-for="CaptureNo" class="text-danger"></span>
             </div>
             <div class="form-group">
                 <label asp-for="SeqDtl" class="control-label"></label>
-                <select asp-for="SeqDtl" class="form-control" asp-items="ViewBag.SeqDtl"></select>
-               
+                <input asp-for="SeqDtl" class="form-control" value="@ViewBag.SeqDtl" readonly />
+
+                @*<select asp-for="SeqDtl" class="form-control" asp-items="ViewBag.SeqDtl"></select>*@
+
             </div>
             <div class="form-group">
                 <label asp-for="BatchNo" class="control-label"></label>
@@ -61,14 +64,20 @@
 
                 <span asp-validation-for="Store_Id" class="text-danger"></span>
             </div>
+            @{
+                var qty_total = ViewBag.total_qty;
+                if (@ViewBag.qty> qty_total)
+                {
+
             <div class="form-group">
                 <input type="submit" value="Create" class="btn btn-primary" />
             </div>
+                }
+             }
         </form>
     </div>
 </div>
 
-<div>
+@*<div>
     <a asp-action="Index">Back to List</a>
-</div>
-
+</div>*@

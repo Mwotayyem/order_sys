@@ -11,7 +11,7 @@ namespace MCE_Electronic_Orders.Models
     {
         public long? Captureno { get; set; }
         public string Description { get; set; }
-        public long? Compno { get; set; }
+        public long? Compno { get; set; } 
         public string Compname { get; set; }
         public long? Aggno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]

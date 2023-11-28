@@ -45,13 +45,41 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: StoreCheckItemsReceivedDtls/Create
-        public IActionResult Create()
+        public IActionResult Create(string? seq,string? captureNo,int? result, long? qty)
         {
-            ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq");
-            ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno");
-            ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc");
+
+            //ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq");
+            //ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno");
+            var total_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).SingleOrDefault();
+            ViewData["SeqDtl"] = seq;
+            try
+            {
+            ViewData["total_qty"] = total_qty.ReceivedQty;
+
+            }
+            catch (Exception)
+            {
+                ViewData["total_qty"] = 0;
+
+                
+            }
+      
+            ViewData["qty"] = qty;
+            ViewData["capture_no"] = captureNo;
+            if (result==1)
+            {
+            ViewData["store_no"] = new SelectList(_context.MceStores.Where(x=>x.StoreStatus==1 & x.StoreNo!=28), "StoreNo", "StoreDesc");
+
+            }
+            else
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
+
+            }
+
             return View();
         }
+
 
         // POST: StoreCheckItemsReceivedDtls/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
@@ -60,6 +88,7 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,ReceivedQty,StartDate,EndDate,ResultDate,Result,Store_Id,CreatedDate,CreatedUser")] StoreCheckItemsReceivedDtl storeCheckItemsReceivedDtl, StoreCheckItemsHd StoreCheckItemsHd,MceStore MceStore)
         {
+            
             if (ModelState.IsValid)
             {
                 storeCheckItemsReceivedDtl.CreatedDate = DateTime.Now;
@@ -67,11 +96,15 @@ namespace MCE_Electronic_Orders.Controllers
                 _context.Add(storeCheckItemsReceivedDtl);
                 await _context.SaveChangesAsync();
             }
+            
             ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsReceivedDtl.SeqDtl);
             ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
             ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
-                return RedirectToAction(nameof(Index));
+            //return RedirectToAction(nameof(Index));
+            return View();
+            
         }
+        
 
         // GET: StoreCheckItemsReceivedDtls/Edit/5
         public async Task<IActionResult> Edit(long? id)

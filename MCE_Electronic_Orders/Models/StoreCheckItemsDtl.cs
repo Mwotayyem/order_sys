@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -17,6 +18,8 @@ namespace MCE_Electronic_Orders.Models
         public string Itemname { get; set; }
         public long? Itemqty { get; set; }
         public string Result { get; set; }
+        [NotMapped]
+        public int? Resultid { get; set; }
         public string Note { get; set; }
         public string Bookno { get; set; }
         public long? Captureno { get; set; }

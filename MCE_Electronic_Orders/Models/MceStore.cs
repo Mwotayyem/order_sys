@@ -13,6 +13,6 @@ namespace MCE_Electronic_Orders.Models
        
         public string StoreDesc { get; set; }
        
-        public bool StoreStatus { get; set; }
+        public Int64 StoreStatus { get; set; }
     }
 }

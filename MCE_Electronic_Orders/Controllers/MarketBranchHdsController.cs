@@ -44,6 +44,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+       
 
         // GET: MarketBranchHds/Create
         public IActionResult Create(Mixed_Header_Details MHD)
@@ -392,11 +393,11 @@ namespace MCE_Electronic_Orders.Controllers
             for (int i = 0; i < details.Count; i++)
             {
                 var code = int.Parse(details[i].Result);
-
-
-
-            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
+                var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].Itemno.ToString()).ToList();
+                details[i].Itemname = itm_name[0].FullName.ToString();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
             details[i].Result = itm_status[0].Descertion;
+            details[i].Resultid = itm_status[0].Code;
             
             }
 
