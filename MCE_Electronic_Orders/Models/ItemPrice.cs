@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -17,5 +18,9 @@ namespace MCE_Electronic_Orders.Models
         public decimal? Status { get; set; }
         public string MceProfitMethod { get; set; }
         public string ItmImagePath { get; set; }
+        [NotMapped]
+        public IEnumerable<CommdivView> CommdivViews { get; set; }
+        [NotMapped]
+        public IEnumerable<ItemPrice> Item_Price { get; set; }
     }
 }
