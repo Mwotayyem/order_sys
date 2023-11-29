@@ -32,6 +32,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
         public virtual DbSet<MceStore> MceStores { get; set; }
+        public virtual DbSet<ItemPrice> ItemPrices { get; set; }
+
 
         public virtual DbSet<ItemsTotalTransaction> ItemsTotalTransactions { get; set; }
 
@@ -50,6 +52,72 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+
+            modelBuilder.Entity<ItemPrice>(entity =>
+            {
+                entity.HasKey(e => new { e.ItemCode, e.ItemBarcode, e.ItemPriceType })
+                    .HasName("ITEM_PRICE_PK01");
+
+                entity.ToTable("ITEM_PRICE");
+
+                entity.HasIndex(e => new { e.ItemPriceType, e.ItemBarcode }, "ITEM_PRICE_IDX01");
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_CODE");
+
+                entity.Property(e => e.ItemBarcode)
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_BARCODE");
+
+                entity.Property(e => e.ItemPriceType)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_PRICE_TYPE");
+
+                entity.Property(e => e.ItemProfitPrcnt)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_PROFIT_PRCNT");
+
+                entity.Property(e => e.ItemPurcahseTax)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_PURCAHSE_TAX");
+
+                entity.Property(e => e.ItemSalePrice)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_SALE_PRICE");
+
+                entity.Property(e => e.ItemSaleTax)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_SALE_TAX");
+
+                entity.Property(e => e.ItmImagePath)
+                    .IsUnicode(false)
+                    .HasColumnName("ITM_IMAGE_PATH");
+
+                entity.Property(e => e.MceProfitMethod)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MCE_PROFIT_METHOD")
+                    .IsFixedLength(true);
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("STATUS");
+            });
+
+
+
 
             modelBuilder.Entity<MceStore>(entity =>
             {
