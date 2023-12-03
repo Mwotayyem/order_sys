@@ -1,0 +1,66 @@
+﻿@model MCE_Electronic_Orders.Models.ItemPrice
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>Edit</h1>
+
+<h4>ItemPrice</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="ItemCode" />
+            <input type="hidden" asp-for="ItemBarcode" />
+            <input type="hidden" asp-for="ItemPriceType" />
+            <div class="form-group">
+                <label asp-for="ItemPurcahseTax" class="control-label"></label>
+                <input asp-for="ItemPurcahseTax" class="form-control" />
+                <span asp-validation-for="ItemPurcahseTax" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ItemSaleTax" class="control-label"></label>
+                <input asp-for="ItemSaleTax" class="form-control" />
+                <span asp-validation-for="ItemSaleTax" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ItemProfitPrcnt" class="control-label"></label>
+                <input asp-for="ItemProfitPrcnt" class="form-control" />
+                <span asp-validation-for="ItemProfitPrcnt" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ItemSalePrice" class="control-label"></label>
+                <input asp-for="ItemSalePrice" class="form-control" />
+                <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Status" class="control-label"></label>
+                <input asp-for="Status" class="form-control" />
+                <span asp-validation-for="Status" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="MceProfitMethod" class="control-label"></label>
+                <input asp-for="MceProfitMethod" class="form-control" />
+                <span asp-validation-for="MceProfitMethod" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ItmImagePath" class="control-label"></label>
+                <input asp-for="ItmImagePath" class="form-control" />
+                <span asp-validation-for="ItmImagePath" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <input type="submit" value="Save" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

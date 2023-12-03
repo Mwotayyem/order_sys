@@ -1,0 +1,153 @@
+﻿@model MCE_Electronic_Orders.Models.ItemPrice
+
+@{
+    ViewData["Title"] = "Index";
+    <link href="~/css/card_price_css/card.css" rel="stylesheet" />
+}
+<link href="~/css/card_price_css/card.css" rel="stylesheet" />
+<link href="~/Dashboard/css/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/icheck-bootstrap/icheck-bootstrap.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/jqvmap/jqvmap.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/dist/css/adminlte.min.css?v=3.2.0" rel="stylesheet" />
+<link href="~/Dashboard/css/overlayScrollbars/css/OverlayScrollbars.min.css" rel="stylesheet" />
+<link href="~/Dashboard/css/daterangepicker/daterangepicker.css" rel="stylesheet" />
+<link href="~/Dashboard/css/summernote/summernote-bs4.min.css" rel="stylesheet" />
+
+
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<h1>جميع المواد</h1>
+
+
+<div class="form-horizontal">
+    <h4></h4>
+    <hr />
+
+    <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">عرض الطلبات</a>
+                </h4>
+            </div>
+            <div id="Orders1">
+                <div class="panel-body">
+                    <div class="form-group">
+
+                        @*<p>Header1</p>*@
+                        <div class="col-md-12">
+                            <!-- First Table: Orders of Markets -->
+                            <div class="card-body" style="text-align: center";>
+                                <input id="myInput" type="text" placeholder="بحث ..." style="width:80%;" >
+                                <br/>
+                                <div style="width: 100%;" id="tab1" class="tablemanager">
+                                    <div id="myTable" class="row">
+                                        @foreach (var item in Model.Item_Price.Where(r => r.ItemPriceType == 4))
+                                        {
+                                            @*<tr class="row">
+                                                <td  class="col-12">*@
+                                        <div class="card col-4">
+                                            <img src="~/img/newmce.png" alt="Denim Jeans" style="width: 20%; border: ridge; vertical-align: middle; margin-inline-start: auto;">
+
+                                            @foreach (var itemName in Model.CommdivViews.Select(r => new { r.FullName, r.ItemCode }).Where(c => c.ItemCode == item.ItemCode).Distinct())
+                                            {
+                                                <span style="font-weight: bolder">@itemName.FullName</span>
+                                            }
+                                            <br />
+                                            <p style="font-weight: bolder"> الباركود:@Html.DisplayFor(modelItem => item.ItemBarcode)</p>
+                                            @*Barcode: @Html.DisplayFor(modelItem => item.ItemBarcode)*@
+                                            <br />
+
+
+                                            <p class="price">السعر: @Html.DisplayFor(modelItem => item.ItemSalePrice) دينار</p>
+
+                                            <div>
+                                                <label class="switch">
+                                                    <input type="checkbox" value="@item.Status">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+
+
+
+                                        </div>
+                                            @*</td>
+
+
+                                                </tr>*@
+                                        }
+                                    </div>
+
+
+
+
+                                </div>
+
+
+                            </div>
+
+
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+<script src="~/js/tableManager_Search.js"></script>
+
+
+@*<script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.4.1/jquery.min.js'></script>
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.1.3/css/bootstrap.min.css'>*@
+
+<script>
+    var jQuery_3_1_0 = jQuery.noConflict();
+
+
+
+
+    jQuery_3_1_0(document).ready(function () {
+        jQuery_3_1_0("#myInput").on("keyup", function () {
+            var value = jQuery_3_1_0(this).val().toLowerCase();
+            jQuery_3_1_0("#myTable div").filter(function () {
+                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
+  
+
+
+    // basic usage
+    jQuery_3_1_0('.tablemanager').tablemanager({
+        firstSort: [[3, 0], [2, 0], [1, 'asc']],
+        disable: ["last"],
+        appendFilterby: true,
+        dateFormat: [[4, "mm-dd-yyyy"]],
+        debug: true,
+        vocabulary: {
+            voc_filter_by: 'Filter By',
+            voc_type_here_filter: 'Filter...',
+            voc_show_rows: 'عدد السجلات الحالية'
+        },
+        pagination: true,
+        showrows: [5, 10, 20, 50, 100],
+        disableFilterBy: [1]
+    });
+     //$('.tablemanager').tablemanager();
+
+
+
+
+
+</script>
