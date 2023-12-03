@@ -51,6 +51,8 @@ namespace MCE_Electronic_Orders.Models
 
         public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }
+        [NotMapped]
+        public int? compno { get; set; }
 
 
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
