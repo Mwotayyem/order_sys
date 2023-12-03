@@ -69,7 +69,6 @@ namespace MCE_Electronic_Orders.Models
         public string Barcode { get; set; }
 
 
-        public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
 
 
@@ -94,6 +93,7 @@ namespace MCE_Electronic_Orders.Models
         public long CAPTURENO { get; set; }
         [Display(Name = "سعر التكلفة")]
         public decimal? CostPrice { get; set; }
+        public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }

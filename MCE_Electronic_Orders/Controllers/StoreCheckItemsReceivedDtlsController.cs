@@ -21,7 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: StoreCheckItemsReceivedDtls
         public async Task<IActionResult> Index()
         {
-            var modelContext = _context.StoreCheckItemsReceivedDtls.Include(s => s.SeqDtlNavigation);
+            var modelContext = _context.StoreCheckItemsReceivedDtls.Include(s => s.CaptureNoNavigation).Include(s => s.SeqDtlNavigation);
             return View(await modelContext.ToListAsync());
         }
 
@@ -34,6 +34,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var storeCheckItemsReceivedDtl = await _context.StoreCheckItemsReceivedDtls
+                .Include(s => s.CaptureNoNavigation)
                 .Include(s => s.SeqDtlNavigation)
                 .FirstOrDefaultAsync(m => m.Seq == id);
             if (storeCheckItemsReceivedDtl == null)
@@ -45,66 +46,59 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: StoreCheckItemsReceivedDtls/Create
-        public IActionResult Create(string? seq,string? captureNo,int? result, long? qty)
+        public IActionResult Create(string seq, string captureNo, int result, long qty)
         {
 
-            //ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq");
-            //ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno");
-            var total_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).SingleOrDefault();
-            ViewData["SeqDtl"] = seq;
-            try
-            {
-            ViewData["total_qty"] = total_qty.ReceivedQty;
+            return View(Get_Collections_Sotres(seq, captureNo, result, qty));
 
-            }
-            catch (Exception)
-            {
-                ViewData["total_qty"] = 0;
 
-                
-            }
-      
-            ViewData["qty"] = qty;
-            ViewData["capture_no"] = captureNo;
-            if (result==1)
-            {
-            ViewData["store_no"] = new SelectList(_context.MceStores.Where(x=>x.StoreStatus==1 & x.StoreNo!=28), "StoreNo", "StoreDesc");
-
-            }
-            else
-            {
-                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
-
-            }
-
-            return View();
         }
 
 
         // POST: StoreCheckItemsReceivedDtls/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,ReceivedQty,StartDate,EndDate,ResultDate,Result,Store_Id,CreatedDate,CreatedUser")] StoreCheckItemsReceivedDtl storeCheckItemsReceivedDtl, StoreCheckItemsHd StoreCheckItemsHd,MceStore MceStore)
+        public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,ReceivedQty,StartDate,EndDate,ResultDate,Result,Store_Id,CreatedDate,CreatedUser")] StoreCheckItemsReceivedDtl storeCheckItemsReceivedDtl)
         {
-            
+            var total_qty = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Itemqty, r.Result }).Where(r => r.Captureno == storeCheckItemsReceivedDtl.CaptureNo && r.Seq == storeCheckItemsReceivedDtl.SeqDtl).Sum(c => c.Itemqty);//الكمية الرئيسية
+            var totalReceivedQty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == storeCheckItemsReceivedDtl.CaptureNo && r.SeqDtl == storeCheckItemsReceivedDtl.SeqDtl).Sum(c => c.ReceivedQty);
+            var Curr_orderQty = storeCheckItemsReceivedDtl.ReceivedQty;//القيمة التي ادخلها المستخدم 
+            var newtotal = totalReceivedQty + Curr_orderQty; //مجموع الكميات التي ادخلها المستخدم + الكميات الموجود في قاعدة البيانات
+            var result = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result }).Where(r => r.Captureno == storeCheckItemsReceivedDtl.CaptureNo && r.Seq == storeCheckItemsReceivedDtl.SeqDtl).FirstOrDefault();
             if (ModelState.IsValid)
             {
-                storeCheckItemsReceivedDtl.CreatedDate = DateTime.Now;
                 storeCheckItemsReceivedDtl.CreatedUser = HttpContext.User.Identity.Name;
+                storeCheckItemsReceivedDtl.CreatedDate = DateTime.Now;
+                if (newtotal > total_qty)
+                {
+                    ModelState.AddModelError("ReceivedQty", "الكمية المدخلة اكبر من الكمية المطلوبة");
+
+                    //ViewData["Total_qty"] = total_qty;
+                    //ViewData["Received_qty"] = totalReceivedQty;
+
+
+                    return View(Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+                }
                 _context.Add(storeCheckItemsReceivedDtl);
                 await _context.SaveChangesAsync();
+                return View("create", Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
             }
-            
-            ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsReceivedDtl.SeqDtl);
-            ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
-            ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
+            StoreCheckItemsHd StoreCheckItemsHd = new StoreCheckItemsHd();
+            MceStore MceStore = new MceStore();
+            //ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsReceivedDtl.SeqDtl);
+            //ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
+            //ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
             //return RedirectToAction(nameof(Index));
-            return View();
-            
+            return View("create", Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
         }
-        
+
 
         // GET: StoreCheckItemsReceivedDtls/Edit/5
         public async Task<IActionResult> Edit(long? id)
@@ -119,7 +113,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return NotFound();
             }
-            ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Barcode", storeCheckItemsReceivedDtl.SeqDtl);
+            ViewData["CaptureNo"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", storeCheckItemsReceivedDtl.CaptureNo);
+            ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Barc  ode", storeCheckItemsReceivedDtl.SeqDtl);
             return View(storeCheckItemsReceivedDtl);
         }
 
@@ -192,6 +187,51 @@ namespace MCE_Electronic_Orders.Controllers
         private bool StoreCheckItemsReceivedDtlExists(long id)
         {
             return _context.StoreCheckItemsReceivedDtls.Any(e => e.Seq == id);
+        }
+
+
+
+        public Mixed_StoreCheckItemsReceivedDtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
+        {
+
+            var Received_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).Sum(c => c.ReceivedQty);
+            ViewData["SeqDtl"] = seq;
+            try
+            {
+                ViewData["Received_qty"] = Received_qty;
+
+            }
+            catch (Exception)
+            {
+                ViewData["Received_qty"] = 0;
+
+
+            }
+
+            ViewData["Total_qty"] = qty;
+            ViewData["capture_no"] = captureNo;
+            if (result == 1)
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo != 28), "StoreNo", "StoreDesc");
+
+            }
+            else
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
+
+            }
+            var model = new Mixed_StoreCheckItemsReceivedDtl()
+            {
+
+                Details_Collections = _context.StoreCheckItemsReceivedDtls.Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).ToList(),
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+
+            };
+
+
+            return model;
+
+
         }
     }
 }

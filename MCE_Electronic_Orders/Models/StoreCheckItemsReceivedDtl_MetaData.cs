@@ -54,6 +54,10 @@ namespace MCE_Electronic_Orders.Models
 
 
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
+        public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
+        [NotMapped]
+        public IEnumerable<OrdersLookupTable> LookupTable_Collections { get; set; }
+        public IEnumerable<StoreCheckItemsReceivedDtl> Details_Collections { get; set; }
 
     }
 }

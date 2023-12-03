@@ -9,9 +9,15 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class StoreCheckItemsHd
     {
+        public StoreCheckItemsHd()
+        {
+            StoreCheckItemsDtls = new HashSet<StoreCheckItemsDtl>();
+            StoreCheckItemsReceivedDtls = new HashSet<StoreCheckItemsReceivedDtl>();
+        }
+
         public long? Captureno { get; set; }
         public string Description { get; set; }
-        public long? Compno { get; set; } 
+        public long? Compno { get; set; }
         public string Compname { get; set; }
         public long? Aggno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
@@ -38,5 +44,8 @@ namespace MCE_Electronic_Orders.Models
         public long Flag { get; set; }
         [NotMapped]
         public string Note { get; set; }
+
+        public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
+        public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
     }
 }
