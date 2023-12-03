@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using Oracle.ManagedDataAccess.Client;
+using System.Data;
+using Microsoft.Extensions.Configuration;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -13,9 +16,14 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
 
-        public StoreCheckItemsReceivedDtlsController(ModelContext context)
+
+        private readonly IConfiguration _configuration;
+
+
+        public StoreCheckItemsReceivedDtlsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         // GET: StoreCheckItemsReceivedDtls
@@ -82,8 +90,37 @@ namespace MCE_Electronic_Orders.Controllers
 
                     return View(Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
                 }
+
+
+
                 _context.Add(storeCheckItemsReceivedDtl);
                 await _context.SaveChangesAsync();
+
+
+                try
+                {
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "ORDERS_STORE_CHECK_ITEMS";
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = storeCheckItemsReceivedDtl.CaptureNo.ToString();
+                        cmd.Parameters.Add("STORE_ID1", OracleDbType.Int64).Value = storeCheckItemsReceivedDtl.Store_Id.ToString();
+                        cmd.ExecuteNonQuery();
+                        constr.Close();
+                        _context.SaveChanges();
+                        //return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                    }
+                }
+                catch (Exception ex)
+                {
+
+                    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+                }
                 return View("create", Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
 
 
