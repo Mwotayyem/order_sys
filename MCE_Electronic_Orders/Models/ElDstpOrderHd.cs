@@ -27,7 +27,10 @@ namespace MCE_Electronic_Orders.Models
         public string BookNo { get; set; }
 
         public long? DstpStoreNo { get; set; }
-
+        [NotMapped]
+        public DateTime DateFrom { get; set; }
+        [NotMapped]
+        public DateTime DateTo { get; set; }
         public virtual ICollection<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
     }
 }

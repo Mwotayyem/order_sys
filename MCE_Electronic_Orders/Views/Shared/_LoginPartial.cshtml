@@ -136,12 +136,13 @@
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                <a class="dropdown-item" asp-controller="Dest_Mixed_Store" asp-action="Index">عرض التوزيعات</a>
+                                                <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="Index">عرض التوزيعات</a>
                                                     
                                                 }
                                                  @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                    <a class="dropdown-item" asp-controller="Dest_Market" asp-action="Index">عرض التوزيعات</a>
+                                                    <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="markets">عرض التوزيعات</a>
+                                                <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="search">استعلام  التوزيعات</a>
                                                     
                                                 }
                                                 </div>

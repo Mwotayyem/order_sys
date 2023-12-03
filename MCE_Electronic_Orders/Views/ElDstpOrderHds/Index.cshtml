@@ -1,49 +1,370 @@
-﻿@model IEnumerable<MCE_Electronic_Orders.Models.ElDstpOrderHd>
-
+﻿@model MCE_Electronic_Orders.Models.Mixed_Dstp_HD_DTL
+@using Microsoft.AspNet.Identity;
+@using System.Security.Claims;
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "OrderItems";
 }
 
-<h1>Index</h1>
+<h1>قائمة الطلبات</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.DstpItemsNo)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DstpItemBar)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.DstpItemDesc)
-            </th>
-          
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.DstpItemsNo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DstpItemBar)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.DstpItemDesc)
-            </td>
-           
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.DstpSrl">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.DstpSrl">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.DstpSrl">Delete</a>
-            </td>
-        </tr>
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<style>
+    .highlight {
+        --bs-table-color: white;
+        --bs-table-bg: #64151585;
+        border-color: white;
+    }
+
+    .highlight2 {
+        --bs-table-color: white;
+        --bs-table-bg: #64151585;
+        border-color: white;
+    }
+</style>
+
+
+
+<div class="form-horizontal">
+    <h4>عرض فاتورة</h4>
+    <hr />
+
+    <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="default" id="OrdersL" data-parent="#accordion" href="#Orders">الطلبيات</a>
+                </h4>
+            </div>
+            <div id="Orders1">
+                <div class="panel-body">
+                    <div class="form-group">
+
+                        @*<p>Header1</p>*@
+                        <div class="col-md-12">
+                            <!-- First Table: Orders of Markets -->
+                            <table class="table table-hover" id="tab1">
+                                <thead>
+                                    <tr class="table-primary">
+                                        <th>رقم الطلب</th>
+                                        <th>رقم المادة</th>
+                                        <th>اسم المادة</th>
+                                        <th> حالة التوزيعة</th>
+                                        <th>تاريخ الانشاء</th>
+                                        <th>الاجراء</th>
+
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        List<long> markets = new List<long>();
+                                        foreach (var item in Model.ElD_HD_Collection.OrderBy(x => x.DstpSrl))
+                                        {
+                                                                        <tr class="table-light" data-order-no="@item.DstpSrl">
+                                                                            <th>@item.DstpSrl</th>
+
+                                                                            <td class="DstpItemsNo">@item.DstpItemsNo</td>
+                                                                            <td class="DstpItemDesc">@item.DstpItemDesc</td>
+                                                                            @*<td class="status"id="=statuss">@item.Status</td>*@
+                                                                            @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                                            {
+                                                                                <td class="status">@Lockup.Descertion</td>
+
+                                                                            }
+                                                                            <td>@item.DstpCreateDate</td>
+
+                                                                            <td style="text-align: center;">
+
+                                                                                <input type="hidden" id="DstpSrlHidden" />
+
+                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
+                                                                                @*<td class="BookNo">@item.BookNo</td>*@
+
+                                                                                @*<a id="Print" class="btn btn-outline-success" data-order-no="@item.DstpSrl">طباعة</a>*@
+                                                                                @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_EL_Orders_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.DstpSrl">طباعة</a>*@
+
+                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                                            </td>
+                                                                        </tr>
+                                        }
+
+
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-primary">
+                                        <th>رقم الطلب</th>
+                                        <th>رقم المادة</th>
+                                        <th>اسم المادة</th>
+                                        <th> حالة التوزيعة</th>
+                                        <th>تاريخ الانشاء</th>
+                                        <th>الاجراء</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+
+
+
+                        </div>
+
+                    </div>
+                    <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrdersBtnNext">التالي</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="info" id="OrderItemsL" data-parent="#accordion" href="#OrderItems">مواد الطلبية</a>
+                </h4>
+            </div>
+            <div id="OrderItems" class="panel-collapse collapse">
+                <div class="panel-body">
+
+                    <div class="form-group">
+                        @*<p>Header</p>*@
+                        <div style="display: inline-flex; float: left;">
+
+                                        <input type="checkbox" class="select all" id="selectall" style="display:block" />
+                                        <h3 style=" margin: 0 20px 0 20px; ">تحديد الكل</h3>
+                        </div>
+                        <div class="col-md-12">
+
+                            <div>
+                                <!-- Third Table: Order Details -->
+                                <div id="order-details" @*style="display: none;"*@>
+                                    <div id="details-container">
+                                        <!-- The details table will be loaded here -->
+                                    </div>
+                                    <div>
+                                        <a id="capNo1" class="btn btn-info">حفظ</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+
+
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+
+<script>
+
+    var jQuery_3_1_0 = jQuery.noConflict();
+</script>
+
+<script>
+    jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
+
+
+</script>
+<script>
+    function ShowHide() {
+        jQuery_3_1_0('#OrderDetails').collapse('hide');
+        jQuery_3_1_0('#OrderItems').collapse('show');
+    }
+
+
+    //OrdersBtn Buttons
+    jQuery_3_1_0("#OrdersBtnNext").on("click", function () {
+        jQuery_3_1_0("#OrderItems").collapse('show');
+        jQuery_3_1_0("#Orders").collapse('hide');
+    });
+    jQuery_3_1_0("#OrdersL").on("click", function () {
+        jQuery_3_1_0("#Orders").collapse('show');
+    });
+
+
+    //OrderItems Buttons
+
+    jQuery_3_1_0("#OrderItemsPrevBtn").on("click", function () {
+        jQuery_3_1_0("#OrderDetails").collapse('show');
+        jQuery_3_1_0("#OrderItems").collapse('hide');
+    });
+    jQuery_3_1_0("#OrderItemsL").on("click", function () {
+        jQuery_3_1_0("#OrderItems").collapse('show');
+    });
+
+
+
+
+
+</script>
+<script>
+         $(function () {
+             //If checked the select all checkbox, select all items. else unchecked.
+             $("#selectall").click(function () {
+                 if ($(this).is(":checked")) {
+                     $(".checktip").each(function (index, item) {
+                         $(item).prop("checked", true);
+                     });
+                 }
+                 else {
+                     $(".checktip").each(function (index, item) {
+                         $(item).prop("checked", false);
+                     });
+                 }
+             });
+
+
+         });
+    </script>
+
+@section Scripts {
+    <script>
+
+        var tableRows = document.querySelectorAll("#tab1 tbody tr");
+
+        for (var i = 0; i < tableRows.length; i++) {
+            tableRows[i].addEventListener("click", function () {
+                var current = document.getElementsByClassName("highlight");
+
+                if (current.length > 0) {
+                    current[0].className = current[0].className.replace(" highlight", "");
+                }
+                this.className += " highlight";
+            });
+        }
+
+
+
+        jQuery_3_1_0('#capNo1').on('click', function () {
+            var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
+            if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
+                //Loop through all checked CheckBoxes in GridView.
+                var market_id = new Array();
+                $("#Details_Tbl input[type=checkbox]:checked").each(function (index) {
+                    var row = $(this).closest("tr")[0];
+                    market_id[index] = row.cells[4].innerHTML;
+                });
+                jQuery_3_1_0.ajax({
+                    url: "/ElDstpOrderHds/Edit_check_flag2",
+                    type: "POST",
+                    data: { "cap": cap_no, "Checked_Markets": market_id },
+                    success: function (response) {
+                        alert(response.message);
+
+                        window.location.href = "Reports/Spend_Income_EL_Orders_Supply_RPT?no=" + cap_no + "&Checked_Markets=" + market_id +"";
+                    },
+                    error: function (response) {
+                        alert(response.message);
+                        location.reload();
+
+                    }
+                });
+            }
+        });
+
+
+        jQuery_3_1_0(document).ready(function () {
+
+            jQuery_3_1_0.ajax({
+                url: "/ElDstpOrderHds/GetUserBranch1",
+                type: "POST",
+                data: {},
+                success: function (response) {
+                    jQuery_3_1_0(response).each(function () {
+                        var cc = response;
+                        jQuery_3_1_0('#branch_id').val(cc);
+
+                    })
+                },
+                error: function (request, status, error) {
+                    alert(request.responseText);
+                    alert("No")
+
+                }
+            });
+
+
+
+
+
+            // Show Market Orders
+            jQuery_3_1_0(".show-market-orders").click(function () {
+                jQuery_3_1_0("#OrderItems").show();
+                jQuery_3_1_0("#Orders").hide();
+            });
+
+            // Show Order Details
+            
+
+            jQuery_3_1_0(".show-order-details").click(function () {
+                var OrderNo = jQuery_3_1_0(this).data("order-no");
+                $('#DstpSrlHidden').val(OrderNo);
+                $('#selectall').prop('checked',false);
+                jQuery_3_1_0.ajax({
+                    url: "/ElDstpOrderHds/GetDetails2",
+                    type: "GET",
+                    data: { orderNo: OrderNo },
+                    success: function (response) {
+                        var detailsTable = "<table  class='table table-hover' id = 'Details_Tbl'><thead><tr class='table-primary'><th>رقم المادة</th><th>السوق</th><th>الكمية</th><th>تحديد</th></tr></thead><tbody>";
+                        jQuery_3_1_0.each(response, function (index, item) {
+
+                            //detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' id='Dest_Market_" + item.dstpDtlMarketId + "_" + item.dstpDtlSer+"' /></td></tr>";
+                            detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' class='checktip' id='Dest_Market_" + item.dstpDtlSer + "_" + item.dstpDtlMarketId + "' /></td><td style='display: none;'>" + item.dstpDtlMarketId + "</td></tr>";
+
+
+
+
+                            detailsTable += "<td></td>";
+
+
+
+                        });
+
+                        detailsTable += "</tbody></table>";
+
+                        jQuery_3_1_0("#details-container").html(detailsTable);
+                        // تحديث معرف الطلب الحالي للزر انهاء
+                        jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
+                        jQuery_3_1_0("#order-details").show();
+                    }
+                });
+            });
+
+
+        });
+
+
+        $.ajax({
+            url: "/ElDstpOrderHds/GetCurr_Status",
+            type: "POST",
+            data: { "type": 10, "code": 2 },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#statuss).val(this.descertion);
+                    $('#status').val(this.code);
+
+                })
+            },
+            error: function (request, status, error) {
+
+            }
+        });
+
+
+
+</script>
+
+
 }
-    </tbody>
-</table>
+
