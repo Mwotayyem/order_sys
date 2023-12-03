@@ -7,7 +7,15 @@
 
 <h1>قائمة الطلبات</h1>
 
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
+<script>
+    $(window).on('load', function () {
+        //$('.uloader').css('display', 'block');
+        //alert("hi");
+        $(".loader").fadeOut(2000);
+    });
+</script>
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
 
@@ -102,60 +110,60 @@
                                             {
                                                 if (item.Status == 2 || item.Status == 1)
                                                 {
-                                                        <tr class="table-light" data-order-no="@item.OrderNo">
-                                                            <th>@item.OrderNo</th>
-                                                            @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                            {
-                                                                <td>@market.MarketName</td>
-                                                            }
-                                                            @*<td>@item.ReceiptSer</td>*@
-                                                            @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                            {
-                                                                <td class="status">@Lockup.Descertion</td>
+                                                    <tr class="table-light" data-order-no="@item.OrderNo">
+                                                        <th>@item.OrderNo</th>
+                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                        {
+                                                            <td>@market.MarketName</td>
+                                                        }
+                                                        @*<td>@item.ReceiptSer</td>*@
+                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                        {
+                                                            <td class="status">@Lockup.Descertion</td>
 
-                                                            }
-                                                            <td>@item.RequsetDate</td>
+                                                        }
+                                                        <td>@item.RequsetDate</td>
 
-                                                            <td style="text-align: center;">
-                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                              
-                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                            </td>
+                                                        <td style="text-align: center;">
+                                                            <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
 
-                                                        </tr>
+                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                        </td>
+
+                                                    </tr>
 
                                                 }
                                                 else
                                                 {
-                                                        <tr class="table-light receivd " data-order-no="@item.OrderNo">
-                                                            <th>@item.OrderNo</th>
-                                                            @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                    <tr class="table-light receivd " data-order-no="@item.OrderNo">
+                                                        <th>@item.OrderNo</th>
+                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                                        {
+                                                            <td>@market.MarketName</td>
+                                                        }
+                                                        @*<td>@item.ReceiptSer</td>*@
+                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                        {
+                                                            <td class="status">@Lockup.Descertion</td>
+
+                                                        }
+                                                        <td>@item.RequsetDate</td>
+
+                                                        <td style="text-align: center;">
+                                                            <a class="btn btn-warning show-order-details2" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                                            @if (item.Status == 3)
                                                             {
-                                                                <td>@market.MarketName</td>
+                                                                <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
                                                             }
-                                                            @*<td>@item.ReceiptSer</td>*@
-                                                            @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                            {
-                                                                <td class="status">@Lockup.Descertion</td>
+                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                        </td>
 
-                                                            }
-                                                            <td>@item.RequsetDate</td>
-
-                                                            <td style="text-align: center;">
-                                                                <a class="btn btn-warning show-order-details2" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                                @if (item.Status == 3)
-                                                                {
-                                                                    <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
-                                                                }
-                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                            </td>
-
-                                                        </tr>
+                                                    </tr>
 
 
-                                                    }
                                                 }
                                             }
+                                        }
                                     </tbody>
                                     <tfoot>
                                         <tr class="table-primary">
@@ -224,7 +232,9 @@
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
 <script src="~/js/Accordion/jquery310.min.js"></script>
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
-
+<script>
+    var jQuery_3_1_0 = jQuery.noConflict();
+</script>
 <script>
     jQuery_3_1_0(document).ready(function () {
         jQuery_3_1_0("#myInput").on("keyup", function () {
@@ -248,11 +258,7 @@
     }
 </script>
 
-<script>
 
-    var jQuery_3_1_0 = jQuery.noConflict();
-
-</script>
 <script src="~/js/tableManager.js"></script>
 <script type="text/javascript">
     // basic usage
@@ -359,26 +365,7 @@
         //}
 
 
-        jQuery_3_1_0(document).ready(function () {
-
-            jQuery_3_1_0.ajax({
-                url: "/Orders/GetUserBranch1",
-                type: "POST",
-                data: {},
-                success: function (response) {
-                    jQuery_3_1_0(response).each(function () {
-                        var cc = response;
-                        jQuery_3_1_0('#branch_id').val(cc);
-
-                    })
-                },
-                error: function (request, status, error) {
-                    alert(request.responseText);
-                    alert("No")
-
-                }
-            });
-
+      
 
 
 
@@ -518,7 +505,7 @@
                             if (response.success) {
                                 //alert(response.message);
                                 // تحديث حالة الطلب في الجدول الأول
-                             
+
                                 alert(response.message);
                                 location.reload();
                             } else {
@@ -642,7 +629,7 @@
             //    }
             //});
 
-        });
+        /*});*/
 
 
 

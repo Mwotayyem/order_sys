@@ -1,0 +1,129 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+@{
+    //Layout = null;
+    ViewData["Title"] = "فاتورة صرف";
+}
+
+
+
+
+<table id="classes" class="table table-striped table-bordered table-inverse table-responsive ">
+    <thead>
+        <tr>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Captureno)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Description)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Batchno)
+            </th>
+
+            <th>
+                @Html.DisplayNameFor(model => model.Strdate)
+            </th>
+            <th></th>
+
+        </tr>
+
+    </thead>
+</table>
+@section scripts{
+
+
+    <script src="~/js/jquery-1.12.4.min.js"></script>
+    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script src="~/js/dataTables.bootstrap.min.js"></script>
+
+    <script>
+
+        var jQuery_1_12_4 = jQuery.noConflict();
+    </script>
+
+    <script>
+
+        jQuery_1_12_4(document).ready(function () {
+            jQuery_1_12_4("#classes").DataTable({
+                "ajax": {
+                    "url": "/Reports/GetData",
+                    "type": "POST",
+                    "data": "{}",
+                    "datatype": "json"
+                },
+                "columns": [
+                    { "data": "captureno" },
+                    { "data": "description" },
+                    { "data": "batchno" },
+                    { "data": "strdate" },
+                    {
+                        "data": "captureno", "render": function (data) {
+                            return "<a asp-action='Edit' onclick=PopupFormCource('@Url.Action("Edit", "MarketBranchHds")/" + data + "') class='btn btn-warning'>تعديل</a> |<a asp-action='Details' onclick=PopupFormCource('@Url.Action("Details", "MarketBranchHds")/" + data + "') class='btn btn-info'>عرض التفاصيل</a> |<a asp-action='Delete' onclick=DeleteCource(" + data +") class='btn btn-danger'>حذف</a> ";
+                        },
+                        "orderable": true,
+                        "searchable": true,
+                        "width": "auto"
+                    }
+                ],
+                "language": {
+                    "emptyTable": "لا يوجد بيانات يرجى الضغط على زر اضافة جديدة"
+                }
+            });
+        });
+
+
+
+        function PopupFormCource(url) {
+            var formDiv = jQuery_1_12_4('<div/>');
+                jQuery_1_12_4.get(url)
+                .done(function (response) {
+                    formDiv.html(response);
+
+                    Popup = formDiv.dialog({
+                        autoOpen: true,
+                        resizable: false,
+                        title: 'المستويات',
+                        height: 500,
+                        width: 700,
+                        close: function () {
+                            Popup.dialog('destroy').remove();
+                        }
+                    });
+
+                });
+        }
+
+
+
+        function DeleteCource(id) {
+            if (confirm('هل أنت متأكد أنك تريد حذف السجل؟'))
+            {
+                jQuery_1_12_4.ajax({
+                    type: "POST",
+                    url: '@Url.Action("Delete", "classes")/' + id,
+                    success: function (data) {
+                        if (data.success)
+                        {
+                            jQuery_1_12_4.notify(data.message, {
+                                globalPosition: "top center",
+                                className: "success"
+                            })
+                            setTimeout(function () {
+                                window.location.reload();
+                            }, 2000);
+                        }
+                    }
+
+                });
+            }
+        }
+    </script>
+}
+
+
+
+
+
+
+

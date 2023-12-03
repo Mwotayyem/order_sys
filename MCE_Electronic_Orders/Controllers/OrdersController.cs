@@ -134,6 +134,11 @@ namespace MCE_Electronic_Orders.Controllers
             var header = _context.MarketBranchHds
                .Where(d => d.OrderNo == orderNo)
                .ToList();
+            for (int i = 0; i < details.Count; i++)
+            {
+            var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].ItemNo.ToString()).ToList();
+                details[i].ItemName = itm_name[i].FullName;
+            }
             var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
             details[0].ItemStatus2 = itm_status[0].Descertion;
             details[0].OrderStatus = header[0].Status;

@@ -17,13 +17,13 @@ namespace MCE_Electronic_Orders.Models
         {
        
         [Display(Name = "التسلسل")]
-        public long Seq { get; set; }
+        public long? Seq { get; set; }
         [Display(Name = "رقم المادة")]
-        public decimal Itemno { get; set; }
+        public string Itemno { get; set; }
         [Display(Name = "اسم المادة")]
         public string Itemname { get; set; }
         [Display(Name = "الكمية")]
-        public long Itemqty { get; set; }
+        public long? Itemqty { get; set; }
         
         [Display(Name = "قبل / بعد الصرف")]
 
@@ -35,6 +35,9 @@ namespace MCE_Electronic_Orders.Models
         
         [Display(Name = "الباركود")]
         public string Barcode { get; set; }
+        [Display(Name = "سعر التكلفة")]
+
+        public decimal? CostPrice { get; set; }
 
     }
 }
