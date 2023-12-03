@@ -277,5 +277,27 @@ namespace MCE_Electronic_Orders.Controllers
             return (Spilit_Markets);
 
         }
+
+
+
+        public IActionResult test()
+        {
+         
+
+                return View();
+            }
+
+
+        [HttpPost]
+        public IActionResult GetData()
+        {
+            var stList = _context.StoreCheckItemsHds.OrderByDescending(r => r.Captureno).ToList();
+            
+           
+            return new JsonResult(new { data = stList });
+
+        }
+
     }
-}
+    }
+

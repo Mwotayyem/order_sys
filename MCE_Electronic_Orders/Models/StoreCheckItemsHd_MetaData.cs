@@ -23,7 +23,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الشركة")]
         [Required]
 
-        public long Compno { get; set; }
+        public long? Compno { get; set; }
         [Display(Name = "اسم الشركة")]
 
         public string Compname { get; set; }

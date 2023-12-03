@@ -74,11 +74,11 @@
 
     @await RenderSectionAsync("Scripts", required: false)
     <bold-script-manager></bold-script-manager>
-
     <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
-
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
     <script src="~/js/Searchable_DDL/select2.full.js"></script>
+
+
     <script>$('.js-example-basic-single').select2();</script>
     <script>
         $("[id$=CompName_DDL]").on('change', function () {
@@ -216,6 +216,10 @@
 
 
     </script>
+
+    @*<script src="~/js/jquery-1.12.4.min.js"></script>*@
+    <script src="~/js/jquery.validate.min.js"></script>
+    <script src="~/js/jquery.validate.unobtrusive.js"></script>
 
 </body>
 </html>

@@ -67,7 +67,19 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label class="control-label" asp-for="DstpItemBar">الباركود</label>
-                                    <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" required />
+                                    @{
+                                        if (Model.ElD_HD_Collection.Count() > 0)
+                                        {
+
+                                            <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" readonly required />
+                                        }
+                                        else
+                                        {
+                                            <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off"  required />
+
+                                        }
+
+                                    }
                                     <span asp-validation-for="DstpItemBar" class="text-danger"></span>
                                 </div>
                             </td>
@@ -97,6 +109,21 @@
                                     <input type="hidden" asp-for="Status" class="form-control" readonly />
                                     <span asp-validation-for="Status" class="text-danger"></span>
 
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="BookNo" class="control-label"></label>
+                                    @{ if (Model.ElD_HD_Collection.Count() > 0)
+                                        {
+                                            <input asp-for="BookNo" id="book" readonly class="form-control" />
+                                        }
+                                        else
+                                        { <input asp-for="BookNo" id="book" class="form-control" />
+                                        }
+                                    }
+                                    <span asp-validation-for="BookNo" class="text-danger"></span>
                                 </div>
                             </td>
 
@@ -173,6 +200,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.DstpCreateDate)
             </th>
+            <th>
+                @Html.DisplayNameFor(model => model.BookNo)
+            </th>
 
             <th colspan="3">
                 الاجراء
@@ -206,6 +236,8 @@
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpCreateDate)
+                <td><td>
+                    @Html.DisplayFor(modelItem => item.BookNo)
                 <td>
 
                 <td>
@@ -305,11 +337,7 @@
 
 <script>
 
-    //$(document).ready(function () {
-    //    $('#DstpItemsNo').val('');
-    //    $('#Txt_Barcode').val('');
-    //    $('#DstpItemDesc').val('');
-
+    
     $.ajax({
         url: "/ElDstpOrderHds/GetCurr_Status",
         type: "POST",
@@ -363,15 +391,22 @@
     });
 
 
-
-    $("[id$=ItemQty]").on('change', function () {
-        var ItemQty = $("#ItemQty").val();
-        var ItemPrice = $("#ItemPrice").val();
-        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
-        $('#ItemTotalPrice').prop('readonly', true);
+    //$("[id$=insert]") .on('click', function () {
+    //    var itm_noo = $("#Txt_Barcode2").val();
+    //    var itm_aa = $("#Status_Desc").val();
+    //    if (itm_aa.val == 1) {
 
 
-    });
+
+    //    $('#DstpItemBar').prop('readonly', true);
+
+
+
+
+    //});
+
+
+   
     $.ajax({
         url: "/ElDstpOrderHds/GetMaxOrder",
         type: "POST",
@@ -392,6 +427,9 @@
 
         }
     });
+
+
+
 
 
     $("[id$=lstMarkets]").on('change', function () {

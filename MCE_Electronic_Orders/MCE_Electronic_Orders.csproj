@@ -5,6 +5,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="wwwroot\css\NewFolder1\**" />
+    <Compile Remove="wwwroot\css\NewFolder\**" />
+    <Content Remove="wwwroot\css\NewFolder1\**" />
+    <Content Remove="wwwroot\css\NewFolder\**" />
+    <EmbeddedResource Remove="wwwroot\css\NewFolder1\**" />
+    <EmbeddedResource Remove="wwwroot\css\NewFolder\**" />
+    <None Remove="wwwroot\css\NewFolder1\**" />
+    <None Remove="wwwroot\css\NewFolder\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Models\IdentityUser_Metadata.cs" />
   </ItemGroup>
 
@@ -12,7 +23,11 @@
 
   <ItemGroup>
 	 
+	  <PackageReference Include="ClosedXML" Version="0.95.4" />
+	 
 	  <PackageReference Include="EntityFramework" Version="6.4.4" />
+	 
+	  <PackageReference Include="iTextSharp" Version="5.5.13.3" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.Core" Version="2.2.4" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.EntityFramework" Version="2.2.4" />
 	  <PackageReference Include="Microsoft.AspNet.Identity.Owin" Version="2.2.4" />
@@ -29,7 +44,9 @@
 	    <PrivateAssets>all</PrivateAssets>
 	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 	  </PackageReference>
+	  <PackageReference Include="Microsoft.NETCore.Platforms" Version="7.0.4" />
 	  <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="5.0.2" />
+	  <PackageReference Include="Nancy" Version="2.0.0" />
 	  <PackageReference Include="Oracle.EntityFrameworkCore" Version="5.21.90" />
   </ItemGroup>
 

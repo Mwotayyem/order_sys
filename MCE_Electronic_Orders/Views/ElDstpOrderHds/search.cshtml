@@ -1,0 +1,346 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Dstp_HD_DTL
+@using Microsoft.AspNet.Identity
+
+
+@{
+    ViewData["Title"] = "Create";
+
+}
+@*@{long? Status = 0; }*@
+<h1>الاستعلام </h1>
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<script src="~/js/jquery3.3.1.js"></script>
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="search" id="myForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: center;">معلومات الضبط</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpSrl" class="control-label"></label>
+                                    <input asp-for="DstpSrl" class="form-control" value="" />
+                                    <span asp-validation-for="DstpSrl" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpDtlMarketName" class="control-label"></label>
+                                    <select id="StoreCode" class="form-control" style="width: auto" asp-items="ViewBag.CompName">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+                                    <span asp-validation-for="DstpDtlMarketName" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="DstpItemsNo" class="control-label"></label>
+                                    <input asp-for="DstpItemsNo" class="form-control" value="" />
+                                    <span asp-validation-for="DstpItemsNo" class="text-danger"></span>
+                                </div>
+
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+
+                            <td style="text-align: center;">
+                                <label class="control-label">من تاريخ</label>
+                                <input type="date" asp-for="DateFrom" id="DateFrom" class="form-control" />
+                            </td>
+                            <td style="text-align: center;">
+                                <label class="control-label">الى تاريخ</label>
+                                <input type="date" asp-for="DateTo" id="DateTo" class="form-control" />
+                            </td>
+                        </tr>
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="BookNo" class="control-label"></label>
+                                    <input asp-for="BookNo" class="form-control" />
+                                    <span asp-validation-for="BookNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="DstpItemBar" class="control-label"></label>
+                                    <input asp-for="DstpItemBar" class="form-control" />
+                                    <span asp-validation-for="DstpItemBar" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <br />
+
+                <div class="form-group">
+                    <input type="submit" value="بحث" class="btn btn-outline-primary" />
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<h2>معلومات التوزيعه الرئيسية</h2>
+<table class="table table-hover" style="text-align: center;">
+    <thead>
+        <tr class="table-active">
+            <th>
+                @Html.DisplayNameFor(model => model.DstpSrl)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemsNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpItemDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.Status)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpCreateUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpCreateDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.BookNo)
+            </th>
+
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.ElD_HD_Collection)
+        {
+            <tr class="table-primary">
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpSrl)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpItemsNo)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpItemDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.Status)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpCreateUser)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpCreateDate)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.BookNo)
+                    @*@{Status = item.Status;
+                        }*@
+                </td>
+
+            </tr>
+
+            @*VoucherNo = int.Parse(item.VoucherNo.ToString());
+                <input type="hidden" id="VoucherNoHidden" value="@VoucherNo" />*@
+
+        }
+    </tbody>
+</table>
+<br />
+<br />
+<h2>مواد التوزيعه</h2>
+
+<table class="table table-bordered" style="text-align: center">
+    <thead>
+        <tr class="table-active">
+
+            <td>
+                @Html.DisplayNameFor(model => model.DstpDtlSer)
+            </td>
+            <th>
+                @Html.DisplayNameFor(model => model.DstpDtlMarketName)
+            </th>>
+            <td>
+                @Html.DisplayNameFor(model => model.DstpItemQty)
+            </td>
+            <td>
+                @Html.DisplayNameFor(model => model.DstpDtlItemName)
+            </td>
+            <th colspan="3">
+                الاجراء
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.ElD_DTL_Collection)
+        {
+            <tr class="table-primary">
+                <th>
+                    @Html.DisplayFor(modelItem => item.DstpDtlSer)
+                </th>
+                <td>
+                    @Html.DisplayFor(modelItem => item.DstpDtlMarketName)
+                </td>
+                <th>
+                    @Html.DisplayFor(modelItem => item.DstpItemQty)
+                </th>
+                <th>
+                    @Html.DisplayFor(modelItem => item.DstpDtlItemName)
+                </th>
+                <th colspan="3">
+                    @{
+                        if (item.Flag == 0)
+                        {
+                            <a asp-controller="ElDstpOrderDtls" asp-action="Delete" asp-route-id="@item.DstpSeq" class="btn btn-danger">حذف السوق</a>
+
+                        }
+                    }
+                </th>
+
+
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="jumbotron">
+    <div class="lead">
+        <div class="table-responsive col-md-12" id="divajaxCall">
+            @using (Html.BeginForm("ExporDataToFile", "ElDstpOrderHds", FormMethod.Post))
+            {
+                <div class="row">
+                    <div class="col-md-3">
+                        <label>
+                            <input checked="checked" id="ExportExcel" name="Export"
+                                   type="radio" value="Excel" />
+                            <i class="far fa-file-excel">  Export To Excel</i>
+                        </label>
+                    </div>
+                    @*<div class="col-md-3">
+                        <label>
+                            <input id="ExportCSV" name="Export" type="radio"
+                                   value="Csv" />
+                            <i class="fas fa-file-csv">  Export To Csv</i>
+                        </label>
+                    </div>*@
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportPdf" name="Export" type="radio"
+                                   value="Pdf" />
+                            <i class="far fa-file-pdf">  Export To Pdf</i>
+                        </label>
+                    </div>
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportToWord" name="Export" type="radio"
+                                   value="Word" />
+                            <i class="far fa-file-word">  Export To Word</i>
+                        </label>
+                    </div>
+                </div>
+                @*<div class="row">
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportToJson" name="Export" type="radio"
+                                   value="Json" />
+                            <i class="fab fa-js-square">  Export To Json</i>
+                        </label>
+                    </div>
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportToXml" name="Export" type="radio"
+                                   value="Xml" />
+                            <i class="far fa-file-code">  Export To XML</i>
+                        </label>
+                    </div>
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportToText" name="Export" type="radio"
+                                   value="Text" />
+                            <i class="far fa-file-alt">  Export To Text</i>
+                        </label>
+                    </div>
+                </div>*@
+                <div class="row">
+                    <div class="col-md-12" style="text-align:center; padding : 5px 5px 5px 5px">
+                        <button id="btnExportData" type="submit" value="ExportData" name="action">
+                            <i class="fas fa-file-download"> Export Data </i>
+                        </button>
+                    </div>
+                </div>
+                <div class="row" style="text-align:center; padding : 5px 5px 5px 5px"></div>
+                <div class="divfooter">
+                </div>
+            }
+        </div>
+    </div>
+</div>
+<br />
+<br />
+<br />
+<br />
+<script>
+    $(document).ready(function () {
+        //$('#DstpSrl').val('');
+        //$('#DstpDtlMarketName').val('');
+        //$('#DstpItemsNo').val('');
+        //$('#DstpCreateDate').val('');
+        //$('#DstpCreateDate').val('');
+        //$('#BookNo').val('');
+        //$('#DstpItemBar').val('');
+
+
+
+        $.ajax({
+            url: "/ElDstpOrderHds/GetCurr_Status",
+            type: "POST",
+            data: { "type": 10, "code": 3 },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#Status_Desc').val(this.descertion);
+                    $('#Status').val(this.code);
+
+                })
+            },
+            error: function (request, status, error) {
+
+            }
+        });
+
+
+
+
+
+
+
+
+
+
+
+
+        const form = document.getElementById('myForm');
+        form.addEventListener('keypress', function (e) {
+            if (e.keyCode === 13) {
+                e.preventDefault();
+            }
+        });
+
+
+</script>

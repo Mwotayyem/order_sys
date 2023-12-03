@@ -1,11 +1,11 @@
-﻿@model MCE_Electronic_Orders.Models.distrputionmix
+﻿@model MCE_Electronic_Orders.Models.Mixed_Dstp_HD_DTL
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
-    ViewData["Title"] = "OrderItems";
+    ViewData["Title"] = "التوزيعات المعلقة";
 }
 
-<h1>قائمة الطلبات</h1>
+<h1>التوزيعات المعلقة</h1>
 
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
@@ -29,7 +29,7 @@
 
 
 <div class="form-horizontal">
-    <h4>عرض فاتورة</h4>
+    <h4>عرض الطلب</h4>
     <hr />
 
     <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
@@ -51,53 +51,47 @@
                                     <tr class="table-primary">
                                         <th>رقم الطلب</th>
                                         <th>رقم المادة</th>
+                                        @*<th>تسلسل الفاتورة</th>*@
                                         <th>اسم المادة</th>
                                         <th> حالة التوزيعة</th>
                                         <th>تاريخ الانشاء</th>
-
                                         <th>الاجراء</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @{
-                                        List<long> markets = new List<long>();
-                                        foreach (var item in Model.ElDstpOrderHds.OrderBy(x => x.DstpSrl))
+
+                                        foreach (var item in Model.ElD_HD_Collection.OrderBy(x => x.DstpSrl))
                                         {
-                                            <tr class="table-light" data-order-no="@item.DstpSrl">
-                                                <th>@item.DstpSrl</th>
+                                                                        <tr class="table-light" data-order-no="@item.DstpSrl">
+                                                                            <th>@item.DstpSrl</th>
+                                                                            @{
+                                                                                <input type="hidden" id="DstpSrlHidden" value="@item.DstpSrl" />
+                                                                            }
+                                                                            @*<td>@item.CompName</td>*@
+                                                                            @*<td>@item.ReceiptSer</td>*@
+                                                                            <td class="DstpItemsNo">@item.DstpItemsNo</td>
+                                                                            <td class="DstpItemDesc">@item.DstpItemDesc</td>
+                                                                            @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                                            {
+                                                                                <td class="status">@Lockup.Descertion</td>
 
-                                                <td class="DstpItemsNo">@item.DstpItemsNo</td>
-                                                <td class="DstpItemDesc">@item.DstpItemDesc</td>
-                                                <td class="status">@item.Status</td>
-                                                <td>@item.DstpCreateDate</td>
+                                                                            }
+                                                                            <td>@item.DstpCreateDate</td>
 
-                                                <td style="text-align: center;">
+                                                                            <td style="text-align: center;">
+                                                                                <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
+                                                                                <a asp-controller="Reports" id="Print" asp-action="Spend_Income_EL_Orders_Markets_RPT" class="btn btn-outline-success" asp-route-no="@item.DstpSrl">طباعة</a>
 
-                                                    <input type="hidden" id="DstpSrlHidden"  />
+                                                                                @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                                            </td>
 
-                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.DstpSrl">عرض الطلبات</a>
-                                                    @*<a id="Print" class="btn btn-outline-success" data-order-no="@item.DstpSrl">طباعة</a>*@
-                                                    @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_EL_Orders_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.DstpSrl">طباعة</a>*@
-
-                                                    @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                </td>
-                                            </tr>
+                                                                        </tr>
                                         }
 
-
                                     }
-                                </tbody>
-                                <tfoot>
-                                    <tr class="table-primary">
-                                        <th>رقم الطلب</th>
-                                        <th>رقم المادة</th>
-                                        <th>اسم المادة</th>
-                                        <th> حالة التوزيعة</th>
-                                        <th>تاريخ الانشاء</th>
 
-                                        <th>الاجراء</th>
-                                    </tr>
-                                </tfoot>
+                                </tbody>
                             </table>
 
 
@@ -130,8 +124,10 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
-                                        <a id="capNo1" class="btn btn-info">حفظ</a>
+                                        <a id="capNo1" asp-route-id="capNo1" class="btn btn-info">استلام</a>
                                     </div>
+
+
                                 </div>
                             </div>
                         </div>
@@ -161,7 +157,9 @@
 
 <script>
     jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
-
+    /*  $('.show-order-details').attr("onclick", "ShowHide()")*/
+    /* $('.show-order-details').attr("onclick", "return  $('#OrderDetails').collapse('hide');")*/
+    //$('.show-order-details').attr("onclick", "return  $('#OrderItems').collapse('show');")
 
 </script>
 <script>
@@ -181,6 +179,20 @@
     });
 
 
+    ////OrderDetails Buttons
+    //jQuery_3_1_0("#OrderDetailsNextBtn").on("click", function () {
+    //    jQuery_3_1_0("#OrderItems").collapse('show');
+    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
+    //});
+    //jQuery_3_1_0("#OrderDetailsPrevBtn").on("click", function () {
+    //    jQuery_3_1_0("#Orders").collapse('show');
+    //    jQuery_3_1_0("#OrderDetails").collapse('hide');
+    //});
+
+    //jQuery_3_1_0("#OrderDetailsL").on("click", function () {
+    //    jQuery_3_1_0("#OrderDetails").collapse('show');
+    //});
+
     //OrderItems Buttons
 
     jQuery_3_1_0("#OrderItemsPrevBtn").on("click", function () {
@@ -190,17 +202,29 @@
     jQuery_3_1_0("#OrderItemsL").on("click", function () {
         jQuery_3_1_0("#OrderItems").collapse('show');
     });
-
-
-
-
-
 </script>
 
 
 
 @section Scripts {
     <script>
+        $.ajax({
+            url: "/ElDstpOrderHds/GetCurr_Status",
+            type: "POST",
+            data: { "type": 10, "code": 3 },
+            success: function (response) {
+                $(response).each(function () {
+
+                    $('#Status_Desc').val(this.descertion);
+                    $('#Status').val(this.code);
+
+                })
+            },
+            error: function (request, status, error) {
+
+            }
+        });
+
 
         var tableRows = document.querySelectorAll("#tab1 tbody tr");
 
@@ -217,38 +241,12 @@
 
 
 
-        jQuery_3_1_0('#capNo1').on('click', function () {
-            var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
-            if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
-                //Loop through all checked CheckBoxes in GridView.
-                var market_id = new Array();
-                $("#Details_Tbl input[type=checkbox]:checked").each(function (index) {
-                    var row = $(this).closest("tr")[0];
-                    market_id[index] = row.cells[4].innerHTML;
-                });
-                jQuery_3_1_0.ajax({
-                    url: "/Dest_Mixed_Store/Edit_check_flag",
-                    type: "POST",
-                    data: { "cap": cap_no, "Checked_Markets": market_id },
-                    success: function (response) {
-                        alert(response.message);
-                       
-                        window.location.href = "Reports/Spend_Income_EL_Orders_Supply_RPT?no=" + cap_no + "&Checked_Markets=" + market_id +"";
-                    },
-                    error: function (response) {
-                        alert(response.message);
-                        location.reload();
-
-                    }
-                });
-            }
-        });
 
 
         jQuery_3_1_0(document).ready(function () {
 
             jQuery_3_1_0.ajax({
-                url: "/Dest_Mixed_Store/GetUserBranch1",
+                url: "/ElDstpOrderHds/GetUserBranch4",
                 type: "POST",
                 data: {},
                 success: function (response) {
@@ -276,23 +274,23 @@
             });
 
             // Show Order Details
-
             jQuery_3_1_0(".show-order-details").click(function () {
                 var OrderNo = jQuery_3_1_0(this).data("order-no");
-                $('#DstpSrlHidden').val(OrderNo);
-
                 jQuery_3_1_0.ajax({
-                    url: "/Dest_Mixed_Store/GetDetails",
+                    url: "/ElDstpOrderHds/GetDetails3",
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover' id = 'Details_Tbl'><thead><tr class='table-primary'><th>رقم المادة</th><th>السوق</th><th>الكمية</th><th>تحديد</th></tr></thead><tbody>";
+                        var detailsTable = "<table  class='table table-hover'><thead><tr class='table-primary'><th>السوق</th><th>الكمية</th></tr></thead><tbody>";
                         jQuery_3_1_0.each(response, function (index, item) {
+                            if (item.itemStatus == 3) {
+                                detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td> </tr>";
 
-                            //detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' id='Dest_Market_" + item.dstpDtlMarketId + "_" + item.dstpDtlSer+"' /></td></tr>";
-                            detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' id='Dest_Market_" + item.dstpDtlSer + "_" + item.dstpDtlMarketId + "' /></td><td style='display: none;'>" + item.dstpDtlMarketId + "</td></tr>";
+                            }
+                            else {
+                                detailsTable += "<tr  class='table-active'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
 
-
+                            }
 
 
                             detailsTable += "<td></td>";
@@ -312,14 +310,34 @@
             });
 
 
-        });
 
+        });
 
 
 
 
     </script>
 
+    <script>
+        jQuery_3_1_0('#capNo1').on('click', function () {
+            var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
+            alert(cap_no)
+            jQuery_3_1_0.ajax({
+                url: "/ElDstpOrderHds/Edit_check_flag3",
+                type: "POST",
+                data: { "cap": cap_no },
+                success: function (response) {
+                    jQuery_3_1_0(response).each(function () {
 
+                        jQuery_3_1_0('#DstpSrl').val(this.DstpSrl);
+
+                    })
+                },
+
+            });
+
+        });
+
+    </script>
 }
 

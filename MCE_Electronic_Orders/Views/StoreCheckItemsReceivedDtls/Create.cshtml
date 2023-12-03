@@ -1,74 +1,241 @@
-﻿@model MCE_Electronic_Orders.Models.StoreCheckItemsReceivedDtl
+﻿@model MCE_Electronic_Orders.Models.Mixed_StoreCheckItemsReceivedDtl
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "استلام مواد";
 }
 
 <h1>Create</h1>
 
-<h4>StoreCheckItemsReceivedDtl</h4>
+<style>
+    body {
+        background-image: radial-gradient(#c0d7e1, #939d9a);
+    }
+
+    .grid-container {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-gap: 10px;
+    }
+
+    .grid-item {
+        grid-column: span 1;
+    }
+
+    table {
+        width: 100%;
+    }
+</style>
+
+<h4>استــــلام الكميــــات</h4>
 <hr />
+
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="CaptureNo" class="control-label"></label>
-                @*<input asp-for="CaptureNo" class="form-control" />*@
-                <select asp-for="CaptureNo" class="form-control" asp-items="ViewBag.capture_no"></select>
 
-                <span asp-validation-for="CaptureNo" class="text-danger"></span>
+            <div class="grid-container">
+                <div class="grid-item">
+                    <label asp-for="CaptureNo" class="control-label"></label>
+                    <input asp-for="CaptureNo" class="form-control" readonly />
+                    <span asp-validation-for="CaptureNo" class="text-danger"></span>
+                </div>
+                <div class="grid-item">
+                    <label asp-for="SeqDtl" class="control-label"></label>
+                    <input asp-for="SeqDtl" class="form-control" value="@ViewBag.SeqDtl" readonly />
+
+                </div>
+                <div class="grid-item">
+                    <label asp-for="Result" class="control-label"></label>
+                    <input asp-for="Result" class="form-control" readonly />
+                    <span asp-validation-for="Result" class="text-danger"></span>
+                </div>
+                <div class="grid-item">
+                    <label asp-for="ReceivedQty" class="control-label"></label>
+                    <input asp-for="ReceivedQty" class="form-control" value="" />
+                    <span asp-validation-for="ReceivedQty" class="text-danger"></span>
+                </div>
+                <div class="grid-item">
+                    <label asp-for="StartDate" class="control-label"></label>
+                    <input asp-for="StartDate" type="date" class="form-control" />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+
+                </div>
+                <div class="grid-item">
+                    <label asp-for="EndDate" class="control-label"></label>
+                    <input asp-for="EndDate" type="date" class="form-control" />
+                    <span asp-validation-for="EndDate" class="text-danger"></span>
+
+                </div>
+                <div class="grid-item">
+                    <label asp-for="ResultDate" class="control-label"></label>
+                    <input asp-for="ResultDate" type="date" class="form-control" />
+                    <span asp-validation-for="ResultDate" class="text-danger"></span>
+
+
+
+                </div>
+                <div class="grid-item">
+                    <label asp-for="BatchNo" class="control-label"></label>
+                    <input asp-for="BatchNo" class="form-control" />
+                    <span asp-validation-for="BatchNo" class="text-danger"></span>
+
+                </div>
+                <!-- Add more grid items for other fields -->
             </div>
-            <div class="form-group">
-                <label asp-for="SeqDtl" class="control-label"></label>
-                <select asp-for="SeqDtl" class="form-control" asp-items="ViewBag.SeqDtl"></select>
-               
-            </div>
-            <div class="form-group">
-                <label asp-for="BatchNo" class="control-label"></label>
-                <input asp-for="BatchNo" class="form-control" />
-                <span asp-validation-for="BatchNo" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ReceivedQty" class="control-label"></label>
-                <input asp-for="ReceivedQty" class="form-control" />
-                <span asp-validation-for="ReceivedQty" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="StartDate" class="control-label"></label>
-                <input asp-for="StartDate" type="date" class="form-control" />
-                <span asp-validation-for="StartDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="EndDate" class="control-label"></label>
-                <input asp-for="EndDate" type="date" class="form-control" />
-                <span asp-validation-for="EndDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ResultDate" class="control-label"></label>
-                <input asp-for="ResultDate" type="date" class="form-control" />
-                <span asp-validation-for="ResultDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Result" class="control-label"></label>
-                <input asp-for="Result" class="form-control" />
-                <span asp-validation-for="Result" class="text-danger"></span>
-            </div>
+
             <div class="form-group">
                 <label asp-for="Store_Id" class="control-label"></label>
-                @*<input asp-for="Store_Id" class="form-control" />*@
                 <select asp-for="Store_Id" class="form-control" asp-items="ViewBag.store_no"></select>
-
                 <span asp-validation-for="Store_Id" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
+
+            @{
+                var qty_total = ViewBag.Total_qty;
+                var qty_received = ViewBag.Received_qty;
+                if (qty_received < qty_total)
+                {
+                    <div class="form-group">
+                        <input type="submit" value="اضافة" class="btn btn-primary" />
+                    </div>
+                }
+                else
+                {
+                    <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
+                }
+
+
+            }
         </form>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+<div class="form-horizontal">
+    <h2>معلومات المواد</h2>
+    <hr />
 
+    <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        <div class="panel panel-primary">
+
+            <div id="Orders1">
+                <div class="panel-body">
+                    <div class="form-group">
+
+                        @*<p>Header1</p>*@
+                        <div class="col-md-12">
+                            <div class="card-body">
+
+
+                                <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
+                                    <thead>
+                                        <tr class="table-primary">
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.CaptureNo)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.BatchNo)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.ReceivedQty)
+                                            </th>
+
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.StartDate)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.EndDate)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.ResultDate)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.Result)
+                                            </th>
+
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.Store_Id)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.SeqDtlNavigation.Barcode)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.CreatedDate)
+                                            </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.CreatedUser)
+                                            </th>
+
+                                        </tr>
+                                    </thead>
+
+                                    <tbody id="myTable">
+                                        @foreach (var item in Model.Details_Collections)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.CaptureNo)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.BatchNo)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.ReceivedQty)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.StartDate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.EndDate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.ResultDate)
+                                                </td>
+                                                <th>
+                                                    @foreach (var item2 in Model.LookupTable_Collections.Where(c => c.Type == 12 && c.Code == int.Parse(item.Result)))
+                                                    {
+                                                        <p> @item2.Descertion</p>
+                                                    }
+                                                </th>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Store_Id)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.SeqDtlNavigation.Barcode)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.CreatedDate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.CreatedUser)
+                                                </td>
+
+                                            </tr>
+                                        }
+                                    </tbody>
+
+
+                                </table>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="form-group">
+    <input onclick="closewindow()" value="رجوع" class="btn btn-danger" />
+</div>
+<script>
+    $(window).on('load', function () {
+        $(".ignorForPdf").hide();
+    });
+
+    function closewindow() {
+        window.close();
+    }
+</script>

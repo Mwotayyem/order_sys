@@ -30,6 +30,7 @@
         --bs-table-hover-color: #000;
         color: var(--bs-table-color);
         border-color: var(--bs-table-border-color);
+
     }
 
     .highlight2 {
@@ -61,8 +62,18 @@
         --bs-table-hover-color: #000;
         color: var(--bs-table-color);
         border-color: var(--bs-table-border-color);
+
     }
+    button {
+        transition: all 0.70s ease;
+    }
+
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 2px 2px 10px #000;
+        }
 </style>
+
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 
 <div class="form-horizontal">
@@ -157,7 +168,7 @@
                                                     @Html.DisplayFor(modelItem => item.Bookdate)
                                                 </td>
                                                 <th>
-                                                    @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == 1))
+                                                    @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
                                                     {
                                                         <p> @item2.Descertion</p>
                                                     }
@@ -237,16 +248,16 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
 
-                                    <div>
-                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-                                        <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">استلام الطلب</button>
+                                    <!--<div>-->
+                                    <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+                                    <!--<button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">استلام الطلب</button>
 
 
-                                    </div>
+                                    </div>-->
                                 </div>
                             </div>
                         </div>
-                    </div>ب
+                    </div>
 
 
                     @*<button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>*@
@@ -255,11 +266,11 @@
         </div>
 
     </div>
+
 </div>
 
 
-
-
+<!-- Button trigger modal -->
 
 
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
@@ -267,119 +278,75 @@
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
 <script src="~/js/tableManager.js"></script>
 
+<script>
+    function openCreatePopup(seq, captureNo, result, qty) {
+
+        var popupWidth = 100;
+        var popupHeight =100;
+
+        var screenWidth = window.innerWidth * 100;
+        var screenHeight = window.innerHeight * 100;
+
+        // جعل النافذة بدون أي إطار أو أزرار تحكم
+        var popup = window.open(
+            "/StoreCheckItemsReceivedDtls/create/" + seq + "/" + captureNo + "/" + result + "/" + qty,
+            "Receive Materials",
+            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth +",height=" + popupHeight +",top=0, left=0"
+
+        );
+
+        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
+        popup.document.body.style.backgroundColor = "#f5f5f5";
+
+        // إغلاق النافذة عند النقر خارجها
+        window.onclick = function (event) {
+            if (event.target == popup) {
+                popup.close();
+
+            }
+        }
+
+        // تكبير النافذة
+
+        var increasedWidth = popupWidth * 100;
+        var increasedHeight = popupHeight * 100;
+
+        popup.resizeTo(
+            increasedWidth * window.innerWidth * 100,
+            increasedHeight * window.innerHeight * 100
+        );
+
+    }
+    
+
+
+</script>
 
 
 <script>
-    $(document).ready(function () {
+    var jQuery_3_1_0 = jQuery.noConflict();
+    jQuery_3_1_0(document).ready(function () {
         // إضافة دالة الاستجابة للضغط على زر البحث
-        $('#searchButton').click(function () {
+        jQuery_3_1_0('#searchButton').click(function () {
             // استرجاع التواريخ المدخلة من حقول الإدخال
-            var fromDate = $('#fromDateInput').val();
-            var toDate = $('#toDateInput').val();
+            var fromDate = jQuery_3_1_0('#fromDateInput').val();
+            var toDate = jQuery_3_1_0('#toDateInput').val();
 
             // عرض كل الصفوف
-            $('#myTable tbody tr').show();
+            jQuery_3_1_0('#myTable tbody tr').show();
 
             // مقارنة التواريخ في كل صف وإخفاء الصفوف غير المطابقة
-            $('#myTable tbody tr').each(function () {
-                var rowStartDate = $(this).find('td:eq(3)').text().trim(); // تاريخ البداية في العمود الرابع
-                var rowEndDate = $(this).find('td:eq(4)').text().trim(); // تاريخ النهاية في العمود الخامس
+            jQuery_3_1_0('#myTable tbody tr').each(function () {
+                var rowStartDate = jQuery_3_1_0(this).find('td:eq(3)').text().trim(); // تاريخ البداية في العمود الرابع
+                var rowEndDate = jQuery_3_1_0(this).find('td:eq(4)').text().trim(); // تاريخ النهاية في العمود الخامس
 
                 // مقارنة التواريخ
                 if (rowStartDate < fromDate || rowEndDate > toDate) {
-                    $(this).hide(); // إخفاء الصف إذا لم تكن التواريخ بين التواريخ المدخلة
+                    jQuery_3_1_0(this).hide(); // إخفاء الصف إذا لم تكن التواريخ بين التواريخ المدخلة
                 }
             });
         });
     });
-</script>
-
-
-
-
-
-
-
-
-
-<script>
-    // When export button clicked
-    jQuery_3_1_0(".export-row").click(function () {
-
-        exportRow(jQuery_3_1_0(this));
-
-    });
-
-    function exportRow(button) {
-
-        // Get parent row
-        var row = button.closest("tr");
-
-        // Get cell values
-        var seq = row.find("td:eq(0)").text();
-        var itemno = row.find("td:eq(1)").text();
-        var itemname = row.find("td:eq(2)").text();
-        var itemqty = row.find("td:eq(3)").text();
-
-        // Export to Excel
-        exportToExcel(seq, itemno, itemname, itemqty);
-
-        // Export to PDF
-        exportToPDF(seq, itemno, itemname, itemqty);
-
-    }
-
-    function exportToExcel(seq, itemno, itemname, itemqty) {
-
-        // Construct Excel data
-        var excelData = [
-            ["Sequence", "Item No", "Item Name", "Quantity"],
-            [seq, itemno, itemname, itemqty]
-        ];
-
-        // Download Excel file
-        downloadFile(excelData, "export.csv", "text/csv");
-
-    }
-
-    function exportToPDF(seq, itemno, itemname, itemqty) {
-
-        // Create PDF doc
-        var doc = new jsPDF();
-
-        // Add data
-        doc.text(20, 20, "Sequence: " + seq);
-        doc.text(20, 30, "Item No: " + itemno);
-        doc.text(20, 40, "Item Name: " + itemname);
-        doc.text(20, 50, "Quantity: " + itemqty);
-
-        // Download PDF
-        downloadFile(doc.output(), "export.pdf", "application/pdf");
-
-    }
-
-    function downloadFile(data, filename, type) {
-
-        var file = new Blob([data], { type: type });
-        var a = document.createElement("a"),
-            url = URL.createObjectURL(file);
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () {
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-        }, 0);
-
-    }
-
-</script>
-
-
-
-<script type="text/javascript">
-    var jQuery_3_1_0 = jQuery.noConflict();
 
 
 
@@ -516,7 +483,7 @@
 
 
                     jQuery_3_1_0.each(response, function (index, item) {
-                        detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td><button class='btn btn-primary export-row'>Export</button></td></tr>";
+                        detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td><button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button></td></tr>";
                     });
 
                     detailsTable += "</tbody></table>";
@@ -528,6 +495,9 @@
                 }
             });
         });
+
+
+
 
 
 
@@ -675,4 +645,6 @@
 
 
 </script>
+
+
 <!-- External jQuery -->

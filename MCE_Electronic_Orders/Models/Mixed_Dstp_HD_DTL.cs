@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web.Mvc;
@@ -28,13 +29,22 @@ namespace MCE_Electronic_Orders.Models
         public bool Selected { get; set; }
         [Display(Name = "اسم المستخدم")]
         public string DstpCreateUser { get; set; }
-        [Display(Name = "تاريخ الدخول")]
+        [Display(Name = "تاريخ الطلب")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? DstpCreateDate { get; set; }
         public long? Flag { get; set; }
         [Display(Name = " حالة التوزيعه")]
         public long? Status { get; set; }
         public long? DstpStoreNo { get; set; }
+        [Display(Name = " رقم الكتاب")]
+        public string BookNo { get; set; }
+        [NotMapped]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+        public DateTime DateFrom { get; set; }
 
+        [NotMapped]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+        public DateTime DateTo { get; set; }
         public virtual ICollection<ElDstpOrderDtl> elDstpOrderDtls { get; set; }
 
 
