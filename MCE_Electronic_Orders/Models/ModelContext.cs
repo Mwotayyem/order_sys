@@ -29,15 +29,11 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
         public virtual DbSet<MceStore> MceStores { get; set; }
         public virtual DbSet<ItemPrice> ItemPrices { get; set; }
-
-
         public virtual DbSet<ItemsTotalTransaction> ItemsTotalTransactions { get; set; }
-
-
         public virtual DbSet<StoreViewM> StoreViewMs { get; set; }
+        public virtual DbSet<OrdersLookupTable> OrdersLookupTables { get; set; }
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
-        public virtual DbSet<OrdersLookupTable> OrdersLookupTables { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
 
 
@@ -127,6 +123,7 @@ namespace MCE_Electronic_Orders.Models
 
 
 
+
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
             {
                 entity.HasKey(e => e.Seq)
@@ -157,11 +154,6 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER(20,3)")
                     .HasColumnName("COST_PRICE");
 
-                entity.Property(e => e.Itemname)
-                    .HasMaxLength(250)
-                    .IsUnicode(false)
-                    .HasColumnName("ITEMNAME");
-
                 entity.Property(e => e.Itemno)
                     .IsRequired()
                     .HasMaxLength(30)
@@ -169,7 +161,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("ITEMNO");
 
                 entity.Property(e => e.Itemqty)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .HasColumnName("ITEMQTY");
 
                 entity.Property(e => e.Note)
@@ -181,15 +173,6 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(30)
                     .IsUnicode(false)
                     .HasColumnName("RESULT");
-
-                entity.Property(e => e.StoreId)
-                    .HasColumnType("int")
-                    .HasColumnName("STORE_ID");
-
-                entity.Property(e => e.UpdateQtyFlag)
-                    .HasColumnType("int")
-                    .HasColumnName("UPDATE_QTY_FLAG")
-                    .HasDefaultValueSql("0");
 
                 entity.HasOne(d => d.CapturenoNavigation)
                     .WithMany(p => p.StoreCheckItemsDtls)
@@ -212,11 +195,6 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Aggno)
                     .HasColumnType("int")
                     .HasColumnName("AGGNO");
-
-                entity.Property(e => e.Batchno)
-                    .HasMaxLength(250)
-                    .IsUnicode(false)
-                    .HasColumnName("BATCHNO");
 
                 entity.Property(e => e.Bookdate)
                     .HasColumnType("DATE")
@@ -259,10 +237,6 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("FLAG")
                     .HasDefaultValueSql("0");
 
-                entity.Property(e => e.Receiptser)
-                    .HasColumnType("int")
-                    .HasColumnName("RECEIPTSER");
-
                 entity.Property(e => e.Status)
                     .HasColumnType("int")
                     .HasColumnName("STATUS");
@@ -293,7 +267,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("int")
                     .HasColumnName("CAPTURE_NO");
 
-                entity.Property(e => e.CreatedDate)
+                entity.Property(e => e.CaretedDate)
                     .HasColumnType("DATE")
                     .HasColumnName("CARETED_DATE");
 
@@ -330,6 +304,10 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Store_Id)
                     .HasColumnType("int")
                     .HasColumnName("STORE_ID");
+
+                entity.Property(e => e.UpdateQtyFlag)
+                    .HasColumnType("int")
+                    .HasColumnName("UPDATE_QTY_FLAG");
 
                 entity.HasOne(d => d.CaptureNoNavigation)
                     .WithMany(p => p.StoreCheckItemsReceivedDtls)
@@ -1377,6 +1355,10 @@ namespace MCE_Electronic_Orders.Models
             modelBuilder.HasSequence("STORE_CHECK_ITEMS_DTL_SEQ");
 
             modelBuilder.HasSequence("STORE_CHECK_ITEMS_SEQ");
+
+            modelBuilder.HasSequence("SEQ_ID_STORE_CHAECK_RECEIVED");
+            modelBuilder.HasSequence("STORE_CHECK_ITEMS_CAPTURENO");
+            modelBuilder.HasSequence("ORDER_NO_MARKET_BRANCH_HD");
 
             OnModelCreatingPartial(modelBuilder);
         }

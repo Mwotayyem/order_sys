@@ -47,7 +47,7 @@
                 </div>
                 <div class="grid-item">
                     <label asp-for="Result" class="control-label"></label>
-                    <input asp-for="Result" class="form-control" readonly />
+                    <input asp-for="Result" class="form-control" value="@ViewBag.Result" readonly />
                     <span asp-validation-for="Result" class="text-danger"></span>
                 </div>
                 <div class="grid-item">
@@ -158,9 +158,7 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Store_Id)
                                             </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.SeqDtlNavigation.Barcode)
-                                            </th>
+                                            
                                             <th>
                                                 @Html.DisplayNameFor(model => model.CreatedDate)
                                             </th>
@@ -174,45 +172,46 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.Details_Collections)
                                         {
-                                            <tr>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CaptureNo)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.BatchNo)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.ReceivedQty)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.StartDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.EndDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.ResultDate)
-                                                </td>
-                                                <th>
-                                                    @foreach (var item2 in Model.LookupTable_Collections.Where(c => c.Type == 12 && c.Code == int.Parse(item.Result)))
-                                                    {
-                                                        <p> @item2.Descertion</p>
-                                                    }
-                                                </th>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Store_Id)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.SeqDtlNavigation.Barcode)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CreatedDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CreatedUser)
-                                                </td>
+                                        <tr>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.CaptureNo)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.BatchNo)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.ReceivedQty)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.StartDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.EndDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.ResultDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Result)
+                                            </td>
+                                            @*<th>
+            @foreach (var item2 in Model.LookupTable_Collections.Where(c => c.Code == int.Parse(item.Result)))
+            {
+                <p> @item2.Descertion</p>
+            }
+        </th>*@
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Store_Id)
+                                            </td>
+                                          
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.CaretedDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.CreatedUser)
+                                            </td>
 
-                                            </tr>
+                                        </tr>
                                         }
                                     </tbody>
 

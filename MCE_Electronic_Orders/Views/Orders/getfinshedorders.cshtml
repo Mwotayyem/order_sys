@@ -72,7 +72,7 @@
     }
 </style>
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
-
+@{ var status = 1;}
 <div class="form-horizontal">
     <h4>عرض الطلبات</h4>
     <hr />
@@ -108,61 +108,63 @@
 
                                             foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.BranchNo == long.Parse(ViewBag.Branch_id)).OrderByDescending(x => x.OrderNo))
                                             {
-                                                if (item.Status == 2 || item.Status == 1)
-                                                {
-                                                    <tr class="table-light" data-order-no="@item.OrderNo">
-                                                        <th>@item.OrderNo</th>
-                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                        {
-                                                            <td>@market.MarketName</td>
-                                                        }
-                                                        @*<td>@item.ReceiptSer</td>*@
-                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                        {
-                                                            <td class="status">@Lockup.Descertion</td>
+                                                status= int.Parse(item.Status.ToString());
+                                          if (item.Status == 2 || item.Status == 1)
+          {
+                                    <tr class="table-light" data-order-no="@item.OrderNo">
+                                        <th>@item.OrderNo</th>
+                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                        {
+                                            <td>@market.MarketName</td>
+                                        }
+                                        @*<td>@item.ReceiptSer</td>*@
+                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                        {
+                                            <td class="status">@Lockup.Descertion</td>
 
-                                                        }
-                                                        <td>@item.RequsetDate</td>
+                                        }
+                                        <td>@item.RequsetDate</td>
 
-                                                        <td style="text-align: center;">
-                                                            <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
+                                        <td style="text-align: center;">
+                                            <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
 
-                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                        </td>
+                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                        </td>
 
-                                                    </tr>
+                                    </tr>
 
-                                                }
-                                                else
-                                                {
-                                                    <tr class="table-light receivd " data-order-no="@item.OrderNo">
-                                                        <th>@item.OrderNo</th>
-                                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
-                                                        {
-                                                            <td>@market.MarketName</td>
-                                                        }
-                                                        @*<td>@item.ReceiptSer</td>*@
-                                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
-                                                        {
-                                                            <td class="status">@Lockup.Descertion</td>
+                                }
+                                else
+                                {
+                                    <tr class="table-light receivd " data-order-no="@item.OrderNo">
+                                        <th>@item.OrderNo</th>
+                                        @foreach (var market in Model.OrdersMarket.Where(c => c.MarketId == item.BranchNo))
+                                        {
+                                            <td>@market.MarketName</td>
+                                        }
+                                        @*<td>@item.ReceiptSer</td>*@
+                                        @foreach (var Lockup in Model.OrdersLookupTable.Where(c => c.Type == 2 && c.Code == item.Status))
+                                        {
+                                            <td class="status">@Lockup.Descertion</td>
 
-                                                        }
-                                                        <td>@item.RequsetDate</td>
+                                        }
+                                        <td>@item.RequsetDate</td>
 
-                                                        <td style="text-align: center;">
-                                                            <a class="btn btn-warning show-order-details2" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                            @if (item.Status == 3)
-                                                            {
-                                                                <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
-                                                            }
-                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
-                                                        </td>
+                                        <td style="text-align: center;">
+                                            <a class="btn btn-warning show-order-details2" data-order-no="@item.OrderNo">عرض الطلبات</a>
 
-                                                    </tr>
-
-
-                                                }
+                                            @if (status == 3)
+                                            {
+                                                <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
                                             }
+                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                        </td>
+
+                                    </tr>
+
+
+                                }
+                            }
                                         }
                                     </tbody>
                                     <tfoot>
@@ -205,8 +207,11 @@
                                         <!-- The details table will be loaded here -->
                                     </div>
                                     <div>
-                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+                                        @if (status == 2)
+                                        {
                                         <button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">استلام الطلب</button>
+                                        }
+                                        <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
 
 
                                     </div>
@@ -391,7 +396,15 @@
 
                             }
                             else {
-                                detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></tr>";
+                                
+                                if (item.status == 2) {
+                                    detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + item.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button></td></tr>";
+
+                                }
+                                else {
+                                    detailsTable += "<tr  class='table-active'><td>" + item.itemNo + "</td><td>" + item.itemName + "</td><td class='item-qty'>" + item.itemQty + "</td><td>" + item.itemStatus2 + "</td><td></td></tr>";
+
+                                }
 
                             }
 

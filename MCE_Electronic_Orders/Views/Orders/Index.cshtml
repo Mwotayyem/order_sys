@@ -194,7 +194,7 @@
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
 <script src="~/js/Accordion/jquery310.min.js"></script>
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
-<script>kd
+<script>
 
     var jQuery_3_1_0 = jQuery.noConflict();
 </script>
@@ -389,7 +389,6 @@
                             if (this.itemStatus == 3) {
                                 detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'  disabled='true'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' disabled='true'>حذف</button>  <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>تراجع عن الحذف</button></td></tr>";
                                 button = "<button class='btn btn-danger btn-md pull-right finish-order' data-order-no=''>انهاء الطلب</button>"
-
                             }
                             else {
                                 detailsTable += "<tr  class='table-active'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
@@ -421,7 +420,6 @@
                 }
             });
         });
-
 
         // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
 

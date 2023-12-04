@@ -136,152 +136,157 @@ namespace MCE_Electronic_Orders.Controllers
                .ToList();
             for (int i = 0; i < details.Count; i++)
             {
-            var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].ItemNo.ToString()).ToList();
+                var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].ItemNo.ToString()).ToList();
                 details[i].ItemName = itm_name[i].FullName;
+
+                details[i].flag = header[i].Flag;
+
+                details[i].status = header[i].Status;
             }
-            var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
-            details[0].ItemStatus2 = itm_status[0].Descertion;
+        
+        var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
+        details[0].ItemStatus2 = itm_status[0].Descertion;
             details[0].OrderStatus = header[0].Status;
 
             return Json(details);
-        }
+    }
 
-        public IActionResult EditQuantity(decimal itemNo, int newQuantity, decimal OrderNo)
+    public IActionResult EditQuantity(decimal itemNo, int newQuantity, decimal OrderNo)
+    {
+        //var Ordern = _context.MarketBranchDtls.Select(s => s.OrderNo).Where(x => x.Equals(itemNo)).ToString().SingleOrDefault();
+        var item = _context.MarketBranchDtls.Where(d => d.ItemNo == itemNo
+        && d.OrderNo == OrderNo && d.ItemStatus == 1).SingleOrDefault();
+
+        if (item != null)
         {
-            //var Ordern = _context.MarketBranchDtls.Select(s => s.OrderNo).Where(x => x.Equals(itemNo)).ToString().SingleOrDefault();
-            var item = _context.MarketBranchDtls.Where(d => d.ItemNo == itemNo
-            && d.OrderNo == OrderNo && d.ItemStatus == 1).SingleOrDefault();
-
-            if (item != null)
+            // إجراء التحقق من عدم تجاوز الكمية المتاحة هنا
+            if (newQuantity <= item.ItemQty && newQuantity != 0) // ضع هنا الشرط المناسب
             {
-                // إجراء التحقق من عدم تجاوز الكمية المتاحة هنا
-                if (newQuantity <= item.ItemQty && newQuantity != 0) // ضع هنا الشرط المناسب
-                {
-                    item.ItemQty = newQuantity;
-                    _context.SaveChanges();
-                    return Json(new { success = true, message = "تم تحديث الكمية بنجاح." });
-                }
-                else
-                {
-                    return Json(new { success = false, message = "الكمية المطلوبة تتجاوز الكمية المتاحة." });
-                }
+                item.ItemQty = newQuantity;
+                _context.SaveChanges();
+                return Json(new { success = true, message = "تم تحديث الكمية بنجاح." });
             }
             else
             {
-                return Json(new { success = false, message = "العنصر غير موجود." });
+                return Json(new { success = false, message = "الكمية المطلوبة تتجاوز الكمية المتاحة." });
             }
         }
-
-        [HttpPost]
-        public IActionResult FinishOrder(decimal OrderNo)
+        else
         {
-            var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo == OrderNo);
-            if (order != null)
-            {
-                order.Status = 2;
-                order.ModifiedDate = DateTime.Now;
-                var userid1 = User.Identity.GetUserId();
-                var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
-                order.ModifiedUser = username.UserName.ToString();
-
-                try
-                {
-                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                    using (constr)
-                    {
-                        OracleCommand cmd = new OracleCommand();
-                        constr.Open();
-                        cmd.Connection = constr;
-                        cmd.CommandText = "ORDERS_MARKET_BRANCH";
-
-                        cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.Add("BRANCH_ORDER_NO", OracleDbType.Int64).Value = OrderNo;
-
-                        cmd.ExecuteNonQuery();
-                        constr.Close();
-                        _context.SaveChanges();
-                        return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
-
-                    }
-                }
-                catch (Exception ex)
-                {
-
-                    return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
-
-                }
-
-
-
-            }
-            else
-            {
-                return Json(new { success = false, message = "لم يتم العثور على الطلب." });
-            }
-        }
-
-
-
-
-        public Int64 GetUserBranch()
-        {
-            var userid1 = User.Identity.GetUserId();
-            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
-            ViewBag.Branch_id = username.BRANCHID.ToString();
-            return (Int64.Parse(username.BRANCHID.ToString()));
-
-        }
-
-        public IActionResult Delete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
-        {
-            MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
-            if (DTL2 == null)
-            {
-                throw new Exception("");
-            }
-            DTL2.ItemStatus = 3;
-            DTL2.ModifiedDate = DateTime.Now;
-            DTL2.ModifiedUser = HttpContext.User.Identity.Name;
-            _context.SaveChanges();
-
-            return View(GetHeaderDetails());
-
-        }
-
-        public IActionResult UnDelete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
-        {
-            MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
-            if (DTL2 == null)
-            {
-                throw new Exception("");
-            }
-            DTL2.ItemStatus = 1;
-            DTL2.ModifiedDate = DateTime.Now;
-            DTL2.ModifiedUser = HttpContext.User.Identity.Name;
-            _context.SaveChanges();
-            GetUserBranch();
-
-
-            return View(GetHeaderDetails());
-
-        }
-
-        [HttpPost]
-        public JsonResult GetUserBranch1()
-        {
-            var userid1 = User.Identity.GetUserId();
-            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
-            long BRANCHID = long.Parse(username.BRANCHID.ToString());
-            return new JsonResult(BRANCHID);
-
-        }
-
-        [AllowAnonymous]
-        public ActionResult Datatable()
-        {
-            return View();
+            return Json(new { success = false, message = "العنصر غير موجود." });
         }
     }
+
+    [HttpPost]
+    public IActionResult FinishOrder(decimal OrderNo)
+    {
+        var order = _context.MarketBranchHds.SingleOrDefault(o => o.OrderNo == OrderNo);
+        if (order != null)
+        {
+            order.Status = 2;
+            order.ModifiedDate = DateTime.Now;
+            var userid1 = User.Identity.GetUserId();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
+            order.ModifiedUser = username.UserName.ToString();
+
+            try
+            {
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = "ORDERS_MARKET_BRANCH";
+
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("BRANCH_ORDER_NO", OracleDbType.Int64).Value = OrderNo;
+
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                    _context.SaveChanges();
+                    return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+
+                }
+            }
+            catch (Exception ex)
+            {
+
+                return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+            }
+
+
+
+        }
+        else
+        {
+            return Json(new { success = false, message = "لم يتم العثور على الطلب." });
+        }
+    }
+
+
+
+
+    public Int64 GetUserBranch()
+    {
+        var userid1 = User.Identity.GetUserId();
+        var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+        ViewBag.Branch_id = username.BRANCHID.ToString();
+        return (Int64.Parse(username.BRANCHID.ToString()));
+
+    }
+
+    public IActionResult Delete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
+    {
+        MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
+        if (DTL2 == null)
+        {
+            throw new Exception("");
+        }
+        DTL2.ItemStatus = 3;
+        DTL2.ModifiedDate = DateTime.Now;
+        DTL2.ModifiedUser = HttpContext.User.Identity.Name;
+        _context.SaveChanges();
+
+        return View(GetHeaderDetails());
+
+    }
+
+    public IActionResult UnDelete(Int64 itemId, Int64 orderno, Mixed_Header_Details MHD)
+    {
+        MarketBranchDtl DTL2 = _context.MarketBranchDtls.Where(f => f.ItemNo == itemId && f.OrderNo == orderno).FirstOrDefault();
+        if (DTL2 == null)
+        {
+            throw new Exception("");
+        }
+        DTL2.ItemStatus = 1;
+        DTL2.ModifiedDate = DateTime.Now;
+        DTL2.ModifiedUser = HttpContext.User.Identity.Name;
+        _context.SaveChanges();
+        GetUserBranch();
+
+
+        return View(GetHeaderDetails());
+
+    }
+
+    [HttpPost]
+    public JsonResult GetUserBranch1()
+    {
+        var userid1 = User.Identity.GetUserId();
+        var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == userid1).SingleOrDefault();
+        long BRANCHID = long.Parse(username.BRANCHID.ToString());
+        return new JsonResult(BRANCHID);
+
+    }
+
+    [AllowAnonymous]
+    public ActionResult Datatable()
+    {
+        return View();
+    }
+}
 
 }
 

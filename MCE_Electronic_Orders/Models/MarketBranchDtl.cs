@@ -29,6 +29,10 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemTotalPrice { get; set; }
         public Int64 BranchIdNo { get; set; }
         public Int64 Storeid { get; set; }
+        [NotMapped]
+        public Int64 flag { get; set; }
+        [NotMapped]
+        public Int64? status { get; set; }
 
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
     }

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -18,11 +17,11 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? ResultDate { get; set; }
         public string Result { get; set; }
         public long? Store_Id { get; set; }
-        public DateTime? CreatedDate { get; set; }
         public string CreatedUser { get; set; }
+        public DateTime? CaretedDate { get; set; }
+        public decimal? UpdateQtyFlag { get; set; }
 
         public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
-     
     }
 }

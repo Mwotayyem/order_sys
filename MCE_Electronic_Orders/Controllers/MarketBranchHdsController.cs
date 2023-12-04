@@ -151,11 +151,12 @@ namespace MCE_Electronic_Orders.Controllers
                         // إضافة بيانات إلى الجدول MarketBranchHd
                         _context.MarketBranchHds.Add(marketBranchHd);
 
-
+                        await _context.SaveChangesAsync();
+                        orderNo = long.Parse(_context.MarketBranchHds.Where(m => m.Flag == 0).Max(o => o.OrderNo).ToString());
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var marketBranchDtl = new MarketBranchDtl
                         {
-                            OrderNo = marketBranchHd.OrderNo,
+                            OrderNo = orderNo,
                             ItemNo = MHD.ItemNo,
                             ItemName = MHD.ItemName,
                             ItemQty = MHD.ItemQty,
@@ -220,12 +221,12 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 else
                 {
-                    return BadRequest("Failed to insert!");
+                    return BadRequest("خطأ في عملية الاضافة !");
                 }
             }
             catch (Exception ex)
             {
-                return BadRequest("Failed to insert!");
+                return BadRequest("خطأ في عملية الاضافة !");
                 //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
@@ -511,10 +512,14 @@ namespace MCE_Electronic_Orders.Controllers
 
                         _context.SaveChanges();
                         EDT();
+
+
+
+                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var StoreCheckItemsDtls = new StoreCheckItemsDtl
                         {
-                            Captureno = DTL.CAPTURENO,
+                            Captureno =Max,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
@@ -535,14 +540,15 @@ namespace MCE_Electronic_Orders.Controllers
                     else
                     {
                        
-                        long cap2 = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno).ToString());
+                        
+                              Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
 
                         //إضافة بيانات إلى الجدول MarketBranchDtl
                         var marketstoreDtl = new StoreCheckItemsDtl
                         {
 
 
-                            Captureno = DTL.Captureno,
+                            Captureno = Max,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
@@ -569,7 +575,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 else
                 {
-                    return BadRequest("Failed to insert!");
+                    return BadRequest("خطأ في عملية الاضافة !");
                 }
             }
             catch (Exception ex)
@@ -657,10 +663,10 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
 
-                Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 1).Max(o => o.Captureno).ToString());
+                Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
                 if (Max.ToString().Length > 0)
                 {
-                    return new JsonResult(Max + 1);
+                    return new JsonResult(Max);
                 }
                 else
                 {
@@ -673,6 +679,44 @@ namespace MCE_Electronic_Orders.Controllers
 
                 return Json(1);
             }
+
+            //try
+            //{
+            //    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+            //    using (constr)
+            //    {
+            //        OracleCommand cmd = new OracleCommand();
+            //        constr.Open();
+            //        cmd.Connection = constr;
+            //        cmd.CommandText = "select STORE_CHECK_ITEMS_CAPTURENO.nextval from dual";
+            //        cmd.CommandType = CommandType.Text;
+            //        var cc = cmd.ExecuteReader();
+            //        while (cc.Read())
+            //        {
+            //            Max = long.Parse(cc[0].ToString());
+            //        }
+            //        constr.Close();
+            //        _context.SaveChanges();
+
+            //        if (Max.ToString().Length > 0)
+            //        {
+            //            return new JsonResult(Max + 1);
+            //        }
+            //        else
+            //        {
+            //            return Json(1);
+            //            //return Json(1, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+            //        }
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+
+            //    return Json(1);
+
+            //}
+
+
 
         }
 
@@ -761,7 +805,8 @@ namespace MCE_Electronic_Orders.Controllers
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
                 DTLS_Collection = query.AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
+                CommdivViews = _context.CommdivViews.ToList()
 
             };
             return model;
@@ -773,6 +818,10 @@ namespace MCE_Electronic_Orders.Controllers
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
+            var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
+
+
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
                                               join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == 0
@@ -781,11 +830,12 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
-                DTLS_Collection = query.OrderByDescending(c => c.Seq).AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+                DTLS_Collection = query.AsEnumerable(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
+                CommdivViews = _context.CommdivViews.ToList()
+
             };
             return model;
-
 
         }
         [HttpPost]

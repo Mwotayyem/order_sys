@@ -212,7 +212,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 else
                 {
-                    return BadRequest("Failed to insert!");
+                    return BadRequest("خطأ في عملية الاضافة !");
                 }
 
             }

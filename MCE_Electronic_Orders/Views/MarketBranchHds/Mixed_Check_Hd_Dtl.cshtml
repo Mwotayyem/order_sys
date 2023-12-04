@@ -141,8 +141,8 @@
                     <thead>
                         <tr class="table-active" style="border-radius:5px">
                             <th></th>
+                            <th style="text-align: left;">اضافة مادة</th>
                             <th></th>
-                            <th style="text-align: center;">اضافة مادة</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -166,7 +166,7 @@
                                 </div>
 
                             </td>
-                            <td style="text-align: center;">
+                            <td style="text-align: center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Itemname" class="control-label"></label>
                                     <input asp-for="Itemname" id="ItemName" class="form-control" autocomplete="off" readonly />
@@ -182,20 +182,11 @@
 
 
                             </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Batchno" class="control-label"></label>
-                                    <input asp-for="Batchno" id="Batchno" class="form-control" autocomplete="off" />
-                                    <span asp-validation-for="Batchno" class="text-danger"></span>
-                                </div>
 
-                            </td>
                         </tr>
 
-                        <tr class="table-primary">
-                        </tr>
-                        <tr class="table-primary">
 
+                        <tr class="table-primary">
 
                             <td style="text-align: center;">
                                 <div class="form-group">
@@ -216,14 +207,14 @@
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
-                                    <input asp-for="Bookno"  id="Bookno" class="form-control" />
+                                    <input asp-for="Bookno" id="Bookno" class="form-control" />
                                     <span asp-validation-for="Bookno" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Bookdate" class="control-label"></label>
-                                    <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly/>
+                                    <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly />
                                     <span asp-validation-for="Bookdate" class="text-danger"></span>
                                 </div>
                             </td>
@@ -242,7 +233,7 @@
                                 <div class="form-group">
                                     <label asp-for="Result" class="control-label"></label>
                                     @*<input type="checkbox" id="result" class="form-control" />*@
-
+                                    <br />
                                     <select id="result" asp-for="Result" class="js-example-basic-single form-control" asp-items="ViewBag.SupplyType">
                                         <option value="0">--أختر--</option>
                                     </select>
@@ -262,7 +253,7 @@
                             <td style="text-align:center;" colspan="3">
                                 <div class="form-group">
                                     <label asp-for="Note" class="control-label"></label>
-                                    <input asp-for="Note" class="form-control" />
+                                    <textarea asp-for="Note" class="form-control"></textarea>
                                     <span asp-validation-for="Note" class="text-danger"></span>
 
                                 </div>
@@ -311,9 +302,6 @@
             <th>
                 @Html.DisplayNameFor(model => model.Description)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Batchno)
-            </th>
 
             <th>
                 @Html.DisplayNameFor(model => model.Strdate)
@@ -340,9 +328,6 @@
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.Description)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Batchno)
                 </td>
 
                 <td>
@@ -380,6 +365,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.Itemno)
             </th>
+
             <th>
                 @Html.DisplayNameFor(model => model.Itemname)
             </th>
@@ -422,16 +408,21 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.Itemno)
                 </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.Itemname)
-                </td>
+                @foreach (var item2 in Model.CommdivViews.Select(c=> new { c.ItemCode,c.FullName}).Where(c => c.ItemCode == item.Itemno).Distinct())
+                {
+
+                    <td>
+                        @item2.FullName.ToString()
+                    </td>
+                }
+
 
                 <td>
                     @Html.DisplayFor(modelItem => item.Itemqty)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.CostPrice)
-                   
+
                 </td>
 
                 @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Code == int.Parse(item.Result)))
@@ -618,7 +609,7 @@
         }
     });
 
-    
+
 
 
 
@@ -631,22 +622,22 @@
 
         if (endDate <= startDate) {
             alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
-              $('#Enddate').val('');
+            $('#Enddate').val('');
 
 
 
-        } 
+        }
     }
-    
-       
-      
-    
+
+
+
+
 
 </script>
 <script>
 
-   
-   
+
+
 
     //$(document).ready(function () {
     //    $('#StrDate').change(function () {

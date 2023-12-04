@@ -40,8 +40,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "")]
         public string Createduser { get; set; }
         
-        [Display(Name = "رقم التشغيلة")]
-        public string Batchno { get; set; }
+       
         [Required]
         [Display(Name = "تاريخ التوريد من")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]

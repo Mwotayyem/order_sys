@@ -22,24 +22,18 @@ namespace MCE_Electronic_Orders.Models
         public long? Aggno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime? Enterdate { get; set; }
-        public long? Receiptser { get; set; }
         public long? Status { get; set; }
         [NotMapped]
         public string StatusName { get; set; }
         public string Createduser { get; set; }
-        public string Batchno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
         public DateTime? Strdate { get; set; }
-        //[Required]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
-
         public DateTime? Enddate { get; set; }
-
         public string Bookno { get; set; }
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
-
         public DateTime? Bookdate { get; set; }
         public long Flag { get; set; }
         [NotMapped]

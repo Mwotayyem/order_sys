@@ -79,7 +79,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (ModelState.IsValid)
             {
                 storeCheckItemsReceivedDtl.CreatedUser = HttpContext.User.Identity.Name;
-                storeCheckItemsReceivedDtl.CreatedDate = DateTime.Now;
+                storeCheckItemsReceivedDtl.CaretedDate = DateTime.Now;
                 if (newtotal > total_qty)
                 {
                     ModelState.AddModelError("ReceivedQty", "الكمية المدخلة اكبر من الكمية المطلوبة");
@@ -91,7 +91,7 @@ namespace MCE_Electronic_Orders.Controllers
                     return View(Get_Collections_Sotres(storeCheckItemsReceivedDtl.SeqDtl.ToString(), storeCheckItemsReceivedDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
                 }
 
-
+                storeCheckItemsReceivedDtl.UpdateQtyFlag = 0;
 
                 _context.Add(storeCheckItemsReceivedDtl);
                 await _context.SaveChangesAsync();
@@ -233,6 +233,8 @@ namespace MCE_Electronic_Orders.Controllers
 
             var Received_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).Sum(c => c.ReceivedQty);
             ViewData["SeqDtl"] = seq;
+            var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
+            ViewData["Result"] = staatus_result.Descertion;
             try
             {
                 ViewData["Received_qty"] = Received_qty;
