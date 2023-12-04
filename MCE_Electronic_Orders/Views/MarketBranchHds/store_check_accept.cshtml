@@ -115,7 +115,7 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Description)
                                             </th>
-                                          
+
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Strdate)
                                             </th>
@@ -148,7 +148,7 @@
                                                 <td>
                                                     @Html.DisplayFor(modelItem => item.Description)
                                                 </td>
-                                                
+
 
                                                 <td>
                                                     @Html.DisplayFor(modelItem => item.Strdate)
@@ -186,7 +186,7 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Description)
                                             </th>
-                                           
+
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Strdate)
                                             </th>
@@ -258,7 +258,78 @@
         </div>
 
     </div>
-
+    <div class="jumbotron">
+        <div class="lead">
+            <div class="table-responsive col-md-12" id="divajaxCall">
+                @using (Html.BeginForm("ExporDataToFile", "MarketBranchHds", FormMethod.Post))
+                {
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label>
+                                <input checked="checked" id="ExportExcel" name="Export"
+                                       type="radio" value="Excel" />
+                                <i class="far fa-file-excel">  Export To Excel</i>
+                            </label>
+                        </div>
+                        @*<div class="col-md-3">
+                                <label>
+                                    <input id="ExportCSV" name="Export" type="radio"
+                                           value="Csv" />
+                                    <i class="fas fa-file-csv">  Export To Csv</i>
+                                </label>
+                            </div>*@
+                        <div class="col-md-3">
+                            <label>
+                                <input id="ExportPdf" name="Export" type="radio"
+                                       value="Pdf" />
+                                <i class="far fa-file-pdf">  Export To Pdf</i>
+                            </label>
+                        </div>
+                        <div class="col-md-3">
+                            <label>
+                                <input id="ExportToWord" name="Export" type="radio"
+                                       value="Word" />
+                                <i class="far fa-file-word">  Export To Word</i>
+                            </label>
+                        </div>
+                    </div>
+                    @*<div class="row">
+                            <div class="col-md-3">
+                                <label>
+                                    <input id="ExportToJson" name="Export" type="radio"
+                                           value="Json" />
+                                    <i class="fab fa-js-square">  Export To Json</i>
+                                </label>
+                            </div>
+                            <div class="col-md-3">
+                                <label>
+                                    <input id="ExportToXml" name="Export" type="radio"
+                                           value="Xml" />
+                                    <i class="far fa-file-code">  Export To XML</i>
+                                </label>
+                            </div>
+                            <div class="col-md-3">
+                                <label>
+                                    <input id="ExportToText" name="Export" type="radio"
+                                           value="Text" />
+                                    <i class="far fa-file-alt">  Export To Text</i>
+                                </label>
+                            </div>
+                        </div>*@
+                    <div class="row">
+                        <div class="col-md-12" style="text-align:center; padding : 5px 5px 5px 5px">
+                            <button id="btnExportData" type="submit" value="ExportData" name="action">
+                                <i class="fas fa-file-download"> Export Data </i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row" style="text-align:center; padding : 5px 5px 5px 5px"></div>
+                    <div class="divfooter">
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
 </div>
 
 

@@ -13,6 +13,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
+using System.IO;
+using iTextSharp.text.pdf;
+using iTextSharp.text;
+using ClosedXML.Excel;
+using System.Text;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -44,7 +49,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-       
+
 
         // GET: MarketBranchHds/Create
         public IActionResult Create(Mixed_Header_Details MHD)
@@ -397,9 +402,9 @@ namespace MCE_Electronic_Orders.Controllers
                 var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].Itemno.ToString()).ToList();
                 details[i].Itemname = itm_name[0].FullName.ToString();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
-            details[i].Result = itm_status[0].Descertion;
-            details[i].Resultid = itm_status[0].Code;
-            
+                details[i].Result = itm_status[0].Descertion;
+                details[i].Resultid = itm_status[0].Code;
+
             }
 
             return Json(details);
@@ -417,7 +422,7 @@ namespace MCE_Electronic_Orders.Controllers
                     Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName,o.COST_PRICE }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE }).Where(m => m.Barcode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
 
 
                 if (_Item.Count() > 0)
@@ -453,7 +458,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -519,15 +524,15 @@ namespace MCE_Electronic_Orders.Controllers
                         // إضافة بيانات إلى الجدول MarketBranchDtl
                         var StoreCheckItemsDtls = new StoreCheckItemsDtl
                         {
-                            Captureno =Max,
+                            Captureno = Max,
                             Itemno = DTL.Itemno,
                             Itemname = DTL.Itemname,
                             Itemqty = DTL.Itemqty,
                             Result = DTL.Result,
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
-                            Barcode=DTL.Barcode,
-                            CostPrice=DTL.CostPrice
+                            Barcode = DTL.Barcode,
+                            CostPrice = DTL.CostPrice
                         };
 
 
@@ -539,9 +544,9 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     else
                     {
-                       
-                        
-                              Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
+
+
+                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
 
                         //إضافة بيانات إلى الجدول MarketBranchDtl
                         var marketstoreDtl = new StoreCheckItemsDtl
@@ -569,7 +574,7 @@ namespace MCE_Electronic_Orders.Controllers
                         await _context.SaveChangesAsync();
 
                         return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-                   
+
                     }
 
                 }
@@ -647,7 +652,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             _context.Update(flag_update);
 
-            
+
 
 
 
@@ -791,7 +796,7 @@ namespace MCE_Electronic_Orders.Controllers
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
-            var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code,o.Descertion}).Where(r=>r.Type==11 && r.Code!=0).OrderBy(v => v.Code).Distinct();
+            var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
 
 
@@ -891,7 +896,7 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new Mixed_Check_Hd_Dtl()
             {
 
-                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v=>v.Captureno).ToList(),
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList(),
 
                 DTLS_Collection = query.AsEnumerable(),
                 OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code != 0).ToList(),
@@ -904,6 +909,344 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
 
         }
+
+
+
+
+
+
+
+
+
+
+
+        //**************************************Export***************************************
+        [HttpPost]
+        public IActionResult ExporDataToFile()
+        {
+            var dictioneryexportType = Request.Form.ToDictionary(x => x.Key, x => x.Value.ToString());
+            var exportType = dictioneryexportType["Export"];
+            var products = GetProductsDetail();
+            switch (exportType)
+            {
+                case "Excel":
+                    ExportToExcel(products);
+                    break;
+                case "Pdf":
+                    ExportToPdf(products);
+                    break;
+                case "Word":
+                    ExportToWord(products);
+                    break;
+                    //case "Csv":
+                    //    ExportToCsv(products);
+                    //    break;
+                    //case "Json":
+                    //    ExportToJson(products);
+                    //    break;
+                    //case "Xml":
+                    //    ExportToXML(products);
+                    //    break;
+                    //case "Text":
+                    //    ExportToText(products);
+                    //    break;
+            }
+            return null;
+        }
+        private void ExportToExcel(DataTable products)
+        {
+            using (var workbook = new XLWorkbook())
+            {
+              
+                var worksheet = workbook.Worksheets.Add("Products");
+                var currentRow = 1;
+                worksheet.Cell(currentRow, 1).Value = "Captureno";
+                worksheet.Cell(currentRow, 2).Value = "Description";
+                worksheet.Cell(currentRow, 3).Value = "Compname";
+                worksheet.Cell(currentRow, 4).Value = "Enterdate";
+
+                for (int i = 0; i < products.Rows.Count; i++)
+                {
+                    {
+                        currentRow++;
+                        worksheet.Cell(currentRow, 1).Value = products.Rows[i]["Captureno"];
+                        worksheet.Cell(currentRow, 2).Value = products.Rows[i]["Description"];
+                        worksheet.Cell(currentRow, 3).Value = products.Rows[i]["Compname"];
+                        worksheet.Cell(currentRow, 4).Value = products.Rows[i]["Enterdate"];
+
+                    }
+                }
+                using var stream = new MemoryStream();
+                workbook.SaveAs(stream);
+                var content = stream.ToArray();
+                Response.Clear();
+                Response.Headers.Add("content-disposition", "attachment;filename=ProductDetails.xls");
+                Response.ContentType = "application/xls";
+                Response.Body.WriteAsync(content);
+                Response.Body.Flush();
+            }
+        }
+        private void ExportToPdf(DataTable products)
+        {
+
+            if (products.Rows.Count > 0)
+            {
+                int pdfRowIndex = 1;
+                string filename = "ProductDetails-" + DateTime.Now.ToString("dd-MM-yyyy hh_mm_s_tt");
+                string filepath = MapPath("\\") + "" + filename + ".pdf";
+                Document document = new Document(PageSize.A4, 5f, 5f, 10f, 10f);
+                FileStream fs = new FileStream(filepath, FileMode.Create);
+                PdfWriter writer = PdfWriter.GetInstance(document, fs);
+                document.Open();
+
+                Font font1 = FontFactory.GetFont(FontFactory.COURIER_BOLD, 10);
+                Font font2 = FontFactory.GetFont(FontFactory.COURIER, 8);
+
+                float[] columnDefinitionSize = { 2F, 5F, 2F, 5F };
+                PdfPTable table;
+                PdfPCell cell;
+
+                table = new PdfPTable(columnDefinitionSize)
+                {
+                    WidthPercentage = 100
+                };
+
+                cell = new PdfPCell
+                {
+                    BackgroundColor = new BaseColor(0xC0, 0xC0, 0xC0)
+                };
+                
+
+                table.AddCell(new Phrase("Captureno", font1));
+                table.AddCell(new Phrase("Description", font1));
+                table.AddCell(new Phrase("Compname", font1));
+                table.AddCell(new Phrase("Enterdate", font1));
+                table.HeaderRows = 1;
+
+                foreach (DataRow data in products.Rows)
+                {
+                    table.AddCell(new Phrase(data["Captureno"].ToString(), font2));
+                    table.AddCell(new Phrase(data["Description"].ToString(), font2));
+                    table.AddCell(new Phrase(data["Compname"].ToString(), font2));
+                    table.AddCell(new Phrase(data["Enterdate"].ToString(), font2));
+
+                    pdfRowIndex++;
+                }
+
+                document.Add(table);
+                document.Close();
+                document.CloseDocument();
+                document.Dispose();
+                writer.Close();
+                writer.Dispose();
+                fs.Close();
+                fs.Dispose();
+
+                FileStream sourceFile = new FileStream(filepath, FileMode.Open);
+                float fileSize = 0;
+                fileSize = sourceFile.Length;
+                byte[] getContent = new byte[Convert.ToInt32(Math.Truncate(fileSize))];
+                sourceFile.Read(getContent, 0, Convert.ToInt32(sourceFile.Length));
+                sourceFile.Close();
+                Response.Clear();
+                Response.Headers.Clear();
+                Response.ContentType = "application/pdf";
+                Response.Headers.Add("Content-Length", getContent.Length.ToString());
+                Response.Headers.Add("Content-Disposition", "attachment; filename=" + filename + ".pdf;");
+                Response.Body.WriteAsync(getContent);
+                Response.Body.Flush();
+            }
+        }
+        private void ExportToWord(DataTable products)
+        {
+            DataTable dtProduct = GetProductsDetail();
+
+            if (dtProduct.Rows.Count > 0)
+            {
+                StringBuilder sbDocumentBody = new StringBuilder();
+
+                sbDocumentBody.Append("<table width=\"100%\" style=\"background-color:#ffffff;\">");
+                if (dtProduct.Rows.Count > 0)
+                {
+                    sbDocumentBody.Append("<tr><td>");
+                    sbDocumentBody.Append("<table width=\"600\" cellpadding=0 cellspacing=0 style=\"border: 1px solid gray;\">");
+
+                    // Add Column Headers dynamically from datatable
+                    sbDocumentBody.Append("<tr>");
+                    for (int i = 0; i < dtProduct.Columns.Count; i++)
+                    {
+                        sbDocumentBody.Append("<td class=\"Header\" width=\"120\" style=\"border: 1px solid gray; text-align:center; font-family:Verdana; font-size:12px; font-weight:bold;\">" + dtProduct.Columns[i].ToString().Replace(".", "<br>") + "</td>");
+                    }
+                    sbDocumentBody.Append("</tr>");
+
+                    // Add Data Rows dynamically from datatable
+                    for (int i = 0; i < dtProduct.Rows.Count; i++)
+                    {
+                        sbDocumentBody.Append("<tr>");
+                        for (int j = 0; j < dtProduct.Columns.Count; j++)
+                        {
+                            sbDocumentBody.Append("<td class=\"Content\"style=\"border: 1px solid gray;\">" + dtProduct.Rows[i][j].ToString() + "</td>");
+                        }
+                        sbDocumentBody.Append("</tr>");
+                    }
+                    sbDocumentBody.Append("</table>");
+                    sbDocumentBody.Append("</td></tr></table>");
+                }
+                byte[] byteArray = ASCIIEncoding.ASCII.GetBytes(sbDocumentBody.ToString());
+
+                Response.Clear();
+                Response.Headers.Add("Content-Type", "application/msword");
+                Response.Headers.Add("Content-disposition", "attachment; filename=ProductDetails.doc");
+                Response.Body.WriteAsync(byteArray);
+                Response.Body.FlushAsync();
+            }
+        }
+        private DataTable GetProductsDetail()
+        {
+            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
+                                              where h.Flag == 1
+                                              select i).ToList();
+
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 1).OrderByDescending(v => v.Captureno).ToList(),
+                DTLS_Collection = query.AsEnumerable(),
+            };
+
+
+
+
+            DataTable dtProduct = new DataTable("ProductDetails");
+            dtProduct.Columns.AddRange(new DataColumn[4] { new DataColumn("Captureno"),
+                                            new DataColumn("Description"),
+                                            new DataColumn("Compname"),
+                                            new DataColumn("Enterdate")
+            });
+            foreach (var product in model.HdR_Collection)
+            {
+                dtProduct.Rows.Add(product.Captureno, product.Description, product.Compname, product.Enterdate);
+            }
+
+            return dtProduct;
+        }
+
+
+        //private void ExportToJson(DataTable products)
+        //{
+        //    var listProduct = (from DataRow row in products.Rows
+
+        //                       select new ElDstpOrderHd()
+        //                       {
+        //                           DstpSrl = row["ProductID"] != null ? Convert.ToInt32(row["ProductID"]) : 0,
+        //                           Market_name = Convert.ToString(row["ProductName"]),
+        //                           DstpItemsNo = row["Price"] != null ? Convert.ToInt32(row["Price"]) : 0,
+        //                           DstpItemDesc = Convert.ToString(row["ProductDescription"])
+        //                       }).ToList();
+        //    string jsonProductList = new JavaScriptSerializer().Serialize(listProduct);
+        //    byte[] byteArray = ASCIIEncoding.ASCII.GetBytes(jsonProductList);
+
+        //    Response.Clear();
+        //    Response.Headers.Clear();
+        //    Response.ContentType = "application/json";
+        //    Response.Headers.Add("Content-Length", jsonProductList.Length.ToString());
+        //    Response.Headers.Add("Content-Disposition", "attachment; filename=ProductDetails.json;");
+        //    Response.Body.WriteAsync(byteArray);
+        //    Response.Body.FlushAsync();
+        //}
+        //private void ExportToXML(DataTable products)
+        //{
+        //    var listProduct = (from DataRow row in products.Rows
+
+        //                       select new ElDstpOrderHd()
+        //                       {
+        //                           DstpSrl = row["ProductID"] != null ? Convert.ToInt32(row["ProductID"]) : 0,
+        //                           Market_name = Convert.ToString(row["ProductName"]),
+        //                           DstpItemsNo = row["Price"] != null ? Convert.ToInt32(row["Price"]) : 0,
+        //                           DstpItemDesc = Convert.ToString(row["ProductDescription"])
+        //                       }).ToList();
+        //    XmlDocument xml = new XmlDocument();
+        //    XmlElement root = xml.CreateElement("Products");
+        //    xml.AppendChild(root);
+        //    foreach (var product in listProduct)
+        //    {
+        //        XmlElement child = xml.CreateElement("Product");
+        //        child.SetAttribute("ProductID", product.DstpSrl.ToString());
+        //        child.SetAttribute("ProductName", product.Market_name);
+        //        child.SetAttribute("Price", product.DstpItemsNo.ToString());
+        //        child.SetAttribute("ProductDescription", product.DstpItemDesc);
+        //        root.AppendChild(child);
+        //    }
+        //    byte[] byteArray = ASCIIEncoding.ASCII.GetBytes(xml.OuterXml.ToString());
+
+        //    Response.Clear();
+        //    Response.Headers.Clear();
+        //    Response.ContentType = "application/xml";
+        //    Response.Headers.Add("Content-Disposition", "attachment; filename=ProductDetails.xml;");
+        //    Response.Body.WriteAsync(byteArray);
+        //    Response.Body.Flush();
+        //}
+        //private void ExportToText(DataTable products)
+        //{
+        //    var delimeter = ",";
+        //    var lineEndDelimeter = ";";
+
+
+        //    StringBuilder sb = new StringBuilder();
+        //    string Columns = string.Empty;
+
+        //    foreach (DataColumn column in products.Columns)
+        //    {
+        //        Columns += column.ColumnName + delimeter;
+        //    }
+        //    sb.Append(Columns.Remove(Columns.Length - 1, 1) + lineEndDelimeter);
+        //    foreach (DataRow datarow in products.Rows)
+        //    {
+        //        string row = string.Empty;
+        //        foreach (object items in datarow.ItemArray)
+        //        {
+        //            row += items.ToString() + delimeter;
+        //        }
+
+        //        sb.Append(row.Remove(row.Length - 1, 1) + lineEndDelimeter);
+        //    }
+        //    byte[] byteArray = ASCIIEncoding.ASCII.GetBytes(sb.ToString());
+
+        //    Response.Clear();
+        //    Response.Headers.Clear();
+        //    Response.ContentType = "application/Text";
+        //    Response.Headers.Add("Content-Disposition", "attachment; filename=ProductDetails.txt;");
+        //    Response.Body.WriteAsync(byteArray);
+        //    Response.Body.FlushAsync();
+        //}
+        //private void ExportToCsv(DataTable products)
+        //{
+        //    StringBuilder sb = new StringBuilder();
+
+        //    IEnumerable<string> columnNames = products.Columns.Cast<DataColumn>().
+        //                                      Select(column => column.ColumnName);
+        //    sb.AppendLine(string.Join(",", columnNames));
+
+        //    foreach (DataRow row in products.Rows)
+        //    {
+        //        IEnumerable<string> fields = row.ItemArray.Select(field =>
+        //          string.Concat("\"", field.ToString().Replace("\"", "\"\""), "\""));
+        //        sb.AppendLine(string.Join(",", fields));
+        //    }
+        //    byte[] byteArray = ASCIIEncoding.ASCII.GetBytes(sb.ToString());
+        //    Response.Clear();
+        //    Response.Headers.Add("content-disposition", "attachment;filename=ProductDetails.csv");
+        //    Response.ContentType = "application/text";
+        //    Response.Body.WriteAsync(byteArray);
+        //    Response.Body.Flush();
+        //}
+
+
+        public static string MapPath(string path)
+        {
+            return Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
+        }
+        //**************************************Export***************************************
 
     }
 }
