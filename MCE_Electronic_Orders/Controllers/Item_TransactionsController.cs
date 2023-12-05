@@ -22,8 +22,22 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Index(ItemsTotalTransaction TT)
         {
+            var datenow = Convert.ToDateTime("12/04/2023");
+            var STORE_CHECK_ITEMS = _context.StoreCheckItemsHds.Where(c=>c.Enterdate>= datenow).Count();
+            ViewData["STORE_CHECK_ITEMS"] = STORE_CHECK_ITEMS;
 
-            return View(Get_Master_Details_Companies(TT, TT.ItemNo));
+            var MARKET_BRANCH = _context.MarketBranchHds.Where(c => c.CreatedDate >= datenow).Count();
+            ViewData["MARKET_BRANCH"] = STORE_CHECK_ITEMS;
+
+
+            var ELECTRONIC_DESTRIBUTIONS = _context.ElDstpOrderHds.Where(c => c.DstpCreateDate >= datenow).Count();
+            ViewData["ELECTRONIC_DESTRIBUTIONS"] = ELECTRONIC_DESTRIBUTIONS;
+
+            var VOUCHERS = _context.OrdersFinMasters.Where(c => c.DateTrn >= datenow).Count();
+            ViewData["VOUCHERS"] = VOUCHERS;
+
+            return View("Index");
+            //return View(Get_Master_Details_Companies(TT, TT.ItemNo));
         }
 
 
