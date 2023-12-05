@@ -80,12 +80,15 @@ namespace MCE_Electronic_Orders.Controllers
         public Mixed GetHeaderDetails()
         {
             GetUserBranch();
+            List<MarketBranchDtl> query = (from d in _context.MarketBranchDtls
+                                            join h in _context.MarketBranchHds on d.OrderNo equals h.OrderNo
+                                          where h.Flag == 1
+                                          select d).ToList();
             var tables = new Mixed
             {
-                MarketBranchDtls = _context.MarketBranchDtls.ToList(),
+                MarketBranchHds = _context.MarketBranchHds.Where(a => a.BranchNo == GetUserBranch() && a.Flag==1).OrderByDescending(x => x.OrderNo),
 
-                MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate),
-                //MarketBranchHds = _context.MarketBranchHds.OrderBy(x => x.CreatedDate).Skip((p - 1) * s).Take(s),
+                MarketBranchDtls = query.AsEnumerable(),
 
                 OrdersMarket = _context.OrdersMarkets.ToList(),
 

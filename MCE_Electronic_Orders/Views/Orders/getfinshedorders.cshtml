@@ -9,13 +9,6 @@
 
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
-<script>
-    $(window).on('load', function () {
-        //$('.uloader').css('display', 'block');
-        //alert("hi");
-        $(".loader").fadeOut(2000);
-    });
-</script>
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
 
@@ -106,7 +99,7 @@
                                     <tbody id="myTable">
                                         @{
 
-                                            foreach (var item in Model.MarketBranchHds.Where(c => c.Flag == 1).Where(a => a.BranchNo == long.Parse(ViewBag.Branch_id)).OrderByDescending(x => x.OrderNo))
+                                            foreach (var item in Model.MarketBranchHds)
                                             {
                                                 status= int.Parse(item.Status.ToString());
                                           if (item.Status == 2 || item.Status == 1)
