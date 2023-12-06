@@ -70,12 +70,14 @@
                                     @{
                                         if (Model.ElD_HD_Collection.Count() > 0)
                                         {
-
-                                            <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" readonly required />
+                                            @foreach (var item in Model.ElD_HD_Collection)
+                                            {
+                                                <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" value="@item.DstpItemBar" readonly required />
+                                            }
                                         }
                                         else
                                         {
-                                            <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off"  required />
+                                            <input id="Txt_Barcode2" asp-for="DstpItemBar" class="form-control" autocomplete="off" required />
 
                                         }
 
@@ -86,7 +88,23 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="DstpItemsNo" class="control-label"></label>
-                                    <input asp-for="DstpItemsNo" id="DstpItems" class="form-control" autocomplete="off" readonly />
+                                    @{
+                                        if (Model.ElD_HD_Collection.Count() > 0)
+                                        {
+                                            @foreach (var item in Model.ElD_HD_Collection)
+                                            {
+                                                <input asp-for="DstpItemsNo" id="DstpItems" class="form-control" value="@item.DstpItemsNo" autocomplete="off" readonly />
+
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <input asp-for="DstpItemsNo" id="DstpItems" class="form-control" autocomplete="off" readonly />
+
+
+                                        }
+
+                                    }
                                     <span asp-validation-for="DstpItemsNo" class="text-danger"></span>
                                 </div>
 
@@ -97,7 +115,24 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="DstpItemDesc" class="control-label"></label>
-                                    <input asp-for="DstpItemDesc" class="form-control" autocomplete="off" readonly />
+                                    @{
+                                        if (Model.ElD_HD_Collection.Count() > 0)
+                                        {
+                                            @foreach (var item2 in Model.ElD_HD_Collection)
+                                            {
+
+                                                <input asp-for="DstpItemDesc" class="form-control" autocomplete="off" value="@item2.DstpItemDesc" readonly />
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <input asp-for="DstpItemDesc" class="form-control" autocomplete="off" readonly />
+
+
+                                        }
+
+                                    }
+
                                     <span asp-validation-for="DstpItemDesc" class="text-danger"></span>
                                 </div>
                             </td>
@@ -105,7 +140,26 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Status" class="control-label"></label>
-                                    <input id="Status_Desc" class="form-control" readonly />
+                                    @{
+                                        if (Model.ElD_HD_Collection.Count() > 0)
+                                        {
+                                            @foreach (var item2 in Model.ElD_HD_Collection)
+                                            {
+
+                                                <input id="Status_Desc" class="form-control" value="@item2.Status_name" readonly />
+
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <input id="Status_Desc" class="form-control" readonly />
+
+
+
+                                        }
+
+                                    }
+
                                     <input type="hidden" asp-for="Status" class="form-control" readonly />
                                     <span asp-validation-for="Status" class="text-danger"></span>
 
@@ -115,13 +169,25 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="BookNo" class="control-label"></label>
-                                    @{ if (Model.ElD_HD_Collection.Count() > 0)
+
+                                    @{
+                                        if (Model.ElD_HD_Collection.Count() > 0)
                                         {
-                                            <input asp-for="BookNo" id="book" readonly class="form-control" />
+                                            @foreach (var item2 in Model.ElD_HD_Collection)
+                                            {
+                                                <input asp-for="BookNo" id="book" readonly value="@item2.BookNo" class="form-control" />
+
+                                            }
                                         }
                                         else
-                                        { <input asp-for="BookNo" id="book" class="form-control" />
+                                        {
+                                            { <input asp-for="BookNo" id="book" class="form-control" />
+
+
+                                            }
+
                                         }
+
                                     }
                                     <span asp-validation-for="BookNo" class="text-danger"></span>
                                 </div>
@@ -204,7 +270,7 @@
                 @Html.DisplayNameFor(model => model.BookNo)
             </th>
 
-            <th colspan="3">
+            <th>
                 الاجراء
             </th>
 
@@ -221,29 +287,30 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpItemsNo)
                 </td>
-                <td id="">
+                <td>
                     @Html.DisplayFor(modelItem => item.DstpItemDesc)
                 </td>
-                @foreach (var item2 in Model.OrdersLookupTable.Where(c=>c.Type==10 && c.Code==1))
-                {
-
                 <td>
-                   @item2.Descertion
+                    @foreach (var item2 in Model.OrdersLookupTable.Where(c => c.Type == 10 && c.Code == 1))
+                    {
+
+                        @item2.Descertion
+                    }
                 </td>
-                }
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpCreateUser)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.DstpCreateDate)
-                <td><td>
-                    @Html.DisplayFor(modelItem => item.BookNo)
+                </td>
                 <td>
+                    @Html.DisplayFor(modelItem => item.BookNo)
+                </td>
 
                 <td>
                     <a asp-action="Delete" asp-route-id="@item.DstpSrl" class="btn btn-danger">حذف التوزيعة</a>
 
-                <td>
+                </td>
 
             </tr>
 
@@ -337,7 +404,7 @@
 
 <script>
 
-    
+
     $.ajax({
         url: "/ElDstpOrderHds/GetCurr_Status",
         type: "POST",
@@ -359,7 +426,7 @@
             var itm_no = $("#Txt_Barcode2").val();
             /* var Comp_No = $("#CompNo").val();*/
 
-            if (itm_no.length >= 13) {
+            if (itm_no.length >= 8) {
                 $.ajax({
                     url: "/ElDstpOrderHds/GetData",
                     type: "POST",
@@ -367,8 +434,8 @@
                     success: function (response) {
                         $(response).each(function () {
 
-                            //$('#ItemPrice').val(this.itemSalesPrice);
-                            //$('#ItemPrice').prop('readonly', true);
+                            $('#Txt_Barcode2').val(this.barcode);
+                            
 
                             $('#DstpItems').val(this.itemCode);
                             $('#DstpItems').prop('readonly', true);
@@ -406,7 +473,7 @@
     //});
 
 
-   
+
     $.ajax({
         url: "/ElDstpOrderHds/GetMaxOrder",
         type: "POST",

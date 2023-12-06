@@ -447,7 +447,7 @@
         var itm_no = $("#Barcode").val();
         var Comp_No = $("#SupplierDesc_DDL").val();
 
-        if (itm_no.length >= 13) {
+        if (itm_no.length >= 12) {
             $.ajax({
                 url: "/Voucher_Masters/GetData",
                 type: "POST",

@@ -140,15 +140,14 @@ namespace MCE_Electronic_Orders.Controllers
             for (int i = 0; i < details.Count; i++)
             {
                 var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].ItemNo.ToString()).ToList();
-                details[i].ItemName = itm_name[i].FullName;
+                details[i].ItemName = itm_name[0].FullName;
 
-                details[i].flag = header[i].Flag;
+                details[i].flag = header[0].Flag;
+        var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[i].ItemStatus).FirstOrDefault();
 
-                details[i].status = header[i].Status;
+                details[i].ItemStatus2 = itm_status.Descertion;
             }
         
-        var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
-        details[0].ItemStatus2 = itm_status[0].Descertion;
             details[0].OrderStatus = header[0].Status;
 
             return Json(details);

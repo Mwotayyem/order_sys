@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
     public class Item_TransactionsController : Controller
     {
         private readonly ModelContext _context;
@@ -27,7 +29,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewData["STORE_CHECK_ITEMS"] = STORE_CHECK_ITEMS;
 
             var MARKET_BRANCH = _context.MarketBranchHds.Where(c => c.CreatedDate >= datenow).Count();
-            ViewData["MARKET_BRANCH"] = STORE_CHECK_ITEMS;
+            ViewData["MARKET_BRANCH"] = MARKET_BRANCH;
 
 
             var ELECTRONIC_DESTRIBUTIONS = _context.ElDstpOrderHds.Where(c => c.DstpCreateDate >= datenow).Count();

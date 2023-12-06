@@ -42,7 +42,7 @@ namespace MCE_Electronic_Orders.Controllers
         [Authorize(Roles = "trade,admin")]
         public IActionResult Create(Mixed_Dstp_HD_DTL des, int type, int code)
         {
-            return View(Get_Header_Details(des, type, code));
+            return View(Get_Header_Details(des, type, code, 0,1));
 
         }
         public Int64 ExecuteStoredProcedure(Int64 mrkno, Int64 itmno)
@@ -70,12 +70,13 @@ namespace MCE_Electronic_Orders.Controllers
         [Authorize(Roles = "trade,admin")]
         public async Task<IActionResult> Create(ElDstpOrderHd elDstpOrderHd, Mixed_Dstp_HD_DTL MHD, int type, int code)
         {
+            long orderNo;
+            long _Status;
             try
             {
                 if (ModelState.IsValid)
                 {
-                    long _Status;
-                    long orderNo;
+
                     try
                     {
 
@@ -177,33 +178,61 @@ namespace MCE_Electronic_Orders.Controllers
                             await _context.SaveChangesAsync();
 
                         }
-                        return View("Create", Get_Header_Details(MHD, type, code));
+                        return View("Create", Get_Header_Details(MHD, type, code, 0,1));
 
                     }
 
                     else
                     {
 
-
-                        long orderNo2 = long.Parse(_context.ElDstpOrderHds.Max(o => o.DstpSrl).ToString());
-
                         //إضافة بيانات إلى الجدول MarketBranchDtl
-                        var elDstpOrderDtl = new ElDstpOrderDtl
+
+
+                        _market1 = (from OrdersMarkets in _context.OrdersMarkets
+                                    select new SelectListItem
+                                    {
+                                        Text = OrdersMarkets.MarketName,
+                                        Value = OrdersMarkets.StoreCode.ToString()
+                                    }).ToList();
+                        _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
+                        string[] MarketId = Request.Form["lstMarkets"].ToString().Split(",");
                         {
-                            DstpDtlSer = orderNo2,
-                            DstpDtlItemName = MHD.DstpDtlItemName,
-                            DstpDtlMarketName = MHD.DstpDtlMarketName,
-                            DstpDtlMarketId = MHD.DstpDtlMarketId,
-                            DstpItemQty = MHD.DstpItemQty,
-                            DstpSeq = MHD.DstpSeq
+                            orderNo = long.Parse(_context.ElDstpOrderHds.Where(m => m.Status == 1).Max(o => o.DstpSrl).ToString());
+                            var elDstpOrderDtl2 = new ElDstpOrderDtl();
+                            foreach (string id in MarketId)
+                            {
+                                if (!string.IsNullOrEmpty(id))
+                                {
+                                    string name = _market1.Where(x => x.Value == id).FirstOrDefault().Text;
+
+                                    // إضافة بيانات إلى الجدول MarketBranchDtl
+                                    var ab = long.Parse(elDstpOrderHd.DstpItemsNo.ToString());
+                                    var QTY = ExecuteStoredProcedure(long.Parse(id), ab);
+                                    elDstpOrderDtl2 = new ElDstpOrderDtl
+                                    {
+                                        DstpDtlSer = orderNo,
+                                        DstpDtlItemName = elDstpOrderHd.DstpItemDesc,
+                                        DstpDtlMarketName = name.ToString(),
+                                        DstpDtlMarketId = long.Parse(id.ToString()),
+                                        DstpItemQty = QTY,
+                                        Flag = 0,
+                                        Dstpitennum = elDstpOrderHd.DstpItemsNo.ToString(),
+
+                                        //};
+                                    };
+                                    _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
 
 
-                        };
 
-                        _context.ElDstpOrderDtls.Add(elDstpOrderDtl);
+                                }
+                                //return View(Get_Header_Details(MHD));
+                            }
+
+                        }
+
 
                         await _context.SaveChangesAsync();
-                        return View(Get_Header_Details(MHD, type, code));
+                        return View(Get_Header_Details(MHD, type, code, 0,1));
                         //return RedirectToAction(nameof(Create));
                         //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
@@ -271,17 +300,17 @@ namespace MCE_Electronic_Orders.Controllers
 
 
             }
-            return View("Create", Get_Header_Details(DTL, type, code));
+            return View("Create", Get_Header_Details(DTL, type, code, 1,1));
         }
 
         [HttpPost]
         public JsonResult GetData(string Barcode, Int64 CompNo)
 
         {
-            if (Barcode != null && Barcode.Length >= 13)
+            if (Barcode != null && Barcode.Length >= 8)
             {
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode.Contains(Barcode));
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode==Barcode || m.ItemCode == Barcode);
 
                 if (_Item.Count() > 0)
                 {
@@ -377,20 +406,23 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        public Mixed_Dstp_HD_DTL Get_Header_Details(Mixed_Dstp_HD_DTL MHD, int type, int code)
+        public Mixed_Dstp_HD_DTL Get_Header_Details(Mixed_Dstp_HD_DTL MHD, int type, int code, int flag, int status)
         {
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
             var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where h.Status == 1
+                                          where h.Status == status && d.Flag == flag
                                           select d).ToList();
 
-
+            List<ElDstpOrderHd> query2 = (from d in _context.ElDstpOrderHds
+                                          join h in _context.ElDstpOrderDtls on d.DstpSrl equals h.DstpDtlSer
+                                          where h.Flag == flag && d.Status == status
+                                          select d).Distinct().ToList();
             var model = new Mixed_Dstp_HD_DTL()
             {
-                ElD_HD_Collection = _context.ElDstpOrderHds.Where(e => e.Status == 1).ToList(),
+                ElD_HD_Collection = query2.AsEnumerable(),
                 ElD_DTL_Collection = query.AsEnumerable(),
                 Market_Collection = _context.OrdersMarkets.ToList(),
                 OrdersLookupTable = _context.OrdersLookupTables.ToList()
@@ -407,7 +439,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
 
 
-            return View(Get_Header_Details(DTL, type, code));
+            return View(Get_Header_Details(DTL, type, code, 0,2));
         }
 
         public IActionResult GetDetails_Market(decimal marketid)
@@ -552,7 +584,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
                     ElDstpOrderDtl flag_update = _context.ElDstpOrderDtls.FirstOrDefault(x => x.DstpDtlSer == cap && x.Flag == 0 && x.DstpDtlMarketId == long.Parse(Checked_Markets[i].ToString()));
-                    //ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Status == 2 && x.DstpMarketId== long.Parse(Checked_Markets[i].ToString()));
+                    //ElDstpOrderHd status_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
 
                     if (flag_update != null)
                     {
@@ -613,7 +645,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             //return View("Spend_Income_EL_Orders_Supply_RPT", "Reporting");
-            return View("Index", Get_Header_Details(DTL, type, code));
+            return View("Index", Get_Header_Details(DTL, type, code, 1,2));
             //distrputionmix DTL = new distrputionmix();
 
         }
@@ -819,18 +851,20 @@ namespace MCE_Electronic_Orders.Controllers
                 //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
 
 
-                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Status == 3);
-                var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Status }).Where(m => m.DstpSrl == cap && m.Status == 3).SingleOrDefault();
+                ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap && x.Status == 2);
+                ElDstpOrderDtl flag_update1 = _context.ElDstpOrderDtls.FirstOrDefault(x => x.DstpDtlSer == cap && x.Flag == 0);
 
                 if (flag_update != null)
                 {
 
-                    flag_update.Status = 4;
+                    flag_update.Status = 3;
+                    flag_update1.Flag = 1;
                     //throw new Exception("");
                 }
                 //edt_flag.Flag = 1;
 
                 _context.Update(flag_update);
+                _context.Update(flag_update1);
                 _context.SaveChanges();
             }
             catch (Exception)
@@ -846,7 +880,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult GetDetails3(decimal orderNo)
         {
             var details = _context.ElDstpOrderDtls
-                .Where(d => d.DstpDtlSer == orderNo && d.Flag == 1 && d.DstpDtlMarketId == GetUserBranch())
+                .Where(d => d.DstpDtlSer == orderNo  && d.DstpDtlMarketId == GetUserBranch())
                 .ToList();
             var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1).ToList();
             return Json(details);
@@ -903,12 +937,12 @@ namespace MCE_Electronic_Orders.Controllers
 
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls
                                           join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
-                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag == 1
+                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag == 0 || d.Flag == 1
                                           select d).ToList();
 
             List<ElDstpOrderHd> query2 = (from h in _context.ElDstpOrderHds
                                           join d in _context.ElDstpOrderDtls on h.DstpSrl equals d.DstpDtlSer
-                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag == 1
+                                          where (h.Status == 3 || h.Status == 2) && d.DstpDtlMarketId == GetUserBranch() && d.Flag == 0 || d.Flag == 1
                                           select h).ToList();
 
 
@@ -938,7 +972,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
 
 
-            return View(Get_Header_Details(DTL, type, code));
+            return View(Get_Header_Details(DTL, type, code, 1,2));
         }
 
 
@@ -998,7 +1032,7 @@ namespace MCE_Electronic_Orders.Controllers
                     && (string.IsNullOrEmpty(DstpItemsNo) || h.DstpItemsNo == int.Parse(DstpItemsNo)) && (h.Status == 2 || h.Status == 3))
                 .ToList();
 
-            
+
 
             if (queryHD.Count > 0)
             {
@@ -1289,7 +1323,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var queryHD = _context.ElDstpOrderHds
                 .Where(h => (string.IsNullOrEmpty(DstpSrl) || h.DstpSrl == long.Parse(DstpSrl))
-                    && (DateFrom ==null || (h.DstpCreateDate >= DateFrom && h.DstpCreateDate <= DateTo))
+                    && (DateFrom == null || (h.DstpCreateDate >= DateFrom && h.DstpCreateDate <= DateTo))
                     && (string.IsNullOrEmpty(BookNo) || h.BookNo == BookNo)
                     && (string.IsNullOrEmpty(DstpItemBar) || h.DstpItemBar == DstpItemBar)
                     && (string.IsNullOrEmpty(DstpItemsNo) || h.DstpItemsNo == int.Parse(DstpItemsNo)) && (h.Status == 2 || h.Status == 3))
@@ -1318,7 +1352,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 queryHD = _context.ElDstpOrderHds
                  .Where(h => (string.IsNullOrEmpty(DstpSrl) || h.DstpSrl == long.Parse(DstpSrl))
-                     && (DateFrom==null || (h.DstpCreateDate >= DateFrom && h.DstpCreateDate <= DateTo))
+                     && (DateFrom == null || (h.DstpCreateDate >= DateFrom && h.DstpCreateDate <= DateTo))
                      && (string.IsNullOrEmpty(BookNo) || h.BookNo == BookNo)
                      && (string.IsNullOrEmpty(DstpItemBar) || h.DstpItemBar == DstpItemBar)
                      && (string.IsNullOrEmpty(DstpItemsNo) || h.DstpItemsNo == int.Parse(DstpItemsNo))

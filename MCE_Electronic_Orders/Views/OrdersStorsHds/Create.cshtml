@@ -557,7 +557,7 @@
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode3").val();
 
-            if (itm_no.length >= 13) {
+            if (itm_no.length >= 12) {
                 $.ajax({
                     url: "/OrdersStorsHds/GetData",
                     type: "POST",
