@@ -272,7 +272,7 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult GetData(string Barcode)
         {
-            if (Barcode != null && Barcode.Length >= 13)
+            if (Barcode != null && Barcode.Length >= 12)
             {
 
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode==Barcode).Max(d => d.AgrmntNo);

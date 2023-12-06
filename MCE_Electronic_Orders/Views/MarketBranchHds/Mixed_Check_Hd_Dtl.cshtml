@@ -685,13 +685,15 @@
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode1").val();
             var Comp_No = $("#CompNoHidden").val();
-            if (itm_no.length >= 13) {
+            if (itm_no.length >= 8) {
                 $.ajax({
                     url: "/MarketBranchHds/GetData1",
                     type: "POST",
                     data: { "Barcode": itm_no, "Comp_No": Comp_No },
                     success: function (response) {
                         $(response).each(function () {
+
+                            $('#Txt_Barcode1').val(this.barcode);
 
                             $('#ItemPrice').val(this.itemSalesPrice);
                             $('#ItemPrice').prop('readonly', true);

@@ -540,13 +540,15 @@
             var itm_no = $("#Txt_Barcode").val();
             var Comp_No = $("#CompNo").val();
 
-            if (itm_no.length >= 13) {
+            if (itm_no.length >= 8) {
                 $.ajax({
                     url: "/MarketBranchHds/GetData",
                     type: "POST",
                     data: { "Barcode": itm_no, CompNo: Comp_No },
                     success: function (response) {
                         $(response).each(function () {
+
+                            $('#Txt_Barcode').val(this.barcode);
 
                             $('#ItemPrice').val(this.itemSalesPrice);
                             $('#ItemPrice').prop('readonly', true);
