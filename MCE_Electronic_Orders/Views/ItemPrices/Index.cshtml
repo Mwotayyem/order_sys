@@ -39,50 +39,54 @@
                         @*<p>Header1</p>*@
                         <div class="col-md-12">
                             <!-- First Table: Orders of Markets -->
-                            <div class="card-body" style="text-align: center";>
-                                <input id="myInput" type="text" placeholder="بحث ..." style="width:80%;" >
-                                <br/>
+                            <div class="card-body" style="text-align: center" ;>
+                                <input id="myInput" type="text" placeholder="بحث ..." style=" width: 100%; border-radius: 8px; margin-bottom: 1rem;">
+                                <br />
                                 <div style="width: 100%;" id="tab1" class="tablemanager">
                                     <div id="myTable" class="row">
                                         @foreach (var item in Model.Item_Price.Where(r => r.ItemPriceType == 4))
                                         {
                                             @*<tr class="row">
                                                 <td  class="col-12">*@
-                                        <div class="card col-4">
-                                            <img src="~/img/newmce.png" alt="Denim Jeans" style="width: 20%; border: ridge; vertical-align: middle; margin-inline-start: auto;">
+                                            <div class="card col-4">
+                                                <img src="~/img/newmce.png" alt="" style="width: 40%; border: ridge; vertical-align: middle; margin-inline-start: auto; border-radius: 14px; box-shadow: 4px -3px #a18585;">
 
-                                            @foreach (var itemName in Model.CommdivViews.Select(r => new { r.FullName, r.ItemCode }).Where(c => c.ItemCode == item.ItemCode).Distinct())
-                                            {
-                                                <span style="font-weight: bolder">@itemName.FullName</span>
-                                            }
-                                            <br />
-                                            <p style="font-weight: bolder"> الباركود:@Html.DisplayFor(modelItem => item.ItemBarcode)</p>
-                                            @*Barcode: @Html.DisplayFor(modelItem => item.ItemBarcode)*@
-                                            <br />
+                                                @foreach (var itemName in Model.CommdivViews.Select(r => new { r.FullName, r.ItemCode }).Where(c => c.ItemCode == item.ItemCode).Distinct())
+                                                {
+                                                    <span style="font-weight: bolder">@itemName.FullName</span>
+                                                }
+                                                <br />
+                                                <p style="font-weight: bolder"> الباركود:@Html.DisplayFor(modelItem => item.ItemBarcode)</p>
+                                                @*Barcode: @Html.DisplayFor(modelItem => item.ItemBarcode)*@
+                                                <br />
 
 
-                                            <p class="price">السعر: @Html.DisplayFor(modelItem => item.ItemSalePrice) دينار</p>
+                                                <p class="price">السعر: @Html.DisplayFor(modelItem => item.ItemSalePrice) دينار</p>
+                                                @{ bool Status = false;
+                                                    if (item.Status == 2)
+                                                    {
+                                                        Status = false;
+                                                    }
+                                                    else
+                                                    {
+                                                        Status = true;
+                                                    }
 
-                                            <div>
-                                                <label class="switch">
-                                                    <input type="checkbox" value="@item.Status">
-                                                    <span class="slider"></span>
-                                                </label>
+                                                                                                <span>
+                                                                                                    <label class="switch">
+                                                                                                        <input type="checkbox" checked="@Status" disabled>
+                                                                                                        <span class="slider"></span>
+                                                                                                    </label>
+                                                                                                </span
+>
+                                                }   
+
+                                                <br />
+
                                             </div>
 
-
-
-                                        </div>
-                                            @*</td>
-
-
-                                                </tr>*@
                                         }
                                     </div>
-
-
-
-
                                 </div>
 
 
@@ -115,8 +119,6 @@
     var jQuery_3_1_0 = jQuery.noConflict();
 
 
-
-
     jQuery_3_1_0(document).ready(function () {
         jQuery_3_1_0("#myInput").on("keyup", function () {
             var value = jQuery_3_1_0(this).val().toLowerCase();
@@ -125,29 +127,9 @@
             });
         });
     });
-  
-
-
-    // basic usage
-    jQuery_3_1_0('.tablemanager').tablemanager({
-        firstSort: [[3, 0], [2, 0], [1, 'asc']],
-        disable: ["last"],
-        appendFilterby: true,
-        dateFormat: [[4, "mm-dd-yyyy"]],
-        debug: true,
-        vocabulary: {
-            voc_filter_by: 'Filter By',
-            voc_type_here_filter: 'Filter...',
-            voc_show_rows: 'عدد السجلات الحالية'
-        },
-        pagination: true,
-        showrows: [5, 10, 20, 50, 100],
-        disableFilterBy: [1]
-    });
-     //$('.tablemanager').tablemanager();
 
 
 
-
+   
 
 </script>
