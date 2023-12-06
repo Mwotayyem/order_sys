@@ -36,7 +36,7 @@ namespace MCE_Electronic_Orders.Controllers
         [Authorize(Roles = "comp,admin")]
         public ActionResult Index()
         {
-            return View(GetHeaderDetails());
+            return View(GetHeaderDetails2());
         }
 
         [Authorize(Roles = "market,admin")]
@@ -99,6 +99,27 @@ namespace MCE_Electronic_Orders.Controllers
             return tables;
         }
 
+        public Mixed GetHeaderDetails2()
+        {
+            var branchno = GetUserBranch();
+            List<MarketBranchDtl> query = (from d in _context.MarketBranchDtls
+                                           join h in _context.MarketBranchHds on d.OrderNo equals h.OrderNo
+                                           where h.Flag == 1 && h.CompNo == branchno
+                                           select d).ToList();
+            var tables = new Mixed
+            {
+                MarketBranchHds = _context.MarketBranchHds.Where(a => a.CompNo == branchno && a.Flag == 1).OrderByDescending(x => x.OrderNo),
+
+                MarketBranchDtls = query.AsEnumerable(),
+
+                OrdersMarket = _context.OrdersMarkets.ToList(),
+
+                OrdersLookupTable = _context.OrdersLookupTables.ToList()
+
+            };
+
+            return tables;
+        }
 
 
         [HttpPost]
