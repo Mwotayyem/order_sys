@@ -1,4 +1,4 @@
-﻿@model Items_Mixed
+﻿@model Item
 
 @{
     ViewData["Title"] = "Edit";
@@ -14,7 +14,7 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="ItemCode" />
 
-            <div class="form-group">
+            @*<div class="form-group">
                 <label asp-for="MainGroup" class="control-label"></label>
                 <input asp-for="MainGroup" class="form-control" />
                 <span asp-validation-for="MainGroup" class="text-danger"></span>
@@ -133,7 +133,7 @@
                 <label asp-for="RelatedBarcodes" class="control-label"></label>
                 <input asp-for="RelatedBarcodes" class="form-control" />
                 <span asp-validation-for="RelatedBarcodes" class="text-danger"></span>
-            </div>
+            </div>*@
             <div class="form-group">
                 <label asp-for="Files" class="control-label"></label>
                 <input asp-for="Files" class="form-control" />

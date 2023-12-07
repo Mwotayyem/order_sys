@@ -36,5 +36,14 @@ namespace MCE_Electronic_Orders.Models
         public int? NewAppItem { get; set; }
         public string RelatedBarcodes { get; set; }
         public byte[] ItmImageFile { get; set; }
+
+        [NotMapped]
+        public List<IFormFile> Files { get; set; }
+        [NotMapped]
+
+        public virtual ICollection<Item> Items_Collection { get; set; }
+        [NotMapped]
+
+        public IEnumerable<Item> Items_Enumerable { get; set; }
     }
 }
