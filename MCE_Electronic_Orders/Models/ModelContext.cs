@@ -35,7 +35,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
-
+        public virtual DbSet<Item> Items { get; set; }
 
 
 
@@ -114,11 +114,136 @@ namespace MCE_Electronic_Orders.Models
 
 
 
+            modelBuilder.Entity<Item>(entity =>
+            {
+                entity.HasKey(e => e.ItemCode)
+                    .HasName("SYS_C0013551");
 
+                entity.ToTable("ITEMS");
 
+                entity.HasIndex(e => e.ShortName, "IDX_0005");
 
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(300)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_CODE");
 
+                entity.Property(e => e.AppItem)
+                    .HasColumnType("int")
+                    .HasColumnName("APP_ITEM")
+                    .HasDefaultValueSql("0");
 
+                entity.Property(e => e.BrandCode)
+                    .HasColumnType("int")
+                    .HasColumnName("BRAND_CODE");
+
+                entity.Property(e => e.CheckInvest)
+                    .HasColumnType("int")
+                    .HasColumnName("CHECK_INVEST");
+
+                entity.Property(e => e.CountryCode)
+                    .HasColumnType("int")
+                    .HasColumnName("COUNTRY_CODE");
+
+                entity.Property(e => e.FalvorCode)
+                    .HasColumnType("int")
+                    .HasColumnName("FALVOR_CODE");
+
+                entity.Property(e => e.FullName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("FULL_NAME");
+
+                entity.Property(e => e.Group1)
+                    .HasColumnType("int")
+                    .HasColumnName("GROUP_1");
+
+                entity.Property(e => e.Group2)
+                    .HasColumnType("int")
+                    .HasColumnName("GROUP_2");
+
+                entity.Property(e => e.Group3)
+                    .HasColumnType("int")
+                    .HasColumnName("GROUP_3");
+
+                entity.Property(e => e.IssueUnit)
+                    .HasColumnType("int")
+                    .HasColumnName("ISSUE_UNIT");
+
+                entity.Property(e => e.ItemDesce)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_DESCE");
+
+                entity.Property(e => e.ItemMaxSale)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_MAX_SALE")
+                    .HasDefaultValueSql("0");
+
+                entity.Property(e => e.ItemSrlCode)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_SRL_CODE");
+
+                entity.Property(e => e.ItmImageFile)
+                    .HasColumnType("BLOB")
+                    .HasColumnName("ITM_IMAGE_FILE");
+
+                entity.Property(e => e.MainGroup)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MAIN_GROUP");
+
+                entity.Property(e => e.NewAppItem)
+                    .HasColumnType("int")
+                    .HasColumnName("NEW_APP_ITEM")
+                    .HasDefaultValueSql("0");
+
+                entity.Property(e => e.OfferCheck)
+                    .HasColumnType("int")
+                    .HasColumnName("OFFER_CHECK");
+
+                entity.Property(e => e.PackCode)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("PACK_CODE");
+
+                entity.Property(e => e.PurchaseUnit)
+                    .HasColumnType("int")
+                    .HasColumnName("PURCHASE_UNIT");
+
+                entity.Property(e => e.RelatedBarcodes)
+                    .HasMaxLength(1500)
+                    .IsUnicode(false)
+                    .HasColumnName("RELATED_BARCODES");
+
+                entity.Property(e => e.ShortName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SHORT_NAME");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("STATUS");
+
+                entity.Property(e => e.SubGroup)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUB_GROUP");
+
+                entity.Property(e => e.VolumeCapicity)
+                    .HasColumnType("int")
+                    .HasColumnName("VOLUME_CAPICITY");
+
+                entity.Property(e => e.VolumeCode)
+                    .HasColumnType("int")
+                    .HasColumnName("VOLUME_CODE");
+            });
 
 
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>

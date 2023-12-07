@@ -167,9 +167,9 @@ namespace MCE_Electronic_Orders.Controllers
         var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[i].ItemStatus).FirstOrDefault();
 
                 details[i].ItemStatus2 = itm_status.Descertion;
+            details[i].OrderStatus = header[0].Status;
             }
         
-            details[0].OrderStatus = header[0].Status;
 
             return Json(details);
     }

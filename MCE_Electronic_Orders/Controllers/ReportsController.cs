@@ -57,7 +57,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Spend_Income_Orders_RPT(string no, Mixed sm)
         {
-            var header = _context.MarketBranchHds.Where(d => d.OrderNo == int.Parse(no) && d.Status == 3).ToList();
+            var header = _context.MarketBranchHds.Where(d => d.OrderNo == int.Parse(no) && d.Status == 2).ToList();
             if (header.Count > 0)
             {
 

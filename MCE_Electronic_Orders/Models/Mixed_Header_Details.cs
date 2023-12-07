@@ -53,7 +53,6 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "اسم المادة")]
         public string ItemName { get; set; }
         [Display(Name = "الكمية")]
-        [Required]
         public Int64? ItemQty { get; set; }
         [Display(Name = "حالة المادة")]
         public Int64? ItemStatus { get; set; }

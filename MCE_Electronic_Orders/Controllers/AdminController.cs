@@ -19,7 +19,7 @@ namespace MCE_Electronic_Orders.Controllers
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
 
-        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash,ModelContext Commdiv, AppIdentityDbContext iden)
+        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash, ModelContext Commdiv, AppIdentityDbContext iden)
         {
             userManager = usrMgr;
             passwordHasher = passwordHash;
@@ -40,7 +40,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
             var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
-            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName" );
+            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
 
             return View();
         }
@@ -51,7 +51,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (ModelState.IsValid)
             {
                 var UserBranchNo = user.BRANCHID;
-                if (UserBranchNo==null)
+                if (UserBranchNo == null)
                 {
                     UserBranchNo = "1";
                 }
@@ -62,13 +62,13 @@ namespace MCE_Electronic_Orders.Controllers
                     BRANCHID = UserBranchNo,
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
-                   
+
                 };
                 IdentityResult result;
                 var EmailExisit = await userManager.FindByEmailAsync(appUser.Email);
                 if (EmailExisit is null)
                 {
-                 result = await userManager.CreateAsync(appUser, user.Password);
+                    result = await userManager.CreateAsync(appUser, user.Password);
                 }
                 else
                 {
@@ -98,42 +98,71 @@ namespace MCE_Electronic_Orders.Controllers
                         // log email failed 
                     }
                 }*/
-
                 if (result.Succeeded)
                 {
                     RoleModification model = new RoleModification();
-                    var userid1 = _contextUsers.Users.Select(o => new { o.Id,o.Email }).Where(m => m.Email== user.Email).SingleOrDefault();
+                    var userid1 = _contextUsers.Users.Select(o => new { o.Id, o.Email }).Where(m => m.Email == user.Email).SingleOrDefault();
 
                     AppUser user2 = await userManager.FindByIdAsync(userid1.Id);
                     if (user2 != null)
                     {
                         if (user.USERTYPE == 1)
                         {
-                            result = await userManager.AddToRoleAsync(user2, "store");
+                            result = await userManager.AddToRoleAsync(user2, "market");
                             if (!result.Succeeded)
                                 Errors(result);
 
                         }
                         else if (user.USERTYPE == 2)
                         {
-                            result = await userManager.AddToRoleAsync(user2, "mce");
+                            result = await userManager.AddToRoleAsync(user2, "comp");
                             if (!result.Succeeded)
                                 Errors(result);
 
                         }
                         else if (user.USERTYPE == 3)
                         {
-                            result = await userManager.AddToRoleAsync(user2, "comp");
+                            result = await userManager.AddToRoleAsync(user2, "admin");
                             if (!result.Succeeded)
                                 Errors(result);
                         }
                         else if (user.USERTYPE == 4)
                         {
-                            result = await userManager.AddToRoleAsync(user2, "admin");
+                            result = await userManager.AddToRoleAsync(user2, "trade");
                             if (!result.Succeeded)
                                 Errors(result);
                         }
-                       
+                        else if (user.USERTYPE == 5)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "fin");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                        else if (user.USERTYPE == 6)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "supply_inv");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                        else if (user.USERTYPE == 7)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "superviser_store");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                        else if (user.USERTYPE == 8)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "examin_comm");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+                        else if (user.USERTYPE == 9)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "store");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
+
                     }
                     //else
                     //{
@@ -159,7 +188,7 @@ namespace MCE_Electronic_Orders.Controllers
                     ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
 
                 }
-            return View(user);
+                return View(user);
             }
             else
             {
@@ -170,7 +199,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
                 ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
 
-            return View(user);
+                return View(user);
             }
         }
 

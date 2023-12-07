@@ -1,0 +1,100 @@
+﻿@model MCE_Electronic_Orders.Models.Item
+
+@{
+    ViewData["Title"] = "Create";
+}
+
+<h1>Create</h1>
+
+<h4>Item</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Create" asp-controller="Items" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="Group1" class="control-label"></label>
+                <input asp-for="Group1" class="form-control" />
+                <span asp-validation-for="Group1" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Group2" class="control-label"></label>
+                <input asp-for="Group2" class="form-control" />
+                <span asp-validation-for="Group2" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Group3" class="control-label"></label>
+                <input asp-for="Group3" class="form-control" />
+                <span asp-validation-for="Group3" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="BrandCode" class="control-label"></label>
+                <input asp-for="BrandCode" class="form-control" />
+                <span asp-validation-for="BrandCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FalvorCode" class="control-label"></label>
+                <input asp-for="FalvorCode" class="form-control" />
+                <span asp-validation-for="FalvorCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VolumeCode" class="control-label"></label>
+                <input asp-for="VolumeCode" class="form-control" />
+                <span asp-validation-for="VolumeCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="VolumeCapicity" class="control-label"></label>
+                <input asp-for="VolumeCapicity" class="form-control" />
+                <span asp-validation-for="VolumeCapicity" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="PurchaseUnit" class="control-label"></label>
+                <input asp-for="PurchaseUnit" class="form-control" />
+                <span asp-validation-for="PurchaseUnit" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="IssueUnit" class="control-label"></label>
+                <input asp-for="IssueUnit" class="form-control" />
+                <span asp-validation-for="IssueUnit" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="ItemDesce" class="control-label"></label>
+                <input asp-for="ItemDesce" class="form-control" />
+                <span asp-validation-for="ItemDesce" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CountryCode" class="control-label"></label>
+                <input asp-for="CountryCode" class="form-control" />
+                <span asp-validation-for="CountryCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="OfferCheck" class="control-label"></label>
+                <input asp-for="OfferCheck" class="form-control" />
+                <span asp-validation-for="OfferCheck" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="CheckInvest" class="control-label"></label>
+                <input asp-for="CheckInvest" class="form-control" />
+                <span asp-validation-for="CheckInvest" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="RelatedBarcodes" class="control-label"></label>
+                <input asp-for="RelatedBarcodes" class="form-control" />
+                <span asp-validation-for="RelatedBarcodes" class="text-danger"></span>
+            </div>
+            @*<div class="form-group">
+                <label asp-for="ItmImage_File" class="control-label"></label>
+                <input asp-for="ItmImage_File" class="form-control" />
+                <span asp-validation-for="ItmImage_File" class="text-danger"></span>
+            </div>*@
+            <div class="form-group">
+                <input type="submit" value="Create" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index">Back to List</a>
+</div>
+

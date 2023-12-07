@@ -173,7 +173,7 @@
     var Email;
     var Pass;
 
-    
+
     $("[id$=Email]").on('keyup', function () {
 
         var email = document.getElementById("Email").value;
@@ -212,8 +212,8 @@
         //});
 
 
-       function checkStrength(password) {
-           var strength = 0;
+        function checkStrength(password) {
+            var strength = 0;
 
             if (password.match(/([a-z].*[A-Z])|([A-Z].*[a-z])/)) {
                 strength += 1;
@@ -280,7 +280,7 @@
                 Pass = 0
                 CheckBtn();
                 CheckEmail();
-              
+
             } else if (strength == 2) {
                 $('#result').addClass('good');
                 $('#password-strength').removeClass('progress-bar-danger');
@@ -309,10 +309,10 @@
     });
 
 
-   
+
 
     function CheckBtn() {
-        if (Email == 1 && Pass==1) {
+        if (Email == 1 && Pass == 1) {
             $('#Save').prop('disabled', '');
         }
         else {
