@@ -98,9 +98,6 @@ namespace MCE_Electronic_Orders.Models
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_SALE_TAX");
 
-                entity.Property(e => e.ItmImagePath)
-                    .IsUnicode(false)
-                    .HasColumnName("ITM_IMAGE_PATH");
 
                 entity.Property(e => e.MceProfitMethod)
                     .HasMaxLength(1)

@@ -17,7 +17,6 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemSalePrice { get; set; }
         public decimal? Status { get; set; }
         public string MceProfitMethod { get; set; }
-        public string ItmImagePath { get; set; }
         [NotMapped]
         public IEnumerable<CommdivView> CommdivViews { get; set; }
         [NotMapped]
