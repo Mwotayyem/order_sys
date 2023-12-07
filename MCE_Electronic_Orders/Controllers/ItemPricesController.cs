@@ -68,17 +68,17 @@ namespace MCE_Electronic_Orders.Controllers
     {
         if (ModelState.IsValid)
         {
-                foreach (var item in Image)
-                {
-                    if (item.Length > 0)
-                    {
-                        using (var stream = new MemoryStream())
-                        {
-                            await item.CopyToAsync(stream);
-                            itemPrice.ItmImageFile = stream.ToArray();
-                        }
-                    }
-                }
+                //foreach (var item in Image)
+                //{
+                //    if (item.Length > 0)
+                //    {
+                //        using (var stream = new MemoryStream())
+                //        {
+                //            await item.CopyToAsync(stream);
+                //            itemPrice.ItmImageFile = stream.ToArray();
+                //        }
+                //    }
+                //}
 
 
 
