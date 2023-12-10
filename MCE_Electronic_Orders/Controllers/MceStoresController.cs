@@ -6,9 +6,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
+
     public class MceStoresController : Controller
     {
         private readonly ModelContext _context;

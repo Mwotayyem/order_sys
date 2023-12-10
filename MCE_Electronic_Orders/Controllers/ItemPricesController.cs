@@ -8,9 +8,12 @@ using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using System.IO;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
+
     public class ItemPricesController : Controller
     {
         private readonly ModelContext _context;

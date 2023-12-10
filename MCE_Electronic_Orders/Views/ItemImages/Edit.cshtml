@@ -1,0 +1,73 @@
+﻿@model MCE_Electronic_Orders.Models.ItemImage_Mixed
+
+@{
+    ViewData["Title"] = "Edit";
+}
+
+<h1>تعديل صورة مادة</h1>
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+
+<hr />
+
+
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="edit" id="myForm" onsubmit="loader()" asp-controller="ItemImages" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table class="table table-hover">
+
+                    <tbody>
+
+                        <tr class="table-primary">
+                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                            <input type="hidden" asp-for="Id" />
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Barcode" class="control-label"></label>
+                                    <input id="Txt_Barcode2" asp-for="Barcode" class="form-control" required />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemCode" class="control-label"></label>
+                                    <input asp-for="ItemCode" class="form-control" required readonly />
+                                    <span asp-validation-for="ItemCode" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+                        <tr>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Files" class="control-label"></label>
+                                    <input asp-for="Files" class="form-control" required />
+                                    <span asp-validation-for="Files" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="form-group">
+
+                    <img src="data:image/jpg;base64,@Convert.ToBase64String(Model.ImageFile)" style="width: 24%; border-radius: 38px; box-shadow: 3px 0px #000; border: 1px solid; " />
+
+                </div>
+                <br />
+                <br />
+                <div class="form-group">
+                    <input type="submit" value="Edit" class="btn btn-warning" /> | 
+                <a asp-action="Index" class="btn btn-info" >Back to List</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+

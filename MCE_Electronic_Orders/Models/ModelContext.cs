@@ -35,7 +35,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
-      
+        public virtual DbSet<ItemImage> ItemImages { get; set; }
 
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -50,7 +50,30 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+            modelBuilder.Entity<ItemImage>(entity =>
+            {
+                entity.ToTable("ITEM_IMAGES");
 
+                entity.Property(e => e.Id)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ID");
+
+                entity.Property(e => e.Barcode)
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE");
+
+                entity.Property(e => e.ImageFile)
+                    .IsRequired()
+                    .HasColumnType("BLOB")
+                    .HasColumnName("IMAGE_FILE");
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_CODE");
+            });
             modelBuilder.Entity<ItemPrice>(entity =>
             {
                 entity.HasKey(e => new { e.ItemCode, e.ItemBarcode, e.ItemPriceType })
