@@ -189,7 +189,7 @@
             success: function (response) {
 
 
-                var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>فرق سعر التكلفة</th><th>سعر البيع</th><th>فرق سعر البيع</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
+                var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData2(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>فرق سعر التكلفة</th><th>سعر البيع</th><th>فرق سعر البيع</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
 
 
                 jQuery_3_1_0.each(response, function (index, item) {
@@ -221,4 +221,46 @@
         });
     });
     jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#VoucherItems').collapse('show');")
+
+
+
+
+
+    jQuery_3_1_0(document).ready(function () {
+        jQuery_3_1_0("#myInput").on("keyup", function () {
+            var value = jQuery_3_1_0(this).val().toLowerCase();
+            jQuery_3_1_0("#myTable tr").filter(function () {
+                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
+
+    function GetData2(filter) {
+        var value = filter.value
+        value = value.toString().toLowerCase();
+
+        jQuery_3_1_0("#myTable2 tr").filter(function () {
+            jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+        });
+    }
+
+
+
+    jQuery_3_1_0(document).ready(function () {
+        jQuery_3_1_0("#myInput2").on("keyup", function () {
+            var value = jQuery_3_1_0(this).val().toLowerCase();
+            jQuery_3_1_0("#myTable2 tr").filter(function () {
+                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
+
+    function GetData(filter) {
+        var value = filter.value
+        value = value.toString().toLowerCase();
+
+        jQuery_3_1_0("#myTable2 tr").filter(function () {
+            jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
+        });
+    }
 </script>

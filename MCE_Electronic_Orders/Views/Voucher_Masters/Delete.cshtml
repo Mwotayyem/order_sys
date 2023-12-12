@@ -12,7 +12,7 @@
         display: block;
     }
 </style>
-@{int VoucherNo = 0; }
+@{int? VoucherStatus = 0; }
 <h4>حذف ضبط</h4>
 <hr />
 <form asp-action="Edit" id="myForm">
@@ -234,9 +234,14 @@
         {*@
     @*}*@
     <div class="form-group">
-        @*<a asp-action="Edit" class="btn btn-outline-danger" asp-route-id="0">حذف</a>*@
+        @{VoucherStatus = Model.VoucherStatus;
+            if (VoucherStatus == 1 || VoucherStatus == 4 || VoucherStatus == 5)
+            {
+                <input type="hidden" id="VoucherStatusHidden" value="@VoucherStatus" />
 
-        <input type="submit" value="حذف" asp-route-id="0" class="btn btn-outline-danger" />
+                <input type="submit" value="حذف" asp-route-id="0" class="btn btn-outline-danger" />
+            }
+        }
     </div>
 </form>
 <br />

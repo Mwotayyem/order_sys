@@ -116,9 +116,12 @@
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("fin") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                    <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Voucher_TransToFin">تحويل الى المالية</a>
-                                                    <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Delete">حذف ضبط</a>
+                                                    <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Voucher_TransToFin">الضبوطات المحولة</a>
                                                     <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Voucher_Query">استعلام عن ضبط</a>
+                                                }
+                                                @if ( User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
+                                                    <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Delete">حذف ضبط</a>
                                                 }
 
                                             </div>

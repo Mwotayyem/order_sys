@@ -381,7 +381,7 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "trade,admin")]
-        public IActionResult DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersVoucherMaster ordersFinMaster)
+        public IActionResult DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersVoucherMaster ordersFinMaster, Mixed_Vouchers_HD Mixed_Vouchers_HDS)
         {
             id = Request.Form["VoucherNo"].First();
             if (id != ordersFinMaster.VoucherNo)
@@ -398,7 +398,7 @@ namespace MCE_Electronic_Orders.Controllers
                         OracleCommand cmd = new OracleCommand();
                         constr.Open();
                         cmd.Connection = constr;
-                        cmd.CommandText = "UPDATE ORDERS_FIN_MASTER SET USERNAME_DELETED=N'" + ordersFinMaster.UsernameDeleted + "' , DATE_DELETED = sysdate, DELETE_NOTE = N'" + ordersFinMaster.DeleteNote + "', VOUCHER_STATUS=1 WHERE VOUCHER_NO=" + id + "";
+                        cmd.CommandText = "UPDATE ORDERS_VOUCHER_MASTER SET USERNAME_DELETED=N'" + Mixed_Vouchers_HDS.UsernameDeleted + "' , DATE_DELETED = sysdate, DELETE_NOTE = N'" + Mixed_Vouchers_HDS.DeleteNote + "', VOUCHER_STATUS=6 WHERE VOUCHER_NO=" + id + "";
                         cmd.CommandType = CommandType.Text;
                         cmd.ExecuteNonQuery();
                         constr.Close();
@@ -517,7 +517,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             for (int i = 0; i < OrdersVoucherMasters.Count; i++)
             {
-            var LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 13 && r.Code== OrdersVoucherMasters[i].VoucherStatus).OrderBy(c => c.Code).SingleOrDefault();
+                var LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 13 && r.Code == OrdersVoucherMasters[i].VoucherStatus).OrderBy(c => c.Code).SingleOrDefault();
                 OrdersVoucherMasters[i].VoucherStatusDesc = LookupTable_Collections.Descertion;
             }
             var model = new Mixed_Vouchers_HD()
@@ -669,9 +669,9 @@ namespace MCE_Electronic_Orders.Controllers
         public JsonResult GetVoucherData(string VoucherNo)
         {
 
-            var _Voucher = _context.OrdersVoucherMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal, o.TotalVal }).Where(m => m.VoucherNo == VoucherNo && m.VoucherStatus != 1).SingleOrDefault();
-            var _voucher_type = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 6 && r.Code == _Voucher.VoucherType).SingleOrDefault();
-            var _voucher_Status = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 8 && r.Code == _Voucher.VoucherStatus).SingleOrDefault();
+            var _Voucher = _context.OrdersVoucherMasters.Select(o => new { o.VoucherNo, o.MarketNo, o.MarketDesc, o.VoucherType, o.VoucherStatus, o.VoucherNote, o.SupplierNo, o.SupplierDesc, o.SumCostVal, o.SumPriceVal, o.TotalVal }).Where(m => m.VoucherNo == VoucherNo && m.VoucherStatus != 3).SingleOrDefault();
+            var _voucher_type = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 13 && r.Code == _Voucher.VoucherType).SingleOrDefault();
+            var _voucher_Status = _context.OrdersLookupTables.Select(o => new { o.Code, o.Type, o.Descertion }).Where(r => r.Type == 13 && r.Code == _Voucher.VoucherStatus).SingleOrDefault();
 
             var query = (from m in _context.OrdersVoucherMasters
                          join l in _context.OrdersVoucherMasters on m.VoucherNo equals l.VoucherNo
@@ -688,7 +688,7 @@ namespace MCE_Electronic_Orders.Controllers
                              SumCostVal = m.SumCostVal,
                              SumPriceVal = m.SumPriceVal,
                              TotalVal = m.TotalVal
-                         }).SingleOrDefault();
+                         }).FirstOrDefault();
 
 
             if (query.VoucherNo != null)
@@ -730,7 +730,7 @@ namespace MCE_Electronic_Orders.Controllers
                 throw new Exception("");
             }
             var userid1 = User.Identity.GetUserId();
-            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email,o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
+            var username = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.UserName }).Where(m => m.Id == userid1).SingleOrDefault();
             VM.VoucherStatus = VoucherStatus;
             VM.ToFincUser = username.UserName;
             VM.ToFincDate = DateTime.Now;
