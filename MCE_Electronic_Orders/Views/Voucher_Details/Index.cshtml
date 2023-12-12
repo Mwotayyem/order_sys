@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersFinDetail>
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersVoucherDetail>
 
 @{
     ViewData["Title"] = "Index";
@@ -13,7 +13,7 @@
     <thead>
         <tr>
             <th>
-                @Html.DisplayNameFor(model => model.DtlsReqno)
+                @Html.DisplayNameFor(model => model.AggNo)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.ItemDesc)
@@ -55,7 +55,7 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(modelItem => item.DtlsReqno)
+                @Html.DisplayFor(modelItem => item.AggNo)
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.ItemDesc)

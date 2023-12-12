@@ -13,7 +13,7 @@
     }
 </style>
 @{int VoucherNo = 0; }
-<h4>اضافة ضبط جديد</h4>
+<h4>حذف ضبط</h4>
 <hr />
 <form asp-action="Edit" id="myForm">
     <div class="row">
@@ -46,9 +46,9 @@
 
                             <td style="text-align: center;" colspan="3">
                                 <div class="form-group">
-                                    <label asp-for="Deletenote" class="control-label"></label>
-                                    <textarea asp-for="Deletenote" class="form-control" required></textarea>
-                                    <span asp-validation-for="Deletenote" class="text-danger"></span>
+                                    <label asp-for="DeleteNote" class="control-label"></label>
+                                    <textarea asp-for="DeleteNote" class="form-control" required></textarea>
+                                    <span asp-validation-for="DeleteNote" class="text-danger"></span>
                                 </div>
 
                             </td>
@@ -185,16 +185,16 @@
                         <tr class="table-primary">
                             <td>
                                 <div class="form-group">
-                                    <label asp-for="Usernamedeleted" class="control-label"></label>
-                                    <input asp-for="Usernamedeleted" class="form-control" readonly value="@User.Identity.GetUserName()" />
-                                    <span asp-validation-for="Usernamedeleted" class="text-danger"></span>
+                                    <label asp-for="UsernameDeleted" class="control-label"></label>
+                                    <input asp-for="UsernameDeleted" class="form-control" readonly value="@User.Identity.GetUserName()" />
+                                    <span asp-validation-for="UsernameDeleted" class="text-danger"></span>
                                 </div>
                             </td>
                             <td colspan="2">
                                 <div class="form-group">
-                                    <label asp-for="Datedeleted" class="control-label"></label>
-                                    <input type="datetime" asp-for="Datedeleted" class="form-control" readonly value="@DateTime.Now.ToString()" />
-                                    <span asp-validation-for="Datedeleted" class="text-danger"></span>
+                                    <label asp-for="DateDeleted" class="control-label"></label>
+                                    <input type="datetime" asp-for="DateDeleted" class="form-control" readonly value="@DateTime.Now.ToString()" />
+                                    <span asp-validation-for="DateDeleted" class="text-danger"></span>
                                 </div>
                             </td>
 

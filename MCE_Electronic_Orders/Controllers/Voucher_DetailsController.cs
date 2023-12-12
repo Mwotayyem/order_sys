@@ -21,7 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
         // GET: Voucher_Details
         public async Task<IActionResult> Index()
         {
-            var modelContext = _context.OrdersFinDetails.Include(o => o.DtlsVoucherNoNavigation);
+            var modelContext = _context.OrdersVoucherDetails.Include(o => o.DtlsVoucherNoNavigation);
             return View(await modelContext.ToListAsync());
         }
 
@@ -33,21 +33,21 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var ordersFinDetail = await _context.OrdersFinDetails
+            var OrdersVoucherDetail = await _context.OrdersVoucherDetails
                 .Include(o => o.DtlsVoucherNoNavigation)
-                .FirstOrDefaultAsync(m => m.ItemNo == id);
-            if (ordersFinDetail == null)
+                .FirstOrDefaultAsync(m => m.ItemNo == id.ToString());
+            if (OrdersVoucherDetail == null)
             {
                 return NotFound();
             }
 
-            return View(ordersFinDetail);
+            return View(OrdersVoucherDetail);
         }
 
         // GET: Voucher_Details/Create
         public IActionResult Create()
         {
-            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersFinMasters, "VoucherNo", "VoucherNo");
+            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersVoucherMasters, "VoucherNo", "VoucherNo");
             return View();
         }
 
@@ -56,16 +56,16 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("DtlsReqno,ItemNo,ItemDesc,CostVal,PriceVal,Qty,TotalVal,DtlsSeq,CostDiff,PriceDiff,DtlsVoucherNo,ReturnReason,Barcode")] OrdersFinDetail ordersFinDetail)
+        public async Task<IActionResult> Create([Bind("DtlsReqno,ItemNo,ItemDesc,CostVal,PriceVal,Qty,TotalVal,DtlsSeq,CostDiff,PriceDiff,DtlsVoucherNo,ReturnReason,Barcode")] OrdersVoucherDetail OrdersVoucherDetail)
         {
             if (ModelState.IsValid)
             {
-                _context.Add(ordersFinDetail);
+                _context.Add(OrdersVoucherDetail);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersFinMasters, "VoucherNo", "VoucherNo", ordersFinDetail.DtlsVoucherNo);
-            return View(ordersFinDetail);
+            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersVoucherMasters, "VoucherNo", "VoucherNo", OrdersVoucherDetail.DtlsVoucherNo);
+            return View(OrdersVoucherDetail);
         }
 
         // GET: Voucher_Details/Edit/5
@@ -76,13 +76,13 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var ordersFinDetail = await _context.OrdersFinDetails.FindAsync(id);
-            if (ordersFinDetail == null)
+            var OrdersVoucherDetail = await _context.OrdersVoucherDetails.FindAsync(id);
+            if (OrdersVoucherDetail == null)
             {
                 return NotFound();
             }
-            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersFinMasters, "VoucherNo", "VoucherNo", ordersFinDetail.DtlsVoucherNo);
-            return View(ordersFinDetail);
+            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersVoucherMasters, "VoucherNo", "VoucherNo", OrdersVoucherDetail.DtlsVoucherNo);
+            return View(OrdersVoucherDetail);
         }
 
         // POST: Voucher_Details/Edit/5
@@ -90,9 +90,9 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(decimal id, [Bind("DtlsReqno,ItemNo,ItemDesc,CostVal,PriceVal,Qty,TotalVal,DtlsSeq,CostDiff,PriceDiff,DtlsVoucherNo,ReturnReason,Barcode")] OrdersFinDetail ordersFinDetail)
+        public async Task<IActionResult> Edit(decimal id, [Bind("DtlsReqno,ItemNo,ItemDesc,CostVal,PriceVal,Qty,TotalVal,DtlsSeq,CostDiff,PriceDiff,DtlsVoucherNo,ReturnReason,Barcode")] OrdersVoucherDetail OrdersVoucherDetail)
         {
-            if (id != ordersFinDetail.ItemNo)
+            if (id.ToString() != OrdersVoucherDetail.ItemNo)
             {
                 return NotFound();
             }
@@ -101,12 +101,12 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 try
                 {
-                    _context.Update(ordersFinDetail);
+                    _context.Update(OrdersVoucherDetail);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!OrdersFinDetailExists(ordersFinDetail.ItemNo))
+                    if (!OrdersVoucherDetailExists(OrdersVoucherDetail.ItemNo))
                     {
                         return NotFound();
                     }
@@ -117,8 +117,8 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersFinMasters, "VoucherNo", "VoucherNo", ordersFinDetail.DtlsVoucherNo);
-            return View(ordersFinDetail);
+            ViewData["DtlsVoucherNo"] = new SelectList(_context.OrdersVoucherMasters, "VoucherNo", "VoucherNo", OrdersVoucherDetail.DtlsVoucherNo);
+            return View(OrdersVoucherDetail);
         }
 
         // GET: Voucher_Details/Delete/5
@@ -129,15 +129,15 @@ namespace MCE_Electronic_Orders.Controllers
                 return NotFound();
             }
 
-            var ordersFinDetail = await _context.OrdersFinDetails
+            var OrdersVoucherDetail = await _context.OrdersVoucherDetails
                 .Include(o => o.DtlsVoucherNoNavigation)
-                .FirstOrDefaultAsync(m => m.ItemNo == id);
-            if (ordersFinDetail == null)
+                .FirstOrDefaultAsync(m => m.ItemNo == id.ToString());
+            if (OrdersVoucherDetail == null)
             {
                 return NotFound();
             }
 
-            return View(ordersFinDetail);
+            return View(OrdersVoucherDetail);
         }
 
         // POST: Voucher_Details/Delete/5
@@ -145,20 +145,20 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(decimal id)
         {
-            //var ordersFinDetail =  _context.OrdersFinDetails.Find(id);
-            var ordersFinDetail = await _context.OrdersFinDetails
+            //var OrdersVoucherDetail =  _context.OrdersVoucherDetails.Find(id);
+            var OrdersVoucherDetail = await _context.OrdersVoucherDetails
               .Include(o => o.DtlsVoucherNoNavigation)
-              .FirstOrDefaultAsync(m => m.ItemNo == id);
+              .FirstOrDefaultAsync(m => m.ItemNo == id.ToString());
 
-            _context.OrdersFinDetails.Remove(ordersFinDetail);
+            _context.OrdersVoucherDetails.Remove(OrdersVoucherDetail);
             await _context.SaveChangesAsync();
             return RedirectToAction("create", "Voucher_Masters");
             //return RedirectToAction(nameof(Index));
         }
 
-        private bool OrdersFinDetailExists(decimal id)
+        private bool OrdersVoucherDetailExists(string id)
         {
-            return _context.OrdersFinDetails.Any(e => e.ItemNo == id);
+            return _context.OrdersVoucherDetails.Any(e => e.ItemNo == id);
         }
     }
 }

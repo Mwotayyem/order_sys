@@ -2,12 +2,12 @@
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
-    ViewData["Title"] = "ترحيل الضبوطات الى الشعبة المالية";
+    ViewData["Title"] = "ترحيل الضبوطات";
 }
 
-<h1>قائمة الضبوطات</h1>
+<h1>ترحيل الضبوطات</h1>
 
-
+@{ string Role="";}
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
 
@@ -17,10 +17,22 @@
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 
 <div class="form-horizontal">
-    <h4>عرض الضبوطات الغير مرحلة</h4>
+    <h4>عرض الضبوطات</h4>
     <hr />
 
     <div class="panel-group col-lg-12 col-lg-offset-0" id="accordion">
+        @{ 
+            if (User.IsInRole("fin"))
+            {
+                Role = "fin";
+            }
+            else if (User.IsInRole("trade"))
+            {
+                Role = "trade";
+            }
+        <input type="hidden" id="UserRoleHidden" value="@Role" />
+        }
+
         <div class="panel panel-primary">
             <div class="panel-heading">
                 <h4 class="panel-title">
@@ -36,47 +48,98 @@
                                 <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
                                     <thead>
                                         <tr class="table-primary">
-                                            <th>رقم الدفعة</th>
                                             <th>رقم الضبط</th>
                                             <th>اسم السوق</th>
+                                            <td>رقم الدفعة</td>
+                                            <td>حالة الضبط</td>
+                                            <td>الملاحظات</td>
                                             <th>تاريخ الانشاء</th>
+                                            <td>الاجراء</td>
                                         </tr>
                                     </thead>
                                     <tbody id="myTable">
                                         @{
-                                            foreach (var item in Model.OrdersFinMasters.Where(c => c.Flag == 1).Where(a => a.VoucherStatus == 2).OrderByDescending(x => x.PayNo).OrderBy(x => x.MarketDesc).OrderBy(x => x.VoucherNo))
+                                            foreach (var item in Model.OrdersVoucherMasters.Where(c => c.Flag == 1).OrderByDescending(x => x.VoucherNo).OrderBy(x => x.MarketDesc))
                                             {
 
-                                                <tr class="table-light" data-order-no="@item.PayNo">
-                                                    <th>@item.PayNo</th>
-                                                    <input type="hidden" id="PayNoHidden" value="@item.PayNo"/>
+                                                <tr class="table-light" data-order-no="@item.VoucherNo">
                                                     <th>@item.VoucherNo</th>
+                                                    <input type="hidden" id="PayNoHidden" value="@item.VoucherNo" />
                                                     <td>@item.MarketDesc</td>
+                                                    <td>@item.BatchNo</td>
+                                                    <td>@item.VoucherStatusDesc</td>
+                                                    <td>@item.VoucherNote</td>
                                                     <td>@item.DateTrn</td>
+                                                    <td>
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.VoucherNo">عرض المواد</a>
+                                                    </td>
                                                 </tr>
                                             }
                                         }
                                     </tbody>
                                     <tfoot>
                                         <tr class="table-primary">
-                                            <th>رقم الدفعة</th>
-                                            <th>رقم الطلب</th>
+                                            <th>رقم الضبط</th>
                                             <th>اسم السوق</th>
+                                            <td>رقم الدفعة</td>
+                                            <td>حالة الضبط</td>
+                                            <td>الملاحظات</td>
                                             <th>تاريخ الانشاء</th>
+                                            <td>الاجراء</td>
+
                                         </tr>
                                     </tfoot>
                                 </table>
                             </div>
                         </div>
                     </div>
-                    @if (!User.IsInRole("admin"))
-                    {
-                        <a id="Transfer_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
-                    }
+
                 </div>
             </div>
         </div>
+        <div class="panel panel-primary">
+            <div class="panel-heading">
+                <h4 class="panel-title">
+                    <a class="info" id="VoucheritemsL" data-parent="#accordion" href="#VoucherItems">مواد الضبط</a>
+                </h4>
+            </div>
+            <div id="VoucherItems" class="panel-collapse collapse">
+                <div class="panel-body">
 
+                    <div class="form-group">
+                        @*<p>Header</p>*@
+                        <div class="col-md-12">
+
+                            <div>
+                                <!-- Third Table: Order Details -->
+                                <div id="order-details" @*style="display: none;"*@>
+                                    <div id="details-container">
+                                        <!-- The details table will be loaded here -->
+                                    </div>
+                                    @if (!User.IsInRole("admin"))
+                                    {
+
+                                        <div id="details-container2">
+                                            <!-- The details table will be loaded here -->
+                                        </div>
+                                    }
+
+                                    <!--<div>-->
+                                    <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
+                                    <!--<button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">استلام الطلب</button>
+
+
+                                </div>-->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    @*<button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>*@
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -87,19 +150,17 @@
 
 
 <script>
-
     var jQuery_3_1_0 = jQuery.noConflict();
-
 </script>
 <script src="~/js/tableManager.js"></script>
 <script type="text/javascript">
-    jQuery_3_1_0('#Transfer_Btn').on('click', function () {
-        var PayNo = jQuery_3_1_0('#VoucherNoHidden').val();
+    jQuery_3_1_0(document).on("click", "#Transfer_Btn", function () {
+        var VoucherNo = jQuery_3_1_0(this).data('voucher-no');
         if (confirm("سيتم ترحيل الضبط بشكل نهائي ,هل أنت متأكد من ترحيل الضبط؟")) {
             jQuery_3_1_0.ajax({
                 url: "/Voucher_Masters/TransferToFin",
                 type: "POST",
-                data: { "PayNo": VoucherNo },
+                data: { "VoucherNo": VoucherNo },
                 success: function (response) {
                     alert(response.message);
                     window.location.href = "/Voucher_Masters/create"
@@ -112,6 +173,52 @@
             });
         }
     });
-</script>
 
-<!-- External jQuery -->
+
+    // Show Order Details
+    jQuery_3_1_0(".show-order-details").click(function () {
+        var voucher_no = $(this).data("order-no");
+        var Role = $("#UserRoleHidden").val();
+
+        var seq = 0;
+        var Button = "";
+        jQuery_3_1_0.ajax({
+            url: "/Voucher_Masters/GetDetails",
+            type: "GET",
+            data: { "VoucherNo": voucher_no },
+            success: function (response) {
+
+
+                var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>فرق سعر التكلفة</th><th>سعر البيع</th><th>فرق سعر البيع</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
+
+
+                jQuery_3_1_0.each(response, function (index, item) {
+                    seq += 1;
+                    detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
+                    if (item.voucherStatus == 1 && Role=="trade") {
+
+                        Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 1' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
+                    }
+                    else if (item.voucherStatus == 2 && Role == "fin") {
+                        Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 2' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
+
+                    }
+                    else  {
+                        Button = ""
+
+                    }
+                });
+
+                detailsTable += "</tbody></table>";
+
+                jQuery_3_1_0("#details-container").html(detailsTable);
+                jQuery_3_1_0("#details-container2").html(Button);
+
+                jQuery_3_1_0(".finish-order").data("order-no", voucher_no);
+                jQuery_3_1_0("#order-details").show();
+                jQuery_3_1_0('.finish-order').css('display', 'block');
+            }
+        });
+    });
+    jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#VoucherItems').collapse('show');")
+</script>

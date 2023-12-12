@@ -6,11 +6,11 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MCE_Electronic_Orders.Models
 {
-    public partial class OrdersFinMaster
+    public partial class OrdersVoucherMaster
     {
-        public OrdersFinMaster()
+        public OrdersVoucherMaster()
         {
-            OrdersFinDetails = new HashSet<OrdersFinDetail>();
+            OrdersVoucherDetails = new HashSet<OrdersVoucherDetail>();
         }
 
         public int MasterSeq { get; set; }
@@ -20,31 +20,26 @@ namespace MCE_Electronic_Orders.Models
         public string SupplierDesc { get; set; }
         public decimal TotalVal { get; set; }
         public DateTime DateTrn { get; set; }
-        [NotMapped]
-        public DateTime DateFrom { get; set; }
-        [NotMapped]
-        public DateTime DateTo { get; set; }
         public string UserMan { get; set; }
         public string VoucherNo { get; set; }
         public decimal SumCostVal { get; set; }
         public decimal SumPriceVal { get; set; }
         public string VoucherNote { get; set; }
+        [NotMapped]
+        public string VoucherStatusDesc { get; set; }
         public int? VoucherStatus { get; set; }
         public int VoucherType { get; set; }
-        public int? CircleFlag { get; set; }
-        public int? PayNo { get; set; }
-        public string ToTradeUser { get; set; }
-        public DateTime? ToTradeDate { get; set; }
         public string ToFincUser { get; set; }
         public DateTime? ToFincDate { get; set; }
-        public byte? UpdateFlag { get; set; }
-        public decimal? SupplierNatId { get; set; }
-        public Int64? CompVouno { get; set; }
-        public string Usernamedeleted { get; set; }
-        public DateTime? Datedeleted { get; set; }
-        public string Deletenote { get; set; }
-        public int Flag { get; set; }
+        public int? UpdateFlag { get; set; }
+        public int? SupplierNatId { get; set; }
+        public int? CompVouno { get; set; }
+        public string UsernameDeleted { get; set; }
+        public DateTime? DateDeleted { get; set; }
+        public string DeleteNote { get; set; }
+        public string BatchNo { get; set; }
+        public int? Flag { get; set; }
 
-        public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }
+        public virtual ICollection<OrdersVoucherDetail> OrdersVoucherDetails { get; set; }
     }
 }

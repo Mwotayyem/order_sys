@@ -173,9 +173,8 @@
             var SelectedText_SupplierNo = $("#VoucherType_DDL :selected").val();
             if (SelectedText_SupplierNo == 3) {
                 document.getElementById('CompVouno_div').style.visibility = 'initial';
-
                 var CompNo = $("#SupplierNo").val();
-
+                alert(CompNo)
                 $.ajax({
                     url: "/Voucher_Masters/Fill_CompVouno",
                     type: "POST",
@@ -202,12 +201,20 @@
 
             }
 
-            $('#SupplierNo').val($("#SupplierDesc_DDL").val());
-            $('#SupplierNo').prop('readonly', true);
-            $("#SupplierDesc").val($("#SupplierDesc_DDL :selected").text());
+            //$('#SupplierNo').val($("#SupplierDesc_DDL").val());
+            //$('#SupplierNo').prop('readonly', true);
+            //$("#SupplierDesc").val($("#SupplierDesc_DDL :selected").text());
         });
 
-
+        $("[id$=ReturnReason_DDL]").on('change', function () {
+            var SelectedText_ReturnReason_DDL = $("#ReturnReason_DDL :selected").val();
+            if (SelectedText_ReturnReason_DDL == 24) {
+                document.getElementById('Notes_Details').style.visibility = 'initial';
+            }
+            else {
+                document.getElementById('Notes_Details').style.visibility = 'hidden';
+            }
+        });
 
     </script>
 

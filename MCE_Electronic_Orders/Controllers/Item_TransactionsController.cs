@@ -35,7 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
             var ELECTRONIC_DESTRIBUTIONS = _context.ElDstpOrderHds.Where(c => c.DstpCreateDate >= datenow).Count();
             ViewData["ELECTRONIC_DESTRIBUTIONS"] = ELECTRONIC_DESTRIBUTIONS;
 
-            var VOUCHERS = _context.OrdersFinMasters.Where(c => c.DateTrn >= datenow).Count();
+            var VOUCHERS = _context.OrdersVoucherMasters.Where(c => c.DateTrn >= datenow).Count();
             ViewData["VOUCHERS"] = VOUCHERS;
 
             return View("Index");

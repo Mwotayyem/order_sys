@@ -11,11 +11,12 @@ namespace MCE_Electronic_Orders.Models
     {
         public Mixed_Vouchers_HD()
         {
-            Master_Collections = new HashSet<OrdersFinMaster>();
-            Details_Collections = new HashSet<OrdersFinDetail>();
+            Master_Collections = new HashSet<OrdersVoucherMaster>();
+            Details_Collections = new HashSet<OrdersVoucherDetail>();
             LookupTable_Collections = new HashSet<OrdersLookupTable>();
+            OrdersVoucherDetails = new HashSet<OrdersVoucherDetail>();
         }
-
+        
         [Display(Name = "التسلسل")]
         public int MasterSeq { get; set; }
         [Display(Name = "رقم السوق")]
@@ -29,19 +30,9 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "قيمة الضبط الكلية")]
         public decimal TotalVal { get; set; }
         [Display(Name = "تاريخ الضبط")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         //اوتماتيك
-        [DisplayFormat(ApplyFormatInEditMode =true,DataFormatString ="{0:dd/MM/yyyy HH:MM:ss tt}")]
         public DateTime DateTrn { get; set; }
-        [Display(Name = "تاريخ من")]
-        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
-
-        [NotMapped]
-        public DateTime DateFrom { get; set; }
-        [Display(Name = "تاريخ الى")]
-        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
-
-        [NotMapped]
-        public DateTime DateTo { get; set; }
         [Display(Name = "اسم منشئ الضبط")]
         public string UserMan { get; set; }
         [Display(Name = "رقم الضبط")]
@@ -52,52 +43,50 @@ namespace MCE_Electronic_Orders.Models
         public decimal SumPriceVal { get; set; }
         [Display(Name = "ملاحظات")]
         public string VoucherNote { get; set; }
-        public string Note { get; set; }
         [Display(Name = "حالة الضبط")]
-        public byte? VoucherStatus { get; set; }
+        public int? VoucherStatus { get; set; }
         [Display(Name = "نوع الضبط")]
         // 0 تسليم
         // 1 اتلاف
         // 2نقص فاتورة
-        public byte VoucherType { get; set; }
-        [Display(Name = "رقم التحويل")]
-        public byte? CircleFlag { get; set; }
-        [Display(Name = "رقم الدفعة")]
-        public int? PayNo { get; set; }
-        [Display(Name = "اسم مستخدم التجارية")]
-        public string ToTradeUser { get; set; }
-        [Display(Name = "تاريخ الترحيل الى التجارية")]
-        public DateTime? ToTradeDate { get; set; }
+        public int VoucherType { get; set; }
         [Display(Name = "اسم مستخدم المالية")]
         public string ToFincUser { get; set; }
         [Display(Name = "تاريخ الترحيل الى المالية")]
         public DateTime? ToFincDate { get; set; }
         [Display(Name = "حالة الترحيل")]
-        public byte? UpdateFlag { get; set; }
+        public int? UpdateFlag { get; set; }
         [Display(Name = "الرقم الوطني للشركة")]
-        public decimal? SupplierNatId { get; set; }
+        public int? SupplierNatId { get; set; }
         [Display(Name = "فاتورة الشركة")]
-        public Int64? CompVouno { get; set; }
+        public int? CompVouno { get; set; }
         [Display(Name = "اسم مستخدم حذف الضبط")]
-        public string Usernamedeleted { get; set; }
+        public string UsernameDeleted { get; set; }
         [Display(Name = "تاريخ حذف الضبط")]
-        public DateTime? Datedeleted { get; set; }
+        public DateTime? DateDeleted { get; set; }
         [Display(Name = "سبب حذف الضبط")]
-        public string Deletenote { get; set; }
-        public int Flag { get; set; }
+        public string DeleteNote { get; set; }
+        [Display(Name = "رقم الدفعة")]
+        public string BatchNo { get; set; }
 
+        public int? Flag { get; set; }
 
-        public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }
-        public virtual ICollection<OrdersFinMaster> OrdersFinMasters { get; set; }
+        [Display(Name = "تاريخ من")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
 
+        [NotMapped]
+        public DateTime DateFrom { get; set; }
+        [Display(Name = "تاريخ الى")]
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
 
-
-
+        [NotMapped]
+        public DateTime DateTo { get; set; }
+        //*******************************************Details*********************************
         [Display(Name = "رقم الاتفاقية")]
-        public Int64? DtlsReqno { get; set; }
+        public int? AggNo { get; set; }
 
         [Display(Name = "رقم المادة")]
-        public Int64 ItemNo { get; set; }
+        public string ItemNo { get; set; }
 
         [Display(Name = "اسم المادة")]
         public string ItemDesc { get; set; }
@@ -108,7 +97,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "الكمية")]
         public int Qty { get; set; }
         [Display(Name = "مجموع سعر الكميات")]
-        public decimal TotalVal1 { get; set; }
+        public decimal TotalVal_Details { get; set; }
         [Display(Name = "تسلسل الضبط")]
         public decimal DtlsSeq { get; set; }
         [Display(Name = "فروقات سعر التكلفة")]
@@ -118,13 +107,15 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الضبط")]
         public string DtlsVoucherNo { get; set; }
         [Display(Name = "سبب ارجاع المادة")]
-        public byte ReturnReason { get; set; }
+        public int ReturnReason { get; set; }
         [Display(Name = "الباركود")]
         public string Barcode { get; set; }
+        public int? UpdateQtyFlag { get; set; }
+        [Display(Name = "الملاحظات")]
+        public string Notes { get; set; }
 
-        public virtual OrdersFinMaster DtlsVoucherNoNavigation { get; set; }
 
-
+        public virtual OrdersVoucherMaster DtlsVoucherNoNavigation { get; set; }
 
 
 
@@ -133,9 +124,13 @@ namespace MCE_Electronic_Orders.Models
         public decimal? Code { get; set; }
         public string Descertion { get; set; }
 
+        public virtual ICollection<OrdersVoucherDetail> OrdersVoucherDetails { get; set; }
+
+        public virtual ICollection<OrdersVoucherMaster> OrdersVoucherMasters { get; set; }
+
         public IEnumerable<OrdersLookupTable> LookupTable_Collections { get; set; }
-        public IEnumerable<OrdersFinDetail> Details_Collections { get; set; }
-        public IEnumerable<OrdersFinMaster> Master_Collections { get; set; }
+        public IEnumerable<OrdersVoucherDetail> Details_Collections { get; set; }
+        public IEnumerable<OrdersVoucherMaster> Master_Collections { get; set; }
         public IEnumerable<OrdersMarket> OrdersMarket { get; set; }
 
     }
