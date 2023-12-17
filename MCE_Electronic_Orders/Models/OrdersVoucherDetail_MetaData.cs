@@ -29,13 +29,13 @@ namespace MCE_Electronic_Orders.Models
         public decimal PriceVal { get; set; }
         [Display(Name = "الكمية")]
         public int Qty { get; set; }
-        [Display(Name = "مجموع سعر الكميات")]
-        public decimal TotalVal { get; set; }
+        [Display(Name = "الفرق")]
+        public decimal TotalVal_Details { get; set; }
         [Display(Name = "تسلسل الضبط")]
         public decimal DtlsSeq { get; set; }
-        [Display(Name = "فروقات سعر التكلفة")]
+        [Display(Name = "مجموع سعر التكلفة")]
         public decimal CostDiff { get; set; }
-        [Display(Name = "فروقات سعر البيع")]
+        [Display(Name = "مجموع سعر البيع")]
         public decimal PriceDiff { get; set; }
         [Display(Name = "رقم الضبط")]
         public string DtlsVoucherNo { get; set; }

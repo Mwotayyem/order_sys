@@ -28,7 +28,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "اسم الشركة")]
         public string SupplierDesc { get; set; }
         [Display(Name = "قيمة الضبط الكلية")]
-        public decimal TotalVal { get; set; }
+        public decimal? TotalVal { get; set; }
         [Display(Name = "تاريخ الضبط")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         //اوتماتيك
@@ -37,14 +37,17 @@ namespace MCE_Electronic_Orders.Models
         public string UserMan { get; set; }
         [Display(Name = "رقم الضبط")]
         public string VoucherNo { get; set; }
-        [Display(Name = "فروقات سعر الكلفة")]
+        [Display(Name = "مجموع سعر الكلفة")]
         public decimal SumCostVal { get; set; }
-        [Display(Name = "فروقات سعر البيع")]
+        [Display(Name = "مجموع سعر البيع")]
         public decimal SumPriceVal { get; set; }
         [Display(Name = "ملاحظات")]
         public string VoucherNote { get; set; }
         [Display(Name = "حالة الضبط")]
         public int? VoucherStatus { get; set; }
+        [NotMapped]
+        [Display(Name = "حالة الضبط")]
+        public string VoucherStatusDesc { get; set; }
         [Display(Name = "نوع الضبط")]
         // 0 تسليم
         // 1 اتلاف
@@ -71,16 +74,18 @@ namespace MCE_Electronic_Orders.Models
 
         public int? Flag { get; set; }
 
-        [Display(Name = "تاريخ من")]
+        [NotMapped]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+        public DateTime? DateFrom { get; set; }
 
         [NotMapped]
-        public DateTime DateFrom { get; set; }
-        [Display(Name = "تاريخ الى")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
+        public DateTime? DateTo { get; set; }
 
         [NotMapped]
-        public DateTime DateTo { get; set; }
+        [Display(Name = "نوع الضبط")]
+        public string VoucherTypeDesc { get; set; }
+
         //*******************************************Details*********************************
         [Display(Name = "رقم الاتفاقية")]
         public int? AggNo { get; set; }
@@ -96,13 +101,13 @@ namespace MCE_Electronic_Orders.Models
         public decimal PriceVal { get; set; }
         [Display(Name = "الكمية")]
         public int Qty { get; set; }
-        [Display(Name = "مجموع سعر الكميات")]
+        [Display(Name = "الفرق")]
         public decimal TotalVal_Details { get; set; }
         [Display(Name = "تسلسل الضبط")]
         public decimal DtlsSeq { get; set; }
-        [Display(Name = "فروقات سعر التكلفة")]
+        [Display(Name = "مجموع سعر التكلفة")]
         public decimal CostDiff { get; set; }
-        [Display(Name = "فروقات سعر البيع")]
+        [Display(Name = "مجموع سعر البيع")]
         public decimal PriceDiff { get; set; }
         [Display(Name = "رقم الضبط")]
         public string DtlsVoucherNo { get; set; }

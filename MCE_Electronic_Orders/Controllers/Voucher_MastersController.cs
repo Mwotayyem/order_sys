@@ -42,7 +42,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Master_Details_ForReport(id));
         }
 
-        [Authorize(Roles = "fin,trade,admin")]
+        [Authorize(Roles = "market,fin,trade,admin")]
 
         public IActionResult Voucher_TransToFin(Mixed_Vouchers_HD VHD)
         {
@@ -60,48 +60,143 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        [Authorize(Roles = "trade,fin,admin")]
+        [Authorize(Roles = "market,trade,fin,admin")]
         public IActionResult Voucher_Query(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
         }
 
+
+
         [HttpPost]
-        [Authorize(Roles = "trade,fin,admin")]
+        [Authorize(Roles = "market,trade,fin,admin")]
         public IActionResult Voucher_Query()
         {
-            string VoucherNo = Request.Form["VoucherNo"].First();
-            string MarketNo = Request.Form["MarketNo"].First();
-            var VoucherType_DDL = Request.Form["VoucherType"].First();
-            var VoucherStatus_DDL = Request.Form["VoucherStatus"].First();
-            string df = Request.Form["DateFrom"];
-            DateTime DateFrom = DateTime.Parse(df);
-            string dt = Request.Form["DateTo"];
-            DateTime DateTo = DateTime.Parse(dt);
-            //var DateFrom = new DateTime(long.Parse(Request.Form["DateFrom"].First().ToString()));
-            //var DateTo = new DateTime(long.Parse(Request.Query["DateTo"].First().ToString()));
-            var SupplierNo = Request.Form["SupplierNo"].First();
-            var PayNo = Request.Form["PayNo"].First();
-            if (PayNo == "")
+            Response.Cookies.Delete("VoucherNo");
+            Response.Cookies.Delete("MarketNo");
+            Response.Cookies.Delete("DateFrom");
+            Response.Cookies.Delete("DateTo");
+            Response.Cookies.Delete("VoucherStatus");
+            Response.Cookies.Delete("VoucherType");
+            Response.Cookies.Delete("SupplierNo");
+
+
+
+            CookieOptions option = new CookieOptions();
+            option.Expires = DateTime.Now.AddMinutes(10);
+
+            string VoucherNo = Request.Form["VoucherNo"].FirstOrDefault();
+            if (VoucherNo == "")
             {
-                PayNo = "0";
+                VoucherNo = "";
             }
-
-            List<OrdersVoucherDetail> query = (from i in _context.OrdersVoucherDetails
-                                               join h in _context.OrdersVoucherMasters on i.DtlsVoucherNo equals h.VoucherNo
-                                               where (h.VoucherNo == VoucherNo || h.VoucherNo == "0")
-                                               && (h.MarketNo == int.Parse(MarketNo) || h.MarketNo == 0)
-                                               && (h.VoucherType == int.Parse(VoucherType_DDL) || h.VoucherType == 0)
-                                               && (h.VoucherStatus == int.Parse(VoucherStatus_DDL) || h.VoucherStatus == 0)
-                                               && ((h.DateTrn >= DateFrom && h.DateTrn <= DateTo) || h.DateTrn == null)
-                                               && (h.SupplierNo == int.Parse(SupplierNo) || h.SupplierNo == 0)
+            Response.Cookies.Append("VoucherNo", VoucherNo, option);
 
 
-                                               select i).ToList();
-            Mixed_Vouchers_HD VHD = new Mixed_Vouchers_HD();
-            Get_Master_Details_Companies(VHD);
-            return View(query);
+            string MarketNo = Request.Form["MarketNo"].FirstOrDefault();
+            if (MarketNo == "0")
+            {
+                MarketNo = "";
+            }
+            Response.Cookies.Append("MarketNo", MarketNo, option);
+
+
+            string VoucherType = Request.Form["VoucherType"].FirstOrDefault();
+            if (VoucherType == "0")
+            {
+                VoucherType = "";
+            }
+            Response.Cookies.Append("VoucherType", VoucherType, option);
+
+
+            string df = Request.Form["DateFrom"];
+            DateTime? DateFrom = string.IsNullOrEmpty(df) ? (DateTime?)null : DateTime.Parse(df);
+
+            Response.Cookies.Append("DateFrom", DateFrom.ToString(), option);
+
+
+            string dt = Request.Form["DateTo"];
+            DateTime? DateTo = string.IsNullOrEmpty(dt) ? (DateTime?)null : DateTime.Parse(dt);
+            Response.Cookies.Append("DateTo", DateTo.ToString(), option);
+
+
+
+            string VoucherStatus = Request.Form["VoucherStatus"].FirstOrDefault();
+            if (VoucherStatus == "0")
+            {
+                VoucherStatus = "";
+            }
+            Response.Cookies.Append("VoucherStatus", VoucherStatus, option);
+
+
+            string SupplierNo = Request.Form["SupplierNo"].FirstOrDefault();
+            if (SupplierNo == "0")
+            {
+                SupplierNo = "";
+            }
+            Response.Cookies.Append("SupplierNo", SupplierNo, option);
+
+
+
+            //List<OrdersVoucherMaster> queryMaster = new List<OrdersVoucherMaster>();
+
+            var queryMaster = _context.OrdersVoucherMasters
+                .Where(h => (string.IsNullOrEmpty(VoucherNo) || h.VoucherNo == VoucherNo)
+                    && (string.IsNullOrEmpty(MarketNo) || h.MarketNo == int.Parse(MarketNo))
+                    && (string.IsNullOrEmpty(VoucherType) || h.VoucherType == int.Parse(VoucherType))
+                    && (string.IsNullOrEmpty(VoucherStatus) || h.VoucherStatus == int.Parse(VoucherStatus))
+                    && (string.IsNullOrEmpty(SupplierNo) || h.SupplierNo == int.Parse(SupplierNo))
+                    && (!DateFrom.HasValue || (h.DateTrn >= DateFrom && h.DateTrn <= DateTo))
+                    && (h.Flag != 0))
+                .ToList();
+
+            for (int i = 0; i < queryMaster.Count; i++)
+            {
+                var LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6 && r.Code == queryMaster[i].VoucherType).FirstOrDefault();
+                queryMaster[i].VoucherTypeDesc = LookupTable_Collections.Descertion;
+                var LookupTable_Collections2 = _context.OrdersLookupTables.Where(r => r.Type == 13 && r.Code == queryMaster[i].VoucherStatus).FirstOrDefault();
+
+                queryMaster[i].VoucherStatusDesc = LookupTable_Collections2.Descertion;
+
+            }
+            var model = new Mixed_Vouchers_HD()
+            {
+                Master_Collections = queryMaster.AsEnumerable(),
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 6 || r.Type == 7 || r.Type == 8).OrderBy(c => c.Code).ToList(),
+            };
+
+
+            var _Companies2 = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.BranchNo == GetUserBranch() && w.Status == 3).OrderBy(v => v.CompName).Distinct();
+            ViewBag.CompNo = new SelectList(_Companies2, "CompNo", "CompName");
+
+
+            var _Companies = _context.OrdersVoucherMasters.Select(o => new { o.SupplierNo, o.SupplierDesc, o.MarketNo }).OrderBy(v => v.SupplierNo).Distinct();
+            ViewBag.CompNo_search = new SelectList(_Companies, "SupplierNo", "SupplierDesc");
+
+
+            var _VoucherType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 6).OrderBy(c => c.Code).Distinct();
+            ViewBag.VoucherType = new SelectList(_VoucherType, "Code", "Descertion");
+
+            var _VoucherReason = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 7).OrderBy(c => c.Code).Distinct();
+            ViewBag.VoucherReason = new SelectList(_VoucherReason, "Code", "Descertion");
+
+            var _VoucherStatus = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 13).OrderBy(c => c.Code).Distinct();
+            ViewBag.VoucherStatus = new SelectList(_VoucherStatus, "Code", "Descertion");
+
+
+            var _Markets = _context.OrdersMarkets.Select(o => new { o.MarketId, o.MarketName }).Distinct();
+
+            ViewBag.Markets = new SelectList(_Markets, "MarketId", "MarketName");
+
+
+
+
+            return View("Voucher_Query", model);
+
         }
+
+
+
 
         //// GET: Voucher_Masters/Details/5
         //public async Task<IActionResult> Details(string id)
@@ -195,7 +290,7 @@ namespace MCE_Electronic_Orders.Controllers
                             CostVal = VHD.CostVal,
                             PriceVal = VHD.PriceVal,
                             Qty = VHD.Qty,
-                            TotalVal = VHD.TotalVal,
+                            TotalVal = VHD.TotalVal_Details,
                             DtlsSeq = VM2.MasterSeq,
                             CostDiff = VHD.CostDiff,
                             PriceDiff = VHD.PriceDiff,
@@ -221,35 +316,47 @@ namespace MCE_Electronic_Orders.Controllers
                         string VoucherNo2 = _context.OrdersVoucherMasters.Max(o => o.VoucherNo).ToString();
 
                         var VM2 = _context.OrdersVoucherMasters.Select(o => new { o.MasterSeq, o.VoucherNo }).Where(c => c.VoucherNo == VoucherNo2).SingleOrDefault();
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
-                        var VD = new OrdersVoucherDetail
+                        var IfExsist = _context.OrdersVoucherDetails.Select(o => new { o.ItemNo, o.DtlsVoucherNo }).Where(c => c.DtlsVoucherNo == VoucherNo2 && c.ItemNo == VHD.ItemNo).SingleOrDefault();
+                        if (IfExsist == null)
                         {
-                            AggNo = VHD.AggNo,
-                            DtlsVoucherNo = VoucherNo2,
-                            ItemNo = VHD.ItemNo,
-                            ItemDesc = VHD.ItemDesc,
-                            CostVal = VHD.CostVal,
-                            PriceVal = VHD.PriceVal,
-                            Qty = VHD.Qty,
-                            TotalVal = VHD.TotalVal,
-                            DtlsSeq = VM2.MasterSeq,
-                            CostDiff = VHD.CostDiff,
-                            PriceDiff = VHD.PriceDiff,
-                            ReturnReason = VHD.ReturnReason,
-                            Barcode = VHD.Barcode,
-                            Notes = VHD.Notes
-                        };
 
 
-                        _context.OrdersVoucherDetails.Add(VD);
+                            // إضافة بيانات إلى الجدول MarketBranchDtl
+                            var VD = new OrdersVoucherDetail
+                            {
+                                AggNo = VHD.AggNo,
+                                DtlsVoucherNo = VoucherNo2,
+                                ItemNo = VHD.ItemNo,
+                                ItemDesc = VHD.ItemDesc,
+                                CostVal = VHD.CostVal,
+                                PriceVal = VHD.PriceVal,
+                                Qty = VHD.Qty,
+                                TotalVal = VHD.TotalVal_Details,
+                                DtlsSeq = VM2.MasterSeq,
+                                CostDiff = VHD.CostDiff,
+                                PriceDiff = VHD.PriceDiff,
+                                ReturnReason = VHD.ReturnReason,
+                                Barcode = VHD.Barcode,
+                                Notes = VHD.Notes
+                            };
 
-                        await _context.SaveChangesAsync();
+
+                            _context.OrdersVoucherDetails.Add(VD);
+
+                            await _context.SaveChangesAsync();
+                        }
+                        else
+                        {
+                            return Json(new { success = false, message = "لا يمكن تكرار المادة في نفس الضبط مرتين" });
+
+                        }
                         return View(Get_Master_Details_Companies(VHD));
                         //return RedirectToAction(nameof(Create));
                         //return RedirectToAction("Create", Get_Header_Details(VHD));
                     }
 
                 }
+
                 else
                 {
                     return BadRequest("خطأ في عملية الاضافة !");
@@ -268,7 +375,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         [Authorize(Roles = "market,admin")]
-        public IActionResult Edit_Flag(string VoucherNo, Mixed_Vouchers_HD VHD)
+        public IActionResult Edit_Flag(string VoucherNo, string SumCostVal, string SumPriceVal, string TotalVal, Mixed_Vouchers_HD VHD)
         {
 
 
@@ -279,6 +386,9 @@ namespace MCE_Electronic_Orders.Controllers
             }
             VM.Flag = 1;
             VM.VoucherStatus = 1;
+            VM.SumCostVal = decimal.Parse(SumCostVal);
+            VM.SumPriceVal = decimal.Parse(SumPriceVal);
+            VM.TotalVal = decimal.Parse(TotalVal);
             OrdersVoucherDetail VD = _context.OrdersVoucherDetails.Where(f => f.DtlsVoucherNo == VM.VoucherNo).FirstOrDefault();
 
             try
@@ -490,8 +600,8 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.CompNo = new SelectList(_Companies2, "CompNo", "CompName");
 
 
-            var _Companies = _context.MarketBranchHds.Select(o => new { o.CompName, o.CompNo, o.BranchNo, o.Status }).Where(w => w.Status == 3).OrderBy(v => v.CompName).Distinct();
-            ViewBag.CompNo_search = new SelectList(_Companies, "CompNo", "CompName");
+            var _Companies = _context.OrdersVoucherMasters.Select(o => new { o.SupplierNo, o.SupplierDesc, o.MarketNo}).OrderBy(v => v.SupplierNo).Distinct();
+            ViewBag.CompNo_search = new SelectList(_Companies, "SupplierNo", "SupplierDesc");
 
 
             var _VoucherType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 6).OrderBy(c => c.Code).Distinct();
@@ -500,7 +610,7 @@ namespace MCE_Electronic_Orders.Controllers
             var _VoucherReason = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 7).OrderBy(c => c.Code).Distinct();
             ViewBag.VoucherReason = new SelectList(_VoucherReason, "Code", "Descertion");
 
-            var _VoucherStatus = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 8).OrderBy(c => c.Code).Distinct();
+            var _VoucherStatus = _context.OrdersLookupTables.Select(o => new { o.Type, o.Descertion, o.Code }).Where(r => r.Type == 13).OrderBy(c => c.Code).Distinct();
             ViewBag.VoucherStatus = new SelectList(_VoucherStatus, "Code", "Descertion");
 
 
@@ -617,6 +727,11 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (Barcode != null && Barcode.Length >= 8)
             {
+                var _CurrVoucher = _context.OrdersVoucherMasters.Where(m => m.Flag == 0).Count();
+                if (_CurrVoucher == 0)
+                {
+                    CompNo = 0;
+                }
 
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.COST_PRICE }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
 
@@ -659,7 +774,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 7 && r.Code == query[i].ReturnReason).FirstOrDefault();
                 var master = _context.OrdersVoucherMasters.Where(r => r.VoucherNo == query[i].DtlsVoucherNo).FirstOrDefault();
                 query[i].ReturnReasonDesc = LookupTable_Collections.Descertion;
-                query[i].VoucherStatus = master.VoucherStatus;
+                query[i].VoucherStatus = master.VoucherStatusDesc;
 
             }
             return new JsonResult(query.ToList());
@@ -707,7 +822,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        [Authorize(Roles = "fin,trade,admin")]
+        [Authorize(Roles = "market,fin,trade,admin")]
         public IActionResult TransferToFin(string VoucherNo, Mixed_Vouchers_HD VHD)
         {
             var VoucherStatus = 0;

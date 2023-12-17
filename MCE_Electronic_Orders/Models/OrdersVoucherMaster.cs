@@ -18,7 +18,7 @@ namespace MCE_Electronic_Orders.Models
         public string MarketDesc { get; set; }
         public int SupplierNo { get; set; }
         public string SupplierDesc { get; set; }
-        public decimal TotalVal { get; set; }
+        public decimal? TotalVal { get; set; }
         public DateTime DateTrn { get; set; }
         public string UserMan { get; set; }
         public string VoucherNo { get; set; }
@@ -29,6 +29,8 @@ namespace MCE_Electronic_Orders.Models
         public string VoucherStatusDesc { get; set; }
         public int? VoucherStatus { get; set; }
         public int VoucherType { get; set; }
+        [NotMapped]
+        public string VoucherTypeDesc { get; set; }
         public string ToFincUser { get; set; }
         public DateTime? ToFincDate { get; set; }
         public int? UpdateFlag { get; set; }

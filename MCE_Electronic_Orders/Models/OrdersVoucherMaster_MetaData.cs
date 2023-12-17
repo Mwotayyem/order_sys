@@ -28,7 +28,7 @@ namespace MCE_Electronic_Orders.Models
             [Display(Name = "اسم الشركة")]
             public string SupplierDesc { get; set; }
             [Display(Name = "قيمة الضبط الكلية")]
-            public decimal TotalVal { get; set; }
+            public decimal? TotalVal { get; set; }
             [Display(Name = "تاريخ الضبط")]
             [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
             //اوتماتيك
@@ -37,9 +37,9 @@ namespace MCE_Electronic_Orders.Models
             public string UserMan { get; set; }
             [Display(Name = "رقم الضبط")]
             public string VoucherNo { get; set; }
-            [Display(Name = "فروقات سعر الكلفة")]
+            [Display(Name = "مجموع سعر الكلفة")]
             public decimal SumCostVal { get; set; }
-            [Display(Name = "فروقات سعر البيع")]
+            [Display(Name = "مجموع سعر البيع")]
             public decimal SumPriceVal { get; set; }
             [Display(Name = "ملاحظات")]
             public string VoucherNote { get; set; }

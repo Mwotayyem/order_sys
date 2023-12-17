@@ -53,6 +53,9 @@
                                             <td>رقم الدفعة</td>
                                             <td>حالة الضبط</td>
                                             <td>الملاحظات</td>
+                                            <td>مجموع سعر التكلفة</td>
+                                            <td>مجموع سعر البيع</td>
+                                            <td>الفرق</td>
                                             <th>تاريخ الانشاء</th>
                                             <td>الاجراء</td>
                                         </tr>
@@ -69,6 +72,9 @@
                                                     <td>@item.BatchNo</td>
                                                     <td>@item.VoucherStatusDesc</td>
                                                     <td>@item.VoucherNote</td>
+                                                    <td>@item.SumCostVal</td>
+                                                    <td>@item.SumPriceVal</td>
+                                                    <td>@item.TotalVal</td>
                                                     <td>@item.DateTrn</td>
                                                     <td>
                                                         <a class="btn btn-warning show-order-details" data-order-no="@item.VoucherNo">عرض المواد</a>
@@ -84,6 +90,9 @@
                                             <td>رقم الدفعة</td>
                                             <td>حالة الضبط</td>
                                             <td>الملاحظات</td>
+                                            <td>مجموع سعر التكلفة</td>
+                                            <td>مجموع سعر البيع</td>
+                                            <td>الفرق</td>
                                             <th>تاريخ الانشاء</th>
                                             <td>الاجراء</td>
 
@@ -182,6 +191,7 @@
 
         var seq = 0;
         var Button = "";
+        var Print_Button = "";
         jQuery_3_1_0.ajax({
             url: "/Voucher_Masters/GetDetails",
             type: "GET",
@@ -189,15 +199,16 @@
             success: function (response) {
 
 
-                var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData2(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>فرق سعر التكلفة</th><th>سعر البيع</th><th>فرق سعر البيع</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
+                var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData2(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>مجموع سعر التكلفة</th><th>سعر البيع</th><th>مجموع سعر البيع</th><th>الفرق</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
 
 
                 jQuery_3_1_0.each(response, function (index, item) {
                     seq += 1;
-                    detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
+                    detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.to + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
                     if (item.voucherStatus == 1 && Role=="trade") {
 
                         Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 1' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
+"
                     }
                     else if (item.voucherStatus == 2 && Role == "fin") {
                         Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 2' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
@@ -207,6 +218,11 @@
                         Button = ""
 
                     }
+                    if (Role == "market" || Role == "trade") {
+                        Print_Button = "<a asp-action='RPT_Main_Vouchers' class='btn btn-outline-success' asp-route-id='" + voucher_no + "'>طباعة</a>"
+
+                    }
+
                 });
 
                 detailsTable += "</tbody></table>";

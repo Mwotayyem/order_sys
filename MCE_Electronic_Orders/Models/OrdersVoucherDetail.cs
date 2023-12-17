@@ -23,7 +23,7 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         public string ReturnReasonDesc { get; set; }
         [NotMapped]
-        public int? VoucherStatus { get; set; }
+        public string VoucherStatus { get; set; }
         public string Barcode { get; set; }
         public string Notes { get; set; }
         public int? UpdateQtyFlag { get; set; }
