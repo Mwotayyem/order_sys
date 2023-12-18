@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.OrdersFinMaster
+﻿@model MCE_Electronic_Orders.Models.OrdersVoucherMaster
 
 @{
     ViewData["Title"] = "Edit";
@@ -78,26 +78,7 @@
                 <input asp-for="VoucherType" class="form-control" />
                 <span asp-validation-for="VoucherType" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="CircleFlag" class="control-label"></label>
-                <input asp-for="CircleFlag" class="form-control" />
-                <span asp-validation-for="CircleFlag" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="PayNo" class="control-label"></label>
-                <input asp-for="PayNo" class="form-control" />
-                <span asp-validation-for="PayNo" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ToTradeUser" class="control-label"></label>
-                <input asp-for="ToTradeUser" class="form-control" />
-                <span asp-validation-for="ToTradeUser" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ToTradeDate" class="control-label"></label>
-                <input asp-for="ToTradeDate" class="form-control" />
-                <span asp-validation-for="ToTradeDate" class="text-danger"></span>
-            </div>
+          
             <div class="form-group">
                 <label asp-for="ToFincUser" class="control-label"></label>
                 <input asp-for="ToFincUser" class="form-control" />

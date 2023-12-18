@@ -1,4 +1,4 @@
-﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersFinMaster>
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.OrdersVoucherMaster>
 
 @{
     ViewData["Title"] = "Index";
@@ -51,18 +51,7 @@
             <th>
                 @Html.DisplayNameFor(model => model.VoucherType)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CircleFlag)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.PayNo)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ToTradeUser)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.ToTradeDate)
-            </th>
+            
             <th>
                 @Html.DisplayNameFor(model => model.ToFincUser)
             </th>
@@ -123,18 +112,7 @@
             <td>
                 @Html.DisplayFor(modelItem => item.VoucherType)
             </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.CircleFlag)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.PayNo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ToTradeUser)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.ToTradeDate)
-            </td>
+            
             <td>
                 @Html.DisplayFor(modelItem => item.ToFincUser)
             </td>

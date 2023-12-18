@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.OrdersFinDetail
+﻿@model MCE_Electronic_Orders.Models.Mixed_Vouchers_HD
 
 @{
     ViewData["Title"] = "Delete";
@@ -12,10 +12,10 @@
     <hr />
     <dl class="row">
         <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.DtlsReqno)
+            @Html.DisplayNameFor(model => model.AggNo)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.DtlsReqno)
+            @Html.DisplayFor(model => model.AggNo)
         </dd>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.ItemDesc)
@@ -88,7 +88,7 @@
     <form asp-action="Delete">
         <input type="hidden" asp-for="ItemNo" />
         <input type="hidden" asp-for="DtlsVoucherNo" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
+        <input type="submit" value="حذف" class="btn btn-danger" /> |
+        <a asp-action="Index">رجوع</a>
     </form>
 </div>

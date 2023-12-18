@@ -22,8 +22,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<MarketBranchDtl> MarketBranchDtls { get; set; }
         public virtual DbSet<MarketBranchHd> MarketBranchHds { get; set; }
         public virtual DbSet<OrdarsSerial> OrdarsSerials { get; set; }
-        public virtual DbSet<OrdersFinMaster> OrdersFinMasters { get; set; }
-        public virtual DbSet<OrdersFinDetail> OrdersFinDetails { get; set; }
+        public virtual DbSet<OrdersVoucherDetail> OrdersVoucherDetails { get; set; }
+        public virtual DbSet<OrdersVoucherMaster> OrdersVoucherMasters { get; set; }
         public virtual DbSet<OrdersMarket> OrdersMarkets { get; set; }
         public virtual DbSet<OrdersStoreDtl> OrdersStoreDtls { get; set; }
         public virtual DbSet<OrdersStorsHd> OrdersStorsHds { get; set; }
@@ -35,8 +35,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
-
-
+        public virtual DbSet<ItemImage> ItemImages { get; set; }
 
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -51,7 +50,30 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+            modelBuilder.Entity<ItemImage>(entity =>
+            {
+                entity.ToTable("ITEM_IMAGES");
 
+                entity.Property(e => e.Id)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ID");
+
+                entity.Property(e => e.Barcode)
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE");
+
+                entity.Property(e => e.ImageFile)
+                    .IsRequired()
+                    .HasColumnType("BLOB")
+                    .HasColumnName("IMAGE_FILE");
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_CODE");
+            });
             modelBuilder.Entity<ItemPrice>(entity =>
             {
                 entity.HasKey(e => new { e.ItemCode, e.ItemBarcode, e.ItemPriceType })
@@ -98,9 +120,6 @@ namespace MCE_Electronic_Orders.Models
                     .ValueGeneratedOnAdd()
                     .HasColumnName("ITEM_SALE_TAX");
 
-                entity.Property(e => e.ItmImagePath)
-                    .IsUnicode(false)
-                    .HasColumnName("ITM_IMAGE_PATH");
 
                 entity.Property(e => e.MceProfitMethod)
                     .HasMaxLength(1)
@@ -114,15 +133,6 @@ namespace MCE_Electronic_Orders.Models
                     .ValueGeneratedOnAdd()
                     .HasColumnName("STATUS");
             });
-
-
-
-
-
-
-
-
-
 
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
             {
@@ -779,158 +789,26 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("SER_V5SERIAL");
             });
 
-            modelBuilder.Entity<OrdersFinMaster>(entity =>
+            modelBuilder.Entity<OrdersVoucherDetail>(entity =>
             {
-                entity.HasKey(e => e.VoucherNo)
-                    .HasName("ORDERS_FIN_MASTER_PK");
+                entity.HasKey(e => new { e.ItemNo, e.DtlsSeq })
+                    .HasName("ORDERS_VOUCHER_DETAILS_PK");
 
-                entity.ToTable("ORDERS_FIN_MASTER");
-
-                entity.HasIndex(e => e.MarketDesc, "INDEX_MARKET_NAME");
-
-                entity.HasIndex(e => e.MarketNo, "INDEX_MARKID");
-
-                entity.HasIndex(e => e.SupplierNo, "INDEX_SUPPLIER_NO");
-
-                entity.Property(e => e.VoucherNo)
-                    .HasMaxLength(9)
-                    .IsUnicode(false)
-                    .HasColumnName("VOUCHER_NO");
-
-                entity.Property(e => e.CircleFlag)
-                    .HasPrecision(2)
-                    .HasColumnName("CIRCLE_FLAG");
-
-                entity.Property(e => e.CompVouno)
-                    .HasColumnType("int")
-                    .HasColumnName("COMP_VOUNO");
-
-                entity.Property(e => e.DateTrn)
-                    .HasColumnType("DATE")
-                    .HasColumnName("DATE_TRN");
-
-                entity.Property(e => e.MarketDesc)
-                    .HasMaxLength(500)
-                    .IsUnicode(false)
-                    .HasColumnName("MARKET_DESC");
-
-                entity.Property(e => e.MarketNo)
-                    .HasColumnType("int")
-                    .HasColumnName("MARKET_NO");
-
-                entity.Property(e => e.MasterSeq)
-                    .HasColumnType("int")
-                    .HasColumnName("MASTER_SEQ");
-
-                entity.Property(e => e.PayNo)
-                    .HasPrecision(9)
-                    .HasColumnName("PAY_NO");
-
-                entity.Property(e => e.SumCostVal)
-                    .HasColumnType("NUMBER(20,3)")
-                    .HasColumnName("SUM_COST_VAL");
-
-                entity.Property(e => e.SumPriceVal)
-                    .HasColumnType("NUMBER(20,3)")
-                    .HasColumnName("SUM_PRICE_VAL");
-
-                entity.Property(e => e.SupplierDesc)
-                    .HasMaxLength(500)
-                    .IsUnicode(false)
-                    .HasColumnName("SUPPLIER_DESC");
-
-                entity.Property(e => e.SupplierNatId)
-                    .HasColumnType("int")
-                    .HasColumnName("SUPPLIER_NAT_ID");
-
-                entity.Property(e => e.SupplierNo)
-                    .HasColumnType("int")
-                    .HasColumnName("SUPPLIER_NO");
-
-                entity.Property(e => e.ToFincDate)
-                    .HasColumnType("DATE")
-                    .HasColumnName("TO_FINC_DATE");
-
-                entity.Property(e => e.ToFincUser)
-                    .HasMaxLength(255)
-                    .IsUnicode(false)
-                    .HasColumnName("TO_FINC_USER");
-
-                entity.Property(e => e.ToTradeDate)
-                    .HasColumnType("DATE")
-                    .HasColumnName("TO_TRADE_DATE");
-
-                entity.Property(e => e.ToTradeUser)
-                    .HasMaxLength(255)
-                    .IsUnicode(false)
-                    .HasColumnName("TO_TRADE_USER");
-
-                entity.Property(e => e.TotalVal)
-                    .HasColumnType("NUMBER(20,3)")
-                    .HasColumnName("TOTAL_VAL");
-
-                entity.Property(e => e.UpdateFlag)
-                    .HasPrecision(2)
-                    .HasColumnName("UPDATE_FLAG");
-
-                entity.Property(e => e.UserMan)
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .IsUnicode(false)
-                    .HasColumnName("USER_MAN");
-
-                entity.Property(e => e.VoucherNote)
-                    .HasMaxLength(300)
-                    .IsUnicode(false)
-                    .HasColumnName("VOUCHER_NOTE");
-
-                entity.Property(e => e.VoucherStatus)
-                    .HasPrecision(2)
-                    .HasColumnName("VOUCHER_STATUS");
-
-                entity.Property(e => e.VoucherType)
-                    .HasPrecision(2)
-                    .HasColumnName("VOUCHER_TYPE");
-
-                entity.Property(e => e.Usernamedeleted)
-                    .HasMaxLength(300)
-                    .IsUnicode(false)
-                    .HasColumnName("USERNAME_DELETED");
-
-                entity.Property(e => e.Datedeleted)
-                   .HasColumnType("DATE")
-                   .HasColumnName("DATE_DELETED");
-
-                entity.Property(e => e.Deletenote)
-                   .HasMaxLength(300)
-                   .IsUnicode(false)
-                   .HasColumnName("DELETE_NOTE");
-
-                entity.Property(e => e.Flag)
-                    .HasColumnType("int")
-                    .HasColumnName("FLAG");
-            });
-
-
-            modelBuilder.Entity<OrdersFinDetail>(entity =>
-            {
-                entity.HasKey(e => new { e.ItemNo, e.DtlsVoucherNo })
-                    .HasName("ORDERS_FIN_DETAILS_PK");
-
-                entity.ToTable("ORDERS_FIN_DETAILS");
-
-                entity.HasIndex(e => e.DtlsVoucherNo, "IDX11");
-
-                entity.HasIndex(e => e.Barcode, "INDEX_BARCODE");
+                entity.ToTable("ORDERS_VOUCHER_DETAILS");
 
                 entity.Property(e => e.ItemNo)
-                    .HasColumnType("INT")
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
                     .HasColumnName("ITEM_NO");
 
-                entity.Property(e => e.DtlsVoucherNo)
-                    .HasMaxLength(9)
-                    .IsUnicode(false)
-                    .HasColumnName("DTLS_VOUCHER_NO");
+                entity.Property(e => e.DtlsSeq)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DTLS_SEQ");
+
+                entity.Property(e => e.AggNo)
+                    .HasColumnType("int")
+                    .HasColumnName("AGG_NO");
 
                 entity.Property(e => e.Barcode)
                     .IsRequired()
@@ -946,18 +824,20 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER(20,3)")
                     .HasColumnName("COST_VAL");
 
-                entity.Property(e => e.DtlsReqno)
-                    .HasColumnType("int")
-                    .HasColumnName("DTLS_REQNO");
-
-                entity.Property(e => e.DtlsSeq)
-                    .HasColumnType("NUMBER(20)")
-                    .HasColumnName("DTLS_SEQ");
+                entity.Property(e => e.DtlsVoucherNo)
+                    .HasMaxLength(9)
+                    .IsUnicode(false)
+                    .HasColumnName("DTLS_VOUCHER_NO");
 
                 entity.Property(e => e.ItemDesc)
                     .HasMaxLength(500)
                     .IsUnicode(false)
                     .HasColumnName("ITEM_DESC");
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("NOTES");
 
                 entity.Property(e => e.PriceDiff)
                     .HasColumnType("NUMBER(20,3)")
@@ -979,11 +859,154 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER(20,3)")
                     .HasColumnName("TOTAL_VAL");
 
+                entity.Property(e => e.UpdateQtyFlag)
+                    .HasColumnType("int")
+                    .HasColumnName("UPDATE_QTY_FLAG")
+                    .HasDefaultValueSql("0\n");
+
                 entity.HasOne(d => d.DtlsVoucherNoNavigation)
-                    .WithMany(p => p.OrdersFinDetails)
+                    .WithMany(p => p.OrdersVoucherDetails)
                     .HasForeignKey(d => d.DtlsVoucherNo)
-                    .OnDelete(DeleteBehavior.ClientSetNull)
-                    .HasConstraintName("VOU_MASTER_DTLS_FK1");
+                    .HasConstraintName("VOUCHER_DETAILS_VOUCHER_NO_FK");
+            });
+
+            modelBuilder.Entity<OrdersVoucherMaster>(entity =>
+            {
+                entity.HasKey(e => e.VoucherNo)
+                    .HasName("ORDERS_VOCHER_MASTER_PK");
+
+                entity.ToTable("ORDERS_VOUCHER_MASTER");
+
+                entity.Property(e => e.VoucherNo)
+                    .HasMaxLength(9)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("VOUCHER_NO");
+
+                entity.Property(e => e.CompVouno)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("COMP_VOUNO");
+
+                entity.Property(e => e.DateDeleted)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DATE_DELETED");
+
+                entity.Property(e => e.DateTrn)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DATE_TRN");
+
+                entity.Property(e => e.DeleteNote)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("DELETE_NOTE");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("FLAG");
+
+                entity.Property(e => e.MarketDesc)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MARKET_DESC");
+
+                entity.Property(e => e.MarketNo)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MARKET_NO");
+
+                entity.Property(e => e.MasterSeq)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MASTER_SEQ");
+
+                entity.Property(e => e.SumCostVal)
+                    .HasColumnType("NUMBER(20,3)")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUM_COST_VAL");
+
+                entity.Property(e => e.SumPriceVal)
+                    .HasColumnType("NUMBER(20,3)")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUM_PRICE_VAL");
+
+                entity.Property(e => e.SupplierDesc)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUPPLIER_DESC");
+
+                entity.Property(e => e.SupplierNatId)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUPPLIER_NAT_ID");
+
+                entity.Property(e => e.SupplierNo)
+                    .HasColumnType("int")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SUPPLIER_NO");
+
+                entity.Property(e => e.ToFincDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("TO_FINC_DATE");
+
+                entity.Property(e => e.ToFincUser)
+                    .HasMaxLength(255)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("TO_FINC_USER");
+
+                entity.Property(e => e.TotalVal)
+                    .HasColumnType("NUMBER(20,3)")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("TOTAL_VAL");
+
+                entity.Property(e => e.UpdateFlag)
+                    .HasPrecision(2)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("UPDATE_FLAG");
+
+                entity.Property(e => e.UserMan)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("USER_MAN");
+
+                entity.Property(e => e.UsernameDeleted)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("USERNAME_DELETED");
+
+                entity.Property(e => e.VoucherNote)
+                    .HasMaxLength(300)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("VOUCHER_NOTE");
+                
+                entity.Property(e => e.BatchNo)
+                   .IsRequired()
+                    .HasMaxLength(500)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("BATCH_NO");
+
+                entity.Property(e => e.VoucherStatus)
+                    .HasPrecision(2)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("VOUCHER_STATUS");
+
+                entity.Property(e => e.VoucherType)
+                    .HasPrecision(2)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("VOUCHER_TYPE");
             });
 
 
@@ -1319,8 +1342,13 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("UNIT_DESC")
                     .IsFixedLength(true);
             });
-       
-        
+
+
+
+
+            modelBuilder.HasSequence("ITEM_IMAGES_PK");
+
+            modelBuilder.HasSequence("ORDERS_FIN_DETAILS_SEQ");
 
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
 

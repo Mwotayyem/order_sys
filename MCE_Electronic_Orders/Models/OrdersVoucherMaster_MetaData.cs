@@ -7,14 +7,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MCE_Electronic_Orders.Models
 {
-    public partial class OrdersFinMaster_MetaData
+    public partial class OrdersVoucherMaster_MetaData
     {
-        [ModelMetadataType(typeof(OrdersFinMaster_MetaData))]
-        public partial class OrdersFinMaster
+        [ModelMetadataType(typeof(OrdersVoucherMaster_MetaData))]
+        public partial class OrdersVoucherMaster
         {
-            public OrdersFinMaster()
+            public OrdersVoucherMaster()
             {
-                OrdersFinDetails = new HashSet<OrdersFinDetail>();
+                OrdersVoucherDetails = new HashSet<OrdersVoucherDetail>();
             }
 
             [Display(Name = "التسلسل")]
@@ -28,7 +28,7 @@ namespace MCE_Electronic_Orders.Models
             [Display(Name = "اسم الشركة")]
             public string SupplierDesc { get; set; }
             [Display(Name = "قيمة الضبط الكلية")]
-            public decimal TotalVal { get; set; }
+            public decimal? TotalVal { get; set; }
             [Display(Name = "تاريخ الضبط")]
             [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
             //اوتماتيك
@@ -37,45 +37,40 @@ namespace MCE_Electronic_Orders.Models
             public string UserMan { get; set; }
             [Display(Name = "رقم الضبط")]
             public string VoucherNo { get; set; }
-            [Display(Name = "فروقات سعر الكلفة")]
+            [Display(Name = "مجموع سعر الكلفة")]
             public decimal SumCostVal { get; set; }
-            [Display(Name = "فروقات سعر البيع")]
+            [Display(Name = "مجموع سعر البيع")]
             public decimal SumPriceVal { get; set; }
             [Display(Name = "ملاحظات")]
             public string VoucherNote { get; set; }
-            public string Note { get; set; }
             [Display(Name = "حالة الضبط")]
-            public byte? VoucherStatus { get; set; }
+            public int? VoucherStatus { get; set; }
             [Display(Name = "نوع الضبط")]
             // 0 تسليم
             // 1 اتلاف
             // 2نقص فاتورة
-            public byte VoucherType { get; set; }
-            [Display(Name = "رقم التحويل")]
-            public byte? CircleFlag { get; set; }
-            [Display(Name = "رقم الدفعة")]
-            public int? PayNo { get; set; }
-            [Display(Name = "اسم مستخدم التجارية")]
-            public string ToTradeUser { get; set; }
-            [Display(Name = "تاريخ الترحيل الى التجارية")]
-            public DateTime? ToTradeDate { get; set; }
+            public int VoucherType { get; set; }
             [Display(Name = "اسم مستخدم المالية")]
             public string ToFincUser { get; set; }
             [Display(Name = "تاريخ الترحيل الى المالية")]
             public DateTime? ToFincDate { get; set; }
             [Display(Name = "حالة الترحيل")]
-            public byte? UpdateFlag { get; set; }
+            public int? UpdateFlag { get; set; }
             [Display(Name = "الرقم الوطني للشركة")]
-            public decimal? SupplierNatId { get; set; }
+            public int? SupplierNatId { get; set; }
             [Display(Name = "فاتورة الشركة")]
-            public decimal? CompVouno { get; set; }
+            public int? CompVouno { get; set; }
             [Display(Name = "اسم مستخدم حذف الضبط")]
-            public string Usernamedeleted { get; set; }
+            public string UsernameDeleted { get; set; }
             [Display(Name = "تاريخ حذف الضبط")]
-            public DateTime? Datedeleted { get; set; }
+            public DateTime? DateDeleted { get; set; }
             [Display(Name = "سبب حذف الضبط")]
-            public string Deletenote { get; set; }
-            public virtual ICollection<OrdersFinDetail> OrdersFinDetails { get; set; }
+            public string DeleteNote { get; set; }
+            [Display(Name = "رقم الدفعة")]
+            public string BatchNo { get; set; }
+            public int? Flag { get; set; }
+
+            public virtual ICollection<OrdersVoucherDetail> OrdersVoucherDetails { get; set; }
 
         }
     }

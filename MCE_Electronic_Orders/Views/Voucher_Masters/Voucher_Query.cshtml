@@ -9,6 +9,14 @@
         display: block;
     }
 </style>
+
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+
+<link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 @{int flag1 = 1; int VoucherNo = 1; }
 <h1>شاشة الاستعلام عن الضبوطات</h1>
 
@@ -16,7 +24,7 @@
 <div class="row">
     <div class="container">
         <div class="col-md-12">
-            <form asp-action="Voucher_Query" id="myForm" >
+            <form asp-action="Voucher_Query" id="myForm">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
                     <thead>
@@ -36,7 +44,7 @@
                                 </div>
                             </td>
 
-                            <td style="text-align: center;" >
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="MarketDesc" class="control-label"></label>
                                     <select id="MarketDesc_DDL" asp-for="MarketDesc" class="js-example-basic-single form-control" asp-items="ViewBag.Markets">
@@ -48,42 +56,43 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="MarketNo" class="control-label"></label>
-                                    <input asp-for="MarketNo" class="form-control"  readonly/>
+                                    <input asp-for="MarketNo" class="form-control" readonly />
                                     <span asp-validation-for="MarketNo" class="text-danger"></span>
                                 </div>
 
                             </td>
                         </tr>
                         <tr class="table-primary">
-                            <td style="text-align: center;">
+                            <td>
                                 <div class="form-group">
                                     <label asp-for="VoucherType" class="control-label"></label>
                                     <select id="VoucherType_DDL2" asp-for="VoucherType" class="js-example-basic-single form-control" asp-items="ViewBag.VoucherType">
                                         <option value="0">--أختر--</option>
                                     </select>
-                                    <input type="hidden" id="VoucherTypeHidden" asp-for="VoucherType" value="0"/>
+                                    <input type="hidden" id="VoucherTypeHidden" asp-for="VoucherType" />
 
 
                                     <span asp-validation-for="VoucherType" class="text-danger"></span>
                                 </div>
                             </td>
+
                             <td style="text-align: center;">
                                 <label class="control-label">من تاريخ</label>
-                                <input type="date" asp-for="DateFrom" id="DateFrom" class="form-control" />
+                                <input type="date" asp-for="DateFrom" id="DateFrom1" class="form-control" />
                             </td>
                             <td style="text-align: center;">
                                 <label class="control-label">الى تاريخ</label>
-                                <input type="date" asp-for="DateTo"  id="DateTo" class="form-control" />
+                                <input type="date" asp-for="DateTo" id="DateTo1" class="form-control" />
                             </td>
                         </tr>
                         <tr class="table-primary">
-                            <td>
+                            <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="VoucherStatus" class="control-label"></label>
                                     <select id="VoucherStatus_DDL2" asp-for="VoucherStatus" class="js-example-basic-single form-control" asp-items=" ViewBag.VoucherStatus">
                                         <option value="0">--أختر--</option>
                                     </select>
-                                    <input type="hidden" id="VoucherStatusHidden" asp-for="VoucherStatus" value="0"/>
+                                    <input type="hidden" id="VoucherStatusHidden" asp-for="VoucherStatus" />
 
                                     <span asp-validation-for="VoucherStatus" class="text-danger"></span>
                                 </div>
@@ -95,10 +104,10 @@
                                     <span asp-validation-for="SupplierNo" class="text-danger"></span>
                                 </div>
                             </td>
-                            <td >
+                            <td>
                                 <div class="form-group">
                                     <label asp-for="SupplierDesc" class="control-label"></label>
-                                    <select id="SupplierDesc_DDL" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo_search ">
+                                    <select id="SupplierDesc_DDL1" asp-for="SupplierNo" class="js-example-basic-single form-control" asp-items=" ViewBag.CompNo_search ">
                                         <option value="0">--أختر--</option>
                                     </select>
 
@@ -106,37 +115,24 @@
                                 </div>
                             </td>
                         </tr>
-                        <tr class="table-primary">
-                            <td colspan="3">
-                                <div class="form-group">
-                                    <label asp-for="PayNo" class="control-label"></label>
-                                    <input asp-for="PayNo" class="form-control" />
-                                    <span asp-validation-for="PayNo" class="text-danger"></span>
-                                </div>
-                            </td>
-                        </tr>
+
                     </tbody>
                 </table>
-              
+
                 <br />
-               
-                    <div class="form-group">
-                        <input type="submit" value="بحث" class="btn btn-outline-primary" />
-                    </div>
+
+                <div class="form-group">
+                    <input type="submit" value="بحث" class="btn btn-outline-primary" />
+                </div>
             </form>
         </div>
     </div>
 </div>
 <h2>معلومات الضبط الرئيسية</h2>
-<table class="table table-hover" style="text-align: center;">
+<table class="table table-hover" style="text-align: center; width: 120%; display: block; margin: 0% 0% 0% 0%;">
     <thead>
         <tr class="table-active">
-            <th>
-                @Html.DisplayNameFor(model => model.MasterSeq)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.MarketNo)
-            </th>
+
             <th>
                 @Html.DisplayNameFor(model => model.MarketDesc)
             </th>
@@ -144,13 +140,13 @@
                 @Html.DisplayNameFor(model => model.VoucherNo)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.VoucherType)
+                @Html.DisplayNameFor(model => model.VoucherTypeDesc)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.VoucherStatusDesc)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.CompVouno)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.SupplierNo)
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.SupplierDesc)
@@ -173,6 +169,9 @@
             <th>
                 @Html.DisplayNameFor(model => model.TotalVal)
             </th>
+            <th>
+                الاجراء
+            </th>
 
         </tr>
     </thead>
@@ -180,12 +179,8 @@
         @foreach (var item in Model.Master_Collections)
         {
             <tr class="table-primary">
-                <td>
-                    @Html.DisplayFor(modelItem => item.MasterSeq)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.MarketNo)
-                </td>
+
+
                 <td>
                     @Html.DisplayFor(modelItem => item.MarketDesc)
                 </td>
@@ -193,14 +188,15 @@
                     @Html.DisplayFor(modelItem => item.VoucherNo)
                 </td>
                 <td>
-                    @Html.DisplayFor(modelItem => item.VoucherType)
+                    @Html.DisplayFor(modelItem => item.VoucherTypeDesc)
+                </td>
+                <td>
+                    @Html.DisplayFor(modelItem => item.VoucherStatusDesc)
                 </td>
                 <td>
                     @Html.DisplayFor(modelItem => item.CompVouno)
                 </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.SupplierNo)
-                </td>
+
                 <td>
                     @Html.DisplayFor(modelItem => item.SupplierDesc)
                 </td>
@@ -222,6 +218,9 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.TotalVal)
                 </td>
+                <td>
+                    <a class="btn btn-warning show-order-details" data-order-no="@item.VoucherNo">عرض المواد</a>
+                </td>
             </tr>
 
 
@@ -236,125 +235,43 @@
 <br />
 <h2>مواد الضبط</h2>
 
-<table class="table table-bordered" style="text-align: center;">
-    <thead>
-        <tr class="table-active">
+<div class="panel panel-primary">
+    <div class="panel-heading">
+        <h4 class="panel-title">
+            <a class="info" id="VoucheritemsL" data-parent="#accordion" href="#VoucherItems">مواد الضبط</a>
+        </h4>
+    </div>
+    <div id="VoucherItems" class="panel-collapse collapse" >
+        <div class="panel-body">
 
-            <td>
-                @Html.DisplayNameFor(model => model.Barcode)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.ItemDesc)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.ItemNo)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.Qty)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.CostVal)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.CostDiff)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.PriceVal)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.PriceDiff)
-            </td>
-            <td>
-                @Html.DisplayNameFor(model => model.ReturnReason)
-            </td>
-            <td></td>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model.Details_Collections)
-        {
-            <tr class="table-primary">
-                <th>
-                    @Html.DisplayFor(modelItem => item.Barcode)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.ItemDesc)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.ItemNo)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.Qty)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.CostVal)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.CostDiff)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.PriceVal)
-                </th>
-                <th>
-                    @Html.DisplayFor(modelItem => item.PriceDiff)
-                </th>
-                @{
-                    var ReasonType = item.ReturnReason;
-                    foreach (var item2 in Model.LookupTable_Collections.Where(t => t.Code == ReasonType && t.Type == 7))
-                    {
+            <div class="form-group">
+                <div class="col-md-12">
 
-                        var ReasonType_Text = item2.Descertion;
+                    <div>
+                        <!-- Third Table: Order Details -->
+                        <div id="order-details">
+                            <div id="details-container">
+                                <!-- The details table will be loaded here -->
+                            </div>
 
-                        <th>
-                            @ReasonType_Text
-                            @*@Html.DisplayFor(modelItem => item.ReturnReason)*@
-                        </th>
-                    }
-                }
-                <td>
-                    <a asp-action="Delete" asp-controller="Voucher_Details" asp-route-id="@item.ItemNo" class="btn btn-danger">حذف المادة</a>
-                </td>
+                            @if (!User.IsInRole("admin"))
+                            {
 
-            </tr>
-        }
-    </tbody>
-</table>
-<table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
-    <thead>
-        <tr class="table-active" style="border-radius:5px">
-            <th></th>
-            <th style="text-align: center;">المجاميع</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
+                                <div id="details-container2">
+                                    <!-- The details table will be loaded here -->
+                                </div>
+                            }
 
-        <tr class="table-primary">
-            <td>
-                <div class="form-group">
-                    <label asp-for="SumCostVal" class="control-label"></label>
-                    <input asp-for="SumCostVal" class="form-control" readonly />
-                    <span asp-validation-for="SumCostVal" class="text-danger"></span>
+
+                        </div>
+                    </div>
                 </div>
-            </td>
-            <td>
-                <div class="form-group">
-                    <label asp-for="SumPriceVal" class="control-label"></label>
-                    <input asp-for="SumPriceVal" class="form-control" readonly disabled />
-                    <span asp-validation-for="SumPriceVal" class="text-danger"></span>
-                </div>
-            </td>
-            <td>
-                <div class="form-group">
-                    <label asp-for="TotalVal" class="control-label"></label>
-                    <input asp-for="TotalVal" class="form-control" readonly />
-                    <span asp-validation-for="TotalVal" class="text-danger"></span>
-                </div>
-            </td>
+            </div>
 
-        </tr>
-    </tbody>
-</table>
+
+        </div>
+    </div>
+</div>
 <a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="2">Print</a>
 
 <br />
@@ -364,68 +281,68 @@
     @{
         if (Model.Details_Collections.ToList().Count > 0)
         {
-            
-                <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
 
-                @*@Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
-            
+            <a id="VoucherNo_Btn" class="btn btn-outline-danger">انهاء الضبط</a>
+
+            @*@Html.ActionLink("انهاء الضبط", "Edit_Flag", new { VoucherNo = @VoucherNo }, htmlAttributes: new { @class = "btn btn-outline-danger" })*@
+
         }
     }
 
 
 </div>
 <br />
-<script src="~/js/jquery3.3.1.js"></script>
-<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
-<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
-<script src="~/js/Searchable_DDL/select2.full.js"></script>
-
-
+<script src="~/js/Accordion/bootstrap337.min.js"></script>
+<script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
 <script>
-    $(document).ready(function () {
-        $('#Barcode').val('');
-        $('#ItemDesc').val('');
-        $('#ItemNo').val('');
-        $('#Qty').val('');
-        $('#CostVal').val('');
-        $('#CostDiff').val('');
-        $('#PriceVal').val('');
-        $('#PriceDiff').val('');
-        $('#DtlsReqno').val('');
-        $('#TotalVal1').val('');
+    var jQuery_3_1_0 = jQuery.noConflict();
+</script>
+<script>
+    jQuery_3_1_0(document).ready(function () {
+
+        $('#DateFrom').prop('required', false).val("");
+        $('#DateTo').prop('required', false).val("");
+        $('#VoucherNo').prop('required', false);
+        $('#MarketNo').prop('required', false);
+        $('#SupplierNo').prop('required', false);
+        $('#VoucherType_DDL2').prop('required', false);
 
 
 
-
-
-        $("[id$=MarketDesc_DDL2]").on('change', function () {
-            $('#MarketNo').val($("#MarketDesc_DDL2").val());
+        $("[id$=MarketDesc_DDL]").on('change', function () {
+            $('#MarketNo').val($("#MarketDesc_DDL").val());
             $('#MarketNo').prop('readonly', true);
-            $("#MarketDesc_DDL2").val($("#MarketDesc_DDL2 :selected").text());
+            $("#MarketDesc_DDL").val($("#MarketDesc_DDL :selected").text());
         });
-
         $("[id$=VoucherType_DDL2]").on('change', function () {
-            var VoucherType_DDL = $("#VoucherType_DDL2").val();
-            $('#VoucherTypeHidden').val(VoucherType_DDL);
+            $('#MarketNo').val($("#VoucherType_DDL2").val());
+            $('#MarketNo').prop('readonly', true);
+            $("#VoucherType_DDL2").val($("#VoucherType_DDL2 :selected").text());
         });
-
         $("[id$=VoucherStatus_DDL2]").on('change', function () {
             $('#VoucherStatusHidden').val($("#VoucherStatus_DDL2").val());
-            var VoucherStatus_DDL = $("#VoucherStatus_DDL2").val();
-
+            $('#VoucherStatusHidden').prop('readonly', true);
+            $("#VoucherStatus_DDL2").val($("#VoucherStatus_DDL2 :selected").text());
         });
-      
 
-        $.ajax({
+        $("[id$=SupplierDesc_DDL1]").on('change', function () {
+            $('#SupplierNo').val($("#SupplierDesc_DDL1").val());
+            $('#SupplierNo').prop('readonly', true);
+            $("#SupplierDesc_DDL1").val($("#SupplierDesc_DDL1 :selected").text());
+        });
+
+
+        jQuery_3_1_0.ajax({
             url: "/Voucher_Masters/GetUserBranch1",
             type: "POST",
             data: {},
             success: function (response) {
-                $(response).each(function () {
-                    $('#MarketNo').val(this.marketId);
-                    $('#MarketDesc').val(this.marketName);
-                    $('#MarketNo').prop('readonly', true);
-                    $('#MarketDesc').prop('readonly', true);
+                jQuery_3_1_0(response).each(function () {
+                    jQuery_3_1_0('#MarketNo').val(this.marketId);
+                    jQuery_3_1_0('#MarketDesc').val(this.marketName);
+                    jQuery_3_1_0('#MarketNo').prop('readonly', true);
+                    jQuery_3_1_0('#MarketDesc').prop('readonly', true);
 
                 })
             },
@@ -437,92 +354,53 @@
         });
 
 
-    });
 
+        jQuery_3_1_0(".show-order-details").click(function () {
+            var voucher_no = jQuery_3_1_0(this).data("order-no");
 
-</script>
-
-<script>
-    $("[id$=Barcode]").on('change', function () {
-        var itm_no = $("#Barcode").val();
-        var Comp_No = $("#SupplierDesc_DDL").val();
-
-        if (itm_no.length >= 12) {
-            $.ajax({
-                url: "/Voucher_Masters/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no, CompNo: Comp_No },
+            var seq = 0;
+            var Button = "";
+            jQuery_3_1_0.ajax({
+                url: "/Voucher_Masters/GetDetails",
+                type: "GET",
+                data: { "VoucherNo": voucher_no },
                 success: function (response) {
-                    $(response).each(function () {
 
-                        $('#ItemPrice').val(this.itemSalesPrice);
-                        $('#ItemPrice').prop('readonly', true);
-
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
-
-                        $('#ItemDesc').val(this.fullName);
-                        $('#ItemDesc').prop('readonly', true);
-
-                        $('#CostVal').val(this.cosT_PRICE);
-                        $('#CostVal').prop('readonly', true);
-
-                        $('#PriceVal').val(this.itemSalesPrice);
-                        $('#PriceVal').prop('readonly', true);
-
-                        $('#DtlsReqno').val(this.agrmntNo);
-                        $('#DtlsReqno').prop('readonly', true);
-
-                        $('#Qty').focus();
+               
+                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData2(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>سعر التكلفة</th><th>مجموع سعر التكلفة</th><th>سعر البيع</th><th>مجموع سعر البيع</th><th>الفرق</th><th>سبب الضبط</th><th>الملاحظات</th></tr></thead><tbody id='myTable2'>";
 
 
-                    })
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
-                    $('#Txt_Barcode').select();
+                    jQuery_3_1_0.each(response, function (index, item) {
+                        seq += 1;
+                        detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.totalVal + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
+                        //if (item.voucherStatus == 1 && Role == "trade") {
+
+                        //    Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 1' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
+                        //}
+                        //else if (item.voucherStatus == 2 && Role == "fin") {
+                        //    Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 2' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
+
+                        //}
+                        //else {
+                        //    Button = ""
+
+                        //}
+                    });
+
+                    detailsTable += "</tbody></table>";
+
+                    jQuery_3_1_0("#details-container").html(detailsTable);
+                    jQuery_3_1_0("#details-container2").html(Button);
+
+                    jQuery_3_1_0(".finish-order").data("order-no", voucher_no);
+                    jQuery_3_1_0("#order-details").show();
+                    jQuery_3_1_0('.finish-order').css('display', 'block');
                 }
             });
-        }
-    });
-
-    $("[id$=Qty]").on('change', function () {
-
-        var Qty = $("#Qty").val();
-        var CostVal = $("#CostVal").val();
-        var PriceVal = $("#PriceVal").val();
-        $('#CostDiff').val((CostVal * Qty).toFixed(3));
-        $('#PriceDiff').val((PriceVal * Qty).toFixed(3));
-        $('#TotalVal1').val((PriceVal * Qty).toFixed(3));
-        $('#TotalVal').val((PriceVal * Qty).toFixed(3));
-        $('#SumCostVal').val((CostVal * Qty).toFixed(3));
-        $('#SumPriceVal').val((PriceVal * Qty).toFixed(3));
-        $('#CostDiff').prop('readonly', true);
-        $('#PriceDiff').prop('readonly', true);
+        });
+        jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#VoucherItems').collapse('show');")
 
 
-    });
-
-
-
-    $('#VoucherNo_Btn').on('click', function () {
-        var VoucherNo = $('#VoucherNoHidden').val();
-        if (confirm("سيتم ترحيل الضبط بشكل نهائي ,هل أنت متأكد من ترحيل الضبط؟")) {
-            $.ajax({
-                url: "/Voucher_Masters/Edit_Flag",
-                type: "POST",
-                data: { "VoucherNo": VoucherNo },
-                success: function (response) {
-                    alert(response.message);
-                    window.location.href = "/Voucher_Masters/create"
-                    //location.reload();
-                },
-                error: function (response) {
-                    alert(response.message);
-                    location.reload();
-                }
-            });
-        }
     });
 
 

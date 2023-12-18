@@ -224,7 +224,7 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemQty" class="control-label"></label>
-                                    <input asp-for="ItemQty" class="form-control" autocomplete="off" />
+                                    <input asp-for="ItemQty" class="form-control" autocomplete="off" required />
                                     <span asp-validation-for="ItemQty" class="text-danger"></span>
                                 </div>
                                 <input type="hidden" asp-for="ItemPrice" class="form-control" autocomplete="off" readonly />
@@ -447,6 +447,7 @@
         $('#ItemQty').val('');
         $('#ItemPrice').val('');
         $('#ItemTotalPrice').val('');
+        $('#Txt_Barcode').focus();
 
 
 

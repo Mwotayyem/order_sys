@@ -125,7 +125,9 @@
                                     <div id="details-container">
                                         <!-- The details table will be loaded here -->
                                     </div>
-
+                                    <div id="details-container2">
+                                        <!-- The details table will be loaded here -->
+                                    </div>
 
                                 </div>
                             </div>
@@ -273,6 +275,7 @@
             // Show Order Details
             jQuery_3_1_0(".show-order-details").click(function () {
                 var OrderNo = jQuery_3_1_0(this).data("order-no");
+                var Button = "";
                 jQuery_3_1_0.ajax({
                     url: "/ElDstpOrderHds/GetDetails3",
                     type: "GET",
@@ -283,12 +286,12 @@
                             if (item.flag == 1) {
                                 //detailsTable += "<tr  class='table-active' style='text-decoration: line-through;'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td> </tr>";
                                 detailsTable += "<tr  class='table-active'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
-
+                                Button = ""
                             }
                             else {
                                 
-
-                                detailsTable += "<tr  class='table-active'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr> <button  data-item-id='" + item.dstpDtlSer + "' class='btn btn-info capNo1'>استلام</button>";
+                                detailsTable += "<tr  class='table-active'><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td></tr>";
+                                Button = "<button  data-item-id='" + item.dstpDtlSer + "' class='btn btn-info capNo1'>استلام</button>"
                             }
                             detailsTable += "<td></td>";
                         });
@@ -296,6 +299,7 @@
                         detailsTable += "</tbody></table>";
 
                         jQuery_3_1_0("#details-container").html(detailsTable);
+                        jQuery_3_1_0("#details-container2").html(Button);
                         // تحديث معرف الطلب الحالي للزر انهاء
                         jQuery_3_1_0(".finish-order").data("order-no", OrderNo);
                         jQuery_3_1_0("#order-details").show();

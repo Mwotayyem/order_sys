@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.OrdersFinMaster
+﻿@model MCE_Electronic_Orders.Models.OrdersVoucherMaster
 
 @{
     ViewData["Title"] = "Details";
@@ -88,30 +88,7 @@
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.VoucherType)
         </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.CircleFlag)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.CircleFlag)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.PayNo)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.PayNo)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToTradeUser)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToTradeUser)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ToTradeDate)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ToTradeDate)
-        </dd>
+        
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.ToFincUser)
         </dt>

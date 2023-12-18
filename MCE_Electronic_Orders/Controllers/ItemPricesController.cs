@@ -6,9 +6,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using System.IO;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
+
     public class ItemPricesController : Controller
     {
         private readonly ModelContext _context;
@@ -62,11 +67,25 @@ namespace MCE_Electronic_Orders.Controllers
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ItemCode,ItemBarcode,ItemPriceType,ItemPurcahseTax,ItemSaleTax,ItemProfitPrcnt,ItemSalePrice,Status,MceProfitMethod,ItmImagePath")] ItemPrice itemPrice)
+    public async Task<IActionResult> Create([Bind("ItemCode,ItemBarcode,ItemPriceType,ItemPurcahseTax,ItemSaleTax,ItemProfitPrcnt,ItemSalePrice,Status,MceProfitMethod,ItmImagePath")] ItemPrice itemPrice, List<IFormFile> Image)
     {
         if (ModelState.IsValid)
         {
-            _context.Add(itemPrice);
+                //foreach (var item in Image)
+                //{
+                //    if (item.Length > 0)
+                //    {
+                //        using (var stream = new MemoryStream())
+                //        {
+                //            await item.CopyToAsync(stream);
+                //            itemPrice.ItmImageFile = stream.ToArray();
+                //        }
+                //    }
+                //}
+
+
+
+                _context.Add(itemPrice);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
@@ -94,7 +113,7 @@ namespace MCE_Electronic_Orders.Controllers
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(string id, [Bind("ItemCode,ItemBarcode,ItemPriceType,ItemPurcahseTax,ItemSaleTax,ItemProfitPrcnt,ItemSalePrice,Status,MceProfitMethod,ItmImagePath")] ItemPrice itemPrice)
+    public async Task<IActionResult> Edit(string id, [Bind("ItemCode,ItemBarcode,ItemPriceType,ItemPurcahseTax,ItemSaleTax,ItemProfitPrcnt,ItemSalePrice,Status,MceProfitMethod,ItmImagePath")] ItemPrice itemPrice, List<IFormFile> Image)
     {
         if (id != itemPrice.ItemCode)
         {

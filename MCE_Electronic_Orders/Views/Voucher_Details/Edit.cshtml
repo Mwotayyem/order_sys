@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.OrdersFinDetail
+﻿@model MCE_Electronic_Orders.Models.OrdersVoucherDetail
 
 @{
     ViewData["Title"] = "Edit";
@@ -13,9 +13,9 @@
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="form-group">
-                <label asp-for="DtlsReqno" class="control-label"></label>
-                <input asp-for="DtlsReqno" class="form-control" />
-                <span asp-validation-for="DtlsReqno" class="text-danger"></span>
+                <label asp-for="AggNo" class="control-label"></label>
+                <input asp-for="AggNo" class="form-control" />
+                <span asp-validation-for="AggNo" class="text-danger"></span>
             </div>
             <input type="hidden" asp-for="ItemNo" />
             <div class="form-group">
