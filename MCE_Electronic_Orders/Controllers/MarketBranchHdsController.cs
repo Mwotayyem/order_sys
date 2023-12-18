@@ -799,6 +799,8 @@ namespace MCE_Electronic_Orders.Controllers
             var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
 
+            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
@@ -825,6 +827,9 @@ namespace MCE_Electronic_Orders.Controllers
 
             var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
+
+            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
 
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls

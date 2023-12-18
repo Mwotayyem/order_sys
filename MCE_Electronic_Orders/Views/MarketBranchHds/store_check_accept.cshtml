@@ -542,11 +542,11 @@
                 type: "GET",
                 data: { Captureno: Captureno },
                 success: function (response) {
-                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الصرف قبل/بعد</th><th>الملاحظات</th><th>رقم التوريد</th><th>الاجراء</th></tr></thead><tbody id='myTable2'>";
+                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الصرف قبل/بعد</th><th>الملاحظات</th><th>رقم التوريد</th><th>الاجراء</th><th>المعاينة</th><th>المستودع</th></tr></thead><tbody id='myTable2'>";
 
 
                     jQuery_3_1_0.each(response, function (index, item) {
-                        detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td><button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button></td></tr>";
+                        detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td><button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button></td><td><button class='btn btn-success preview' onclick='openPreviewPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button><td><button class='btn btn-warning' onclick='openPreviewPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>تحديد المستودع</button></td></td></tr>";
                     });
 
                     detailsTable += "</tbody></table>";
