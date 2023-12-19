@@ -109,6 +109,15 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "بلد المنشأ")]
         public string OriginCountry { get; set; }
 
+        [Display(Name = " ملاحظات المعاينه ")]
+        public string RESULT_NOTE { get; set; }
+        [Display(Name = " رقم كتاب المعاينه ")]
+        public string RESULT_BOOKNO { get; set; }
+        [Display(Name = " نتيجة  المعاينه ")]
+
+        public long? TEST_RESULT { get; set; }
+        [Display(Name = "رقم التشغيلة")]
+        public string BatchNo { get; set; }
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }

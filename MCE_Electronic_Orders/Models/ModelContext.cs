@@ -36,6 +36,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsHd> StoreCheckItemsHds { get; set; }
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
         public virtual DbSet<ItemImage> ItemImages { get; set; }
+        public virtual DbSet<VStoreCheckItem> VStoreCheckItems { get; set; }
 
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -134,6 +135,326 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("STATUS");
             });
 
+            modelBuilder.Entity<VStoreCheckItem>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("V_STORE_CHECK_ITEMS");
+
+                entity.Property(e => e.AggSbstr)
+                    .HasMaxLength(8)
+                    .IsUnicode(false)
+                    .HasColumnName("AGG_SBSTR");
+
+                entity.Property(e => e.AggStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGG_STATUS");
+
+                entity.Property(e => e.Aggno)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGGNO");
+
+                entity.Property(e => e.AgrmntCompCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_COMP_CODE");
+
+                entity.Property(e => e.AgrmntEndDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("AGRMNT_END_DATE");
+
+                entity.Property(e => e.AgrmntNo)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_NO");
+
+                entity.Property(e => e.AgrmntNote)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_NOTE");
+
+                entity.Property(e => e.AgrmntProfitRatio)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_PROFIT_RATIO");
+
+                entity.Property(e => e.AgrmntReciveType)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_RECIVE_TYPE");
+
+                entity.Property(e => e.AgrmntStartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("AGRMNT_START_DATE");
+
+                entity.Property(e => e.AgrmntTarget)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_TARGET");
+
+                entity.Property(e => e.AgrmntTypeCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("AGRMNT_TYPE_CODE");
+
+                entity.Property(e => e.Barcode)
+                    .HasMaxLength(15)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE");
+
+                entity.Property(e => e.BarcodeV)
+                    .IsRequired()
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnName("BARCODE_V");
+
+                entity.Property(e => e.BatchNoCd)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO_CD");
+
+                entity.Property(e => e.BatchNoD)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO_D");
+
+                entity.Property(e => e.BatchNoH)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO_H");
+
+                entity.Property(e => e.Bookdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("BOOKDATE");
+
+                entity.Property(e => e.BooknoD)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BOOKNO_D");
+
+                entity.Property(e => e.BooknoH)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("BOOKNO_H");
+
+                entity.Property(e => e.CaptureNoCd)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("CAPTURE_NO_CD");
+
+                entity.Property(e => e.CaptureNoRd)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("CAPTURE_NO_RD");
+
+                entity.Property(e => e.CapturenoD)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("CAPTURENO_D");
+
+                entity.Property(e => e.CapturenoH)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("CAPTURENO_H");
+
+                entity.Property(e => e.CaretedDateCd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("CARETED_DATE_CD");
+
+                entity.Property(e => e.CaretedDateRd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("CARETED_DATE_RD");
+
+                entity.Property(e => e.CheckQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("CHECK_QTY");
+
+                entity.Property(e => e.CompName1)
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("COMP_NAME");
+
+                entity.Property(e => e.CompStartDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("COMP_START_DATE");
+
+                entity.Property(e => e.CompStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("COMP_STATUS");
+
+                entity.Property(e => e.Compname)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("COMPNAME");
+
+                entity.Property(e => e.Compno)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("COMPNO");
+
+                entity.Property(e => e.CostPrice)
+                    .HasColumnType("NUMBER(20,3)")
+                    .HasColumnName("COST_PRICE");
+
+                entity.Property(e => e.CostPriceV)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("COST_PRICE_V");
+
+                entity.Property(e => e.CreatedUserCd)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER_CD");
+
+                entity.Property(e => e.CreatedUserRd)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATED_USER_RD");
+
+                entity.Property(e => e.Createduser)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("CREATEDUSER");
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("DESCRIPTION");
+
+                entity.Property(e => e.EndDateCd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("END_DATE_CD");
+
+                entity.Property(e => e.EndDateRd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("END_DATE_RD");
+
+                entity.Property(e => e.Enddate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ENDDATE");
+
+                entity.Property(e => e.Enterdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("ENTERDATE");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("FLAG");
+
+                entity.Property(e => e.FullName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("FULL_NAME");
+
+                entity.Property(e => e.ItemCode)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_CODE");
+
+                entity.Property(e => e.ItemPurcahsePrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_PURCAHSE_PRICE");
+
+                entity.Property(e => e.ItemSalesPrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_SALES_PRICE");
+
+                entity.Property(e => e.Itemno)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEMNO");
+
+                entity.Property(e => e.Itemqty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEMQTY");
+
+                entity.Property(e => e.ItmesStatus)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITMES_STATUS");
+
+                entity.Property(e => e.Note)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("NOTE");
+
+                entity.Property(e => e.ProvenanceCountry)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("PROVENANCE_COUNTRY");
+
+                entity.Property(e => e.ReceivedQty)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("RECEIVED_QTY");
+
+                entity.Property(e => e.ResultBookno)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_BOOKNO");
+
+                entity.Property(e => e.ResultD)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_D");
+
+                entity.Property(e => e.ResultDateCd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("RESULT_DATE_CD");
+
+                entity.Property(e => e.ResultDaterd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("RESULT_DATERD");
+
+                entity.Property(e => e.ResultNote)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_NOTE");
+
+                entity.Property(e => e.ResultRd)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_RD");
+
+                entity.Property(e => e.SeqCd)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("SEQ_CD");
+
+                entity.Property(e => e.SeqD)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("SEQ_D");
+
+                entity.Property(e => e.SeqDtlCd)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("SEQ_DTL_CD");
+
+                entity.Property(e => e.SeqDtlRd)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("SEQ_DTL_RD");
+
+                entity.Property(e => e.SeqRd)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("SEQ_RD");
+
+                entity.Property(e => e.StartDateCd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("START_DATE_CD");
+
+                entity.Property(e => e.StartDateRd)
+                    .HasColumnType("DATE")
+                    .HasColumnName("START_DATE_RD");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STATUS");
+
+                entity.Property(e => e.StoreId)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("STORE_ID");
+
+                entity.Property(e => e.Strdate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("STRDATE");
+
+                entity.Property(e => e.TestResult)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("TEST_RESULT");
+
+                entity.Property(e => e.UpdateQtyFlag)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("UPDATE_QTY_FLAG");
+            });
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
             {
                 entity.HasKey(e => e.Seq)
@@ -183,6 +504,26 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(30)
                     .IsUnicode(false)
                     .HasColumnName("RESULT");
+
+                entity.Property(e => e.TEST_RESULT)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("TEST_RESULT");
+
+                entity.Property(e => e.RESULT_NOTE)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_NOTE");
+
+                entity.Property(e => e.RESULT_BOOKNO)
+                   .HasMaxLength(250)
+                   .IsUnicode(false)
+                   .HasColumnName("RESULT_BOOKNO");
+
+                entity.Property(e => e.BatchNo)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO");
 
                 entity.HasOne(d => d.CapturenoNavigation)
                     .WithMany(p => p.StoreCheckItemsDtls)
@@ -456,6 +797,26 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.ItmesStatus)
                     .HasColumnType("int")
                     .HasColumnName("ITMES_STATUS");
+
+                entity.Property(e => e.Country)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("COUNTRY");
+
+                entity.Property(e => e.VolumeUnit)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("VOLUME_UNIT");
+
+                entity.Property(e => e.VolumeCapicity)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("VOLUME_CAPICITY");
+
+                entity.Property(e => e.BrandName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("BRAND_NAME");
             });
 
             modelBuilder.Entity<ElDstpOrderDtl>(entity =>
@@ -1344,17 +1705,13 @@ namespace MCE_Electronic_Orders.Models
             });
 
 
-
-
-            modelBuilder.HasSequence("ITEM_IMAGES_PK");
-
-            modelBuilder.HasSequence("ORDERS_FIN_DETAILS_SEQ");
-
             modelBuilder.HasSequence("AGREEMENTS_HISTORY_SRL_NO_SEQ");
 
             modelBuilder.HasSequence("DTL_SEQ");
 
             modelBuilder.HasSequence("EL_DSTP_ORDER_DTL_SEQ");
+
+            modelBuilder.HasSequence("ITEM_IMAGES_PK");
 
             modelBuilder.HasSequence("ITEM_SRL_CODE_SEQ");
 
@@ -1366,6 +1723,10 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.HasSequence("OFFERS_SEQ");
 
+            modelBuilder.HasSequence("ORDER_NO_MARKET_BRANCH_HD");
+
+            modelBuilder.HasSequence("ORDERS_FIN_DETAILS_SEQ");
+
             modelBuilder.HasSequence("ORDERS_FIN_MASTER_SEQ");
 
             modelBuilder.HasSequence("ORDERS_STORE_DTL_SEQ");
@@ -1376,17 +1737,17 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.HasSequence("SEQ_ID");
 
+            modelBuilder.HasSequence("SEQ_ID_STORE_CHAECK_RECEIVED");
+
             modelBuilder.HasSequence("SQ_AspNetRoleClaims");
 
             modelBuilder.HasSequence("SQ_AspNetUserClaims");
 
+            modelBuilder.HasSequence("STORE_CHECK_ITEMS_CAPTURENO");
+
             modelBuilder.HasSequence("STORE_CHECK_ITEMS_DTL_SEQ");
 
             modelBuilder.HasSequence("STORE_CHECK_ITEMS_SEQ");
-
-            modelBuilder.HasSequence("SEQ_ID_STORE_CHAECK_RECEIVED");
-            modelBuilder.HasSequence("STORE_CHECK_ITEMS_CAPTURENO");
-            modelBuilder.HasSequence("ORDER_NO_MARKET_BRANCH_HD");
 
             OnModelCreatingPartial(modelBuilder);
         }

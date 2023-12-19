@@ -77,7 +77,8 @@
                                                     <td>@item.TotalVal</td>
                                                     <td>@item.DateTrn</td>
                                                     <td>
-                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.VoucherNo">عرض المواد</a>
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.VoucherNo">عرض المواد</a> |
+                                                        <a asp-action="RPT_Main_Vouchers" class="btn btn-outline-success" asp-route-id="@item.VoucherNo">طباعة</a>
                                                     </td>
                                                 </tr>
                                             }
@@ -125,12 +126,17 @@
                                     <div id="details-container">
                                         <!-- The details table will be loaded here -->
                                     </div>
+
                                     @if (!User.IsInRole("admin"))
                                     {
+                                <div style="display:flex">
 
-                                        <div id="details-container2">
-                                            <!-- The details table will be loaded here -->
-                                        </div>
+                                    <div id="details-container2">
+
+                                        <!-- The details table will be loaded here -->
+                                    </div>  
+
+                                </div>
                                     }
 
                                     <!--<div>-->
@@ -140,6 +146,8 @@
 
                                 </div>-->
                                 </div>
+                                <br />
+                                <br />
                             </div>
                         </div>
                     </div>
@@ -204,13 +212,13 @@
 
                 jQuery_3_1_0.each(response, function (index, item) {
                     seq += 1;
-                    detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.to + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
-                    if (item.voucherStatus == 1 && Role=="trade") {
+               
+                    detailsTable += "<tr class='table-active'><td>" + seq + "</td><td>" + item.itemNo + "</td><td>" + item.itemDesc + "</td><td class='item-qty'>" + item.qty + "</td><td>" + item.costVal + "</td><td>" + item.costDiff + "</td><td>" + item.priceVal + "</td><td>" + item.priceDiff + "</td><td>" + item.totalVal + "</td><td>" + item.returnReasonDesc + "</td><td>" + item.notes + "</td></tr>";
+                    if (item.dtlsVoucherNoNavigation.voucherStatus == 1 && Role=="trade") {
 
                         Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 1' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
-"
                     }
-                    else if (item.voucherStatus == 2 && Role == "fin") {
+                    else if (item.dtlsVoucherNoNavigation.voucherStatus == 2 && Role == "fin") {
                         Button = "<button id='Transfer_Btn' class='btn btn-outline-danger 2' data-voucher-no='" + voucher_no + "'>انهاء الضبط</button>"
 
                     }
@@ -218,10 +226,10 @@
                         Button = ""
 
                     }
-                    if (Role == "market" || Role == "trade") {
-                        Print_Button = "<a asp-action='RPT_Main_Vouchers' class='btn btn-outline-success' asp-route-id='" + voucher_no + "'>طباعة</a>"
+                    //if (Role == "market" || Role == "trade") {
+                    //    Print_Button = "<a asp-action='RPT_Main_Vouchers' class='btn btn-outline-success' asp-route-id='" + voucher_no + "'>طباعة</a>"
 
-                    }
+                    //}
 
                 });
 
@@ -229,6 +237,7 @@
 
                 jQuery_3_1_0("#details-container").html(detailsTable);
                 jQuery_3_1_0("#details-container2").html(Button);
+                //jQuery_3_1_0("#details-container3").html(Print_Button);
 
                 jQuery_3_1_0(".finish-order").data("order-no", voucher_no);
                 jQuery_3_1_0("#order-details").show();
