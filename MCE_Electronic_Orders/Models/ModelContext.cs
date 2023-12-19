@@ -184,6 +184,26 @@ namespace MCE_Electronic_Orders.Models
                     .IsUnicode(false)
                     .HasColumnName("RESULT");
 
+                entity.Property(e => e.TEST_RESULT)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("TEST_RESULT");
+
+                entity.Property(e => e.RESULT_NOTE)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("RESULT_NOTE");
+
+                entity.Property(e => e.RESULT_BOOKNO)
+                   .HasMaxLength(250)
+                   .IsUnicode(false)
+                   .HasColumnName("RESULT_BOOKNO");
+
+                entity.Property(e => e.BatchNo)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .HasColumnName("BATCH_NO");
+
                 entity.HasOne(d => d.CapturenoNavigation)
                     .WithMany(p => p.StoreCheckItemsDtls)
                     .HasForeignKey(d => d.Captureno)
@@ -456,6 +476,26 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.ItmesStatus)
                     .HasColumnType("int")
                     .HasColumnName("ITMES_STATUS");
+
+                entity.Property(e => e.Country)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("COUNTRY");
+
+                entity.Property(e => e.VolumeUnit)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("VOLUME_UNIT");
+
+                entity.Property(e => e.VolumeCapicity)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("VOLUME_CAPICITY");
+
+                entity.Property(e => e.BrandName)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("BRAND_NAME");
             });
 
             modelBuilder.Entity<ElDstpOrderDtl>(entity =>

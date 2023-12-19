@@ -97,6 +97,7 @@
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="store_check_accept">متابعة توريد مواد المستودعات</a>
+                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="result">   نتيجة فحص العينات</a>
 
                                                 }
                                             </div>
