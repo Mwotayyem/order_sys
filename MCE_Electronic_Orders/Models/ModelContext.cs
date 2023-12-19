@@ -38,6 +38,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<ItemImage> ItemImages { get; set; }
         public virtual DbSet<VStoreCheckItem> VStoreCheckItems { get; set; }
 
+        public virtual DbSet<StoreCheckItemsCheckDtl> StoreCheckItemsCheckDtls { get; set; }
+
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -134,6 +136,74 @@ namespace MCE_Electronic_Orders.Models
                     .ValueGeneratedOnAdd()
                     .HasColumnName("STATUS");
             });
+
+            modelBuilder.Entity<StoreCheckItemsCheckDtl>(entity =>
+            {
+                entity.HasKey(e => e.Seq)
+                    .HasName("STORE_CHECK_ITEMS_CHECK__PK");
+
+                entity.ToTable("STORE_CHECK_ITEMS_CHECK_DTL");
+
+                entity.Property(e => e.Seq)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SEQ");
+
+                entity.Property(e => e.BatchNo)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("BATCH_NO");
+
+                entity.Property(e => e.CaptureNo)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CAPTURE_NO");
+
+                entity.Property(e => e.CaretedDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CARETED_DATE");
+
+                entity.Property(e => e.CheckQty)
+                    .HasColumnType("INT")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CHECK_QTY");
+
+                entity.Property(e => e.CreatedUser)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CREATED_USER");
+
+                entity.Property(e => e.EndDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("END_DATE");
+
+                entity.Property(e => e.ProvenanceCountry)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("PROVENANCE_COUNTRY");
+
+                entity.Property(e => e.ResultDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("RESULT_DATE");
+
+                entity.Property(e => e.SeqDtl)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("SEQ_DTL");
+
+                entity.Property(e => e.StartDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("START_DATE");
+            });
+
+
 
             modelBuilder.Entity<VStoreCheckItem>(entity =>
             {
@@ -1745,6 +1815,8 @@ namespace MCE_Electronic_Orders.Models
             modelBuilder.HasSequence("PRICE_SEQ");
 
             modelBuilder.HasSequence("SEQ_ID");
+
+            modelBuilder.HasSequence("SEQ_ID_STORE_CHAECK_CHECKITEMS");
 
             modelBuilder.HasSequence("SEQ_ID_STORE_CHAECK_RECEIVED");
 
