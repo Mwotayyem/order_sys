@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using System.IO;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.Hosting;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -16,10 +18,12 @@ namespace MCE_Electronic_Orders.Controllers
     public class ItemImagesController : Controller
     {
         private readonly ModelContext _context;
+        private readonly IWebHostEnvironment webHostEnviroment;
 
-        public ItemImagesController(ModelContext context)
+        public ItemImagesController(ModelContext context, IWebHostEnvironment webHostEnviroments)
         {
             _context = context;
+            webHostEnviroment = webHostEnviroments;
         }
 
         // GET: ItemImages
@@ -63,16 +67,51 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 foreach (var image in IM.Files)
                 {
-                    if (image.Length > 0)
+                    string path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/FINAL_PHOTOS");
+
+
+
+                    string filenamepath = Path.Combine(path, image.FileName);
+                    using (var stream = new MemoryStream())
                     {
-                        using (var stream = new MemoryStream())
+                        await image.CopyToAsync(stream);
+                        IM.ImageFile = stream.ToArray();
+                        var cc = image.FileName;
+                        var sss = Path.GetFileNameWithoutExtension(cc);
+                        var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
+                        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode == sss || m.ItemCode == sss).FirstOrDefault();
+
+                        itemImage.Barcode = sss;
+                        try
                         {
-                            await image.CopyToAsync(stream);
-                            IM.ImageFile = stream.ToArray();
+                        itemImage.ItemCode = _Item.ItemCode;
                             itemImage.ImageFile = stream.ToArray();
+                            _context.Add(itemImage);
+                            await _context.SaveChangesAsync();
                         }
+                        catch (Exception ex)
+                        {
+                            itemImage.ItemCode = "0";
+
+                        }
+                       
                     }
+
+
                 }
+
+                //foreach (var image in IM.Files)
+                //{
+                //    if (image.Length > 0)
+                //    {
+                //        using (var stream = new MemoryStream())
+                //        {
+                //            await image.CopyToAsync(stream);
+                //            IM.ImageFile = stream.ToArray();
+                //            itemImage.ImageFile = stream.ToArray();
+                //        }
+                //    }
+                //}
                 _context.Add(itemImage);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -182,17 +221,18 @@ namespace MCE_Electronic_Orders.Controllers
         public ItemImage_Mixed Get_Details()
         {
 
-            var model = new ItemImage_Mixed()
-            {
-                Items_Enumerable = _context.ItemImages.ToList(),
-                Items_Collection = _context.ItemImages.ToList(),
-                CommdivViews = _context.CommdivViews.ToList()
-            };
+            //var model = new ItemImage_Mixed()
+            //{
+            //    Items_Enumerable = _context.ItemImages.ToList(),
+            //    Items_Collection = _context.ItemImages.ToList(),
+            //    CommdivViews = _context.CommdivViews.ToList()
+            //};
+            ItemImage_Mixed model = new ItemImage_Mixed();
             return (model);
 
         }
-        
-        
+
+
         public ItemImage_Mixed Get_Details_Edit(long? id)
         {
 
@@ -202,9 +242,9 @@ namespace MCE_Electronic_Orders.Controllers
                 Items_Collection = _context.ItemImages.ToList(),
                 CommdivViews = _context.CommdivViews.ToList(),
                 Id = _context.ItemImages.Select(c => c.Id).FirstOrDefault(),
-                Barcode = _context.ItemImages.Select(c => new { c.Barcode,c.Id }).Where(d=>d.Id== id).FirstOrDefault().Barcode,
-                ItemCode = _context.ItemImages.Select(c => new { c.ItemCode, c.Id }).Where(d=>d.Id== id).FirstOrDefault().ItemCode,
-                ImageFile = _context.ItemImages.Select(c => new { c.ImageFile, c.Id }).Where(d=>d.Id== id).FirstOrDefault().ImageFile,
+                Barcode = _context.ItemImages.Select(c => new { c.Barcode, c.Id }).Where(d => d.Id == id).FirstOrDefault().Barcode,
+                ItemCode = _context.ItemImages.Select(c => new { c.ItemCode, c.Id }).Where(d => d.Id == id).FirstOrDefault().ItemCode,
+                ImageFile = _context.ItemImages.Select(c => new { c.ImageFile, c.Id }).Where(d => d.Id == id).FirstOrDefault().ImageFile,
 
 
             };
@@ -240,6 +280,10 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
+
+
+
+
 
     }
 }

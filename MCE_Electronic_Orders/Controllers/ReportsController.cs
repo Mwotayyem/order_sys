@@ -228,31 +228,38 @@ namespace MCE_Electronic_Orders.Controllers
 
             }
 
+        }
+
+        public IActionResult Goods_Inspection_Form(string BatchNo)
+        {
+                //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
 
 
+            var header = _context.VStoreCheckItems.Where(d => d.Itemno == BatchNo).ToList();
+            if (header.Count > 0)
+            {
 
+                var tables = new VStoreCheckItem
+                {
+                    View_Collection = header
+                };
+                
+                return View(tables);
+            }
+            else
+            {
+                return View();
 
-
-
-            //List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-            //                                  join h in _context.StoreCheckItemsHds on i.CAPTURENO equals h.Captureno
-            //                                  where h.Flag == 1
-            //                                  select i).ToList();
-
-            //var tables = new Mixed_Check_Hd_Dtl()
-            //{
-
-            //    HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 1).ToList(),
-            //    DTLS_Collection = query.AsEnumerable(),
-            //    OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 3 && r.Code == 2)
-            //};
-
-
-
-            //    return View(tables);
-           
+            }
 
         }
+
+
+
+
+
+
+
         public Int64 GetUserBranch()
         {
             var userid1 = User.Identity.GetUserId();
@@ -280,24 +287,18 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        public IActionResult test()
-        {
-         
-
-                return View();
-            }
 
 
         [HttpPost]
         public IActionResult GetData()
         {
             var stList = _context.StoreCheckItemsHds.OrderByDescending(r => r.Captureno).ToList();
-            
-           
+
+
             return new JsonResult(new { data = stList });
 
         }
 
     }
-    }
+}
 
