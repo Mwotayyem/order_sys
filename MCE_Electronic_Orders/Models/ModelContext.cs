@@ -494,6 +494,11 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Itemqty)
                     .HasColumnType("int")
                     .HasColumnName("ITEMQTY");
+                
+                
+                entity.Property(e => e.Storeid)
+                    .HasColumnType("int")
+                    .HasColumnName("STORE_ID");
 
                 entity.Property(e => e.Note)
                     .HasMaxLength(250)
@@ -595,6 +600,10 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.Strdate)
                     .HasColumnType("DATE")
                     .HasColumnName("STRDATE");
+
+                entity.Property(e => e.SupplySubject)
+                 .HasColumnType("int")
+                 .HasColumnName("SUPPLY_SUBJECT");
             });
 
             modelBuilder.Entity<StoreCheckItemsReceivedDtl>(entity =>

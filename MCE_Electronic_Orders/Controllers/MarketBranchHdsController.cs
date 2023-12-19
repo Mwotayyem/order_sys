@@ -422,7 +422,7 @@ namespace MCE_Electronic_Orders.Controllers
                     Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode,o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
 
 
                 if (_Item.Count() > 0)
@@ -873,7 +873,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(results);
         }
 
-        [Authorize(Roles = "superviser_store,supply_inv,trade,admin")]
+        [Authorize(Roles = "div_head,superviser_store,supply_inv,trade,admin")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
             //var Userid = User.Identity.GetUserId().FirstOrDefault();
@@ -887,6 +887,11 @@ namespace MCE_Electronic_Orders.Controllers
             else if (User.IsInRole("superviser_store"))
             {
                 curr_flag = 2;
+
+            }
+            else if (User.IsInRole("div_head"))
+            {
+                curr_flag = 1;
 
             }
             else

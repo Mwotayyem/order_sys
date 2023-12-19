@@ -102,7 +102,7 @@ namespace MCE_Electronic_Orders.Models
         public string Weight { get; set; }
 
         [NotMapped]
-        [Display(Name = "الماركا")]
+        [Display(Name = "الماركة")]
         public string Brand { get; set; }
 
         [NotMapped]
@@ -116,6 +116,10 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = " نتيجة  المعاينه ")]
 
         public long? TEST_RESULT { get; set; }
+        [Display(Name = "رقم المستودع")]
+
+        public long? Storeid { get; set; }
+
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }

@@ -29,6 +29,7 @@ namespace MCE_Electronic_Orders.Models
         public string RESULT_NOTE { get; set; }
         public string RESULT_BOOKNO { get; set; }
         public long? TEST_RESULT { get; set; }
+        public long? Storeid { get; set; }
        
         public string BatchNo { get; set; }
         public virtual StoreCheckItemsHd CapturenoNavigation { get; set; }
