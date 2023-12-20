@@ -23,22 +23,26 @@
     }
 </style>
 
-<h4>استــــلام الكميــــات</h4>
+<h4>معاينـــــة المـــــــواد</h4>
 <hr />
 
 <div class="row">
-    <div class="col-md-6">
-        <form asp-action="Create">
+    <div class="col-md-12">
+        <form asp-action="Create" id="myForm">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="grid-container">
                 <div class="grid-item">
                     <label class="control-label">الباركود</label>
                     <input id="Txt_Barcode" class="form-control" autocomplete="off" />
-                    <span asp-validation-for="CaptureNo" class="text-danger"></span>
                 </div>
 
+                <div class="grid-item">
+                    <label asp-for="BatchNo" class="control-label"></label>
+                    <input asp-for="BatchNo" class="form-control" />
+                    <span asp-validation-for="BatchNo" class="text-danger"></span>
 
+                </div>
                 <div class="grid-item">
                     <label asp-for="CaptureNo" class="control-label"></label>
                     <input asp-for="CaptureNo" class="form-control" readonly />
@@ -79,18 +83,46 @@
 
                 </div>
                 <div class="grid-item">
-                    <label asp-for="BatchNo" class="control-label"></label>
-                    <input asp-for="BatchNo" class="form-control" />
-                    <span asp-validation-for="BatchNo" class="text-danger"></span>
+                    <label asp-for="Weight" class="control-label"></label>
+                    <input asp-for="Weight"  class="form-control" readonly/>
+                    <span asp-validation-for="Weight" class="text-danger"></span>
+
+
 
                 </div>
 
                 <div class="grid-item">
+                    <label asp-for="Brand" class="control-label"></label>
+                    <input asp-for="Brand"  class="form-control" readonly/>
+                    <span asp-validation-for="Brand" class="text-danger"></span>
+
+
+
+                </div>
+
+                <div class="grid-item">
+                    <label asp-for="OriginCountry" class="control-label"></label>
+                    <input asp-for="OriginCountry" class="form-control" readonly/>
+                    <span asp-validation-for="OriginCountry" class="text-danger"></span>
+
+
+
+                </div>
+
+
+                <div class="grid-item">
                     <label asp-for="CheckNotes" class="control-label"></label>
-                    <textarea asp-for="CheckNotes" class="form-control" />
+                    <textarea asp-for="CheckNotes" class="form-control"></textarea>
                     <span asp-validation-for="CheckNotes" class="text-danger"></span>
 
                 </div>
+                @foreach (var item in Model.ItemImages)
+                {
+
+                    <div class="grid-item" style="width:25%">
+                        <img src="data:image/jpg;base64,@Convert.ToBase64String(item.ImageFile)" style="width: 150px; height: 189px; border-radius: 38px; box-shadow: 3px 0px #000; border: 1px solid;" />
+                    </div>
+                }
                 <!-- Add more grid items for other fields -->
             </div>
 
@@ -111,7 +143,7 @@
                 }*@
 
 
-            }
+
         </form>
     </div>
 </div>
@@ -144,7 +176,12 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.BatchNo)
                                             </th>
-                                           
+                                            <th>
+                                                اسم المادة
+                                            </th>
+                                            <th>
+                                                رقم المادة
+                                            </th>
                                             <th>
                                                 @Html.DisplayNameFor(model => model.StartDate)
                                             </th>
@@ -154,10 +191,11 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.ResultDate)
                                             </th>
-                                            
                                             <th>
                                                 @Html.DisplayNameFor(model => model.CreatedUser)
                                             </th>
+
+
 
                                         </tr>
                                     </thead>
@@ -165,40 +203,44 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.Details_Collections)
                                         {
-                                            <tr>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CaptureNo)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.BatchNo)
-                                                </td>
-                                              
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.StartDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.EndDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.ResultDate)
-                                                </td>
-                                                
-                                                @*<th>
-                                                        @foreach (var item2 in Model.LookupTable_Collections.Where(c => c.Code == int.Parse(item.Result)))
-                                                        {
-                                                            <p> @item2.Descertion</p>
-                                                        }
-                                                    </th>*@
-                                               
+                                        <tr>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.CaptureNo)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.BatchNo)
+                                            </td>
+                                            <th>
+                                                @foreach (var item2 in Model.CommdivView)
+                                                {
+                                                    <p> @item2.FullName</p>
+                                                }
+                                            </th>
+                                            <th>
+                                                @foreach (var item2 in Model.CommdivView)
+                                                {
+                                                    <p> @item2.ItemCode</p>
+                                                }
+                                            </th>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.StartDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.EndDate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.ResultDate)
+                                            </td>
 
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CaretedDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CreatedUser)
-                                                </td>
 
-                                            </tr>
+
+
+
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.CreatedUser)
+                                            </td>
+
+                                        </tr>
                                         }
                                     </tbody>
 
@@ -218,16 +260,32 @@
 </div>
 <script>
 
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+
     $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            $('#BatchNo').focus();
+            alert('يرجى ادخال رقم التشغيلة');
+        }
+    });
+
+    $("[id$=BatchNo]").on('keypress', function (e) {
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode").val();
             var BatchNo = $("#BatchNo").val();
+            var SeqDtl = $("#SeqDtl").val();
 
             if (itm_no.length >= 12) {
                 $.ajax({
                     url: "/StoreCheckItemsCheckDtls/GetData",
                     type: "POST",
-                    data: { "Barcode": itm_no, "BatchNo": BatchNo },
+                    data: { "Barcode": itm_no, "BatchNo": BatchNo, "seqdtl": SeqDtl },
                     success: function (response) {
                         $(response).each(function () {
 
@@ -236,20 +294,28 @@
                             $('#ItemNo').val(this.itemCode);
                             $('#ItemNo').prop('readonly', true);
 
-                            $('#FullName').val(this.fullName);
+                            $('#FullName').val(this.itemname);
                             $('#FullName').prop('readonly', true);
+
+                            $('#Weight').val(this.weight);
+                            $('#Weight').prop('readonly', true);
+
+                            $('#Brand').val(this.brand);
+                            $('#Brand').prop('readonly', true);
+
+                            $('#OriginCountry').val(this.originCountry);
+                            $('#OriginCountry').prop('readonly', true);
 
                         })
                     },
                     error: function (request, status, error) {
-                        alert("هذه المادة ليست موجودة")
+                        alert("هذه المادة ليست موردة على نفس رقم التشغيلة")
                         $('#Txt_Barcode').select();
                     }
                 });
             }
         }
     });
-
     $(window).on('load', function () {
         $(".ignorForPdf").hide();
     });
@@ -257,4 +323,6 @@
     function closewindow() {
         window.close();
     }
+
+
 </script>

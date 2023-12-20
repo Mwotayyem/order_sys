@@ -7,11 +7,11 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class StoreCheckItemsCheckDtl
     {
-        public decimal? Seq { get; set; }
-        public decimal? CaptureNo { get; set; }
-        public decimal? SeqDtl { get; set; }
+        public long? Seq { get; set; }
+        public long? CaptureNo { get; set; }
+        public long? SeqDtl { get; set; }
         public string BatchNo { get; set; }
-        public decimal? CheckQty { get; set; }
+        public long? CheckQty { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public DateTime? ResultDate { get; set; }

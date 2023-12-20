@@ -145,9 +145,10 @@ namespace MCE_Electronic_Orders.Models
                 entity.ToTable("STORE_CHECK_ITEMS_CHECK_DTL");
 
                 entity.Property(e => e.Seq)
-                    .HasColumnType("INT")
+                    .HasColumnType("int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("SEQ");
+
 
                 entity.Property(e => e.BatchNo)
                     .HasMaxLength(150)
@@ -199,7 +200,7 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("RESULT_DATE");
 
                 entity.Property(e => e.SeqDtl)
-                    .HasColumnType("NUMBER")
+                    .HasColumnType("int")
                     .ValueGeneratedOnAdd()
                     .HasColumnName("SEQ_DTL");
 

@@ -9,7 +9,6 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class Mixed_StoreCheckItemsCheckDtl
     {
-        [Required]
         [Display(Name = "التسلسل")]
         public long? Seq { get; set; }
         [Required]
@@ -21,7 +20,7 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
-
+        public long? CheckQty { get; set; }
         [Required]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         [Display(Name = "تاريخ الانتاج")]
@@ -34,27 +33,31 @@ namespace MCE_Electronic_Orders.Models
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         [Display(Name = "تاريخ الفحص")]
         public DateTime? ResultDate { get; set; }
-        [Required]
-        [Display(Name = "نتيجة الفحص")]
-        public string Result { get; set; }
-        [Required]
-        [Display(Name = "المستودع")]
-        public long? Store_Id { get; set; }
-
         public string CreatedUser { get; set; }
-        [NotMapped]
-        public int? compno { get; set; }
-
-        public decimal? CheckQty { get; set; }
-
         public DateTime? CaretedDate { get; set; }
         public string ProvenanceCountry { get; set; }
+        [Display(Name = "ملاحظات المعاينة")]
+
         public string CheckNotes { get; set; }
+      
+        [NotMapped]
+        [Display(Name = "الوزن")]
+        public string Weight { get; set; }
+
+        [NotMapped]
+        [Display(Name = "الماركة")]
+        public string Brand { get; set; }
+
+        [NotMapped]
+        [Display(Name = "بلد المنشأ")]
+        public string OriginCountry { get; set; }
 
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
         public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
         [NotMapped]
         public IEnumerable<OrdersLookupTable> LookupTable_Collections { get; set; }
         public IEnumerable<StoreCheckItemsCheckDtl> Details_Collections { get; set; }
+        public IEnumerable<CommdivView> CommdivView { get; set; }
+        public IEnumerable<ItemImage> ItemImages { get; set; }
     }
 }

@@ -56,21 +56,28 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,CheckQty,StartDate,EndDate,ResultDate,CreatedUser,CaretedDate,ProvenanceCountry")] StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
+        public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
             var total_qty = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Itemqty, r.Result }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).Sum(c => c.Itemqty);//الكمية الرئيسية
-            
+            string barcode = "";
 
-            var result = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).FirstOrDefault();
+            var result = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result,r.Barcode }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).FirstOrDefault();
             if (ModelState.IsValid)
             {
+                storeCheckItemsCheckDtl.CaptureNo = result.Captureno;
+                storeCheckItemsCheckDtl.SeqDtl = result.Seq;
+                storeCheckItemsCheckDtl.CheckQty = 1;
+                storeCheckItemsCheckDtl.BatchNo = storeCheckItemsCheckDtl.BatchNo;
+                storeCheckItemsCheckDtl.StartDate = storeCheckItemsCheckDtl.StartDate;
+                storeCheckItemsCheckDtl.EndDate = storeCheckItemsCheckDtl.EndDate;
+                storeCheckItemsCheckDtl.ResultDate = storeCheckItemsCheckDtl.ResultDate;
                 storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name;
                 storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
-         
+                storeCheckItemsCheckDtl.CheckNotes = storeCheckItemsCheckDtl.CheckNotes;
+
 
                 _context.Add(storeCheckItemsCheckDtl);
                 await _context.SaveChangesAsync();
-
 
                 
                 return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
@@ -212,6 +219,8 @@ namespace MCE_Electronic_Orders.Controllers
 
         public Mixed_StoreCheckItemsCheckDtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
         {
+            var barcode = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode }).Where(r => r.Captureno == long.Parse(captureNo) && r.Seq == long.Parse(seq) ).FirstOrDefault();
+            var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == barcode.Barcode).Max(d => d.AgrmntNo);
 
             ViewData["SeqDtl"] = seq;
             var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
@@ -233,7 +242,9 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 Details_Collections = _context.StoreCheckItemsCheckDtls.Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).ToList(),
-                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
+                CommdivView=_context.CommdivViews.Where(r=>r.Barcode== barcode.Barcode && r.AgrmntNo== _AggNo).Distinct(),
+                ItemImages=_context.ItemImages.Where(r=>r.Barcode==barcode.Barcode).Distinct()
 
             };
 
@@ -245,7 +256,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        public JsonResult GetData(string Barcode, string BatchNo)
+        public JsonResult GetData(string Barcode, string BatchNo, string seqdtl)
         {
             if (Barcode != null && Barcode.Length >= 12)
             {
@@ -260,9 +271,28 @@ namespace MCE_Electronic_Orders.Controllers
                 var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country,o.VolumeCapicity, o.VolumeUnit,o.BrandName}).Where(m => m.Barcode == Barcode).ToList();
 
 
+                //var _Item = (from d in _context.StoreCheckItemsDtls
+                //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                //             from g in store_check_dtl.DefaultIfEmpty()
+                //             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
+                //             select new
+                //             {
+                //                 Itemno = h.ItemCode,
+                //                 BatchNo = d.BatchNo,
+                //                 Itemname = h.FullName,
+                //                 Barcode = d.Barcode,
+                //                 Brand = h.BrandName,
+                //                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                //                 OriginCountry = h.Country,
+                //                 ItemImage = g.ImageFile.
+
+                //             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
+
+
                 var _Item = (from d in _context.StoreCheckItemsDtls
                              join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                             where d.Barcode == Barcode
+                             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
                              select new
                              {
                                  Itemno = h.ItemCode,
@@ -271,7 +301,8 @@ namespace MCE_Electronic_Orders.Controllers
                                  Barcode = d.Barcode,
                                  Brand = h.BrandName,
                                  Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                                 OriginCountry = h.Country
+                                 OriginCountry = h.Country,
+
                              }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
 
 
