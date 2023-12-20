@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
@@ -30,7 +31,17 @@ namespace MCE_Electronic_Orders.Models
         public string RESULT_BOOKNO { get; set; }
         public long? TEST_RESULT { get; set; }
         public long? Storeid { get; set; }
-       
+        [NotMapped]
+        [Display(Name = "الوزن")]
+        public string Weight { get; set; }
+
+        [NotMapped]
+        [Display(Name = "الماركة")]
+        public string Brand { get; set; }
+
+        [NotMapped]
+        [Display(Name = "بلد المنشأ")]
+        public string OriginCountry { get; set; }
         public string BatchNo { get; set; }
         public virtual StoreCheckItemsHd CapturenoNavigation { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }

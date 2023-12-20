@@ -186,6 +186,12 @@ namespace MCE_Electronic_Orders.Models
                     .IsUnicode(false)
                     .ValueGeneratedOnAdd()
                     .HasColumnName("PROVENANCE_COUNTRY");
+                
+                entity.Property(e => e.CheckNotes)
+                    .HasMaxLength(1000)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CHECK_NOTES");
 
                 entity.Property(e => e.ResultDate)
                     .HasColumnType("DATE")

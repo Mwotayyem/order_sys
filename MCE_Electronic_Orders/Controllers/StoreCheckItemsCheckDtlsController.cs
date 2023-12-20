@@ -42,27 +42,88 @@ namespace MCE_Electronic_Orders.Controllers
             return View(storeCheckItemsCheckDtl);
         }
 
-        // GET: StoreCheckItemsCheckDtls/Create
-        public IActionResult Create()
+        public IActionResult Create(string seq, string captureNo, int result, long qty)
         {
-            return View();
+
+            return View(Get_Collections_Sotres(seq, captureNo, result, qty));
+
+
         }
 
-        // POST: StoreCheckItemsCheckDtls/Create
+
+        // POST: storeCheckItemsCheckDtls/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,CheckQty,StartDate,EndDate,ResultDate,CreatedUser,CaretedDate,ProvenanceCountry")] StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
+            var total_qty = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Itemqty, r.Result }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).Sum(c => c.Itemqty);//الكمية الرئيسية
+            
+
+            var result = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).FirstOrDefault();
             if (ModelState.IsValid)
             {
+                storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name;
+                storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
+         
+
                 _context.Add(storeCheckItemsCheckDtl);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+
+
+                
+                return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
             }
-            return View(storeCheckItemsCheckDtl);
+            return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
+
+
+
+
+            //StoreCheckItemsHd StoreCheckItemsHd = new StoreCheckItemsHd();
+            //MceStore MceStore = new MceStore();
+            ////ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsCheckDtl.SeqDtl);
+            ////ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
+            ////ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
+            ////return RedirectToAction(nameof(Index));
+            //return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
         }
+
+
+
+
+
+
+
+
+
+        //// GET: StoreCheckItemsCheckDtls/Create
+        //public IActionResult Create()
+        //{
+        //    return View();
+        //}
+
+        //// POST: StoreCheckItemsCheckDtls/Create
+        //// To protect from overposting attacks, enable the specific properties you want to bind to.
+        //// For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Create([Bind("Seq,CaptureNo,SeqDtl,BatchNo,CheckQty,StartDate,EndDate,ResultDate,CreatedUser,CaretedDate,ProvenanceCountry")] StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
+        //{
+        //    if (ModelState.IsValid)
+        //    {
+        //        _context.Add(storeCheckItemsCheckDtl);
+        //        await _context.SaveChangesAsync();
+        //        return RedirectToAction(nameof(Index));
+        //    }
+        //    return View(storeCheckItemsCheckDtl);
+        //}
 
         // GET: StoreCheckItemsCheckDtls/Edit/5
         public async Task<IActionResult> Edit(decimal? id)
@@ -147,6 +208,94 @@ namespace MCE_Electronic_Orders.Controllers
         private bool StoreCheckItemsCheckDtlExists(decimal? id)
         {
             return _context.StoreCheckItemsCheckDtls.Any(e => e.Seq == id);
+        }
+
+        public Mixed_StoreCheckItemsCheckDtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
+        {
+
+            ViewData["SeqDtl"] = seq;
+            var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
+            ViewData["Result"] = staatus_result.Descertion;
+           
+
+            ViewData["capture_no"] = captureNo;
+            if (result == 1)
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo != 28), "StoreNo", "StoreDesc");
+
+            }
+            else
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
+
+            }
+            var model = new Mixed_StoreCheckItemsCheckDtl()
+            {
+
+                Details_Collections = _context.StoreCheckItemsCheckDtls.Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).ToList(),
+                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+
+            };
+
+
+            return model;
+
+
+        }
+
+
+        [HttpPost]
+        public JsonResult GetData(string Barcode, string BatchNo)
+        {
+            if (Barcode != null && Barcode.Length >= 12)
+            {
+                Int64 CompNo = 0;
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
+                if (CompNo == 0)
+                {
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
+
+                }
+
+                var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country,o.VolumeCapicity, o.VolumeUnit,o.BrandName}).Where(m => m.Barcode == Barcode).ToList();
+
+
+                var _Item = (from d in _context.StoreCheckItemsDtls
+                             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                             where d.Barcode == Barcode
+                             select new
+                             {
+                                 Itemno = h.ItemCode,
+                                 BatchNo = d.BatchNo,
+                                 Itemname = h.FullName,
+                                 Barcode = d.Barcode,
+                                 Brand = h.BrandName,
+                                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                                 OriginCountry = h.Country
+                             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
+
+
+
+
+
+                //_Item[0].Weight = _commdiv[0].VolumeCapicity.ToString() + _commdiv[0].VolumeUnit.ToString();
+
+                if (_Item.Count() > 0)
+                {
+                    return new JsonResult(_Item.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+                }
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+            }
+
         }
     }
 }

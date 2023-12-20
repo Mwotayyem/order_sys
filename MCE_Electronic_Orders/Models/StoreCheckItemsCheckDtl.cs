@@ -18,5 +18,7 @@ namespace MCE_Electronic_Orders.Models
         public string CreatedUser { get; set; }
         public DateTime? CaretedDate { get; set; }
         public string ProvenanceCountry { get; set; }
+        public string CheckNotes { get; set; }
+
     }
 }
