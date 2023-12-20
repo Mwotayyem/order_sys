@@ -84,6 +84,10 @@
     {
         Role = "div_head";
     }
+else if (User.IsInRole("examin_comm"))
+    {
+        Role = "examin_comm";
+    }
     <input type="hidden" id="UserRoleHidden" value="@Role" />
 }
 
@@ -152,40 +156,40 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.HdR_Collection)
                                         {
-                                            <tr class="table-light" data-order-no="@item.Captureno">
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Captureno)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Description)
-                                                </td>
+                                        <tr class="table-light" data-order-no="@item.Captureno">
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Captureno)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Description)
+                                            </td>
 
 
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Strdate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Enddate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Bookno)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Bookdate)
-                                                </td>
-                                                <th>
-                                                    @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Strdate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Enddate)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Bookno)
+                                            </td>
+                                            <td>
+                                                @Html.DisplayFor(modelItem => item.Bookdate)
+                                            </td>
+                                            <th>
+                                                @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
                                                     {
-                                                        <p> @item2.Descertion</p>
+                                                <p> @item2.Descertion</p>
                                                     }
-                                                </th>
-                                                <td>
-                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-                                                    @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>*@
+                                            </th>
+                                            <td>
+                                                <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
+                                                @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>*@
 
 
-                                                </td>
-                                            </tr>
+                                            </td>
+                                        </tr>
                                         }
                                     </tbody>
 
@@ -274,69 +278,69 @@
             <div class="table-responsive col-md-12" id="divajaxCall">
                 @using (Html.BeginForm("ExporDataToFile", "MarketBranchHds", FormMethod.Post))
                 {
-                    <div class="row">
-                        <div class="col-md-3">
-                            <label>
-                                <input checked="checked" id="ExportExcel" name="Export"
-                                       type="radio" value="Excel" />
-                                <i class="far fa-file-excel">  Export To Excel</i>
-                            </label>
-                        </div>
-                        @*<div class="col-md-3">
-                                <label>
-                                    <input id="ExportCSV" name="Export" type="radio"
-                                           value="Csv" />
-                                    <i class="fas fa-file-csv">  Export To Csv</i>
-                                </label>
-                            </div>*@
-                        <div class="col-md-3">
-                            <label>
-                                <input id="ExportPdf" name="Export" type="radio"
-                                       value="Pdf" />
-                                <i class="far fa-file-pdf">  Export To Pdf</i>
-                            </label>
-                        </div>
-                        <div class="col-md-3">
-                            <label>
-                                <input id="ExportToWord" name="Export" type="radio"
-                                       value="Word" />
-                                <i class="far fa-file-word">  Export To Word</i>
-                            </label>
-                        </div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <label>
+                            <input checked="checked" id="ExportExcel" name="Export"
+                                   type="radio" value="Excel" />
+                            <i class="far fa-file-excel">  Export To Excel</i>
+                        </label>
                     </div>
-                    @*<div class="row">
-                            <div class="col-md-3">
-                                <label>
-                                    <input id="ExportToJson" name="Export" type="radio"
-                                           value="Json" />
-                                    <i class="fab fa-js-square">  Export To Json</i>
-                                </label>
-                            </div>
-                            <div class="col-md-3">
-                                <label>
-                                    <input id="ExportToXml" name="Export" type="radio"
-                                           value="Xml" />
-                                    <i class="far fa-file-code">  Export To XML</i>
-                                </label>
-                            </div>
-                            <div class="col-md-3">
-                                <label>
-                                    <input id="ExportToText" name="Export" type="radio"
-                                           value="Text" />
-                                    <i class="far fa-file-alt">  Export To Text</i>
-                                </label>
-                            </div>
+                    @*<div class="col-md-3">
+                            <label>
+                                <input id="ExportCSV" name="Export" type="radio"
+                                       value="Csv" />
+                                <i class="fas fa-file-csv">  Export To Csv</i>
+                            </label>
                         </div>*@
-                    <div class="row">
-                        <div class="col-md-12" style="text-align:center; padding : 5px 5px 5px 5px">
-                            <button id="btnExportData" type="submit" value="ExportData" name="action">
-                                <i class="fas fa-file-download"> Export Data </i>
-                            </button>
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportPdf" name="Export" type="radio"
+                                   value="Pdf" />
+                            <i class="far fa-file-pdf">  Export To Pdf</i>
+                        </label>
+                    </div>
+                    <div class="col-md-3">
+                        <label>
+                            <input id="ExportToWord" name="Export" type="radio"
+                                   value="Word" />
+                            <i class="far fa-file-word">  Export To Word</i>
+                        </label>
+                    </div>
+                </div>
+                @*<div class="row">
+                        <div class="col-md-3">
+                            <label>
+                                <input id="ExportToJson" name="Export" type="radio"
+                                       value="Json" />
+                                <i class="fab fa-js-square">  Export To Json</i>
+                            </label>
                         </div>
+                        <div class="col-md-3">
+                            <label>
+                                <input id="ExportToXml" name="Export" type="radio"
+                                       value="Xml" />
+                                <i class="far fa-file-code">  Export To XML</i>
+                            </label>
+                        </div>
+                        <div class="col-md-3">
+                            <label>
+                                <input id="ExportToText" name="Export" type="radio"
+                                       value="Text" />
+                                <i class="far fa-file-alt">  Export To Text</i>
+                            </label>
+                        </div>
+                    </div>*@
+                <div class="row">
+                    <div class="col-md-12" style="text-align:center; padding : 5px 5px 5px 5px">
+                        <button id="btnExportData" type="submit" value="ExportData" name="action">
+                            <i class="fas fa-file-download"> Export Data </i>
+                        </button>
                     </div>
-                    <div class="row" style="text-align:center; padding : 5px 5px 5px 5px"></div>
-                    <div class="divfooter">
-                    </div>
+                </div>
+                <div class="row" style="text-align:center; padding : 5px 5px 5px 5px"></div>
+                <div class="divfooter">
+                </div>
                 }
             </div>
         </div>
@@ -604,8 +608,6 @@
     jQuery_3_1_0(document).ready(function () {
 
 
-
-
         // Show Order Details
         jQuery_3_1_0(".show-order-details").click(function () {
             var Captureno = $(this).data("order-no");
@@ -613,7 +615,7 @@
             var ButtonSelectStore = "";
             var Receive_Button = "";
             var Check_Button = "";
-            
+
             jQuery_3_1_0.ajax({
                 url: "/MarketBranchHds/GetDetails",
                 type: "GET",
@@ -633,20 +635,34 @@
                         Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
                         Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
                         if (Role == "div_head") {
-                            detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td>" + ButtonSelectStore + "</td></td></tr>";
+                            if (item.storeid == null) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td></tr>";
+                            } else {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td></tr>";
+
+                            }
                         }
                         else if (Role == "supply_inv") {
                             if (item.storeid > 0) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td>" + Check_Button + "<td></td></td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td></tr>";
 
                             }
                             else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "<td></td></td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td></tr>";
 
                             }
 
                         }
+                        else if (Role == "examin_comm") {
+                            if (item.tesT_RESULT == 2) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري ناجح<td></td></td></tr>";
+                            }
+                            else {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "<td></td></td></tr>";
+                            }
 
+
+                        }
                     });
 
                     detailsTable += "</tbody></table>";

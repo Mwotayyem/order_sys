@@ -235,6 +235,9 @@ namespace MCE_Electronic_Orders.Controllers
             ViewData["SeqDtl"] = seq;
             var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
             ViewData["Result"] = staatus_result.Descertion;
+            var Store_Id = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Storeid}).Where(r => r.Seq == long.Parse(seq)).FirstOrDefault().Storeid;
+
+            ViewData["Store_Id"] = Store_Id;
             try
             {
                 ViewData["Received_qty"] = Received_qty;

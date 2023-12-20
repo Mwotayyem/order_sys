@@ -108,6 +108,95 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
+        [HttpPost]
+        public JsonResult GetData(string Barcode, string BatchNo, string seqdtl)
+        {
+            if (Barcode != null && Barcode.Length >= 12)
+            {
+                Int64 CompNo = 0;
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
+                if (CompNo == 0)
+                {
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
+
+                }
+
+                var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country, o.VolumeCapicity, o.VolumeUnit, o.BrandName }).Where(m => m.Barcode == Barcode).ToList();
+
+
+                //var _Item = (from d in _context.StoreCheckItemsDtls
+                //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                //             from g in store_check_dtl.DefaultIfEmpty()
+                //             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
+                //             select new
+                //             {
+                //                 Itemno = h.ItemCode,
+                //                 BatchNo = d.BatchNo,
+                //                 Itemname = h.FullName,
+                //                 Barcode = d.Barcode,
+                //                 Brand = h.BrandName,
+                //                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                //                 OriginCountry = h.Country,
+                //                 ItemImage = g.ImageFile.
+
+                //             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
+
+
+                var _Item = (from d in _context.StoreCheckItemsDtls
+                             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
+                             select new
+                             {
+                                 Itemno = h.ItemCode,
+                                 BatchNo = d.BatchNo,
+                                 Itemname = h.FullName,
+                                 Barcode = d.Barcode,
+                                 Brand = h.BrandName,
+                                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                                 TEST_RESULT = d.TEST_RESULT,
+
+                             }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+
+
+
+
+
+                //_Item[0].Weight = _commdiv[0].VolumeCapicity.ToString() + _commdiv[0].VolumeUnit.ToString();
+
+                if (_Item.Count() > 0)
+                {
+                    _Item = (from d in _context.StoreCheckItemsDtls
+                             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                             where d.Barcode == Barcode && d.BatchNo == BatchNo
+                             select new
+                             {
+                                 Itemno = h.ItemCode,
+                                 BatchNo = d.BatchNo,
+                                 Itemname = h.FullName,
+                                 Barcode = d.Barcode,
+                                 Brand = h.BrandName,
+                                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                                 TEST_RESULT = d.TEST_RESULT,
+
+                             }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+
+                    return new JsonResult(_Item.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+                }
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+            }
+
+        }
+
 
 
         //// GET: StoreCheckItemsCheckDtls/Create
@@ -255,78 +344,58 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        [HttpPost]
-        public JsonResult GetData(string Barcode, string BatchNo, string seqdtl)
-        {
-            if (Barcode != null && Barcode.Length >= 12)
-            {
-                Int64 CompNo = 0;
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
-                if (CompNo == 0)
-                {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
 
-                }
+        //[HttpPost]
+        //public JsonResult GetData2(string Barcode, string seqdtl)
+        //{
+        //    if (Barcode != null && Barcode.Length >= 12)
+        //    {
+        //        Int64 CompNo = 0;
+        //        var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
+        //        if (CompNo == 0)
+        //        {
+        //            CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
 
-                var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country,o.VolumeCapicity, o.VolumeUnit,o.BrandName}).Where(m => m.Barcode == Barcode).ToList();
+        //        }
 
-
-                //var _Item = (from d in _context.StoreCheckItemsDtls
-                //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                //             from g in store_check_dtl.DefaultIfEmpty()
-                //             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                //             select new
-                //             {
-                //                 Itemno = h.ItemCode,
-                //                 BatchNo = d.BatchNo,
-                //                 Itemname = h.FullName,
-                //                 Barcode = d.Barcode,
-                //                 Brand = h.BrandName,
-                //                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                //                 OriginCountry = h.Country,
-                //                 ItemImage = g.ImageFile.
-
-                //             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
+        //        var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country, o.VolumeCapicity, o.VolumeUnit, o.BrandName }).Where(m => m.Barcode == Barcode).ToList();
 
 
-                var _Item = (from d in _context.StoreCheckItemsDtls
-                             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                             select new
-                             {
-                                 Itemno = h.ItemCode,
-                                 BatchNo = d.BatchNo,
-                                 Itemname = h.FullName,
-                                 Barcode = d.Barcode,
-                                 Brand = h.BrandName,
-                                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                                 OriginCountry = h.Country,
+        //        var _Item = (from d in _context.CommdivViews                           
+        //                     where d.Barcode == Barcode
+        //                     select new
+        //                     {
+        //                         Itemno = d.ItemCode,
+        //                         AggNo = d.AgrmntNo,
+        //                         Itemname = d.FullName,
+        //                         Barcode = d.Barcode,
+        //                         Brand = d.BrandName,
+        //                         Weight = d.VolumeCapicity.ToString() + d.VolumeUnit.ToString(),
+        //                         OriginCountry = d.Country
 
-                             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
+        //                     }).Where(m => m.Barcode == Barcode && m.AggNo==_AggNo).Distinct().ToList();
 
 
 
 
 
-                //_Item[0].Weight = _commdiv[0].VolumeCapicity.ToString() + _commdiv[0].VolumeUnit.ToString();
 
-                if (_Item.Count() > 0)
-                {
-                    return new JsonResult(_Item.ToList());
-                }
-                else
-                {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+        //        if (_Item.Count() > 0)
+        //        {
+        //            return new JsonResult(_Item.ToList());
+        //        }
+        //        else
+        //        {
+        //            return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-                }
-            }
-            else
-            {
-                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+        //        }
+        //    }
+        //    else
+        //    {
+        //        return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-            }
+        //    }
 
-        }
+        //}
     }
 }

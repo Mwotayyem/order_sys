@@ -877,7 +877,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(results);
         }
 
-        [Authorize(Roles = "div_head,superviser_store,supply_inv,trade,admin")]
+        [Authorize(Roles = "examin_comm,div_head,superviser_store,supply_inv,trade,admin")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
             //var Userid = User.Identity.GetUserId().FirstOrDefault();
@@ -894,6 +894,11 @@ namespace MCE_Electronic_Orders.Controllers
 
             }
             else if (User.IsInRole("div_head"))
+            {
+                curr_flag = 1;
+
+            }
+            else if (User.IsInRole("examin_comm"))
             {
                 curr_flag = 1;
 
@@ -1354,7 +1359,7 @@ namespace MCE_Electronic_Orders.Controllers
             _context.Update(result_update);
             _context.SaveChanges();
             return Json(new { message = "تم الحفظ بنجاح" });
-            //return View("Add_StoreID");
+            //return RedirectToAction("store_check_accept", "MarketBranchHds");
 
 
         }

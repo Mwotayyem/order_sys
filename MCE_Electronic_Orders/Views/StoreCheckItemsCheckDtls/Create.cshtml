@@ -74,14 +74,14 @@
                     <span asp-validation-for="EndDate" class="text-danger"></span>
 
                 </div>
-                <div class="grid-item">
+                @*<div class="grid-item">
                     <label asp-for="ResultDate" class="control-label"></label>
                     <input asp-for="ResultDate" type="date" class="form-control" />
                     <span asp-validation-for="ResultDate" class="text-danger"></span>
 
 
 
-                </div>
+                </div>*@
                 <div class="grid-item">
                     <label asp-for="Weight" class="control-label"></label>
                     <input asp-for="Weight"  class="form-control" readonly/>
@@ -127,7 +127,7 @@
             </div>
 
             <div class="form-group">
-                <input type="submit" value="اضافة" class="btn btn-primary" />
+                <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none"/>
             </div>
 
             @*@{
@@ -255,6 +255,7 @@
         </div>
     </div>
 </div>
+<h2 id="TESTRESULT"></h2>
 <div class="form-group">
     <input onclick="closewindow()" value="رجوع" class="btn btn-danger" />
 </div>
@@ -271,8 +272,40 @@
     $("[id$=Txt_Barcode]").on('keypress', function (e) {
         if (e.which == 13) {
             $('#BatchNo').focus();
-            alert('يرجى ادخال رقم التشغيلة');
+            alert('يرجى ادخال رقم التشغيلة إن وجد');
+            //var itm_no = $("#Txt_Barcode").val();
+            //var BatchNo = $("#BatchNo").val();
+            //var SeqDtl = $("#SeqDtl").val();
+
+            //if (itm_no.length >= 12) {
+            //    $.ajax({
+            //        url: "/StoreCheckItemsCheckDtls/GetData2",
+            //        type: "POST",
+            //        data: { "Barcode": itm_no, "seqdtl": SeqDtl},
+            //        success: function (response) {
+            //            $(response).each(function () {
+            //                if (this.barcode == itm_no)
+            //                {
+            //                    $('#BatchNo').focus();
+            //                    alert('يرجى ادخال رقم التشغيلة');
+            //                }
+            //                else
+            //                {
+            //                    if (this.barcode==null) {
+            //                        alert("هذه المادة غير موجودة")
+            //                        $('#Txt_Barcode').select();
+            //                    }
+            //                }
+            //            })
+            //        },
+            //        error: function (request, status, error) {
+            //            alert("هذه المادة غير موجودة")
+            //            $('#Txt_Barcode').select();
+            //        }
+            //    });
+            //}
         }
+       
     });
 
     $("[id$=BatchNo]").on('keypress', function (e) {
@@ -305,11 +338,23 @@
 
                             $('#OriginCountry').val(this.originCountry);
                             $('#OriginCountry').prop('readonly', true);
+                            
+                            if (this.tesT_RESULT == 2) {
+                                $('#submit_btn').css('display', 'none');
+                                $('#TESTRESULT').append('نتيجة الفحص ناجح');
+
+                            }
+                            else {
+                                $('#submit_btn').css('display', 'block');
+
+                            }
 
                         })
                     },
                     error: function (request, status, error) {
-                        alert("هذه المادة ليست موردة على نفس رقم التشغيلة")
+                        alert("هذه المادة ليست مطابقة للمادة المراد المعاينة عليها")
+                        $('#submit_btn').css('display', 'none');
+
                         $('#Txt_Barcode').select();
                     }
                 });

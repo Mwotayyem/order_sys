@@ -24,7 +24,7 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "تسلسل المادة الرئيسي")]
         public long? SeqDtl { get; set; }
-        [Required]
+        
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
         public long? CheckQty { get; set; }
@@ -36,7 +36,7 @@ namespace MCE_Electronic_Orders.Models
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         [Display(Name = "تاريخ الانتهاء")]
         public DateTime? EndDate { get; set; }
-        [Required]
+  
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         [Display(Name = "تاريخ الفحص")]
         public DateTime? ResultDate { get; set; }

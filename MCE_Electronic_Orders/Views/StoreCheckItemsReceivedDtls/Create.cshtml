@@ -83,12 +83,17 @@
                 </div>
                 <!-- Add more grid items for other fields -->
             </div>
-
-            <div class="form-group">
+            <div class="grid-item">
                 <label asp-for="Store_Id" class="control-label"></label>
-                <select asp-for="Store_Id" class="form-control" asp-items="ViewBag.store_no"></select>
+                <input asp-for="Store_Id" class="form-control" value="@ViewBag.Store_Id" readonly/>
                 <span asp-validation-for="Store_Id" class="text-danger"></span>
+
             </div>
+            @*<div class="form-group">
+            <label asp-for="Store_Id" class="control-label"></label>
+            <select asp-for="Store_Id" class="form-control" asp-items="ViewBag.store_no"></select>
+            <span asp-validation-for="Store_Id" class="text-danger"></span>
+        </div>*@
 
             @{
                 var qty_total = ViewBag.Total_qty;
