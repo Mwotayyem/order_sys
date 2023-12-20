@@ -664,6 +664,8 @@
                     }
                     window.location = window.location.protocol + "/MarketBranchHds/Mixed_Check_Hd_Dtl";
                     alert(response.message);
+                    window.location = window.location.protocol + "/Reports/Action_Method?no=" + cap_no + "";
+
                 },
                 error: function (response) {
                     if (window.history.replaceState) {

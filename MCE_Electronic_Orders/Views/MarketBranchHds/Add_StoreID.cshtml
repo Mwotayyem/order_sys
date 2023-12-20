@@ -1,0 +1,86 @@
+﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+@using Microsoft.AspNet.Identity
+
+
+@{
+    Layout = null;
+    ViewData["Title"] = "تحديد المستودع";
+
+}
+
+<h1>شاشة تحديد المستودع </h1>
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+
+<script src="~/js/jquery3.3.1.js"></script>
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="updateStoreId" method="post" id="myForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Storeid" class="control-label"></label>
+                                    <select asp-for="Storeid" class="form-control" asp-items="ViewBag.store_no" required></select>
+                                    <span asp-validation-for="Storeid" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Seq" class="control-label"></label>
+                                    <input asp-for="Seq" class="form-control" value="@ViewBag.SeqDtl" readonly />
+                                </div>
+                            </td>
+                            @* <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="Seq" class="control-label"></label>
+                <input asp-for="Seq" class="form-control" readonly />
+                <span asp-validation-for="Seq" class="text-danger"></span>
+            </div>
+        </td>*@
+
+
+                        </tr>
+                    </tbody>
+                </table>
+
+                <br />
+
+
+                <div class="form-group">
+                    <input type="submit" value="حفظ" class="btn btn-outline-success" /> |
+                    <input onclick="closewindow()" value="رجوع" class="btn btn-danger" />
+                </div>
+                @*<a asp-action="Edit_check_result" asp-route-id="capNo1" class="btn btn-info">حفظ</a>*@
+
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+    
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+    function closewindow() {
+        window.close();
+    }
+
+
+</script>

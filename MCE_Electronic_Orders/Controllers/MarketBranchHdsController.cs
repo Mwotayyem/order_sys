@@ -801,6 +801,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
+         
             var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
@@ -851,6 +852,9 @@ namespace MCE_Electronic_Orders.Controllers
             return model;
 
         }
+
+
+        
         [HttpPost]
         public JsonResult Agreementnumber(long CompCode)
         {
@@ -1335,6 +1339,78 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+
+        //******************************Update_Store_ID ***********************************************
+        [HttpPost]
+        public IActionResult updateStoreId(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
+        {
+            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq);
+
+            if (result_update != null)
+            {
+                result_update.Storeid = DTL.Storeid;
+            }
+
+            _context.Update(result_update);
+            _context.SaveChanges();
+            return Json(new { message = "تم الحفظ بنجاح" });
+            //return View("Add_StoreID");
+
+
+        }
+
+        public IActionResult Add_StoreID(string seq, string captureNo, int result, long qty)
+        {
+
+            return View(Get_Collections_Sotres(seq, captureNo, result, qty));
+
+
+        }
+
+        public Mixed_Check_Hd_Dtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
+        {
+
+            var Received_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).Sum(c => c.ReceivedQty);
+            ViewData["SeqDtl"] = seq;
+            var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
+            ViewData["Result"] = staatus_result.Descertion;
+            try
+            {
+                ViewData["Received_qty"] = Received_qty;
+
+            }
+            catch (Exception)
+            {
+                ViewData["Received_qty"] = 0;
+
+
+            }
+
+            ViewData["Total_qty"] = qty;
+            ViewData["capture_no"] = captureNo;
+            if (result == 1)
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo != 28), "StoreNo", "StoreDesc");
+
+            }
+            else
+            {
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
+
+            }
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+
+                DTLS_Collection = _context.StoreCheckItemsDtls.Where(r => r.Captureno == long.Parse(captureNo) && r.Seq == long.Parse(seq)).ToList(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList()
+
+            };
+
+
+            return model;
+
+
+        }
 
     }
 }
