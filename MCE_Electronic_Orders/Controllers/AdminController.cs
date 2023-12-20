@@ -162,6 +162,12 @@ namespace MCE_Electronic_Orders.Controllers
                             if (!result.Succeeded)
                                 Errors(result);
                         }
+                        else if (user.USERTYPE == 10)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "div_head");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
 
                     }
                     //else

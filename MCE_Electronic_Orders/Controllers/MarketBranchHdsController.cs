@@ -422,7 +422,7 @@ namespace MCE_Electronic_Orders.Controllers
                     Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode,o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
 
 
                 if (_Item.Count() > 0)
@@ -799,6 +799,11 @@ namespace MCE_Electronic_Orders.Controllers
             var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
 
+            var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
+            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
+
 
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
@@ -825,6 +830,9 @@ namespace MCE_Electronic_Orders.Controllers
 
             var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
+
+            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
 
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
@@ -865,7 +873,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(results);
         }
 
-        [Authorize(Roles = "superviser_store,supply_inv,trade,admin")]
+        [Authorize(Roles = "div_head,superviser_store,supply_inv,trade,admin")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
             //var Userid = User.Identity.GetUserId().FirstOrDefault();
@@ -879,6 +887,11 @@ namespace MCE_Electronic_Orders.Controllers
             else if (User.IsInRole("superviser_store"))
             {
                 curr_flag = 2;
+
+            }
+            else if (User.IsInRole("div_head"))
+            {
+                curr_flag = 1;
 
             }
             else
@@ -1247,6 +1260,81 @@ namespace MCE_Electronic_Orders.Controllers
             return Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
         }
         //**************************************Export***************************************
+
+
+
+        //**************************************ruselt***************************************
+
+        [HttpPost]
+        public IActionResult update( Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
+        {
+
+
+            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Barcode == DTL.Barcode);
+
+            if (result_update != null)
+            {
+                result_update.Barcode = DTL.Barcode;
+                result_update.TEST_RESULT = DTL.TEST_RESULT;
+                result_update.RESULT_BOOKNO= DTL.RESULT_BOOKNO;
+                result_update.RESULT_NOTE = DTL.RESULT_NOTE;
+                result_update.BatchNo = DTL.BatchNo;
+            }
+
+            _context.Update(result_update);
+            _context.SaveChanges();
+            //return Json(new { success = true, message = "تم الحفظ بنجاح" });
+            return View("result", Get_Header_Detailss(MHD));
+
+
+        }
+
+
+
+        //public IActionResult result(Mixed_Check_Hd_Dtl MHD)
+        //{
+
+        //    return View(Get_Header_Detailss(MHD));
+
+        //}
+
+        public Mixed_Check_Hd_Dtl Get_Header_Detailss(Mixed_Check_Hd_Dtl MHD)
+        {
+
+            var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
+            //var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+            //var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+            //ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+            List<StoreCheckItemsDtl> query = (from d in _context.StoreCheckItemsDtls
+                                                  //join h in _context.ElDstpOrderHds on d.DstpDtlSer equals h.DstpSrl
+                                                  //where h.Status == status && d.Flag == flag
+                                              select d).ToList();
+
+            //List<ElDstpOrderHd> query2 = (from d in _context.ElDstpOrderHds
+            //                              join h in _context.ElDstpOrderDtls on d.DstpSrl equals h.DstpDtlSer
+            //                              where h.Flag == flag && d.Status == status
+            //                              select d).Distinct().ToList();
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+                //ElD_HD_Collection = query2.AsEnumerable(),
+                DTLS_Collection = query.AsEnumerable(),
+                //Market_Collection = _context.OrdersMarkets.ToList(),
+                OrdersLookupTables = _context.OrdersLookupTables.ToList()
+
+            };
+            return (model);
+
+        }
+        public IActionResult result(Mixed_Check_Hd_Dtl MHD, int type, int code)
+        {
+            return View("result", Get_Header_Detailss(MHD));
+            //return View(Get_Header_Details_Companies(MHD, type, code));
+            //return View(Get_Header_Detailss(MHD));
+
+        }
+
 
     }
 }

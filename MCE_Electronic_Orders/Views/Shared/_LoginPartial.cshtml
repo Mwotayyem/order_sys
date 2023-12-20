@@ -67,7 +67,7 @@
                                         </li>
                                     }
 
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("div_head") ||  User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -94,9 +94,10 @@
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="Mixed_Check_Hd_Dtl">توريد مواد المستودعات</a>
 
                                                 }
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("div_head") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="store_check_accept">متابعة توريد مواد المستودعات</a>
+                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="result">   نتيجة فحص العينات</a>
 
                                                 }
                                             </div>

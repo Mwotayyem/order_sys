@@ -31,5 +31,10 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         public string StoreNo { get; set; }
         public decimal? COST_PRICE { get; set; }
+        public string Country { get; set; }
+        public string VolumeUnit { get; set; }
+        public string VolumeCapicity { get; set; }
+        public string BrandName { get; set; }
+
     }
 }

@@ -1,0 +1,89 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.StoreCheckItemsCheckDtl>
+
+@{
+    ViewData["Title"] = "Index";
+}
+
+<h1>Index</h1>
+
+<p>
+    <a asp-action="Create">Create New</a>
+</p>
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                @Html.DisplayNameFor(model => model.CaptureNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.SeqDtl)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.BatchNo)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CheckQty)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.StartDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.EndDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ResultDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CreatedUser)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.CaretedDate)
+            </th>
+            <th>
+                @Html.DisplayNameFor(model => model.ProvenanceCountry)
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model) {
+        <tr>
+            <td>
+                @Html.DisplayFor(modelItem => item.CaptureNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.SeqDtl)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.BatchNo)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CheckQty)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.StartDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.EndDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ResultDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CreatedUser)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.CaretedDate)
+            </td>
+            <td>
+                @Html.DisplayFor(modelItem => item.ProvenanceCountry)
+            </td>
+            <td>
+                <a asp-action="Edit" asp-route-id="@item.Seq">Edit</a> |
+                <a asp-action="Details" asp-route-id="@item.Seq">Details</a> |
+                <a asp-action="Delete" asp-route-id="@item.Seq">Delete</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

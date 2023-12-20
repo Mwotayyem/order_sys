@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -84,6 +85,9 @@ namespace MCE_Electronic_Orders.Models
         public long? Itemqty { get; set; }
         [Display(Name = "الصرف قبل / بعد ")]
         public string Result { get; set; }
+        [Required]
+        [Display(Name = "موضوع كتاب التوريد")]
+        public string SupplySubject { get; set; }
         [Display(Name = "ملاحظات")]
         public string Note { get; set; }
         [Display(Name = "رقم الكتاب")]
@@ -92,6 +96,32 @@ namespace MCE_Electronic_Orders.Models
         public long CAPTURENO { get; set; }
         [Display(Name = "سعر التكلفة")]
         public decimal? CostPrice { get; set; }
+
+        [NotMapped]
+        [Display(Name = "الوزن")]
+        public string Weight { get; set; }
+
+        [NotMapped]
+        [Display(Name = "الماركة")]
+        public string Brand { get; set; }
+
+        [NotMapped]
+        [Display(Name = "بلد المنشأ")]
+        public string OriginCountry { get; set; }
+
+        [Display(Name = " ملاحظات المعاينه ")]
+        public string RESULT_NOTE { get; set; }
+        [Display(Name = " رقم كتاب المعاينه ")]
+        public string RESULT_BOOKNO { get; set; }
+        [Display(Name = " نتيجة  المعاينه ")]
+
+        public long? TEST_RESULT { get; set; }
+        [Display(Name = "رقم المستودع")]
+
+        public long? Storeid { get; set; }
+
+        [Display(Name = "رقم التشغيلة")]
+        public string BatchNo { get; set; }
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
