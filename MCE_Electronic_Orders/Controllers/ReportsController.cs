@@ -254,10 +254,68 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        public IActionResult lab_test(string BatchNo)
+        {
+            //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+
+
+            var header = _context.VStoreCheckItems.Where(d => d.Itemno == BatchNo).ToList();
+            if (header.Count > 0)
+            {
+
+                var tables = new VStoreCheckItem
+                {
+                    View_Collection = header
+                };
+
+                return View(tables);
+            }
+            else
+            {
+                return View();
+
+            }
+
+        }
 
 
 
 
+        public IActionResult Action_Method(string no, Mixed sm)
+        {
+            //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+
+            var header = _context.StoreCheckItemsHds.Where(d => d.Captureno == int.Parse(no) && d.Flag == 1).ToList();
+            if (header.Count > 0)
+            {
+
+                var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
+                var Price = _context.CommdivViews.ToList();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+                header[0].StatusName = itm_status[0].Descertion;
+
+                var tables = new Mixed_Check_Hd_Dtl
+                {
+                    DTLS_Collection = details,
+
+                    HdR_Collection = header,
+
+
+                    OrdersLookupTables = _context.OrdersLookupTables.ToList(),
+                    CommdivViews = Price
+
+                };
+
+
+                return View(tables);
+            }
+            else
+            {
+                return View();
+
+            }
+
+        }
 
 
         public Int64 GetUserBranch()
