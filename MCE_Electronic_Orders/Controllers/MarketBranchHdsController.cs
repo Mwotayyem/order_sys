@@ -412,7 +412,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        public JsonResult GetData1(string Barcode, long Comp_No)
+        public JsonResult GetData1(string Barcode,long Storeid, long Comp_No, string itemo)
         {
             if (Barcode != null && Barcode.Length >= 8)
             {
@@ -422,9 +422,35 @@ namespace MCE_Electronic_Orders.Controllers
                     Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode,o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No);
+                //var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country,o.StoreNo }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No).ToList();
+
+                var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m =>  m.ItemNo == itemo).FirstOrDefault();
+
+                var _Item = (from d in _context.ItemsTotalTransactions
+                             join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
+                             where h.Barcode == Barcode || h.ItemCode == Barcode && h.AgrmntNo == _AggNo && h.AgrmntCompCode == Comp_No
+                             select new
+                             {
+                                 FullName = h.FullName,
+                                 ItemCode = h.ItemCode,
+                                 ItemSalesPrice = h.ItemSalesPrice,
+                                 Barcode = h.Barcode,
+                                 AgrmntNo = h.AgrmntNo,
+                                 AgrmntCompCode = h.AgrmntCompCode,
+                                 CompName = h.CompName,
+                                 COST_PRICE = h.COST_PRICE,
+                                 BrandName = h.BrandName,
+                                 Storeid=d.Storeid,
+                                 VolumeCapicity = h.VolumeCapicity,
+                                 VolumeUnit = h.VolumeUnit,
+                                 Country = h.Country,
+                                 ItemNo=d.ItemNo,
 
 
+                             }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+
+
+                
                 if (_Item.Count() > 0)
                 {
                     return new JsonResult(_Item.ToList());
@@ -532,7 +558,9 @@ namespace MCE_Electronic_Orders.Controllers
                             Note = DTL.Note,
                             Bookno = DTL.Bookno,
                             Barcode = DTL.Barcode,
-                            CostPrice = DTL.CostPrice
+                            CostPrice = DTL.CostPrice,
+                            Storeid=DTL.Storeid
+                            
                         };
 
 
@@ -566,7 +594,9 @@ namespace MCE_Electronic_Orders.Controllers
                             Bookno = DTL.Bookno,
                             Result = DTL.Result,
                             Barcode = DTL.Barcode,
-                            CostPrice = DTL.CostPrice
+                            CostPrice = DTL.CostPrice,
+                            Storeid=DTL.Storeid
+                        
                         };
 
                         _context.StoreCheckItemsDtls.Add(marketstoreDtl);
@@ -1408,6 +1438,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
 
             }
+
             var model = new Mixed_Check_Hd_Dtl()
             {
 
@@ -1475,6 +1506,9 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
 
         }
+
+
+
 
     }
 

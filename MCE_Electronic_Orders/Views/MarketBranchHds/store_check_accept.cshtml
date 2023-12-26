@@ -640,6 +640,15 @@
                         Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
                         Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
                         if (Role == "div_head") {
+                            if (item.storeid == 1000) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td></tr>";
+
+                            }
+                            else {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td></tr>";
+                            }
+                        }
+                        else if(Role == "div_head") {
                             if (item.storeid == null) {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td></tr>";
                             } else {

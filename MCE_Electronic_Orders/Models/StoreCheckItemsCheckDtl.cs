@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -19,6 +20,8 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? CaretedDate { get; set; }
         public string ProvenanceCountry { get; set; }
         public string CheckNotes { get; set; }
-
+        [NotMapped]
+        
+        public string Result { get; set; }
     }
 }

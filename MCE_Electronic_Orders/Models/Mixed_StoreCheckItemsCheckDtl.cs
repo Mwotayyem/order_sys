@@ -51,7 +51,9 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         [Display(Name = "بلد المنشأ")]
         public string OriginCountry { get; set; }
-
+        [NotMapped]
+        [Display(Name = "نتيجة الفحص")]
+        public string Result { get; set; }
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
         public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
         [NotMapped]

@@ -40,8 +40,11 @@ namespace MCE_Electronic_Orders.Models
         public long Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
-        
-       
+
+        //[NotMapped]
+        //[Display(Name = "المستودع")]
+        //public long? Store_Id { get; set; }
+
         [Required]
         [Display(Name = "تاريخ التوريد من")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
@@ -122,6 +125,7 @@ namespace MCE_Electronic_Orders.Models
 
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
+        
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }

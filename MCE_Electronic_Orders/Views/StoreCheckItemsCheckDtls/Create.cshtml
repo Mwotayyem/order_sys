@@ -39,7 +39,7 @@
 
                 <div class="grid-item">
                     <label asp-for="BatchNo" class="control-label"></label>
-                    <input asp-for="BatchNo" class="form-control" />
+                    <input asp-for="BatchNo" class="form-control" required />
                     <span asp-validation-for="BatchNo" class="text-danger"></span>
 
                 </div>
@@ -64,27 +64,27 @@
 
                 <div class="grid-item">
                     <label asp-for="StartDate" class="control-label"></label>
-                    <input asp-for="StartDate" type="date" class="form-control" />
+                    <input asp-for="StartDate" type="date" class="form-control" required />
                     <span asp-validation-for="StartDate" class="text-danger"></span>
 
                 </div>
                 <div class="grid-item">
                     <label asp-for="EndDate" class="control-label"></label>
-                    <input asp-for="EndDate" type="date" class="form-control" />
+                    <input asp-for="EndDate" type="date" class="form-control" required />
                     <span asp-validation-for="EndDate" class="text-danger"></span>
 
                 </div>
                 @*<div class="grid-item">
-                    <label asp-for="ResultDate" class="control-label"></label>
-                    <input asp-for="ResultDate" type="date" class="form-control" />
-                    <span asp-validation-for="ResultDate" class="text-danger"></span>
+                        <label asp-for="ResultDate" class="control-label"></label>
+                        <input asp-for="ResultDate" type="date" class="form-control" />
+                        <span asp-validation-for="ResultDate" class="text-danger"></span>
 
 
 
-                </div>*@
+                    </div>*@
                 <div class="grid-item">
                     <label asp-for="Weight" class="control-label"></label>
-                    <input asp-for="Weight"  class="form-control" readonly/>
+                    <input asp-for="Weight" class="form-control" readonly />
                     <span asp-validation-for="Weight" class="text-danger"></span>
 
 
@@ -93,7 +93,7 @@
 
                 <div class="grid-item">
                     <label asp-for="Brand" class="control-label"></label>
-                    <input asp-for="Brand"  class="form-control" readonly/>
+                    <input asp-for="Brand" class="form-control" readonly />
                     <span asp-validation-for="Brand" class="text-danger"></span>
 
 
@@ -102,7 +102,7 @@
 
                 <div class="grid-item">
                     <label asp-for="OriginCountry" class="control-label"></label>
-                    <input asp-for="OriginCountry" class="form-control" readonly/>
+                    <input asp-for="OriginCountry" class="form-control" readonly />
                     <span asp-validation-for="OriginCountry" class="text-danger"></span>
 
 
@@ -127,7 +127,7 @@
             </div>
 
             <div class="form-group">
-                <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none"/>
+                <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none" />
             </div>
 
             @*@{
@@ -189,7 +189,7 @@
                                                 @Html.DisplayNameFor(model => model.EndDate)
                                             </th>
                                             <th>
-                                                @Html.DisplayNameFor(model => model.ResultDate)
+                                                @Html.DisplayNameFor(model => model.Result)
                                             </th>
                                             <th>
                                                 @Html.DisplayNameFor(model => model.CreatedUser)
@@ -203,44 +203,44 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.Details_Collections)
                                         {
-                                        <tr>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.CaptureNo)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.BatchNo)
-                                            </td>
-                                            <th>
-                                                @foreach (var item2 in Model.CommdivView)
-                                                {
-                                                    <p> @item2.FullName</p>
-                                                }
-                                            </th>
-                                            <th>
-                                                @foreach (var item2 in Model.CommdivView)
-                                                {
-                                                    <p> @item2.ItemCode</p>
-                                                }
-                                            </th>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.StartDate)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.EndDate)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.ResultDate)
-                                            </td>
+                                            <tr>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.CaptureNo)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.BatchNo)
+                                                </td>
+                                                <th>
+                                                    @foreach (var item2 in Model.CommdivView)
+                                                    {
+                                                        <p> @item2.FullName</p>
+                                                    }
+                                                </th>
+                                                <th>
+                                                    @foreach (var item2 in Model.CommdivView)
+                                                    {
+                                                        <p> @item2.ItemCode</p>
+                                                    }
+                                                </th>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.StartDate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.EndDate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Result)
+                                                </td>
 
 
 
 
 
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.CreatedUser)
-                                            </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.CreatedUser)
+                                                </td>
 
-                                        </tr>
+                                            </tr>
                                         }
                                     </tbody>
 
@@ -305,7 +305,7 @@
             //    });
             //}
         }
-       
+
     });
 
     $("[id$=BatchNo]").on('keypress', function (e) {
@@ -338,7 +338,7 @@
 
                             $('#OriginCountry').val(this.originCountry);
                             $('#OriginCountry').prop('readonly', true);
-                            
+
                             if (this.tesT_RESULT == 2) {
                                 $('#submit_btn').css('display', 'none');
                                 $('#TESTRESULT').append('نتيجة الفحص ناجح');
