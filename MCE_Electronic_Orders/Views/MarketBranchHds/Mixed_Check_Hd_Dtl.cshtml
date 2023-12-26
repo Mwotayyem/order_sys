@@ -238,6 +238,14 @@
                             </td>
                             <td style="text-align: center;">
                                 <div class="form-group">
+                                    <label asp-for="Storeid" class="control-label"></label>
+                                    <input asp-for="Storeid" id="Storeide" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="Storeid" class="text-danger"></span>
+                                </div>
+
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
                                     <label</label>
 
 
@@ -780,6 +788,9 @@
 
                             $('#Compname').val(this.compName);
                             $('#Compname').prop('readonly', true);
+
+                            $('#Storeide').val(this.storeid);
+                            $('#Storeide').prop('readonly', true);
 
 
                             $('#Aggno').val(this.agrmntNo);
