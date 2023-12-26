@@ -903,6 +903,11 @@ namespace MCE_Electronic_Orders.Controllers
                 curr_flag = 1;
 
             }
+            else if (User.IsInRole("trade"))
+            {
+                curr_flag = 1;
+
+            }
             else
             {
                 curr_flag = 0;
@@ -1358,8 +1363,8 @@ namespace MCE_Electronic_Orders.Controllers
 
             _context.Update(result_update);
             _context.SaveChanges();
-            return Json(new { message = "تم الحفظ بنجاح" });
-            //return RedirectToAction("store_check_accept", "MarketBranchHds");
+            //return Json(new { message = "تم الحفظ بنجاح" });
+            return RedirectToAction("store_check_accept", "MarketBranchHds");
 
 
         }
@@ -1417,7 +1422,62 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+        public IActionResult Report_Print(Mixed_Header_Details MHD, int type, int code)
+        {
+            //var Userid = User.Identity.GetUserId().FirstOrDefault();
+            //var user = userManager.FindByIdAsync(Userid.ToString()).ToString();
+            //var role = userManager.GetRolesAsync(user);
+            var curr_flag = 0;
+            if (User.IsInRole("supply_inv"))
+            {
+                curr_flag = 1;
+            }
+            else if (User.IsInRole("superviser_store"))
+            {
+                curr_flag = 2;
+
+            }
+            else if (User.IsInRole("div_head"))
+            {
+                curr_flag = 1;
+
+            }
+            else if (User.IsInRole("examin_comm"))
+            {
+                curr_flag = 1;
+
+            }
+            else
+            {
+                curr_flag = 0;
+
+            }
+
+
+            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
+                                              where h.Flag == curr_flag
+                                              select i).ToList();
+
+            var model = new Mixed_Check_Hd_Dtl()
+            {
+
+                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList(),
+
+                DTLS_Collection = query.AsEnumerable(),
+                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code != 0).ToList(),
+                CommdivViews = _context.CommdivViews.ToList()
+            };
+
+
+
+
+            return View(model);
+
+        }
+
     }
+
 }
 
 

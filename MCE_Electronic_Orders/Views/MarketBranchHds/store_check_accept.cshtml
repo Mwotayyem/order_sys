@@ -84,9 +84,13 @@
     {
         Role = "div_head";
     }
-else if (User.IsInRole("examin_comm"))
+    else if (User.IsInRole("examin_comm"))
     {
         Role = "examin_comm";
+    }
+    else if (User.IsInRole("trade"))
+    {
+        Role = "trade";
     }
     <input type="hidden" id="UserRoleHidden" value="@Role" />
 }
@@ -183,10 +187,11 @@ else if (User.IsInRole("examin_comm"))
                                                 <p> @item2.Descertion</p>
                                                     }
                                             </th>
-                                            <td>
+                                            <td>f
                                                 <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
                                                 @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>*@
 
+                                               <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
 
                                             </td>
                                         </tr>
@@ -643,7 +648,7 @@ else if (User.IsInRole("examin_comm"))
                             }
                         }
                         else if (Role == "supply_inv") {
-                            if (item.storeid > 0) {
+                            if (item.storeid > 0 && item.tesT_RESULT==2) {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td></tr>";
 
                             }
@@ -663,6 +668,13 @@ else if (User.IsInRole("examin_comm"))
 
 
                         }
+                        else if (Role == "trade") {
+                            detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td></tr>";
+
+
+
+                        }
+
                     });
 
                     detailsTable += "</tbody></table>";

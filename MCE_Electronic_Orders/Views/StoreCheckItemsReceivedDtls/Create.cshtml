@@ -55,7 +55,7 @@
                     <input asp-for="ReceivedQty" class="form-control" value="" />
                     <span asp-validation-for="ReceivedQty" class="text-danger"></span>
                 </div>
-                <div class="grid-item">
+                @*<div class="grid-item">
                     <label asp-for="StartDate" class="control-label"></label>
                     <input asp-for="StartDate" type="date" class="form-control" />
                     <span asp-validation-for="StartDate" class="text-danger"></span>
@@ -80,7 +80,7 @@
                     <input asp-for="BatchNo" class="form-control" />
                     <span asp-validation-for="BatchNo" class="text-danger"></span>
 
-                </div>
+                </div>*@
                 <!-- Add more grid items for other fields -->
             </div>
             <div class="grid-item">
@@ -140,25 +140,25 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.CaptureNo)
                                             </th>
-                                            <th>
+                                            @*<th>
                                                 @Html.DisplayNameFor(model => model.BatchNo)
-                                            </th>
+                                            </th>*@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.ReceivedQty)
                                             </th>
 
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.StartDate)
-                                            </th>
-                                            <th>
+                                            @*<th>
+                                                @Html.DisplayNameFor(model => model.Itemno)
+                                            </th>*@
+                                            @*<th>
                                                 @Html.DisplayNameFor(model => model.EndDate)
-                                            </th>
-                                            <th>
+                                            </th>*@
+                                            @*<th>
                                                 @Html.DisplayNameFor(model => model.ResultDate)
-                                            </th>
-                                            <th>
+                                            </th>*@
+                                            @*<th>
                                                 @Html.DisplayNameFor(model => model.Result)
-                                            </th>
+                                            </th>*@
 
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Store_Id)
@@ -181,13 +181,13 @@
                                             <td>
                                                 @Html.DisplayFor(modelItem => item.CaptureNo)
                                             </td>
-                                            <td>
+                                            @*<td>
                                                 @Html.DisplayFor(modelItem => item.BatchNo)
-                                            </td>
+                                            </td>*@
                                             <td>
                                                 @Html.DisplayFor(modelItem => item.ReceivedQty)
                                             </td>
-                                            <td>
+                                            @*<td>
                                                 @Html.DisplayFor(modelItem => item.StartDate)
                                             </td>
                                             <td>
@@ -198,7 +198,7 @@
                                             </td>
                                             <td>
                                                 @Html.DisplayFor(modelItem => item.Result)
-                                            </td>
+                                            </td>*@
                                             @*<th>
             @foreach (var item2 in Model.LookupTable_Collections.Where(c => c.Code == int.Parse(item.Result)))
             {
