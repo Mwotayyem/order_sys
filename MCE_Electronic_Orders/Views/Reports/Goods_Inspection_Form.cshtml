@@ -146,8 +146,7 @@ minor-bidi;mso-bidi-language:AR-JO'>نموذج معاينة البضاعة<o:p><
                             <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
   .0001pt;text-align:center;line-height:normal'>
                                 <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.AgrmntEndDate<o:p></o:p></span>
-                            </p>
+                                      @DateTime.Parse(item.AgrmntEndDate.ToString()).ToString("dd/MM/yyyy")  16.0pt; mso - bidi - language:AR - JO'><o:p></o:p></span> </p>
                         </td>
                     </tr>
                     <tr style='mso-yfti-irow:2;mso-yfti-lastrow:yes;height:17.4pt'>
@@ -196,8 +195,8 @@ minor-bidi;mso-bidi-language:AR-JO'>نموذج معاينة البضاعة<o:p><
   mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
                             <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
   .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.Strdate<o:p></o:p></span>
+                               
+                                <span dir=LTR style='font-size:  16.0pt; mso-bidi-language: AR-JO'> @DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")<o:p></o:p></span>
                             </p>
                         </td>
                     </tr>
@@ -623,7 +622,7 @@ mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
                                       style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
   Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
   mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>الوزن الصافي القياس /الحجم<o:p></o:p></span>
+  minor-bidi;mso-bidi-language:AR-JO'>@item.<o:p></o:p></span>
                             </p>
                         </td>
                         <td width=73 valign=top style='width:54.8pt;border:solid windowtext 1.0pt;
