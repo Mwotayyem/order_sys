@@ -123,7 +123,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country, o.VolumeCapicity, o.VolumeUnit, o.BrandName }).Where(m => m.Barcode == Barcode).ToList();
 
-
+                //var _imag =_context.ItemImages.Select(o=> new { o.Barcode,o.ItemCode,o.ImageFile}).Where(m => m.Barcode == Barcode).ToList();
                 //var _Item = (from d in _context.StoreCheckItemsDtls
                 //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
                 //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
@@ -143,8 +143,27 @@ namespace MCE_Electronic_Orders.Controllers
                 //             }).Where(m => m.Barcode == Barcode && m.BatchNo == BatchNo).Distinct().ToList();
 
 
+                //var _Item = (from d in _context.StoreCheckItemsDtls
+                //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                //             from g in store_check_dtl.DefaultIfEmpty()
+                //             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
+                //             select new
+                //             {
+                //                 Itemno = h.ItemCode,
+                //                 BatchNo = d.BatchNo,
+                //                 Itemname = h.FullName,
+                //                 Barcode = d.Barcode,
+                //                 Brand = h.BrandName,
+                //                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                //                 TEST_RESULT = d.TEST_RESULT,
+                //                 ItemImage= g.ImageFile,
+                //             }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+
                 var _Item = (from d in _context.StoreCheckItemsDtls
                              join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                             from g in store_check_dtl.DefaultIfEmpty()
                              where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
                              select new
                              {
@@ -155,9 +174,9 @@ namespace MCE_Electronic_Orders.Controllers
                                  Brand = h.BrandName,
                                  Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
                                  TEST_RESULT = d.TEST_RESULT,
-
+                                 ItemImage = g.ImageFile != null ? Convert.ToBase64String(g.ImageFile) : null, // تحويل الصورة إلى Base64
+                                 
                              }).Where(m => m.Barcode == Barcode).Distinct().ToList();
-
 
 
 
@@ -168,7 +187,9 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     _Item = (from d in _context.StoreCheckItemsDtls
                              join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                             where d.Barcode == Barcode && d.BatchNo == BatchNo
+                             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                             from g in store_check_dtl.DefaultIfEmpty()
+                             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
                              select new
                              {
                                  Itemno = h.ItemCode,
@@ -178,8 +199,25 @@ namespace MCE_Electronic_Orders.Controllers
                                  Brand = h.BrandName,
                                  Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
                                  TEST_RESULT = d.TEST_RESULT,
-
+                                 ItemImage = g.ImageFile != null ? Convert.ToBase64String(g.ImageFile) : null, // تحويل الصورة إلى Base64
                              }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+
+                    //_Item = (from d in _context.StoreCheckItemsDtls
+                    //         join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                    //         join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                    //         from g in store_check_dtl.DefaultIfEmpty()
+                    //         where d.Barcode == Barcode && d.BatchNo == BatchNo
+                    //         select new
+                    //         {
+                    //             Itemno = h.ItemCode,
+                    //             BatchNo = d.BatchNo,
+                    //             Itemname = h.FullName,
+                    //             Barcode = d.Barcode,
+                    //             Brand = h.BrandName,
+                    //             Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                    //             TEST_RESULT = d.TEST_RESULT,
+                    //             ItemImage = g.ImageFile,
+                    //         }).Where(m => m.Barcode == Barcode).Distinct().ToList();
 
                     return new JsonResult(_Item.ToList());
                 }
