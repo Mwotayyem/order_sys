@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Create";
 }
+<link href="~/css/SliderBootstrap.css" rel="stylesheet" />
 <style>
     body {
         background-image: radial-gradient(#c0d7e1, #939d9a);
@@ -21,7 +22,6 @@
     table {
         width: 100%;
     }
-
 </style>
 <style>
     #image-slider {
@@ -35,20 +35,44 @@
         box-sizing: border-box;
         padding: 10px;
         margin: 10px;
-        
-        
     }
 
-        .grid-item img {
-            width: 100%;
-            height: auto;
-            border-radius: 10px;
+    .grid-item img {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+    }
+
+
+
+
+
+    .carousel-indicators-numbers li {
+        text-indent: 0;
+        margin: 0 2px;
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 100%;
+        line-height: 30px;
+        color: #fff;
+        background-color: #999;
+        transition: all 0.25s ease;
+    }
+
+        .carousel-indicators-numbers li.active, .carousel-indicators-numbers li:hover {
+            margin: 0 2px;
+            width: 30px;
+            height: 30px;
+            background-color: #337ab7;
         }
+
+    .sliderimg {
+        width: 400px;
+        height: 400px;
+    }
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css" />
-<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
+
 <h4>معاينـــــة المـــــــواد</h4>
 <hr />
 
@@ -101,13 +125,13 @@
 
                 </div>
                 @*<div class="grid-item">
-            <label asp-for="ResultDate" class="control-label"></label>
-            <input asp-for="ResultDate" type="date" class="form-control" />
-            <span asp-validation-for="ResultDate" class="text-danger"></span>
+                        <label asp-for="ResultDate" class="control-label"></label>
+                        <input asp-for="ResultDate" type="date" class="form-control" />
+                        <span asp-validation-for="ResultDate" class="text-danger"></span>
 
 
 
-        </div>*@
+                    </div>*@
                 <div class="grid-item">
                     <label asp-for="Weight" class="control-label"></label>
                     <input asp-for="Weight" class="form-control" readonly />
@@ -142,14 +166,73 @@
                     <span asp-validation-for="CheckNotes" class="text-danger"></span>
 
                 </div>
-                <div id="image-slider">
-                    @foreach (var item in Model.ItemImages)
-                    {
-            <div class="grid-item2">
-                <img src="data:image/jpg;base64,@Convert.ToBase64String(item.ImageFile)" />
-            </div>}
-                </div>
 
+
+
+
+
+
+                <div id="image-slider">
+                    <div class="container">
+                        <div id="carousel-example-generic" class="carousel slide">
+                            <!-- Indicators -->
+                            <ol class="carousel-indicators carousel-indicators-numbers">
+                                @{var count = 1;}
+                                    @foreach (var item in Model.ItemImages.Take(1))
+                                {
+                                    <li data-target="#carousel-example-generic" data-slide-to="0" class="active">1</li>
+
+
+                                }
+                                @foreach (var item in Model.ItemImages.Skip(1).Take(100))
+                                {
+                                    count= count + 1;                                    
+                            <li data-target="#carousel-example-generic" data-slide-to="@count">@count</li>
+
+                                }
+
+                                
+                            </ol>
+                            <div class="carousel-inner" role="listbox">
+                                @foreach (var item in Model.ItemImages.Take(1))
+                                {
+                                    <div class="item active">
+                                        <img src="data:image/jpg;base64,@Convert.ToBase64String(item.ImageFile)" class="sliderimg" />
+                                    </div>
+
+                                }
+                                @foreach (var item in Model.ItemImages.Skip(1).Take(100))
+                                {
+                                    <div class="item">
+                                        <img src="data:image/jpg;base64,@Convert.ToBase64String(item.ImageFile)" class="sliderimg" />
+                                    </div>
+
+                                }
+                            </div>
+                            <!-- Wrapper for slides -->
+                            @*<div class="item active">
+                                    <img src="http://placehold.it/1200x500" alt="...">
+                                </div>
+                                <div class="item">
+                                    <img src="http://placehold.it/1200x500" alt="...">
+                                </div>
+                                <div class="item">
+                                    <img src="http://placehold.it/1200x500" alt="...">
+                                </div>*@
+
+
+                            <!-- Controls -->
+                            <a class="left carousel-control" href="#carousel-example-generic" role="button" data-slide="prev">
+                                <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
+                                <span class="sr-only"></span>
+                            </a>
+                            <a class="right carousel-control" href="#carousel-example-generic" role="button" data-slide="next">
+                                <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
+                                <span class="sr-only"></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
 
 
 
@@ -158,20 +241,20 @@
                 </div>
 
                 @*@{
-        var qty_total = ViewBag.Total_qty;
-        var qty_received = ViewBag.Received_qty;
-        if (qty_received < qty_total)
-        {
+                    var qty_total = ViewBag.Total_qty;
+                    var qty_received = ViewBag.Received_qty;
+                    if (qty_received < qty_total)
+                    {
 
-        }
-        else
-        {
-            <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
-        }*@
+                    }
+                    else
+                    {
+                        <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
+                    }*@
 
 
 
-</form>
+        </form>
     </div>
 </div>
 
@@ -279,7 +362,8 @@
     <input onclick="closewindow()" value="رجوع" class="btn btn-danger" />
 </div>
 <!-- تضمين ملفات Fancybox CSS -->
-
+<script src="~/js/jquery2.1.3.min.js"></script>
+<script src="~/js/bootstrap3.3.4.min.js"></script>
 <script>
 
     const form = document.getElementById('myForm');
@@ -393,23 +477,23 @@
 
 </script>
 <script>
-    $('#image-slider').slick({
-        slidesToShow: 3, // عدد الصور المرئية في الشريط
-        slidesToScroll: 1, // عدد الصور التي تتحرك في كل مرة
-        autoplay: true, // تشغيل التشغيل التلقائي
-        autoplaySpeed: 2000, // سرعة التشغيل التلقائي بالمللي ثانية
-        infinite: true, // التنقل بين الصور بشكل لامتناهي
-        centerMode: true, // عرض الصور في المنتصف
-        variableWidth: true, // السماح بأحجام متغيرة للصور
-        responsive: [
-            {
-                breakpoint: 768,
-                settings: {
-                    slidesToShow: 1,
-                    centerMode: false,
-                    variableWidth: false
-                }
-            }
-        ]
-    });
+    //$('#image-slider').slick({
+    //    slidesToShow: 3, // عدد الصور المرئية في الشريط
+    //    slidesToScroll: 1, // عدد الصور التي تتحرك في كل مرة
+    //    autoplay: true, // تشغيل التشغيل التلقائي
+    //    autoplaySpeed: 2000, // سرعة التشغيل التلقائي بالمللي ثانية
+    //    infinite: true, // التنقل بين الصور بشكل لامتناهي
+    //    centerMode: true, // عرض الصور في المنتصف
+    //    variableWidth: true, // السماح بأحجام متغيرة للصور
+    //    responsive: [
+    //        {
+    //            breakpoint: 768,
+    //            settings: {
+    //                slidesToShow: 1,
+    //                centerMode: false,
+    //                variableWidth: false
+    //            }
+    //        }
+    //    ]
+    //});
 </script>
