@@ -346,7 +346,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
                 if (CompNo == 0)
                 {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode,o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
                 var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
@@ -412,19 +412,20 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        public JsonResult GetData1(string Barcode,long Storeid, long Comp_No, string itemo)
+        public JsonResult GetData1(string Barcode, long Storeid, long Comp_No, string itemo)
         {
             if (Barcode != null && Barcode.Length >= 8)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode).Max(d => d.AgrmntNo);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
                 if (Comp_No == 0)
                 {
-                    Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode,o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
+                    Comp_No = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
                 }
-                //var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country,o.StoreNo }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No).ToList();
+                //var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, o.COST_PRICE,o.BrandName,o.VolumeCapicity,o.VolumeUnit,o.Country,o.StoreNo }).Where(m => m.Barcode == Barcode || m.ItemCode== Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No).OrderByDescending(r=>r.AgrmntNo).FirstOrDefault();
 
-                var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m =>  m.ItemNo == itemo).FirstOrDefault();
+                //var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
+
 
                 var _Item = (from d in _context.ItemsTotalTransactions
                              join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
@@ -440,26 +441,40 @@ namespace MCE_Electronic_Orders.Controllers
                                  CompName = h.CompName,
                                  COST_PRICE = h.COST_PRICE,
                                  BrandName = h.BrandName,
-                                 Storeid=d.Storeid,
+                                 Storeid = d.Storeid,
                                  VolumeCapicity = h.VolumeCapicity,
                                  VolumeUnit = h.VolumeUnit,
                                  Country = h.Country,
-                                 ItemNo=d.ItemNo,
+                                 ItemNo = d.ItemNo,
 
 
                              }).Where(m => m.Barcode == Barcode).Distinct().ToList();
+                CommdivView _Item2 = new CommdivView();
+
+                if (_Item.Count() == 0)
+                {
+                     _Item2 = _context.CommdivViews.Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == Comp_No).OrderByDescending(r => r.AgrmntNo).FirstOrDefault();
 
 
-                
+                }
+
+
+
+
+
+
                 if (_Item.Count() > 0)
                 {
                     return new JsonResult(_Item.ToList());
                 }
+                else if (_Item2.ItemCode!=null)
+                {
+                    return new JsonResult(_Item2);
+
+                }
                 else
                 {
                     return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
-
                 }
             }
             else
@@ -559,8 +574,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Bookno = DTL.Bookno,
                             Barcode = DTL.Barcode,
                             CostPrice = DTL.CostPrice,
-                            Storeid=DTL.Storeid
-                            
+                            Storeid = DTL.Storeid
+
                         };
 
 
@@ -595,8 +610,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Result = DTL.Result,
                             Barcode = DTL.Barcode,
                             CostPrice = DTL.CostPrice,
-                            Storeid=DTL.Storeid
-                        
+                            Storeid = DTL.Storeid
+
                         };
 
                         _context.StoreCheckItemsDtls.Add(marketstoreDtl);
@@ -831,7 +846,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
-         
+
             var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
@@ -884,7 +899,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        
+
         [HttpPost]
         public JsonResult Agreementnumber(long CompCode)
         {
@@ -1014,7 +1029,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             using (var workbook = new XLWorkbook())
             {
-              
+
                 var worksheet = workbook.Worksheets.Add("Products");
                 var currentRow = 1;
                 worksheet.Cell(currentRow, 1).Value = "Captureno";
@@ -1072,7 +1087,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     BackgroundColor = new BaseColor(0xC0, 0xC0, 0xC0)
                 };
-                
+
 
                 table.AddCell(new Phrase("Captureno", font1));
                 table.AddCell(new Phrase("Description", font1));
@@ -1310,7 +1325,7 @@ namespace MCE_Electronic_Orders.Controllers
         //**************************************ruselt***************************************
 
         [HttpPost]
-        public IActionResult update( Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
+        public IActionResult update(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
         {
 
 
@@ -1321,7 +1336,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 result_update.Barcode = DTL.Barcode;
                 result_update.TEST_RESULT = DTL.TEST_RESULT;
-                result_update.RESULT_BOOKNO= DTL.RESULT_BOOKNO;
+                result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
                 result_update.RESULT_NOTE = DTL.RESULT_NOTE;
                 result_update.BatchNo = DTL.BatchNo;
             }

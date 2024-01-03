@@ -9,6 +9,10 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class Mixed_StoreCheckItemsCheckDtl
     {
+        [NotMapped]
+        [Display(Name = "الباركود")]
+        public long? Barcode { get; set; }
+        
         [Display(Name = "التسلسل")]
         public long? Seq { get; set; }
         [Required]
@@ -20,7 +24,6 @@ namespace MCE_Electronic_Orders.Models
        
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
-        public long? CheckQty { get; set; }
         [Required]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy HH:MM:ss tt}")]
         [Display(Name = "تاريخ الانتاج")]
@@ -54,6 +57,9 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         [Display(Name = "نتيجة الفحص")]
         public string Result { get; set; }
+        
+        [Display(Name = "عدد العينات")]
+        public long CheckQty { get; set; }
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
         public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
         [NotMapped]

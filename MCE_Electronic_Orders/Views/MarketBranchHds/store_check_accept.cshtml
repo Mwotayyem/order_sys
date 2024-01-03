@@ -187,11 +187,13 @@
                                                 <p> @item2.Descertion</p>
                                                     }
                                             </th>
-                                            <td>f
+                                            <td>
                                                 <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
                                                 @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>*@
 
-                                               <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+                                                <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة نموذج اجراء</a>|
+                                                |
+                                                <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno">طباعة كتاب مختبرات</a>
 
                                             </td>
                                         </tr>

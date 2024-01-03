@@ -77,6 +77,10 @@ namespace MCE_Electronic_Orders.Models
         public string BarcodeV { get; set; }
         public string ItemCode { get; set; }
         public string FullName { get; set; }
+        public string Country { get; set; }
+        public string VolumeUnit { get; set; }
+        public string BrandName { get; set; }
+        public decimal VolumeCapicity { get; set; }
         public decimal? CostPriceV { get; set; }
 
 

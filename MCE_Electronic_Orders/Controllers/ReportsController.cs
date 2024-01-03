@@ -254,12 +254,12 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-        public IActionResult lab_test(string BatchNo)
+        public IActionResult lab_test(decimal captuerNo)
         {
             //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
 
 
-            var header = _context.VStoreCheckItems.Where(d => d.Itemno == BatchNo).ToList();
+            var header = _context.VStoreCheckItems.Where(d => d.CapturenoH == captuerNo).ToList();
             if (header.Count > 0)
             {
 

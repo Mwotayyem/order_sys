@@ -531,6 +531,29 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.UpdateQtyFlag)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("UPDATE_QTY_FLAG");
+
+
+
+                entity.Property(e => e.BrandName)
+                   .HasMaxLength(500)
+                   .IsUnicode(false)
+                   .HasColumnName("BRAND_NAME");
+
+
+                entity.Property(e => e.VolumeCapicity)
+                    .HasColumnType("NUMBER(38)")
+                    .HasColumnName("VOLUME_CAPICITY");
+
+                entity.Property(e => e.VolumeUnit)
+                   .HasMaxLength(500)
+                   .IsUnicode(false)
+                   .HasColumnName("VOLUME_UNIT");
+
+                entity.Property(e => e.Country)
+                   .HasMaxLength(500)
+                   .IsUnicode(false)
+                   .HasColumnName("COUNTRY");
+
             });
             modelBuilder.Entity<StoreCheckItemsDtl>(entity =>
             {

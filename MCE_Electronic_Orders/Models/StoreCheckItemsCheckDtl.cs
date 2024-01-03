@@ -8,6 +8,9 @@ namespace MCE_Electronic_Orders.Models
 {
     public partial class StoreCheckItemsCheckDtl
     {
+        [NotMapped]
+      
+        public string Barcode { get; set; }
         public long? Seq { get; set; }
         public long? CaptureNo { get; set; }
         public long? SeqDtl { get; set; }
@@ -22,6 +25,6 @@ namespace MCE_Electronic_Orders.Models
         public string CheckNotes { get; set; }
         [NotMapped]
         
-        public string Result { get; set; }
+        public long Result { get; set; }
     }
 }

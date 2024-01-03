@@ -78,10 +78,11 @@ namespace MCE_Electronic_Orders.Controllers
                         IM.ImageFile = stream.ToArray();
                         var cc = image.FileName;
                         var sss = Path.GetFileNameWithoutExtension(cc);
-                        var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
-                        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode == sss || m.ItemCode == sss).FirstOrDefault();
+                        //var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
+                        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode == itemImage.Barcode || m.ItemCode == itemImage.Barcode).FirstOrDefault();
 
-                        itemImage.Barcode = sss;
+                        //itemImage.Barcode = sss;
+                        itemImage.Barcode = itemImage.Barcode;
                         try
                         {
                         itemImage.ItemCode = _Item.ItemCode;

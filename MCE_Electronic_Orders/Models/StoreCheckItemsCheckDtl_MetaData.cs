@@ -16,6 +16,9 @@ namespace MCE_Electronic_Orders.Models
     }
     public partial class StoreCheckItemsCheckDtl_MetaData
     {
+        [NotMapped]
+        [Display(Name = "الباركود")]
+        public string Barcode { get; set; }
         [Display(Name = "التسلسل")]
         public long? Seq { get; set; }
         [Required]
@@ -24,6 +27,10 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "تسلسل المادة الرئيسي")]
         public long? SeqDtl { get; set; }
+        
+        [Required]
+        [Display(Name = "عدد العينات")]
+        public long? Qty { get; set; }
         
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }

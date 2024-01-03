@@ -237,28 +237,28 @@
                                 </div>
                             </td>
                             <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Storeid" class="control-label"></label>
+                                <div class="form-group" id="Storeid_input" style="display:none">
+                                    @*<label asp-for="Storeid" class="control-label"></label>
                                     <input asp-for="Storeid" id="Storeide" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="Storeid" class="text-danger"></span>*@
+                                </div>
+
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group" id="Storeid_ddl" style="display:none">
+                                    <label asp-for="Storeid" class="control-label"></label>
+                                    @*<select asp-for="Storeid" id="Storeide" class="form-control">
+                                        <option value="">-- أختر --</option>
+                                        <option value="1000">المستودع الوهمي</option>
+                                        <option value="1">مستودعات</option>
+                                    </select>*@
+                                        <input asp-for="Storeid" id="Storeide" class="form-control" autocomplete="off"  />
                                     <span asp-validation-for="Storeid" class="text-danger"></span>
                                 </div>
 
                             </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label</label>
-
-
-                                </div>
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label</label>
-
-
-                                </div>
-                            </td>
-
+                        
+                          
                         </tr>
 
                    
@@ -789,8 +789,16 @@
                             $('#Compname').val(this.compName);
                             $('#Compname').prop('readonly', true);
 
-                            $('#Storeide').val(this.storeid);
-                            $('#Storeide').prop('readonly', true);
+                            if (this.storeid == "" || this.storeid == null) {
+                                $('#Storeid_ddl').css('display', 'block');
+
+                            }
+                            else {
+                                $('#Storeid_input').css('display', 'block');
+                                $('#Storeide').val(this.storeid);
+                                $('#Storeide').prop('readonly', true);
+                            }
+                            
 
 
                             $('#Aggno').val(this.agrmntNo);
