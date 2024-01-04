@@ -104,12 +104,12 @@ mso-bidi-language:AR-JO'>المؤسسة الاستهلاكية العسكرية 
         <span lang=AR-JO style='font-size:16.0pt;line-height:200%;font-family:"Arial",sans-serif;
 mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
 mso-hansi-theme-font:minor-bidi;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'><span dir=RTL></span>(فاتورة </span>
+minor-bidi;mso-bidi-language:AR-JO'><span dir=RTL></span>(وصل </span>
     </b><b>
         <span dir=LTR style='font-size:16.0pt;line-height:200%;font-family:"Arial",sans-serif;
 mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
 mso-hansi-theme-font:minor-bidi;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'>صرف</span>
+minor-bidi;mso-bidi-language:AR-JO'>استلام</span>
     </b><span dir=RTL></span><b>
         <span lang=AR-JO style='font-size:16.0pt;line-height:200%;font-family:"Arial",sans-serif;
 mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
@@ -180,8 +180,8 @@ minor-bidi;mso-bidi-language:AR-JO'><o:p></o:p></span>
   mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
   mso-hansi-theme-font:minor-bidi;mso-bidi-font-family:Arial;mso-bidi-theme-font:
   minor-bidi;mso-bidi-language:AR-JO'>قيادة المستودعات<o:p></o:p></span>
-</b>
-</p>
+        </b>
+    </p>
 </td>
 </tr>
 <tr style='mso-yfti-irow:1;mso-yfti-lastrow:yes;height:1.0pt'>
@@ -387,19 +387,23 @@ minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
     <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
   .0001pt;text-align:center;line-height:200%'>
         <span class=SpellE>
-            <b>
-                <span dir=LTR style='font-size:13.0pt;line-height:200%;font-family:"Arial",sans-serif;
+            @foreach (var item2 in Model.CommdivViews.Where(r=>r.Barcode== item.Barcode).Distinct())
+            {
+                <b>
+
+                    <span dir=LTR style='font-size:13.0pt;line-height:200%;font-family:"Arial",sans-serif;
   mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
   mso-hansi-theme-font:minor-bidi;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>@item.Itemname</span>
+  minor-bidi;mso-bidi-language:AR-JO'>@item2.FullName</span>
 </b>
-</span><b>
-    <span dir=LTR style='font-size:13.0pt;line-height:200%;font-family:"Arial",sans-serif;
+}
+        </span><b>
+            <span dir=LTR style='font-size:13.0pt;line-height:200%;font-family:"Arial",sans-serif;
   mso-ascii-theme-font:minor-bidi;mso-fareast-font-family:"Yu Gothic UI Light";
   mso-hansi-theme-font:minor-bidi;mso-bidi-font-family:Arial;mso-bidi-theme-font:
   minor-bidi;mso-bidi-language:AR-JO'><o:p></o:p></span>
-</b>
-</p>
+        </b>
+    </p>
 </td>
 <td width=104 valign=bottom style='width:77.95pt;border-top:none;border-left:
   solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:

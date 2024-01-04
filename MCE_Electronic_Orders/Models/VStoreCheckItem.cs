@@ -17,6 +17,7 @@ namespace MCE_Electronic_Orders.Models
         public string Createduser { get; set; }
         public DateTime? Strdate { get; set; }
         public DateTime? Enddate { get; set; }
+        public DateTime? ResultBookDate { get; set; }
         public string BooknoH { get; set; }
         public DateTime? Bookdate { get; set; }
         public decimal? Flag { get; set; }

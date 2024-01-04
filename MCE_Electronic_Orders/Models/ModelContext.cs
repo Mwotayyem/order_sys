@@ -461,6 +461,11 @@ namespace MCE_Electronic_Orders.Models
                     .IsUnicode(false)
                     .HasColumnName("RESULT_BOOKNO");
 
+
+                entity.Property(e => e.ResultBookDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("RESULT_BOOKDATE");
+
                 entity.Property(e => e.ResultD)
                     .HasMaxLength(30)
                     .IsUnicode(false)
@@ -469,6 +474,7 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.ResultDateCd)
                     .HasColumnType("DATE")
                     .HasColumnName("RESULT_DATE_CD");
+
 
                 entity.Property(e => e.ResultDaterd)
                     .HasColumnType("DATE")
@@ -629,6 +635,10 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(150)
                     .IsUnicode(false)
                     .HasColumnName("BATCH_NO");
+
+                entity.Property(e => e.ResultBookDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("RESULT_BOOKDATE");
 
                 entity.HasOne(d => d.CapturenoNavigation)
                     .WithMany(p => p.StoreCheckItemsDtls)

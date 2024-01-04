@@ -112,11 +112,17 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "بلد المنشأ")]
         public string OriginCountry { get; set; }
 
-        [Display(Name = " ملاحظات المعاينه ")]
+        [Display(Name = " ملاحظات الفحص ")]
         public string RESULT_NOTE { get; set; }
-        [Display(Name = " رقم كتاب المعاينه ")]
+        [Display(Name = " رقم كتاب الفحص ")]
         public string RESULT_BOOKNO { get; set; }
-        [Display(Name = " نتيجة  المعاينه ")]
+
+
+        [Display(Name = " تاريخ كتاب الفحص ")]
+        public DateTime? ResultBookDate { get; set; }
+
+
+        [Display(Name = " نتيجة  الفحص ")]
 
         public long? TEST_RESULT { get; set; }
         [Display(Name = "رقم المستودع")]

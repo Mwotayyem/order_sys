@@ -61,6 +61,9 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? Bookdate { get; set; }
         [Display(Name = "الحالة")]
         public long Flag { get; set; }
-       
+
+        [NotMapped]
+        public int STOREID { get; set; }
+
     }
 }

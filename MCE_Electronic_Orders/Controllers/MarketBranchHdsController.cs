@@ -390,12 +390,39 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult GetDetails(decimal Captureno)
         {
-            var details = _context.StoreCheckItemsDtls
-                .Where(d => d.Captureno == Captureno)
+            List<StoreCheckItemsDtl> details = new List<StoreCheckItemsDtl>();
+            var Userid = User.Identity.GetUserId();
+
+            var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
+            ViewData["User_Store_Id"] = User_Store_Id;
+            if (User.IsInRole("superviser_store"))
+            {
+
+             details = _context.StoreCheckItemsDtls
+                .Where(d => d.Captureno == Captureno && d.Storeid == User_Store_Id.STORE_ID)
                 .ToList();
+            }
+            else
+            {
+                 details = _context.StoreCheckItemsDtls
+               .Where(d => d.Captureno == Captureno)
+               .ToList();
+            }
+
             var header = _context.StoreCheckItemsHds
                .Where(d => d.Captureno == Captureno)
                .ToList();
+
+            var CheckItem_Examined = _context.StoreCheckItemsCheckDtls.Where(d => d.CaptureNo == Captureno).ToList();
+            long? cc;
+            if (CheckItem_Examined.Count>0)
+            {
+                cc = 1;
+            }
+            else
+            {
+                cc = 0;
+            }
             for (int i = 0; i < details.Count; i++)
             {
                 var code = int.Parse(details[i].Result);
@@ -404,6 +431,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
                 details[i].Result = itm_status[0].Descertion;
                 details[i].Resultid = itm_status[0].Code;
+                details[i].CheckItem_Examined = cc;
 
             }
 
@@ -925,9 +953,11 @@ namespace MCE_Electronic_Orders.Controllers
         [Authorize(Roles = "examin_comm,div_head,superviser_store,supply_inv,trade,admin")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
-            //var Userid = User.Identity.GetUserId().FirstOrDefault();
+            var Userid = User.Identity.GetUserId();
             //var user = userManager.FindByIdAsync(Userid.ToString()).ToString();
             //var role = userManager.GetRolesAsync(user);
+            var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email,o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
+            ViewData["User_Store_Id"] = User_Store_Id;
             var curr_flag = 0;
             if (User.IsInRole("supply_inv"))
             {
@@ -935,7 +965,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             else if (User.IsInRole("superviser_store"))
             {
-                curr_flag = 2;
+                curr_flag = 1;
 
             }
             else if (User.IsInRole("div_head"))
@@ -959,17 +989,21 @@ namespace MCE_Electronic_Orders.Controllers
 
             }
 
-
+           
             List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
                                               join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == curr_flag
                                               select i).ToList();
+            var header = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList();
 
+            //for (int i = 0; i < header.Count; i++)
+            //{
+            //    header[i].STOREID==
+            //}
             var model = new Mixed_Check_Hd_Dtl()
             {
 
-                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList(),
-
+                HdR_Collection = header,
                 DTLS_Collection = query.AsEnumerable(),
                 OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code != 0).ToList(),
                 CommdivViews = _context.CommdivViews.ToList()
@@ -1318,8 +1352,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
         }
-        //**************************************Export***************************************
-
+      
 
 
         //**************************************ruselt***************************************
@@ -1330,21 +1363,23 @@ namespace MCE_Electronic_Orders.Controllers
 
 
             //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
-            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Barcode == DTL.Barcode);
+            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq && x.Captureno==DTL.Captureno  && x.BatchNo==DTL.BatchNo);
+
+
+
 
             if (result_update != null)
             {
-                result_update.Barcode = DTL.Barcode;
                 result_update.TEST_RESULT = DTL.TEST_RESULT;
                 result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
                 result_update.RESULT_NOTE = DTL.RESULT_NOTE;
-                result_update.BatchNo = DTL.BatchNo;
+                result_update.ResultBookDate = DTL.ResultBookDate;
             }
 
             _context.Update(result_update);
             _context.SaveChanges();
             //return Json(new { success = true, message = "تم الحفظ بنجاح" });
-            return View("result", Get_Header_Detailss(MHD));
+            return View("Insert_Result", Get_Header_Detailss(MHD));
 
 
         }
@@ -1386,6 +1421,7 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
 
         }
+        
         public IActionResult result(Mixed_Check_Hd_Dtl MHD, int type, int code)
         {
             return View("result", Get_Header_Detailss(MHD));
@@ -1394,6 +1430,14 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
+
+        public IActionResult Insert_Result(string seq, string captureNo, int result, long qty)
+        {
+
+            return View(Get_Collections_Sotres(seq, captureNo, result, qty));
+
+
+        }
 
         //******************************Update_Store_ID ***********************************************
         [HttpPost]
@@ -1424,11 +1468,15 @@ namespace MCE_Electronic_Orders.Controllers
 
         public Mixed_Check_Hd_Dtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
         {
-
+            var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
             var Received_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).Sum(c => c.ReceivedQty);
             ViewData["SeqDtl"] = seq;
             var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
             ViewData["Result"] = staatus_result.Descertion;
+            var batchno = _context.StoreCheckItemsDtls.Where(r => r.Captureno == long.Parse(captureNo) && r.Seq == long.Parse(seq) && r.Itemqty==qty).FirstOrDefault();
+
+            ViewData["BatchNo"] = batchno.BatchNo;
             try
             {
                 ViewData["Received_qty"] = Received_qty;
@@ -1443,14 +1491,21 @@ namespace MCE_Electronic_Orders.Controllers
 
             ViewData["Total_qty"] = qty;
             ViewData["capture_no"] = captureNo;
+            
             if (result == 1)
             {
-                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo != 28), "StoreNo", "StoreDesc");
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 && x.StoreNo != 28), "StoreNo", "StoreDesc");
 
             }
+            //ظهور زر تحديد مستودع بعد ادخال نتيجة الفحص المخبري للمادة في مستودع الامانات
+            //else if (result == 2 && batchno.Result=="2")
+            //{
+            //    ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 ), "StoreNo", "StoreDesc");
+
+            //}
             else
             {
-                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
+                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 && x.StoreNo == 28), "StoreNo", "StoreDesc");
 
             }
 
@@ -1467,6 +1522,9 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         }
+        
+
+
 
         public IActionResult Report_Print(Mixed_Header_Details MHD, int type, int code)
         {

@@ -22,6 +22,10 @@ namespace MCE_Electronic_Orders.Models
         public string Result { get; set; }
         [NotMapped]
         public int? Resultid { get; set; }
+
+
+        [NotMapped]
+        public long? CheckItem_Examined { get; set; }
         public string Note { get; set; }
         public string Bookno { get; set; }
         public long? Captureno { get; set; }
@@ -29,6 +33,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? CostPrice { get; set; }
         public string RESULT_NOTE { get; set; }
         public string RESULT_BOOKNO { get; set; }
+        public DateTime? ResultBookDate { get; set; }
         public long? TEST_RESULT { get; set; }
         public long? Storeid { get; set; }
         [NotMapped]

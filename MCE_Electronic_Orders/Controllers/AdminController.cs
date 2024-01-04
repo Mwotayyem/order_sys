@@ -62,6 +62,7 @@ namespace MCE_Electronic_Orders.Controllers
                     BRANCHID = UserBranchNo,
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
+                    STORE_ID = user.STORE_ID
 
                 };
                 IdentityResult result;

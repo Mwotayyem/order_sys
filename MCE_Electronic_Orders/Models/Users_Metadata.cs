@@ -33,7 +33,7 @@ namespace MCE_Electronic_Orders.Models
 
         public int USERTYPE { get; set; }
 
-
+        public int StoreId { get; set; }
 
     }
 }

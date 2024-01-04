@@ -13,6 +13,7 @@ namespace MCE_Electronic_Orders.Models
         public string BRANCHID { get; set; }
 
         public int USERTYPE { get; set; }
+        public int? STORE_ID { get; set; }
 
       
     }

@@ -56,36 +56,36 @@
                     <span asp-validation-for="ReceivedQty" class="text-danger"></span>
                 </div>
                 @*<div class="grid-item">
-                    <label asp-for="StartDate" class="control-label"></label>
-                    <input asp-for="StartDate" type="date" class="form-control" />
-                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                <label asp-for="StartDate" class="control-label"></label>
+                <input asp-for="StartDate" type="date" class="form-control" />
+                <span asp-validation-for="StartDate" class="text-danger"></span>
 
-                </div>
-                <div class="grid-item">
-                    <label asp-for="EndDate" class="control-label"></label>
-                    <input asp-for="EndDate" type="date" class="form-control" />
-                    <span asp-validation-for="EndDate" class="text-danger"></span>
+            </div>
+            <div class="grid-item">
+                <label asp-for="EndDate" class="control-label"></label>
+                <input asp-for="EndDate" type="date" class="form-control" />
+                <span asp-validation-for="EndDate" class="text-danger"></span>
 
-                </div>
-                <div class="grid-item">
-                    <label asp-for="ResultDate" class="control-label"></label>
-                    <input asp-for="ResultDate" type="date" class="form-control" />
-                    <span asp-validation-for="ResultDate" class="text-danger"></span>
+            </div>
+            <div class="grid-item">
+                <label asp-for="ResultDate" class="control-label"></label>
+                <input asp-for="ResultDate" type="date" class="form-control" />
+                <span asp-validation-for="ResultDate" class="text-danger"></span>
 
 
 
-                </div>
-                <div class="grid-item">
-                    <label asp-for="BatchNo" class="control-label"></label>
-                    <input asp-for="BatchNo" class="form-control" />
-                    <span asp-validation-for="BatchNo" class="text-danger"></span>
+            </div>
+            <div class="grid-item">
+                <label asp-for="BatchNo" class="control-label"></label>
+                <input asp-for="BatchNo" class="form-control" />
+                <span asp-validation-for="BatchNo" class="text-danger"></span>
 
-                </div>*@
+            </div>*@
                 <!-- Add more grid items for other fields -->
             </div>
             <div class="grid-item">
                 <label asp-for="Store_Id" class="control-label"></label>
-                <input asp-for="Store_Id" class="form-control" value="@ViewBag.Store_Id" readonly/>
+                <input asp-for="Store_Id" class="form-control" value="@ViewBag.Store_Id" readonly />
                 <span asp-validation-for="Store_Id" class="text-danger"></span>
 
             </div>
@@ -98,16 +98,34 @@
             @{
                 var qty_total = ViewBag.Total_qty;
                 var qty_received = ViewBag.Received_qty;
-                if (qty_received < qty_total)
+
+                if (qty_received > 0)
+                {
+                    <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
+                }
+                else
                 {
                     <div class="form-group">
                         <input type="submit" value="اضافة" class="btn btn-primary" />
                     </div>
+
                 }
-                else
-                {
-                    <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
-                }
+
+
+
+
+
+
+                @*if (qty_received < qty_total)
+            {
+                <div class="form-group">
+                    <input type="submit" value="اضافة" class="btn btn-primary" />
+                </div>
+            }
+            else
+            {
+                <h1 style="color:orangered">تم استلام كامل الكمية المطلوبة</h1>
+            }*@
 
 
             }

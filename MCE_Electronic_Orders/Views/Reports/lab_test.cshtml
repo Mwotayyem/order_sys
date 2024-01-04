@@ -448,7 +448,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
     text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
         <span lang=AR-JO style='font-family:AbdoLine;mso-ascii-font-family:Arial;
-    mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p>@item.StartDateCd</o:p></span>
+    mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p>@DateTime.Parse(item.StartDateCd.ToString()).ToShortDateString()</o:p></span>
 </p>
 </td>
 <td width=76 valign=top style='width:2.0cm;border-top:none;border-left:
@@ -462,7 +462,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
     unicode-bidi:embed'>
         <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
-    AR-JO'><o:p>@item.EndDateCd</o:p></span>
+    AR-JO'><o:p>@DateTime.Parse(item.EndDateCd.ToString()).ToShortDateString()</o:p></span>
 </p>
 </td>
 <td width=94 valign=top style='width:70.85pt;border-top:none;border-left:

@@ -201,9 +201,15 @@ namespace MCE_Electronic_Orders.Controllers
             var header = _context.StoreCheckItemsHds.Where(d => d.Captureno == int.Parse(no) && d.Flag == 1).ToList();
             if (header.Count > 0)
             {
+                var Received_qty = _context.StoreCheckItemsReceivedDtls.Select(r => new { r.SeqDtl, r.CaptureNo, r.ReceivedQty }).Where(d => d.CaptureNo == int.Parse(no)).Sum(c => c.ReceivedQty);
 
                 var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
-                var Price = _context.CommdivViews.ToList();
+
+                details[0].Itemqty = Received_qty;
+
+
+
+                var CommdivViews = _context.CommdivViews.ToList();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
                 header[0].StatusName = itm_status[0].Descertion;
 
@@ -215,7 +221,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
                     OrdersLookupTables = _context.OrdersLookupTables.ToList(),
-                    CommdivViews = Price
+                    CommdivViews = CommdivViews
 
                 };
 
@@ -291,7 +297,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
                 var Price = _context.CommdivViews.ToList();
-                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == header[0].Status).ToList();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == int.Parse(details[0].Result)).ToList();
                 var SupplySubject = _context.OrdersLookupTables.Where(a => a.Type == 14 && a.Code == int.Parse(header[0].SupplySubject)).ToList();
                 header[0].StatusName = itm_status[0].Descertion;
                 header[0].SupplySubject_Name = SupplySubject[0].Descertion;

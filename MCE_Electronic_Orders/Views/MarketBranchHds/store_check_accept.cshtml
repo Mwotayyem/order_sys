@@ -76,9 +76,9 @@
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 @{
     string Role = "";
-    if (User.IsInRole("supply_inv"))
+    if (User.IsInRole("superviser_store"))
     {
-        Role = "supply_inv";
+        Role = "superviser_store";
     }
     else if (User.IsInRole("div_head"))
     {
@@ -189,11 +189,11 @@
                                             </th>
                                             <td>
                                                 <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-                                                @*<a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>*@
-
-                                                <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة نموذج اجراء</a>|
-                                                |
-                                                <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno">طباعة كتاب مختبرات</a>
+                                                <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+                                                &nbsp;
+                                                <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
+                                                &nbsp;
+                                                <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt" style="display:none">طباعة كتاب مختبرات</a>
 
                                             </td>
                                         </tr>
@@ -481,6 +481,45 @@
 
     }
 
+    function openResultPopup(seq, captureNo, result, qty) {
+
+        var popupWidth = 100;
+        var popupHeight = 100;
+
+        var screenWidth = window.innerWidth * 100;
+        var screenHeight = window.innerHeight * 100;
+
+        // جعل النافذة بدون أي إطار أو أزرار تحكم
+        var popup = window.open(
+            "/MarketBranchHds/Insert_Result/" + seq + "/" + captureNo + "/" + result + "/" + qty,
+            "Receive Materials",
+            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth + ",height=" + popupHeight + ",top=0, left=0"
+
+        );
+
+        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
+        popup.document.body.style.backgroundColor = "#f5f5f5";
+
+        // إغلاق النافذة عند النقر خارجها
+        window.onclick = function (event) {
+            if (event.target == popup) {
+                popup.close();
+
+            }
+        }
+
+        // تكبير النافذة
+
+        var increasedWidth = popupWidth * 100;
+        var increasedHeight = popupHeight * 100;
+
+        popup.resizeTo(
+            increasedWidth * window.innerWidth * 100,
+            increasedHeight * window.innerHeight * 100
+        );
+
+    }
+
 
 </script>
 
@@ -628,7 +667,7 @@
                 type: "GET",
                 data: { Captureno: Captureno },
                 success: function (response) {
-                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الصرف قبل/بعد</th><th>الملاحظات</th><th>رقم التوريد</th><th>الاجراء</th><th>المعاينة</th><th>المستودع</th></tr></thead><tbody id='myTable2'>";
+                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الصرف قبل/بعد</th><th>الملاحظات</th><th>رقم التوريد</th><th>الاجراء</th><th>المعاينة</th><th>المستودع</th><th>نتيجة الفحص</th></tr></thead><tbody id='myTable2'>";
                     //string Role = "";
                     //if (User.IsInRole("supply_inv".)) {
                     //    Role = "supply_inv";
@@ -641,47 +680,61 @@
                         ButtonSelectStore = "<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(" + item.seq + ", " + item.captureno + ", " + item.resultid + ", " + item.itemqty + ")'>تحديد المستودع</button>"
                         Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
                         Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
+                        Result_Button = "<button class='btn btn-primary received 'onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخاال النتيجة</button>"
                         if (Role == "div_head") {
                             if (item.storeid == 1000) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
 
                             }
+                            else if (item.storeid == 999) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td></td></tr>";
+
+                            
+                            }
+                                //ظهور زر تحديد مستودع بعد ادخال نتيجة الفحص المخبري للمادة في مستودع الامانات
+                            //else if (item.tesT_RESULT == 2 && item.resultid == 2) {
+                            //    detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td>نتيجة الفحص المخبري ناجح	</td></tr>";
+
+                            //}
                             else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
+
                             }
                         }
-                        else if(Role == "div_head") {
+                        else if (Role == "div_head") {
                             if (item.storeid == null) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td></td></tr>";
                             } else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
 
                             }
                         }
-                        else if (Role == "supply_inv") {
-                            if (item.storeid > 0 && item.tesT_RESULT==2) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td></tr>";
+                        else if (Role == "superviser_store") {
+                            if (item.storeid > 0 && item.storeid != 999 && item.checkItem_Examined >0) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td><td></td></tr>";
 
                             }
                             else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td></td><td></td></tr>";
 
                             }
 
                         }
                         else if (Role == "examin_comm") {
                             if (item.tesT_RESULT == 2) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري ناجح<td></td></td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري ناجح<td></td></td><td>نتيجة الفحص المخبري ناجح	</td></tr>";
                             }
+
                             else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "<td></td></td></tr>";
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "</td><td>تم اختيار مستودع " + item.storeid + "</td><td>" + Result_Button + "</td></tr>";
+                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             }
 
 
                         }
                         else if (Role == "trade") {
-                            detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td></tr>";
-
+                            detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td><td></td></tr>";
+                            jQuery_3_1_0('#Action_Method_Rpt').css('display', 'inline-block');
 
 
                         }
@@ -694,6 +747,8 @@
                     jQuery_3_1_0(".finish-order").data("order-no", Captureno);
                     jQuery_3_1_0("#order-details").show();
                     jQuery_3_1_0('.finish-order').css('display', 'block');
+
+
                 }
             });
         });

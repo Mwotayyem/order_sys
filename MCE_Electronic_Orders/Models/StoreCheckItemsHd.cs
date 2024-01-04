@@ -42,6 +42,9 @@ namespace MCE_Electronic_Orders.Models
         public string SupplySubject { get; set; }
         [NotMapped]
         public string SupplySubject_Name { get; set; }
+        
+        [NotMapped]
+        public int STOREID { get; set; }
 
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
