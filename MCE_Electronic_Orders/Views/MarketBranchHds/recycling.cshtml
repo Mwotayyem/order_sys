@@ -586,7 +586,10 @@
                             // إضافة القيمة الجديدة إلى dropdown list
                             storeIdDropdown.append($('<option>', {
                                 value: this.storeid,
-                                text: "مستودع رقم " + this.storeid
+                                text: this.storeDesc
+                                
+
+                                //text: "مستودع رقم " + this.storeid
                             }));
                         });
                     },

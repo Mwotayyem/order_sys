@@ -526,10 +526,10 @@ namespace MCE_Electronic_Orders.Controllers
                 //var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
 
 
-                var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
+                var _stor = _context.VSelectstores.Select(o => new { o.StoreDesc, o.ItemNo,o.StoreNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
+                
 
-
-                var _Item = (from d in _context.ItemsTotalTransactions
+                var _Item = (from d in _context.VSelectstores
                              join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
                              where h.Barcode == Barcode || h.ItemCode == Barcode
                              select new
@@ -543,12 +543,12 @@ namespace MCE_Electronic_Orders.Controllers
                                  CompName = h.CompName,
                                  COST_PRICE = h.COST_PRICE,
                                  BrandName = h.BrandName,
-                                 Storeid = d.Storeid,
+                                 StoreDesc = d.StoreDesc,
                                  VolumeCapicity = h.VolumeCapicity,
                                  VolumeUnit = h.VolumeUnit,
                                  Country = h.Country,
                                  ItemNo = d.ItemNo,
-
+                                 Storeid=d.StoreNo
 
                              }).Where(m => m.Barcode == Barcode).Distinct().ToList();
                 CommdivView _Item2 = new CommdivView();

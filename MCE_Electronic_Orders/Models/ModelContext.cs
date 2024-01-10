@@ -39,7 +39,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<VStoreCheckItem> VStoreCheckItems { get; set; }
 
         public virtual DbSet<StoreCheckItemsCheckDtl> StoreCheckItemsCheckDtls { get; set; }
-
+        public virtual DbSet<VSelectstore> VSelectstores { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -53,6 +53,30 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+            modelBuilder.Entity<VSelectstore>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToView("V_SELECTSTORE");
+
+                entity.Property(e => e.ItemNo)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_NO");
+
+                entity.Property(e => e.StoreDesc)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("STORE_DESC");
+
+                entity.Property(e => e.StoreNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STORE_NO");
+            });
+
+
+
+
             modelBuilder.Entity<ItemImage>(entity =>
             {
                 entity.ToTable("ITEM_IMAGES");
