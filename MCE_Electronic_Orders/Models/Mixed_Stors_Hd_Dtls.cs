@@ -52,7 +52,53 @@ namespace MCE_Electronic_Orders.Models
 
         public virtual ICollection<OrdersStoreDtl> OrdersStoreDtls { get; set; }
 
+        [Display(Name = "رقم المادة")]
+        public string ItemCode { get; set; }
+        [Display(Name = " تصنيف التجارية رئيسي")]
+        public decimal? MainGroup { get; set; }
+        [Display(Name = " تصنيف التجارية فرعي")]
+        public decimal? SubGroup { get; set; }
+        [Display(Name = "تصنيف _المستوى الاول")]
+        public decimal? Group1 { get; set; }
+        [Display(Name = "تصنيف _المستوى الثاني")]
+        public decimal? Group2 { get; set; }
+        [Display(Name = "تصنيف _المستوى الثالث")]
+        public decimal? Group3 { get; set; }
+        [Display(Name = "الماركة")]
+        public decimal? BrandCode { get; set; }
+        [Display(Name = "النكهة")]
+        public decimal? FalvorCode { get; set; }
+        [Display(Name = "وحدة الحجم")]
+        public decimal? VolumeCode { get; set; }
+        [Display(Name = "الحجم")]
+        public decimal? VolumeCapicity { get; set; }
+        [Display(Name = "الشكل/نوع التعبئة")]
+        public decimal? PackCode { get; set; }
+        [Display(Name = "الاسم")]
+        public string FullName { get; set; }
+        [Display(Name = "الاسم المختصر")]
+        public string ShortName { get; set; }
+        [Display(Name = "وحدات الشراء")]
+        public decimal? PurchaseUnit { get; set; }
+        [Display(Name = "وحدات الصرف")]
+        public decimal? IssueUnit { get; set; }
+        //public string ItemDesce { get; set; }
+        //[Display(Name = "حالة المادة")]
+        //public decimal? Status { get; set; }
 
+        //public decimal ItemSrlCode { get; set; }
+        [Display(Name = "بلد المنشأ")]
+        public decimal? CountryCode { get; set; }
+        //public decimal? OfferCheck { get; set; }
+        //public decimal? ItemMaxSale { get; set; }
+        //public decimal? CheckInvest { get; set; }
+        //public decimal? AppItem { get; set; }
+        //public decimal? NewAppItem { get; set; }
+        //public string RelatedBarcodes { get; set; }
+        [Display(Name = "صورة المادة")]
+        public byte[] Img { get; set; }
+        [Display(Name = "حالة المادة")]
+        public decimal? Itmsstatus { get; set; }
         [Display(Name = "رقم الطلب")]
         public Int64? OrderDtlNo { get; set; }
         [Display(Name = "رقم المادة")]

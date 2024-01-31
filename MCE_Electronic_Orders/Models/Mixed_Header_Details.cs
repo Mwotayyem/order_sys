@@ -101,6 +101,7 @@ namespace MCE_Electronic_Orders.Models
 
 
         public IEnumerable<MarketBranchHd> Header_Collection { get; set; }
+        public IEnumerable<Item> itemstatus { get; set; }
         public IEnumerable<MarketBranchDtl> Details_Collection { get; set; }
 
 
