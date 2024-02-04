@@ -37,7 +37,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
         public virtual DbSet<ItemImage> ItemImages { get; set; }
         public virtual DbSet<VStoreCheckItem> VStoreCheckItems { get; set; }
-
+        public virtual DbSet<StoreRecycling> StoreRecyclings { get; set; }
         public virtual DbSet<StoreCheckItemsCheckDtl> StoreCheckItemsCheckDtls { get; set; }
         public virtual DbSet<VSelectstore> VSelectstores { get; set; }
 
@@ -53,6 +53,46 @@ namespace MCE_Electronic_Orders.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.HasDefaultSchema("COMMDIV");
+            modelBuilder.Entity<StoreRecycling>(entity =>
+            {
+                entity.HasKey(e => new { e.ItemCode, e.StoredFrom, e.TransDate })
+                   .HasName("STORE_RECYCLING_PK");
+               
+
+                entity.ToTable("STORE_RECYCLING");
+
+                entity.Property(e => e.ItemCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_CODE");
+
+                entity.Property(e => e.ItemParcode)
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_PARCODE");
+
+                entity.Property(e => e.ItemQty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_QTY");
+
+                entity.Property(e => e.StoredFrom)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STORED_FROM");
+
+                entity.Property(e => e.StoredTo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STORED_TO");
+
+                entity.Property(e => e.TransDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("TRANS_DATE")
+                    .HasDefaultValueSql("sysdate\n");
+
+                entity.Property(e => e.TransStatues)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("TRANS_STATUES");
+            });
+
+
             modelBuilder.Entity<VSelectstore>(entity =>
             {
                 entity.HasNoKey();
@@ -79,6 +119,7 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.Entity<ItemImage>(entity =>
             {
+
                 entity.ToTable("ITEM_IMAGES");
 
                 entity.Property(e => e.Id)

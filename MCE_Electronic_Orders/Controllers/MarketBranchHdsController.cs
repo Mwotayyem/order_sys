@@ -526,10 +526,10 @@ namespace MCE_Electronic_Orders.Controllers
                 //var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
 
 
-                var _stor = _context.VSelectstores.Select(o => new { o.StoreDesc, o.ItemNo,o.StoreNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
-                
+                var _stor = _context.ItemsTotalTransactions.Select(o => new { o.Storeid, o.ItemNo }).Where(m => m.ItemNo == itemo).FirstOrDefault();
 
-                var _Item = (from d in _context.VSelectstores
+
+                var _Item = (from d in _context.ItemsTotalTransactions
                              join h in _context.CommdivViews on d.ItemNo equals h.ItemCode
                              where h.Barcode == Barcode || h.ItemCode == Barcode
                              select new
@@ -543,15 +543,17 @@ namespace MCE_Electronic_Orders.Controllers
                                  CompName = h.CompName,
                                  COST_PRICE = h.COST_PRICE,
                                  BrandName = h.BrandName,
-                                 StoreDesc = d.StoreDesc,
+                                 Storeid = d.Storeid,
                                  VolumeCapicity = h.VolumeCapicity,
                                  VolumeUnit = h.VolumeUnit,
                                  Country = h.Country,
                                  ItemNo = d.ItemNo,
-                                 Storeid=d.StoreNo
+
 
                              }).Where(m => m.Barcode == Barcode).Distinct().ToList();
                 CommdivView _Item2 = new CommdivView();
+
+
 
 
 
@@ -837,7 +839,8 @@ namespace MCE_Electronic_Orders.Controllers
             //        cmd.Connection = constr;
             //        cmd.CommandText = "select STORE_CHECK_ITEMS_CAPTURENO.nextval from dual";
             //        cmd.CommandType = CommandType.Text;
-            //        var cc = cmd.ExecuteReader();
+            //        var cc = cmd.ExecuteReader()
+            //;
             //        while (cc.Read())
             //        {
             //            Max = long.Parse(cc[0].ToString());
@@ -930,7 +933,7 @@ namespace MCE_Electronic_Orders.Controllers
                 Details_Collection = query.AsEnumerable()
             };
             return (model);
-
+            
         }
 
         public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
@@ -1663,193 +1666,100 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
 
 
+            var recyclingData = _context.StoreRecyclings.ToList();
+
+          
+
+          
 
 
 
-            //var Userid = User.Identity.GetUserId().FirstOrDefault();
-            //var user = userManager.FindByIdAsync(Userid.ToString()).ToString();
-            //var role = userManager.GetRolesAsync(user);
-            var curr_flag = 0;
-            if (User.IsInRole("supply_inv"))
-            {
-                curr_flag = 1;
-            }
-            else if (User.IsInRole("superviser_store"))
-            {
-                curr_flag = 2;
-
-            }
-            else if (User.IsInRole("div_head"))
-            {
-                curr_flag = 1;
-
-            }
-            else if (User.IsInRole("examin_comm"))
-            {
-                curr_flag = 1;
-
-            }
-            else
-            {
-                curr_flag = 0;
-
-            }
-
-
-            List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-                                              join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
-                                              where h.Flag == curr_flag
-                                              select i).ToList();
-
-            var model = new Mixed_Check_Hd_Dtl()
-            {
-
-                HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList(),
-
-                DTLS_Collection = query.AsEnumerable(),
-                OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 2 && r.Code != 0 || r.Type == 11 && r.Code != 0).ToList(),
-                CommdivViews = _context.CommdivViews.ToList()
-            };
-
-
-
-
-            return View(model);
+            return View();
 
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> savedata1(StoreCheckItemsHd StoreCheckItemsHd, Mixed_Check_Hd_Dtl DTL)
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> savedata1(StoreRecycling storeRecycling, Mixed_Check_Hd_Dtl DTL)
+        //{
+        //    try
+        //    {
+        //        if (ModelState.IsValid)
+        //        {
+        //            // التحقق من أن DTL.Itemno ليس فارغًا
+        //            if (DTL.Itemno.Any())
+        //            {
+        //                // استخدام FirstOrDefault بدلاً من SingleOrDefault
+        //                storeRecycling.ItemCode = DTL.Itemno.FirstOrDefault();
+        //                storeRecycling.ItemParcode = DTL.Barcode;
+        //                storeRecycling.StoredFrom = DTL.Storeid;
+        //                storeRecycling.StoredTo = DTL.Storeid2;
+        //                storeRecycling.ItemQty = DTL.Itemqty;
+
+        //                _context.StoreRecyclings.Add(storeRecycling);
+        //                await _context.SaveChangesAsync();
+
+        //                // تحديث recycling قبل إرجاعه
+        //                EDT();
+
+        //                return View("Mixed_Check_Hd_Dtl");
+        //            }
+        //            else
+        //            {
+        //                // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم وجود Itemno
+        //                return View("Error");
+        //            }
+        //        }
+        //        else
+        //        {
+        //            // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم صحة النموذج
+        //            return View("Error");
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(StatusCodes.Status500InternalServerError, ex);
+        //    }
+        //}
+
+           [HttpPost]
+     public IActionResult SaveDataAction(Mixed_Check_Hd_Dtl model, StoreRecycling store)
         {
             try
             {
-                if (ModelState.IsValid)
+                //var storeRecycling = new StoreRecycling
                 {
-                    long _Flag;
-                    long capno;
-                    try
-                    {
-                        capno = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-                        if (capno == 0)
-                        {
-                            capno = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno + 1).ToString());
+                    store.ItemCode = decimal.Parse(model.Itemno);
+                    store.ItemParcode = model.Barcode;
+                    store.StoredFrom = model.Storeid;
+                    store.StoredTo = model.Storeid2;
+                    store.ItemQty = model.Itemqty;
+                    store.TransStatues = 1;
+                    store.TransDate = DateTime.Now;
+                    //ItemParcode = model.Barcode,
+                    //ItemCode = decimal.Parse(model.Itemno),
+                    //StoredFrom = model.Storeid,
+                    //StoredTo = model.Storeid2,
+                    //ItemQty = model.Itemqty,
+                    //TransDate = DateTime.Now,
+                    //TransStatues = 1
+                };
 
-                        }
-                        var cc = _context.StoreCheckItemsHds.Select(o => new { o.Flag, o.Captureno }).Where(m => m.Captureno == capno).SingleOrDefault();
+                // قم بحفظ storeRecycling في قاعدة البيانات هنا
 
-                        if (cc is null)
-                        {
-                            _Flag = -1;
-                        }
-                        else
-                        {
-                            _Flag = long.Parse(cc.Flag.ToString());
+                _context.StoreRecyclings.Add(store);
+                _context.SaveChanges();
 
-                        }
-
-                    }
-                    catch (Exception)
-
-                    {
-
-                        _Flag = -1;
-                    }
-
-
-
-
-                    if (int.Parse(_Flag.ToString()) == -1)
-                    {
-
-
-
-                        StoreCheckItemsHd.Flag = _Flag;
-                        StoreCheckItemsHd.Enterdate = DateTime.Now;
-                        StoreCheckItemsHd.Createduser = HttpContext.User.Identity.Name;
-                        StoreCheckItemsHd.Description = DTL.Description;
-
-
-
-                        _context.StoreCheckItemsHds.Add(StoreCheckItemsHd);
-
-                        _context.SaveChanges();
-                        EDT();
-
-
-
-                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
-                        var StoreCheckItemsDtls = new StoreCheckItemsDtl
-                        {
-                            //Captureno = Max,
-                            Itemno = DTL.Itemno,
-                            Itemname = DTL.Itemname,
-                            Itemqty = DTL.Itemqty,
-                            //Result = DTL.Result,
-                            //Note = DTL.Note,
-                            //Bookno = DTL.Bookno,
-                            //Barcode = DTL.Barcode,
-                            //CostPrice = DTL.CostPrice,
-                            Storeid = DTL.Storeid
-
-                        };
-
-
-                        _context.StoreCheckItemsDtls.Add(StoreCheckItemsDtls);
-
-                        await _context.SaveChangesAsync();
-                        return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-
-                    }
-                    else
-                    {
-
-
-                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-
-                        //إضافة بيانات إلى الجدول MarketBranchDtl
-                        var marketstoreDtl = new StoreCheckItemsDtl
-                        {
-
-
-                            Captureno = Max,
-                            Itemno = DTL.Itemno,
-                            Itemname = DTL.Itemname,
-                            Itemqty = DTL.Itemqty,
-                            //ItemStatus = 1,
-                            //CreatedDate = MHD.CreatedDate2,
-                            //CreatedUser = MHD.CreatedUser2,
-                            //ModifiedUser = MHD.ModifiedUser2,
-                            //ModifiedDate = MHD.ModifiedDate2,
-                            //Note = DTL.Note,
-                            //Bookno = DTL.Bookno,
-                            //Result = DTL.Result,
-                            //Barcode = DTL.Barcode,
-                            //CostPrice = DTL.CostPrice,
-                            Storeid = DTL.Storeid
-
-                        };
-
-                        _context.StoreCheckItemsDtls.Add(marketstoreDtl);
-
-                        await _context.SaveChangesAsync();
-
-                        return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-
-                    }
-
-                }
-                else
-                {
-                    return BadRequest("خطأ في عملية الاضافة !");
-                }
+                return RedirectToAction("recycling", store);
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
             }
         }
+
+
+
         [HttpGet]
         public JsonResult GetNetQty(string itemCode, Int64 enteredQty, Int64 Storeid)
         {
@@ -1863,9 +1773,82 @@ namespace MCE_Electronic_Orders.Controllers
             // إعادة netQty كنتيجة JSON
             return Json(netQty);
         }
-       
+
+        public IActionResult store_recycling()
+        {
+            var storeRecyclings = _context.StoreRecyclings.Where(c => c.TransStatues == 1 || c.TransStatues == 2).OrderByDescending(v => v.TransDate).ToList();
 
 
+            return View(storeRecyclings);
+        } 
+        [HttpPost]
+        public IActionResult ReceiveOrder(decimal orderNumber, decimal StoredFrom, DateTime TransDate)
+        {
+            try
+            {
+                var orderToUpdate = _context.StoreRecyclings
+                    .FirstOrDefault(o => o.ItemCode == orderNumber && o.TransStatues == 1 && o.StoredFrom== StoredFrom && o.TransDate==TransDate);
+
+                if (orderToUpdate != null)
+                {
+                    orderToUpdate.TransStatues = 2;
+                    _context.SaveChanges();
+                    return Json(new { success = true, message = "تم استلام الطلب بنجاح" });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "لا يمكن العثور على الطلب أو تم استلامه بالفعل" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء معالجة الطلب" });
+            }
+        }
+
+        [HttpPost]
+        //public IActionResult UpdateQuantity(decimal itemCode, decimal newQty)
+        //{
+        //    try
+        //    {
+        //        var orderToUpdate = _context.StoreRecyclings
+        //            .FirstOrDefault(o => o.ItemCode == itemCode && o.TransStatues != 2);
+
+        //        if (orderToUpdate != null)
+        //        {
+        //            orderToUpdate.ItemQty = newQty;
+        //            _context.SaveChanges();
+        //            return Json(new { success = true, message = "تم تحديث الكمية بنجاح" });
+        //        }
+        //        else
+        //        {
+        //            return Json(new { success = false, message = "لا يمكن تحديث الكمية للمادة المحددة" });
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return Json(new { success = false, message = "حدث خطأ أثناء تحديث الكمية" });
+        //    }
+        //}
+        public IActionResult YourActionMethod()
+        {
+            // جلب كل العناصر
+            var allItems = _context.StoreRecyclings.ToList();
+
+            // تحديث حالة العناصر التي تم استلامها
+            var receivedItems = allItems.Where(item => item.TransStatues == 2).ToList();
+
+            // إعادة النموذج مع العناصر المحدثة
+            return View("store_recycling", receivedItems);
+        }
+        public IActionResult AllItems(string Barcode, long Storeid, long Comp_No, string itemo)
+        {
+            var allItems = _context.StoreRecyclings.ToList();
+            return View(allItems);
+
+
+            
+        }
     }
 
 

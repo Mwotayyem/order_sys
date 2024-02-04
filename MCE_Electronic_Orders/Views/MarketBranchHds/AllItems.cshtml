@@ -1,0 +1,139 @@
+﻿@model List<MCE_Electronic_Orders.Models.StoreRecycling>
+
+    <h2> استعلام عن مواد التدوير</h2>
+    <body>
+        <style>
+            body {
+                font-family: 'Arial', sans-serif;
+                background-color: #f4f4f4;
+                margin: 20px;
+            }
+
+            h2 {
+                color: #333;
+            }
+
+            table {
+                width: 100%;
+                margin-top: 20px;
+                border-collapse: collapse;
+                background-color: #fff;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            }
+
+            th, td {
+                padding: 12px 15px;
+                text-align: left;
+                border-bottom: 1px solid #ddd;
+            }
+
+            th {
+                background-color: #f2f2f2;
+            }
+
+            tbody tr:hover {
+                background-color: #f5f5f5;
+            }
+
+            label, input, button {
+                margin-right: 10px;
+                margin-bottom: 10px;
+            }
+
+            button {
+                padding: 8px 12px;
+                background-color: #4CAF50;
+                color: white;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+            }
+
+                button:hover {
+                    background-color: #45a049;
+                }
+
+            .text-danger {
+                color: #d9534f;
+            }
+
+            .text-success {
+                color: #5cb85c;
+            }
+        </style>
+
+        <div>
+            <label for="searchParcode">البحث بواسطة باركود المادة:</label>
+            <input type="text" id="searchParcode" oninput="filterTable()" />
+
+            <label for="searchItemCode">البحث بواسطة رقم المادة:</label>
+            <input type="text" id="searchItemCode" oninput="filterTable()" />
+
+            <label for="searchStoredFrom">البحث بواسطة المستودع:</label>
+            <input type="text" id="searchStoredFrom" oninput="filterTable()" />
+
+            <button onclick="filterTable()">بحث</button>
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>باركود المادة</th>
+                    <th>رقم المادة</th>
+                    <th>من مستودع</th>
+                    <th>الى مستودع</th>
+                    <th>الكمية</th>
+                    <th>تاريخ التدوير</th>
+
+                </tr>
+            </thead>
+            <tbody id="itemTableBody">
+                @foreach (var item in Model)
+                {
+                <tr>
+                    <td>@item.ItemParcode</td>
+                    <td>@item.ItemCode</td>
+                    <td>@item.StoredFrom</td>
+                    <td>@item.StoredTo</td>
+                    <td>@item.ItemQty</td>
+                    <td>@item.TransDate</td>
+                    <td>
+                        @if (item.TransStatues == 1)
+                        {
+                        <span class="text-danger">لم يتم الاستلام</span>
+                        }
+                        else if (item.TransStatues == 2)
+                        {
+                        <span class="text-success">تم الاستلام</span>
+                        }
+                        else
+                        {
+                        <span>حالة غير معروفة</span>
+                        }
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
+        <script>
+            function filterTable() {
+                var searchParcode = document.getElementById("searchParcode").value.toUpperCase();
+                var searchItemCode = document.getElementById("searchItemCode").value.toUpperCase();
+                var searchStoredFrom = document.getElementById("searchStoredFrom").value.toUpperCase();
+
+                var rows = document.getElementById("itemTableBody").getElementsByTagName("tr");
+
+                for (var i = 0; i < rows.length; i++) {
+                    var parcodeCell = rows[i].getElementsByTagName("td")[0].innerText.toUpperCase();
+                    var itemCodeCell = rows[i].getElementsByTagName("td")[1].innerText.toUpperCase();
+                    var storedFromCell = rows[i].getElementsByTagName("td")[2].innerText.toUpperCase();
+
+                    var showRow = parcodeCell.includes(searchParcode) &&
+                        itemCodeCell.includes(searchItemCode) &&
+                        storedFromCell.includes(searchStoredFrom);
+
+                    rows[i].style.display = showRow ? "" : "none";
+                }
+            }
+        </script>
+    </body>

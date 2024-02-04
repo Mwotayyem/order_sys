@@ -128,16 +128,22 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم المستودع")]
 
         public long? Storeid { get; set; }
+        [Display(Name = "رقم المستودع")]
+        [NotMapped]
+        public long? Storeid2 { get; set; }
 
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
         
+        [NotMapped]
+        public StoreRecycling recyclingInfo { get; set; }
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
 
         public IEnumerable<StoreCheckItemsHd> HdR_Collection { get; set; }
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }
         public IEnumerable<OrdersLookupTable> OrdersLookupTables { get; set; }
         public IEnumerable<CommdivView> CommdivViews { get; set; }
+        public IEnumerable<StoreRecycling> recyclings { get; set; }
 
 
     }

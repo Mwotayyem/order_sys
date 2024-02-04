@@ -75,18 +75,18 @@
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                                                 @*@if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                                                    {
-                                                        <a class="dropdown-item" asp-controller="OrdersStorsHds" asp-action="create">اضافة طلب مستودعات</a>
-                                                    }
-                                                    @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                                                    {
-                                                        <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="FineshedOrderStore">فواتير المستودعات المنتهية</a>
-                                                    }
-                                                    @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                                                    {
-                                                        <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="index">عرض طلبات المستودعات من الاسواق</a>
+        {
+            <a class="dropdown-item" asp-controller="OrdersStorsHds" asp-action="create">اضافة طلب مستودعات</a>
+        }
+        @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+        {
+            <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="FineshedOrderStore">فواتير المستودعات المنتهية</a>
+        }
+        @if (User.Identity.IsAuthenticated && User.IsInRole("store") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+        {
+            <a class="dropdown-item" asp-controller="StorsMixedOrders" asp-action="index">عرض طلبات المستودعات من الاسواق</a>
 
-                                                    }*@
+        }*@
 
 
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
@@ -101,8 +101,14 @@
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("div_head") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="result">   نتيجة فحص العينات</a>
+                                                    <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="result">   نتيجة فحص العينات</a>
 
+                                                }
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("div_head") || User.Identity.IsAuthenticated)
+                                                {
+                                                    <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="recycling">   تدوير مواد مستودعات</a>
+                                                    <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="store_recycling">    مواد مستودعات</a>
+                                                    <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="AllItems">استعلام مواد التدوير</a>
                                                 }
                                             </div>
                                         </li>

@@ -1,0 +1,132 @@
+﻿@model List<MCE_Electronic_Orders.Models.StoreRecycling>
+<h2>تدوير المستودعات</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>باركود المادة</th>
+            <th>رقم المادة</th>
+            <th>من مستودع</th>
+            <th>الى مستودع</th>
+            <th>الكمية</th>
+            <th>تاريخ التدوير</th>
+
+            <th>الاجراء</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Where(Item => Item.TransStatues == 1))
+        {
+            <tr>
+                <td>@item.ItemParcode</td>
+                <td>@item.ItemCode</td>
+                <td>@item.StoredFrom</td>
+                <td>@item.StoredTo</td>
+                <td>@item.ItemQty</td>
+                <td>@item.TransDate</td>
+
+
+                <td>
+                    @if (item.TransStatues != 2)
+                    {
+                        <button class="btn btn-primary" onclick="receiveOrder('@item.ItemCode','@item.StoredFrom','@item.TransDate')">استلام</button>
+                        @*<button class="btn btn-warning" onclick="editQuantity('@item.ItemCode', @item.ItemQty)">تعديل الكمية</button>*@
+
+                    }
+                    else
+                    {
+                        <span class="text-success">تم الاستلام</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+<!-- قسم لعرض العناصر التي تم استلامها بحالة 2 -->
+<!-- الجدول الثاني لعرض العناصر المستلمة -->
+<h2>العناصر المستلمة</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>باركود المادة</th>
+            <th>رقم المادة</th>
+            <th>من مستودع</th>
+            <th>الى مستودع</th>
+            <th>الكمية</th>
+            <th>تاريخ التدوير</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var receivedItem in Model.Where(item => item.TransStatues != 1))
+        {
+            <tr>
+                <td>@receivedItem.ItemParcode</td>
+                <td>@receivedItem.ItemCode</td>
+                <td>@receivedItem.StoredFrom</td>
+                <td>@receivedItem.StoredTo</td>
+                <td>@receivedItem.ItemQty</td>
+                <td>@receivedItem.TransDate</td>
+                <td>
+                    @if (receivedItem.TransStatues != 1)
+                    {
+                        <span class="text-success">تم الاستلام</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<script>
+    function receiveOrder(orderNumber, StoredFrom, TransDate) {
+        var confirmation = confirm('هل أنت متأكد من استلام هذا الطلب؟');
+        if (confirmation) {
+            // قم بإرسال طلب إلى الخادم لتحديث حالة الطلب إلى "تم الاستلام"
+            $.ajax({
+                type: 'POST',
+                url: "/MarketBranchHds/ReceiveOrder",
+                data: { orderNumber: orderNumber, StoredFrom: StoredFrom, TransDate: TransDate},
+                success: function (result) {
+                    if (result.success) {
+                        alert(result.message);
+                        // إعادة تحميل الصفحة بعد الانتهاء من عملية الاستلام
+                        location.reload();
+                    } else {
+                        alert(result.message);
+                    }
+                },
+                error: function () {
+                    alert('حدث خطأ أثناء معالجة الطلب');
+                }
+            });
+        }
+    }
+</script>
+
+<script>
+    function editQuantity(itemCode, currentQty) {
+        var newQty = prompt('أدخل الكمية الجديدة:', currentQty);
+        if (newQty !== null) {
+            // قم بإرسال طلب إلى الخادم لتحديث الكمية
+            updateQuantity(itemCode, newQty);
+        }
+    }
+
+    function updateQuantity(itemCode, newQty) {
+        $.ajax({
+            type: 'POST',
+            url: "/MarketBranchHds/UpdateQuantity",
+            data: { itemCode: itemCode, newQty: newQty },
+            success: function (result) {
+                if (result.success) {
+                    alert(result.message);
+                    // قم بتحديث الصفحة أو أي إجراء آخر بعد التحديث الناجح
+                } else {
+                    alert(result.message);
+                }
+            },
+            error: function () {
+                alert('حدث خطأ أثناء تحديث الكمية');
+            }
+        });
+    }
+</script>
