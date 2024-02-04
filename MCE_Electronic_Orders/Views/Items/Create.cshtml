@@ -1,0 +1,599 @@
+﻿@model MCE_Electronic_Orders.Models.senter
+
+@{
+    ViewData["Title"] = "Create";
+}
+<style>
+    body {
+        font-family: 'Arial', sans-serif;
+        background-color: #f4f4f4;
+        margin: 20px;
+    }
+
+    h2 {
+        color: #333;
+    }
+
+    table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+        background-color: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    th, td {
+        padding: 12px 90px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        background-color: #f2f2f2;
+    }
+
+    tbody tr:hover {
+        background-color: #f5f5f5;
+    }
+
+    label, input, button {
+        margin-right: 10px;
+        margin-bottom: 10px;
+    }
+
+    button {
+        padding: 8px 12px;
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+    .text-danger {
+        color: #d9534f;
+    }
+
+    .text-success {
+        color: #5cb85c;
+    }
+</style>
+
+<h1>شاشة ادخال المادة</h1>
+<script src="~/js/multiselect-dropdown.js"></script>
+
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="SaveDataAction" id="myForm">
+                <table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">ادخال المادة </th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemCode" class="control-label"></label>
+                                    <input asp-for="ItemCode" class="form-control" />
+                                    <span asp-validation-for="ItemCode" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="MainGroup" class="control-label"></label>
+
+                                    <br />
+                                    <select id="MainGroup" asp-for="MainGroup" class="js-example-basic-single form-control" asp-items="ViewBag.resulttypee">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="MainGroup" class="text-danger"></span>
+
+                                </div>
+
+
+
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="SubGroup" class="control-label"></label>
+
+                                    <br />
+                                    <select id="SubGroup" asp-for="SubGroup" class="js-example-basic-single form-control">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="SubGroup" class="text-danger"></span>
+
+                                </div>
+
+                            </td>
+                        </tr>
+                        <tr class="table-primary">
+                            <td class="table-primary">
+
+
+                                <div class="form-group">
+                                    <label asp-for="Group1" class="control-label"></label>
+
+                                    <br />
+                                    <select asp-for="Group1" id="Group1" class="js-example-basic-single form-control" asp-items=" ViewBag.Group1">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="Group1" class="text-danger"></span>
+
+
+
+
+
+
+                                </div>
+                            </td>
+
+
+                            <td style="text-align: center;">
+
+                                <div class="form-group">
+
+                                    <div class="form-group">
+                                        <label asp-for="Group2" class="control-label"></label>
+
+                                        <br />
+                                        <select id="Group2" asp-for="Group2" class="js-example-basic-single form-control">
+                                            <option value="0">--أختر--</option>
+                                        </select>
+
+                                        <span asp-validation-for="Group2" class="text-danger"></span>
+
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+
+                                    <label asp-for="Group3" class="control-label"></label>
+
+                                    <br />
+                                    <select id="Group3" asp-for="Group3" class="js-example-basic-single form-control">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="Group3" class="text-danger"></span>
+
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+
+
+                                    <label asp-for="BrandCode" class="control-label"></label>
+
+                                    <br />
+                                    <select id="resu" asp-for="BrandCode" class="js-example-basic-single form-control" asp-items="ViewBag.BrandCode">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="BrandCode" class="text-danger"></span>
+
+                                </div>
+                            </td>
+
+
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="FalvorCode" class="control-label"></label>
+
+                                    <br />
+                                    <select id="resu" asp-for="FalvorCode" class="js-example-basic-single form-control" asp-items="ViewBag.FalvorCode">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="FalvorCode" class="text-danger"></span>
+
+
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="CountryCode" class="control-label"></label>
+
+                                    <br />
+                                    <select id="resu" asp-for="CountryCode" class="js-example-basic-single form-control" asp-items="ViewBag.CountryCode">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="CountryCode" class="text-danger"></span>
+
+
+
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+
+                                    <label asp-for="VolumeCode" class="control-label"></label>
+
+                                    <br />
+                                    <select id="resu" asp-for="VolumeCode" class="js-example-basic-single form-control" asp-items="ViewBag.VolumeCode">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="VolumeCode" class="text-danger"></span>
+
+
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="VolumeCapicity" class="control-label"></label>
+                                    <input asp-for="VolumeCapicity" class="form-control" value="0" />
+                                    <span asp-validation-for="VolumeCapicity" class="text-danger"></span>
+
+
+
+
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="PackCode" class="control-label"></label>
+
+                                    <br />
+                                    <select id="PackCode" asp-for="PackCode" class="js-example-basic-single form-control" asp-items="ViewBag.PackCode">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="PackCode" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="PurchaseUnit" class="control-label"></label>
+
+                                    <br />
+                                    <select id="PurchaseUnit" asp-for="PurchaseUnit" class="js-example-basic-single form-control" asp-items="ViewBag.PurchaseUnit">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="PurchaseUnit" class="text-danger"></span>
+
+
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="IssueUnit" class="control-label"></label>
+
+                                    <br />
+                                    <select id="IssueUnit" asp-for="IssueUnit" class="js-example-basic-single form-control" asp-items=" ViewBag.IssueUnit">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="IssueUnit" class="text-danger"></span>
+
+
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="FullName" class="control-label"></label>
+                                    <input asp-for="FullName" class="form-control" />
+                                    <span asp-validation-for="FullName" class="text-danger"></span>
+                                </div>
+                        </tr>
+
+                        <tr class="table-primary">
+                            
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ShortName" class="control-label"></label>
+                                    <input asp-for="ShortName" class="form-control" />
+                                    <span asp-validation-for="ShortName" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ITEMSSTATUS" class="control-label"></label>
+                                    <input asp-for="ITEMSSTATUS" class="form-control" />
+                                    <span asp-validation-for="ITEMSSTATUS" class="text-danger"></span>
+                                </div>
+                            </td>
+                       
+
+
+                      
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Barcode" class="control-label"></label>
+                                    <input asp-for="Barcode" class="form-control" />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemSalePrice" class="control-label"></label>
+                                    <input asp-for="ItemSalePrice" class="form-control" />
+                                    <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+</table>
+                <h3>اختر الاسواق</h3>
+                <div class="container">
+
+                    <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
+
+
+                </div>
+                <div class="form-group">
+                    <button id="saveButton" class="btn btn-primary">حفظ</button>
+
+                </div>
+
+
+            </form>
+        </div>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>رقم المادة</th>
+
+                <th>اسم الماده</th>
+                <th> الاجراء </th>
+                <!-- إضافة المزيد من العناوين حسب الحاجة -->
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.item_Collection)
+            {
+            <tr>
+                <td>@item.ItemCode</td>
+                <!-- إضافة المزيد من الخلايا حسب الحاجة -->
+                <td>@item.FullName</td>
+                <td>
+
+                <td>
+                    <a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>
+                <td>
+
+
+                    <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
+                </td>
+                <td>
+
+
+                    <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
+                </td>
+                <!--<td>-->
+                @*<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")">Delete</a>*@
+                <!--<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")" class="btn btn-danger">حذف التوزيعة</a>
+    </td>-->
+            </tr> 
+            }
+        </tbody>
+    </table>
+
+</div>
+
+
+
+<script>
+    $(document).ready(function () {
+        $("#myform").submit(function (event) {
+            event.preventDefault();
+        });
+    });
+
+
+
+
+
+</script>
+<script type="text/javascript">
+    $(function () {
+        $('#lstMarkets').multiselect({
+            includeSelectAllOption: true
+        });
+    });
+
+</script>
+
+<script>
+
+    $(document).ready(function () {
+        // استمع لتغيير قيمة Group1
+        $('#Group1').change(function () {
+            // احصل على القيمة المحددة
+            var selectedGroup1 = $(this).val();
+
+            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+            $.ajax({
+                url: '/Items/GetGroup2ByGroup1',
+                type: 'GET',
+                data: { group1Id: selectedGroup1 },
+                success: function (data) {
+                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                    var group2Dropdown = $('#Group2');
+                    group2Dropdown.empty();
+
+                    // إضافة الخيار الافتراضي
+                    group2Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+
+                    // إضافة العناصر الجديدة
+                    $.each(data, function (index, item) {
+                        group2Dropdown.append($('<option>', {
+                            value: item.group2,
+                            text: item.groupDesc
+                        }));
+                    });
+                },
+                error: function () {
+                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                }
+            });
+        });
+    });
+
+</script>
+@*<script>
+        function deleteRow(button) {
+            // الحصول على الصف (tr) الذي يحتوي على الزر الذي تم النقر عليه
+            var row = $(button).closest('tr');
+
+            // الحصول على قيمة العنصر الفريد (ItemCode) المرتبط بالسطر
+            var itemCode = row.find('td:first').text();
+
+            // إرسال طلب AJAX لحذف السطر
+            $.ajax({
+                url: '/Items/Delete', // تعديل المسار حسب الحاجة
+                type: 'POST',
+                data: { id: itemCode }, // يفترض أن يكون لديك إجراء للحذف يتوقع معرف العنصر
+                success: function (data) {
+                    // إذا كانت عملية الحذف ناجحة، قم بحذف السطر من الجدول
+                    row.remove();
+                },
+                error: function () {
+                    // قم بإضافة الإجراءات التي تحدث في حالة فشل عملية الحذف
+                    alert('حدث خطأ أثناء محاولة حذف السطر.');
+                }
+            });
+        }
+    </script>*@
+
+
+<script>
+
+    $(document).ready(function () {
+        // استمع لتغيير قيمة Group1
+        $('#Group2').change(function () {
+            // احصل على القيمة المحددة
+            var selectedGroup1 = $(this).val();
+
+            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+            $.ajax({
+                url: '/Items/GetGroup3ByGroup2',
+                type: 'GET',
+                data: { group2Id: selectedGroup1 },
+                success: function (data) {
+                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                    var group3Dropdown = $('#Group3');
+                    group3Dropdown.empty();
+
+                    // إضافة الخيار الافتراضي
+                    group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+
+                    // إضافة العناصر الجديدة
+                    $.each(data, function (index, item) {
+                        group3Dropdown.append($('<option>', {
+                            value: item.group3,
+                            text: item.groupDesc
+                        }));
+                    });
+                },
+                error: function () {
+                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                }
+            });
+        });
+    });
+
+</script>
+
+<script>
+
+    $(document).ready(function () {
+        // استمع لتغيير قيمة Group1
+        $('#MainGroup').change(function () {
+            // احصل على القيمة المحددة
+            var selectedGroup1 = $(this).val();
+
+            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+            $.ajax({
+                url: '/Items/GetsupGroupBymainGroup',
+                type: 'GET',
+                data: { supg: selectedGroup1 },
+                success: function (data) {
+                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                    var group3Dropdown = $('#SubGroup');
+                    group3Dropdown.empty();
+
+                    // إضافة الخيار الافتراضي
+                    group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+
+                    // إضافة العناصر الجديدة
+                    $.each(data, function (index, item) {
+                        group3Dropdown.append($('<option>', {
+                            value: item.cCode,
+                            text: item.cDesc
+                        }));
+                    });
+                },
+                error: function () {
+                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                }
+            });
+        });
+    });
+
+</script>
+@*<script>
+    jQuery_3_1_0(document).on("click", ".delete-item", function () {
+
+       
+        var itemId = jQuery_3_1_0(this).data('Item_Code');
+        if (confirm("هل أنت متأكد من الحذف؟")) {
+            // تعطيل الأزرار في الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
+            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
+            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
+            // وضع خط على الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
+
+            // استدعاء الحذف هنا باستخدام AJAX
+            jQuery_3_1_0.ajax({
+                url: '/Items/Delete',
+                type: "POST",
+                data: {
+                    itemId: ItemCode,
+                   
+                },
+                success: function (res) {
+                    if (res.success) {
+                        // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
+                        alert("تم الحذف بنجاح");
+                    } else {
+                        // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
+                        alert("فشل الحذف!");
+                    }
+                }
+            });
+        }
+
+    });</script>*@

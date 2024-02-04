@@ -930,7 +930,8 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new Mixed_Header_Details()
             {
                 Header_Collection = _context.MarketBranchHds.Where(c => c.Flag == 0).ToList(),
-                Details_Collection = query.AsEnumerable()
+                Details_Collection = query.AsEnumerable(),
+                itemstatus= _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList()
             };
             return (model);
             

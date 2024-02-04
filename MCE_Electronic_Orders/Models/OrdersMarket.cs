@@ -18,5 +18,7 @@ namespace MCE_Electronic_Orders.Models
         public long? IsInvest { get; set; }
         public string NielsenCode { get; set; }
         public string TnsName { get; set; }
+      
+        public string ItemsId { get; set; }
     }
 }

@@ -84,6 +84,7 @@ namespace MCE_Electronic_Orders.Models
 
 
         public IEnumerable<ElDstpOrderHd> ElD_HD_Collection { get; set; }
+        public IEnumerable<OrdersMarket> ElD_HDmarket { get; set; }
         public IEnumerable<ElDstpOrderDtl> ElD_DTL_Collection { get; set; }
 
         public IEnumerable<OrdersLookupTable> OrdersLookupTable { get; set; }
