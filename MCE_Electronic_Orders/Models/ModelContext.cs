@@ -52,7 +52,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<ItemMeasurementCode> ItemMeasurementCodes { get; set; }
         public virtual DbSet<ItemPic> ItemPics { get; set; }
         public virtual DbSet<ItemsMarket> ItemsMarkets { get; set; }
-
+        public virtual DbSet<ItemBarcode> ItemBarcodes { get; set; }
 
         public virtual DbSet<StoreCheckItemsCheckDtl> StoreCheckItemsCheckDtls { get; set; }
 
@@ -92,6 +92,40 @@ namespace MCE_Electronic_Orders.Models
                     .HasMaxLength(30)
                     .IsUnicode(false)
                     .HasColumnName("ITEM_CODE");
+            });
+            modelBuilder.Entity<ItemBarcode>(entity =>
+            {
+                entity.HasKey(e => new { e.ItemCode, e.Barcode })
+                    .HasName("ITEM_BARCODE_PK");
+
+                entity.ToTable("ITEM_BARCODE");
+
+                entity.HasIndex(e => e.Barcode, "ITEM_BARCODE_UNIQUE")
+                    .IsUnique();
+
+                entity.HasIndex(e => e.ItemCode, "ITEM_CODE_UNIQUE")
+                    .IsUnique();
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_CODE");
+
+                entity.Property(e => e.Barcode)
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("BARCODE");
+
+                entity.Property(e => e.BarcodeType)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("BARCODE_TYPE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("STATUS");
             });
             modelBuilder.Entity<ItemPrice>(entity =>
             {

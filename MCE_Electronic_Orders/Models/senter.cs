@@ -57,11 +57,17 @@ namespace MCE_Electronic_Orders.Models
         public byte[] Img { get; set; }
         [Display(Name = "حالة المادة")]
         public decimal? ITEMSSTATUS { get; set; }
-        //[NotMapped]
+        [NotMapped]
+        [Display(Name = " الباركود")]
+        public string Barcode { get; set; }
+        [NotMapped]
+        [Display(Name = " سعر البيع")]
+        public decimal? ItemSalePrice { get; set; }
         public List<Item> Items { get; set; } = new List<Item>();
         public IEnumerable<Item> item_Collection { get; set; }
         public IEnumerable<ItemMainGroupCode> ItemMainGroupCodee { get; set; }
-       
-        
+        public IEnumerable<ItemPrice> ItemPics { get; set; }
+
+        public IEnumerable<ItemBarcode> ItemBarcodes { get; set; }
     }
 }

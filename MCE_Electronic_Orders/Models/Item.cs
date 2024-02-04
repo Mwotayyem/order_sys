@@ -39,6 +39,13 @@ namespace MCE_Electronic_Orders.Models
         public decimal MarketId { get; set; }
         [NotMapped]
         public string ItemsId { get; set; }
+      
+        //public string Barcode { get; set; }
+        [NotMapped]
+        
+        public decimal? ItemSalePrice { get; set; }
+        public IEnumerable<ItemPrice> ItemPics { get; set; }
 
+        //public IEnumerable<ItemBarcode> ItemBarcodes { get; set; }
     }
 }

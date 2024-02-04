@@ -294,17 +294,18 @@
 
                                 </div>
                             </td>
-                        </tr>
-                        <tr class="table-primary">
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="FullName" class="control-label"></label>
                                     <input asp-for="FullName" class="form-control" />
                                     <span asp-validation-for="FullName" class="text-danger"></span>
                                 </div>
-                            </td>
                         </tr>
+
                         <tr class="table-primary">
+                            
+
+
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ShortName" class="control-label"></label>
@@ -312,9 +313,8 @@
                                     <span asp-validation-for="ShortName" class="text-danger"></span>
                                 </div>
                             </td>
-                        </tr>
 
-                        <tr class="table-primary">
+
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ITEMSSTATUS" class="control-label"></label>
@@ -322,12 +322,28 @@
                                     <span asp-validation-for="ITEMSSTATUS" class="text-danger"></span>
                                 </div>
                             </td>
+                       
+
+
+                      
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Barcode" class="control-label"></label>
+                                    <input asp-for="Barcode" class="form-control" />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemSalePrice" class="control-label"></label>
+                                    <input asp-for="ItemSalePrice" class="form-control" />
+                                    <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
                         </tr>
-
-
-
-
-                </table>
+</table>
                 <h3>اختر الاسواق</h3>
                 <div class="container">
 
@@ -366,15 +382,20 @@
                 <td>
                     <a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>
                 <td>
-                  
+
 
                     <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
                 </td>
                 <td>
-                    @*<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")">Delete</a>*@
-                    <a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")" class="btn btn-danger">حذف التوزيعة</a>
+
+
+                    <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
                 </td>
-                    </tr> 
+                <!--<td>-->
+                @*<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")">Delete</a>*@
+                <!--<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")" class="btn btn-danger">حذف التوزيعة</a>
+    </td>-->
+            </tr> 
             }
         </tbody>
     </table>

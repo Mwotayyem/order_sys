@@ -17,15 +17,21 @@ namespace MCE_Electronic_Orders.Controllers
         //List<ItemActive> ItemActive1 = new List<ItemActive>();
         private readonly IConfiguration _configuration;
         private readonly ModelContext _context;
-       
+        
 
-        public List<SelectListItem> _market1 { get; set; }
-        public ItemsController(ModelContext context)
+       
+        long Max;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+        public ItemsController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
 
+            _contextUsers = iden;
             _context = context;
+            _configuration = configuration;
         }
 
+        public List<SelectListItem> _market1 { get; set; }
+       
         // GET: Items
         public async Task<IActionResult> Index()
         {
@@ -194,7 +200,55 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            
+            try
+            {
+                {
+                    //OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    //OracleConnection constr = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=commdiv;Password=commdivpass;");
+
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        OracleCommand cmd1 = new OracleCommand();
+                        OracleCommand cmd2 = new OracleCommand();
+                        OracleCommand cmd3 = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "delete from ITEMS_MARKET where ITEMS_ID='"+id+"'";
+                        cmd.CommandType = CommandType.Text;
+
+                        cmd1.Connection = constr;
+                        cmd1.CommandText = "delete from ITEM_BARCODE where ITEM_CODE='" + id + "'";
+                        cmd1.CommandType = CommandType.Text;
+
+                        cmd2.Connection = constr;
+                        cmd2.CommandText = "delete from ITEM_PRICE where ITEM_CODE='" + id + "'";
+                        cmd2.CommandType = CommandType.Text;
+
+                        cmd3.Connection = constr;
+                        cmd3.CommandText = "delete from ITEMS where ITEM_CODE='" + id + "'";
+                        cmd3.CommandType = CommandType.Text;
+                        cmd.ExecuteNonQuery();
+                        cmd1.ExecuteNonQuery();
+                        cmd2.ExecuteNonQuery();
+                        cmd3.ExecuteNonQuery();
+                        constr.Close();
+                        _context.SaveChanges();
+                        TempData["Message"] = "تم حذف الضبط بنجاح";
+                        //return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
+                        return RedirectToAction("Create");
+                    }
+                    //ordersFinMaster.VoucherStatus = 1;
+                    //_context.Update(ordersFinMaster);
+                    //await _context.SaveChangesAsync();
+                }
+            }
+            catch (Exception)
+            {
+
+                throw;
+            }
             var elDstpOrderHd = await _context.Items.FindAsync(id);
             _context.Items.Remove(elDstpOrderHd);
             await _context.SaveChangesAsync();
@@ -209,9 +263,9 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return _context.Items.Any(e => e.ItemCode == id);
         }
-
+        
         [HttpPost]
-        public IActionResult SaveDataAction(senter model, Item Item)
+        public IActionResult SaveDataAction(senter model, Item Item, ItemPic ItemPic, ItemBarcode ItemBarcode)
         {
             try
             {
@@ -255,21 +309,45 @@ namespace MCE_Electronic_Orders.Controllers
                 { 
                 foreach (string id in MarketId)
                 {
-                    if (!string.IsNullOrEmpty(id))
-                    {
-                        string name = _market1.Where(x => x.Value == id).FirstOrDefault().Text;
-                           var ItemsMarket = new ItemsMarket()
+                        if (!string.IsNullOrEmpty(id))
+                        {
+                            string name = _market1.Where(x => x.Value == id).FirstOrDefault().Text;
+                            var ItemsMarket = new ItemsMarket()
                             {
                                 MarketId = long.Parse(id.ToString()),
-                                ItemsId= model.ItemCode
+                                ItemsId = model.ItemCode
 
 
 
-                        };
+                            };
                             _context.ItemsMarkets.Add(ItemsMarket);
                             _context.SaveChanges();
+
+                          
+
                         }
                     }
+                    var ItemBarcodee = new ItemBarcode()
+                    {
+
+                        Barcode = model.Barcode,
+                        ItemCode = model.ItemCode,
+                        BarcodeType = 2,
+                        Status = 1
+                    };
+                    _context.ItemBarcodes.Add(ItemBarcodee);
+                    _context.SaveChanges();
+                    var Item_Price = new ItemPrice()
+                    {
+
+                        ItemSalePrice = model.ItemSalePrice,
+                        ItemCode = model.ItemCode,
+                        ItemBarcode = model.Barcode,
+                        ItemPriceType = 1
+                    };
+                    _context.ItemPrices.Add(Item_Price);
+                    _context.SaveChanges();
+
                     return RedirectToAction("Create", Item);
             }
             }
