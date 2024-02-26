@@ -1,0 +1,243 @@
+﻿@model MCE_Electronic_Orders.Models.senter
+
+@{
+    ViewData["Title"] = "items_sales_new_price";
+}
+
+<h1>تعديل الاسعار</h1>
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="SaveDataAction" id="myForm">
+                <table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">تعديل سعر المادة </th>
+                            <th></th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemCode" class="control-label"></label>
+                                    <input asp-for="ItemCode" id="Txt_Barcode2" class="form-control" />
+                                    <span asp-validation-for="ItemCode" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemPriceType" class="control-label"></label>
+                                    <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
+                                        <option value="0">اختر نوع السعر</option>
+                                        <option value="1">الأسواق</option>
+                                        <option value="8">عقبة</option>
+                                    </select>
+                                    <span asp-validation-for="ItemPriceType" class="text-danger"></span>
+                                    @ViewBag.MarketName
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="FullName" class="control-label"></label>
+                                    <input asp-for="FullName" id="fullName" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="FullName" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemSalePrice" class="control-label"></label>
+                                    <input asp-for="ItemSalePrice" id="itemSalePrice" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
+                            <input type="hidden" id="ItemPriceType" name="ItemPriceType" value="" />
+
+
+                            
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ITEMNEWPRICE" class="control-label"></label>
+                                    <input asp-for="ITEMNEWPRICE" id="itemsnewprice" class="form-control" required />
+                                    <span asp-validation-for="ITEMNEWPRICE" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+
+                </table>
+                <input type="button" id="btnSave" value="حفظ" class="btn btn-primary" />
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@*<script>
+        $(document).ready(function () {
+            $("#Txt_Barcode2").on('keyup', function () {
+                var itemCode = $(this).val();
+
+                if (itemCode.length >= 8) {
+                    $.ajax({
+                        url: "/Items/GetData2",
+                        type: "POST",
+                        data: {
+                            "Barcode": itemCode
+
+                           },
+                        success: function (response) {
+                            if (response) {
+                                $('#fullName').val(response.fullName);
+                                $('#itemSalePrice').val(response.itemSalePrice);
+                            } else {
+                                // التعامل مع حالة عدم العثور على المادة
+                                $('#fullName').val('');
+                                $('#itemSalePrice').val('');
+                            }
+                        },
+                        error: function (request, status, error) {
+                            // التعامل مع الأخطاء
+                            console.log(error);
+                        }
+                    });
+                } else {
+                    // مسح الحقول إذا كانت الإدخال أقل من 8 أحرف
+                    $('#fullName').val('');
+                    $('#itemSalePrice').val('');
+                }
+            });
+        });
+    </script>*@
+<script>
+    $(document).ready(function () {
+        $("#btnSave").on('click', function () {
+            var itemCode = $("#Txt_Barcode2").val();
+            var newItemPrice = $("#itemsnewprice").val();
+            var itemPriceType = $("#ITEM_PRICE_TYPE").val();
+
+            if (newItemPrice.trim() !== '') {
+                $.ajax({
+                    url: "/Items/SaveNewPrice",
+                    type: "POST",
+                    data: {
+                        "itemCode": itemCode,
+                        "newPrice": newItemPrice,
+                        "itemPriceType": itemPriceType
+                    },
+                    success: function (response) {
+                        if (response) {
+                            alert("تم حفظ السعر الجديد بنجاح.");
+                            location.reload();
+                        } else {
+                            alert("حدث خطأ أثناء حفظ السعر الجديد.");
+                        }
+                    },
+                    error: function (request, status, error) {
+                        console.log(error);
+                        alert("حدث خطأ أثناء إرسال البيانات.");
+                    }
+                });
+            } else {
+                alert("الرجاء إدخال قيمة للسعر الجديد.");
+            }
+        });
+
+        $(document).ready(function () {
+            $("#ITEM_PRICE_TYPE").change(function () {
+                var selectedValue = $(this).val();
+                $("#ItemPriceType").val(selectedValue);
+            });
+        });
+    });
+</script>
+
+@*<script>
+    $(document).ready(function () {
+        $("#Txt_Barcode2").on('keyup', function () {
+            var itemCode = $(this).val();
+
+            if (itemCode.length >= 8) {
+                // الحصول على قيمة PriceType من select
+                var priceType = $("#ITEM_PRICE_TYPE").val();
+
+                $.ajax({
+                    url: "/Items/GetData2",
+                    type: "POST",
+                    data: {
+                        "Barcode": itemCode,
+                        "PriceType": priceType // استخدام قيمة PriceType من select
+                    },
+                    success: function (response) {
+                        if (response) {
+                            $('#fullName').val(response.FullName);
+                            $('#itemSalePrice').val(response.ItemSalePrice);
+                        } else {
+                            $('#fullName').val('');
+                            $('#itemSalePrice').val('');
+                            alert("لا يمكن العثور على المادة.");
+                        }
+                    },
+                    error: function (request, status, error) {
+                        console.log(error);
+                    }
+                });
+            } else {
+                $('#fullName').val('');
+                $('#itemSalePrice').val('');
+            }
+        });
+    });
+</script>*@
+<script>
+    $(document).ready(function () {
+        $('#ITEM_PRICE_TYPE').change(function () {
+            var itemCode = $(Txt_Barcode2).val();
+
+            if (itemCode.length >= 0) {
+                var priceType = $("#ITEM_PRICE_TYPE").val();
+
+                $.ajax({
+                    url: "/Items/GetData2",
+                    type: "POST",
+                    data: {
+                        "Barcode": itemCode,
+                        "PriceType": priceType
+                    },
+                    success: function (response) {
+                       
+                        $('#fullName').val(response.fullName);
+                        $('#itemSalePrice').val(response.itemSalePrice);
+
+
+
+                    },
+                    error: function (request, status, error) {
+                        console.log(error);
+                    }
+                });
+            } else {
+                $('#fullName').val('');
+                $('#itemSalePrice').val('');
+            }
+        });
+
+        // تحديث القيم في الحقول عند تغيير قيمة select
+        $("#ITEM_PRICE_TYPE").change(function () {
+            var priceType = $(this).val();
+            $("#ItemPriceType").val(priceType);
+        });
+    });
+</script>

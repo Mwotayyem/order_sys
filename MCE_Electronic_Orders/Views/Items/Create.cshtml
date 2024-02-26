@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Create";
 }
+
+
 <style>
     body {
         font-family: 'Arial', sans-serif;
@@ -85,7 +87,9 @@
                                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                                 <div class="form-group">
                                     <label asp-for="ItemCode" class="control-label"></label>
-                                    <input asp-for="ItemCode" class="form-control" />
+                                    <input asp-for="ItemCode" class="form-control" required autofocus  />
+
+
                                     <span asp-validation-for="ItemCode" class="text-danger"></span>
                                 </div>
                             </td>
@@ -94,7 +98,7 @@
                                     <label asp-for="MainGroup" class="control-label"></label>
 
                                     <br />
-                                    <select id="MainGroup" asp-for="MainGroup" class="js-example-basic-single form-control" asp-items="ViewBag.resulttypee">
+                                    <select id="MainGroup" asp-for="MainGroup" class="js-example-basic-single form-control" asp-items="ViewBag.resulttypee" >
                                         <option value="0">--أختر--</option>
                                     </select>
 
@@ -297,39 +301,39 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="FullName" class="control-label"></label>
-                                    <input asp-for="FullName" class="form-control" />
+                                    <input asp-for="FullName" class="form-control" required />
                                     <span asp-validation-for="FullName" class="text-danger"></span>
                                 </div>
                         </tr>
 
                         <tr class="table-primary">
-                            
+
 
 
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ShortName" class="control-label"></label>
-                                    <input asp-for="ShortName" class="form-control" />
+                                    <input asp-for="ShortName" class="form-control" required />
                                     <span asp-validation-for="ShortName" class="text-danger"></span>
                                 </div>
                             </td>
 
 
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="ITEMSSTATUS" class="control-label"></label>
-                                    <input asp-for="ITEMSSTATUS" class="form-control" />
-                                    <span asp-validation-for="ITEMSSTATUS" class="text-danger"></span>
-                                </div>
-                            </td>
-                       
+                            @*<td style="text-align: center;">
+                                    <div class="form-group">
+                                        <label asp-for="ITEMSSTATUS" class="control-label"></label>
+                                        <input asp-for="ITEMSSTATUS" class="form-control" />
+                                        <span asp-validation-for="ITEMSSTATUS" class="text-danger"></span>
+                                    </div>
+                                </td>*@
 
 
-                      
+
+
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Barcode" class="control-label"></label>
-                                    <input asp-for="Barcode" class="form-control" />
+                                    <input asp-for="Barcode" class="form-control" required />
                                     <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
                             </td>
@@ -337,13 +341,45 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemSalePrice" class="control-label"></label>
-                                    <input asp-for="ItemSalePrice" class="form-control" />
+                                    <input asp-for="ItemSalePrice" class="form-control" required />
                                     <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
                                 </div>
                             </td>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemPriceType" class="control-label"></label>
+                                    <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
+                                        <option value="0">اختر نوع السعر</option>
+                                        <option value="1">الأسواق</option>
+                                        <option value="8">عقبة</option>
+                                    </select>
+                                    <span asp-validation-for="ItemPriceType" class="text-danger"></span>
+                                    @ViewBag.MarketName
+                                </div>
+                            </td>
 
+
+
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemSaleTax" class="control-label"></label>
+                                    <input asp-for="ItemSaleTax" class="form-control" required />
+                                    <span asp-validation-for="ItemSaleTax" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemMaxSale" class="control-label"></label>
+                                    <input asp-for="ItemMaxSale" class="form-control" required />
+                                    <span asp-validation-for="ItemMaxSale" class="text-danger"></span>
+                                </div>
+                            </td>
                         </tr>
-</table>
+                        </tr>
+                </table>
                 <h3>اختر الاسواق</h3>
                 <div class="container">
 
@@ -360,240 +396,196 @@
             </form>
         </div>
     </div>
-    <table>
-        <thead>
-            <tr>
-                <th>رقم المادة</th>
+    @{
+        var itemsPerPage = 5;
+        var totalPages = (int)Math.Ceiling((double)Model.item_Collection.Count() / itemsPerPage);
+    }
 
-                <th>اسم الماده</th>
-                <th> الاجراء </th>
-                <!-- إضافة المزيد من العناوين حسب الحاجة -->
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.item_Collection)
-            {
-            <tr>
-                <td>@item.ItemCode</td>
-                <!-- إضافة المزيد من الخلايا حسب الحاجة -->
-                <td>@item.FullName</td>
-                <td>
+    <div class="container">
+        <table id="dataTable" class="table table-hover table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>رقم المادة</th>
+                    <th>اسم الماده</th>
+                    <th>الاجراء</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                @foreach (var item in Model.item_Collection)
+                {
+                <tr>
+                    <td>@item.ItemCode</td>
+                    <td>@item.FullName</td>
+                    <td>
+                        @*<a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>*@
+                        <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
+                        <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
+                    </td>
+                </tr>
+                }
+            </tbody>
+        </table>
 
-                <td>
-                    <a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>
-                <td>
+        <ul id="pager" class="pagination"></ul>
+    </div>
 
+    @section Scripts {
+        <script>
+        $(document).ready(function () {
+            var itemsPerPage = 5;
+            var totalPages = Math.ceil(@(Model.item_Collection.Count() / itemsPerPage));
 
-                    <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
-                </td>
-                <td>
-
-
-                    <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
-                </td>
-                <!--<td>-->
-                @*<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")">Delete</a>*@
-                <!--<a asp-controller="ItemsMarkets" asp-action="Delete" asp-route-id="@($"{item.MarketId},{item.ItemsId}")" class="btn btn-danger">حذف التوزيعة</a>
-    </td>-->
-            </tr> 
+            var pager = $('#pager');
+            for (var i = 1; i <= totalPages; i++) {
+                pager.append('<li><a href="#" class="page-link">' + i + '</a></li>');
             }
-        </tbody>
-    </table>
 
-</div>
+            pager.on('click', 'a', function (e) {
+                e.preventDefault();
+                var pageNum = $(this).text();
+                var startIndex = (pageNum - 1) * itemsPerPage;
+                var endIndex = pageNum * itemsPerPage;
+                $('#tableBody tr').hide().slice(startIndex, endIndex).show();
+            });
 
-
-
-<script>
-    $(document).ready(function () {
-        $("#myform").submit(function (event) {
-            event.preventDefault();
+            $('#pager li:first-child a').click(); // Show first page initially
         });
-    });
+        </script>
+    }
 
-
-
-
-
-</script>
-<script type="text/javascript">
-    $(function () {
-        $('#lstMarkets').multiselect({
-            includeSelectAllOption: true
-        });
-    });
-
-</script>
-
-<script>
-
-    $(document).ready(function () {
-        // استمع لتغيير قيمة Group1
-        $('#Group1').change(function () {
-            // احصل على القيمة المحددة
-            var selectedGroup1 = $(this).val();
-
-            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
-            $.ajax({
-                url: '/Items/GetGroup2ByGroup1',
-                type: 'GET',
-                data: { group1Id: selectedGroup1 },
-                success: function (data) {
-                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                    var group2Dropdown = $('#Group2');
-                    group2Dropdown.empty();
-
-                    // إضافة الخيار الافتراضي
-                    group2Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
-
-                    // إضافة العناصر الجديدة
-                    $.each(data, function (index, item) {
-                        group2Dropdown.append($('<option>', {
-                            value: item.group2,
-                            text: item.groupDesc
-                        }));
-                    });
-                },
-                error: function () {
-                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
-                }
+    <script>
+        $(document).ready(function () {
+            $("#myform").submit(function (event) {
+                event.preventDefault();
             });
         });
-    });
-
-</script>
-@*<script>
-        function deleteRow(button) {
-            // الحصول على الصف (tr) الذي يحتوي على الزر الذي تم النقر عليه
-            var row = $(button).closest('tr');
-
-            // الحصول على قيمة العنصر الفريد (ItemCode) المرتبط بالسطر
-            var itemCode = row.find('td:first').text();
-
-            // إرسال طلب AJAX لحذف السطر
-            $.ajax({
-                url: '/Items/Delete', // تعديل المسار حسب الحاجة
-                type: 'POST',
-                data: { id: itemCode }, // يفترض أن يكون لديك إجراء للحذف يتوقع معرف العنصر
-                success: function (data) {
-                    // إذا كانت عملية الحذف ناجحة، قم بحذف السطر من الجدول
-                    row.remove();
-                },
-                error: function () {
-                    // قم بإضافة الإجراءات التي تحدث في حالة فشل عملية الحذف
-                    alert('حدث خطأ أثناء محاولة حذف السطر.');
-                }
-            });
-        }
-    </script>*@
 
 
-<script>
 
-    $(document).ready(function () {
-        // استمع لتغيير قيمة Group1
-        $('#Group2').change(function () {
-            // احصل على القيمة المحددة
-            var selectedGroup1 = $(this).val();
 
-            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
-            $.ajax({
-                url: '/Items/GetGroup3ByGroup2',
-                type: 'GET',
-                data: { group2Id: selectedGroup1 },
-                success: function (data) {
-                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                    var group3Dropdown = $('#Group3');
-                    group3Dropdown.empty();
 
-                    // إضافة الخيار الافتراضي
-                    group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
-
-                    // إضافة العناصر الجديدة
-                    $.each(data, function (index, item) {
-                        group3Dropdown.append($('<option>', {
-                            value: item.group3,
-                            text: item.groupDesc
-                        }));
-                    });
-                },
-                error: function () {
-                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
-                }
+    </script>
+    <script type="text/javascript">
+        $(function () {
+            $('#lstMarkets').multiselect({
+                includeSelectAllOption: true
             });
         });
-    });
 
-</script>
+    </script>
 
-<script>
+    <script>
 
-    $(document).ready(function () {
-        // استمع لتغيير قيمة Group1
-        $('#MainGroup').change(function () {
-            // احصل على القيمة المحددة
-            var selectedGroup1 = $(this).val();
+        $(document).ready(function () {
+            // استمع لتغيير قيمة Group1
+            $('#Group1').change(function () {
+                // احصل على القيمة المحددة
+                var selectedGroup1 = $(this).val();
 
-            // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
-            $.ajax({
-                url: '/Items/GetsupGroupBymainGroup',
-                type: 'GET',
-                data: { supg: selectedGroup1 },
-                success: function (data) {
-                    // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                    var group3Dropdown = $('#SubGroup');
-                    group3Dropdown.empty();
+                // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+                $.ajax({
+                    url: '/Items/GetGroup2ByGroup1',
+                    type: 'GET',
+                    data: { group1Id: selectedGroup1 },
+                    success: function (data) {
+                        // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                        var group2Dropdown = $('#Group2');
+                        group2Dropdown.empty();
 
-                    // إضافة الخيار الافتراضي
-                    group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+                        // إضافة الخيار الافتراضي
+                        group2Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
 
-                    // إضافة العناصر الجديدة
-                    $.each(data, function (index, item) {
-                        group3Dropdown.append($('<option>', {
-                            value: item.cCode,
-                            text: item.cDesc
-                        }));
-                    });
-                },
-                error: function () {
-                    // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
-                }
-            });
-        });
-    });
-
-</script>
-@*<script>
-    jQuery_3_1_0(document).on("click", ".delete-item", function () {
-
-       
-        var itemId = jQuery_3_1_0(this).data('Item_Code');
-        if (confirm("هل أنت متأكد من الحذف؟")) {
-            // تعطيل الأزرار في الصف المحذوف
-            jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
-            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
-            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
-            // وضع خط على الصف المحذوف
-            jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
-
-            // استدعاء الحذف هنا باستخدام AJAX
-            jQuery_3_1_0.ajax({
-                url: '/Items/Delete',
-                type: "POST",
-                data: {
-                    itemId: ItemCode,
-                   
-                },
-                success: function (res) {
-                    if (res.success) {
-                        // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                        alert("تم الحذف بنجاح");
-                    } else {
-                        // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                        alert("فشل الحذف!");
+                        // إضافة العناصر الجديدة
+                        $.each(data, function (index, item) {
+                            group2Dropdown.append($('<option>', {
+                                value: item.group2,
+                                text: item.groupDesc
+                            }));
+                        });
+                    },
+                    error: function () {
+                        // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
                     }
-                }
+                });
             });
-        }
+        });
 
-    });</script>*@
+    </script>
+
+    <script>
+
+        $(document).ready(function () {
+            // استمع لتغيير قيمة Group1
+            $('#Group2').change(function () {
+                // احصل على القيمة المحددة
+                var selectedGroup1 = $(this).val();
+
+                // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+                $.ajax({
+                    url: '/Items/GetGroup3ByGroup2',
+                    type: 'GET',
+                    data: { group2Id: selectedGroup1 },
+                    success: function (data) {
+                        // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                        var group3Dropdown = $('#Group3');
+                        group3Dropdown.empty();
+
+                        // إضافة الخيار الافتراضي
+                        group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+
+                        // إضافة العناصر الجديدة
+                        $.each(data, function (index, item) {
+                            group3Dropdown.append($('<option>', {
+                                value: item.group3,
+                                text: item.groupDesc
+                            }));
+                        });
+                    },
+                    error: function () {
+                        // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                    }
+                });
+            });
+        });
+
+    </script>
+
+    <script>
+
+        $(document).ready(function () {
+            // استمع لتغيير قيمة Group1
+            $('#MainGroup').change(function () {
+                // احصل على القيمة المحددة
+                var selectedGroup1 = $(this).val();
+
+                // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
+                $.ajax({
+                    url: '/Items/GetsupGroupBymainGroup',
+                    type: 'GET',
+                    data: { supg: selectedGroup1 },
+                    success: function (data) {
+                        // قم بتحديث قائمة Group2 بالبيانات الجديدة
+                        var group3Dropdown = $('#SubGroup');
+                        group3Dropdown.empty();
+
+                        // إضافة الخيار الافتراضي
+                        group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+
+                        // إضافة العناصر الجديدة
+                        $.each(data, function (index, item) {
+                            group3Dropdown.append($('<option>', {
+                                value: item.cCode,
+                                text: item.cDesc
+                            }));
+                        });
+                    },
+                    error: function () {
+                        // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                    }
+                });
+            });
+        });
+
+    </script>
+
+  

@@ -51,6 +51,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
+
         // GET: MarketBranchHds/Create
         public IActionResult Create(Mixed_Header_Details MHD)
         {
@@ -937,7 +938,43 @@ namespace MCE_Electronic_Orders.Controllers
             
         }
 
-        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
+        //public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
+        //{
+        //    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+        //    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+        //    var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+        //    ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
+
+        //    var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+        //    ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
+
+        //    var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+        //    ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
+
+
+        //    var store = _context.ItemsTotalTransactions.Select(o => new { o.Storeid }).Distinct();
+        //    ViewBag.store = new SelectList(store, "Storeid");
+
+        //    var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+        //    List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
+        //                                      join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
+        //                                      where h.Flag == 0
+        //                                      select i).ToList();
+        //    var model = new Mixed_Check_Hd_Dtl()
+        //    {
+
+        //        HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
+        //        DTLS_Collection = query.AsEnumerable(),
+        //        OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
+        //        CommdivViews = _context.CommdivViews.ToList()
+
+        //    };
+        //    return model;
+
+
+        //}
+        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code )
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");

@@ -169,6 +169,12 @@ namespace MCE_Electronic_Orders.Controllers
                             if (!result.Succeeded)
                                 Errors(result);
                         }
+                        else if (user.USERTYPE == 11)
+                        {
+                            result = await userManager.AddToRoleAsync(user2, "encoding");
+                            if (!result.Succeeded)
+                                Errors(result);
+                        }
 
                     }
                     //else

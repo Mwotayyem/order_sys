@@ -1,0 +1,152 @@
+﻿@model MCE_Electronic_Orders.Models.ItemMarketSelect
+
+@{
+    ViewData["Title"] = "Items Information";
+}
+<style>
+    .red-heading {
+        color: red;
+    }
+
+    .table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+        .table th, .table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .table th {
+            background-color: #f2f2f2;
+        }
+
+        .table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .table tr:hover {
+            background-color: #ddd;
+        }
+
+    .approveItem -button {
+        background-color: green;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 14px;
+        margin: 4px 2px;
+        cursor: pointer;
+    }
+
+        .approve-button:hover {
+            background-color: darkgreen;
+        }
+</style>
+<h2 style="color:darkred">المواد المضافة جديد</h2>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>رقم المادة</th>
+            <th>اسم المادة </th>
+            <th>الباركود</th>
+            <th>سعر المادة</th>
+            <th>سعر المادة الجديد</th>
+            <th>نوع السعر</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.item_Collection2)
+        {
+        <tr>
+            <td>@item.ItemCode</td>
+            <td>@item.ItemDesce</td>
+            <td>@item.Barcode</td>
+            <td>@item.ItemSalePrice</td>
+            <td>@item.ITEMNEWPRICE</td>
+            <td>@item.ItemPriceType</td>
+            <td><button onclick="approveItem('@item.ItemCode', '@item.ItemPriceType')">موافق</button></td>
+        </tr>
+        }
+
+    </tbody>
+</table>
+<h2 style="color:darkred">المواد التي تم تعديل سعرها</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>رقم المادة</th>
+            <th>اسم المادة</th>
+            <th>الباركود</th>
+            <th>سعر البيع</th>
+            <th>السعر الجديد</th>
+            <th>نوع السعر</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.item_Collection3)
+        {
+        <tr>
+            <td>@item.ItemCode</td>
+            <td>@item.ItemDesce</td>
+            <td>@item.Barcode</td>
+            <td>@item.ItemSalePrice</td>
+            <td>@item.ITEMNEWPRICE</td>
+            <td>@item.ItemPriceType</td>
+
+            <td><button onclick="approveItem1('@item.ItemCode', '@item.ItemPriceType')">موافق</button></td>
+        </tr>
+        }
+
+    </tbody>
+</table>
+
+<script>
+    function approveItem(itemCode, ItemPriceType) {
+        if (confirm("هل أنت متأكد من تغيير السعر؟")) {
+            $.ajax({
+                type: 'POST',
+                url: '/Items/ApproveItem',
+                data: { itemCode: itemCode, ItemPriceType: ItemPriceType },
+                success: function (response) {
+                    // إعادة تحميل الصفحة أو تحديث البيانات بعد الموافقة
+                    alert("تم الموافقة.");
+                    location.reload();
+                },
+                error: function (xhr, status, error) {
+                    console.error(error);
+                    alert('حدث خطأ أثناء معالجة الطلب.');
+                }
+            });
+        }
+    }
+
+</script>
+<script>
+    function approveItem1(itemCode, ItemPriceType) {
+        if (confirm("هل أنت متأكد من تغيير السعر؟")) {
+            $.ajax({
+                type: 'POST',
+                url: '/Items/ApproveItem1',
+                data: { itemCode: itemCode, ItemPriceType: ItemPriceType },
+                success: function (response) {
+                    // إعادة تحميل الصفحة أو تحديث البيانات بعد الموافقة
+                    alert("تم الموافقة.");
+                    location.reload();
+                },
+                error: function (xhr, status, error) {
+                    console.error(error);
+                    alert('An error occurred while processing your request.');
+                }
+            });
+        }
+    }
+</script>

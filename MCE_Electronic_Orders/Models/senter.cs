@@ -10,6 +10,9 @@ namespace MCE_Electronic_Orders.Models
 {
     public class senter
     {
+        [RegularExpression(@"^\$?\d+(\.(\d{1}))?$")]
+        [StringLength(8, MinimumLength = 8, ErrorMessage = "رقم الماده يجب ان يكون 8 خانات")]
+
         [Display(Name = "رقم المادة")]
         public string ItemCode { get; set; }
         [Display(Name = " تصنيف التجارية رئيسي")]
@@ -48,6 +51,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "بلد المنشأ")]
         public decimal? CountryCode { get; set; }
         public decimal? OfferCheck { get; set; }
+        [Display(Name = "حد البيع  ")]
         public decimal? ItemMaxSale { get; set; }
         public decimal? CheckInvest { get; set; }
         public decimal? AppItem { get; set; }
@@ -58,16 +62,34 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "حالة المادة")]
         public decimal? ITEMSSTATUS { get; set; }
         [NotMapped]
+        [StringLength(13, MinimumLength = 8, ErrorMessage = "رقم الماده يجب ان لا يقل عن خانات")]
         [Display(Name = " الباركود")]
         public string Barcode { get; set; }
         [NotMapped]
         [Display(Name = " سعر البيع")]
         public decimal? ItemSalePrice { get; set; }
         public List<Item> Items { get; set; } = new List<Item>();
+        [Display(Name = " السعر الجديد")]
+        public decimal? ITEMNEWPRICE { get; set; }
+        public decimal? ITEMPRICESTATUS { get; set; }
+        [NotMapped]
+        [Display(Name = " سعر السوق")]
+        public decimal ItemPriceType { get; set; }
+        [NotMapped]
+        [Display(Name = "  ضريبة المبيعات ")]
+       
+        public decimal? ItemSaleTax { get; set; }
+
         public IEnumerable<Item> item_Collection { get; set; }
         public IEnumerable<ItemMainGroupCode> ItemMainGroupCodee { get; set; }
+        //public IEnumerable<ItemPrice> ItemPics { get; set; }
+
+        //public IEnumerable<ItemMarketSelect> item_Collection4 { get; set; }
+        public IEnumerable<ItemBarcode> ItemBarcodes { get; set; }
+       
+        
         public IEnumerable<ItemPrice> ItemPics { get; set; }
 
-        public IEnumerable<ItemBarcode> ItemBarcodes { get; set; }
+        
     }
 }

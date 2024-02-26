@@ -16,6 +16,9 @@ namespace MCE_Electronic_Orders.Models
         public List<ItemsMarket> ItemsMarket { get; set; } = new List<ItemsMarket>();
         public IEnumerable<ItemsMarket> ElD_HDmarket { get; set; }
         public IEnumerable<ItemsMarket> item_Collection { get; set; }
+        public IEnumerable<senter> item_Collection2 { get; set; }
+        public IEnumerable<senter> item_Collection3 { get; set; }
+        public IEnumerable<senter> item_Collection4 { get; set; }
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
         public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }

@@ -63,11 +63,11 @@
                             <input asp-for="Compno" class="form-control" style="display:none;" />
 
                             @*<td style="text-align: center;">
-            <div class="form-group" style="text-align: center;">
-                <label asp-for="Compno" class="control-label">  </label>
-                <span asp-validation-for="Compno" class="text-danger"></span>
-            </div>
-        </td>*@
+                                    <div class="form-group" style="text-align: center;">
+                                        <label asp-for="Compno" class="control-label">  </label>
+                                        <span asp-validation-for="Compno" class="text-danger"></span>
+                                    </div>
+                                </td>*@
                             <td style="text-align: center;">
                                 <div class="form-group" style="text-align: center;">
                                     <label asp-for="Compname" class="control-label"></label>
@@ -116,14 +116,14 @@
 
 
                                 @*<div class="form-group">
-                <label asp-for="Compname" class="control-label"></label>
-                <select id="CompanyName_DDL2" asp-for="Compname" class="js-example-basic-single form-control" asp-items="ViewBag.Compno">
-                    <option>--أختر--</option>
-                </select>
+                                        <label asp-for="Compname" class="control-label"></label>
+                                        <select id="CompanyName_DDL2" asp-for="Compname" class="js-example-basic-single form-control" asp-items="ViewBag.Compno">
+                                            <option>--أختر--</option>
+                                        </select>
 
-                <span asp-validation-for="Compname" class="text-danger"></span>
+                                        <span asp-validation-for="Compname" class="text-danger"></span>
 
-            </div>*@
+                                    </div>*@
                             </td>
                             <td>
                                 <div class="form-group" style="text-align-last: center;">
@@ -133,28 +133,28 @@
                                 </div>
                             </td>
 
-                           
-                            
+
+
                         </tr>
-                       
-                        <th></th>
-                            <td style="text-align:center;">
-                                <div class="form-group">
-                                    <label asp-for="SupplySubject" class="control-label"></label>
 
-                                    <br />
-                                    <select id="result" asp-for="SupplySubject" class="js-example-basic-single form-control" asp-items="ViewBag.SupplySubject">
-                                        <option value="0">--أختر--</option>
-                                    </select>
+                    <th></th>
+                    <td style="text-align:center;">
+                        <div class="form-group">
+                            <label asp-for="SupplySubject" class="control-label"></label>
 
-                                    <span asp-validation-for="SupplySubject" class="text-danger"></span>
+                            <br />
+                            <select id="result" asp-for="SupplySubject" class="js-example-basic-single form-control" asp-items="ViewBag.SupplySubject">
+                                <option value="0">--أختر--</option>
+                            </select>
 
-                                </div>
-                            </td>
-                        
-                            
-                           
-                        
+                            <span asp-validation-for="SupplySubject" class="text-danger"></span>
+
+                        </div>
+                    </td>
+
+
+
+
 
 
 
@@ -238,16 +238,16 @@
                             </td>
                             <!--<td style="text-align: center;">
                                 <div class="form-group" id="Storeid_input" style="display:none">-->
-                                    @*<label asp-for="Storeid" class="control-label"></label>
-                                    <input asp-for="Storeid" id="Storeide" class="form-control" autocomplete="off" readonly />
-                                    <span asp-validation-for="Storeid" class="text-danger"></span>*@
-                                <!--</div>
+                            @*<label asp-for="Storeid" class="control-label"></label>
+                                <input asp-for="Storeid" id="Storeide" class="form-control" autocomplete="off" readonly />
+                                <span asp-validation-for="Storeid" class="text-danger"></span>*@
+                            <!--</div>
 
                             </td>-->
                             <td style="text-align: center;" colspan="2">
                                 <div class="form-group" id="Storeid_ddl">
                                     <label asp-for="Storeid" class="control-label"></label>
-                                    <select asp-for="Storeid"  class="form-control">
+                                    <select asp-for="Storeid" class="form-control">
                                         <option value="">-- أختر --</option>
                                         <option value="1000">المستودع الوهمي</option>
                                         <option value="999">مستودعات</option>
@@ -256,86 +256,86 @@
                                 </div>
 
                             </td>
-                        
-                          
+
+
                         </tr>
 
-                   
-
-                    <tr class="table-primary">
-
-                        <td style="text-align: center;">
-                            <div class="form-group">
-                                <label asp-for="Strdate" class="control-label"></label>
-                                <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" onchange="compareDates()" readonly />
-                                <span asp-validation-for="Strdate" class="text-danger"></span>
-                            </div>
-                            <span id="error-message" class="text-danger" style="display:none;">تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء</span>
-
-                        </td>
-                        <td style="text-align: center;">
-                            <div class="form-group">
-                                <label asp-for="Enddate" class="control-label"></label>
-                                <input type="date" asp-for="Enddate" id="Enddate" class="form-control" onchange="compareDates()" required />
-                                <span asp-validation-for="Enddate" class="text-danger"></span>
-                            </div>
-                        </td>
-                        <td style="text-align:center;" colspan="2">
-                            <div class="form-group">
-                                <label asp-for="Bookno" class="control-label"></label>
-                                <input asp-for="Bookno" id="Bookno" class="form-control" />
-                                <span asp-validation-for="Bookno" class="text-danger"></span>
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Bookdate" class="control-label"></label>
-                                <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly />
-                                <span asp-validation-for="Bookdate" class="text-danger"></span>
-                            </div>
-                        </td>
-                        @*<div class="form-group" style="display:none">
-                <label asp-for="Bookno1" class="control-label"></label>
-                <input asp-for="Bookno1" id="Bookno1" class="form-control" />
-                <span asp-validation-for="Bookno1" class="text-danger"></span>
-            </div>*@
-
-                    </tr>
-
-                    <tr class="table-primary">
 
 
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="Result" class="control-label"></label>
-                                @*<input type="checkbox" id="result" class="form-control" />*@
-                                <br />
-                                <select id="result" asp-for="Result" class="js-example-basic-single form-control" asp-items="ViewBag.SupplyType">
-                                    <option value="0">--أختر--</option>
-                                </select>
+                        <tr class="table-primary">
 
-                                <span asp-validation-for="Result" class="text-danger"></span>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Strdate" class="control-label"></label>
+                                    <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" onchange="compareDates()" readonly />
+                                    <span asp-validation-for="Strdate" class="text-danger"></span>
+                                </div>
+                                <span id="error-message" class="text-danger" style="display:none;">تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء</span>
 
-                            </div>
-                        </td>
-                        <td style="text-align:center;">
-                            <div class="form-group">
-                                <label asp-for="CostPrice" class="control-label"></label>
-                                <input asp-for="CostPrice" class="form-control" />
-                                <span asp-validation-for="CostPrice" class="text-danger"></span>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Enddate" class="control-label"></label>
+                                    <input type="date" asp-for="Enddate" id="Enddate" class="form-control" onchange="compareDates()" required />
+                                    <span asp-validation-for="Enddate" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align:center;" colspan="2">
+                                <div class="form-group">
+                                    <label asp-for="Bookno" class="control-label"></label>
+                                    <input asp-for="Bookno" id="Bookno" class="form-control" />
+                                    <span asp-validation-for="Bookno" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Bookdate" class="control-label"></label>
+                                    <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly />
+                                    <span asp-validation-for="Bookdate" class="text-danger"></span>
+                                </div>
+                            </td>
+                            @*<div class="form-group" style="display:none">
+                                    <label asp-for="Bookno1" class="control-label"></label>
+                                    <input asp-for="Bookno1" id="Bookno1" class="form-control" />
+                                    <span asp-validation-for="Bookno1" class="text-danger"></span>
+                                </div>*@
 
-                            </div>
-                        </td>
-                        <td style="text-align:center;" colspan="3">
-                            <div class="form-group">
-                                <label asp-for="Note" class="control-label"></label>
-                                <textarea asp-for="Note" class="form-control"></textarea>
-                                <span asp-validation-for="Note" class="text-danger"></span>
+                        </tr>
 
-                            </div>
-                        </td>
+                        <tr class="table-primary">
 
-                    </tr>
+
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Result" class="control-label"></label>
+                                    @*<input type="checkbox" id="result" class="form-control" />*@
+                                    <br />
+                                    <select id="result" asp-for="Result" class="js-example-basic-single form-control" asp-items="ViewBag.SupplyType">
+                                        <option value="0">--أختر--</option>
+                                    </select>
+
+                                    <span asp-validation-for="Result" class="text-danger"></span>
+
+                                </div>
+                            </td>
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="CostPrice" class="control-label"></label>
+                                    <input asp-for="CostPrice" class="form-control" />
+                                    <span asp-validation-for="CostPrice" class="text-danger"></span>
+
+                                </div>
+                            </td>
+                            <td style="text-align:center;" colspan="3">
+                                <div class="form-group">
+                                    <label asp-for="Note" class="control-label"></label>
+                                    <textarea asp-for="Note" class="form-control"></textarea>
+                                    <span asp-validation-for="Note" class="text-danger"></span>
+
+                                </div>
+                            </td>
+
+                        </tr>
 
                     </tbody>
 
@@ -484,7 +484,7 @@
                 <td>
                     @Html.DisplayFor(modelItem => item.Itemno)
                 </td>
-                @foreach (var item2 in Model.CommdivViews.Select(c=> new { c.ItemCode,c.FullName}).Where(c => c.ItemCode == item.Itemno).Distinct())
+                @foreach (var item2 in Model.CommdivViews.Select(c => new { c.ItemCode, c.FullName }).Where(c => c.ItemCode == item.Itemno).Distinct())
                 {
 
                     <td>
@@ -797,13 +797,13 @@
                             //    $('#Storeide').val(this.storeid);
                             //    $('#Storeide').prop('readonly', true);
                             //}
-                            
+
 
 
                             $('#Aggno').val(this.agrmntNo);
                             $('#Aggno').prop('readonly', true);
 
-                            $('#Weight').val(this.volumeCapicity +' '+ this.volumeUnit );
+                            $('#Weight').val(this.volumeCapicity + ' ' + this.volumeUnit);
                             $('#Weight').prop('readonly', true);
 
 

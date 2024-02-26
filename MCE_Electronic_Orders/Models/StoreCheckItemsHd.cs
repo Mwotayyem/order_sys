@@ -45,7 +45,7 @@ namespace MCE_Electronic_Orders.Models
         
         [NotMapped]
         public int STOREID { get; set; }
-
+       
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
     }

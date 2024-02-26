@@ -48,21 +48,34 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public Int64 ExecuteStoredProcedure(Int64 mrkno, Int64 itmno)
         {
-            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("MarketsData"));
-            using (constr)
+            try
             {
-                OracleCommand cmd = new OracleCommand();
-                constr.Open();
-                cmd.Connection = constr;
-                cmd.CommandText = "select GetSaleQty(" + mrkno + "," + itmno + ") from dual";
-                cmd.CommandType = CommandType.Text;
-                //cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
-                //cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
-                var QTY = cmd.ExecuteScalar();
-                constr.Close();
-                return (long)Math.Ceiling(double.Parse(QTY.ToString()));
+                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("MarketsData"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    //cmd.CommandText = "MarketsData.GetSaleQty";
+                    cmd.CommandText = "select MARKETSDATA.GetSaleQty(" + mrkno + "," + itmno + ") from dual";
+                    //cmd.CommandType = CommandType.StoredProcedure;
+                    //cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
+                    //cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;
+                    OracleDataAdapter da = new OracleDataAdapter(cmd);
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    var QTY = dt.Rows[0][0]; //cmd.ExecuteScalar();
+                    constr.Close();
+                    return (long)Math.Ceiling(double.Parse(QTY.ToString()));
+                }
+                //_context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
             }
-            //_context.Database.ExecuteSqlInterpolated($"EXEC GetSaleQty {mrkno}, {itmno}");
+            catch (Exception ex)
+            {
+
+                throw ex;
+            }
+            
         }
 
 
@@ -155,9 +168,12 @@ namespace MCE_Electronic_Orders.Controllers
                                     // إضافة بيانات إلى الجدول MarketBranchDtl
                                     var ab = long.Parse(elDstpOrderHd.DstpItemsNo.ToString());
                                     var QTY = ExecuteStoredProcedure(long.Parse(id), ab);
-                                    elDstpOrderDtl2 = new ElDstpOrderDtl
+                                   
+                                    if (QTY>=0)
                                     {
-                                        DstpDtlSer = elDstpOrderHd.DstpSrl,
+                                        elDstpOrderDtl2 = new ElDstpOrderDtl
+                                        {
+                                            DstpDtlSer = elDstpOrderHd.DstpSrl,
                                         DstpDtlItemName = elDstpOrderHd.DstpItemDesc,
                                         DstpDtlMarketName = name.ToString(),
                                         DstpDtlMarketId = long.Parse(id.ToString()),
@@ -165,21 +181,23 @@ namespace MCE_Electronic_Orders.Controllers
                                         Flag = 0,
                                         Dstpitennum = elDstpOrderHd.DstpItemsNo.ToString(),
                                         DstpSeq = int.Parse(id.ToString())
-
+                                     
                                         //};
-                                    };
-                                    //_context.ElDstpOrderDtls.Attach(elDstpOrderDtl2).State= EntityState.Added;
-                                    _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
+                                        };
+                                        //_context.ElDstpOrderDtls.Attach(elDstpOrderDtl2).State= EntityState.Added;
+                                        _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
 
 
 
+                                    }
                                 }
+                                 
                                 //return View(Get_Header_Details(MHD));
                             }
                             await _context.SaveChangesAsync();
 
                         }
-                        return View("Create", Get_Header_Details(MHD, type, code, 0,1));
+                        return View("Create", Get_Header_Details(MHD, type, code, 0, 1));
 
                     }
 
@@ -209,19 +227,22 @@ namespace MCE_Electronic_Orders.Controllers
                                     // إضافة بيانات إلى الجدول MarketBranchDtl
                                     var ab = long.Parse(elDstpOrderHd.DstpItemsNo.ToString());
                                     var QTY = ExecuteStoredProcedure(long.Parse(id), ab);
-                                    elDstpOrderDtl2 = new ElDstpOrderDtl
-                                    {
-                                        DstpDtlSer = orderNo,
-                                        DstpDtlItemName = elDstpOrderHd.DstpItemDesc,
-                                        DstpDtlMarketName = name.ToString(),
-                                        DstpDtlMarketId = long.Parse(id.ToString()),
-                                        DstpItemQty = QTY,
-                                        Flag = 0,
-                                        Dstpitennum = elDstpOrderHd.DstpItemsNo.ToString(),
+                                    { 
+                                        elDstpOrderDtl2 = new ElDstpOrderDtl
+                                        {
+                                            DstpDtlSer = orderNo,
+                                            DstpDtlItemName = elDstpOrderHd.DstpItemDesc,
+                                            DstpDtlMarketName = name.ToString(),
+                                            DstpDtlMarketId = long.Parse(id.ToString()),
+                                            DstpItemQty = QTY,
+                                            Flag = 0,
+                                            Dstpitennum = elDstpOrderHd.DstpItemsNo.ToString(),
 
-                                        //};
-                                    };
-                                    _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
+                                            //};
+                                        };
+                                        _context.ElDstpOrderDtls.Add(elDstpOrderDtl2);
+                                    }
+                                        
 
 
 
@@ -233,7 +254,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
                         await _context.SaveChangesAsync();
-                        return View(Get_Header_Details(MHD, type, code, 0,1));
+                        return View(Get_Header_Details(MHD, type, code, 0, 1));
                         //return RedirectToAction(nameof(Create));
                         //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
@@ -410,6 +431,7 @@ namespace MCE_Electronic_Orders.Controllers
         public Mixed_Dstp_HD_DTL Get_Header_Details(Mixed_Dstp_HD_DTL MHD, int type, int code, int flag, int status)
         {
             var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
+
             var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
             ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             List<ElDstpOrderDtl> query = (from d in _context.ElDstpOrderDtls

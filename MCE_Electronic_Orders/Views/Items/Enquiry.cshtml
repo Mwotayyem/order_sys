@@ -1,0 +1,241 @@
+﻿@model MCE_Electronic_Orders.Models.senter
+
+@{
+    ViewData["Title"] = "Enquiry";
+}
+
+<h1>استعلام</h1>
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="SaveDataAction" id="myForm">
+                <table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: center;">ادخال المادة </th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemCode" class="control-label"></label>
+                                    <input asp-for="ItemCode" id="Txt_Barcode2" class="form-control" required />
+                                    <span asp-validation-for="ItemCode" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemPriceType" class="control-label"></label>
+                                    <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
+                                        <option value="0">اختر نوع السعر</option>
+                                        <option value="1">الأسواق</option>
+                                        <option value="8">عقبة</option>
+                                    </select>
+                                    <span asp-validation-for="ItemPriceType" class="text-danger"></span>
+                                    @ViewBag.MarketName
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="FullName" class="control-label"></label>
+                                    <input asp-for="FullName" id="fullName" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="FullName" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                                <div class="form-group">
+                                    <label asp-for="ItemSalePrice" class="control-label"></label>
+                                    <input asp-for="ItemSalePrice" id="itemSalePrice" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <input type="hidden" id="ItemPriceType" name="ItemPriceType" value="" />
+                        </tr>
+                    </tbody>
+                </table>
+                <button type="button" onclick="getData3()" class="btn btn-primary">استعلام</button>
+
+
+                <div id="errorMessage" class="alert alert-danger" style="display:none;"></div>
+                <div id="resultContainer">
+                    <table id="dataTable" class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>رمز الصنف</th>
+                                <th>الوصف</th>
+                                <th>نوع السعر</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @*@foreach (var item in Model.item_Collection4)
+                            {
+                                <tr>
+                                    <td>@item.ItemCode</td>
+                                    <td>@item.ItemDesce</td>
+                                    <td>@item.ShortName</td>
+                                    <td>@item.ItemPriceType</td>
+                                </tr>
+                            }*@
+                        </tbody>
+                    </table>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+    $(document).ready(function () {
+        $('#ITEM_PRICE_TYPE').change(function () {
+            var itemCode = $(Txt_Barcode2).val();
+
+            if (itemCode.length >= 0) {
+                var priceType = $("#ITEM_PRICE_TYPE").val();
+
+                $.ajax({
+                    url: "/Items/GetData2",
+                    type: "POST",
+                    data: {
+                        "Barcode": itemCode,
+                        "PriceType": priceType
+                    },
+                    success: function (response) {
+
+                        $('#fullName').val(response.fullName);
+                        $('#itemSalePrice').val(response.itemSalePrice);
+
+
+
+                    },
+                    error: function (request, status, error) {
+                        console.log(error);
+                    }
+                });
+            } else {
+                $('#fullName').val('');
+                $('#itemSalePrice').val('');
+            }
+        });
+
+        // تحديث القيم في الحقول عند تغيير قيمة select
+        $("#ITEM_PRICE_TYPE").change(function () {
+            var priceType = $(this).val();
+            $("#ItemPriceType").val(priceType);
+        });
+    });
+</script>
+<script>
+    function getData3() {
+        // استرجاع قيمة الحقول المطلوبة
+        var barcode = document.getElementById("Txt_Barcode2").value;
+        var itemSalePrice = document.getElementById("itemSalePrice").value;
+
+        // إرسال البيانات إلى الخادم
+        $.ajax({
+            url: '/Items/GetData3', // عنوان الطلب
+            type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
+            data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
+            success: function (data) {
+                // التحقق من وجود بيانات قبل عرضها
+                if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                    // عرض النتائج المسترجعة في الصفحة
+                    $('#dataTable tbody').empty(); // تفريغ البيانات القديمة
+                    $.each(data.item_Collection4, function (index, item) {
+                        $('#dataTable tbody').append('<tr><td>' + item.ItemCode + '</td><td>' + item.ItemDesce + '</td><td>' + item.ShortName + '</td></tr>');
+                    });
+                } else {
+                    // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
+                    $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
+                    $('#errorMessage').show();
+                }
+            },
+            error: function () {
+                // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
+                $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
+                $('#errorMessage').show(); // إظهار رسالة الخطأ
+            }
+
+        });
+    }
+</script>
+
+@*<script>
+        function getData3() {
+            // استرجاع قيمة الحقول المطلوبة
+            var barcode = document.getElementById("Txt_Barcode2").value;
+            var itemSalePrice = document.getElementById("itemSalePrice").value;
+
+            // إرسال البيانات إلى الخادم
+            $.ajax({
+                url: '/Items/GetData3', // عنوان الطلب
+                type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
+                data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
+                success: function (data) {
+                    // التحقق من وجود بيانات قبل عرضها
+                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                        // عرض النتائج المسترجعة في الصفحة
+                        $('#dataTable tbody').empty(); // تفريغ البيانات القديمة
+                        $.each(data.item_Collection4, function (index, item) {
+                            $('#dataTable tbody').append('<tr><td>' + item.ItemCode + '</td><td>' + item.ItemDesce + '</td><td>' + item.ShortName + '</td></tr>');
+                        });
+                    } else {
+                        // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
+                        $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
+                        $('#errorMessage').show();
+                    }
+                },
+                error: function () {
+                    // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
+                    $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
+                    $('#errorMessage').show(); // إظهار رسالة الخطأ
+                }
+
+            });
+        }
+    </script>*@
+
+@*<script>
+        function getData3() {
+            var itemCode = $("#Txt_Barcode2").val();
+            var itemSalePrice = $("#itemSalePrice").val();
+
+            $.ajax({
+                url: "/Items/GetData3",
+                type: "POST",
+                data: { Barcode: itemCode, ItemSalePrice: itemSalePrice },
+                success: function (response) {
+                    if (response.success) {
+                        var resultHtml = "<table class='table table-bordered'><thead><tr><th>رمز الصنف</th><th>الوصف</th><th>نوع السعر</th></tr></thead><tbody>";
+                        $.each(response.item_Collection2, function (index, item) {
+                            resultHtml += "<tr><td>" + item.ItemCode + "</td><td>" + item.ItemDesce + "</td><td>" + item.ShortName + "</td></tr>";
+                        });
+                        resultHtml += "</tbody></table>";
+                        $("#resultContainer").html(resultHtml);
+                    } else {
+                        $("#errorMessage").text("An error occurred while processing the request.").show(); // Display error message
+                    }
+                },
+                error: function (request, status, error) {
+                    console.log(error);
+                    $("#errorMessage").text("An error occurred while sending data.").show(); // Display error message
+                }
+            });
+        }
+    </script>*@

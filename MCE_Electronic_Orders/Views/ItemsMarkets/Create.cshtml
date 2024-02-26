@@ -4,10 +4,12 @@
     ViewData["Title"] = "Create";
 }
 
-<h1>Create</h1>
+<h1></h1>
 
-<h4>ItemsMarket</h4>
+<h4>شاشة الاسواق</h4>
 <hr />
+<script src="~/js/multiselect-dropdown.js"></script>
+
 <style>
     body {
         font-family: 'Arial', sans-serif;
@@ -70,57 +72,110 @@
 
 
 <div>
-    @*<div class="form-group">
-        <label asp-for="ItemCode" class="control-label"></label>
-        <input asp-for="ItemCode" class="form-control" />
-        <span asp-validation-for="ItemCode" class="text-danger"></span>
-    </div>*@
-    <table>
-
-        <thead>
-            <tr>
-                <th>اسم السوق</th>
-
-                <th>رقم المادة  </th> 
-                <th>رقم السوق  </th>
-
-                <th> الاجراء </th>
-                <!-- إضافة المزيد من العناوين حسب الحاجة -->
-            </tr>
-        </thead>
-        <tbody>
-
-           
-            
-            @foreach (var item in Model.item_Collection)
-            {
-            <tr>
-
-                <!-- إضافة المزيد من الخلايا حسب الحاجة -->
-
-                <td>@item.MarketName</td>
-                <td>@item.ItemsId</td>
-                <td>@item.MarketId</td>
-
-
-                <td>
-                    <a asp-action="Delete" asp-route-itemsId="@item.ItemsId" asp-route-marketId="@item.MarketId" class="btn btn-danger">حذف الماده</a>
-                </td>
-
-
-                @*<td>
 
 
 
-            <a asp-action="Delete" asp-route-id="@item.ItemsId" class="btn btn-danger">حذف الماده</a>
-        </td>*@
-            </tr>
 
-            
-            }
-        </tbody>
-    </table>
+    <h3>اختر الاسواق</h3>
+    <form id="saveMarketsForm">
+
+        <div class="container">
+
+            <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
+
+        </div>
+        <button type="button" id="btnSaveMarkets" class="btn btn-primary">حفظ</button>
+    </form>
+
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>اسم السوق</th>
+
+                    <th>رقم المادة  </th>
+                    <th>رقم السوق  </th>
+
+                    <th> الاجراء </th>
+                    <!-- إضافة المزيد من العناوين حسب الحاجة -->
+                </tr>
+            </thead>
+            <tbody>
+
+
+
+                @foreach (var item in Model.item_Collection)
+                {
+                    <tr>
+
+                        <!-- إضافة المزيد من الخلايا حسب الحاجة -->
+
+                        <td>@item.MarketName</td>
+                        <td>@item.ItemsId</td>
+                        <td>@item.MarketId</td>
+
+
+                        <td>
+                            <a asp-action="Delete" asp-route-itemsId="@item.ItemsId" asp-route-marketId="@item.MarketId" class="btn btn-danger">حذف السوق</a>
+                        </td>
+
+
+                        @*<td>
+
+
+
+                            <a asp-action="Delete" asp-route-id="@item.ItemsId" class="btn btn-danger">حذف الماده</a>
+                        </td>*@
+                    </tr>
+
+
+                }
+
+            </tbody>
+        </table>
+   
 </div>
+
+
+<script>
+        $(document).ready(function () {
+            // الكود الذي يقوم بالتفاعل مع الزر "حفظ"
+            $("#btnSaveMarkets").click(function () {
+                // استعد البيانات التي تحتاجها لإرسالها إلى الخادم (مثل ItemsId والأسواق المختارة)
+                var itemsId = "@Model.item_Collection.FirstOrDefault()?.ItemsId"; // قم بتحديث هذا بشكل مناسب
+
+                var selectedMarkets = [];
+                $("#lstMarkets option:selected").each(function () {
+                    selectedMarkets.push(parseFloat($(this).val()));
+                });
+
+                // قم بإرسال البيانات إلى الكنترولر باستخدام AJAX
+                $.ajax({
+                    type: "POST",
+                    url: "/ItemsMarkets/SaveSelectedMarkets",
+                    data: {
+                        itemsId: itemsId,
+                        selectedMarkets: selectedMarkets
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            // التعامل مع النجاح، يمكنك إظهار رسالة نجاح أو إعادة توجيه المستخدم إلى صفحة أخرى
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            // التعامل مع الفشل، يمكنك إظهار رسالة خطأ أو اتخاذ إجراء آخر
+                            alert("حدث خطأ: " + response.message);
+                        }
+                    },
+                    error: function () {
+                        // التعامل مع أخطاء الطلب
+                        alert("حدث خطأ أثناء إرسال البيانات.");
+                    }
+                });
+            });
+        });
+</script>
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
