@@ -828,9 +828,9 @@ namespace MCE_Electronic_Orders.Controllers
             var VoucherStatus = 0;
             if (User.IsInRole("trade"))
             {
-                VoucherStatus = 2;
+                VoucherStatus = 0;
             }
-            else if (User.IsInRole("fin"))
+            else if (User.IsInRole("trade"))
             {
                 VoucherStatus = 3;
             }

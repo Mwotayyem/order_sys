@@ -22,11 +22,15 @@ namespace MCE_Electronic_Orders.Models
         public decimal? LimitQty { get; set; }
         public decimal? Storeid { get; set; }
         public decimal? Transid { get; set; }
-
-
+        [NotMapped]
+        public string StoreDesc { get; set; }
+        [NotMapped]
+        public string ShortName { get; set; }
+        [NotMapped]
+        public string Barcode { get; set; }
         public  ICollection<ItemsTotalTransaction> ItemsTotal{ get; set; }
 
         public IEnumerable<ItemsTotalTransaction> ItemsTotal_Collections { get; set; }
-
+        
     }
 }

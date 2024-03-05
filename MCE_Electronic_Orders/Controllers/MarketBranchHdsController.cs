@@ -517,6 +517,72 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
+        [HttpGet]
+        public IActionResult GetItemDetails1(string itemNo)
+        {
+            var itemDetails = (from Item in _context.Items
+                               join itmBarcode in _context.ItemBarcodes on Item.ItemCode equals itmBarcode.ItemCode
+                               where itmBarcode.Barcode == itemNo
+                               select new
+                               {
+                                   ITEM_NO = Item.ItemCode,
+                                   
+                                   
+                                   SHORT_NAME = Item.ShortName,
+                                   BARCODE = itmBarcode.Barcode
+                               }).ToList();
+
+            return Json(itemDetails);
+        }
+
+        [HttpGet]
+public IActionResult GetItemDetails(string itemNo, int? storeId)
+{
+    // التأكد من أن storeId ليس قيمة افتراضية (null)
+    if (storeId!=0)
+    {
+        var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                           join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                           join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                           join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                           where itmBarcode.Barcode == itemNo && itmTrans.Storeid == storeId
+                           select new
+                           {
+                               ITEM_NO = itmTrans.ItemNo,
+                               ORIGINAL_QTY = itmTrans.OriginalQty,
+                               NET_QTY = itmTrans.NetQty,
+                               STOREID = itmTrans.Storeid,
+                               STORE_DESC = store.StoreDesc,
+                               SHORT_NAME = itm.ShortName,
+                               BARCODE = itmBarcode.Barcode
+                           }).ToList();
+
+        return Json(itemDetails);
+    }
+    else
+    {
+        // إذا لم يتم تحديد مستودع، فقم بإرجاع جميع العناصر دون تصفية
+        var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                           join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                           join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                           join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                           where itmBarcode.Barcode == itemNo
+                           select new
+                           {
+                               ITEM_NO = itmTrans.ItemNo,
+                               ORIGINAL_QTY = itmTrans.OriginalQty,
+                               NET_QTY = itmTrans.NetQty,
+                               STOREID = itmTrans.Storeid,
+                               STORE_DESC = store.StoreDesc,
+                               SHORT_NAME = itm.ShortName,
+                               BARCODE = itmBarcode.Barcode
+                           }).ToList();
+
+        return Json(itemDetails);
+    }
+}
+
+
         public JsonResult GetData2(string Barcode, long Storeid, string itemo)
         {
             if (Barcode != null && Barcode.Length >= 8)
@@ -1715,6 +1781,44 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
 
         }
+        public IActionResult recycling2(Mixed_Header_Details MHD, int type, int code, int itemqty, string itemCode)
+        {
+            var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
+            ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
+
+
+            var recyclingData = _context.StoreRecyclings.ToList();
+
+
+
+
+
+
+
+            return View();
+
+        }
+
+        [HttpGet]
+        public IActionResult GetItemDetails_stor(string itemNo)
+        {
+            var itemDetails = _context.ItemsTotalTransactions
+                .Where(item => item.ItemNo == itemNo)
+                .Select(item => new
+                {
+                    item.OriginalQty,
+                    item.NetQty,
+                    item.Storeid
+                })
+                .FirstOrDefault();
+
+            if (itemDetails == null)
+            {
+                return NotFound(); // إرجاع 404 إذا لم يتم العثور على التفاصيل
+            }
+
+            return Json(itemDetails); // إرجاع التفاصيل بتنسيق JSON
+        }
 
         //[HttpPost]
         //[ValidateAntiForgeryToken]
@@ -1760,7 +1864,7 @@ namespace MCE_Electronic_Orders.Controllers
         //    }
         //}
 
-           [HttpPost]
+        [HttpPost]
      public IActionResult SaveDataAction(Mixed_Check_Hd_Dtl model, StoreRecycling store)
         {
             try

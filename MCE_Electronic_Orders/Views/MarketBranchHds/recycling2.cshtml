@@ -1,0 +1,195 @@
+﻿@model MCE_Electronic_Orders.Models.ItemsTotalTransaction
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Item Details</title>
+</head>
+<body>
+    <h2>Item Details</h2>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <table class="table table-hover">
+        <thead>
+            <tr class="table-primary">
+                <td style="text-align: center;">
+                    <div class="form-group">
+                        <label asp-for="ItemNo" class="control-label">باركود</label>
+                        <input asp-for="ItemNo" id="Txt_ItemNo" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="ItemNo" class="text-danger"></span>
+                    </div>
+                </td>
+                <td style="text-align: center;">
+                    <div class="form-group">
+                        <label asp-for="Storeid" class="control-label"> المستودع </label>
+                        <select asp-for="Storeid" class="form-control" asp-items="ViewBag.store" required>
+
+                            <option value="0">--أختر مستودع--</option>
+                        </select>
+                        <span asp-validation-for="Storeid" class="text-danger"></span>
+                    </div>
+                </td>
+                <td style="text-align: center;">
+                    <div class="form-group">
+                        <label asp-for="ShortName" class="control-label">اسم المادة</label>
+                        <input asp-for="ShortName" id="Txt_ShortName" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="ShortName" class="text-danger"></span>
+                    </div>
+                </td>
+                <td style="text-align: center;">
+                    <div class="form-group">
+                        <label asp-for="Barcode" class="control-label">رقم المادة</label>
+                        <input asp-for="Barcode" id="Txt_Barcode" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="Barcode" class="text-danger"></span>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align: center;">
+                    <button type="button" id="btnQuery" class="btn btn-primary">استعلام</button>
+                </td>
+            </tr>
+            <tr class="table-primary">
+                <th>باركود المادة</th>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>وصف المستودع</th>
+                <th>الكمية الأصلية</th>
+                <th>الكمية الصافية</th>
+
+
+
+
+            </tr>
+        </thead>
+        <tbody id="itemDetailsBody">
+            <!-- هنا سيتم عرض البيانات المسترجعة -->
+        </tbody>
+    </table>
+    <br />
+
+    <script src="~/js/jquery3.3.1.js"></script>
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+    <script src="~/js/Searchable_DDL/select2.full.js"></script>
+    <script>
+        $(document).ready(function () {
+            // عند تغيير قيمة العنصر أو ضغط مفتاح
+            $("#Txt_ItemNo").keyup(function (event) {
+                // تحقق مما إذا كانت الضغطة على مفتاح Enter
+                if (event.keyCode === 13) {
+                    // جلب قيمة العنصر
+                    var itemNo = $(this).val();
+
+                    // إرسال طلب Ajax إلى الكنترولر لجلب التفاصيل
+                    $.ajax({
+                        type: "GET",
+                        url: "/MarketBranchHds/GetItemDetails1", // استبدل ControllerName بالاسم الفعلي للكنترولر
+                        data: { itemNo: itemNo }, // بيانات الطلب
+                        dataType: "json",
+                        success: function (data) {
+                            // عند نجاح الطلب، يتم ملء الحقول بالقيم المسترجعة
+
+                            $("#Txt_ShortName").val(data[0].shorT_NAME);
+                            $("#Txt_Barcode").val(data[0].iteM_NO);
+                        },
+                        error: function (xhr, status, error) {
+                            // عند حدوث خطأ أثناء إرسال الطلب، يتم عرض رسالة خطأ
+                            console.error(xhr.responseText);
+                        }
+                    });
+                }
+            });
+
+        });
+
+    </script>
+    @*<script>
+            $(document).ready(function () {
+                // عند النقر على زر الاستعلام
+                $("#btnQuery").click(function () {
+                    // جلب قيمة الباركود
+                    var itemNo = $("#Txt_ItemNo").val();
+
+                    // إرسال طلب Ajax إلى الكنترولر لجلب التفاصيل
+                    $.ajax({
+                        type: "GET",
+                        url: "/MarketBranchHds/GetItemDetails", // استبدل ControllerName بالاسم الفعلي للكنترولر
+                        data: { itemNo: itemNo }, // بيانات الطلب
+                        dataType: "json",
+                        success: function (data) {
+                            // تفريغ الجدول قبل ملء البيانات
+                            $("#itemDetailsBody").empty();
+
+                            // عرض البيانات في الجدول
+                            $.each(data, function (index, item) {
+                                var row = "<tr>" +
+                                    "<td>" + item.barcode + "</td>" +
+                                    "<td>" + item.iteM_NO + "</td>" +
+                                    "<td>" + item.shorT_NAME + "</td>" +
+                                    "<td>" + item.storE_DESC + "</td>" +
+                                    "<td>" + item.originaL_QTY + "</td>" +
+                                    "<td>" + item.neT_QTY + "</td>" +
+                                    "</tr>";
+                                $("#itemDetailsBody").append(row);
+                            });
+
+                        },
+                        error: function (xhr, status, error) {
+                            // عند حدوث خطأ أثناء إرسال الطلب، يتم عرض رسالة خطأ
+                            console.error(xhr.responseText);
+                        }
+                    });
+                });
+            });
+        </script>*@
+    <script>
+        $(document).ready(function () {
+            // عند تغيير قيمة المستودع
+            $("#Storeid").change(function () {
+                // إعادة تحميل البيانات بعد تغيير المستودع
+                $("#btnQuery").click();
+            });
+
+            // عند النقر على زر الاستعلام
+            $("#btnQuery").click(function () {
+                // جلب قيمة الباركود
+                var itemNo = $("#Txt_ItemNo").val();
+                var storeId = $("#Storeid").val(); // جلب قيمة المستودع المحدد
+
+                // إرسال طلب Ajax إلى الكنترولر لجلب التفاصيل
+                $.ajax({
+                    type: "GET",
+                    url: "/MarketBranchHds/GetItemDetails", // استبدل ControllerName بالاسم الفعلي للكنترولر
+                    data: { itemNo: itemNo, storeId: storeId }, // بيانات الطلب
+                    dataType: "json",
+                    success: function (data) {
+                        // تفريغ الجدول قبل ملء البيانات
+                        $("#itemDetailsBody").empty();
+
+                        // عرض البيانات في الجدول
+                        $.each(data, function (index, item) {
+                            var row = "<tr>" +
+                                "<td>" + item.barcode + "</td>" +
+                                "<td>" + item.iteM_NO + "</td>" +
+                                "<td>" + item.shorT_NAME + "</td>" +
+                                "<td>" + item.storE_DESC + "</td>" +
+                                "<td>" + item.originaL_QTY + "</td>" +
+                                "<td>" + item.neT_QTY + "</td>" +
+                                "</tr>";
+                            $("#itemDetailsBody").append(row);
+                        });
+
+                    },
+                    error: function (xhr, status, error) {
+                        // عند حدوث خطأ أثناء إرسال الطلب، يتم عرض رسالة خطأ
+                        console.error(xhr.responseText);
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>

@@ -76,21 +76,18 @@
                                 <th>رمز الصنف</th>
                                 <th>الوصف</th>
                                 <th>نوع السعر</th>
+                                <th>حالة المادة</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @*@foreach (var item in Model.item_Collection4)
-                            {
-                                <tr>
-                                    <td>@item.ItemCode</td>
-                                    <td>@item.ItemDesce</td>
-                                    <td>@item.ShortName</td>
-                                    <td>@item.ItemPriceType</td>
-                                </tr>
-                            }*@
                         </tbody>
                     </table>
                 </div>
+                <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
+                    <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
+                </div>
+             
+                
 
             </form>
 
@@ -142,7 +139,52 @@
     });
 </script>
 <script>
+    //function getData3() {
+    //    // استرجاع قيمة الحقول المطلوبة
+    //    var barcode = document.getElementById("Txt_Barcode2").value;
+    //    var itemSalePrice = document.getElementById("itemSalePrice").value;
+
+    //    // إرسال البيانات إلى الخادم
+    //    $.ajax({
+    //        url: '/Items/GetData3', // عنوان الطلب
+    //        type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
+    //        data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
+    //        success: function (data) {
+    //            // التحقق من وجود بيانات قبل عرضها
+    //            if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+    //                // عرض النتائج المسترجعة في الصفحة
+    //                $('#dataTable tbody').empty(); // تفريغ البيانات القديمة
+    //                $.each(data.item_Collection4, function (index, item) {
+    //                    var priceStatus = item.ItemPriceType == 1 ? "موجودة" : "غير موجودة";
+    //                    $('#dataTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td>' + item.shortName + '</td><td>' + priceStatus + '</td></tr>');
+    //                });
+
+    //                //$.each(data.item_Collection4, function (index, item) {
+
+    //                //    $('#dataTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td>' + item.shortName + '</td><td>' + item.itemPriceType + '</td></tr>');
+    //                //});
+
+    //                //$.each(data.item_Collection4, function (index, item) {
+    //                //    $('#dataTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td>' + item.shortName + '</td></tr>');
+    //                //});
+    //            } else {
+    //                // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
+    //                $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
+    //                $('#errorMessage').show();
+    //            }
+    //        },
+    //        error: function () {
+    //            // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
+    //            $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
+    //            $('#errorMessage').show(); // إظهار رسالة الخطأ
+    //        }
+
+    //    });
+    //}
     function getData3() {
+        // عرض عنصر التحميل
+        $('#loading').show();
+
         // استرجاع قيمة الحقول المطلوبة
         var barcode = document.getElementById("Txt_Barcode2").value;
         var itemSalePrice = document.getElementById("itemSalePrice").value;
@@ -153,13 +195,19 @@
             type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
             data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
             success: function (data) {
+                // إخفاء عنصر التحميل بعد الحصول على البيانات
+                $('#loading').hide();
+
                 // التحقق من وجود بيانات قبل عرضها
                 if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
                     // عرض النتائج المسترجعة في الصفحة
                     $('#dataTable tbody').empty(); // تفريغ البيانات القديمة
                     $.each(data.item_Collection4, function (index, item) {
-                        $('#dataTable tbody').append('<tr><td>' + item.ItemCode + '</td><td>' + item.ItemDesce + '</td><td>' + item.ShortName + '</td></tr>');
+                        var priceStatus = item.ItemPriceType == 1 ? "موجودة" : "غير موجودة";
+                        var statusColor = item.ShortName === "متصل" ? "green" : "red";
+                        $('#dataTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td style="color: ' + statusColor + '">' + item.shortName + '</td><td>' + priceStatus + '</td></tr>');
                     });
+
                 } else {
                     // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
                     $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
@@ -167,6 +215,9 @@
                 }
             },
             error: function () {
+                // إخفاء عنصر التحميل في حالة حدوث خطأ
+                $('#loading').hide();
+
                 // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
                 $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
                 $('#errorMessage').show(); // إظهار رسالة الخطأ
@@ -174,68 +225,6 @@
 
         });
     }
+
 </script>
 
-@*<script>
-        function getData3() {
-            // استرجاع قيمة الحقول المطلوبة
-            var barcode = document.getElementById("Txt_Barcode2").value;
-            var itemSalePrice = document.getElementById("itemSalePrice").value;
-
-            // إرسال البيانات إلى الخادم
-            $.ajax({
-                url: '/Items/GetData3', // عنوان الطلب
-                type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
-                data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
-                success: function (data) {
-                    // التحقق من وجود بيانات قبل عرضها
-                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
-                        // عرض النتائج المسترجعة في الصفحة
-                        $('#dataTable tbody').empty(); // تفريغ البيانات القديمة
-                        $.each(data.item_Collection4, function (index, item) {
-                            $('#dataTable tbody').append('<tr><td>' + item.ItemCode + '</td><td>' + item.ItemDesce + '</td><td>' + item.ShortName + '</td></tr>');
-                        });
-                    } else {
-                        // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
-                        $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
-                        $('#errorMessage').show();
-                    }
-                },
-                error: function () {
-                    // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
-                    $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
-                    $('#errorMessage').show(); // إظهار رسالة الخطأ
-                }
-
-            });
-        }
-    </script>*@
-
-@*<script>
-        function getData3() {
-            var itemCode = $("#Txt_Barcode2").val();
-            var itemSalePrice = $("#itemSalePrice").val();
-
-            $.ajax({
-                url: "/Items/GetData3",
-                type: "POST",
-                data: { Barcode: itemCode, ItemSalePrice: itemSalePrice },
-                success: function (response) {
-                    if (response.success) {
-                        var resultHtml = "<table class='table table-bordered'><thead><tr><th>رمز الصنف</th><th>الوصف</th><th>نوع السعر</th></tr></thead><tbody>";
-                        $.each(response.item_Collection2, function (index, item) {
-                            resultHtml += "<tr><td>" + item.ItemCode + "</td><td>" + item.ItemDesce + "</td><td>" + item.ShortName + "</td></tr>";
-                        });
-                        resultHtml += "</tbody></table>";
-                        $("#resultContainer").html(resultHtml);
-                    } else {
-                        $("#errorMessage").text("An error occurred while processing the request.").show(); // Display error message
-                    }
-                },
-                error: function (request, status, error) {
-                    console.log(error);
-                    $("#errorMessage").text("An error occurred while sending data.").show(); // Display error message
-                }
-            });
-        }
-    </script>*@

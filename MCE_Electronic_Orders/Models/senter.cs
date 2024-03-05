@@ -80,14 +80,16 @@ namespace MCE_Electronic_Orders.Models
        
         public decimal? ItemSaleTax { get; set; }
 
+
         public IEnumerable<Item> item_Collection { get; set; }
         public IEnumerable<ItemMainGroupCode> ItemMainGroupCodee { get; set; }
         //public IEnumerable<ItemPrice> ItemPics { get; set; }
 
         //public IEnumerable<ItemMarketSelect> item_Collection4 { get; set; }
         public IEnumerable<ItemBarcode> ItemBarcodes { get; set; }
-       
-        
+        public IEnumerable<ItemMarketSelect> item_Collection4 { get; set; }
+
+
         public IEnumerable<ItemPrice> ItemPics { get; set; }
 
         

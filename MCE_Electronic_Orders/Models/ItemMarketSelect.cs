@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Entity;
 using System.Linq;
 using System.Threading.Tasks;
@@ -58,5 +59,9 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<ItemBarcode> ItemBarcodes { get; set; }
         public IEnumerable<ElDstpOrderHd> ElD_HD_Collection { get; set; }
         public virtual DbSet<StoreCheckItemsCheckDtl> StoreCheckItemsCheckDtls { get; set; }
+      
+       
+
+
     }
 }

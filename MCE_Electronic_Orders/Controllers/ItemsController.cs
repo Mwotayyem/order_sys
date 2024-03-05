@@ -32,7 +32,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         public List<SelectListItem> _market1 { get; set; }
-       
+
         // GET: Items
         public async Task<IActionResult> items_sales_new_price()
         {
@@ -41,6 +41,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public async Task<IActionResult> Enquiry()
         {
+
             return View();
 
         }
@@ -49,8 +50,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (Barcode != null && Barcode.Length >= 8)
             {
-                var _AggNo = _context.ItemPrices.Select(o => new {  o.ItemCode, o.ItemPriceType, o.ItemSalePrice });
-                var _Item = _context.Items.Select(o => new { o.FullName, o.ItemCode, o.ItemSalePrice,  }).Where(m => m.ItemCode == Barcode );
+                var _AggNo = _context.ItemPrices.Select(o => new { o.ItemCode, o.ItemPriceType, o.ItemSalePrice });
+                var _Item = _context.Items.Select(o => new { o.FullName, o.ItemCode, o.ItemSalePrice, }).Where(m => m.ItemCode == Barcode);
 
 
                 if (_Item.Count() > 0)
@@ -89,7 +90,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(item);
         }
 
-            public IActionResult Create(senter MHD,  Item Item, int CValue, int CCode)
+        public IActionResult Create(senter MHD, Item Item, int CValue, int CCode)
         {
             //Item _Item21 = new Item();
 
@@ -165,7 +166,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(item);
         }
 
-        
+
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
@@ -185,7 +186,7 @@ namespace MCE_Electronic_Orders.Controllers
                         OracleCommand cmd3 = new OracleCommand();
                         constr.Open();
                         cmd.Connection = constr;
-                        cmd.CommandText = "delete from ITEMS_MARKET where ITEMS_ID='"+id+"'";
+                        cmd.CommandText = "delete from ITEMS_MARKET where ITEMS_ID='" + id + "'";
                         cmd.CommandType = CommandType.Text;
 
                         cmd1.Connection = constr;
@@ -200,18 +201,18 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd3.CommandText = "delete from ITEMS where ITEM_CODE='" + id + "'";
                         cmd3.CommandType = CommandType.Text;
                         OracleTransaction transaction = null;
-                       
-                            // بدء العملية الدفترية
-                            transaction = constr.BeginTransaction();
 
-                           
-                       
+                        // بدء العملية الدفترية
+                        transaction = constr.BeginTransaction();
+
+
+
                         cmd.ExecuteNonQuery();
                         cmd2.ExecuteNonQuery();
                         cmd1.ExecuteNonQuery();
                         cmd3.ExecuteNonQuery();
-                       
-                       
+
+
                         transaction.Commit();
                         constr.Close();
                         _context.SaveChanges();
@@ -224,216 +225,33 @@ namespace MCE_Electronic_Orders.Controllers
                     //await _context.SaveChangesAsync();
                 }
             }
-            catch (Exception)
-            {
-
-                throw;
-            }
-            var elDstpOrderHd = await _context.Items.FindAsync(id);
-            _context.Items.Remove(elDstpOrderHd);
-            await _context.SaveChangesAsync();
-            return RedirectToAction("Create");
-
-           
-            //return RedirectToAction("Create");
-
-        }
-
-        private bool ItemExists(string id)
-        {
-            return _context.Items.Any(e => e.ItemCode == id);
-        }
-        
-        [HttpPost]
-        public IActionResult SaveDataAction(senter model, Item Item, ItemPic ItemPic, ItemBarcode ItemBarcode)
-        {
-            try
-            {
-                //var storeRecycling = new StoreRecycling
-                {
-                    Item.ItemCode = model.ItemCode;
-                    Item.MainGroup = model.MainGroup;
-                    Item.SubGroup = model.SubGroup;
-                    Item.Group1 = model.Group1;
-                    Item.Group2 = model.Group2;
-                    Item.Group3 = model.Group3;
-                    Item.BrandCode = model.BrandCode;
-                    Item.FalvorCode = model.FalvorCode;
-                    Item.CountryCode = model.CountryCode;
-                    Item.VolumeCapicity = model.VolumeCapicity;
-                    Item.VolumeCode = model.VolumeCode;
-                    Item.PackCode = model.PackCode;
-                    Item.PurchaseUnit = model.PurchaseUnit;
-                    Item.IssueUnit = model.IssueUnit;
-
-                    Item.FullName = model.FullName;
-                    Item.ShortName = model.ShortName;
-                    Item.ItemMaxSale = model.ItemMaxSale;
-                    Item.ITEMSSTATUS = 0;
-
-                };
-
-                // قم بحفظ storeRecycling في قاعدة البيانات هنا
-
-                _context.Items.Add(Item);
-                _context.SaveChanges();
-                if (model.ItemPriceType == 1)
-                {
-                    _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                                select new SelectListItem
-                                {
-                                    Text = OrdersMarkets.MarketName,
-                                    Value = OrdersMarkets.StoreCode.ToString()
-                                }).ToList();
-                    _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-                    string[] MarketId = Request.Form["lstMarkets"].ToString().Split(",");
-
-                    foreach (string id in MarketId)
-                    {
-                        if (!string.IsNullOrEmpty(id))
-                        {
-                            string name = _market1.Where(x => x.Value == id).FirstOrDefault().Text;
-                            var ItemsMarket = new ItemsMarket()
-                            {
-                                MarketId = long.Parse(id.ToString()),
-                                ItemsId = model.ItemCode
-
-
-
-                            };
-
-                            _context.ItemsMarkets.Add(ItemsMarket);
-                            _context.SaveChanges();
-
-
-
-                        }
-                    }
-                    var ItemBarcodee = new ItemBarcode()
-                    {
-
-                        Barcode = model.Barcode,
-                        ItemCode = model.ItemCode,
-                        BarcodeType = 2,
-                        Status = 1
-                    };
-                    _context.ItemBarcodes.Add(ItemBarcodee);
-                    _context.SaveChanges();
-                }
-               
-                //var ItemsMarket = new ItemsMarket();
-               
-                    //var ItemPrice = new ItemPrice()
-                    //{
-
-                    //    ItemSalePrice = model.ItemSalePrice,
-                    //    ItemCode = model.ItemCode,
-                    //    ItemBarcode = model.Barcode,
-                    //    ItemPriceType = 1,
-                    //    ItemSaleTax = 16
-
-
-
-
-                    //};
-                    ///////////////
-                    using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                    {
-                        OracleCommand cmd = new OracleCommand();
-
-
-                        // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
-                        string strinsert;
-
-                        if (model.ItemPriceType == 1)
-                        {
-
-                            strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                          " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 1 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
-                        }
-                        else
-                        {
-                            strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                            " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 8 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
-                        }
-
-
-
-                        connection.Open();
-                        cmd.Connection = connection;
-
-                        cmd.CommandType = CommandType.Text;
-                        cmd.CommandText = strinsert;
-
-
-                        cmd.ExecuteNonQuery();
-
-
-
-
-
-
-                          connection.Close();
-                        connection.Dispose();
-
-                        //    // بعد التحديث، قم بإرجاع استجابة ناجحة
-                        //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
-                        //}
-
-
-                        /////////////
-                        //_context.ItemPrices.Add(ItemPrice);
-                        //_context.SaveChanges();
-
-                        return RedirectToAction("Create", Item);
-                    }
-                
-            }
             catch (Exception ex)
             {
+                string ms = ex.InnerException.Message;
+
                 try
                 {
                     using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                     {
                         OracleCommand cmd = new OracleCommand();
 
-                        string strinsert;
-                        OracleCommand cmd1 = new OracleCommand();
-
                         string strinsert1;
                         // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
 
-                        if (model.ItemPriceType==1)
-                        {
-                            
-                             strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                           " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 1 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
-                        }
-                        else
-                        {
-                            strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                            " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 8 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
-                        }
 
-                        strinsert1 = "INSERT INTO COMMDIV.ITEMS_MARKET (ITEMS_ID,MARKET_ID)" +
-                         " VALUES('" + model.ItemCode + "'," + 507 + ")";
+
+                        strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
 
 
                         connection.Open();
                         cmd.Connection = connection;
-                        cmd1.Connection = connection;
+
                         cmd.CommandType = CommandType.Text;
-                        cmd.CommandText = strinsert;
-                        cmd1.CommandType = CommandType.Text;
-                        cmd1.CommandText = strinsert1;
+                        cmd.CommandText = strinsert1;
+
 
                         cmd.ExecuteNonQuery();
-
-                        cmd1.ExecuteNonQuery();
-
-
-
-
 
                         connection.Close();
                         connection.Dispose();
@@ -447,15 +265,308 @@ namespace MCE_Electronic_Orders.Controllers
                         //_context.ItemPrices.Add(ItemPrice);
                         //_context.SaveChanges();
 
-                        return RedirectToAction("Create", Item);
+                        return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
                     }
                 }
-                catch (Exception )
+                catch (Exception)
                 {
 
                     return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
                 }
-                //return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+            }
+            var elDstpOrderHd = await _context.Items.FindAsync(id);
+            _context.Items.Remove(elDstpOrderHd);
+            await _context.SaveChangesAsync();
+            return RedirectToAction("Create");
+
+
+            //return RedirectToAction("Create");
+
+        }
+
+        private bool ItemExists(string id)
+        {
+            return _context.Items.Any(e => e.ItemCode == id);
+        }
+
+        [HttpPost]
+        public IActionResult SaveDataAction(senter model, Item Item, ItemPic ItemPic, ItemBarcode ItemBarcode)
+        {
+            try
+            {
+                //var storeRecycling = new StoreRecycling
+                if (model.ItemPriceType == 1)
+                {
+                    try
+                    {
+
+
+                        {
+
+                            Item.ItemCode = model.ItemCode;
+                            Item.MainGroup = model.MainGroup;
+                            Item.SubGroup = model.SubGroup;
+                            Item.Group1 = model.Group1;
+                            Item.Group2 = model.Group2;
+                            Item.Group3 = model.Group3;
+                            Item.BrandCode = model.BrandCode;
+                            Item.FalvorCode = model.FalvorCode;
+                            Item.CountryCode = model.CountryCode;
+                            Item.VolumeCapicity = model.VolumeCapicity;
+                            Item.VolumeCode = model.VolumeCode;
+                            Item.PackCode = model.PackCode;
+                            Item.PurchaseUnit = model.PurchaseUnit;
+                            Item.IssueUnit = model.IssueUnit;
+
+                            Item.FullName = model.FullName;
+                            Item.ShortName = model.ShortName;
+                            Item.ItemMaxSale = model.ItemMaxSale;
+                            Item.ITEMSSTATUS = 0;
+
+                        };
+
+                        // قم بحفظ storeRecycling في قاعدة البيانات هنا
+
+                        _context.Items.Add(Item);
+                        _context.SaveChanges();
+
+                        /////////////////////////save market item/////////////////////////
+                        _market1 = (from OrdersMarkets in _context.OrdersMarkets
+                                    select new SelectListItem
+                                    {
+                                        Text = OrdersMarkets.MarketName,
+                                        Value = OrdersMarkets.StoreCode.ToString()
+                                    }).ToList();
+                        _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
+                        string[] MarketId = Request.Form["lstMarkets"].ToString().Split(",");
+
+                        foreach (string id in MarketId)
+                        {
+                            if (!string.IsNullOrEmpty(id))
+                            {
+                                string name = _market1.Where(x => x.Value == id).FirstOrDefault().Text;
+                                var ItemsMarket = new ItemsMarket()
+                                {
+                                    MarketId = long.Parse(id.ToString()),
+                                    ItemsId = model.ItemCode
+
+
+
+                                };
+
+                                _context.ItemsMarkets.Add(ItemsMarket);
+                                _context.SaveChanges();
+
+
+
+                            }
+                        }
+
+                        /////////////////////////save barcode item/////////////////////////
+                        var ItemBarcodee = new ItemBarcode()
+                        {
+
+                            Barcode = model.Barcode,
+                            ItemCode = model.ItemCode,
+                            BarcodeType = 2,
+                            Status = 1
+                        };
+                        _context.ItemBarcodes.Add(ItemBarcodee);
+                        _context.SaveChanges();
+
+                    }
+                    catch (Exception ex)
+                    {
+                        string ms = ex.InnerException.Message;
+
+                        try
+                        {
+                            using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                            {
+                                OracleCommand cmd = new OracleCommand();
+
+                                string strinsert1;
+                                // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+                                strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+                                connection.Open();
+                                cmd.Connection = connection;
+
+                                cmd.CommandType = CommandType.Text;
+                                cmd.CommandText = strinsert1;
+
+
+                                cmd.ExecuteNonQuery();
+
+                                connection.Close();
+                                connection.Dispose();
+
+                                //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                                //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                                //}
+
+
+                                /////////////
+                                //_context.ItemPrices.Add(ItemPrice);
+                                //_context.SaveChanges();
+
+                                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                            }
+                        }
+                        catch (Exception)
+                        {
+
+                            return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                        }
+                        return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+
+                    }
+                }
+
+
+
+                
+
+                //var ItemsMarket = new ItemsMarket();
+
+                //var ItemPrice = new ItemPrice()
+                //{
+
+                //    ItemSalePrice = model.ItemSalePrice,
+                //    ItemCode = model.ItemCode,
+                //    ItemBarcode = model.Barcode,
+                //    ItemPriceType = 1,
+                //    ItemSaleTax = 16
+
+
+
+
+                //};
+                ///////////////
+                using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    OracleCommand cmd = new OracleCommand();
+
+
+                    // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+                    string strinsert;
+
+                    if (model.ItemPriceType == 1)
+                    {
+
+                        strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
+                      " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 1 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
+                    }
+                    else
+                    {
+                        
+                                var ItemsMarket = new ItemsMarket()
+                                {
+                                    MarketId = 507,
+                                    ItemsId = model.ItemCode
+
+
+
+                                };
+
+                                _context.ItemsMarkets.Add(ItemsMarket);
+                                _context.SaveChanges();
+
+
+
+                            
+                        
+                        strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
+                        " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 8 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
+                    }
+
+
+
+                    connection.Open();
+                    cmd.Connection = connection;
+
+                    cmd.CommandType = CommandType.Text;
+                    cmd.CommandText = strinsert;
+
+
+                    cmd.ExecuteNonQuery();
+
+
+
+
+
+
+                    connection.Close();
+                    connection.Dispose();
+
+                    //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                    //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                    //}
+
+
+                    /////////////
+                    //_context.ItemPrices.Add(ItemPrice);
+                    //_context.SaveChanges();
+
+                    return RedirectToAction("Create", Item);
+                }
+
+            }
+            catch (Exception ex)
+            {
+                string ms = ex.InnerException.Message;
+
+                try
+                {
+                    using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                    {
+                        OracleCommand cmd = new OracleCommand();
+
+                        string strinsert1;
+                        // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+                        strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+                        connection.Open();
+                        cmd.Connection = connection;
+
+                        cmd.CommandType = CommandType.Text;
+                        cmd.CommandText = strinsert1;
+
+
+                        cmd.ExecuteNonQuery();
+
+                        connection.Close();
+                        connection.Dispose();
+
+                        //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                        //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                        //}
+
+
+                        /////////////
+                        //_context.ItemPrices.Add(ItemPrice);
+                        //_context.SaveChanges();
+
+                        return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                    }
+                }
+                catch (Exception)
+                {
+
+                    return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                }
+                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
             }
         }
         [HttpGet]
@@ -509,42 +620,42 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         }
-        public senter Get_Header_Detailss( Item Item ,senter MHD, int CValue ,int CCode)
+        public senter Get_Header_Detailss(Item Item, senter MHD, int CValue, int CCode)
         {
             //var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
             //ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
             //model.Items = _context.Items.Where(i => i.Itmsstatus == 0).ToList();
-            var _resulttypee = _context.ItemMainGroupCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+            var _resulttypee = _context.ItemMainGroupCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.resulttypee = new SelectList(_resulttypee, "CCode", "CDesc");
 
-            var _supgrop = _context.ItemSubGroupCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
-            ViewBag.supgrop = new SelectList(_supgrop, "CCode", "CDesc"); 
-            
+            var _supgrop = _context.ItemSubGroupCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
+            ViewBag.supgrop = new SelectList(_supgrop, "CCode", "CDesc");
+
             var _Group1 = _context.ItemGroup1s.Select(o => new { o.GroupDesc, o.Group1 }).OrderBy(v => v.GroupDesc).Distinct();
             ViewBag.Group1 = new SelectList(_Group1, "Group1", "GroupDesc");
             var ass = _Group1;
-            var _Group2 = _context.ItemGroup2s.Select(o => new { o.GroupDesc , o.Group2, o.Group1}).OrderBy(v => v.GroupDesc).Distinct();
+            var _Group2 = _context.ItemGroup2s.Select(o => new { o.GroupDesc, o.Group2, o.Group1 }).OrderBy(v => v.GroupDesc).Distinct();
             ViewBag.Group2 = new SelectList(_Group2, "Group2", "GroupDesc");
 
-            var _Group3 = _context.ItemGroup3s.Select(o => new { o.GroupDesc , o.Group3 }).OrderBy(v => v.GroupDesc
+            var _Group3 = _context.ItemGroup3s.Select(o => new { o.GroupDesc, o.Group3 }).OrderBy(v => v.GroupDesc
             ).Distinct();
             ViewBag.Group3 = new SelectList(_Group3, "Group3", "GroupDesc");
 
-              var _BrandCode = _context.ItemBrandCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+            var _BrandCode = _context.ItemBrandCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.BrandCode = new SelectList(_BrandCode, "CCode", "CDesc");
 
-              var _FalvorCode = _context.ItemFlavorCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+            var _FalvorCode = _context.ItemFlavorCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.FalvorCode = new SelectList(_FalvorCode, "CCode", "CDesc");
-            
-            var _CountryCode = _context.ItemCountryCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+
+            var _CountryCode = _context.ItemCountryCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.CountryCode = new SelectList(_CountryCode, "CCode", "CDesc");
 
-             var _VolumeCode = _context.ItemVolumeCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+            var _VolumeCode = _context.ItemVolumeCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.VolumeCode = new SelectList(_VolumeCode, "CCode", "CDesc");
 
-            
 
-             var _PackCode = _context.ItemPackCodes.Select(o => new { o.CDesc , o.CCode }).OrderBy(v => v.CDesc).Distinct();
+
+            var _PackCode = _context.ItemPackCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
             ViewBag.PackCode = new SelectList(_PackCode, "CCode", "CDesc");
 
             var _PurchaseUnit = _context.ItemMeasurementCodes.Select(o => new { o.CDesc, o.CCode }).OrderBy(v => v.CDesc).Distinct();
@@ -574,19 +685,19 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         public IActionResult Approved()
-{
-    var marketItems = new List<senter>();
+        {
+            var marketItems = new List<senter>();
 
-   
 
-    return View(Get_Header_Detailss());
-}
+
+            return View(Get_Header_Detailss());
+        }
         [HttpPost]
         public IActionResult ApproveItem(string itemCode, int ItemPriceType)
         {
             try
             {
-                
+
                 // استخدم اتصالاً بقاعدة البيانات
                 using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
@@ -630,6 +741,57 @@ namespace MCE_Electronic_Orders.Controllers
                         // في حالة حدوث خطأ، قم بإلغاء التحديثات
                         transaction?.Rollback();
 
+
+                        {
+                            string ms = ex.InnerException.Message;
+
+                            try
+                            {
+                                using (OracleConnection connection1 = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                                {
+                                    OracleCommand cmd11 = new OracleCommand();
+
+                                    string strinsert1;
+                                    // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+                                    strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+                                    connection1.Open();
+                                    cmd11.Connection = connection1;
+
+                                    cmd11.CommandType = CommandType.Text;
+                                    cmd11.CommandText = strinsert1;
+
+
+                                    cmd11.ExecuteNonQuery();
+
+                                    connection1.Close();
+                                    connection1.Dispose();
+
+                                    //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                                    //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                                    //}
+
+
+                                    /////////////
+                                    //_context.ItemPrices.Add(ItemPrice);
+                                    //_context.SaveChanges();
+
+                                    return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                                }
+                            }
+                            catch (Exception)
+                            {
+
+                                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                            }
+                            return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+                        }
+
                     }
 
 
@@ -647,7 +809,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(500, new { error = "حدث خطأ أثناء معالجة الطلب." });
             }
         }
-        public IActionResult ApproveItem1(string itemCode,int ItemPriceType)
+        public IActionResult ApproveItem1(string itemCode, int ItemPriceType)
         {
             try
             {
@@ -656,17 +818,17 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     OracleCommand cmd = new OracleCommand();
                     OracleCommand cmd1 = new OracleCommand();
-                  
+
 
                     // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
                     string updateCommandText = "UPDATE ITEM_PRICE SET ITEM_PRICE_STATUS = 0,ITEM_SALE_PRICE=ITEM_NEW_PRICE" +
-                        " WHERE ITEM_CODE ='" + itemCode + "'and ITEM_PRICE_TYPE="+ ItemPriceType;
-                    
+                        " WHERE ITEM_CODE ='" + itemCode + "'and ITEM_PRICE_TYPE=" + ItemPriceType;
+
                     string strinsert = "insert into MCEPOS_ITEMS(TRN_SERIAL,TRN_TYPEID, TRN_ITEMCODE, TRN_ITEMBARCODE , TRN_ITEMNAME, TRN_ITEMSHORTNAME," +
                                       " TRN_ITEMTAX , TRN_ITEMCARTON , TRN_TYPE_PRICE , TRN_ITEMPRICE  , TRN_ITEMSTOP,TRN_OLDPRICE,TRN_NEWPRICE) select (select max(TRN_SERIAL)+1 from MCEPOS_ITEMS),3,C.ITEM_CODE , A.BARCODE ," +
                                       " C.FULL_NAME, C.SHORT_NAME,D.ITEM_SALE_TAX,5, D.ITEM_PRICE_TYPE ,D.ITEM_SALE_PRICE, C.STATUS ,D.ITEM_SALE_PRICE,D.ITEM_NEW_PRICE" +
                                       " from ITEM_BARCODE A, ITEMS C,ITEM_PRICE D" +
-                                      " where A.ITEM_CODE = C.ITEM_CODE  and C.ITEM_CODE = D.ITEM_CODE and C.ITEM_CODE ='"+ itemCode + "' and  D.ITEM_PRICE_TYPE ="+ ItemPriceType;
+                                      " where A.ITEM_CODE = C.ITEM_CODE  and C.ITEM_CODE = D.ITEM_CODE and C.ITEM_CODE ='" + itemCode + "' and  D.ITEM_PRICE_TYPE =" + ItemPriceType;
 
                     connection.Open();
                     cmd.Connection = connection;
@@ -689,12 +851,12 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         // في حالة حدوث خطأ، قم بإلغاء التحديثات
                         transaction?.Rollback();
-                        
-                    }
-                    
-                    
 
-                   
+                    }
+
+
+
+
                     connection.Close();
 
                     // بعد التحديث، قم بإرجاع استجابة ناجحة
@@ -703,13 +865,13 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                
+
                 // في حالة حدوث خطأ، قم بإرجاع استجابة بالخطأ
                 return StatusCode(500, new { error = "حدث خطأ أثناء معالجة الطلب." });
             }
         }
 
-       
+
         public ItemMarketSelect Get_Header_Detailss()
         {
             // استرجاع البيانات من قاعدة البيانات
@@ -733,7 +895,7 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd.CommandText = "select ITEMS.ITEM_CODE as itemcode,ITEM_PRICE_TYPE, SHORT_NAME , ITEM_SALE_PRICE ,ITEM_PRICE.ITEM_BARCODE as itembarcode from ITEM_PRICE ,ITEMS" +
                                            " where ITEM_PRICE.ITEM_CODE = ITEMS.ITEM_CODE and ITEM_PRICE_STATUS = 1";
                         cmd1.CommandText = "select ITEMS.ITEM_CODE as itemcode, SHORT_NAME,ITEM_PRICE_TYPE , ITEM_SALE_PRICE ," +
-                                          " ITEM_PRICE.ITEM_BARCODE as itembarcode,ITEM_NEW_PRICE from ITEM_PRICE ,ITEMS"+
+                                          " ITEM_PRICE.ITEM_BARCODE as itembarcode,ITEM_NEW_PRICE from ITEM_PRICE ,ITEMS" +
                                           " where ITEM_PRICE.ITEM_CODE = ITEMS.ITEM_CODE and ITEM_PRICE_STATUS = 2";
                         cmd.CommandType = CommandType.Text;
                         cmd1.CommandType = CommandType.Text;
@@ -797,7 +959,7 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new ItemMarketSelect()
             {
                 item_Collection2 = marketitem,
-                item_Collection3= marketitem1
+                item_Collection3 = marketitem1
                 //item_Collection = _context.ItemsMarkets.Where(c => c.ItemsId == id).ToList(),
                 //ElD_HDmarket = query.AsEnumerable(),
                 //Market_Collection = _context.OrdersMarkets.ToList(),
@@ -817,7 +979,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(items);
         }
 
-                public async Task<IActionResult> Delete(decimal? id, Int64 itemId, Item Item, senter MHD, int CValue, int CCode)
+        public async Task<IActionResult> Delete(decimal? id, Int64 itemId, Item Item, senter MHD, int CValue, int CCode)
         {
             if (id == null)
             {
@@ -840,7 +1002,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult GetData2(string Barcode, int PriceType)
         {
             try
-            
+
             {
                 // استرداد العنصر وسعره من قاعدة البيانات باستخدام الباركود ونوع السعر
                 var itemData = _context.Items
@@ -876,7 +1038,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return BadRequest(new { error = "An error occurred while processing the request." });
             }
         }
-         public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice)
+        public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice)
         {
             List<senter> marketitem = new List<senter>();
             try
@@ -888,7 +1050,8 @@ namespace MCE_Electronic_Orders.Controllers
                     OracleCommand cmd = new OracleCommand();
                     constr.Open();
                     cmd.Connection = constr;
-                    cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS where MARKET_ID < 800";
+                    cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS,ITEMS_MARKET  where MARKETS.MARKET_ID < 800 " +
+                        " and ITEMS_MARKET.MARKET_ID = MARKETS.MARKET_ID and ITEMS_ID ='" + Barcode + "'";
                     cmd.CommandType = CommandType.Text;
                     OracleDataAdapter adp = new OracleDataAdapter(cmd);
                     adp.Fill(dt);
@@ -901,14 +1064,17 @@ namespace MCE_Electronic_Orders.Controllers
                     string ssss1 = "192.168.30.15";
                     using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orion)));Persist Security Info=True;User Id=orion;Password=orion;"))
                     {
-                        
+
                         OracleCommand cmd1 = new OracleCommand();
                         cmd1.CommandType = CommandType.Text;
                         cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, BRA_DESCR from IN_BRANCH_ITEMS, " +
                             "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + ItemSalePrice + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR";
                         cmd1.Connection = constr1;
+
                         try
                         {
+                            cmd1.CommandTimeout = 10;
+
                             constr1.Open();
                             using (OracleDataReader dr1 = cmd1.ExecuteReader())
                             {
@@ -960,7 +1126,7 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new ItemMarketSelect()
             {
                 item_Collection4 = marketitem
-               
+
                 //item_Collection = _context.ItemsMarkets.Where(c => c.ItemsId == id).ToList(),
                 //ElD_HDmarket = query.AsEnumerable(),
                 //Market_Collection = _context.OrdersMarkets.ToList(),
@@ -968,7 +1134,6 @@ namespace MCE_Electronic_Orders.Controllers
             };
             return (model);
         }
-
 
         [HttpPost]
         public IActionResult SaveNewPrice(string itemCode, decimal newPrice, int itemPriceType)
@@ -991,77 +1156,125 @@ namespace MCE_Electronic_Orders.Controllers
 
                 return Ok("تم تحديث الأسعار بنجاح."); // إرجاع رسالة نجاح مع النص المراد عرضه
             }
+
             catch (Exception ex)
             {
-                return BadRequest(new { error = "An error occurred while saving the new price." });
-            }
-        }
+                string ms = ex.InnerException.Message;
 
-
-        public IActionResult GetData(int itemPriceType)
-        {
-            try
-            {
-                string marketName = string.Empty;
-
-                // التحقق من قيمة العمود ItemPriceType
-                if (itemPriceType == 1)
+                try
                 {
-                    marketName = "الأسواق";
-                }
-                else if (itemPriceType == 8)
-                {
-                    marketName = "عقبة";
-                }
-
-                // تعيين الاسم المناسب في ViewBag
-                ViewBag.MarketName = marketName;
-
-                // يمكنك إرجاع أي بيانات أخرى إلى العرض هنا
-
-                return View();
-            }
-            catch (Exception ex)
-            {
-                // التعامل مع الأخطاء هنا
-                return BadRequest(new { error = "An error occurred while processing the request." });
-            }
-        }
-        [HttpPost]
-        public IActionResult GetData42(string Barcode, int PriceType)
-        {
-
-            {
-                if (Barcode != null && Barcode.Length >= 8)
-                {
-                    var _AggNo = _context.ItemPrices.Select(o => new { o.ItemCode, o.ItemPriceType, o.ItemSalePrice });
-                    var _Item = _context.Items.Select(o => new { o.FullName, o.ItemCode, o.ItemSalePrice, }).Where(m => m.ItemCode == Barcode);
-
-
-                    if (_Item.Count() > 0)
+                    using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                     {
-                        return new JsonResult(_Item.ToList());
+                        OracleCommand cmd = new OracleCommand();
+
+                        string strinsert1;
+                        // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+                        strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+                        connection.Open();
+                        cmd.Connection = connection;
+
+                        cmd.CommandType = CommandType.Text;
+                        cmd.CommandText = strinsert1;
+
+
+                        cmd.ExecuteNonQuery();
+
+                        connection.Close();
+                        connection.Dispose();
+
+                        //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                        //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                        //}
+
+
+                        /////////////
+                        //_context.ItemPrices.Add(ItemPrice);
+                        //_context.SaveChanges();
+
+                        return BadRequest(new { error = "An error occurred while saving the new price." });
+                    }
+                }
+                catch (Exception)
+                {
+
+                    return BadRequest(new { error = "An error occurred while saving the new price." });
+                }
+                return BadRequest(new { error = "An error occurred while saving the new price." });
+
+            }
+
+        }
+            public IActionResult GetData(int itemPriceType)
+            {
+                try
+                {
+                    string marketName = string.Empty;
+
+                    // التحقق من قيمة العمود ItemPriceType
+                    if (itemPriceType == 1)
+                    {
+                        marketName = "الأسواق";
+                    }
+                    else if (itemPriceType == 8)
+                    {
+                        marketName = "عقبة";
+                    }
+
+                    // تعيين الاسم المناسب في ViewBag
+                    ViewBag.MarketName = marketName;
+
+                    // يمكنك إرجاع أي بيانات أخرى إلى العرض هنا
+
+                    return View();
+                }
+                catch (Exception ex)
+                {
+                    // التعامل مع الأخطاء هنا
+                    return BadRequest(new { error = "An error occurred while processing the request." });
+                }
+            }
+            [HttpPost]
+            public IActionResult GetData42(string Barcode, int PriceType)
+            {
+
+                {
+                    if (Barcode != null && Barcode.Length >= 8)
+                    {
+                        var _AggNo = _context.ItemPrices.Select(o => new { o.ItemCode, o.ItemPriceType, o.ItemSalePrice });
+                        var _Item = _context.Items.Select(o => new { o.FullName, o.ItemCode, o.ItemSalePrice, }).Where(m => m.ItemCode == Barcode);
+
+
+                        if (_Item.Count() > 0)
+                        {
+                            return new JsonResult(_Item.ToList());
+                        }
+                        else
+                        {
+                            return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+                        }
                     }
                     else
                     {
                         return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-
                     }
-                }
-                else
-                {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
                 }
-
             }
-        }
 
+
+        }
 
     }
 
-}
 
 
 
