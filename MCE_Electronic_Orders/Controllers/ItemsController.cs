@@ -318,7 +318,6 @@ namespace MCE_Electronic_Orders.Controllers
                             Item.PackCode = model.PackCode;
                             Item.PurchaseUnit = model.PurchaseUnit;
                             Item.IssueUnit = model.IssueUnit;
-
                             Item.FullName = model.FullName;
                             Item.ShortName = model.ShortName;
                             Item.ItemMaxSale = model.ItemMaxSale;
@@ -1062,13 +1061,13 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     string ssss = row["IP_ADDRESS"].ToString();
                     string ssss1 = "192.168.30.15";
-                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orion)));Persist Security Info=True;User Id=orion;Password=orion;"))
+                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
                     {
 
                         OracleCommand cmd1 = new OracleCommand();
                         cmd1.CommandType = CommandType.Text;
-                        cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, BRA_DESCR from IN_BRANCH_ITEMS, " +
-                            "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + ItemSalePrice + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR";
+                        cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price from IN_BRANCH_ITEMS, " +
+                            "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + ItemSalePrice + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price";
                         cmd1.Connection = constr1;
 
                         try
@@ -1087,6 +1086,7 @@ namespace MCE_Electronic_Orders.Controllers
                                         ItemDesce = dr1["BRA_DESCR"].ToString(),
                                         ShortName = ss,
                                         ItemPriceType = int.Parse(dr1["countsale"].ToString())
+                                        
                                     });
                                 }
                                 if (!dr1.HasRows)
@@ -1098,6 +1098,7 @@ namespace MCE_Electronic_Orders.Controllers
                                         ItemDesce = row["MARKET_NAME"].ToString(),
                                         ShortName = ss,
                                         ItemPriceType = 0
+                                        
                                     });
                                 }
                             }
@@ -1105,6 +1106,47 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                         catch (Exception ex)
                         {
+                            string ms = ex.Message;
+
+                           
+                                using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                                {
+                                    OracleCommand cmd = new OracleCommand();
+
+                                    string strinsert1;
+                                    // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+                                    strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+                                    connection.Open();
+                                    cmd.Connection = connection;
+
+                                    cmd.CommandType = CommandType.Text;
+                                    cmd.CommandText = strinsert1;
+
+
+                                    cmd.ExecuteNonQuery();
+
+                                    connection.Close();
+                                    connection.Dispose();
+
+                                    //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+                                    //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+                                    //}
+
+
+                                    /////////////
+                                    //_context.ItemPrices.Add(ItemPrice);
+                                    //_context.SaveChanges();
+
+                                    
+                                }
+                            
+                            
                             string ss = "غير متصل";
                             marketitem.Add(new senter()
                             {
