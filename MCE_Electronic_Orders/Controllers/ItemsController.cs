@@ -42,6 +42,7 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> Enquiry()
         {
 
+
             return View();
 
         }
@@ -1180,11 +1181,16 @@ namespace MCE_Electronic_Orders.Controllers
         //    };
         //    return (model);
         //}
-        public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice)
+        public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice, string ItemaqabaPrice)
         {
+            decimal ItemaqabaPrice1 = decimal.Parse(ItemaqabaPrice);
+            int marketall = 0;
+            int marketconnl = 0;
+            int marketdiscon = 0;
             List<senter> marketitem = new List<senter>();
             try
             {
+
                 DataTable dt = new DataTable();
 
                 using (OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
@@ -1198,6 +1204,7 @@ namespace MCE_Electronic_Orders.Controllers
                     OracleDataAdapter adp = new OracleDataAdapter(cmd);
                     adp.Fill(dt);
                     constr.Close();
+                    marketall = dt.Rows.Count;
                 }
 
                 foreach (DataRow row in dt.Rows)
@@ -1217,9 +1224,16 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             itemSalePriceDecimal = null; // يمكنك تعيين قيمة افتراضية أو رسالة خطأ هنا
                         }
+                        if (ssss=="10.197.4.2")
+                        {
+                            cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, IB_ITEM_PRICE,BRA_DESCR,ib_item_price from IN_BRANCH_ITEMS, " +
+                              "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + ItemaqabaPrice1 + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price";
 
-                        cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price from IN_BRANCH_ITEMS, " +
+                        }
+                        else { 
+                        cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, IB_ITEM_PRICE,BRA_DESCR,ib_item_price from IN_BRANCH_ITEMS, " +
                             "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + itemSalePriceDecimal + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price";
+                        }
                         cmd1.Connection = constr1;
 
                         try
@@ -1229,6 +1243,7 @@ namespace MCE_Electronic_Orders.Controllers
                             constr1.Open();
                             using (OracleDataReader dr1 = cmd1.ExecuteReader())
                             {
+                                marketconnl = marketconnl + 1;
                                 while (dr1.Read())
                                 {
                                     string ss = "متصل";
@@ -1238,7 +1253,9 @@ namespace MCE_Electronic_Orders.Controllers
                                         ItemDesce = dr1["BRA_DESCR"].ToString(),
                                         ShortName = ss,
                                         ItemPriceType = int.Parse(dr1["countsale"].ToString()),
-                                        ItemSalePrice = itemSalePriceDecimal
+                                        ItemSalePrice = decimal.Parse(dr1["IB_ITEM_PRICE"].ToString())
+                                        
+                                        
                                     });
                                 }
                                 if (!dr1.HasRows)
@@ -1250,7 +1267,9 @@ namespace MCE_Electronic_Orders.Controllers
                                         ItemDesce = row["MARKET_NAME"].ToString(),
                                         ShortName = ss,
                                         ItemPriceType = 0,
-                                        ItemSalePrice = itemSalePriceDecimal
+                                        ItemSalePrice = decimal.Parse(dr1["IB_ITEM_PRICE"].ToString())
+                                       
+                                        
                                     });
                                 }
                             }
@@ -1275,13 +1294,16 @@ namespace MCE_Electronic_Orders.Controllers
                             }
 
                             string ss = "غير متصل";
+                            marketdiscon =marketdiscon+ 1;
                             marketitem.Add(new senter()
                             {
                                 ItemCode = Barcode,
                                 ItemDesce = row["MARKET_NAME"].ToString(),
                                 ShortName = ss,
                                 ItemPriceType = 0,
-                                ItemSalePrice = itemSalePriceDecimal
+                                ItemSalePrice = 0
+                               
+                               
                             });
                         }
                     }
@@ -1297,7 +1319,11 @@ namespace MCE_Electronic_Orders.Controllers
                 item_Collection4 = marketitem
             };
 
-            return model;
+            ViewData["MarketAllCount"] = marketall;
+            ViewData["MarketConnectedCount"] = marketconnl;
+            ViewData["MarketDisconnectedCount"] = marketdiscon;
+
+            return (model);
         }
 
 

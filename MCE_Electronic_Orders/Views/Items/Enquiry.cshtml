@@ -3,18 +3,6 @@
 @{
     ViewData["Title"] = "Enquiry";
 }
-<style>
-    /* لون النص للحالة "متصل" */
-    .green-text {
-        color: green;
-    }
-
-    /* لون النص للحالة "غير متصل" */
-    .red-text {
-        color: red;
-    }
-
-</style>
 <h1>استعلام</h1>
 <div class="row">
     <div class="container">
@@ -41,18 +29,18 @@
                             </td>
 
                             @*<td style="text-align: center;">
-                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                                <div class="form-group">
-                                    <label asp-for="ItemPriceType" class="control-label"></label>
-                                    <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
-                                        <option value="0">اختر نوع السعر</option>
-                                        <option value="1">الأسواق</option>
-                                        <option value="8">عقبة</option>
-                                    </select>
-                                    <span asp-validation-for="ItemPriceType" class="text-danger"></span>
-                                    @ViewBag.MarketName
-                                </div>
-                            </td>*@
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="form-group">
+                            <label asp-for="ItemPriceType" class="control-label"></label>
+                            <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
+                                <option value="0">اختر نوع السعر</option>
+                                <option value="1">الأسواق</option>
+                                <option value="8">عقبة</option>
+                            </select>
+                            <span asp-validation-for="ItemPriceType" class="text-danger"></span>
+                            @ViewBag.MarketName
+                        </div>
+                    </td>*@
 
                             <td style="text-align: center;">
                                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -80,10 +68,18 @@
                             </td>
 
                             <input type="hidden" id="ItemPriceType" name="ItemPriceType" value="" />
+
                         </tr>
+
                     </tbody>
                 </table>
                 <button type="button" onclick="getData3()" class="btn btn-primary">استعلام</button>
+
+
+                <div id="info">
+                    <!-- هنا سيتم عرض عدد السطور وعدد المتصلين وغير المتصلين -->
+                </div>
+
 
 
                 <div id="errorMessage" class="alert alert-danger" style="display:none;"></div>
@@ -91,11 +87,11 @@
                     <table id="dataTable" class="table table-bordered">
                         <thead>
                             <tr>
-                                <th>رمز الصنف</th>
-                                <th>الوصف</th>
-                                <th>نوع السعر</th>
-                              
-                                <th>سعر السوق</th>
+
+                                <th>اسم السوق</th>
+                                <th> حالة الاتصال</th>
+
+                                <th>السعر </th>
 
                             </tr>
                         </thead>
@@ -103,12 +99,10 @@
                         </tbody>
                     </table>
                 </div>
-               
+
                 <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
                     <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
                 </div>
-
-
 
             </form>
 
@@ -281,6 +275,57 @@
 
     //    });
     //}
+    //function getData3() {
+    //    // عرض عنصر التحميل
+    //    $('#loading').show();
+
+    //    // استرجاع قيمة الحقول المطلوبة
+    //    var barcode = document.getElementById("Txt_Barcode2").value;
+    //    var itemSalePrice = document.getElementById("itemSalePrice").value;
+
+    //    // إرسال البيانات إلى الخادم
+    //    $.ajax({
+    //        url: '/Items/GetData3', // عنوان الطلب
+    //        type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
+    //        data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
+    //        success: function (data) {
+    //            // إخفاء عنصر التحميل بعد الحصول على البيانات
+    //            $('#loading').hide();
+
+    //            // تفريغ الجدول قبل عرض البيانات الجديدة
+    //            $('#dataTable tbody').empty();
+
+    //            // التحقق من وجود بيانات قبل عرضها
+    //            if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+    //                // عرض النتائج المسترجعة في الصفحة
+    //                $.each(data.item_Collection4, function (index, item) {
+    //                    var priceStatus = item.ItemPriceType == 1 ? "موجودة" : "غير موجودة";
+    //                    var statusColor = item.ShortName === "متصل" ? "green" : "red";
+    //                    $('#dataTable tbody').append('<tr><td>' + item.itemDesce + '</td><td style="color: ' + statusColor + '">' + item.shortName + '</td><td style="color: ' + (item.ShortName === "متصل" ? "green" : "red") + '">' + item.itemSalePrice + '</td></tr>');
+    //                });
+
+    //            } else {
+    //                // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
+    //                $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
+    //                $('#errorMessage').show();
+    //            }
+               
+
+               
+    //        },
+    //        error: function () {
+    //            // إخفاء عنصر التحميل في حالة حدوث خطأ
+    //            $('#loading').hide();
+
+    //            // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
+    //            $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
+    //            $('#errorMessage').show(); // إظهار رسالة الخطأ
+    //        }
+
+
+    //    });
+    //}
+
     function getData3() {
         // عرض عنصر التحميل
         $('#loading').show();
@@ -288,12 +333,18 @@
         // استرجاع قيمة الحقول المطلوبة
         var barcode = document.getElementById("Txt_Barcode2").value;
         var itemSalePrice = document.getElementById("itemSalePrice").value;
+        var itemaqabaPrice = document.getElementById("aqabaPrice").value;
+
+        // متغيرات لتتبع عدد الأسطر وعدد كلمات "متصل" و"غير متصل"
+        var rowCount = 0;
+        var connectedCount = 0;
+        var disconnectedCount = 0;
 
         // إرسال البيانات إلى الخادم
         $.ajax({
             url: '/Items/GetData3', // عنوان الطلب
             type: 'GET', // نوع الطلب (يمكن تغييره إلى POST إذا لزم الأمر)
-            data: { Barcode: barcode, ItemSalePrice: itemSalePrice }, // البيانات التي يتم إرسالها إلى الخادم
+            data: { Barcode: barcode, ItemSalePrice: itemSalePrice, ItemaqabaPrice: itemaqabaPrice }, // البيانات التي يتم إرسالها إلى الخادم
             success: function (data) {
                 // إخفاء عنصر التحميل بعد الحصول على البيانات
                 $('#loading').hide();
@@ -306,29 +357,45 @@
                     // عرض النتائج المسترجعة في الصفحة
                     $.each(data.item_Collection4, function (index, item) {
                         var priceStatus = item.ItemPriceType == 1 ? "موجودة" : "غير موجودة";
-                        var statusColor = item.ShortName === "متصل" ? "green" : "red";
-                        $('#dataTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td style="color: ' + statusColor + '">' + item.shortName + '</td><td style="color: ' + (item.ShortName === "متصل" ? "green" : "red") + '">' + itemSalePrice + '</td></tr>');
+                        var statusColor = item.shortName === "متصل" ? "green" : "red";
+
+                        // زيادة عدد الأسطر
+                        rowCount++;
+
+                        // زيادة عدد "متصل" أو "غير متصل"
+                        if (item.shortName === "متصل") {
+                            connectedCount++;
+                        } else {
+                            disconnectedCount++;
+                        }
+
+                        // إضافة البيانات إلى الجدول
+                        $('#dataTable tbody').append('<tr><td>' + item.itemDesce + '</td><td style="color: ' + statusColor + '">' + item.shortName + '</td><td style="color: ' + (item.ShortName === "متصل" ? "green" : "red") + '">' + item.itemSalePrice + '</td></tr>');
                     });
 
+                    // عرض معلومات العدادات
+                    $('#info').html('<p style="display: inline-block; margin-right: 90px; font-size: 16px; font-weight: bold;">عدد الاسواق: ' + rowCount + '</p><p style="display: inline-block; margin-right: 180px; font-size: 16px; font-weight: bold;">عدد الاسواق المتصلة: ' + connectedCount + '</p><p style="display: inline-block; margin-right: 180px; font-size: 16px; font-weight: bold;">عدد غير المتصلة: ' + disconnectedCount + '</p>');
                 } else {
                     // عرض رسالة إشعار للمستخدم في حالة عدم وجود بيانات
                     $('#errorMessage').text('لا توجد بيانات متاحة لعرضها.');
                     $('#errorMessage').show();
                 }
+
+
             },
             error: function () {
                 // إخفاء عنصر التحميل في حالة حدوث خطأ
                 $('#loading').hide();
-
+                // تفريغ الجدول قبل عرض البيانات الجديدة
+                $('#dataTable tbody').empty();
                 // في حالة وجود خطأ، يمكنك هنا إظهار رسالة خطأ للمستخدم
                 $('#errorMessage').text('حدث خطأ أثناء الاستعلام عن البيانات.');
                 $('#errorMessage').show(); // إظهار رسالة الخطأ
             }
 
+
         });
     }
-
-
 
 </script>
 
