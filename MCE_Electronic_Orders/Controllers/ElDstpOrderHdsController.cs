@@ -58,6 +58,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Connection = constr;
                     //cmd.CommandText = "MarketsData.GetSaleQty";
                     cmd.CommandText = "select MARKETSDATA.GetSaleQty(" + mrkno + "," + itmno + ") from dual";
+                    cmd.CommandText = "select MARKETSDATA.GetSaleQty(" + mrkno + "," + itmno + ") from dual";
                     //cmd.CommandType = CommandType.StoredProcedure;
                     //cmd.Parameters.Add("v_Market", OracleDbType.Int64).Value = mrkno;
                     //cmd.Parameters.Add("v_ItemNo", OracleDbType.NVarchar2).Value = itmno;

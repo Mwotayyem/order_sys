@@ -1326,6 +1326,181 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
         }
 
+        public ItemMarketSelect GetDataDash(string Barcode, string ItemSalePrice, string ItemaqabaPrice, int XXX, string[] selectedMarkets)
+        {
+            string str = selectedMarkets.GetValue(0).ToString();
+            
+            str = str.Trim('[', ']'); // إزالة الأقواس من البداية والنهاية
+            str = str.Replace("\"", "");
+           
+
+            int XX = XXX; // استخدام القيمة المرسلة من الجانب الأمامي
+            int marketall = 0;
+            int marketconnl = 0;
+            int marketdiscon = 0;
+            List<senter> marketitem = new List<senter>();
+            try
+            {
+                DataTable dt = new DataTable();
+
+                using (OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    if (str == "null")
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.STORE_CODE < 800 ";
+                        cmd.CommandType = CommandType.Text;
+                        OracleDataAdapter adp = new OracleDataAdapter(cmd);
+                        adp.Fill(dt);
+                        constr.Close();
+                        marketall = dt.Rows.Count;
+                    }
+                    else
+                    {
+                        OracleCommand cmd = new OracleCommand();
+                        constr.Open();
+                        cmd.Connection = constr;
+                        cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.STORE_CODE < 800 and STORE_CODE in ("+str+")";
+                        cmd.CommandType = CommandType.Text;
+                        OracleDataAdapter adp = new OracleDataAdapter(cmd);
+                        adp.Fill(dt);
+                        constr.Close();
+                        marketall = dt.Rows.Count;
+                    }
+                   
+                }
+
+                foreach (DataRow row in dt.Rows)
+                {
+                    string ssss = row["IP_ADDRESS"].ToString();
+                    string ssss1 = "192.168.30.15";
+
+                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
+                    {
+                        OracleCommand cmd1 = new OracleCommand();
+                        cmd1.CommandType = CommandType.Text;
+                        OracleCommand cmd2 = new OracleCommand();
+                        cmd2.CommandType = CommandType.Text;
+                        decimal? itemSalePriceDecimal;
+
+                        if (XX == 1) //مبيعات اليوم
+                        {
+                            cmd1.CommandText = "SELECT XZ_DATE as date1,Sum(XZ_SALESCOUNT) as SALESCOUNT,Sum(XZ_RETURNCOUNT) as RETURNCOUNT " +
+                                                            ",SUM(XZ_SALESAMOUNT) as SALESAMOUNT, SUM(XZ_RETURNAMOUNT) as RETURNAMOUNT FROM IN_POSXZ WHERE " +
+                                                            "XZ_DATE = TO_DATE(SYSDATE, 'DD/MM/RRRR') group by XZ_DATE";
+
+                            cmd2.CommandText = "select count(RECEIPTNO) from IN_POSRECEIPTLOG  " +
+                                "where CREATED_DATE between TO_DATE(SYSDATE, 'DD/MM/RRRR') and TO_DATE(SYSDATE+1, 'DD/MM/RRRR')";
+                        }
+                        else if (XX == 2) //مبيعات امس
+                        {
+                            cmd1.CommandText = "SELECT Sum(XZ_SALESCOUNT) as SALESCOUNT,Sum(XZ_RETURNCOUNT) as RETURNCOUNT " +
+                                                            ",SUM(XZ_SALESAMOUNT) as SALESAMOUNT, SUM(XZ_RETURNAMOUNT) as RETURNAMOUNT FROM IN_POSXZ WHERE " +
+                                                            "XZ_DATE= TO_DATE(SYSDATE-1, 'DD/MM/RRRR')";
+
+                            cmd2.CommandText = "select count(RECEIPTNO) from IN_POSRECEIPTLOG  " +
+                                "where CREATED_DATE between TO_DATE(SYSDATE-1, 'DD/MM/RRRR') and TO_DATE(SYSDATE, 'DD/MM/RRRR')";
+                        }
+                        else if (XX == 3) //مبيعات الاسبوع الماضي
+                        {
+                            cmd1.CommandText = "SELECT Sum(XZ_SALESCOUNT) as SALESCOUNT,Sum(XZ_RETURNCOUNT) as RETURNCOUNT " +
+                                                            ",SUM(XZ_SALESAMOUNT) as SALESAMOUNT, SUM(XZ_RETURNAMOUNT) as RETURNAMOUNT FROM IN_POSXZ WHERE " +
+                                                            "XZ_DATE between TO_DATE(SYSDATE-8, 'DD/MM/RRRR') and TO_DATE(SYSDATE-1, 'DD/MM/RRRR')";
+
+                            cmd2.CommandText = "select count(RECEIPTNO) from IN_POSRECEIPTLOG  " +
+                                "where CREATED_DATE between TO_DATE(SYSDATE-8, 'DD/MM/RRRR') and TO_DATE(SYSDATE, 'DD/MM/RRRR')";
+                        }
+                        else if (XX == 4) //مبيعات الشهر الماضي
+                        {
+                            cmd1.CommandText = "SELECT Sum(XZ_SALESCOUNT) as SALESCOUNT,Sum(XZ_RETURNCOUNT) as RETURNCOUNT " +
+                                                            ",SUM(XZ_SALESAMOUNT) as SALESAMOUNT, SUM(XZ_RETURNAMOUNT) as RETURNAMOUNT FROM IN_POSXZ WHERE " +
+                                                            "XZ_DATE between TO_DATE(SYSDATE-31, 'DD/MM/RRRR') and TO_DATE(SYSDATE-1, 'DD/MM/RRRR')";
+
+                            cmd2.CommandText = "select count(RECEIPTNO) from IN_POSRECEIPTLOG  " +
+                                "where CREATED_DATE between TO_DATE(SYSDATE-31, 'DD/MM/RRRR') and TO_DATE(SYSDATE, 'DD/MM/RRRR')";
+                        }
+                        cmd1.Connection = constr1;
+                        cmd2.Connection = constr1;
+                        try
+                        {
+                            cmd1.CommandTimeout = 10;
+
+                            constr1.Open();
+                            marketall = int.Parse(cmd2.ExecuteScalar().ToString());
+                            using (OracleDataReader dr1 = cmd1.ExecuteReader())
+                            {
+                                marketconnl = marketconnl + 1;
+                                while (dr1.Read())
+                                {
+                                    string ss = "متصل";
+                                    marketitem.Add(new senter()
+                                    {
+                                        AppItem = decimal.Parse(dr1["SALESCOUNT"].ToString()),//عدد فواتير
+                                        CheckInvest = decimal.Parse(dr1["RETURNCOUNT"].ToString()),// عدد الفواتير المرتجعة
+                                        ShortName = row["MARKET_NAME"].ToString(),//اسم السوق
+                                        ItemPriceType = int.Parse(dr1["SALESAMOUNT"].ToString()),//مجموع المبيعات
+                                        ItemSalePrice = decimal.Parse(dr1["RETURNAMOUNT"].ToString()),//مجموع المرتجعات
+                                         IssueUnit = marketall
+
+
+                                    });
+                                }
+                              
+                            }
+                            constr1.Close();
+                        }
+                        catch (Exception ex)
+                        {
+                            string ms = ex.Message;
+
+                            using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                            {
+                                OracleCommand cmd = new OracleCommand();
+                                string strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+                                connection.Open();
+                                cmd.Connection = connection;
+                                cmd.CommandType = CommandType.Text;
+                                cmd.CommandText = strinsert1;
+                                cmd.ExecuteNonQuery();
+                                connection.Close();
+                                connection.Dispose();
+                            }
+
+                            string ss = "غير متصل";
+                            marketitem.Add(new senter()
+                            {
+                                AppItem = 0,//عدد فواتير
+                                CheckInvest = 0,// عدد الفواتير المرتجعة
+                                ShortName = row["MARKET_NAME"].ToString(),//اسم السوق
+                                ItemPriceType = 0,//مجموع المبيعات
+                                ItemSalePrice = 0,//مجموع المرتجعات
+                                IssueUnit = 0//عدد الفواتير الملغية
+
+
+                            });
+
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // يمكنك إضافة معالجة خطأ هنا
+            }
+
+             var model = new ItemMarketSelect()
+            {
+                item_Collection4 = marketitem
+            };
+
+            
+
+            return (model);
+        }
+
 
         [HttpPost]
         public IActionResult SaveNewPrice(string itemCode, decimal newPrice, int itemPriceType)
@@ -1462,10 +1637,16 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
 
-
+        public IActionResult DASHBORD()
+        {
+            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
+            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+            return View();
         }
 
     }
+
+}
 
 
 

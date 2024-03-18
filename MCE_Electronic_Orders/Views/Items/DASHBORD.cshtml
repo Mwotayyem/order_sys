@@ -1,0 +1,241 @@
+﻿@model MCE_Electronic_Orders.Models.senter
+
+@{
+    ViewData["Title"] = "Enquiry";
+}
+<h1>استعلام</h1>
+<style>
+    /* تحديد لون النص عندما يكون الزر في حالة :active */
+    .btn-link:active {
+        color: orange; /* تغيير اللون إلى اللون البرتقالي */
+    }
+
+
+    /* تغيير حجم وسمك الخط للأزرار */
+    .btn-link.text-decoration-none {
+        font-size: 16px;
+        font-weight: bold;
+    }
+    /* تحديد حجم المسافة */
+    .spacer {
+        margin-right: 10px; /* تحديد المسافة اليمنى بين الأزرار */
+        margin-left: 40px; /* تحديد المسافة اليسرى بين الأزرار */
+    }
+</style>
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="SaveDataAction" id="myForm">
+                <div class="col-md-3 order-last">
+                    <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
+                </div>
+                <br />
+                <br />
+                <div class="col-md-9">
+                    <div class="btn-group" role="group" aria-label="Basic example">
+                        <a id="todayButton" href="#" class="btn btn-link text-decoration-none">اليوم</a>
+                        <span class="spacer"></span>
+                        <a id="yesterdayButton" href="#" class="btn btn-link text-decoration-none">أمس</a>
+                        <span class="spacer"></span>
+                        <a id="weeklyButton" href="#" class="btn btn-link text-decoration-none">أسبوع</a>
+                        <span class="spacer"></span>
+                        <a id="monthlyButton" href="#" class="btn btn-link text-decoration-none">شهري</a>
+                    </div>
+                </div>
+                <br />
+                <div id="errorMessage" class="alert alert-danger" style="display:none;"></div>
+                <div id="resultContainer">
+                    <table id="dataTable" class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>اسم السوق</th>
+                                <th>عدد الفواتير</th>
+                                <th>مجموع المبيعات</th>
+                                <th>عدد الفواتير المرتجعة</th>
+                                <th>مجموع المرتجعات</th>
+                                <th>عدد الفواتير الملغية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
+                    <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<canvas id="myChart" width="400" height="400"></canvas>
+
+<script>
+    $(document).ready(function () {
+        getData3(); // استدعاء الدالة عند تحميل الصفحة
+    });
+
+    function drawChart(data) {
+        var labels = data.map(function (item) { return item.shortName; }); // استخراج الأسماء من البيانات
+        var values = data.map(function (item) { return item.appItem; }); // استخراج القيم من البيانات
+
+        var ctx = document.getElementById('myChart').getContext('2d');
+        var myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'عدد الفواتير',
+                    data: values,
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    yAxes: [{
+                        ticks: {
+                            beginAtZero: true
+                        }
+                    }]
+                }
+            }
+        });
+    }
+    $(document).ready(function () {
+        // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
+        function getData(period) {
+            $('#loading').show();
+            var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
+
+            $.ajax({
+                url: '/Items/GetDataDash',
+                type: 'GET',
+                data: {
+                    XXX: period, // Send the numerical value of the selected period
+                    selectedMarkets: JSON.stringify(selectedMarkets) // Send the selected markets as an array
+                },
+                success: function (data) {
+                    $('#loading').hide();
+                    $('#dataTable tbody').empty(); // Clear previous data
+                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                        $.each(data.item_Collection4, function (index, item) {
+                            // Display data in the table
+                            $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+                        });
+                        drawChart(data.item_Collection4); // Call the function to draw the chart
+                    }
+                },
+                error: function () {
+                    alert('An error occurred while fetching the data');
+                    $('#loading').hide();
+                    $('#dataTable tbody').empty();
+                }
+            });
+        }
+
+        // ربط كل زر بوظيفة تقوم بإرسال طلب AJAX عند النقر عليه
+        $('#todayButton').click(function () {
+            getData(1); // Value sent to the controller when clicking the "Today" button
+        });
+
+        $('#yesterdayButton').click(function () {
+            getData(2); // Value sent to the controller when clicking the "Yesterday" button
+        });
+
+        $('#weeklyButton').click(function () {
+            getData(3); // Value sent to the controller when clicking the "Week" button
+        });
+
+        $('#monthlyButton').click(function () {
+            getData(4); // Value sent to the controller when clicking the "Month" button
+        });
+
+        // Call the getData function when the page loads
+        getData(1); // يمكنك تحديد القيمة الافتراضية هنا
+
+    });
+
+
+    //$(document).ready(function () {
+    //    // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
+    //    function getData(period) {
+    //        $('#loading').show();
+    //        var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
+
+    //        $.ajax({
+    //            url: '/Items/GetDataDash',
+    //            type: 'GET',
+    //            data: {
+    //                XXX: period, // Send the numerical value of the selected period
+    //                selectedMarkets: selectedMarkets // Send the selected markets as an array
+    //            },
+    //            success: function (data) {
+    //                $('#loading').hide();
+    //                $('#dataTable tbody').empty(); // Clear previous data
+    //                if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+    //                    $.each(data.item_Collection4, function (index, item) {
+    //                        // Display data in the table
+    //                        $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+    //                    });
+    //                    drawChart(data.item_Collection4); // Call the function to draw the chart
+    //                }
+    //            },
+    //            error: function () {
+    //                alert('An error occurred while fetching the data');
+    //                $('#loading').hide();
+    //                $('#dataTable tbody').empty();
+    //            }
+    //        });
+    //    }
+
+
+    //    // ربط كل زر بوظيفة تقوم بإرسال طلب AJAX عند النقر عليه
+    //    $('#todayButton').click(function () {
+    //        getData(1); // Value sent to the controller when clicking the "Today" button
+    //    });
+
+    //    $('#yesterdayButton').click(function () {
+    //        getData(2); // Value sent to the controller when clicking the "Yesterday" button
+    //    });
+
+    //    $('#weeklyButton').click(function () {
+    //        getData(3); // Value sent to the controller when clicking the "Week" button
+    //    });
+
+    //    $('#monthlyButton').click(function () {
+    //        getData(4); // Value sent to the controller when clicking the "Month" button
+    //    });
+
+    //    // Call the getData function when the page loads
+    //    getData(1); // يمكنك تحديد القيمة الافتراضية هنا
+
+    //});
+</script>
+
+
+<script src="~/js/multiselect-dropdown.js"></script>
+
+<script type="text/javascript">
+    $(function () {
+        $('#lstMarkets').multiselect({
+            includeSelectAllOption: true
+        });
+    });
+
+</script>
+<script>
+    $(document).ready(function () {
+        // اضافة معالج الحدث لكل زر
+        $('#todayButton, #yesterdayButton, #weeklyButton, #monthlyButton').click(function () {
+            // إزالة أي لون محدد من الأزرار الأخرى
+            $('.btn-link').not(this).css('color', '');
+
+            // تغيير لون الزر المختار إلى البرتقالي
+            $(this).css('color', 'orange');
+        });
+    });
+</script>
+<script>
+   
+</script>

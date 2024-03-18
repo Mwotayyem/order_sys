@@ -49,6 +49,8 @@ namespace MCE_Electronic_Orders.Controllers
             return View("Index", Get_Master_Details_Companies(ItemNo));
         }
 
+
+        
         public ItemsTotalTransaction Get_Master_Details_Companies(ItemsTotalTransaction TT, string ItemNo)
         {
             try
