@@ -1440,7 +1440,7 @@ namespace MCE_Electronic_Orders.Controllers
                                         AppItem = decimal.Parse(dr1["SALESCOUNT"].ToString()),//عدد فواتير
                                         CheckInvest = decimal.Parse(dr1["RETURNCOUNT"].ToString()),// عدد الفواتير المرتجعة
                                         ShortName = row["MARKET_NAME"].ToString(),//اسم السوق
-                                        ItemPriceType = int.Parse(dr1["SALESAMOUNT"].ToString()),//مجموع المبيعات
+                                        ItemPriceType = decimal.Parse(dr1["SALESAMOUNT"].ToString()),//مجموع المبيعات
                                         ItemSalePrice = decimal.Parse(dr1["RETURNAMOUNT"].ToString()),//مجموع المرتجعات
                                          IssueUnit = marketall
 
