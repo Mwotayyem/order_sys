@@ -221,6 +221,15 @@
                                 </div>
                             </td>
 
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Itemqty" class="control-label"></label>
+                                    <input asp-for="Itemqty" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="Itemqty" class="text-danger"></span>
+                                </div>
+                            </td>
+
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemQty" class="control-label"></label>
@@ -567,6 +576,10 @@
                             $('#CompName').val(this.compName);
                             $('#CompName').prop('readonly', true);
 
+                            $('#Itemqty').val(this.itemqty);
+                            $('#Itemqty').prop('readonly', true);
+
+                           
                             $('#ItemQty').focus();
 
 

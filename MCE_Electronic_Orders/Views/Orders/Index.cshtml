@@ -381,7 +381,7 @@
                 type: "GET",
                 data: { orderNo: OrderNo },
                 success: function (response) {
-                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>تعديل الكمية</th></tr></thead><tbody id='myTable2'>";
+                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table  class='table table-hover'><thead><tr class='table-primary'><th>رقم العنصر</th><th>اسم المادة</th><th>الكمية</th><th>الحالة</th><th>الاجراء</th></tr></thead><tbody id='myTable2'>";
                     var button = "";
                     jQuery_3_1_0.each(response, function (index, item) {
                         if (this.orderStatus == 1) {
@@ -391,9 +391,8 @@
                                 button = "<button class='btn btn-danger btn-md pull-right finish-order' data-order-no=''>انهاء الطلب</button>"
                             }
                             else {
-                                
 
-                                detailsTable += "<tr  class='table-active'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger edit-quantity' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>تعديل الكمية</button>   <button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
+                                detailsTable += "<tr  class='table-active'><td>" + this.itemNo + "</td><td>" + this.itemName + "</td><td class='item-qty'>" + this.itemQty + "</td><td>" + this.itemStatus2 + "</td><td><button class='btn btn-danger delete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "'>حذف</button> <button class='btn btn-danger undodelete-item' data-item-id='" + this.itemNo + "' data-order-no='" + OrderNo + "' style='visibility: hidden;'>تراجع عن الحذف</button></td></tr>";
                                 button = "<button class='btn btn-danger btn-md pull-right finish-order' data-order-no=''>انهاء الطلب</button>"
 
                             }

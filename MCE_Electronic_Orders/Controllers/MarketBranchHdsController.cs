@@ -352,27 +352,24 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
 
+                var _itemData = (from s in _context.StoreCheckItemsDtls
+                                 join c in _context.CommdivViews on s.Barcode equals c.Barcode // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
+                                 where s.Itemno == Barcode || s.Barcode==Barcode // أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
+                                 select new
+                                 {
+                                     c.FullName,
+                                     c.ItemCode,
+                                     c.ItemSalesPrice,
+                                     c.Barcode,
 
-                //var _Item = (from d in _context.CommdivViews
-                //             join h in _context.ItemsTotalTransactions on d.ItemCode equals h.ItemNo
-                //             where d.Barcode == Barcode && d.AgrmntNo == _AggNo && d.AgrmntCompCode == _CompNo
-                //             select new
-                //             {
-                //                 FullName = d.FullName,
-                //                 ItemCode = d.ItemCode,
-                //                 ItemSalesPrice = d.ItemSalesPrice,
-                //                 Barcode = d.Barcode,
-                //                 AgrmntNo = d.AgrmntNo,
-                //                 AgrmntCompCode = d.AgrmntCompCode,
-                //                 CompName = d.CompName,
-                //                 StoreNo = h.Storeid
-                //             }).ToList();
+                                     s.Itemqty // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
+                                 }).ToList();
 
 
 
                 if (_Item.Count() > 0)
                 {
-                    return new JsonResult(_Item.ToList());
+                    return new JsonResult(_itemData.ToList());
                 }
                 else
                 {

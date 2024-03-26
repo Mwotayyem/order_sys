@@ -1350,7 +1350,7 @@ namespace MCE_Electronic_Orders.Controllers
                         OracleCommand cmd = new OracleCommand();
                         constr.Open();
                         cmd.Connection = constr;
-                        cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.STORE_CODE < 800 ";
+                        cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.STORE_CODE < 120 ";
                         cmd.CommandType = CommandType.Text;
                         OracleDataAdapter adp = new OracleDataAdapter(cmd);
                         adp.Fill(dt);
@@ -1377,7 +1377,7 @@ namespace MCE_Electronic_Orders.Controllers
                     string ssss = row["IP_ADDRESS"].ToString();
                     string ssss1 = "192.168.30.15";
 
-                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
+                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss1 + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
                     {
                         OracleCommand cmd1 = new OracleCommand();
                         cmd1.CommandType = CommandType.Text;

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -38,7 +39,9 @@ namespace MCE_Electronic_Orders.Models
         public string ModifiedUser { get; set; }
         public Int64 Flag { get; set; }
         public Int64 BranchNo { get; set; }
-
+        [NotMapped]
+        [Display(Name = " الكمية الاصلية")]
+        public long? Itemqty { get; set; }
         public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
 
 

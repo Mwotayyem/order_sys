@@ -127,12 +127,12 @@
 
                     <div class="form-group">
                         @*<p>Header</p>*@
-                        <div style="display: inline-flex; float: left;">
+@*                         <div style="display: inline-flex; float: left;">
 
                                         <input type="checkbox" class="select all" id="selectall" style="display:block" />
                                         <h3 style=" margin: 0 20px 0 20px; ">تحديد الكل</h3>
                         </div>
-                        <div class="col-md-12">
+ *@                        <div class="col-md-12">
 
                             <div>
                                 <!-- Third Table: Order Details -->
@@ -207,7 +207,7 @@
 
 
 </script>
-<script>
+@* <script>
          $(function () {
              //If checked the select all checkbox, select all items. else unchecked.
              $("#selectall").click(function () {
@@ -226,7 +226,7 @@
 
          });
     </script>
-
+ *@
 @section Scripts {
     <script>
 
@@ -244,33 +244,27 @@
         }
 
 
-
         jQuery_3_1_0('#capNo1').on('click', function () {
             var cap_no = jQuery_3_1_0('#DstpSrlHidden').val();
             if (confirm("هل أنت متأكد من ترحيل التوزيعة؟")) {
-                //Loop through all checked CheckBoxes in GridView.
-                var market_id = new Array();
-                $("#Details_Tbl input[type=checkbox]:checked").each(function (index) {
-                    var row = $(this).closest("tr")[0];
-                    market_id[index] = row.cells[4].innerHTML;
-                });
+                // No need to collect market IDs since we want to save the entire table
                 jQuery_3_1_0.ajax({
                     url: "/ElDstpOrderHds/Edit_check_flag2",
                     type: "POST",
-                    data: { "cap": cap_no, "Checked_Markets": market_id },
+                    data: { "cap": cap_no },
                     success: function (response) {
                         alert(response.message);
-
-                        window.location.href = "Reports/Spend_Income_EL_Orders_Supply_RPT?no=" + cap_no + "&Checked_Markets=" + market_id +"";
+                        window.location.href = "Reports/Spend_Income_EL_Orders_Supply_RPT?no=" + cap_no;
                     },
                     error: function (response) {
                         alert(response.message);
                         location.reload();
-
                     }
                 });
             }
         });
+
+
 
 
         jQuery_3_1_0(document).ready(function () {
@@ -315,11 +309,11 @@
                     type: "GET",
                     data: { orderNo: OrderNo },
                     success: function (response) {
-                        var detailsTable = "<table  class='table table-hover' id = 'Details_Tbl'><thead><tr class='table-primary'><th>رقم المادة</th><th>السوق</th><th>الكمية</th><th>تحديد</th></tr></thead><tbody>";
+                        var detailsTable = "<table  class='table table-hover' id = 'Details_Tbl'><thead><tr class='table-primary'><th>رقم المادة</th><th>السوق</th><th>الكمية</th></tr></thead><tbody>";
                         jQuery_3_1_0.each(response, function (index, item) {
 
                             //detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' id='Dest_Market_" + item.dstpDtlMarketId + "_" + item.dstpDtlSer+"' /></td></tr>";
-                            detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td><input type='checkbox' class='checktip' id='Dest_Market_" + item.dstpDtlSer + "_" + item.dstpDtlMarketId + "' /></td><td style='display: none;'>" + item.dstpDtlMarketId + "</td></tr>";
+                            detailsTable += "<tr  class='table-active'><td>" + item.dstpitennum + "</td><td>" + item.dstpDtlMarketName + "</td><td class='item-qty'>" + item.dstpItemQty + "</td><td style='display: none;'>" + item.dstpDtlMarketId + "</td></tr>";
 
 
 

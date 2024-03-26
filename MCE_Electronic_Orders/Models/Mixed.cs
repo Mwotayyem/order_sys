@@ -38,6 +38,7 @@ namespace MCE_Electronic_Orders.Models
         public string TnsName { get; set; }
 
 
+
         public virtual MarketBranchHd OrderNoNavigation { get; set; }
         public IEnumerable<MarketBranchHd> MarketBranchHds { get; set; }
         public IEnumerable<MarketBranchDtl> MarketBranchDtls { get; set; }

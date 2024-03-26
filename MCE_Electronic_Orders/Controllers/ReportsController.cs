@@ -93,55 +93,39 @@ namespace MCE_Electronic_Orders.Controllers
         }
         //لا تنسى تعدل تقرير الاسواق زي ركن التزويد
 
-        public IActionResult Spend_Income_EL_Orders_Supply_RPT(string no, string Checked_Markets)
+        public IActionResult Spend_Income_EL_Orders_Supply_RPT(string no)
         {
             var tables = new Mixed_Dstp_HD_DTL();
             List<ElDstpOrderDtl> details = new List<ElDstpOrderDtl>();
-            var Checked_Markets_AfterSplit = Spilit_Markets(Checked_Markets);
 
             var header = _context.ElDstpOrderHds.Where(d => d.DstpSrl == int.Parse(no)).ToList();
-            for (int i = 0; i < Checked_Markets_AfterSplit.Count; i++)
-            {
-                details.Add(_context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.Flag == 1 && d.DstpDtlMarketId == long.Parse(Checked_Markets_AfterSplit[i])).OrderBy(r => r.DstpDtlMarketId).FirstOrDefault());
 
-            }
+            details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no)).ToList();
+
             if (details.Count > 0)
             {
-
-
-                //var details = _context.ElDstpOrderDtls.Where(d => d.DstpDtlSer == int.Parse(no) && d.DstpDtlMarketId == GetUserBranch()).ToList();
-
                 var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.CompName }).Where(m => m.ItemCode == header[0].DstpItemsNo.ToString()).FirstOrDefault();
-
-
                 var Price = _context.CommdivViews.ToList();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 10 && a.Code == header[0].Status).ToList();
                 var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == details[0].DstpDtlMarketId).Distinct().SingleOrDefault();
+
                 header[0].Status_name = itm_status[0].Descertion;
 
                 tables = new Mixed_Dstp_HD_DTL
                 {
                     ElD_HD_Collection = header,
-
                     ElD_DTL_Collection = details.OrderBy(f => f.DstpDtlMarketId),
-
                     Market_Collection = _context.OrdersMarkets.ToList(),
-
                     OrdersLookupTable = _context.OrdersLookupTables.ToList(),
                     CommdivViews = Price
-
                 };
 
                 return View(tables);
             }
             else
             {
-                return Json(new { message = "يرجى ترحيل التوزيعة للاسواق المحددة اولاً" });
-
+                return RedirectToAction("Edit_check_flag2", "ElDstpOrderHds", new { cap = int.Parse(no) });
             }
-            //return new JsonResult(new { Url = "Reports/Spend_Income_EL_Orders_Markets_RPT" },tables);
-
-
         }
 
         public IActionResult Spend_Income_EL_Orders_Markets_RPT(string no, Mixed sm)
@@ -338,18 +322,18 @@ namespace MCE_Electronic_Orders.Controllers
         public List<string> Spilit_Markets(string Markets)
         {
             List<string> Spilit_Markets = new List<string>();
-            string[] SplitList = { "," };
-
-            string[] MarketsAfterSplit = Markets.Split(SplitList, StringSplitOptions.None);
-            foreach (var item in MarketsAfterSplit)
+            if (Markets != null)
             {
-                Spilit_Markets.Add(item);
+                string[] SplitList = { "," };
+                string[] MarketsAfterSplit = Markets.Split(SplitList, StringSplitOptions.None);
+                foreach (var item in MarketsAfterSplit)
+                {
+                    Spilit_Markets.Add(item);
+                }
             }
-
-
-            return (Spilit_Markets);
-
+            return Spilit_Markets;
         }
+
 
 
 

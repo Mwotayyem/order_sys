@@ -598,75 +598,113 @@ namespace MCE_Electronic_Orders.Controllers
 
         //public List<SelectListItem> _market1 { get; set; }
 
-        public IActionResult Edit_check_flag2(Int64 cap, List<string> Checked_Markets, Mixed_Dstp_HD_DTL DTL, ElDstpOrderHd MHD, int type, int code)
+        public IActionResult Edit_check_flag2(long cap, Mixed_Dstp_HD_DTL DTL, ElDstpOrderHd MHD, int type, int code)
         {
-
             try
             {
-                for (int i = 0; i < Checked_Markets.Count; i++)
+                var orderDetails = _context.ElDstpOrderDtls.Where(x => x.DstpDtlSer == cap);
+                foreach (var detail in orderDetails)
                 {
+                    detail.Flag = 1; // Set the flag to 1 for all records
+                }
 
+                //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
 
-                    ElDstpOrderDtl flag_update = _context.ElDstpOrderDtls.FirstOrDefault(x => x.DstpDtlSer == cap && x.Flag == 0 && x.DstpDtlMarketId == long.Parse(Checked_Markets[i].ToString()));
-                    //ElDstpOrderHd status_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
+                var Max1 = long.Parse(_context.ElDstpOrderHds.Where(e => e.Status == 2).Max(o => o.DstpSrl).ToString());
+                    ElDstpOrderHd flag_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == Max1 && x.Status == 2);
+                    var flag_update1 = _context.ElDstpOrderHds.Select(o => new { o.DstpSrl, o.Status }).Where(m => m.DstpSrl == Max1 && m.Status == 2).SingleOrDefault();
 
                     if (flag_update != null)
                     {
 
-                        flag_update.Flag = 1;
+                        flag_update.Status = 3;
+                        //throw new Exception("");
                     }
+                    //edt_flag.Flag = 1;
 
                     _context.Update(flag_update);
-
-                    try
-                    {
-                        int m_id = int.Parse(Checked_Markets[i]);
-                        OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                        using (constr)
-                        {
-                            OracleCommand cmd = new OracleCommand();
-                            constr.Open();
-                            cmd.Connection = constr;
-                            cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
-                            cmd.CommandType = CommandType.StoredProcedure;
-                            cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
-                            cmd.Parameters.Add("MARKET_ID", OracleDbType.Int64).Value = m_id;
-                            cmd.ExecuteNonQuery();
-                            constr.Close();
-                            _context.SaveChanges();
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-
-                        return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
-
-                    }
-
-
-                }
-                var details_rest = _context.ElDstpOrderDtls.Where(x => x.DstpDtlSer == cap && x.Flag == 0).ToList();
-                ElDstpOrderHd header = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
-
-                if (details_rest.Count == 0)
+                    _context.SaveChanges();
+                var header = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
+                if (header != null)
                 {
                     header.Status = 3;
                     _context.Update(header);
                     _context.SaveChanges();
-
                 }
 
-
-
-                ViewBag.Checked_Markets = Checked_Markets;
-                ViewBag.cap = cap;
-                return Json(new { success = true, message = "تم الحفظ بنجاح" });
-
+                
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
+                return View("Index", Get_Header_Details(DTL, type, code, 1, 2));
             }
+            //try
+            //{
+            //    for (int i = 0; i < Checked_Markets.Count; i++)
+            //    {
+
+
+            //        ElDstpOrderDtl flag_update = _context.ElDstpOrderDtls.FirstOrDefault(x => x.DstpDtlSer == cap && x.Flag == 0 && x.DstpDtlMarketId == long.Parse(Checked_Markets[i].ToString()));
+            //        //ElDstpOrderHd status_update = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
+
+            //        if (flag_update != null)
+            //        {
+
+            //            flag_update.Flag = 1;
+            //        }
+
+            //        _context.Update(flag_update);
+
+            //        try
+            //        {
+            //            int m_id = int.Parse(Checked_Markets[i]);
+            //            OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+            //            using (constr)
+            //            {
+            //                OracleCommand cmd = new OracleCommand();
+            //                constr.Open();
+            //                cmd.Connection = constr;
+            //                cmd.CommandText = "ORDERS_EL_DSTP_ORDER";
+            //                cmd.CommandType = CommandType.StoredProcedure;
+            //                cmd.Parameters.Add("ORDER_NO", OracleDbType.Int64).Value = cap;
+            //                cmd.Parameters.Add("MARKET_ID", OracleDbType.Int64).Value = m_id;
+            //                cmd.ExecuteNonQuery();
+            //                constr.Close();
+            //                _context.SaveChanges();
+            //            }
+            //        }
+            //        catch (Exception ex)
+            //        {
+
+            //            return Json(new { success = false, message = "لقد وصلت الكمية الى الحد الادنى المسموح صرفه" });
+
+            //        }
+
+
+            //    }
+            //    var details_rest = _context.ElDstpOrderDtls.Where(x => x.DstpDtlSer == cap && x.Flag == 0).ToList();
+            //    ElDstpOrderHd header = _context.ElDstpOrderHds.FirstOrDefault(x => x.DstpSrl == cap);
+
+            //    if (details_rest.Count == 0)
+            //    {
+            //        header.Status = 3;
+            //        _context.Update(header);
+            //        _context.SaveChanges();
+
+            //    }
+
+
+
+            //    ViewBag.Checked_Markets = Checked_Markets;
+            //    ViewBag.cap = cap;
+            //    return Json(new { success = true, message = "تم الحفظ بنجاح" });
+
+            //}
+            //catch (Exception ex)
+            //{
+
+            //}
 
             //return View("Spend_Income_EL_Orders_Supply_RPT", "Reporting");
             return View("Index", Get_Header_Details(DTL, type, code, 1,2));
