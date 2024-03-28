@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Enquiry";
 }
-<h1>استعلام</h1>
+@* <h1>استعلام</h1> *@
 <style>
     /* تحديد لون النص عندما يكون الزر في حالة :active */
     .btn-link:active {
@@ -22,17 +22,18 @@
         margin-left: 40px; /* تحديد المسافة اليسرى بين الأزرار */
     }
 </style>
+<h1 style="direction: ltr;">Dashboard</h1>
 <div class="row">
-    <div class="container">
+    <div class="container" style="border:solid;color:ghostwhite;max-width:98%;max-height:2300px">
         <div class="col-md-12">
             <form asp-action="SaveDataAction" id="myForm">
-                <div class="col-md-3 order-last">
+                <div class="col-md-3 order-last" style="color:black">
                     <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
                 </div>
                 <br />
                 <br />
                 <div class="col-md-9">
-                    <div class="btn-group" role="group" aria-label="Basic example">
+                    <div class="btn-group" role="group" aria-label="Basic example" style="width:69%">
                         <a id="todayButton" href="#" class="btn btn-link text-decoration-none">اليوم</a>
                         <span class="spacer"></span>
                         <a id="yesterdayButton" href="#" class="btn btn-link text-decoration-none">أمس</a>
@@ -45,7 +46,7 @@
                 <br />
                 <div id="errorMessage" class="alert alert-danger" style="display:none;"></div>
                 <div id="resultContainer">
-                    <table id="dataTable" class="table table-bordered">
+                    <table id="dataTable" class="table table-bordered" style="border-color:white">
                         <thead>
                             <tr>
                                 <th>اسم السوق</th>
@@ -67,7 +68,7 @@
         </div>
     </div>
 </div>
-<canvas id="myChart" width="400" height="400"></canvas>
+<canvas id="myChart" style="width: 100%; height: auto;"></canvas>
 
 <script>
     $(document).ready(function () {
@@ -75,12 +76,12 @@
     });
 
     function drawChart(data) {
-        var labels = data.map(function (item) { return item.shortName; }); // استخراج الأسماء من البيانات
-        var values = data.map(function (item) { return item.appItem; }); // استخراج القيم من البيانات
+        var labels = data.map(function (item) { return item.shortName; });
+        var values = data.map(function (item) { return item.appItem; });
 
         var ctx = document.getElementById('myChart').getContext('2d');
         var myChart = new Chart(ctx, {
-            type: 'bar',
+            type: 'line',
             data: {
                 labels: labels,
                 datasets: [{
@@ -102,6 +103,7 @@
             }
         });
     }
+
     $(document).ready(function () {
         // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
         function getData(period) {
@@ -119,10 +121,9 @@
                     $('#loading').hide();
                     $('#dataTable tbody').empty(); // Clear previous data
                     if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
-                        $.each(data.item_Collection4, function (index, item) {
-                            // Display data in the table
-                            $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
-                        });
+                        var startIndex = 0; // بدء العرض من السطر الأول
+                        var endIndex = 4; // عرض حتى السطر الخامس
+                        displayData(data.item_Collection4, startIndex, endIndex);
                         drawChart(data.item_Collection4); // Call the function to draw the chart
                     }
                 },
@@ -134,7 +135,41 @@
             });
         }
 
-        // ربط كل زر بوظيفة تقوم بإرسال طلب AJAX عند النقر عليه
+        function displayData(data, startIndex, endIndex) {
+            $('#dataTable tbody').empty(); // Clear previous data and buttons
+
+            for (var i = startIndex; i <= endIndex && i < data.length; i++) {
+                var item = data[i];
+                $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+            }
+            $('#pagination').remove();
+
+            // إضافة أزرار التنقل بين الصفحات
+            var prevButton = $('<button class="btn btn-primary">السابق</button>');
+            var nextButton = $('<button class="btn btn-primary">التالي</button>');
+            $('#dataTable').after('<div id="pagination"></div>');
+            $('#pagination').append(prevButton, nextButton);
+
+            // ربط معالجات الأحداث للأزرار
+            prevButton.click(function () {
+                startIndex = Math.max(startIndex - 5, 0);
+                endIndex = startIndex + 4;
+                displayData(data, startIndex, endIndex);
+            });
+
+            nextButton.click(function () {
+                startIndex = Math.min(startIndex + 5, data.length - 1);
+                endIndex = Math.min(endIndex + 5, data.length - 1);
+                displayData(data, startIndex, endIndex);
+            });
+
+            // إخفاء/إظهار أزرار التنقل حسب الحاجة
+            prevButton.toggle(startIndex > 0);
+            nextButton.toggle(endIndex < data.length - 1);
+        }
+
+
+
         $('#todayButton').click(function () {
             getData(1); // Value sent to the controller when clicking the "Today" button
         });
@@ -152,68 +187,13 @@
         });
 
         // Call the getData function when the page loads
-        getData(1); // يمكنك تحديد القيمة الافتراضية هنا
-
+       /*  getData(1); */ // يمكنك تحديد القيمة الافتراضية هنا
     });
 
 
-    //$(document).ready(function () {
-    //    // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
-    //    function getData(period) {
-    //        $('#loading').show();
-    //        var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
-
-    //        $.ajax({
-    //            url: '/Items/GetDataDash',
-    //            type: 'GET',
-    //            data: {
-    //                XXX: period, // Send the numerical value of the selected period
-    //                selectedMarkets: selectedMarkets // Send the selected markets as an array
-    //            },
-    //            success: function (data) {
-    //                $('#loading').hide();
-    //                $('#dataTable tbody').empty(); // Clear previous data
-    //                if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
-    //                    $.each(data.item_Collection4, function (index, item) {
-    //                        // Display data in the table
-    //                        $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
-    //                    });
-    //                    drawChart(data.item_Collection4); // Call the function to draw the chart
-    //                }
-    //            },
-    //            error: function () {
-    //                alert('An error occurred while fetching the data');
-    //                $('#loading').hide();
-    //                $('#dataTable tbody').empty();
-    //            }
-    //        });
-    //    }
-
-
-    //    // ربط كل زر بوظيفة تقوم بإرسال طلب AJAX عند النقر عليه
-    //    $('#todayButton').click(function () {
-    //        getData(1); // Value sent to the controller when clicking the "Today" button
-    //    });
-
-    //    $('#yesterdayButton').click(function () {
-    //        getData(2); // Value sent to the controller when clicking the "Yesterday" button
-    //    });
-
-    //    $('#weeklyButton').click(function () {
-    //        getData(3); // Value sent to the controller when clicking the "Week" button
-    //    });
-
-    //    $('#monthlyButton').click(function () {
-    //        getData(4); // Value sent to the controller when clicking the "Month" button
-    //    });
-
-    //    // Call the getData function when the page loads
-    //    getData(1); // يمكنك تحديد القيمة الافتراضية هنا
-
-    //});
 </script>
 
-
+<script src="~/js/chartnew.js"></script>
 <script src="~/js/multiselect-dropdown.js"></script>
 
 <script type="text/javascript">
@@ -237,5 +217,5 @@
     });
 </script>
 <script>
-   
+
 </script>

@@ -1377,7 +1377,7 @@ namespace MCE_Electronic_Orders.Controllers
                     string ssss = row["IP_ADDRESS"].ToString();
                     string ssss1 = "192.168.30.15";
 
-                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss1 + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
+                    using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
                     {
                         OracleCommand cmd1 = new OracleCommand();
                         cmd1.CommandType = CommandType.Text;
