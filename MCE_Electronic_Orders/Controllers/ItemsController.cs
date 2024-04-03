@@ -1323,6 +1323,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewData["MarketConnectedCount"] = marketconnl;
             ViewData["MarketDisconnectedCount"] = marketdiscon;
 
+
             return (model);
         }
 
@@ -1472,12 +1473,12 @@ namespace MCE_Electronic_Orders.Controllers
                             string ss = "غير متصل";
                             marketitem.Add(new senter()
                             {
-                                AppItem = 0,//عدد فواتير
-                                CheckInvest = 0,// عدد الفواتير المرتجعة
+                                AppItem = 4,//عدد فواتير
+                                CheckInvest = 2,// عدد الفواتير المرتجعة
                                 ShortName = row["MARKET_NAME"].ToString(),//اسم السوق
-                                ItemPriceType = 0,//مجموع المبيعات
-                                ItemSalePrice = 0,//مجموع المرتجعات
-                                IssueUnit = 0//عدد الفواتير الملغية
+                                ItemPriceType = 4,//مجموع المبيعات
+                                ItemSalePrice = 4,//مجموع المرتجعات
+                                IssueUnit = 4//عدد الفواتير الملغية
 
 
                             });

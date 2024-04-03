@@ -1,221 +1,345 @@
-﻿@model MCE_Electronic_Orders.Models.senter
+﻿    @model MCE_Electronic_Orders.Models.senter
 
-@{
-    ViewData["Title"] = "Enquiry";
-}
-@* <h1>استعلام</h1> *@
-<style>
-    /* تحديد لون النص عندما يكون الزر في حالة :active */
-    .btn-link:active {
-        color: orange; /* تغيير اللون إلى اللون البرتقالي */
+    @{
+        ViewData["Title"] = "Enquiry";
     }
+    <style>
+        /* تحديد لون النص عندما يكون الزر في حالة :active */
+        .btn-link:active {
+            color: orange;
+        }
 
 
-    /* تغيير حجم وسمك الخط للأزرار */
-    .btn-link.text-decoration-none {
-        font-size: 16px;
-        font-weight: bold;
-    }
-    /* تحديد حجم المسافة */
-    .spacer {
-        margin-right: 10px; /* تحديد المسافة اليمنى بين الأزرار */
-        margin-left: 40px; /* تحديد المسافة اليسرى بين الأزرار */
-    }
-</style>
-<h1 style="direction: ltr;">Dashboard</h1>
-<div class="row">
-    <div class="container" style="border:solid;color:ghostwhite;max-width:98%;max-height:2300px">
-        <div class="col-md-12">
-            <form asp-action="SaveDataAction" id="myForm">
-                <div class="col-md-3 order-last" style="color:black">
-                    <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" required></select>
-                </div>
-                <br />
-                <br />
-                <div class="col-md-9">
-                    <div class="btn-group" role="group" aria-label="Basic example" style="width:69%">
-                        <a id="todayButton" href="#" class="btn btn-link text-decoration-none">اليوم</a>
-                        <span class="spacer"></span>
-                        <a id="yesterdayButton" href="#" class="btn btn-link text-decoration-none">أمس</a>
-                        <span class="spacer"></span>
-                        <a id="weeklyButton" href="#" class="btn btn-link text-decoration-none">أسبوع</a>
-                        <span class="spacer"></span>
-                        <a id="monthlyButton" href="#" class="btn btn-link text-decoration-none">شهري</a>
+        /* تغيير حجم وسمك الخط للأزرار */
+        .btn-link.text-decoration-none {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        /* تحديد حجم المسافة */
+        .spacer {
+            margin-right: 10px; /* تحديد المسافة اليمنى بين الأزرار */
+            margin-left: 40px; /* تحديد المسافة اليسرى بين الأزرار */
+        }
+
+        .nav-link:not(.active) {
+            padding: 5px 10px; /* إضافة تباعد داخلي للزر */
+            border-radius: 5px; /* تعيين شكل حواف الحدود */
+        }
+
+        .nav-link.active {
+            font-size: 20px; /* حجم النص أكبر للزر المحدد */
+            color: orange;
+        }
+
+        /* إضافة ظل حول علامات التبويب */
+        .nav-tabs {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); /* يمكن تعديل قيم الظل حسب الحاجة */
+            font-size: 14px; /* تقليل حجم النص */
+            margin-top: 5px;
+        }
+            /* تصغير حجم علامات التبويب */
+
+
+            .nav-tabs .nav-link {
+                padding: 7px 22px; /* تقليل الهوامش داخل الأزرار */
+                font-size: 28px;
+                border-radius: 20Px;
+                font-family: system-ui;
+            }
+
+        .nav-tabs {
+            position: relative;
+            top: -99px; /* تعديل القيمة وفقا للمسافة المطلوبة */
+            position: relative;
+            top: -86px;
+            border: -2px solid transparent;
+            border-radius: 55px;
+            padding: -44px 770px;
+            /* display: inline-block; */
+            margin-right: 10px;
+            border-color:dimgrey ;
+            box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.75); /* إضافة ظل */
+        }
+
+        #myTab {
+            max-width: 700px; /* تحديد عرض أقصى للعنصر */
+            overflow: revert; /* إخفاء أي محتوى يتجاوز الحدود */
+        }
+            .nav-tabs .nav-item {
+                margin-right: 39px; /* تعيين مسافة بين الأزرار */
+                box-shadow: -5 24px 16px rgba(0,0,0,0.1); /* إضافة ظل للأزرار */
+
+            }
+
+        .nav-link {
+            transition: color 0.3s ease-in-out;
+        }
+
+            .nav-link.active {
+                color: orange;
+                transform: scale(1.2);
+            }
+
+    </style>
+
+    <h1 style="direction: ltr;">Dashboard</h1>
+    <div class="row">
+        <div class="container" style= max-width: 98%; max-height: 2300px; box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5);">
+            <div class="col-md-12">
+                <form asp-action="SaveDataAction" id="myForm">
+                    <div class="col-md-3 order-last" ;">
+                        <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" style="border: 2px solid black; width: 200px; height: 40px;" required></select>
                     </div>
-                </div>
-                <br />
+                    <br />
+                    <br />
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row">
+        <div class="col-md-9" style="position: relative; top:89px;">
+            <ul class="nav nav-tabs" id="myTab" role="tablist">
+                <li class="nav-item">
+                    <a id="todayButton" class="nav-link active" href="#">اليوم</a>
+                </li>
+                <li class="nav-item">
+                    <a id="yesterdayButton" class="nav-link" href="#">أمس</a>
+                </li>
+                <li class="nav-item">
+                    <a id="weeklyButton" class="nav-link" href="#">أسبوع</a>
+                </li>
+                <li class="nav-item">
+                    <a id="monthlyButton" class="nav-link" href="#">شهري</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="container" style="border:solid;color:ghostwhite;box- box-shadow: 0 14px 16px rgba(0,0,0,0.1);max-width:98%;max-height:2300px">
+            <div class="col-md-12">
                 <div id="errorMessage" class="alert alert-danger" style="display:none;"></div>
                 <div id="resultContainer">
                     <table id="dataTable" class="table table-bordered" style="border-color:white">
                         <thead>
+                            <tr>
+                                <th colspan="6"></th>
+                            </tr>
                             <tr>
                                 <th>اسم السوق</th>
                                 <th>عدد الفواتير</th>
                                 <th>مجموع المبيعات</th>
                                 <th>عدد الفواتير المرتجعة</th>
                                 <th>مجموع المرتجعات</th>
-                                <th>عدد الفواتير الملغية</th>
+                                <th>    </th>
                             </tr>
                         </thead>
                         <tbody>
                         </tbody>
                     </table>
+
                 </div>
                 <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
                     <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
                 </div>
-            </form>
+            </div>
         </div>
     </div>
-</div>
-<canvas id="myChart" style="width: 100%; height: auto;"></canvas>
 
-<script>
-    $(document).ready(function () {
-        getData3(); // استدعاء الدالة عند تحميل الصفحة
-    });
 
-    function drawChart(data) {
-        var labels = data.map(function (item) { return item.shortName; });
-        var values = data.map(function (item) { return item.appItem; });
+    <canvas id="myChart" style="width: 100%; height: auto;"></canvas>
 
-        var ctx = document.getElementById('myChart').getContext('2d');
-        var myChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: 'عدد الفواتير',
-                    data: values,
-                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                    borderColor: 'rgba(255, 99, 132, 1)',
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                scales: {
-                    yAxes: [{
-                        ticks: {
-                            beginAtZero: true
-                        }
-                    }]
-                }
-            }
+    <script>
+        $(document).ready(function () {
+            getData3(); // استدعاء الدالة عند تحميل الصفحة
         });
-    }
 
-    $(document).ready(function () {
-        // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
-        function getData(period) {
-            $('#loading').show();
-            var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
+        function drawChart(data) {
+            var labels = data.map(function (item) { return item.shortName; });
+            var values = data.map(function (item) { return item.appItem; });
 
-            $.ajax({
-                url: '/Items/GetDataDash',
-                type: 'GET',
+            var ctx = document.getElementById('myChart').getContext('2d');
+            var myChart = new Chart(ctx, {
+                type: 'line',
                 data: {
-                    XXX: period, // Send the numerical value of the selected period
-                    selectedMarkets: JSON.stringify(selectedMarkets) // Send the selected markets as an array
+                    labels: labels,
+                    datasets: [{
+                        label: 'عدد الفواتير',
+                        data: values,
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
                 },
-                success: function (data) {
-                    $('#loading').hide();
-                    $('#dataTable tbody').empty(); // Clear previous data
-                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
-                        var startIndex = 0; // بدء العرض من السطر الأول
-                        var endIndex = 4; // عرض حتى السطر الخامس
-                        displayData(data.item_Collection4, startIndex, endIndex);
-                        drawChart(data.item_Collection4); // Call the function to draw the chart
+                options: {
+                    scales: {
+                        yAxes: [{
+                            ticks: {
+                                beginAtZero: true
+                            }
+                        }]
                     }
-                },
-                error: function () {
-                    alert('An error occurred while fetching the data');
-                    $('#loading').hide();
-                    $('#dataTable tbody').empty();
                 }
             });
         }
 
-        function displayData(data, startIndex, endIndex) {
-            $('#dataTable tbody').empty(); // Clear previous data and buttons
+        $(document).ready(function () {
+            // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
+            function getData(period) {
+                $('#loading').show();
+                var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
 
-            for (var i = startIndex; i <= endIndex && i < data.length; i++) {
-                var item = data[i];
-                $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+                $.ajax({
+                    url: '/Items/GetDataDash',
+                    type: 'GET',
+                    data: {
+                        XXX: period, // Send the numerical value of the selected period
+                        selectedMarkets: JSON.stringify(selectedMarkets) // Send the selected markets as an array
+                    },
+                    success: function (data) {
+                        $('#loading').hide();
+                        $('#dataTable tbody').empty(); // Clear previous data
+                        if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                            var startIndex = 0; // بدء العرض من السطر الأول
+                            var endIndex = 4; // عرض حتى السطر الخامس
+                            displayData(data.item_Collection4, startIndex, endIndex);
+                            drawChart(data.item_Collection4); // Call the function to draw the chart
+                        }
+                    },
+                    error: function () {
+                        alert('An error occurred while fetching the data');
+                        $('#loading').hide();
+                        $('#dataTable tbody').empty();
+                    }
+                });
             }
-            $('#pagination').remove();
 
-            // إضافة أزرار التنقل بين الصفحات
-            var prevButton = $('<button class="btn btn-primary">السابق</button>');
-            var nextButton = $('<button class="btn btn-primary">التالي</button>');
-            $('#dataTable').after('<div id="pagination"></div>');
-            $('#pagination').append(prevButton, nextButton);
+            function displayData(data, startIndex, endIndex) {
+                $('#dataTable tbody').empty(); // Clear previous data and buttons
 
-            // ربط معالجات الأحداث للأزرار
-            prevButton.click(function () {
-                startIndex = Math.max(startIndex - 5, 0);
-                endIndex = startIndex + 4;
-                displayData(data, startIndex, endIndex);
+                for (var i = startIndex; i <= endIndex && i < data.length; i++) {
+                    var item = data[i];
+                    $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+
+                }
+                $('#pagination').remove();
+
+                // إضافة أزرار التنقل بين الصفحات
+                var prevButton = $('<button class="btn btn-primary">السابق</button>');
+                var nextButton = $('<button class="btn btn-primary">التالي</button>');
+                $('#dataTable').after('<div id="pagination"></div>');
+                $('#pagination').append(prevButton, nextButton);
+
+                // ربط معالجات الأحداث للأزرار
+                prevButton.click(function () {
+                    startIndex = Math.max(startIndex - 5, 0);
+                    endIndex = startIndex + 4;
+                    displayData(data, startIndex, endIndex);
+                });
+
+                nextButton.click(function () {
+                    startIndex = Math.min(startIndex + 5, data.length - 1);
+                    endIndex = Math.min(endIndex + 5, data.length - 1);
+                    displayData(data, startIndex, endIndex);
+                });
+
+                // إخفاء/إظهار أزرار التنقل حسب الحاجة
+                prevButton.toggle(startIndex > 0);
+                nextButton.toggle(endIndex < data.length - 1);
+            }
+
+
+
+            $('#todayButton').click(function () {
+                getData(1); // Value sent to the controller when clicking the "Today" button
             });
 
-            nextButton.click(function () {
-                startIndex = Math.min(startIndex + 5, data.length - 1);
-                endIndex = Math.min(endIndex + 5, data.length - 1);
-                displayData(data, startIndex, endIndex);
+            $('#yesterdayButton').click(function () {
+                getData(2); // Value sent to the controller when clicking the "Yesterday" button
             });
 
-            // إخفاء/إظهار أزرار التنقل حسب الحاجة
-            prevButton.toggle(startIndex > 0);
-            nextButton.toggle(endIndex < data.length - 1);
-        }
+            $('#weeklyButton').click(function () {
+                getData(3); // Value sent to the controller when clicking the "Week" button
+            });
 
+            $('#monthlyButton').click(function () {
+                getData(4); // Value sent to the controller when clicking the "Month" button
+            });
 
-
-        $('#todayButton').click(function () {
-            getData(1); // Value sent to the controller when clicking the "Today" button
+            // Call the getData function when the page loads
+            /*  getData(1); */ // يمكنك تحديد القيمة الافتراضية هنا
         });
 
-        $('#yesterdayButton').click(function () {
-            getData(2); // Value sent to the controller when clicking the "Yesterday" button
+
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/js/multiselect-dropdown.js"></script>
+
+    <script type="text/javascript">
+        $(function () {
+            $('#lstMarkets').multiselect({
+                includeSelectAllOption: true
+            });
         });
 
-        $('#weeklyButton').click(function () {
-            getData(3); // Value sent to the controller when clicking the "Week" button
+    </script>
+    <script>
+        $(document).ready(function () {
+            // اضافة معالج الحدث لكل زر
+            $('#todayButton, #yesterdayButton, #weeklyButton, #monthlyButton').click(function () {
+                // إزالة أي لون محدد من الأزرار الأخرى
+                $('.nav-link').not(this).removeClass('active');
+
+                // تغيير لون الزر المختار إلى البرتقالي
+                $(this).addClass('active');
+            });
         });
+    </script>
+    @* <script>
+        $(document).ready(function () {
+            // اضافة معالج الحدث لكل علامة تبويب
+            $('.nav-link').click(function () {
+                // إزالة أي لون محدد من علامات التبويب الأخرى
+                $('.nav-link').removeClass('active');
+                // إزالة أي لون خلفية من علامات التبويب الأخرى
+                $('.nav-link').css('background-color', '');
 
-        $('#monthlyButton').click(function () {
-            getData(4); // Value sent to the controller when clicking the "Month" button
+                // إضافة لون أخضر للعلامة التبويب المحددة
+                $(this).addClass('active');
+                $(this).css('background-color', 'rgba(169, 169, 169, 0.3)'); // تخفيف الشفافية إلى 0.3
+            });
         });
+    </script>
+     *@
+    <script>
+        $(document).ready(function () {
+            $('.nav-link').click(function () {
+                // إزالة أي لون محدد من عناصر التبويب الأخرى
+                $('.nav-link').removeClass('active');
 
-        // Call the getData function when the page loads
-       /*  getData(1); */ // يمكنك تحديد القيمة الافتراضية هنا
-    });
+                // تغيير لون النص للعنصر النشط إلى البرتقالي
+                $(this).addClass('active').css('color', 'orange');
 
-
-</script>
-
-<script src="~/js/chartnew.js"></script>
-<script src="~/js/multiselect-dropdown.js"></script>
-
-<script type="text/javascript">
-    $(function () {
-        $('#lstMarkets').multiselect({
-            includeSelectAllOption: true
+                // إعادة تعيين لون النص لعناصر التبويب الغير نشطة
+                $('.nav-link').not(this).css('color', '');
+            });
         });
-    });
+    </script>
+    <script>
+        $(document).ready(function () {
+            $('.nav-link').click(function () {
+                // إزالة أي لون محدد من عناصر التبويب الأخرى
+                $('.nav-link').removeClass('active');
 
-</script>
-<script>
-    $(document).ready(function () {
-        // اضافة معالج الحدث لكل زر
-        $('#todayButton, #yesterdayButton, #weeklyButton, #monthlyButton').click(function () {
-            // إزالة أي لون محدد من الأزرار الأخرى
-            $('.btn-link').not(this).css('color', '');
+                // تغيير لون النص للعنصر النشط إلى البرتقالي
+                $(this).addClass('active');
 
-            // تغيير لون الزر المختار إلى البرتقالي
-            $(this).css('color', 'orange');
+                // إعادة تعيين لون النص لعناصر التبويب الغير نشطة
+                $('.nav-link').not(this).css('color', '');
+            });
         });
-    });
-</script>
-<script>
-
-</script>
+    </script>
+  
