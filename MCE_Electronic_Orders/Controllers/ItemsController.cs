@@ -1340,6 +1340,12 @@ namespace MCE_Electronic_Orders.Controllers
             int marketconnl = 0;
             int marketdiscon = 0;
             List<senter> marketitem = new List<senter>();
+
+            decimal totalInvoices = 0;
+            decimal totalSales = 0;
+            decimal totalReturns = 0;
+            decimal totalReturnedInvoices = 0;
+            decimal totalCancelledInvoices = 0;
             try
             {
                 DataTable dt = new DataTable();
@@ -1447,6 +1453,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
                                     });
+
                                 }
                               
                             }

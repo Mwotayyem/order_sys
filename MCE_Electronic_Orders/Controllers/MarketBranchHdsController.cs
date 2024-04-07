@@ -801,7 +801,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
         {
-
+            priceupdate(DTL);
 
             //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
@@ -818,6 +818,39 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             _context.SaveChanges();
             return Json(new { success = true, message = "تم الحفظ بنجاح" });
             //return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
+
+        }
+        public void priceupdate(Mixed_Check_Hd_Dtl DTL)
+        {
+
+            try
+            {
+
+           
+            {
+                string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='"+DTL.Itemno+"' and ITEM_PRICE_TYPE=1";
+                    string sqlCommand1 = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + DTL.Itemno + "' and ITEM_PRICE_TYPE=1";
+                    string sqlCommand2 = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + DTL.Itemno + "' and ITEM_PRICE_TYPE=1";
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                using (constr)
+                {
+                    OracleCommand cmd = new OracleCommand();
+                    constr.Open();
+                    cmd.Connection = constr;
+                    cmd.CommandText = sqlCommand;
+                    cmd.CommandType = CommandType.Text;
+                    cmd.ExecuteNonQuery();
+                    constr.Close();
+                }
+
+                
+            }
+            }
+            catch (Exception)
+            {
+
+                throw;
+            }
 
         }
 

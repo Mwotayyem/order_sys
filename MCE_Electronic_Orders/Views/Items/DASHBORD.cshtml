@@ -80,6 +80,54 @@
                 transform: scale(1.2);
             }
 
+    .dashboard {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .totals-container {
+        position: absolute;
+        top: -30px;
+        left: 306px;
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .totals-group {
+        margin-right:150px;
+    }
+
+        .totals-group p {
+            font-size: 21px; /* حجم الخط */
+            font-weight: bold; /* جعل الخط غامقًا */
+        }
+
+    #paginationContainer {
+        position: fixed;
+        bottom: 330px; /* تحديد المسافة من الأسفل */
+        left: 77%; /* تحديد المسافة من اليسار */
+        transform: translateX(-50%); /* للمحاذاة في منتصف الصفحة أفقيا */
+        width: 11%; /* تحديد العرض بنسبة مئوية أو بقيمة ثابتة */
+        max-width: 700px; /* قد ترغب في تحديد حد أقصى للعرض */
+        padding: 10px; /* إضافة حشو لتحسين المظهر */
+        background-color: #fff; /* لتحسين رؤية العنصر */
+        z-index: 1000; /* إعطاء قيمة لتحديد الترتيب أمام العناصر الأخرى */
+    }
+
+    #myChart {
+       
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: auto;
+        z-index: 999; /* تأكد من أن العنصر أمام العناصر الأخرى */
+    }
+
+
+   
+
+
     </style>
 
     <h1 style="direction: ltr;">Dashboard</h1>
@@ -96,6 +144,26 @@
             </div>
         </div>
     </div>
+<div class="dashboard">
+    <div class="totals-container" id="totalsContainer" style="display: none;">
+        <div class="totals-group">
+            <p>عدد الفواتير: <span id="totalInvoices"></span></p>
+            <p>مجموع المبيعات: <span id="totalSales"></span></p>
+        </div>
+        <div class="totals-group">
+            <p>عدد الفواتير المرتجعة: <span id="totalReturnedInvoices"></span></p>
+            <p>مجموع المرتجعات: <span id="totalReturns"></span></p>
+        </div>
+        <div class="totals-group">
+            <p>عدد الفواتير الملغية: <span id="totalCancelledInvoices"></span></p>
+        </div>
+    </div>
+    <div id="dataTable"></div>
+</div>
+
+
+
+
 
 
     <div class="row">
@@ -133,14 +201,18 @@
                                 <th>مجموع المبيعات</th>
                                 <th>عدد الفواتير المرتجعة</th>
                                 <th>مجموع المرتجعات</th>
-                                <th>    </th>
+                            <th>عدد الفواتير الملغية</th>
                             </tr>
                         </thead>
                         <tbody>
                         </tbody>
                     </table>
 
-                </div>
+
+            <div id="dataTable"></div>
+
+
+            <div id="paginationContainer"></div>
                 <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
                     <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
                 </div>
@@ -149,7 +221,7 @@
     </div>
 
 
-    <canvas id="myChart" style="width: 100%; height: auto;"></canvas>
+    <canvas id="myChart"></canvas>
 
     <script>
         $(document).ready(function () {
@@ -184,94 +256,103 @@
                 }
             });
         }
+    $(document).ready(function () {
+        // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
+        function getData(period) {
+            $('#loading').show();
+            var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
 
-        $(document).ready(function () {
-            // الوظيفة التي ستستخدم لإرسال طلب AJAX وعرض البيانات في الجدول
-            function getData(period) {
-                $('#loading').show();
-                var selectedMarkets = $('#lstMarkets').val(); // Get the selected markets as an array
-
-                $.ajax({
-                    url: '/Items/GetDataDash',
-                    type: 'GET',
-                    data: {
-                        XXX: period, // Send the numerical value of the selected period
-                        selectedMarkets: JSON.stringify(selectedMarkets) // Send the selected markets as an array
-                    },
-                    success: function (data) {
-                        $('#loading').hide();
-                        $('#dataTable tbody').empty(); // Clear previous data
-                        if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
-                            var startIndex = 0; // بدء العرض من السطر الأول
-                            var endIndex = 4; // عرض حتى السطر الخامس
-                            displayData(data.item_Collection4, startIndex, endIndex);
-                            drawChart(data.item_Collection4); // Call the function to draw the chart
-                        }
-                    },
-                    error: function () {
-                        alert('An error occurred while fetching the data');
-                        $('#loading').hide();
-                        $('#dataTable tbody').empty();
+            $.ajax({
+                url: '/Items/GetDataDash',
+                type: 'GET',
+                data: {
+                    XXX: period, // Send the numerical value of the selected period
+                    selectedMarkets: JSON.stringify(selectedMarkets) // Send the selected markets as an array
+                },
+                success: function (data) {
+                    $('#loading').hide();
+                    $('#dataTable tbody').empty(); // Clear previous data
+                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                        var startIndex = 0; // بدء العرض من السطر الأول
+                        var endIndex = 4; // عرض حتى السطر الخامس
+                        displayData(data.item_Collection4, startIndex, endIndex);
+                        drawChart(data.item_Collection4); // Call the function to draw the chart
+                        calculateTotals(data); // تحديث مجاميع البيانات
+                        $('.totals-container').show();
                     }
-                });
+                },
+                error: function () {
+                    alert('An error occurred while fetching the data');
+                    $('#loading').hide();
+                    $('#dataTable tbody').empty();
+                }
+            });
+        }
+
+        function displayData(data, startIndex, endIndex) {
+            $('#dataTable tbody').empty(); // تفريغ البيانات السابقة والأزرار
+
+            for (var i = startIndex; i <= endIndex && i < data.length; i++) {
+                var item = data[i];
+                $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
             }
 
-            function displayData(data, startIndex, endIndex) {
-                $('#dataTable tbody').empty(); // Clear previous data and buttons
+            $('#paginationContainer').empty(); // تفريغ أي عناصر سابقة في paginationContainer
 
-                for (var i = startIndex; i <= endIndex && i < data.length; i++) {
-                    var item = data[i];
-                    $('#dataTable tbody').append('<tr><td>' + item.shortName + '</td><td>' + item.appItem + '</td><td>' + item.itemPriceType + '</td><td>' + item.checkInvest + '</td><td>' + item.itemSalePrice + '</td><td>' + item.issueUnit + '</td></tr>');
+            // إضافة زر السابق
+            var prevButton = $('<button class="btn btn-primary">السابق</button>');
+            $('#paginationContainer').append(prevButton);
 
-                }
-                $('#pagination').remove();
+            // إضافة أزرار الصفحات
+            for (var i = 0; i < Math.ceil(data.length / 5); i++) {
+                var pageButton = $('<button class="btn btn-primary">' + (i + 1) + '</button>');
+                $('#paginationContainer').append(pageButton);
 
-                // إضافة أزرار التنقل بين الصفحات
-                var prevButton = $('<button class="btn btn-primary">السابق</button>');
-                var nextButton = $('<button class="btn btn-primary">التالي</button>');
-                $('#dataTable').after('<div id="pagination"></div>');
-                $('#pagination').append(prevButton, nextButton);
-
-                // ربط معالجات الأحداث للأزرار
-                prevButton.click(function () {
-                    startIndex = Math.max(startIndex - 5, 0);
+                pageButton.click(function () {
+                    var pageNumber = $(this).text();
+                    startIndex = (pageNumber - 1) * 5;
                     endIndex = startIndex + 4;
                     displayData(data, startIndex, endIndex);
                 });
-
-                nextButton.click(function () {
-                    startIndex = Math.min(startIndex + 5, data.length - 1);
-                    endIndex = Math.min(endIndex + 5, data.length - 1);
-                    displayData(data, startIndex, endIndex);
-                });
-
-                // إخفاء/إظهار أزرار التنقل حسب الحاجة
-                prevButton.toggle(startIndex > 0);
-                nextButton.toggle(endIndex < data.length - 1);
             }
 
+            // إضافة زر التالي
+            var nextButton = $('<button class="btn btn-primary">التالي</button>');
+            $('#paginationContainer').append(nextButton);
 
-
-            $('#todayButton').click(function () {
-                getData(1); // Value sent to the controller when clicking the "Today" button
+            // ربط معالجات الأحداث للأزرار
+            prevButton.click(function () {
+                startIndex = Math.max(startIndex - 5, 0);
+                endIndex = startIndex + 4;
+                displayData(data, startIndex, endIndex);
             });
 
-            $('#yesterdayButton').click(function () {
-                getData(2); // Value sent to the controller when clicking the "Yesterday" button
+            nextButton.click(function () {
+                startIndex = Math.min(startIndex + 5, data.length - 1);
+                endIndex = Math.min(endIndex + 5, data.length - 1);
+                displayData(data, startIndex, endIndex);
             });
+        }
 
-            $('#weeklyButton').click(function () {
-                getData(3); // Value sent to the controller when clicking the "Week" button
-            });
-
-            $('#monthlyButton').click(function () {
-                getData(4); // Value sent to the controller when clicking the "Month" button
-            });
-
-            // Call the getData function when the page loads
-            /*  getData(1); */ // يمكنك تحديد القيمة الافتراضية هنا
+        $('#todayButton').click(function () {
+            getData(1); // Value sent to the controller when clicking the "Today" button
         });
 
+        $('#yesterdayButton').click(function () {
+            getData(2); // Value sent to the controller when clicking the "Yesterday" button
+        });
+
+        $('#weeklyButton').click(function () {
+            getData(3); // Value sent to the controller when clicking the "Week" button
+        });
+
+        $('#monthlyButton').click(function () {
+            getData(4); // Value sent to the controller when clicking the "Month" button
+        });
+
+        // Call the getData function when the page loads
+        /*  getData(1); */ // يمكنك تحديد القيمة الافتراضية هنا
+    });
 
     </script>
 
@@ -298,22 +379,7 @@
             });
         });
     </script>
-    @* <script>
-        $(document).ready(function () {
-            // اضافة معالج الحدث لكل علامة تبويب
-            $('.nav-link').click(function () {
-                // إزالة أي لون محدد من علامات التبويب الأخرى
-                $('.nav-link').removeClass('active');
-                // إزالة أي لون خلفية من علامات التبويب الأخرى
-                $('.nav-link').css('background-color', '');
-
-                // إضافة لون أخضر للعلامة التبويب المحددة
-                $(this).addClass('active');
-                $(this).css('background-color', 'rgba(169, 169, 169, 0.3)'); // تخفيف الشفافية إلى 0.3
-            });
-        });
-    </script>
-     *@
+  
     <script>
         $(document).ready(function () {
             $('.nav-link').click(function () {
@@ -342,4 +408,39 @@
             });
         });
     </script>
-  
+   
+  <script>
+    function calculateTotals(data) {
+        var totalInvoices = 0;
+        var totalSales = 0;
+        var totalReturns = 0;
+        var totalReturnedInvoices = 0;
+        var totalCancelledInvoices = 0;
+
+        if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+            $.each(data.item_Collection4, function (index, item) {
+                totalInvoices += item.appItem;
+                totalSales += item.itemPriceType;
+                totalReturnedInvoices += item.checkInvest;
+                totalReturns += item.itemSalePrice;
+                totalCancelledInvoices += item.issueUnit;
+            });
+        }
+
+        // تحديث عناصر HTML بالقيم الجديدة
+        $('#totalInvoices').text(totalInvoices);
+        $('#totalSales').text(totalSales);
+        $('#totalReturnedInvoices').text(totalReturnedInvoices);
+        $('#totalReturns').text(totalReturns);
+        $('#totalCancelledInvoices').text(totalCancelledInvoices);
+    }
+
+    $(document).ajaxSuccess(function (event, jqXHR, ajaxOptions, data) {
+        if (ajaxOptions.url === '/Items/GetDataDash') {
+            // إذا كان طلب AJAX هو الخاص بجلب البيانات، قم بتجميع القيم وتحديث العناصر HTML
+            calculateTotals(data);
+        }
+    });
+
+
+  </script>

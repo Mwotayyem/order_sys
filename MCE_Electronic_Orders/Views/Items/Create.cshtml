@@ -76,7 +76,7 @@
                     <thead>
                         <tr class="table-active" style="border-radius:5px">
                             <th></th>
-                            <th style="text-align: left;">ادخال المادة </th>
+                            <th style="text-align: center;">ادخال المادة </th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -87,271 +87,193 @@
                                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                                 <div class="form-group">
                                     <label asp-for="ItemCode" class="control-label"></label>
-                                    <input asp-for="ItemCode" class="form-control" required autofocus  />
 
-
+                                    <input id="field1" asp-for="ItemCode" class="form-control" tabindex="1" required autofocus onblur="return validateField(1)" />
                                     <span asp-validation-for="ItemCode" class="text-danger"></span>
                                 </div>
                             </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="MainGroup" class="control-label"></label>
 
-                                    <br />
-                                    <select id="MainGroup" asp-for="MainGroup" class="js-example-basic-single form-control" asp-items="ViewBag.resulttypee" >
-                                        <option value="0">--أختر--</option>
-                                    </select>
-
-                                    <span asp-validation-for="MainGroup" class="text-danger"></span>
-
-                                </div>
-
-
-
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="SubGroup" class="control-label"></label>
-
-                                    <br />
-                                    <select id="SubGroup" asp-for="SubGroup" class="js-example-basic-single form-control">
-                                        <option value="0">--أختر--</option>
-                                    </select>
-
-                                    <span asp-validation-for="SubGroup" class="text-danger"></span>
-
-                                </div>
-
-                            </td>
-                        </tr>
-                        <tr class="table-primary">
-                            <td class="table-primary">
-
-
+                            <!-- الحقل الثاني -->
+                            <td class="table-primary" style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Group1" class="control-label"></label>
-
                                     <br />
-                                    <select asp-for="Group1" id="Group1" class="js-example-basic-single form-control" asp-items=" ViewBag.Group1">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field2" asp-for="Group1" class="js-example-basic-single form-control" asp-items="ViewBag.Group1" tabindex="2" required autofocus onblur="return validateField(2)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="Group1" class="text-danger"></span>
-
-
-
-
-
-
                                 </div>
                             </td>
 
 
+
+                            <!-- الحقل الثالث -->
                             <td style="text-align: center;">
-
                                 <div class="form-group">
-
                                     <div class="form-group">
                                         <label asp-for="Group2" class="control-label"></label>
-
                                         <br />
-                                        <select id="Group2" asp-for="Group2" class="js-example-basic-single form-control">
-                                            <option value="0">--أختر--</option>
+                                        <select id="field3" asp-for="Group2" class="js-example-basic-single form-control" tabindex="3" required onblur="return validateField(3)">
+                                            <option value="0" selected disabled>--أختر--</option>
                                         </select>
-
                                         <span asp-validation-for="Group2" class="text-danger"></span>
-
                                     </div>
                                 </div>
                             </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
 
-                                    <label asp-for="Group3" class="control-label"></label>
-
-                                    <br />
-                                    <select id="Group3" asp-for="Group3" class="js-example-basic-single form-control">
-                                        <option value="0">--أختر--</option>
-                                    </select>
-
-                                    <span asp-validation-for="Group3" class="text-danger"></span>
-
-                                </div>
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-
-
-                                    <label asp-for="BrandCode" class="control-label"></label>
-
-                                    <br />
-                                    <select id="resu" asp-for="BrandCode" class="js-example-basic-single form-control" asp-items="ViewBag.BrandCode">
-                                        <option value="0">--أختر--</option>
-                                    </select>
-
-                                    <span asp-validation-for="BrandCode" class="text-danger"></span>
-
-                                </div>
-                            </td>
-
+                            <!-- الحقل الرابع -->
 
                         </tr>
-
                         <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Group3" class="control-label"></label>
+                                    <br />
+                                    <select id="field4" asp-for="Group3" class="js-example-basic-single form-control" tabindex="4" required onblur="return validateField(4)">
+                                        <option value="0" selected disabled>--أختر--</option>
+                                    </select>
+                                    <span asp-validation-for="Group3" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <!-- الحقل الخامس -->
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="BrandCode" class="control-label"></label>
+                                    <br />
+                                    <select id="field5" asp-for="BrandCode" class="js-example-basic-single form-control" asp-items="ViewBag.BrandCode" tabindex="5" required onblur="return validateField(5)">
+                                        <option value="0" selected disabled>--أختر--</option>
+                                    </select>
+                                    <span asp-validation-for="BrandCode" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <!-- الحقل السادس -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="FalvorCode" class="control-label"></label>
-
                                     <br />
-                                    <select id="resu" asp-for="FalvorCode" class="js-example-basic-single form-control" asp-items="ViewBag.FalvorCode">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field6" asp-for="FalvorCode" class="js-example-basic-single form-control" asp-items="ViewBag.FalvorCode" tabindex="6" required onblur="return validateField(6)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="FalvorCode" class="text-danger"></span>
-
-
                                 </div>
                             </td>
 
+                            <!-- الحقل السابع -->
+
+                        </tr>
+
+                        <tr class="table-primary">
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="CountryCode" class="control-label"></label>
-
                                     <br />
-                                    <select id="resu" asp-for="CountryCode" class="js-example-basic-single form-control" asp-items="ViewBag.CountryCode">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field7" asp-for="CountryCode" class="js-example-basic-single form-control" asp-items="ViewBag.CountryCode" tabindex="7" required onblur="return validateField(7)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="CountryCode" class="text-danger"></span>
-
-
-
                                 </div>
                             </td>
+                            <!-- الحقل الثامن -->
                             <td style="text-align: center;">
                                 <div class="form-group">
-
                                     <label asp-for="VolumeCode" class="control-label"></label>
-
                                     <br />
-                                    <select id="resu" asp-for="VolumeCode" class="js-example-basic-single form-control" asp-items="ViewBag.VolumeCode">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field8" asp-for="VolumeCode" class="js-example-basic-single form-control" asp-items="ViewBag.VolumeCode" tabindex="8" required onblur="return validateField(8)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="VolumeCode" class="text-danger"></span>
-
-
                                 </div>
                             </td>
+
+                            <!-- الحقل التاسع -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="VolumeCapicity" class="control-label"></label>
-                                    <input asp-for="VolumeCapicity" class="form-control" value="0" />
+                                    <input id="field9" asp-for="VolumeCapicity" class="form-control" tabindex="9" required onblur="return validateField(9)" />
                                     <span asp-validation-for="VolumeCapicity" class="text-danger"></span>
-
-
-
-
-
                                 </div>
                             </td>
+
+                            <!-- الحقل العاشر -->
+
                         </tr>
 
                         <tr class="table-primary">
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="PackCode" class="control-label"></label>
-
-                                    <br />
-                                    <select id="PackCode" asp-for="PackCode" class="js-example-basic-single form-control" asp-items="ViewBag.PackCode">
-                                        <option value="0">--أختر--</option>
-                                    </select>
-
-                                    <span asp-validation-for="PackCode" class="text-danger"></span>
-                                </div>
-                            </td>
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="PurchaseUnit" class="control-label"></label>
-
                                     <br />
-                                    <select id="PurchaseUnit" asp-for="PurchaseUnit" class="js-example-basic-single form-control" asp-items="ViewBag.PurchaseUnit">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field10" asp-for="PurchaseUnit" class="js-example-basic-single form-control" asp-items="ViewBag.PurchaseUnit" tabindex="10" required onblur="return validateField(10)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="PurchaseUnit" class="text-danger"></span>
-
-
                                 </div>
                             </td>
+                            <!-- الحقل الحادي عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="IssueUnit" class="control-label"></label>
-
                                     <br />
-                                    <select id="IssueUnit" asp-for="IssueUnit" class="js-example-basic-single form-control" asp-items=" ViewBag.IssueUnit">
-                                        <option value="0">--أختر--</option>
+                                    <select id="field11" asp-for="IssueUnit" class="js-example-basic-single form-control" asp-items="ViewBag.IssueUnit" tabindex="11" required onblur="return validateField(11)">
+                                        <option value="0" selected disabled>--أختر--</option>
                                     </select>
-
                                     <span asp-validation-for="IssueUnit" class="text-danger"></span>
-
-
                                 </div>
                             </td>
+
+                            <!-- الحقل الثاني عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="FullName" class="control-label"></label>
-                                    <input asp-for="FullName" class="form-control" required />
+                                    <input id="field12" asp-for="FullName" class="form-control" required tabindex="12" onblur="return validateField(12)" />
                                     <span asp-validation-for="FullName" class="text-danger"></span>
-                                </div>
-                        </tr>
-
-                        <tr class="table-primary">
-
-
-
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="ShortName" class="control-label"></label>
-                                    <input asp-for="ShortName" class="form-control" required />
-                                    <span asp-validation-for="ShortName" class="text-danger"></span>
                                 </div>
                             </td>
 
+                            <!-- الحقل الثالث عشر -->
 
-                            @*<td style="text-align: center;">
-                                    <div class="form-group">
-                                        <label asp-for="ITEMSSTATUS" class="control-label"></label>
-                                        <input asp-for="ITEMSSTATUS" class="form-control" />
-                                        <span asp-validation-for="ITEMSSTATUS" class="text-danger"></span>
-                                    </div>
-                                </td>*@
+                        </tr>
 
-
-
-
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ShortName" class="control-label"></label>
+                                    <input id="field13" asp-for="ShortName" class="form-control" required tabindex="13" onblur="return validateField(13)" />
+                                    <span asp-validation-for="ShortName" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <!-- الحقل الرابع عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Barcode" class="control-label"></label>
-                                    <input asp-for="Barcode" class="form-control" required />
+                                    <input id="field14" asp-for="Barcode" class="form-control" required tabindex="14" onblur="return validateField(14)" />
                                     <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
                             </td>
 
+                            <!-- الحقل الخامس عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemSalePrice" class="control-label"></label>
-                                    <input asp-for="ItemSalePrice" class="form-control" required />
+                                    <input id="field15" asp-for="ItemSalePrice" class="form-control" required tabindex="15" onblur="return validateField(15)" />
                                     <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
                                 </div>
                             </td>
+
+                            <!-- الحقل السادس عشر -->
+
+                        </tr>
+
                         <tr class="table-primary">
                             <td style="text-align: center;">
-                                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                                 <div class="form-group">
                                     <label asp-for="ItemPriceType" class="control-label"></label>
-                                    <select asp-for="ItemPriceType" id="ITEM_PRICE_TYPE" class="form-control">
-                                        <option value="0">اختر نوع السعر</option>
+                                    <select id="ITEM_PRICE_TYPE" asp-for="ItemPriceType" class="form-control" tabindex="16" required>
+
+
+                                        <option value="0" selected disabled>اختر نوع السعر</option>
                                         <option value="1">الأسواق</option>
                                         <option value="8">عقبة</option>
                                     </select>
@@ -359,26 +281,25 @@
                                     @ViewBag.MarketName
                                 </div>
                             </td>
-
-
-
-
+                            <!-- الحقل السابع عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemSaleTax" class="control-label"></label>
-                                    <input asp-for="ItemSaleTax" class="form-control" required />
+                                    <input id="field17" asp-for="ItemSaleTax" class="form-control" required tabindex="17" onblur="return validateField(17)" />
                                     <span asp-validation-for="ItemSaleTax" class="text-danger"></span>
                                 </div>
                             </td>
+
+                            <!-- الحقل الثامن عشر -->
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemMaxSale" class="control-label"></label>
-                                    <input asp-for="ItemMaxSale" class="form-control" required />
+                                    <input id="field18" asp-for="ItemMaxSale" class="form-control" required tabindex="18" onblur="return validateField(18)" />
                                     <span asp-validation-for="ItemMaxSale" class="text-danger"></span>
                                 </div>
                             </td>
                         </tr>
-                        </tr>
+
                 </table>
                 <h3>اختر الاسواق</h3>
                 <div class="container">
@@ -413,15 +334,15 @@
             <tbody id="tableBody">
                 @foreach (var item in Model.item_Collection)
                 {
-                <tr>
-                    <td>@item.ItemCode</td>
-                    <td>@item.FullName</td>
-                    <td>
-                        @*<a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>*@
-                        <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
-                        <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
-                    </td>
-                </tr>
+                    <tr>
+                        <td>@item.ItemCode</td>
+                        <td>@item.FullName</td>
+                        <td>
+                            @*<a type="submit" asp-action="Edit" class="btn btn-primary" asp-route-id="@item.ItemCode">تعديل</a>*@
+                            <a asp-action="Delete" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الماده</a>
+                            <a asp-controller="ItemsMarkets" asp-action="create" asp-route-id="@item.ItemCode" class="btn btn-danger">حذف الاسواق</a>
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>
@@ -431,25 +352,25 @@
 
     @section Scripts {
         <script>
-        $(document).ready(function () {
-            var itemsPerPage = 5;
-            var totalPages = Math.ceil(@(Model.item_Collection.Count() / itemsPerPage));
+            $(document).ready(function () {
+                var itemsPerPage = 5;
+                var totalPages = Math.ceil(@(Model.item_Collection.Count() / itemsPerPage));
 
-            var pager = $('#pager');
-            for (var i = 1; i <= totalPages; i++) {
-                pager.append('<li><a href="#" class="page-link">' + i + '</a></li>');
-            }
+                var pager = $('#pager');
+                for (var i = 1; i <= totalPages; i++) {
+                    pager.append('<li><a href="#" class="page-link">' + i + '</a></li>');
+                }
 
-            pager.on('click', 'a', function (e) {
-                e.preventDefault();
-                var pageNum = $(this).text();
-                var startIndex = (pageNum - 1) * itemsPerPage;
-                var endIndex = pageNum * itemsPerPage;
-                $('#tableBody tr').hide().slice(startIndex, endIndex).show();
+                pager.on('click', 'a', function (e) {
+                    e.preventDefault();
+                    var pageNum = $(this).text();
+                    var startIndex = (pageNum - 1) * itemsPerPage;
+                    var endIndex = pageNum * itemsPerPage;
+                    $('#tableBody tr').hide().slice(startIndex, endIndex).show();
+                });
+
+                $('#pager li:first-child a').click(); // Show first page initially
             });
-
-            $('#pager li:first-child a').click(); // Show first page initially
-        });
         </script>
     }
 
@@ -475,40 +396,42 @@
     </script>
 
     <script>
-
         $(document).ready(function () {
-            // استمع لتغيير قيمة Group1
-            $('#Group1').change(function () {
-                // احصل على القيمة المحددة
+            $('#field2').change(function () {
                 var selectedGroup1 = $(this).val();
+                if (selectedGroup1 !== null && selectedGroup1 !== undefined && selectedGroup1 !== '') {
+                    $.ajax({
+                        url: '/Items/GetGroup2ByGroup1',
+                        type: 'GET',
+                        data: { group1Id: selectedGroup1 },
+                        success: function (data) {
+                            var group2Dropdown = $('#field3');
+                            group2Dropdown.empty();
+                            group2Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
+                            $.each(data, function (index, item) {
+                                group2Dropdown.append($('<option>', {
+                                    value: item.group2,
+                                    text: item.groupDesc
+                                }));
+                            });
+                        },
+                        error: function () {
+                            // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
+                        }
+                    });
+                }
+            });
 
-                // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
-                $.ajax({
-                    url: '/Items/GetGroup2ByGroup1',
-                    type: 'GET',
-                    data: { group1Id: selectedGroup1 },
-                    success: function (data) {
-                        // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                        var group2Dropdown = $('#Group2');
-                        group2Dropdown.empty();
-
-                        // إضافة الخيار الافتراضي
-                        group2Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
-
-                        // إضافة العناصر الجديدة
-                        $.each(data, function (index, item) {
-                            group2Dropdown.append($('<option>', {
-                                value: item.group2,
-                                text: item.groupDesc
-                            }));
-                        });
-                    },
-                    error: function () {
-                        // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
-                    }
-                });
+            $('#field2').blur(function () {
+                var currentValue = $(this).val();
+                if (currentValue !== prevValue) {
+                    $('#field3').val('0');
+                    $('#field4').val('0');
+                }
+                prevValue = currentValue;
             });
         });
+
 
     </script>
 
@@ -516,7 +439,7 @@
 
         $(document).ready(function () {
             // استمع لتغيير قيمة Group1
-            $('#Group2').change(function () {
+            $('#field3').change(function () {
                 // احصل على القيمة المحددة
                 var selectedGroup1 = $(this).val();
 
@@ -527,7 +450,7 @@
                     data: { group2Id: selectedGroup1 },
                     success: function (data) {
                         // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                        var group3Dropdown = $('#Group3');
+                        var group3Dropdown = $('#field4');
                         group3Dropdown.empty();
 
                         // إضافة الخيار الافتراضي
@@ -550,42 +473,17 @@
 
     </script>
 
+
+
     <script>
-
         $(document).ready(function () {
-            // استمع لتغيير قيمة Group1
-            $('#MainGroup').change(function () {
-                // احصل على القيمة المحددة
-                var selectedGroup1 = $(this).val();
+            $('#ItemCode').focus(); // يضع التركيز تلقائيًا على حقل ItemCode عند فتح الصفحة
 
-                // استدعاء الإجراء في الكنترولر لاستجلاب القيم المناسبة من Group2
-                $.ajax({
-                    url: '/Items/GetsupGroupBymainGroup',
-                    type: 'GET',
-                    data: { supg: selectedGroup1 },
-                    success: function (data) {
-                        // قم بتحديث قائمة Group2 بالبيانات الجديدة
-                        var group3Dropdown = $('#SubGroup');
-                        group3Dropdown.empty();
-
-                        // إضافة الخيار الافتراضي
-                        group3Dropdown.append($('<option>', { value: '0', text: '--أختر--' }));
-
-                        // إضافة العناصر الجديدة
-                        $.each(data, function (index, item) {
-                            group3Dropdown.append($('<option>', {
-                                value: item.cCode,
-                                text: item.cDesc
-                            }));
-                        });
-                    },
-                    error: function () {
-                        // يمكنك إدراج رمز للتعامل مع الأخطاء هنا
-                    }
-                });
+            $('#ItemCode').blur(function () {
+                if ($(this).val() === '') {
+                    $(this).focus(); // يعيد التركيز إلى حقل ItemCode إذا كان فارغًا بمجرد خروج المؤشر منه
+                }
             });
         });
 
     </script>
-
-  
