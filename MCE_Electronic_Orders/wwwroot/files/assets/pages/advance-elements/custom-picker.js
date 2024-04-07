@@ -372,7 +372,7 @@ $("#flatClearable").spectrum({
 // Mini-color js start
 $('.demo').each( function() {
                 //
-                // Dear reader, it's actually very easy to initialize MiniColors. For example:
+                // Dear da, it's actually very easy to initialize MiniColors. For example:
                 //
                 //  $(selector).minicolors();
                 //

@@ -822,34 +822,109 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         }
         public void priceupdate(Mixed_Check_Hd_Dtl DTL)
         {
+            OracleDataReader dr;
+            string mainstr = "select ITEMNO ,ITEMQTY ,COST_PRICE from   STORE_CHECK_ITEMS_HD,STORE_CHECK_ITEMS_DTL " +
+                " where STORE_CHECK_ITEMS_HD.CAPTURENO= STORE_CHECK_ITEMS_DTL.CAPTURENO and FLAG =0";
+            OracleCommand cmdmain = new OracleCommand();
 
+            int newcount = 0;
+            int countmarket = 0;
+            decimal salepurchase = 0;
+            decimal saleprice = 0;
+            int saletax = 0;
+            decimal salepriceupdate = 0;
+            string itemno = "";
             try
             {
 
-           
-            {
-                string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='"+DTL.Itemno+"' and ITEM_PRICE_TYPE=1";
-                    string sqlCommand1 = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + DTL.Itemno + "' and ITEM_PRICE_TYPE=1";
-                    string sqlCommand2 = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + DTL.Itemno + "' and ITEM_PRICE_TYPE=1";
-                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using (constr)
-                {
-                    OracleCommand cmd = new OracleCommand();
-                    constr.Open();
-                    cmd.Connection = constr;
-                    cmd.CommandText = sqlCommand;
-                    cmd.CommandType = CommandType.Text;
-                    cmd.ExecuteNonQuery();
-                    constr.Close();
-                }
 
-                
-            }
+                {
+                   
+
+                    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+                    using (constr)
+                    {
+                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+                        OracleCommand cmd = new OracleCommand();
+                        OracleCommand cmd1 = new OracleCommand();
+                        OracleCommand cmd2 = new OracleCommand();
+                        OracleCommand cmd3 = new OracleCommand();
+                        OracleCommand cmd4 = new OracleCommand();
+                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+                        constr.Open();
+                        cmdmain.Connection = constr;
+                        cmdmain.CommandText = mainstr;
+                        cmdmain.CommandType = CommandType.Text;
+
+                        dr = cmdmain.ExecuteReader();
+
+                        ///////////////////////////////////////////
+                        ///
+                        ///////////////////////////////////////////
+                        while (dr.Read())
+                        {
+                            itemno = (dr["ITEMNO"].ToString());
+                            decimal SALENEWPUR = decimal.Parse(dr["COST_PRICE"].ToString());
+                            decimal counti = decimal.Parse(dr["ITEMQTY"].ToString());
+
+                            string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1";
+                        string sqlCommand1 = "select ITEM_PURCAHSE_PRICE from AGREEMENT_ITEMS ,AGREEMENTS" +
+                                            " where AGREEMENT_ITEMS.AGRMNT_NO = AGREEMENTS.AGRMNT_NO and ITEM_CODE ='" + itemno + "'" +
+                                            " and AGRMNT_END_DATE >= sysdate ";
+                        string sqlCommand2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1 ";
+                        string sqlCommand3 = "select \"الصافي\" from TALABAT_ALL_STOCK where ITEM_NO ='" + itemno + "'";
+                        ///////////////////////////////////////////
+                       
+
+                        cmd.Connection = constr;
+                        cmd.CommandText = sqlCommand;
+                        cmd.CommandType = CommandType.Text;
+
+                        cmd1.Connection = constr;
+                        cmd1.CommandText = sqlCommand1;
+                        cmd1.CommandType = CommandType.Text;
+
+                        cmd2.Connection = constr;
+                        cmd2.CommandText = sqlCommand2;
+                        cmd2.CommandType = CommandType.Text;
+
+                        cmd3.Connection = constr;
+                        cmd3.CommandText = sqlCommand3;
+                        cmd3.CommandType = CommandType.Text;
+                        /////////////////////////////////////////////////////////
+                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+                        saletax = int.Parse(cmd.ExecuteScalar().ToString());
+                        salepurchase = decimal.Parse(cmd1.ExecuteScalar().ToString());
+                        saleprice = decimal.Parse(cmd2.ExecuteScalar().ToString());
+                        countmarket = int.Parse(cmd3.ExecuteScalar().ToString());
+
+                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+                        
+                       
+                        
+                        decimal resu1 = counti * SALENEWPUR * saletax;
+                        decimal result2 = countmarket * salepurchase * saletax;
+                        decimal PROFIT = saleprice - (salepurchase * saletax);
+                        salepriceupdate = ((resu1 + result2) / (counti + countmarket)) + PROFIT;
+                        /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+                        /////////////////////////////////////////////UPDATE PRICE//////////////////////
+                        string sqlCommand4 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + salepriceupdate + " ,ITEM_NEW_PRICE=" + saleprice + " WHERE ITEM_CODE='" + itemno + "' and AND ITEM_PRICE_TYPE=1";
+                        cmd4.Connection = constr;
+                        cmd4.CommandText = sqlCommand;
+                        cmd4.CommandType = CommandType.Text;
+                        cmd4.ExecuteNonQuery();
+                        }
+                        constr.Close();
+                    }
+
+
+                }
             }
             catch (Exception)
             {
 
-                throw;
+               
             }
 
         }
