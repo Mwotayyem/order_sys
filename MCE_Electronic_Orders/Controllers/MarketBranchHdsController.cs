@@ -801,7 +801,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
         {
-            priceupdate(DTL);
+           
 
             //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
@@ -813,9 +813,10 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 //throw new Exception("");
             }
             //edt_flag.Flag = 1;
-
+            priceupdate(DTL);
             _context.Update(flag_update);
             _context.SaveChanges();
+            
             return Json(new { success = true, message = "تم الحفظ بنجاح" });
             //return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
@@ -831,7 +832,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             int countmarket = 0;
             decimal salepurchase = 0;
             decimal saleprice = 0;
-            int saletax = 0;
+            int saletax1 = 0;
             decimal salepriceupdate = 0;
             string itemno = "";
             try
@@ -850,6 +851,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         OracleCommand cmd2 = new OracleCommand();
                         OracleCommand cmd3 = new OracleCommand();
                         OracleCommand cmd4 = new OracleCommand();
+                        OracleCommand cmd5 = new OracleCommand();
                         //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
                         constr.Open();
                         cmdmain.Connection = constr;
@@ -868,11 +870,13 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                             decimal counti = decimal.Parse(dr["ITEMQTY"].ToString());
 
                             string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1";
-                        string sqlCommand1 = "select ITEM_PURCAHSE_PRICE from AGREEMENT_ITEMS ,AGREEMENTS" +
+                            string sqlCommandaqaba = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8";
+                            string sqlCommand1 = "select ITEM_PURCAHSE_PRICE from AGREEMENT_ITEMS ,AGREEMENTS" +
                                             " where AGREEMENT_ITEMS.AGRMNT_NO = AGREEMENTS.AGRMNT_NO and ITEM_CODE ='" + itemno + "'" +
                                             " and AGRMNT_END_DATE >= sysdate ";
                         string sqlCommand2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1 ";
-                        string sqlCommand3 = "select \"الصافي\" from TALABAT_ALL_STOCK where ITEM_NO ='" + itemno + "'";
+                            string sqlCommandaqaba2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8 ";
+                            string sqlCommand3 = "select \"الصافي\" from TALABAT_ALL_STOCK where ITEM_NO ='" + itemno + "'";
                         ///////////////////////////////////////////
                        
 
@@ -893,27 +897,52 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         cmd3.CommandType = CommandType.Text;
                         /////////////////////////////////////////////////////////
                         //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
-                        saletax = int.Parse(cmd.ExecuteScalar().ToString());
+                        saletax1 = int.Parse(cmd.ExecuteScalar().ToString());
                         salepurchase = decimal.Parse(cmd1.ExecuteScalar().ToString());
                         saleprice = decimal.Parse(cmd2.ExecuteScalar().ToString());
                         countmarket = int.Parse(cmd3.ExecuteScalar().ToString());
 
-                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
-                        
-                       
-                        
-                        decimal resu1 = counti * SALENEWPUR * saletax;
-                        decimal result2 = countmarket * salepurchase * saletax;
-                        decimal PROFIT = saleprice - (salepurchase * saletax);
-                        salepriceupdate = ((resu1 + result2) / (counti + countmarket)) + PROFIT;
-                        /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+                            //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
 
-                        /////////////////////////////////////////////UPDATE PRICE//////////////////////
-                        string sqlCommand4 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + salepriceupdate + " ,ITEM_NEW_PRICE=" + saleprice + " WHERE ITEM_CODE='" + itemno + "' and AND ITEM_PRICE_TYPE=1";
-                        cmd4.Connection = constr;
-                        cmd4.CommandText = sqlCommand;
+                            decimal saletax = (decimal)saletax1 / 100;
+                            decimal saletax2 = (decimal)saletax1 / 100;
+                            saletax = 1 + saletax;
+
+
+                            decimal resu1 = counti * SALENEWPUR * (saletax);
+                            string formattedResult = resu1.ToString("F3");
+                            decimal result2 = countmarket * salepurchase * saletax;
+                            string formattedResult1 = result2.ToString("F3");
+                            decimal PROFIT = saleprice - (salepurchase * saletax);
+                            string formattedResult2 = PROFIT.ToString("F3");
+                            salepriceupdate = ((resu1 + result2) / (counti + countmarket)) + PROFIT;
+                            string formattedResult3 = salepriceupdate.ToString("F3");
+                            decimal aqaba1 = decimal.Parse(formattedResult3);
+                            decimal aqababa2 = (decimal)aqaba1* saletax2;
+                            aqababa2 = aqaba1 - aqababa2;
+                            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+                            try
+                            {
+
+                            
+                            /////////////////////////////////////////////UPDATE PRICE//////////////////////
+                            string sqlCommand4 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + formattedResult3 + " ,ITEM_NEW_PRICE=" + saleprice + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=1";
+                                string sqlCommandaqaba1 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + aqababa2 + " ,ITEM_NEW_PRICE=" + aqababa2 + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=8";
+
+                                cmd4.Connection = constr;
+                        cmd4.CommandText = sqlCommand4;
                         cmd4.CommandType = CommandType.Text;
-                        cmd4.ExecuteNonQuery();
+                                cmd5.Connection = constr;
+                                cmd5.CommandText = sqlCommandaqaba1;
+                                cmd5.CommandType = CommandType.Text;
+                                cmd4.ExecuteNonQuery();
+                                cmd5.ExecuteNonQuery();
+                            }
+                            catch (Exception)
+                            {
+
+                                throw;
+                            }
                         }
                         constr.Close();
                     }
