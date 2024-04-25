@@ -9,6 +9,7 @@ using MCE_Electronic_Orders.Models;
 using System.IO;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
+using DocumentFormat.OpenXml.Office.Word;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -24,7 +25,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // GET: ItemPrices
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
 
             var tables = new ItemPrice
@@ -36,10 +37,12 @@ namespace MCE_Electronic_Orders.Controllers
 
             };
             return View(tables);
-    }
+        }
 
-    // GET: ItemPrices/Details/5
-    public async Task<IActionResult> Details(string id)
+
+
+        // GET: ItemPrices/Details/5
+        public async Task<IActionResult> Details(string id)
     {
         if (id == null)
         {

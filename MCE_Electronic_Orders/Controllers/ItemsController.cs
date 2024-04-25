@@ -294,15 +294,25 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public IActionResult SaveDataAction(senter model, Item Item, ItemPic ItemPic, ItemBarcode ItemBarcode)
         {
+            decimal purchaseprice= 0;
+            decimal saletax = (decimal)model.ItemSaleTax / 100;
+
+            saletax = 1 + saletax;
+            decimal resul = (decimal)model.ItemSalePrice;
+            decimal purchaseprice1 = ((decimal)(1.16) * (saletax));
+            purchaseprice = resul * purchaseprice1;
+            string formattedResult = purchaseprice.ToString("F3");
+            decimal purchasepriceaqaba = (resul * (saletax));
+            string formattedResultaqaba = purchasepriceaqaba.ToString("F3");
+
             try
             {
                 //var storeRecycling = new StoreRecycling
-                if (model.ItemPriceType == 1)
+                if (1 == 1)
                 {
                     try
                     {
-
-
+                        
                         {
 
                             Item.ItemCode = model.ItemCode;
@@ -452,39 +462,21 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
                     OracleCommand cmd = new OracleCommand();
-
+                    OracleCommand cmd1 = new OracleCommand();
 
                     // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
                     string strinsert;
+                    string strinsert1;
 
-                    if (model.ItemPriceType == 1)
+                    if (1 == 1)
                     {
 
                         strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                      " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 1 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
+                      " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 1 + "," + 16 + "," + formattedResult.ToString() + "," + 1 + ")";
+                        strinsert1 = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
+                        " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 8 + "," + 0 + "," + formattedResultaqaba.ToString() + "," + 1 + ")";
                     }
-                    else
-                    {
-                        
-                                var ItemsMarket = new ItemsMarket()
-                                {
-                                    MarketId = 507,
-                                    ItemsId = model.ItemCode
-
-
-
-                                };
-
-                                _context.ItemsMarkets.Add(ItemsMarket);
-                                _context.SaveChanges();
-
-
-
-                            
-                        
-                        strinsert = "INSERT INTO COMMDIV.ITEM_PRICE (ITEM_CODE, ITEM_BARCODE, ITEM_PRICE_TYPE, ITEM_SALE_TAX,ITEM_SALE_PRICE,ITEM_PRICE_STATUS)" +
-                        " VALUES('" + model.ItemCode + "','" + model.Barcode + "'," + 8 + "," + model.ItemSaleTax + "," + model.ItemSalePrice + "," + 1 + ")";
-                    }
+                    
 
 
 
@@ -494,8 +486,13 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.CommandType = CommandType.Text;
                     cmd.CommandText = strinsert;
 
+                    cmd1.Connection = connection;
+
+                    cmd1.CommandType = CommandType.Text;
+                    cmd1.CommandText = strinsert1;
 
                     cmd.ExecuteNonQuery();
+                    cmd1.ExecuteNonQuery();
 
 
 

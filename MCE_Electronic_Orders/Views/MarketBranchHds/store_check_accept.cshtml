@@ -710,7 +710,7 @@
                             }
                         }
                         else if (Role == "superviser_store") {
-                            if (item.storeid > 0 && item.storeid != 999 && item.checkItem_Examined >0) {
+                            if (item.storeid > 0 && item.storeid <= 999 /* && item.checkItem_Examined >-1 */) {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td><td></td></tr>";
 
                             }

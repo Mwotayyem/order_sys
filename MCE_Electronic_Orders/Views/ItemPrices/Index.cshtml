@@ -4,6 +4,7 @@
     ViewData["Title"] = "Index";
     <link href="~/css/card_price_css/card.css" rel="stylesheet" />
 }
+
 <link href="~/css/card_price_css/card.css" rel="stylesheet" />
 <link href="~/Dashboard/css/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css" rel="stylesheet" />
 <link href="~/Dashboard/css/icheck-bootstrap/icheck-bootstrap.min.css" rel="stylesheet" />
@@ -40,7 +41,7 @@
                                 <br />
                                 <div style="width: 100%;" id="tab1" class="tablemanager">
                                     <div id="myTable" class="row">
-                                        @foreach (var item in Model.Item_Price.Where(r => r.ItemPriceType == 4))
+                                        @foreach (var item in Model.Item_Price.ToList().Where(r => r.ItemPriceType == 4))
                                         {
                                             @*<tr class="row">
                                                 <td  class="col-12">*@
@@ -125,6 +126,16 @@
 
 
 
+   
 
 
 </script>
+@section scripts {
+    <script>
+        $(document).ready(function () {
+            // إضافة إجراءات JavaScript هنا بعد تحميل الصفحة
+            // مثال: تغيير خلفية الصفحة
+            $('body').css('background-color', 'lightblue');
+        });
+    </script>
+}

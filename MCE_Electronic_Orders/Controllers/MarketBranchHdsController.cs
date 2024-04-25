@@ -352,9 +352,11 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
 
-                var _itemData = (from s in _context.StoreCheckItemsDtls
-                                 join c in _context.CommdivViews on s.Barcode equals c.Barcode // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
-                                 where s.Itemno == Barcode || s.Barcode==Barcode // أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
+                var _itemData = (from c in _context.CommdivViews 
+                                 join d in _context.ItemsTotalTransactions on c.ItemCode equals d.ItemNo
+
+                                 // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
+                                 where c.ItemCode == Barcode || c.Barcode==Barcode // أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
                                  select new
                                  {
                                      c.FullName,
@@ -362,7 +364,7 @@ namespace MCE_Electronic_Orders.Controllers
                                      c.ItemSalesPrice,
                                      c.Barcode,
 
-                                     s.Itemqty // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
+                                     d.NetQty // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
                                  }).ToList();
 
 
@@ -397,7 +399,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
 
                 details = _context.StoreCheckItemsDtls
-                   .Where(d => d.Captureno == Captureno && d.Storeid == User_Store_Id.STORE_ID)
+                   .Where(d => d.Captureno == Captureno /*&& d.Storeid == User_Store_Id.STORE_ID*/)
                    .ToList();
             }
             else
@@ -534,15 +536,36 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpGet]
 public IActionResult GetItemDetails(string itemNo, int? storeId)
-{
-    // التأكد من أن storeId ليس قيمة افتراضية (null)
-    if (storeId!=0)
+ {
+            // التأكد من أن storeId ليس قيمة افتراضية (null)
+            if (storeId != 0 && itemNo is not null)
+            {
+                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                                   where itmTrans.ItemNo == itemNo && itmTrans.Storeid == storeId
+                                   select new
+                                   {
+                                       ITEM_NO = itmTrans.ItemNo,
+                                       ORIGINAL_QTY = itmTrans.OriginalQty,
+                                       NET_QTY = itmTrans.NetQty,
+                                       STOREID = itmTrans.Storeid,
+                                       STORE_DESC = store.StoreDesc,
+                                       SHORT_NAME = itm.ShortName,
+                                       BARCODE = itmBarcode.Barcode
+                                   }).ToList();
+
+                return Json(itemDetails);
+            }
+
+    else if (storeId==0)
     {
         var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
                            join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
                            join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
                            join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                           where itmBarcode.Barcode == itemNo && itmTrans.Storeid == storeId
+                           where itmTrans.ItemNo == itemNo
                            select new
                            {
                                ITEM_NO = itmTrans.ItemNo,
@@ -556,6 +579,26 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
         return Json(itemDetails);
     }
+    else if (itemNo is null)
+            {
+                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                                   where itmTrans.Storeid == storeId
+                                   select new
+                                   {
+                                       ITEM_NO = itmTrans.ItemNo,
+                                       ORIGINAL_QTY = itmTrans.OriginalQty,
+                                       NET_QTY = itmTrans.NetQty,
+                                       STOREID = itmTrans.Storeid,
+                                       STORE_DESC = store.StoreDesc,
+                                       SHORT_NAME = itm.ShortName,
+                                       BARCODE = itmBarcode.Barcode
+                                   }).ToList();
+
+                return Json(itemDetails);
+            }
     else
     {
         // إذا لم يتم تحديد مستودع، فقم بإرجاع جميع العناصر دون تصفية
@@ -563,7 +606,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                            join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
                            join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
                            join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                           where itmBarcode.Barcode == itemNo
+                           where itmTrans.ItemNo == itemNo
                            select new
                            {
                                ITEM_NO = itmTrans.ItemNo,
@@ -577,7 +620,8 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
         return Json(itemDetails);
     }
-}
+           
+        }
 
 
         public JsonResult GetData2(string Barcode, long Storeid, string itemo)
@@ -992,6 +1036,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 //throw new Exception("");
             }
             //edt_flag.Flag = 1;
+           
             priceupdate(DTL);
             _context.Update(flag_update);
             _context.SaveChanges();
@@ -1002,18 +1047,26 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         }
         public void priceupdate(Mixed_Check_Hd_Dtl DTL)
         {
+
+            
+
+
+
             OracleDataReader dr;
-            string mainstr = "select ITEMNO ,ITEMQTY ,COST_PRICE from   STORE_CHECK_ITEMS_HD,STORE_CHECK_ITEMS_DTL " +
+
+            string mainstr = "select ITEMNO ,ITEMQTY ,COST_PRICE,STORE_ID from   STORE_CHECK_ITEMS_HD,STORE_CHECK_ITEMS_DTL " +
                 " where STORE_CHECK_ITEMS_HD.CAPTURENO= STORE_CHECK_ITEMS_DTL.CAPTURENO and FLAG =0";
             OracleCommand cmdmain = new OracleCommand();
 
             int newcount = 0;
+            int storeid=0;
             int countmarket = 0;
             decimal salepurchase = 0;
             decimal saleprice = 0;
             int saletax1 = 0;
             decimal salepriceupdate = 0;
             string itemno = "";
+            int countstore = 0;
             try
             {
 
@@ -1031,6 +1084,8 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         OracleCommand cmd3 = new OracleCommand();
                         OracleCommand cmd4 = new OracleCommand();
                         OracleCommand cmd5 = new OracleCommand();
+                        OracleCommand cmd6 = new OracleCommand();
+                        OracleCommand cmd7 = new OracleCommand();
                         //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
                         constr.Open();
                         cmdmain.Connection = constr;
@@ -1044,83 +1099,121 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         ///////////////////////////////////////////
                         while (dr.Read())
                         {
-                            itemno = (dr["ITEMNO"].ToString());
-                            decimal SALENEWPUR = decimal.Parse(dr["COST_PRICE"].ToString());
-                            decimal counti = decimal.Parse(dr["ITEMQTY"].ToString());
-
-                            string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1";
-                            string sqlCommandaqaba = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8";
-                            string sqlCommand1 = "select ITEM_PURCAHSE_PRICE from AGREEMENT_ITEMS ,AGREEMENTS" +
-                                            " where AGREEMENT_ITEMS.AGRMNT_NO = AGREEMENTS.AGRMNT_NO and ITEM_CODE ='" + itemno + "'" +
-                                            " and AGRMNT_END_DATE >= sysdate ";
-                        string sqlCommand2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1 ";
-                            string sqlCommandaqaba2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8 ";
-                            string sqlCommand3 = "select \"الصافي\" from TALABAT_ALL_STOCK where ITEM_NO ='" + itemno + "'";
-                        ///////////////////////////////////////////
-                       
-
-                        cmd.Connection = constr;
-                        cmd.CommandText = sqlCommand;
-                        cmd.CommandType = CommandType.Text;
-
-                        cmd1.Connection = constr;
-                        cmd1.CommandText = sqlCommand1;
-                        cmd1.CommandType = CommandType.Text;
-
-                        cmd2.Connection = constr;
-                        cmd2.CommandText = sqlCommand2;
-                        cmd2.CommandType = CommandType.Text;
-
-                        cmd3.Connection = constr;
-                        cmd3.CommandText = sqlCommand3;
-                        cmd3.CommandType = CommandType.Text;
-                        /////////////////////////////////////////////////////////
-                        //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
-                        saletax1 = int.Parse(cmd.ExecuteScalar().ToString());
-                        salepurchase = decimal.Parse(cmd1.ExecuteScalar().ToString());
-                        saleprice = decimal.Parse(cmd2.ExecuteScalar().ToString());
-                        countmarket = int.Parse(cmd3.ExecuteScalar().ToString());
-
-                            //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
-
-                            decimal saletax = (decimal)saletax1 / 100;
-                            decimal saletax2 = (decimal)saletax1 / 100;
-                            saletax = 1 + saletax;
-
-
-                            decimal resu1 = counti * SALENEWPUR * (saletax);
-                            string formattedResult = resu1.ToString("F3");
-                            decimal result2 = countmarket * salepurchase * saletax;
-                            string formattedResult1 = result2.ToString("F3");
-                            decimal PROFIT = saleprice - (salepurchase * saletax);
-                            string formattedResult2 = PROFIT.ToString("F3");
-                            salepriceupdate = ((resu1 + result2) / (counti + countmarket)) + PROFIT;
-                            string formattedResult3 = salepriceupdate.ToString("F3");
-                            decimal aqaba1 = decimal.Parse(formattedResult3);
-                            decimal aqababa2 = (decimal)aqaba1* saletax2;
-                            aqababa2 = aqaba1 - aqababa2;
-                            /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-                            try
+                            storeid= int.Parse(dr["STORE_ID"].ToString());
+                            int counti2 = int.Parse(dr["ITEMQTY"].ToString());
+                            if (counti2 != 0)
                             {
 
-                            
-                            /////////////////////////////////////////////UPDATE PRICE//////////////////////
-                            string sqlCommand4 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + formattedResult3 + " ,ITEM_NEW_PRICE=" + saleprice + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=1";
-                                string sqlCommandaqaba1 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + aqababa2 + " ,ITEM_NEW_PRICE=" + aqababa2 + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=8";
 
-                                cmd4.Connection = constr;
-                        cmd4.CommandText = sqlCommand4;
-                        cmd4.CommandType = CommandType.Text;
-                                cmd5.Connection = constr;
-                                cmd5.CommandText = sqlCommandaqaba1;
-                                cmd5.CommandType = CommandType.Text;
-                                cmd4.ExecuteNonQuery();
-                                cmd5.ExecuteNonQuery();
-                            }
-                            catch (Exception)
-                            {
+                                if (storeid == 1000)
+                                {
 
-                                throw;
+
+                                    itemno = (dr["ITEMNO"].ToString());
+                                    decimal SALENEWPUR = decimal.Parse(dr["COST_PRICE"].ToString());
+                                    decimal counti = decimal.Parse(dr["ITEMQTY"].ToString());
+                                    string sqlCommandcount = "select count(*) from ITEMS_TOTAL_TRANSACTION where ITEM_NO ='" + itemno + "' and STOREID=" + storeid;
+                                    string sqlCommand = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1";
+                                    string sqlCommandaqaba = "select ITEM_SALE_TAX  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8";
+                                    string sqlCommand1 = "select ITEM_PURCAHSE_PRICE from AGREEMENT_ITEMS ,AGREEMENTS" +
+                                                    " where AGREEMENT_ITEMS.AGRMNT_NO = AGREEMENTS.AGRMNT_NO and ITEM_CODE ='" + itemno + "'" +
+                                                    " and AGRMNT_END_DATE >= sysdate ";
+                                    string sqlCommand2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=1 ";
+                                    string sqlCommandaqaba2 = "select  ITEM_SALE_PRICE  from ITEM_PRICE  where ITEM_CODE ='" + itemno + "' and ITEM_PRICE_TYPE=8 ";
+                                    string sqlCommand3 = "select \"الصافي\" from TALABAT_ALL_STOCK where ITEM_NO ='" + itemno + "'";
+                                    ///////////////////////////////////////////
+
+
+                                    cmd.Connection = constr;
+                                    cmd.CommandText = sqlCommand;
+                                    cmd.CommandType = CommandType.Text;
+
+                                    cmd1.Connection = constr;
+                                    cmd1.CommandText = sqlCommand1;
+                                    cmd1.CommandType = CommandType.Text;
+
+                                    cmd2.Connection = constr;
+                                    cmd2.CommandText = sqlCommand2;
+                                    cmd2.CommandType = CommandType.Text;
+
+                                    cmd3.Connection = constr;
+                                    cmd3.CommandText = sqlCommand3;
+                                    cmd3.CommandType = CommandType.Text;
+
+                                    cmd6.Connection = constr;
+                                    cmd6.CommandText = sqlCommandcount;
+                                    cmd6.CommandType = CommandType.Text;
+                                    /////////////////////////////////////////////////////////
+                                    //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+                                    saletax1 = int.Parse(cmd.ExecuteScalar().ToString());
+                                    salepurchase = decimal.Parse(cmd1.ExecuteScalar().ToString());
+                                    saleprice = decimal.Parse(cmd2.ExecuteScalar().ToString());
+                                    countmarket = int.Parse(cmd3.ExecuteScalar().ToString());
+                                    countstore = int.Parse(cmd6.ExecuteScalar().ToString());
+                                    //\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+
+                                    decimal saletax = (decimal)saletax1 / 100;
+                                    decimal saletax2 = (decimal)saletax1 / 100;
+                                    saletax = 1 + saletax;
+
+
+                                    decimal resu1 = counti * SALENEWPUR * (saletax);
+                                    string formattedResult = resu1.ToString("F3");
+                                    decimal result2 = countmarket * salepurchase * saletax;
+                                    string formattedResult1 = result2.ToString("F3");
+                                    decimal PROFIT = saleprice - (salepurchase * saletax);
+                                    string formattedResult2 = PROFIT.ToString("F3");
+                                    salepriceupdate = ((resu1 + result2) / (counti + countmarket)) + PROFIT;
+                                    string formattedResult3 = salepriceupdate.ToString("F3");
+                                    decimal aqaba1 = decimal.Parse(formattedResult3);
+                                    decimal aqababa2 = (decimal)aqaba1 * saletax2;
+                                    aqababa2 = aqaba1 - aqababa2;
+
+                                    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+                                    try
+                                    {
+
+
+                                        /////////////////////////////////////////////UPDATE PRICE//////////////////////
+                                        string sqlCommand4 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + formattedResult3 + " ,ITEM_NEW_PRICE=" + saleprice + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=1";
+                                        string sqlCommandaqaba1 = "UPDATE ITEM_PRICE SET ITEM_SALE_PRICE=" + aqababa2 + " ,ITEM_NEW_PRICE=" + aqababa2 + " WHERE ITEM_CODE='" + itemno + "' AND ITEM_PRICE_TYPE=8";
+
+                                        cmd4.Connection = constr;
+                                        cmd4.CommandText = sqlCommand4;
+                                        cmd4.CommandType = CommandType.Text;
+                                        cmd5.Connection = constr;
+                                        cmd5.CommandText = sqlCommandaqaba1;
+                                        cmd5.CommandType = CommandType.Text;
+                                        OracleTransaction transaction = null;
+
+                                        // بدء العملية الدفترية
+                                        transaction = constr.BeginTransaction();
+                                        cmd4.ExecuteNonQuery();
+                                        cmd5.ExecuteNonQuery();
+                                        transaction.Commit();
+                                        string sqlstrinsert = "";
+                                        if (countstore == 0)
+                                        {
+                                            sqlstrinsert = "insert into ITEMS_TOTAL_TRANSACTION (ITEM_NO,ORIGINAL_QTY,DAMAGED_QTY,NET_QTY,LIMIT_QTY,TRANS,STOREID)" +
+                                                " values ('" + itemno + "'," + counti + "," + 0 + "," + counti + "," + 250 + "," + counti + "," + storeid + ")";
+                                        }
+                                        else
+                                        {
+                                            sqlstrinsert = "update ITEMS_TOTAL_TRANSACTION set NET_QTY=NET_QTY+" + counti + " where STOREID=" + storeid + " and " +
+                                                " ITEM_NO='" + itemno + "'";
+
+                                        }
+                                        cmd6.Connection = constr;
+                                        cmd6.CommandText = sqlstrinsert;
+                                        cmd6.CommandType = CommandType.Text;
+                                        cmd6.ExecuteNonQuery();
+                                    }
+                                    catch (Exception)
+                                    {
+
+                                        throw;
+                                    }
+                                }
                             }
                         }
                         constr.Close();
@@ -1132,7 +1225,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             catch (Exception)
             {
 
-               
+                throw;
             }
 
         }
@@ -1309,9 +1402,11 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
             var model = new Mixed_Header_Details()
             {
+
                 Header_Collection = _context.MarketBranchHds.Where(c => c.Flag == 0).ToList(),
                 Details_Collection = query.AsEnumerable(),
-                itemstatus= _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList()
+                itemstatus = _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList(),
+                EnteredQty = MHD.ItemQty // تعيين قيمة EnteredQty بقيمة الكمية المدخلة
             };
             return (model);
             

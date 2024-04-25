@@ -66,7 +66,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = " الباركود")]
         public string Barcode { get; set; }
         [NotMapped]
-        [Display(Name = " سعر البيع")]
+        [Display(Name = " سعر التكلفة")]
         public decimal? ItemSalePrice { get; set; }
         public List<Item> Items { get; set; } = new List<Item>();
         [Display(Name = " السعر الجديد")]
@@ -76,7 +76,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = " سعر السوق")]
         public decimal ItemPriceType { get; set; }
         [NotMapped]
-        [Display(Name = "  ضريبة المبيعات ")]
+        [Display(Name = " نسبة ربح المؤسسة")]
        
         public decimal? ItemSaleTax { get; set; }
 

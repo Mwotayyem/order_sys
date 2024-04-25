@@ -97,7 +97,9 @@ namespace MCE_Electronic_Orders.Models
         public string NielsenCode { get; set; }
         public string TnsName { get; set; }
 
-
+        [NotMapped]
+        [Display(Name = "الكمية المدخلة")]
+        public long? EnteredQty { get; set; }
 
 
 

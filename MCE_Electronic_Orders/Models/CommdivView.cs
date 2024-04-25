@@ -36,5 +36,9 @@ namespace MCE_Electronic_Orders.Models
         public string VolumeCapicity { get; set; }
         public string BrandName { get; set; }
 
+        internal static IEnumerable<CommdivView> ToList()
+        {
+            throw new NotImplementedException();
+        }
     }
 }

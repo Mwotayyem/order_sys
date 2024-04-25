@@ -224,9 +224,9 @@
 
                             <td style="text-align: center;">
                                 <div class="form-group">
-                                    <label asp-for="Itemqty" class="control-label"></label>
-                                    <input asp-for="Itemqty" class="form-control" autocomplete="off" readonly />
-                                    <span asp-validation-for="Itemqty" class="text-danger"></span>
+                                    <label asp-for="EnteredQty" class="control-label"></label>
+                                    <input asp-for="EnteredQty" class="form-control" autocomplete="off" readonly  />
+                                    <span asp-validation-for="EnteredQty" class="text-danger"></span>
                                 </div>
                             </td>
 
@@ -385,15 +385,15 @@
         @foreach (var item in Model.Details_Collection)
         {
             <tr class="table-primary">
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemNo)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemName)
-                </td>
-                <td>
-                    @Html.DisplayFor(modelItem => item.ItemQty)
-                </td>
+               <td>
+            @Html.DisplayFor(modelItem => item.ItemNo)     
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.ItemName)
+        </td>
+        <td>
+           @Html.DisplayFor(modelItem => item.ItemQty)
+        </td>
                 @* <td>
                         @Html.DisplayFor(modelItem => item.ItemStatus)
                     </td>
@@ -576,7 +576,7 @@
                             $('#CompName').val(this.compName);
                             $('#CompName').prop('readonly', true);
 
-                            $('#Itemqty').val(this.itemqty);
+                            $('#Itemqty').val(this.netQty);
                             $('#Itemqty').prop('readonly', true);
 
                            
