@@ -112,12 +112,12 @@
                         <!-- إضافة المزيد من الخلايا حسب الحاجة -->
 
                         <td>@item.MarketName</td>
-                        <td>@item.ItemsId</td>
+                    <td>@item.Ag_no</td>
                         <td>@item.MarketId</td>
 
 
                         <td>
-                            <a asp-action="Delete" asp-route-itemsId="@item.ItemsId" asp-route-marketId="@item.MarketId" class="btn btn-danger">حذف السوق</a>
+                        <a asp-action="Delete" asp-route-itemsId="@item.Ag_no" asp-route-marketId="@item.MarketId" class="btn btn-danger">حذف السوق</a>
                         </td>
 
 
@@ -143,7 +143,7 @@
             // الكود الذي يقوم بالتفاعل مع الزر "حفظ"
             $("#btnSaveMarkets").click(function () {
                 // استعد البيانات التي تحتاجها لإرسالها إلى الخادم (مثل ItemsId والأسواق المختارة)
-                var itemsId = "@Model.item_Collection.FirstOrDefault()?.ItemsId"; // قم بتحديث هذا بشكل مناسب
+            var itemsId = "@Model.item_Collection.FirstOrDefault()?.Ag_no"; // قم بتحديث هذا بشكل مناسب
 
                 var selectedMarkets = [];
                 $("#lstMarkets option:selected").each(function () {

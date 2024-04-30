@@ -332,6 +332,8 @@ namespace MCE_Electronic_Orders.Controllers
                             Item.FullName = model.FullName;
                             Item.ShortName = model.ShortName;
                             Item.ItemMaxSale = model.ItemMaxSale;
+
+                            
                             Item.ITEMSSTATUS = 0;
 
                         };
@@ -359,14 +361,22 @@ namespace MCE_Electronic_Orders.Controllers
                                 var ItemsMarket = new ItemsMarket()
                                 {
                                     MarketId = long.Parse(id.ToString()),
-                                    ItemsId = model.ItemCode
+                                    Ag_no = model.Ag_no
 
 
 
                                 };
-
-                                _context.ItemsMarkets.Add(ItemsMarket);
-                                _context.SaveChanges();
+                                try
+                                {
+                                    _context.ItemsMarkets.Add(ItemsMarket);
+                                    _context.SaveChanges();
+                                }
+                                catch (Exception ex)
+                                {
+                                   
+                                   
+                                }
+                                
 
 
 

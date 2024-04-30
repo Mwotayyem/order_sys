@@ -177,15 +177,15 @@ namespace MCE_Electronic_Orders.Models
 
             modelBuilder.Entity<ItemsMarket>(entity =>
             {
-                entity.HasKey(e => new { e.ItemsId, e.MarketId })
+                entity.HasKey(e => new { e.Ag_no, e.MarketId })
                     .HasName("ITEMS_MARKET_PK");
 
                 entity.ToTable("ITEMS_MARKET");
 
-                entity.Property(e => e.ItemsId)
+                entity.Property(e => e.Ag_no)
                     .HasMaxLength(30)
                     .IsUnicode(false)
-                    .HasColumnName("ITEMS_ID");
+                    .HasColumnName("AGR_NO");
 
                 entity.Property(e => e.MarketId)
                     .HasColumnType("NUMBER")

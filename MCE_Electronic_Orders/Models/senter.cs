@@ -79,8 +79,10 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = " نسبة ربح المؤسسة")]
        
         public decimal? ItemSaleTax { get; set; }
+        [NotMapped]
+        [Display(Name = " رقم الاتفاقية")]
 
-
+        public string Ag_no { get; set; }
         public IEnumerable<Item> item_Collection { get; set; }
         public IEnumerable<ItemMainGroupCode> ItemMainGroupCodee { get; set; }
         //public IEnumerable<ItemPrice> ItemPics { get; set; }

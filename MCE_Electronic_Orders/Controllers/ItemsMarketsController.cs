@@ -46,7 +46,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var itemsMarket = await _context.ItemsMarkets
-                .FirstOrDefaultAsync(m => m.ItemsId == id);
+                .FirstOrDefaultAsync(m => m.Ag_no == id);
             if (itemsMarket == null)
             {
                 return NotFound();
@@ -154,7 +154,7 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 MarketId = decimal.Parse(dr["MARKET_ID"].ToString()),
                                 MarketName = dr["MARKET_NAME"].ToString(),
-                                ItemsId = dr["ITEMS_ID"].ToString()
+                                Ag_no = dr["ITEMS_ID"].ToString()
                             });
 
                         }
@@ -165,7 +165,7 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 MarketId = 0,
                                 MarketName = "لا يوجد اسواق",
-                                ItemsId = id
+                                Ag_no = id
                             });
                         }
 
@@ -231,7 +231,7 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 MarketId = decimal.Parse(dr["MARKET_ID"].ToString()),
                                 MarketName = dr["MARKET_NAME"].ToString(),
-                                ItemsId = dr["ITEMS_ID"].ToString()
+                                Ag_no = dr["ITEMS_ID"].ToString()
                             });
 
                         }
@@ -264,7 +264,7 @@ namespace MCE_Electronic_Orders.Controllers
                 string value = itemsId;
                 Response.Cookies.Append(key, value, co);
                 var itemsMarket = await _context.ItemsMarkets
-                    .FirstOrDefaultAsync(m => m.ItemsId == itemsId && m.MarketId == marketId);
+                    .FirstOrDefaultAsync(m => m.Ag_no == itemsId && m.MarketId == marketId);
 
                 if (itemsMarket == null)
                 {
@@ -287,7 +287,7 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, [Bind("MarketId,ItemsId")] ItemsMarket itemsMarket)
         {
-            if (id != itemsMarket.ItemsId)
+            if (id != itemsMarket.Ag_no)
             {
                 return NotFound();
             }
@@ -301,7 +301,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!ItemsMarketExists(itemsMarket.ItemsId))
+                    if (!ItemsMarketExists(itemsMarket.Ag_no))
                     {
                         return NotFound();
                     }
@@ -317,7 +317,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         private bool ItemsMarketExists(string id)
         {
-            return _context.ItemsMarkets.Any(e => e.ItemsId == id);
+            return _context.ItemsMarkets.Any(e => e.Ag_no  == id);
         }
         //public ItemsMarket Get_Header_Detailss(ItemsMarket Item)
         //{
@@ -392,7 +392,7 @@ namespace MCE_Electronic_Orders.Controllers
                         var marketIdLong = Convert.ToInt64(marketId);
                         var orderMarket = new ItemsMarket
                         {
-                            ItemsId = itemsId,
+                            Ag_no = itemsId,
                             MarketId = marketIdLong
                         };
 

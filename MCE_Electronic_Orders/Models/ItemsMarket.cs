@@ -9,7 +9,8 @@ namespace MCE_Electronic_Orders.Models
     public partial class ItemsMarket
     {
         public decimal MarketId { get; set; }
-        public string ItemsId { get; set; }
+        
+        public string Ag_no { get; set; }
         [NotMapped] 
         public string MarketName { get; set; }
         [NotMapped]

@@ -298,6 +298,14 @@
                                     <span asp-validation-for="ItemMaxSale" class="text-danger"></span>
                                 </div>
                             </td>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Ag_no" class="control-label"></label>
+                                    <input id="field19" asp-for="Ag_no" class="form-control"/>
+                                    <span asp-validation-for="Ag_no" class="text-danger"></span>
+                                    </td>
+                                    </tr>
                         </tr>
 
                 </table>
@@ -380,11 +388,26 @@
                 event.preventDefault();
             });
         });
-
-
-
-
-
+    </script>
+    <script>
+        $(document).ready(function () {
+            $('#saveButton').click(function () {
+                // إرسال البيانات إلى جهة الخادم باستخدام AJAX
+                $.ajax({
+                    url: '@Url.Action("SaveDataAction", "Items")', // تعديل الاسم والمسار حسب الحاجة
+                    type: 'POST',
+                    data: $('#myForm').serialize(),
+                    success: function (response) {
+                        // التعامل مع الاستجابة الناجحة هنا
+                        console.log(response);
+                    },
+                    error: function (xhr, status, error) {
+                        // التعامل مع الأخطاء هنا
+                        console.error(error);
+                    }
+                });
+            });
+        });
     </script>
     <script type="text/javascript">
         $(function () {
