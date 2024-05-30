@@ -1,0 +1,328 @@
+﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class OffersController : Controller
+    {
+        private readonly ModelContext _context;
+        private readonly IConfiguration _configuration;
+        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
+
+        public OffersController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
+        {
+            _context = context;
+            _configuration = configuration;
+        }
+        public List<SelectListItem> _market1 { get; set; }
+
+
+        // عرض الصفحة الرئيسية للعروض
+        public ActionResult Index(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
+        {
+            return View(Get_Header_Details(Offerss, offer_mixed, type, code, status));
+        }
+
+        [HttpPost]
+        public IActionResult SaveAllData([FromBody] OfferDataWrapper data, Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
+        {
+            long _Status;
+            long orderNo = 0;
+
+
+            try
+            {
+
+                if (ModelState.IsValid)
+                {
+                    try
+                    {
+                        {
+
+                            orderNo = long.Parse(_context.Offers.Where(m => m.Status == status).Max(o => o.OfferNo).ToString());
+                            if (orderNo != 0)
+                            {
+                                orderNo = long.Parse(_context.Offers.Max(o => o.OfferNo + 1).ToString());
+                            }
+                            var cc = _context.Offers.Select(o => new { o.Status, o.OfferNo }).Where(m => m.OfferNo == orderNo).SingleOrDefault();
+                            if (cc is null)
+                            {
+                                _Status = -1;
+                            }
+                            else
+                            {
+                                _Status = long.Parse(cc.Status.ToString());
+                            }
+                        }
+                    }
+
+                    catch (Exception)
+                    {
+                        _Status = -1;
+                    }
+                }
+                // حفظ بيانات العرض
+                var offer = new Offer
+                {
+                    OfferNo = orderNo,
+                    OfferDesc = data.Offerss.OfferDesc,
+                    OfferCode = data.Offerss.OfferCode,
+                    OfferStartDate = data.Offerss.OfferStartDate,
+                    OfferEndDate = data.Offerss.OfferEndDate,
+                    Status = 0,
+                    OfferYear = 2024,
+                    OfferCompany = offer_mixed.AgrmntCompCode,
+                    OfferSpecialNote = 1
+                };
+                _context.Offers.Add(offer);
+                _context.SaveChanges();
+
+                // حفظ بيانات العناصر
+                foreach (var item in data.Items)
+                {
+                    var offerItem = new OfferItem
+                    {
+                        OfferNo = orderNo,
+                        ItemBarcode = item.Barcode,
+                        ItemName = item.ItemName,
+                        ItemCurrPrice = item.ItemSalePrice,
+                        ItemOfferPrice = item.ItemOfferPrice,
+                        ItemMceCost = item.ItemMceCost,
+                        ItemCompanyCost = item.ItemCompanyCost,
+                        Status = 0,
+                        OfferYear = 2024,
+                        AgrmntNo = item.AgrmntNo,
+                        ItemCode = item.ItemNo.ToString()
+                    };
+                    _context.OfferItems.Add(offerItem);
+                }
+                _context.SaveChanges();
+
+
+
+
+                if (data.MarketIds != null)
+                {
+                    foreach (var id in data.MarketIds)
+                    {
+                        var market = _context.OrdersMarkets.FirstOrDefault(x => x.StoreCode.ToString() == id);
+                        if (market != null)
+                        {
+                            var offerMarket = new OfferMarket
+                            {
+                                OfferNo = offer.OfferNo,
+                                MarketNo = long.Parse(id),
+                                Status = 0,
+                                OfferYear = 2024
+                            };
+                            _context.OfferMarkets.Add(offerMarket);
+                        }
+                    }
+                    _context.SaveChanges();
+                }
+
+                return Json(new { success = true, message = "تم حفظ البيانات بنجاح." });
+            }
+
+
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+            }
+        }
+
+        public offers_mixed Get_Header_Details(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
+        {
+            try
+            {
+                // استرجاع قائمة الشركات وترتيبها أبجديًا
+                var _Companies2 = _context.CommdivViews
+                                          .Select(o => new { o.CompName, o.AgrmntCompCode })
+                                          .OrderBy(v => v.CompName)
+                                          .Distinct();
+
+                // ضبط ViewBag لعرض الشركات في القائمة المنسدلة
+                ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+                //var Max1 = long.Parse(_context.Offers.Max(o => o.OfferNo) .ToString());
+                //var query1 = _context.Offers.Where((x => x.OfferNo == Max1 ));
+                // استرجاع العناصر المتاحة في العروض
+                //var query = (from d in _context.OfferItems
+                //             join h in _context.OfferMarkets on d.OfferNo equals h.OfferNo
+                //             where ( h.OfferNo == Max1)
+                //             select d).ToList();
+
+                // استرجاع بيانات OrdersLookupTable
+                ViewBag.OrdersLookupTable = _context.OrdersLookupTables.Where(olt => olt.Type == 15).ToList();
+
+                // استرجاع حالة العروض بناءً على الكود والنوع
+                var _Status = _context.OrdersLookupTables
+                                      .Where(x => x.Code == code && x.Type == type)
+                                      .OrderBy(v => v.Type)
+                                      .Select(o => new { o.Type, o.Code, o.Descertion });
+
+                // استرجاع قائمة الأسواق وترتيبها أبجديًا
+                var _market1 = _context.OrdersMarkets
+                                       .Select(o => new { o.MarketName, o.StoreCode })
+                                       .OrderBy(v => v.MarketName)
+                                       .Distinct();
+
+                // ضبط ViewBag لعرض الأسواق في القائمة المنسدلة
+                ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+
+                // تهيئة النموذج بالعناصر المسترجعة
+                var model = new offers_mixed()
+                {
+
+                    //OfferItems = query.AsEnumerable(),
+                    itemstatus = _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList(),
+                    OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                    //    Offers = query1.AsEnumerable(),
+                };
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                // التعامل مع الاستثناءات وتسجيلها
+                Console.WriteLine($"Error in Get_Header_Details: {ex.Message}");
+                // يمكن إعادة توجيه المستخدم إلى صفحة خطأ مخصصة أو إعادة قيمة افتراضية
+                return new offers_mixed();
+            }
+        }
+
+        [HttpPost]
+        public IActionResult SaveItems([FromBody] List<OfferItemViewModel> items)
+        {
+            if (items == null || !items.Any())
+            {
+                return Json(new { success = false, message = "لا توجد بيانات لحفظها." });
+            }
+
+            try
+            {
+                foreach (var item in items)
+                {
+                    var offerItem = new OfferItem
+                    {
+                        OfferNo = 2004, // يجب أن تحصل على OfferNo من مكان ما
+                        ItemBarcode = item.Barcode,
+                        ItemName = item.ItemName,
+                        ItemCurrPrice = item.ItemSalePrice,
+                        ItemOfferPrice = item.ItemOfferPrice,
+                        ItemMceCost = item.ItemMceCost,
+                        ItemCompanyCost = item.ItemCompanyCost,
+                        Status = 0,
+                        OfferYear = 2024, // أو أي سنة تريد استخدامها
+                        AgrmntNo = item.AgrmntNo,
+                        ItemCode = item.ItemNo.ToString() // تحويل ItemNo من long إلى string
+                    };
+                    _context.OfferItems.Add(offerItem);
+                }
+                _context.SaveChanges();
+
+                return Json(new { success = true, message = "تم حفظ البيانات بنجاح" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات: " + ex.Message });
+            }
+        }
+
+        public class OfferItemViewModel
+        {
+
+            public decimal? OfferNo { get; set; }
+            public string Barcode { get; set; }
+            public string ItemName { get; set; }
+            public decimal? ItemSalePrice { get; set; }
+            public decimal? ItemOfferPrice { get; set; }
+            public decimal? ItemMceCost { get; set; }
+            public decimal? ItemCompanyCost { get; set; }
+            public string AgrmntNo { get; set; }
+            public long ItemNo { get; set; } // تأكد من أن ItemNo هنا هو long
+        }
+
+        public class OfferDataWrapper
+        {
+            public Offer Offerss { get; set; }
+            public List<OfferItemViewModel> Items { get; set; }
+            public List<string> MarketIds { get; set; }
+            public decimal? OfferNo { get; set; }
+            public string Barcode { get; set; }
+            public string ItemName { get; set; }
+            public decimal? ItemSalePrice { get; set; }
+            public decimal? ItemOfferPrice { get; set; }
+            public decimal? ItemMceCost { get; set; }
+            public decimal? ItemCompanyCost { get; set; }
+            public string AgrmntNo { get; set; }
+            public Int64 AgrmntCompCode { get; set; }
+            public long ItemNo { get; set; }
+        }
+
+        // دالة لجلب البيانات بناءً على الباركود ورقم الشركة
+        public JsonResult GetData(string Barcode, Int64 CompNo)
+        {
+            if (!string.IsNullOrEmpty(Barcode) && Barcode.Length >= 8)
+            {
+
+
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
+
+                //var _AggNo = _context.CommdivViews
+                //                     .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode)
+                //                     .Max(d => d.AgrmntNo);
+
+                if (CompNo == 0)
+                {
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
+
+                }
+
+
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
+
+                //var _Item = _context.CommdivViews
+                //    .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo)
+                //                    //.Where(m => (m.Barcode == Barcode || m.ItemCode == Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo)
+                //                    .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName });
+
+                var _itemData = (from c in _context.CommdivViews
+                                 join d in _context.Items on c.ItemCode equals d.ItemCode
+                                 where c.ItemCode == Barcode || c.Barcode == Barcode
+                                 select new
+                                 {
+                                     c.FullName,
+                                     c.ItemCode,
+                                     c.ItemSalesPrice,
+                                     c.Barcode,
+                                     c.CompName,
+                                     c.AgrmntCompCode,
+                                     c.AgrmntNo,
+
+                                 }).ToList();
+
+                if (_Item.Any())
+                {
+                    return new JsonResult(_itemData.ToList());
+                }
+                else
+                {
+                    return Json(null);
+                }
+            }
+            else
+            {
+                return Json(null);
+            }
+        }
+    }
+}

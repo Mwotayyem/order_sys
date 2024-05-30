@@ -56,6 +56,10 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<ItemPic> ItemPics { get; set; }
         public virtual DbSet<ItemsMarket> ItemsMarkets { get; set; }
         public virtual DbSet<ItemBarcode> ItemBarcodes { get; set; }
+        public virtual DbSet<Offer> Offers { get; set; }
+        public virtual DbSet<OfferItem> OfferItems { get; set; }
+        public virtual DbSet<OfferMarket> OfferMarkets { get; set; }
+
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -192,7 +196,231 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("MARKET_ID");
             });
 
+            modelBuilder.Entity<Offer>(entity =>
+            {
+                entity.HasKey(e => new { e.OfferNo, e.OfferYear })
+                    .HasName("OFFERS_PK");
 
+                entity.ToTable("OFFERS");
+
+                entity.HasIndex(e => new { e.OfferNo, e.OfferYear }, "OFFERS_PK")
+                    .IsUnique();
+
+                entity.HasIndex(e => e.OfferCode, "OFFER_CODE_IDX");
+
+                entity.HasIndex(e => e.OfferYear, "OFFER_YEAR_IDX");
+
+                entity.Property(e => e.OfferNo)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_NO");
+
+                entity.Property(e => e.OfferYear)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_YEAR")
+                    .HasDefaultValueSql("TO_NUMBER(TO_CHAR(SYSDATE,'YYYY'))");
+
+                entity.Property(e => e.CancelReason)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("CANCEL_REASON");
+
+                entity.Property(e => e.EndNow)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("END_NOW");
+
+                entity.Property(e => e.ExtendReason)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("EXTEND_REASON");
+
+                entity.Property(e => e.OfferCode)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_CODE");
+
+                entity.Property(e => e.OfferCompany)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_COMPANY");
+
+                entity.Property(e => e.OfferDesc)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_DESC");
+
+                entity.Property(e => e.OfferEndDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_END_DATE");
+
+                entity.Property(e => e.OfferSpecialNote)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_SPECIAL_NOTE");
+
+                entity.Property(e => e.OfferStartDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_START_DATE");
+
+                entity.Property(e => e.PrintDate)
+                    .HasColumnType("DATE")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("PRINT_DATE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("STATUS");
+            });
+
+            modelBuilder.Entity<OfferItem>(entity =>
+            {
+                entity.HasKey(e => new { e.AgrmntNo, e.ItemCode, e.ItemBarcode, e.OfferNo, e.OfferYear })
+                    .HasName("OFFER_ITEMS_NEW_PK");
+
+                entity.ToTable("OFFER_ITEMS");
+
+                entity.HasIndex(e => new { e.ItemCode, e.Status }, "IDX01");
+
+                entity.HasIndex(e => new { e.Status, e.ItemCode, e.OfferNo, e.OfferYear }, "IDX02");
+
+                entity.HasIndex(e => e.ItemCode, "IDX_03");
+
+                entity.HasIndex(e => e.ItemCompanyCost, "IDX_COMP");
+
+                entity.HasIndex(e => e.ItemMceCost, "IDX_MCE");
+
+                entity.HasIndex(e => e.OfferYear, "IDX_YEAR");
+
+                entity.HasIndex(e => new { e.AgrmntNo, e.ItemCode, e.ItemBarcode, e.OfferNo, e.OfferYear }, "OFFER_ITEMS_NEW_PK")
+                    .IsUnique();
+
+                entity.Property(e => e.AgrmntNo)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("AGRMNT_NO");
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("ITEM_CODE");
+
+                entity.Property(e => e.ItemBarcode)
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnName("ITEM_BARCODE");
+
+                entity.Property(e => e.OfferNo)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_NO");
+
+                entity.Property(e => e.OfferYear)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_YEAR")
+                    .HasDefaultValueSql("TO_NUMBER(TO_CHAR(SYSDATE,'YYYY'))");
+
+                entity.Property(e => e.ItemCompanyCost)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_COMPANY_COST");
+
+                entity.Property(e => e.ItemCurrPrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_CURR_PRICE");
+
+                entity.Property(e => e.ItemMceCost)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_MCE_COST");
+
+                entity.Property(e => e.ItemOfferPrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ITEM_OFFER_PRICE");
+
+                entity.Property(e => e.OfferFreeItems)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("OFFER_FREE_ITEMS");
+
+                entity.Property(e => e.OfferFreePrice)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("OFFER_FREE_PRICE");
+
+                entity.Property(e => e.OfferFreeQty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("OFFER_FREE_QTY");
+
+                entity.Property(e => e.OfferQty)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("OFFER_QTY");
+
+                entity.Property(e => e.OfferType)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("OFFER_TYPE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STATUS");
+
+                entity.HasOne(d => d.Offer)
+                    .WithMany(p => p.OfferItems)
+                    .HasForeignKey(d => new { d.OfferNo, d.OfferYear })
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("OFFER_ITEMS_R01");
+            });
+
+            modelBuilder.Entity<OfferMarket>(entity =>
+            {
+                entity.HasKey(e => new { e.OfferNo, e.MarketNo, e.OfferYear })
+                    .HasName("OFFER_MARKETS_PK");
+
+                entity.ToTable("OFFER_MARKETS");
+
+                entity.HasIndex(e => new { e.Status, e.MarketNo, e.OfferNo, e.OfferYear }, "IDX03");
+
+                entity.HasIndex(e => e.MarketNo, "IDX_MARKET");
+
+                entity.HasIndex(e => e.OfferNo, "IDX_OFFER");
+
+                entity.HasIndex(e => e.OfferYear, "IDX_OFF_YEAR");
+
+                entity.HasIndex(e => new { e.OfferNo, e.MarketNo, e.OfferYear }, "OFFER_MARKETS_PK")
+                    .IsUnique();
+
+                entity.Property(e => e.OfferNo)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_NO");
+
+                entity.Property(e => e.MarketNo)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("MARKET_NO");
+
+                entity.Property(e => e.OfferYear)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("OFFER_YEAR")
+                    .HasDefaultValueSql("TO_NUMBER(TO_CHAR(SYSDATE,'YYYY'))");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnName("STATUS");
+
+                entity.HasOne(d => d.Offer)
+                    .WithMany(p => p.OfferMarkets)
+                    .HasForeignKey(d => new { d.OfferNo, d.OfferYear })
+                    .OnDelete(DeleteBehavior.ClientSetNull)
+                    .HasConstraintName("OFFER_MARKETS_R01");
+            });
 
 
 

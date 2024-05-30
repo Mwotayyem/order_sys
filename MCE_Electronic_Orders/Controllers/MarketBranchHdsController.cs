@@ -363,7 +363,8 @@ namespace MCE_Electronic_Orders.Controllers
                                      c.ItemCode,
                                      c.ItemSalesPrice,
                                      c.Barcode,
-
+                                     c.AgrmntCompCode,
+                                     c.CompName,
                                      d.NetQty // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
                                  }).ToList();
 

@@ -1,0 +1,186 @@
+﻿
+
+@model MCE_Electronic_Orders.Models.senter
+
+
+@{
+    ViewData["Title"] = "aproovd";
+
+}
+
+<style>
+    body {
+        font-family: 'Arial', sans-serif;
+        background-color: #f4f4f4;
+        margin: 20px;
+    }
+
+    h2 {
+        color: #333;
+    }
+
+    table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: collapse;
+        background-color: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    th, td {
+        padding: 12px 90px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        background-color: #f2f2f2;
+    }
+
+    tbody tr:hover {
+        background-color: #f5f5f5;
+    }
+
+    label, input, button {
+        margin-right: 10px;
+        margin-bottom: 10px;
+    }
+
+    button {
+        padding: 8px 12px;
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+    .text-danger {
+        color: #d9534f;
+    }
+
+    .text-success {
+        color: #5cb85c;
+    }
+</style>
+<table>
+    <thead>
+        <tr>
+            <th>رقم الماده</th>
+            <th>الباركود</th>
+            <th>نوع السعر</th>
+            <th>سعر البيع</th>
+            <th>الاسم</th>
+            <th>الاجراء</th>
+
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var itemPrice in Model.ItemPics)
+        {
+            <tr>
+                <td>@itemPrice.ItemCode</td>
+                <td>@itemPrice.ItemBarcode</td>
+                <td>@itemPrice.ItemPriceType</td>
+                <td>@itemPrice.ItemSalePrice</td>
+
+                <td>
+                    @foreach (var item in Model.item_Collection)
+                    {
+                        @if (item.ItemCode == itemPrice.ItemCode)
+                        {
+                            @item.FullName
+                        }
+                    }
+                </td>
+                <td>
+                    <a type="submit" asp-action="Edit" class="btn btn-primary">تعديل</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<table>
+    <thead>
+        <tr>
+            <th>رقم الماده</th>
+            <th>الباركود</th>
+            <th>نوع السعر</th>
+            <th>سعر البيع</th>
+            <th>الاسم</th>
+            <th>الاجراء</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item1 in Model.Items)
+        {
+            <tr>
+                <td>@item1.ItemCode</td>
+                <td>@item1.FullName</td>
+
+                @{
+                    var matchingItem = Model.ItemPics.FirstOrDefault(item => item.ItemCode == item1.ItemCode);
+                }
+
+                @if (matchingItem != null)
+                {
+                    <td>@matchingItem.ItemPriceType</td>
+                    <td>@matchingItem.ItemSalePrice</td>
+                }
+                else
+                {
+                    <td></td>
+                    <td></td>
+                }
+
+                <td>
+                    <a type="submit" asp-action="Edit" class="btn btn-primary">تعديل</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@*<table>
+        <thead>
+            <tr>
+                <th>رقم الماده</th>
+                <th>الباركود</th>
+                <th>نوع السعر</th>
+                <th>سعر البيع</th>
+                <th>الاسم</th>
+                <th>الاجراء</th>
+
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item1 in Model.Items)
+            {
+            <tr>
+                <td>@item1.ItemCode</td>
+                <td>@item1.FullName</td>
+
+
+                <td>
+                    @foreach (var item in Model.ItemPics)
+                    {
+                        @if (item1.ItemCode == item.ItemCode)
+                        {
+                        <td>@item.ItemPriceType</td>
+                        <td>@item.ItemSalePrice</td>
+                    }
+                    }
+                    </td>
+                    <td>
+                        <a type="submit" asp-action="Edit" class="btn btn-primary">تعديل</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>*@
+

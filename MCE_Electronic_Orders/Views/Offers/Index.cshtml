@@ -1,0 +1,595 @@
+﻿@model MCE_Electronic_Orders.Models.offers_mixed
+
+@{ ViewData["Title"] = "index"; }
+
+<h4>اضافة طلبية جديدة</h4>
+<hr />
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+<script src="~/js/jquery3.3.1.js"></script>
+<script src="~/js/multiselect-dropdown.js"></script>
+<style>
+    #lstMarkets option {
+        color: black;
+    }
+
+    .multiselect-dropdown-list div {
+        padding: 5px;
+        color: black;
+    }
+</style>
+
+<div class="row">
+    <div class="container">
+        <div class="col-md-12">
+            <form asp-action="SaveDataAction" id="myForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <table style="width: 100%;" id="example" class="table table-hover table-striped table-bordered">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">ادخال المادة </th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferYear" class="control-label"></label>
+                                    <input id="OfferYear" class="form-control" value="@DateTime.Now.Year" disabled />
+                                    <span asp-validation-for="OfferYear" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferNo" class="control-label"></label>
+                                    <input asp-for="OfferNo" class="form-control" readonly />
+                                    <span asp-validation-for="OfferNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferDesc" class="control-label"></label>
+                                    <input asp-for="OfferDesc" class="form-control" id="OfferDescField" />
+
+                                    <span asp-validation-for="OfferDesc" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- القائمة المنسدلة لاختيار القيمة -->
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferCode" class="control-label"></label>
+                                    <!-- استخدام قيم OrdersLookupTable -->
+                                    <select id="OfferCode" class="form-control" asp-for="OfferCode" asp-items="@(ViewBag.OrdersLookupTable != null ? new SelectList(ViewBag.OrdersLookupTable, "Code", "Descertion") : null)" onchange="createTable()"></select>
+                                    <span asp-validation-for="OfferCode" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td colspan="4">
+                                <h3>اختر الاسواق</h3>
+                                <div class="container">
+                                    <select id="lstMarkets" name="lstMarkets" multiple multiselect-search="true" multiselect-select-all="true" asp-items="ViewBag.CompName" class="form-control" style="color: black;" required></select>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferStartDate" class="control-label"></label>
+                                    <input asp-for="OfferStartDate" class="form-control" id="OfferStartDate" />
+                                    <span asp-validation-for="OfferStartDate" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferEndDate" class="control-label"></label>
+                                    <input asp-for="OfferEndDate" class="form-control" id="OfferEndDate" />
+                                    <span asp-validation-for="OfferEndDate" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th style="text-align: left;">الشركة</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="CompName" class="control-label"></label>
+                                    <input asp-for="CompName" class="form-control" />
+                                    <span asp-validation-for="CompName" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="AgrmntNo" class="control-label">رقم الاتفاقية</label>
+                                    <input id="Txt_Barcodee" asp-for="AgrmntNo" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="AgrmntNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="AgrmntCompCode" class="control-label">رقم الشركة</label>
+                                    <input asp-for="AgrmntCompCode" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="AgrmntCompCode" class="text-danger"></span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <br />
+                <table class="table table-hover">
+                    <thead>
+                        <tr class="table-active" style="border-radius:5px">
+                            <th></th>
+                            <th style="text-align: left;">اضافة مادة</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr id="primaryRow" class="table-primary">
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Barcode" class="control-label">الباركود</label>
+                                    <input id="Txt_Barcode" asp-for="Barcode" class="form-control" autocomplete="off" />
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemNo" class="control-label"></label>
+                                    <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="ItemNo" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemName" class="control-label"></label>
+                                    <input asp-for="ItemName" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="ItemName" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemSalePrice" class="control-label"></label>
+                                    <input id="ItemSalePrice" asp-for="ItemSalePrice" class="form-control" readonly />
+                                    <span asp-validation-for="ItemSalePrice" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemOfferPrice" class="control-label"></label>
+                                    <input id="ItemOfferPrice" asp-for="ItemOfferPrice" class="form-control" onkeypress="handleKeyPress(event)" />
+                                    <span asp-validation-for="ItemOfferPrice" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemMceCost" class="control-label"></label>
+                                    <input asp-for="ItemMceCost" id="ItemMceCost" class="form-control" autocomplete="off" oninput="calculateAndSetCompanyCost()" />
+                                    <span asp-validation-for="ItemMceCost" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="ItemCompanyCost" class="control-label"></label>
+                                    <input asp-for="ItemCompanyCost" id="ItemCompanyCost" class="form-control" autocomplete="off" readonly />
+                                    <span asp-validation-for="ItemCompanyCost" class="text-danger"></span>
+                                </div>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+                <br />
+                <div class="form-group">
+                    <button id="addButton" class="btn btn-primary" type="button" onclick="addItem()">إضافة</button>
+                </div>
+                <div class="form-group">
+                    <button type="button" class="btn btn-primary" onclick="saveAllData()">حفظ جميع البيانات</button>
+                </div>
+
+
+                @*<div class="form-group">
+
+                        <button id="saveButton" class="btn btn-primary">حفظ</button>
+
+                    </div>*@
+                <!-- هنا سيتم إنشاء الجدول الجديد -->
+                <br />
+                <table class="table table-hover" id="itemsTable">
+                    <thead>
+                        <tr class="table-active">
+                            <th>رقم العرض</th>
+                            <th>الباركود</th>
+                            <th>اسم المادة</th>
+                            <th>السعر الحالي</th>
+                            <th>سعر العرض</th>
+                            <th>نسبة المؤسسه</th>
+                            <th>نسبة الشركة</th>
+                            <th>رقم الاتفاقية</th>
+                            <th>رقم المادة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+
+
+
+            </form>
+        </div>
+    </div>
+</div>
+<br />
+<br />
+
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+<script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+
+<script>
+    function handleKeyPress(e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+            calculateAndSetCompanyCost();
+        }
+    }
+
+    function calculateAndSetCompanyCost() {
+        var itemSalePrice = parseFloat($('#ItemSalePrice').val());
+        var itemOfferPrice = parseFloat($('#ItemOfferPrice').val());
+        var itemMceCost = parseFloat($('#ItemMceCost').val());
+
+        if (!isNaN(itemSalePrice) && !isNaN(itemOfferPrice) && !isNaN(itemMceCost)) {
+            var companyCost = (itemSalePrice - itemOfferPrice) - itemMceCost;
+
+            if (companyCost < 0) {
+                alert('الرجاء التأكد من سعر العرض');
+                $('#ItemCompanyCost').val(''); // تفريغ الحقل إذا كانت القيمة سالبة
+            } else {
+                $('#ItemCompanyCost').val(companyCost.toFixed(2)); // تعيين القيمة المحسوبة إلى حقل ItemCompanyCost مع تحديد 2 خانة عشرية
+                $('#ItemCompanyCost').prop('readonly', true); // جعل حقل ItemCompanyCost للقراءة فقط
+            }
+        }
+    }
+
+    $(document).ready(function () {
+        // استدعى الدالة عند تغيير قيمة أي من الحقول
+        $('#ItemOfferPrice, #ItemMceCost').on('input', calculateAndSetCompanyCost);
+    });
+</script>
+
+<script>
+    // Function to subtract ItemOfferPrice from ItemSalePrice and set the result to ItemMceCost
+
+
+    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode").val();
+            var Comp_No = $("#CompNo").val();
+
+            if (itm_no.length >= 8) {
+                $.ajax({
+                    url: "/Offers/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no, CompNo: Comp_No },
+                    success: function (response) {
+                        $(response).each(function () {
+                            $('#Txt_Barcode').val(this.barcode);
+                            $('#ItemSalePrice').val(this.itemSalesPrice);
+                            $('#ItemSalePrice').prop('readonly', true);
+                            $('#ItemNo').val(this.itemCode);
+                            $('#ItemNo').prop('readonly', true);
+                            $('#ItemName').val(this.fullName);
+                            $('#ItemName').prop('readonly', true);
+
+                            $('#CompName').val(this.compName);
+                            $('#CompName').prop('readonly', true);
+                            $('#AgrmntCompCode').val(this.agrmntCompCode);
+                            $('#AgrmntCompCode').prop('readonly', true);
+                            $('#Txt_Barcodee').val(this.agrmntNo);
+                            $('#Txt_Barcodee').prop('readonly', true);
+                            $('#ItemQty').focus();
+                        })
+                    },
+                    error: function (request, status, error) {
+                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة");
+                        $('#Txt_Barcode').select();
+                    }
+                });
+            }
+        }
+    });
+
+
+
+
+
+    const form = document.getElementById('myForm');
+    form.addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) {
+            e.preventDefault();
+        }
+    });
+
+    $(function () {
+        $('#lstMarkets').multiselect({
+            includeSelectAllOption: true
+        });
+    });
+
+    $(function () {
+        var offerYearValue = @Html.Raw(Json.Serialize(ViewBag.OfferYear));
+        $('#OfferYear').val(offerYearValue);
+    });
+
+    $(document).ready(function () {
+        // الحصول على قيمة OfferNo من ViewBag
+        var offerNoValue = @Html.Raw(Json.Serialize(ViewBag.OfferNo));
+        $('#OfferNo').val(offerNoValue);
+    });
+
+
+    (function () {
+        // انطبق على جميع الحقول التي تملك id بنمط ينتهي بـ ItemOfferPrice
+        $("[id$=ItemOfferPrice]").on('keypress', function (e) {
+            if (e.which == 13) {
+                // العثور على الصف الأب الذي يحتوي على هذا الحقل
+                var parentRow = $(this).closest('tr');
+
+                // الحصول على قيمة ItemSalePrice في نفس الصف
+                var itemSalePrice = parseFloat(parentRow.find('[asp-for="ItemSalePrice"]').val());
+
+                // الحصول على قيمة ItemOfferPrice
+                var itemOfferPrice = parseFloat($(this).val());
+
+                // مقارنة القيم
+                if (itemOfferPrice > itemSalePrice) {
+                    // إذا كانت قيمة ItemOfferPrice أكبر من ItemSalePrice
+                    alert("قيمة العرض يجب أن تكون أقل من سعر المادة");
+                }
+            }
+        });
+    });
+
+    // تأكد من وجود الحقلين
+    function validateItemOfferPrice() {
+        var itemSalePrice = parseFloat(document.getElementById('ItemSalePrice').value);
+        var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
+
+        // تحقق من القيم المدخلة
+        if (itemOfferPrice >= itemSalePrice) {
+            alert('قيمة العرض يجب أن تكون أقل من سعر المادة الحالي');
+            document.getElementById('ItemOfferPrice').value = ''; // تفريغ الحقل
+            return false;
+        }
+        return true;
+    }
+
+    // إضافة مستمع الحدث عند إدخال قيمة في الحقل ItemOfferPrice
+    document.getElementById('ItemOfferPrice').addEventListener('input', validateItemOfferPrice);
+
+    // تأكد من منع تقديم النموذج إذا كان الفحص غير صحيح
+    document.getElementById('myForm').addEventListener('submit', function (event) {
+        if (!validateItemOfferPrice()) {
+            event.preventDefault();
+        }
+    });
+
+
+    function loader() {
+        $(".loader").fadeOut(2000);
+    }
+
+    let firstAgrmntCompCode = null;
+    let firstAgrmntCompCodeItems = [];
+
+   function addItem() {
+    if (!validateItemOfferPrice()) {
+        return; // منع إضافة العنصر إذا كان الفحص غير صحيح
+    }
+
+    var offerNo = $('#OfferNo').val();
+    var itemBarcode = $('#Txt_Barcode').val();
+    var itemName = $('#ItemName').val();
+    var itemCurrPrice = $('#ItemSalePrice').val();
+    var itemOfferPrice = $('#ItemOfferPrice').val();
+    var itemMceCost = $('#ItemMceCost').val();
+    var itemCompanyCost = $('#ItemCompanyCost').val();
+    var agrmntNo = $('#Txt_Barcodee').val();
+    var itemNo = $('#ItemNo').val();
+
+    // Check if all required fields are filled
+    if (itemBarcode && itemName && itemCurrPrice && itemOfferPrice && itemMceCost && itemCompanyCost && agrmntNo && itemNo) {
+        var newRow = `<tr>
+            <td>${offerNo}</td>
+            <td>${itemBarcode}</td>
+            <td>${itemName}</td>
+            <td>${itemCurrPrice}</td>
+            <td>${itemOfferPrice}</td>
+            <td>${itemMceCost}</td>
+            <td>${itemCompanyCost}</td>
+            <td>${agrmntNo}</td>
+         /*   <td>${itemNo}</td>*/
+        </tr>`;
+
+        $('#itemsTable tbody').append(newRow);
+
+        // Clear input fields after adding the item
+        clearInputFields();
+    } else {
+        alert("يرجى ملء جميع الحقول المطلوبة.");
+    }
+}
+
+function saveItems() {
+    var table = document.getElementById("itemsTable");
+    var rows = table.getElementsByTagName("tr");
+    var items = [];
+
+    for (var i = 1; i < rows.length; i++) {
+        var cells = rows[i].getElementsByTagName("td");
+        var item = {
+            OfferNo: cells[0].innerText,
+            Barcode: cells[1].innerText,
+            ItemName: cells[2].innerText,
+            ItemSalePrice: cells[3].innerText,
+            ItemOfferPrice: cells[4].innerText,
+            ItemMceCost: cells[5].innerText,
+            ItemCompanyCost: cells[6].innerText,
+            AgrmntNo: cells[7].innerText,
+            ItemNo: parseInt(cells[8].innerText) // تأكد من أن القيمة محولة إلى long
+        };
+        items.push(item);
+    }
+
+    // إرسال البيانات إلى الخادم
+    fetch('/Offers/SaveItems', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'RequestVerificationToken': document.getElementsByName("__RequestVerificationToken")[0].value
+        },
+        body: JSON.stringify(items)
+    }).then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('تم حفظ البيانات بنجاح');
+            } else {
+                alert('حدث خطأ أثناء حفظ البيانات: ' + data.message);
+            }
+        }).catch(error => console.error('Error:', error));
+}
+
+function clearInputFields() {
+    $('#Txt_Barcode').val('');
+    $('#ItemName').val('');
+    $('#ItemSalePrice').val('');
+    $('#ItemOfferPrice').val('');
+    $('#ItemMceCost').val('');
+    $('#ItemCompanyCost').val('');
+    $('#Txt_Barcodee').val('');
+    $('#ItemNo').val('');
+}
+
+
+
+
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var offerStartDate = document.getElementById('OfferStartDate');
+        var offerEndDate = document.getElementById('OfferEndDate');
+
+        // Set the default value of OfferStartDate to the current date
+        var today = new Date().toISOString().split('T')[0];
+        offerStartDate.value = today;
+
+        offerEndDate.addEventListener('input', function () {
+            var startDate = new Date(offerStartDate.value);
+            var endDate = new Date(offerEndDate.value);
+
+            if (endDate < startDate) {
+                alert('تاريخ نهاية العرض يجب أن يكون بعد تاريخ بداية العرض.');
+                offerEndDate.value = '';
+            }
+        });
+    });
+
+    // Set the default value of OfferStartDate to the current date
+    var today = new Date().toISOString().split('T')[0];
+    offerStartDate.value = today;
+</script>
+
+
+<script>
+    function saveAllData() {
+        // جمع بيانات العناصر من الجدول
+        var items = [];
+        $('#itemsTable tbody tr').each(function () {
+            var row = $(this);
+            var item = {
+                Barcode: row.find('td').eq(1).text(),
+                ItemName: row.find('td').eq(2).text(),
+                ItemSalePrice: row.find('td').eq(3).text(),
+                ItemOfferPrice: row.find('td').eq(4).text(),
+                ItemMceCost: row.find('td').eq(5).text(),
+                ItemCompanyCost: row.find('td').eq(6).text(),
+                AgrmntNo: row.find('td').eq(7).text(),
+                ItemNo: row.find('td').eq(8).text()
+            };
+            items.push(item);
+        });
+
+        if (items.length === 0) {
+            alert('لا توجد عناصر لحفظها.');
+            return;
+        }
+
+        // جمع بيانات العرض
+        var offerss = {
+            OfferYear: $('#OfferYear').val(),
+            OfferNo: $('#OfferNo').val(),
+            OfferDesc: $('#OfferDescField').val(),
+            OfferCode: $('#OfferCode').val(),
+            OfferStartDate: $('#OfferStartDate').val(),
+            OfferEndDate: $('#OfferEndDate').val()
+        };
+
+        // جمع البيانات المختلطة
+        var offer_mixed = {
+            CompName: $('#CompName').val(),
+            AgrmntNo: $('#Txt_Barcodee').val(),
+            AgrmntCompCode: $('#AgrmntCompCode').val()
+        };
+
+        // تعيين القيم الإضافية
+        var type = 'someType'; // استبدل 'someType' بالقيمة المناسبة
+        var code = 'someCode'; // استبدل 'someCode' بالقيمة المناسبة
+        var status = 'someStatus'; // استبدل 'someStatus' بالقيمة المناسبة
+        var marketIds = $('#lstMarkets').val();
+
+        // إرسال البيانات إلى الخادم
+        $.ajax({
+            url: "/Offers/SaveAllData",
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ items: items, offerss: offerss, offer_mixed: offer_mixed, type: type, code: code, status: status, marketIds: marketIds }), success: function (response) {
+                if (response.success) {
+                    alert(response.message);
+                } else {
+                    alert('حدث خطأ أثناء حفظ البيانات: ' + response.message);
+                }
+            },
+            error: function () {
+                alert('حدث خطأ أثناء حفظ البيانات.');
+            }
+        });
+    }
+
+
+</script>

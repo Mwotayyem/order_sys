@@ -154,6 +154,8 @@ namespace MCE_Electronic_Orders.Controllers
                                 await _context.SaveChangesAsync();
                             }
 
+                            
+
                             var elDstpOrderDtl2 = new ElDstpOrderDtl();
                             foreach (string id in MarketId)
                             {
