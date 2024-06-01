@@ -1,0 +1,75 @@
+﻿@model List<MCE_Electronic_Orders.Models.OfferMarket>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>تفاصيل الأسواق</title>
+    @* <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" /> *@
+    <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/css/bootstrap.css" rel="stylesheet" />
+
+    <style>
+        .highlight {
+            background-color: yellow;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>تفاصيل الأسواق</h2>
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="MarketNameSearch">اسم السوق</label>
+                <input type="text" class="form-control" id="MarketNameSearch" placeholder="اسم السوق" onkeyup="filterTable()" />
+            </div>
+        </div>
+        <table class="table table-striped" id="marketsTable">
+            <thead>
+                <tr>
+                    <th>رقم العرض</th>
+                    <th>رقم السوق</th>
+                    <th>اسم السوق</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var market in Model)
+                {
+                    <tr>
+                        <td>@market.OfferNo</td>
+                        <td>@market.MarketNo</td>
+                        <td class="market-name">@market.MarketName</td>
+                        <td>@market.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-secondary" onclick="window.close();">إغلاق</button>
+    </div>
+
+    @* <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script> *@
+    <script src="~/css/jquery-3.6.0.min.js"></script>
+    <script src="~/css/bootstrap.min.js"></script>
+    <script>
+        function filterTable() {
+            var input = document.getElementById("MarketNameSearch");
+            var filter = input.value.toLowerCase();
+            var table = document.getElementById("marketsTable");
+            var tr = table.getElementsByTagName("tr");
+
+            for (var i = 1; i < tr.length; i++) {
+                var td = tr[i].getElementsByClassName("market-name")[0];
+                if (td) {
+                    var txtValue = td.textContent || td.innerText;
+                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

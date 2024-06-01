@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,13 +13,13 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OffersController : Controller
+    public class OffersAddController : Controller
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-        public OffersController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
+        public OffersAddController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
         {
             _context = context;
             _configuration = configuration;
@@ -269,59 +270,57 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // دالة لجلب البيانات بناءً على الباركود ورقم الشركة
-        public JsonResult GetData(string Barcode, Int64 CompNo)
+        public JsonResult GetData(string Barcode, Int64 CompNo, string agrmntNo)
         {
             if (!string.IsNullOrEmpty(Barcode) && Barcode.Length >= 8)
             {
+                // الحصول على رقم الاتفاقية المتعلق بالمادة الأولى المدخلة
+                var _AggNo = _context.CommdivViews
+                                     .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode)
+                                     .Select(d => d.AgrmntNo)
+                                     .FirstOrDefault();
 
-
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
-
-                //var _AggNo = _context.CommdivViews
-                //                     .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode)
-                //                     .Max(d => d.AgrmntNo);
-
-                if (CompNo == 0)
+                if (agrmntNo != null && agrmntNo != _AggNo.ToString())
                 {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
-
+                    _AggNo = null;
                 }
 
-
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName, }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
-
-                //var _Item = _context.CommdivViews
-                //    .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo)
-                //                    //.Where(m => (m.Barcode == Barcode || m.ItemCode == Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo)
-                //                    .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName });
-
-                var _itemData = (from c in _context.CommdivViews
-                                 join d in _context.Items on c.ItemCode equals d.ItemCode
-                                 where c.ItemCode == Barcode || c.Barcode == Barcode
-                                 select new
-                                 {
-                                     c.FullName,
-                                     c.ItemCode,
-                                     c.ItemSalesPrice,
-                                     c.Barcode,
-                                     c.CompName,
-                                     c.AgrmntCompCode,
-                                     c.AgrmntNo,
-
-                                 }).ToList();
-
-                if (_Item.Any())
+                // الحصول على رقم الاتفاقية المتعلق بالشركة
+                if (CompNo == 0)
                 {
-                    return new JsonResult(_itemData.ToList());
+                    CompNo = _context.CommdivViews
+                                     .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode)
+                                     .Select(d => d.AgrmntCompCode)
+                                     .FirstOrDefault();
+                }
+
+                // التأكد مما إذا كان رقم المادة الأولى ينتمي إلى نفس الاتفاقية التي تم الحصول عليها من المادة الأولى ومن الشركة
+                var _itemData = _context.CommdivViews
+                                        .Where(m => (m.Barcode == Barcode || m.ItemCode == Barcode) && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo)
+                                        .Select(o => new
+                                        {
+                                            o.FullName,
+                                            o.ItemCode,
+                                            o.ItemSalesPrice,
+                                            o.Barcode,
+                                            o.CompName,
+                                            o.AgrmntCompCode,
+                                            o.AgrmntNo,
+                                        })
+                                        .ToList();
+
+                if (_itemData.Any())
+                {
+                    return new JsonResult(new { success = true, data = _itemData });
                 }
                 else
                 {
-                    return Json(null);
+                    return new JsonResult(new { success = false, message = "هذه المادة ليست من ضمن الاتفاقية." });
                 }
             }
             else
             {
-                return Json(null);
+                return new JsonResult(new { success = false, message = "رقم المادة المدخل غير صالح." });
             }
         }
     }

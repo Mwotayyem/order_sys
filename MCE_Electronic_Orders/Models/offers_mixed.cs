@@ -6,7 +6,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web.WebPages.Html;
-using static MCE_Electronic_Orders.Controllers.OffersController;
+using static MCE_Electronic_Orders.Controllers.OffersAddController;
 
 namespace MCE_Electronic_Orders.Models
 {

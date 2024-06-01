@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -13,5 +14,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? OfferYear { get; set; }
 
         public virtual Offer Offer { get; set; }
+        [NotMapped]
+        public string MarketName { get; set; }
     }
 }

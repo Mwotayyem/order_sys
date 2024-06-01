@@ -1,0 +1,125 @@
+﻿@model MCE_Electronic_Orders.ViewModels.OfferSearchViewModel
+@{
+    ViewData["Title"] = "استعلام عن العروض";
+}
+
+<h2>استعلام عن العروض</h2>
+
+<form asp-controller="Offers" asp-action="Enquiry_Offers" method="post">
+    <div class="table-responsive">
+        <table class="table">
+            <tbody>
+                <tr>
+                    <td colspan="2">
+                        <div class="form-group">
+                            <label for="OfferNo">رقم العرض:</label>
+                            <input type="number" id="OfferNo" name="OfferNo" class="form-control" value="@Model.OfferNo" />
+                        </div>
+                    </td>
+                    <td colspan="2">
+                        <div class="form-group">
+                            <label for="OfferYear">سنة العرض:</label>
+                            <input type="number" id="OfferYear" name="OfferYear" class="form-control" value="@Model.OfferYear" />
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="4">
+                        @if (Model.OfferYear != null)
+                        {
+                            <div class="form-group">
+                                <label for="OfferDesc">وصف العرض:</label>
+                                <input type="text" id="OfferDesc" name="OfferDesc" class="form-control" readonly value="@Model.OfferDesc" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="OfferStartDate">تاريخ بداية العرض:</label>
+                                <input type="text" id="OfferStartDate" name="OfferStartDate" class="form-control" readonly value="@Model.OfferStartDate" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="OfferEndDate">تاريخ نهاية العرض:</label>
+                                <input type="text" id="OfferEndDate" name="OfferEndDate" class="form-control" readonly value="@Model.OfferEndDate" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="OfferCode">وصف العرض:</label>
+                                <input type="text" id="OfferCode" name="OfferCode" class="form-control" readonly value="@Model.OfferCode" />
+                            </div>
+                        }
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div id="loading" style="display: none; position: fixed; top: 60%; left: 50%; transform: translate(-50%, -50%);">
+            <img src="~/img/123.gif" alt="Loading..." style="width: 520px;" />
+    </div>
+
+    <div id="resultsTableContainer" class="table-responsive">
+        <table id="resultsTable" class="table">
+            <thead>
+                <tr>
+                    <th scope="col">عدد مواد العرض</th>
+                    <th scope="col">اسم السوق</th>
+                    <th scope="col">الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- سيتم إضافة البيانات هنا -->
+            </tbody>
+        </table>
+    </div>
+
+    <button id="enquiryButton" class="btn btn-primary">استعلام</button>
+</form>
+
+<!-- Include jQuery library -->
+
+<script src="~/js/jquery3.5.1.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#enquiryButton').click(function (event) {
+            event.preventDefault(); // إيقاف السلوك الافتراضي لزر الاستعلام
+
+            var offerNo = $('#OfferNo').val(); // قيمة رقم العرض
+            var offerYear = $('#OfferYear').val(); // قيمة سنة العرض
+
+            // عرض صورة التحميل
+            $('#loading').show();
+
+            $.ajax({
+                type: 'POST',
+                url: '/Offers/GetData3', // استبدل ControllerName و ActionName بالتفاصيل الصحيحة
+                data: { OFFERNO: offerNo, OFFYEAR: offerYear },
+                success: function (data) {
+                    // إخفاء صورة التحميل عند نجاح الاستجابة
+                    $('#loading').hide();
+
+                    // تفريغ الجدول قبل إضافة البيانات الجديدة
+                    $('#resultsTable tbody').empty();
+
+                    if (data && data.item_Collection4 && data.item_Collection4.length > 0) {
+                        // عرض النتائج المسترجعة في الجدول
+                        $.each(data.item_Collection4, function (index, item) {
+                            var priceStatus = item.ItemPriceType == 1 ? "موجودة" : "غير موجودة";
+                            var statusColor = item.shortName === "متصل" ? "green" : "red";
+                            $('#resultsTable tbody').append('<tr><td>' + item.itemCode + '</td><td>' + item.itemDesce + '</td><td>' + item.shortName + '</td></tr>');
+                        });
+                    } else {
+                        // إظهار رسالة إشعار في حالة عدم وجود بيانات
+                        $('#resultsTable tbody').append('<tr><td colspan="3" style="text-align: center;">لا توجد نتائج</td></tr>');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    // إخفاء صورة التحميل عند حدوث خطأ
+                    $('#loading').hide();
+
+                    // عرض خطأ في وحدة التحكم
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+    });
+
+
+</script>

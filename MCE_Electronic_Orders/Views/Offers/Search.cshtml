@@ -1,0 +1,214 @@
+﻿@model MCE_Electronic_Orders.ViewModels.OfferSearchViewModel
+
+
+<head>
+    <title>البحث عن العروض</title>
+    <style>
+
+    </style>
+
+</head>
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+<link href="~/css/bootstrap.css" rel="stylesheet" />
+
+
+    <h2>البحث عن العروض</h2>
+    <div class="form-group" id="searchBox">
+        <label for="searchInput"> </label>
+        <input type="text" class="form-control" id="searchInput" placeholder="ابحث هنا..." onkeyup="searchOffers()">
+    </div>
+
+    <form id="searchForm" asp-action="Search" method="post">
+
+        <table>
+            <tr>
+                <td>
+                    <div class="form-group">
+                        <label for="OfferYear">السنة</label>
+                        <input type="number" class="form-control" id="OfferYear" name="OfferYear" value="@Model.OfferYear" />
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="OfferNo">رقم العرض</label>
+                        <input type="number" class="form-control" id="OfferNo" name="OfferNo" value="@Model.OfferNo" />
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="OfferStartDate">تاريخ البداية</label>
+                        <input type="date" class="form-control" id="OfferStartDate" name="OfferStartDate" value="@Model.OfferStartDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="OfferEndDate">تاريخ النهاية</label>
+                        <input type="date" class="form-control" id="OfferEndDate" name="OfferEndDate" value="@Model.OfferEndDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="OfferCode"></label>
+                        <select id="OfferCode" class="form-control" name="OfferCode">
+                            <option value="" disabled selected style="display: none;">اختر نوع العرض</option>
+                            @foreach (var item in ViewBag.OfferCodes)
+                            {
+                                <option value="@item.Value">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+                </td>
+                <td>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </td>
+            </tr>
+        </table>
+    </form>
+
+
+
+
+    @if (Model.Offers != null && Model.Offers.Any())
+    {
+
+        <script>
+            showSearchInput();
+        </script>
+        <h3>نتائج البحث</h3>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>رقم العرض</th>
+                    <th>السنة</th>
+                    <th>الوصف</th>
+                    <th>تاريخ البداية</th>
+                    <th>تاريخ النهاية</th>
+                    <th>وصف نوع العرض</th>
+                    <th>الاجراء</th>
+                </tr>
+
+
+            </thead>
+            <tbody>
+                @foreach (var offer in Model.Offers)
+                {
+
+                    <tr>
+                        <td>@offer.OfferNo</td>
+                        <td>@offer.OfferYear</td>
+                        <td>@offer.OfferDesc</td>
+                        <td>@offer.OfferStartDate?.ToString("yyyy-MM-dd")</td>
+                        <td>@offer.OfferEndDate?.ToString("yyyy-MM-dd")</td>
+                        <td>@offer.OfferDescription</td>
+                        <td>
+                            <button type="button" class="btn btn-primary" onclick="openOfferItemsPopup('@offer.OfferNo', '@offer.OfferYear')">المواد</button>
+                            <button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('@offer.OfferNo', '@offer.OfferYear')">الأسواق</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    }
+
+    <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="offerItemsModalLabel">تفاصيل المواد</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body" id="offerItemsContent">
+                    <!-- سيتم تعبئة هذا الجزء بالتفاصيل -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/css/jquery-3.6.0.min.js"></script>
+    <script src="~/css/bootstrap.min.js"></script>
+    <script>
+        function openOfferItemsPopup(offerNo, offerYear) {
+            var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
+            var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
+            if (popupWindow) {
+                popupWindow.focus();
+            } else {
+                alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+            }
+        }
+
+        function openOfferMarketsPopup(offerNo, offerYear) {
+            var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+            var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
+            if (popupWindow) {
+                popupWindow.focus();
+            } else {
+                alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+            }
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var searchInput = document.getElementById("searchInput");
+            if (localStorage.getItem("searchInputValue")) {
+                searchInput.value = localStorage.getItem("searchInputValue");
+                searchOffers();  // قم بإجراء البحث بعد استعادة القيمة
+            }
+        });
+
+        // تخزين قيمة مربع البحث في localStorage عند كل ضغط على المفتاح
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            localStorage.setItem("searchInputValue", this.value);
+        });
+
+        // حفظ القيمة في localStorage عند الضغط على زر البحث
+        document.getElementById("searchForm").addEventListener("submit", function () {
+            localStorage.setItem("searchInputValue", document.getElementById("searchInput").value);
+        });
+        function searchOffers() {
+            // احصل على قيمة مربع البحث
+            var searchTerm = document.getElementById("searchInput").value.toUpperCase();
+            // احصل على جميع الصفوف في الجدول
+            var rows = document.getElementsByTagName("tr");
+            // بدء البحث من الصف الثاني (بعد العنوان)
+            for (var i = 1; i < rows.length; i++) {
+                var row = rows[i];
+                // احصل على الخلايا داخل كل صف
+                var cells = row.getElementsByTagName("td");
+                var found = false;
+                // قم بالبحث في كل خلية بحثًا عن النص المطابق
+                for (var j = 0; j < cells.length; j++) {
+                    var cell = cells[j];
+                    if (cell.innerHTML.toUpperCase().indexOf(searchTerm) > -1) {
+                        found = true;
+                        break;
+                    }
+                }
+                // إظهار الصف إذا تم العثور على مطابقة
+                if (found) {
+                    row.style.display = "";
+                } else {
+                    // إخفاء الصف إذا لم يتم العثور على مطابقة
+                    row.style.display = "none";
+                }
+            }
+        }
+        function showSearchInput() {
+            document.getElementById("searchBox").style.display = "block";
+        }
+    </script>
+    @* <script>
+    function showSearchInput() {
+    document.getElementById("searchBox").style.display = "block";
+    }
+    </script> *@
+
+
+

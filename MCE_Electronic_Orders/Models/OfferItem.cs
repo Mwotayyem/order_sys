@@ -33,6 +33,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "االسوق")]
         [NotMapped]
         public decimal? MarketNo { get; set; }
+        [NotMapped]
+        public string ItemFullName { get; set; }
 
     }
 }

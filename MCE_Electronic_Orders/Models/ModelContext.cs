@@ -16,6 +16,8 @@ namespace MCE_Electronic_Orders.Models
             : base(options)
         {
         }
+        public virtual DbSet<MarketCode> MarketCodes { get; set; }
+
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
         public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }
@@ -175,6 +177,34 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("STATUS");
             });
 
+            modelBuilder.Entity<MarketCode>(entity =>
+            {
+                entity.HasKey(e => e.CCode)
+                    .HasName("SYS_C0013509");
+
+                entity.ToTable("MARKET_CODES");
+
+                entity.Property(e => e.CCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_CODE");
+
+                entity.Property(e => e.CDesc)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("C_DESC");
+
+                entity.Property(e => e.CMarketInStore)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_MARKET_IN_STORE");
+
+                entity.Property(e => e.CValue)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_VALUE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STATUS");
+            });
 
 
 
