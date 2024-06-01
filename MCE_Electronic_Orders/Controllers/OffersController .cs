@@ -123,7 +123,7 @@ namespace MCE_Electronic_Orders.Controllers
                     OracleCommand cmd = new OracleCommand();
                     constr.Open();
                     cmd.Connection = constr;
-                    cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.MARKET_ID < 800 ";
+                    cmd.CommandText = "select distinct IP_ADDRESS, MARKET_NAME from MARKETS inner join OFFER_MARKETS on (MARKETS.STORE_CODE=OFFER_MARKETS.MARKET_NO) where OFFER_MARKETS.OFFER_YEAR="+ OFFYEAR + " and  OFFER_MARKETS.OFFER_NO=" + OFFERNO;
 
                     cmd.CommandType = CommandType.Text;
                     OracleDataAdapter adp = new OracleDataAdapter(cmd);
