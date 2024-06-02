@@ -149,11 +149,12 @@
                     <tbody>
                         <tr id="primaryRow" class="table-primary">
                             <td style="text-align: center;">
-                                <div class="form-group">
+                                <div class="form-group" id="barcodeStatus">
                                     <label asp-for="Barcode" class="control-label">الباركود</label>
-                                    <input id="Txt_Barcode" asp-for="Barcode" class="form-control" autocomplete="off" />
+                                    <input id="Txt_Barcode" asp-for="Barcode" class="form-control" autocomplete="off" onblur="checkItemStatus()"   onkeypress="handleKeyPress(event)"/>
                                     <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
+
                             </td>
                             <td style="text-align: center;">
                                 <div class="form-group">
@@ -233,7 +234,7 @@
                             <th>نسبة المؤسسه</th>
                             <th>نسبة الشركة</th>
                             <th>رقم الاتفاقية</th>
-                            <th>رقم المادة</th> 
+                            <th>رقم المادة</th>
                             <th>حذف العرض </th>
                         </tr>
                     </thead>
@@ -434,6 +435,7 @@
 
         // تحقق مما إذا كانت المادة موجودة بالفعل في الجدول
         var itemExists = false;
+
         $('#itemsTable tbody tr').each(function () {
             var existingItemNo = $(this).find('td').eq(1).text(); // بافتراض أن رقم المادة في العمود الثاني
             if (existingItemNo === itemBarcode) {
@@ -475,26 +477,8 @@
         $(button).closest('tr').remove();
     }
 
-    //function validateItemOfferPrice() {
-    //    var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
-    //    if (itemOfferPrice === 0) {
-    //        alert('قيمة العرض لا يمكن أن تكون صفر');
-    //        return false;
-    //    }
-    //    return true;
-    //}
 
-    function clearInputFields() {
-        $('#OfferNo').val('');
-        $('#Txt_Barcode').val('');
-        $('#ItemName').val('');
-        $('#ItemSalePrice').val('');
-        $('#ItemOfferPrice').val('');
-        $('#ItemMceCost').val('');
-        $('#ItemCompanyCost').val('');
-        $('#Txt_Barcodee').val('');
-        $('#ItemNo').val('');
-    }
+
 
     function clearInputFields() {
         $('#Txt_Barcode').val('');
@@ -558,6 +542,34 @@ function clearInputFields() {
 }
 
 
+    function checkItemStatus() {
+
+        var barcode = $('#ItemNo').val();
+
+        $.ajax({
+            url: "/OffersAdd/CheckItemStatus",
+            type: "POST",
+            data: { "barcode": barcode },
+            success: function (response) {
+                if (response.success) {
+                    if (response.isActive) {
+                        alert('يوجد عرض فعال على هذه المادة.');
+                        document.getElementById('Txt_Barcode').value = '';
+                        document.getElementById('ItemNo').value = '';
+                        document.getElementById('ItemName').value = '';
+                        document.getElementById('ItemSalePrice').value = '';
+                    } else {
+
+                    }
+                } else {
+                    alert(response.message);
+                }
+            },
+            error: function (request, status, error) {
+                alert("حدث خطأ أثناء التحقق من الباركود.");
+            }
+        });
+    }
 
 
 </script>
@@ -660,36 +672,7 @@ function clearInputFields() {
         document.getElementById('OfferDescField').focus();
     };
 
-    //function validateItemOfferPrice() {
-    //    var itemSalePrice = parseFloat(document.getElementById('ItemSalePrice').value);
-    //    var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
 
-    //    // Check if the offer price is less than or equal to zero
-    //    if (itemOfferPrice <= 0) {
-    //        alert('قيمة العرض يجب أن تكون أكبر من 0.');
-    //        document.getElementById('ItemOfferPrice').value = ''; // Clear the field
-    //        return false;
-    //    }
-
-    //    // Check if the offer price is greater than the sale price
-    //    if (itemOfferPrice >= itemSalePrice) {
-    //        alert('قيمة العرض يجب أن تكون أقل من سعر المادة الحالي.');
-    //        document.getElementById('ItemOfferPrice').value = ''; // Clear the field
-    //        return false;
-    //    }
-
-    //    return true;
-    //}
-
-    //// Add event listener to the ItemOfferPrice field for input validation
-    //document.getElementById('ItemOfferPrice').addEventListener('input', validateItemOfferPrice);
-
-    //// Prevent form submission if validation fails
-    //document.getElementById('myForm').addEventListener('submit', function (event) {
-    //    if (!validateItemOfferPrice()) {
-    //        event.preventDefault();
-    //    }
-    //});
 </script>
 <script>
     function validateItemOfferPriceOnBlur() {
@@ -703,4 +686,6 @@ function clearInputFields() {
 
     // إضافة مستمع الحدث عند مغادرة الحقل
     document.getElementById('ItemOfferPrice').addEventListener('blur', validateItemOfferPriceOnBlur);
+
+
 </script>

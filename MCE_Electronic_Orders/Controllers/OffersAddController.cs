@@ -140,6 +140,27 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
+        [HttpPost]
+        public ActionResult CheckItemStatus(string barcode)
+        {
+            try
+            {
+                var item = _context.OfferItems.FirstOrDefault(i => i.ItemCode == barcode);
+                if (item != null && item.Status == 1)
+
+                {
+                    return Json(new { success = true, isActive = true });
+                }
+                else
+                {
+                    return Json(new { success = true, isActive = false });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
 
 
         public offers_mixed Get_Header_Details(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
