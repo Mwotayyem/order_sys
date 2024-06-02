@@ -141,6 +141,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+
         public offers_mixed Get_Header_Details(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
         {
             try

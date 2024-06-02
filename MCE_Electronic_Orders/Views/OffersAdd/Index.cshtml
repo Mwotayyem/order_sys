@@ -180,10 +180,12 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="ItemOfferPrice" class="control-label"></label>
-                                    <input id="ItemOfferPrice" asp-for="ItemOfferPrice" class="form-control" onkeypress="handleKeyPress(event)" />
+                                    <input id="ItemOfferPrice" asp-for="ItemOfferPrice" class="form-control" onblur="validateItemOfferPriceOnBlur()" onkeypress="handleKeyPress(event)" />
                                     <span asp-validation-for="ItemOfferPrice" class="text-danger"></span>
                                 </div>
                             </td>
+
+
 
                             <td style="text-align: center;">
                                 <div class="form-group">
@@ -231,7 +233,8 @@
                             <th>نسبة المؤسسه</th>
                             <th>نسبة الشركة</th>
                             <th>رقم الاتفاقية</th>
-                            <th>رقم المادة</th>
+                            <th>رقم المادة</th> 
+                            <th>حذف العرض </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -315,7 +318,7 @@
                                 $('#AgrmntCompCode').prop('readonly', true);
                                 $('#Txt_Barcodee').val(this.agrmntNo);
                                 $('#Txt_Barcodee').prop('readonly', true);
-                                $('#ItemQty').focus();
+
                             });
                         } else {
                             alert(response.message);
@@ -444,7 +447,7 @@
             return; // منع إضافة العنصر إذا كان موجودًا بالفعل
         }
 
-        // Check if all required fields are filled
+        // تحقق مما إذا كانت جميع الحقول المطلوبة ممتلئة
         if (itemBarcode && itemName && itemCurrPrice && itemOfferPrice && itemMceCost && itemCompanyCost && agrmntNo && itemNo) {
             var newRow = `<tr>
             <td>${offerNo}</td>
@@ -455,16 +458,42 @@
             <td>${itemMceCost}</td>
             <td>${itemCompanyCost}</td>
             <td>${agrmntNo}</td>
-          /*  <td>${itemNo}</td>*/
+            <td>${itemNo}</td>
+            <td><button type="button" class="btn btn-danger" onclick="deleteRow(this)">حذف</button></td>
         </tr>`;
 
             $('#itemsTable tbody').append(newRow);
 
-            // Clear input fields after adding the item
+            // تفريغ الحقول بعد إضافة العنصر
             clearInputFields();
         } else {
             alert("يرجى ملء جميع الحقول المطلوبة.");
         }
+    }
+
+    function deleteRow(button) {
+        $(button).closest('tr').remove();
+    }
+
+    //function validateItemOfferPrice() {
+    //    var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
+    //    if (itemOfferPrice === 0) {
+    //        alert('قيمة العرض لا يمكن أن تكون صفر');
+    //        return false;
+    //    }
+    //    return true;
+    //}
+
+    function clearInputFields() {
+        $('#OfferNo').val('');
+        $('#Txt_Barcode').val('');
+        $('#ItemName').val('');
+        $('#ItemSalePrice').val('');
+        $('#ItemOfferPrice').val('');
+        $('#ItemMceCost').val('');
+        $('#ItemCompanyCost').val('');
+        $('#Txt_Barcodee').val('');
+        $('#ItemNo').val('');
     }
 
     function clearInputFields() {
@@ -524,7 +553,7 @@ function clearInputFields() {
     $('#ItemOfferPrice').val('');
     $('#ItemMceCost').val('');
     $('#ItemCompanyCost').val('');
- 
+
     $('#ItemNo').val('');
 }
 
@@ -624,4 +653,54 @@ function clearInputFields() {
     }
 
 
+</script>
+
+<script>
+    window.onload = function () {
+        document.getElementById('OfferDescField').focus();
+    };
+
+    //function validateItemOfferPrice() {
+    //    var itemSalePrice = parseFloat(document.getElementById('ItemSalePrice').value);
+    //    var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
+
+    //    // Check if the offer price is less than or equal to zero
+    //    if (itemOfferPrice <= 0) {
+    //        alert('قيمة العرض يجب أن تكون أكبر من 0.');
+    //        document.getElementById('ItemOfferPrice').value = ''; // Clear the field
+    //        return false;
+    //    }
+
+    //    // Check if the offer price is greater than the sale price
+    //    if (itemOfferPrice >= itemSalePrice) {
+    //        alert('قيمة العرض يجب أن تكون أقل من سعر المادة الحالي.');
+    //        document.getElementById('ItemOfferPrice').value = ''; // Clear the field
+    //        return false;
+    //    }
+
+    //    return true;
+    //}
+
+    //// Add event listener to the ItemOfferPrice field for input validation
+    //document.getElementById('ItemOfferPrice').addEventListener('input', validateItemOfferPrice);
+
+    //// Prevent form submission if validation fails
+    //document.getElementById('myForm').addEventListener('submit', function (event) {
+    //    if (!validateItemOfferPrice()) {
+    //        event.preventDefault();
+    //    }
+    //});
+</script>
+<script>
+    function validateItemOfferPriceOnBlur() {
+        var itemOfferPrice = parseFloat(document.getElementById('ItemOfferPrice').value);
+
+        if (itemOfferPrice === 0) {
+            alert('قيمة العرض لا يمكن أن تكون صفر');
+            document.getElementById('ItemOfferPrice').value = ''; // تفريغ الحقل إذا كانت القيمة صفر
+        }
+    }
+
+    // إضافة مستمع الحدث عند مغادرة الحقل
+    document.getElementById('ItemOfferPrice').addEventListener('blur', validateItemOfferPriceOnBlur);
 </script>
