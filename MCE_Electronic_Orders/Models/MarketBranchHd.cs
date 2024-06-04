@@ -30,7 +30,7 @@ namespace MCE_Electronic_Orders.Models
         public string ModifiedUser { get; set; }
         public Int64 Flag { get; set; }
         public Int64 BranchNo { get; set; }
-        //public virtual ICollection<Offer> offers { get; set; }
+
         public virtual ICollection<MarketBranchDtl> MarketBranchDtls { get; set; }
     }
 }

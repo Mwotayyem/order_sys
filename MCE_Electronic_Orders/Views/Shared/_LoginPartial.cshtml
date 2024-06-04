@@ -69,30 +69,43 @@
                                     }
 
 
-                                    @if (User.Identity.IsAuthenticated && (User.IsInRole("OFFER") || User.IsInRole("admin")))
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("comp"))
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 العروض
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                                <a class="dropdown-item" asp-controller="Offers" asp-action="Search">البحث عن عرض </a>
-                                                <a class="dropdown-item" asp-controller="Offers" asp-action="Enquiry_Offers">استعلام عن العروض</a>
-                                                <a class="dropdown-item" asp-controller="OffersAdd" asp-action="Index">اضافة العروض</a>
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
+                                                    <a class="dropdown-item" asp-controller="Offers" asp-action="Search">البحث عن عرض </a>
+
+                                                }
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
+                                                    <a class="dropdown-item" asp-controller="Offers" asp-action="Enquiry_Offers">استعلام عن العروض</a>
+
+                                                }
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                {
+                                                    <a class="dropdown-item" asp-controller="Offers1" asp-action="Index">استعلام  </a>
+                                                }
+
                                             </div>
                                         </li>
-}
+                                    }
 
 
 
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("div_head") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
+
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("div_head") || User.Identity.IsAuthenticated && User.IsInRole("superviser_store") || User.Identity.IsAuthenticated && User.IsInRole("admin")  || User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 المستودعات
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-
+                                             
 
 
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
@@ -156,7 +169,7 @@
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="Create">انشاء التوزيعة الالكترونية</a>
-
+                                                
 
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("supply_inv") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
@@ -204,16 +217,16 @@
                                                 <a class="dropdown-item" asp-controller="Role" asp-action="Index">عرض الصلاحيات</a>
                                                 <a class="dropdown-item" asp-controller="Role" asp-action="Create">انشاء صلاحية</a>
                                                 @*<a class="dropdown-item" asp-controller="Role" asp-action="Project">Policy Authorization</a>
-                                                    <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
-                                                    <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>*@
+                    <a class="dropdown-item" asp-controller="Claims" asp-action="TomFiles">Tom Files</a>
+                    <a class="dropdown-item" asp-controller="Claims" asp-action="PrivateAccess">Private Accesss</a>*@
 
                                                 <hr />
 
 
 
                                                 <a class="dropdown-item" asp-controller="MceStores" asp-action="index">المستودعات</a>
-                                                @*                                                 <a class="dropdown-item" asp-controller="ItemPrices" asp-action="Index">عرض المواد</a>
-                                                *@                                                <a class="dropdown-item" asp-controller="ItemImages" asp-action="Index">صور المواد</a>
+@*                                                 <a class="dropdown-item" asp-controller="ItemPrices" asp-action="Index">عرض المواد</a>
+ *@                                                <a class="dropdown-item" asp-controller="ItemImages" asp-action="Index">صور المواد</a>
                                             </div>
 
 
@@ -232,17 +245,17 @@
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding"))
                                                 {
 
-                                                    <a class="dropdown-item" asp-controller="Items" asp-action="Create">شاشة ادخال المواد  </a>
-                                                    <a class="dropdown-item" asp-controller="ItemImages" asp-action="Create">ارفاق الصور</a>
-                                                    <a class="dropdown-item" asp-controller="Items" asp-action="items_sales_new_price">شاشة تعديل السعر   </a>
-                                                    <a class="dropdown-item" asp-controller="Items" asp-action="Enquiry">استعلام عن مواد الاسواق</a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="Create">شاشة ادخال المواد  </a>
+                                                <a class="dropdown-item" asp-controller="ItemImages" asp-action="Create">ارفاق الصور</a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="items_sales_new_price">شاشة تعديل السعر   </a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="Enquiry">استعلام عن مواد الاسواق</a>
                                                 }
                                                 @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
                                                 {
 
-                                                    <a class="dropdown-item" asp-controller="Items" asp-action="approved">شاشة الموافقه على السعر     </a>
-
-                                                    <a class="dropdown-item" asp-controller="Items" asp-action="DASHBORD">تحليل الاسوق</a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="approved">شاشة الموافقه على السعر     </a>
+                                               
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="DASHBORD">تحليل الاسوق</a>
 
                                                 }
 
