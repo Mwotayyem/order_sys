@@ -28,9 +28,7 @@ namespace MCE_Electronic_Orders.ViewModels
         public List<SelectListItem> OfferCodes { get; set; } // قائمة منسدلة للعروض
 
         // Pagination properties
-        public int PageNumber { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
-        public int TotalPages { get; set; }
+      
     }
 
 

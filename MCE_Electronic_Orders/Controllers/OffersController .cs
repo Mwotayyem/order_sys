@@ -1,4 +1,5 @@
-﻿
+﻿using System.Linq.Dynamic.Core;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +13,7 @@ using System.Data;
 using Microsoft.Extensions.Configuration;
 using System.Data.SqlClient;
 using MCE_Electronic_Orders.ViewModels;
+
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -239,28 +241,64 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
         }
 
+        [HttpGet]
+
+        public IActionResult GetOffersData()
+        {
+            var draw = HttpContext.Request.Query["draw"].FirstOrDefault();
+            var start = HttpContext.Request.Query["start"].FirstOrDefault();
+            var length = HttpContext.Request.Query["length"].FirstOrDefault();
+            var searchValue = HttpContext.Request.Query["search[value]"].FirstOrDefault();
+            var sortColumn = HttpContext.Request.Query["columns[" + HttpContext.Request.Query["order[0][column]"].FirstOrDefault() + "][data]"].FirstOrDefault();
+            var sortColumnDirection = HttpContext.Request.Query["order[0][dir]"].FirstOrDefault();
+
+            int pageSize = length != null ? Convert.ToInt32(length) : 0;
+            int skip = start != null ? Convert.ToInt32(start) : 0;
+            int recordsTotal = 0;
+
+            var offersData = (from offer in _context.Offers
+                              select new
+                              {
+                                  offer.OfferNo,
+                                  offer.OfferYear,
+                                  offer.OfferDesc,
+                                  offer.OfferStartDate,
+                                  offer.OfferEndDate,
+                                  OfferDescription = _context.OrdersLookupTables
+                                      .Where(l => l.Type == 15 && l.Code == offer.OfferCode)
+                                      .Select(l => l.Descertion)
+                                      .FirstOrDefault()
+                              });
+
+            // Search
+            if (!string.IsNullOrEmpty(searchValue))
+            {
+                offersData = offersData.Where(m => m.OfferDesc.Contains(searchValue) || m.OfferDescription.Contains(searchValue));
+            }
+
+            // Sorting
+            if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
+            {
+                offersData = offersData.OrderBy(sortColumn + " " + sortColumnDirection);
+            }
+
+            recordsTotal = offersData.Count();
+            var data = offersData.Skip(skip).Take(pageSize).ToList();
+
+            var jsonData = new { draw = draw, recordsFiltered = recordsTotal, recordsTotal = recordsTotal, data = data };
+            return Ok(jsonData);
+        }
+
 
 
 
         [HttpPost]
         public IActionResult Search(OfferSearchViewModel model)
         {
-            // تحديد الصفحة الحالية إلى القيمة الافتراضية 1 إذا كان البحث ليس بواسطة الباجينيشن
-            if (model.PageNumber == 0)
-            {
-                model.PageNumber = 1;
-            }
 
-            // تحديد حجم الصفحة الافتراضي إذا لم يتم تحديده
-            if (model.PageSize == 0)
-            {
-                model.PageSize = 10; // يمكن تعديل هذا الرقم حسب الاحتياجات
-            }
-
-            // بناء الاستعلام الأساسي
             var query = _context.Offers.AsQueryable();
 
-            // تطبيق عمليات البحث المختلفة على الاستعلام
+
             if (model.OfferNo.HasValue)
             {
                 query = query.Where(o => o.OfferNo == model.OfferNo);
@@ -294,12 +332,10 @@ namespace MCE_Electronic_Orders.Controllers
             var totalOffers = query.Count();
 
             // حساب عدد الصفحات الإجمالي
-            model.TotalPages = (int)Math.Ceiling(totalOffers / (double)model.PageSize);
+
 
             // استرجاع العروض للصفحة الحالية باستخدام الباجينيشن
             var offers = query
-                .Skip((model.PageNumber - 1) * model.PageSize)
-                .Take(model.PageSize)
                 .ToList();
 
             // تحويل النتائج إلى عروض فيو مودل للعرض في الواجهة الأمامية
@@ -326,10 +362,9 @@ namespace MCE_Electronic_Orders.Controllers
             // إرجاع نموذج البحث لعرضه في الواجهة الأمامية
             return View(model);
         }
-    
 
 
-[HttpGet]
+        [HttpGet]
         public IActionResult GetOfferItems(decimal offerNo, decimal offerYear)
         {
             var offerItems = _context.OfferItems

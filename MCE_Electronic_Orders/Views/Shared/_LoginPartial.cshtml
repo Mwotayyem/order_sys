@@ -69,26 +69,26 @@
                                     }
 
 
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("comp"))
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("offer") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("comp"))
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                                 العروض
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("offer") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="Offers" asp-action="Search">البحث عن عرض </a>
 
                                                 }
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("comp") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("offer") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="Offers" asp-action="Enquiry_Offers">استعلام عن العروض</a>
 
                                                 }
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("offer") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
                                                 {
-                                                    <a class="dropdown-item" asp-controller="Offers1" asp-action="Index">استعلام  </a>
+                                                    <a class="dropdown-item" asp-controller="Offersadd" asp-action="Index">استعلام  </a>
                                                 }
 
                                             </div>
