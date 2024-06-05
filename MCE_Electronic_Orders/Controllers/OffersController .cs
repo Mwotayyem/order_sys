@@ -295,74 +295,55 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public IActionResult Search(OfferSearchViewModel model)
         {
-
-            var query = _context.Offers.AsQueryable();
-
-
-            if (model.OfferNo.HasValue)
+            if (ModelState.IsValid)
             {
-                query = query.Where(o => o.OfferNo == model.OfferNo);
+                var query = _context.Offers.AsQueryable();
+
+                if (model.OfferNo.HasValue)
+                {
+                    query = query.Where(o => o.OfferNo == model.OfferNo);
+                }
+
+                if (model.OfferStartDate.HasValue)
+                {
+                    query = query.Where(o => o.OfferStartDate >= model.OfferStartDate);
+                }
+
+                if (model.OfferEndDate.HasValue)
+                {
+                    query = query.Where(o => o.OfferEndDate <= model.OfferEndDate);
+                }
+
+                if (model.OfferCode.HasValue)
+                {
+                    query = query.Where(o => o.OfferCode == model.OfferCode);
+                }
+
+                if (model.OfferYear.HasValue)
+                {
+                    query = query.Where(o => o.OfferYear == model.OfferYear);
+                }
+
+                var offers = query.ToList();
+
+                model.Offers = offers.Select(o => new OfferViewModel
+                {
+                    OfferNo = o.OfferNo,
+                    OfferDesc = o.OfferDesc,
+                    OfferStartDate = o.OfferStartDate,
+                    OfferEndDate = o.OfferEndDate,
+                    OfferCode = o.OfferCode,
+                    OfferDescription = _context.OrdersLookupTables
+                                               .Where(l => l.Type == 15 && l.Code == o.OfferCode)
+                                               .Select(l => l.Descertion)
+                                               .FirstOrDefault(),
+                    OfferYear = o.OfferYear
+                }).ToList();
+
+                ViewBag.OfferCodes = GetOfferCodes();
             }
-
-            if (model.OfferStartDate.HasValue)
-            {
-                query = query.Where(o => o.OfferStartDate >= model.OfferStartDate);
-            }
-
-            if (model.OfferStartDate.HasValue && model.OfferEndDate.HasValue)
-            {
-                query = query.Where(o => o.OfferStartDate >= model.OfferStartDate && o.OfferEndDate <= model.OfferEndDate);
-            }
-
-
-
-            if (model.OfferCode.HasValue)
-            {
-                query = query.Where(o => o.OfferCode == model.OfferCode);
-            }
-
-            if (model.OfferYear.HasValue)
-            {
-                query = query.Where(o => o.OfferYear == model.OfferYear);
-            }
-
-            // اكمل بقية العمليات هنا
-
-            // عدد إجمالي العروض
-            var totalOffers = query.Count();
-
-            // حساب عدد الصفحات الإجمالي
-
-
-            // استرجاع العروض للصفحة الحالية باستخدام الباجينيشن
-            var offers = query
-                .ToList();
-
-            // تحويل النتائج إلى عروض فيو مودل للعرض في الواجهة الأمامية
-            var offerViewModels = offers.Select(o => new OfferViewModel
-            {
-                OfferNo = o.OfferNo,
-                OfferDesc = o.OfferDesc,
-                OfferStartDate = o.OfferStartDate,
-                OfferEndDate = o.OfferEndDate,
-                OfferCode = o.OfferCode,
-                OfferDescription = _context.OrdersLookupTables
-                    .Where(l => l.Type == 15 && l.Code == o.OfferCode)
-                    .Select(l => l.Descertion)
-                    .FirstOrDefault(),
-                OfferYear = o.OfferYear
-            }).ToList();
-
-            // تخزين النتائج في النموذج
-            model.Offers = offerViewModels;
-
-            // تخزين قائمة رموز العروض في ViewBag للاستخدام في الواجهة الأمامية
-            ViewBag.OfferCodes = GetOfferCodes();
-
-            // إرجاع نموذج البحث لعرضه في الواجهة الأمامية
             return View(model);
         }
-
 
         [HttpGet]
         public IActionResult GetOfferItems(decimal offerNo, decimal offerYear)

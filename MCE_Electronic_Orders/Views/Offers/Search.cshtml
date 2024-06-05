@@ -2,6 +2,7 @@
 
 <head>
     <title>استعلام العروض</title>
+    <link href="~/css/jquery.datatables.min.css" rel="stylesheet" />
     <style>
         th.sortable:hover {
             cursor: pointer;
@@ -9,7 +10,6 @@
         }
     </style>
 </head>
-
 
 <h2>استعلام العروض</h2>
 
@@ -53,7 +53,7 @@
                 </div>
             </td>
             <td>
-                <button type="submit" class="btn btn-primary">Search</button>
+                <button type="submit" class="btn btn-primary">بحث</button>
             </td>
         </tr>
     </table>
@@ -62,7 +62,6 @@
 @if (Model.Offers != null && Model.Offers.Any())
 {
     <h3>نتائج البحث</h3>
-
     <table class="table" id="offersTable">
         <thead>
             <tr>
@@ -72,7 +71,7 @@
                 <th>تاريخ البداية</th>
                 <th>تاريخ النهاية</th>
                 <th>وصف نوع العرض</th>
-                <th>الاجراء</th>
+                <th>الإجراء</th>
             </tr>
         </thead>
         <tbody>
@@ -94,6 +93,8 @@
         </tbody>
     </table>
 }
+
+
 <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -112,22 +113,18 @@
         </div>
     </div>
 </div>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
-<!-- Include jQuery -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="~/js/jquery-3.6.0.min.js"></script>
+<script src="~/js/jquery.dataTables.min.js"></script>
 
-<!-- Include DataTables CSS -->
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.10.21/css/jquery.dataTables.min.css">
+
+<script src="~/css/jquery-3.6.0.min.js"></script>
+<script src="~/js/jquery.datatables.min.js"></script>
 
 <script>
-    // Load DataTables asynchronously
-    $.getScript("https://cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js")
+$(document).ready(function () {
+        $.getScript('../js/jquery.datatables.min.js')
         .done(function () {
-            // DataTables loaded successfully
-            console.log("DataTables loaded successfully!");
-
-            // Initialize DataTables
             $('#offersTable').DataTable({
                 "processing": true,
                 "serverSide": true,
@@ -148,34 +145,34 @@
                         "data": null,
                         "render": function (data, type, row) {
                             return `<button type="button" class="btn btn-primary" onclick="openOfferItemsPopup('${data.offerNo}', '${data.offerYear}')">المواد</button>
-                                                    <button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('${data.offerNo}', '${data.offerYear}')">الأسواق</button>`;
+<button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('${data.offerNo}', '${data.offerYear}')">الأسواق</button>`;
                         }
                     }
                 ]
             });
         })
         .fail(function () {
-            // Failed to load DataTables
             console.log("Failed to load DataTables!");
         });
+});
 
-    function openOfferItemsPopup(offerNo, offerYear) {
-        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
-        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
-        if (popupWindow) {
-            popupWindow.focus();
-        } else {
-            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-        }
+function openOfferItemsPopup(offerNo, offerYear) {
+    var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
+    var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
+    if (popupWindow) {
+        popupWindow.focus();
+    } else {
+        alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
     }
+}
 
-    function openOfferMarketsPopup(offerNo, offerYear) {
-        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
-        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
-        if (popupWindow) {
-            popupWindow.focus();
-        } else {
-            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-        }
+function openOfferMarketsPopup(offerNo, offerYear) {
+    var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+    var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
+    if (popupWindow) {
+        popupWindow.focus();
+    } else {
+        alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
     }
+}
 </script>
