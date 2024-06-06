@@ -243,6 +243,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpGet]
 
+        [HttpGet]
         public IActionResult GetOffersData()
         {
             var draw = HttpContext.Request.Query["draw"].FirstOrDefault();
@@ -255,6 +256,9 @@ namespace MCE_Electronic_Orders.Controllers
             int pageSize = length != null ? Convert.ToInt32(length) : 0;
             int skip = start != null ? Convert.ToInt32(start) : 0;
             int recordsTotal = 0;
+
+            var offerNoFilter = HttpContext.Request.Query["HiddenOfferNo"].FirstOrDefault();
+            var offerYearFilter = HttpContext.Request.Query["HiddenOfferYear"].FirstOrDefault();
 
             var offersData = (from offer in _context.Offers
                               select new
@@ -276,6 +280,18 @@ namespace MCE_Electronic_Orders.Controllers
                 offersData = offersData.Where(m => m.OfferDesc.Contains(searchValue) || m.OfferDescription.Contains(searchValue));
             }
 
+            // Filter based on form input
+            if (!string.IsNullOrEmpty(offerNoFilter))
+            {
+                decimal offerNo = Convert.ToDecimal(offerNoFilter);
+                offersData = offersData.Where(o => o.OfferNo == offerNo);
+            }
+            if (!string.IsNullOrEmpty(offerYearFilter))
+            {
+                decimal offerYear = Convert.ToDecimal(offerYearFilter);
+                offersData = offersData.Where(o => o.OfferYear == offerYear);
+            }
+
             // Sorting
             if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
             {
@@ -288,6 +304,7 @@ namespace MCE_Electronic_Orders.Controllers
             var jsonData = new { draw = draw, recordsFiltered = recordsTotal, recordsTotal = recordsTotal, data = data };
             return Ok(jsonData);
         }
+
 
 
 

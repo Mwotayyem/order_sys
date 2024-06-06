@@ -2,7 +2,6 @@
 
 <head>
     <title>استعلام العروض</title>
-    <link href="~/css/jquery.datatables.min.css" rel="stylesheet" />
     <style>
         th.sortable:hover {
             cursor: pointer;
@@ -57,11 +56,15 @@
             </td>
         </tr>
     </table>
+    <!-- Hidden fields to retain search values -->
+    <input type="hidden" id="HiddenOfferYear" name="HiddenOfferYear" value="@Model.OfferYear" />
+    <input type="hidden" id="HiddenOfferNo" name="HiddenOfferNo" value="@Model.OfferNo" />
 </form>
 
 @if (Model.Offers != null && Model.Offers.Any())
 {
     <h3>نتائج البحث</h3>
+    <input type="text" id="searchBox" placeholder="ابحث هنا..." class="form-control mb-3">
     <table class="table" id="offersTable">
         <thead>
             <tr>
@@ -92,8 +95,8 @@
             }
         </tbody>
     </table>
+    <div class="pagination"></div>
 }
-
 
 <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
@@ -114,65 +117,98 @@
     </div>
 </div>
 
-<script src="~/js/jquery-3.6.0.min.js"></script>
-<script src="~/js/jquery.dataTables.min.js"></script>
-
-
-<script src="~/css/jquery-3.6.0.min.js"></script>
-<script src="~/js/jquery.datatables.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
 <script>
-$(document).ready(function () {
-        $.getScript('../js/jquery.datatables.min.js')
-        .done(function () {
-            $('#offersTable').DataTable({
-                "processing": true,
-                "serverSide": true,
-                "paging": true,
-                "searching": true,
-                "ajax": {
-                    "url": "/Offers/GetOffersData",
-                    "type": "GET"
-                },
-                "columns": [
-                    { "data": "offerNo" },
-                    { "data": "offerYear" },
-                    { "data": "offerDesc" },
-                    { "data": "offerStartDate" },
-                    { "data": "offerEndDate" },
-                    { "data": "offerDescription" },
-                    {
-                        "data": null,
-                        "render": function (data, type, row) {
-                            return `<button type="button" class="btn btn-primary" onclick="openOfferItemsPopup('${data.offerNo}', '${data.offerYear}')">المواد</button>
-<button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('${data.offerNo}', '${data.offerYear}')">الأسواق</button>`;
+    $(document).ready(function () {
+        const rowsPerPage = 10;
+        const table = $('#offersTable');
+        const tbody = table.find('tbody');
+        let allRows = tbody.find('tr');
+        let rows = allRows;
+        let pageCount = Math.ceil(rows.length / rowsPerPage);
+        let currentPage = 1;
+        const visiblePages = 5; // عدد الصفحات المرئية في وقت واحد
+
+        function showPage(page) {
+            const start = (page - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            rows.hide();
+            rows.slice(start, end).show();
+            currentPage = page;
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const pagination = $('.pagination');
+            pagination.empty();
+            if (pageCount > 1) {
+                pagination.append(`<a href="#" class="page-link" data-page="${currentPage - 1}">السابق</a>`);
+                const startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+                const endPage = Math.min(pageCount, startPage + visiblePages - 1);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    const activeClass = i === currentPage ? 'active' : '';
+                    pagination.append(`<a href="#" class="page-link ${activeClass}" data-page="${i}">${i}</a>`);
+                }
+
+                pagination.append(`<a href="#" class="page-link" data-page="${currentPage + 1}">التالي</a>`);
+            }
+        }
+
+        function filterRows() {
+            const searchTerm = $('#searchBox').val().toLowerCase();
+            rows = allRows.filter(function () {
+                let found = false;
+                $(this).find('td').each(function (index) {
+                    if (index === 0 || index === 1 || index === 2 || index === 5) { // تعديل حسب ترتيب الأعمدة
+                        const cellText = $(this).text().toLowerCase();
+                        if (cellText.indexOf(searchTerm) !== -1) {
+                            found = true;
+                            return false; // اخرج من الحلقة مبكرًا إذا تم العثور على النص
                         }
                     }
-                ]
+                });
+                return found;
             });
-        })
-        .fail(function () {
-            console.log("Failed to load DataTables!");
+            allRows.hide(); // إخفاء جميع الصفوف
+            pageCount = Math.ceil(rows.length / rowsPerPage);
+            showPage(1); // عرض الصفحة الأولى بعد التصفية
+        }
+
+        $('#searchBox').on('keyup', function () {
+            filterRows();
         });
-});
 
-function openOfferItemsPopup(offerNo, offerYear) {
-    var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
-    var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
-    if (popupWindow) {
-        popupWindow.focus();
-    } else {
-        alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-    }
-}
+        updatePagination();
+        showPage(1);
 
-function openOfferMarketsPopup(offerNo, offerYear) {
-    var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
-    var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
-    if (popupWindow) {
-        popupWindow.focus();
-    } else {
-        alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        $(document).on('click', '.page-link', function (e) {
+            e.preventDefault();
+            const page = $(this).data('page');
+            if (page >= 1 && page <= pageCount) {
+                showPage(page);
+            }
+        });
+    });
+
+    function openOfferItemsPopup(offerNo, offerYear) {
+        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
+        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
+        if (popupWindow) {
+            popupWindow.focus();
+        } else {
+            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        }
     }
-}
+
+    function openOfferMarketsPopup(offerNo, offerYear) {
+        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
+        if (popupWindow) {
+            popupWindow.focus();
+        } else {
+            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        }
+    }
 </script>
