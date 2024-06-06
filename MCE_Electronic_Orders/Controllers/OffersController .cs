@@ -125,7 +125,7 @@ namespace MCE_Electronic_Orders.Controllers
                     OracleCommand cmd = new OracleCommand();
                     constr.Open();
                     cmd.Connection = constr;
-                    cmd.CommandText = "select distinct IP_ADDRESS, MARKET_NAME from MARKETS inner join OFFER_MARKETS on (MARKETS.STORE_CODE=OFFER_MARKETS.MARKET_NO) where OFFER_MARKETS.OFFER_YEAR="+ OFFYEAR + " and  OFFER_MARKETS.OFFER_NO=" + OFFERNO;
+                    cmd.CommandText = "select distinct IP_ADDRESS, MARKET_NAME from MARKETS inner join OFFER_MARKETS on (MARKETS.STORE_CODE=OFFER_MARKETS.MARKET_NO) where OFFER_MARKETS.OFFER_YEAR=" + OFFYEAR + " and  OFFER_MARKETS.OFFER_NO=" + OFFERNO;
 
                     cmd.CommandType = CommandType.Text;
                     OracleDataAdapter adp = new OracleDataAdapter(cmd);
@@ -241,37 +241,13 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
         }
 
-        [HttpGet]
 
-        [HttpGet]
-        public IActionResult GetOffersData()
-        {
-            var draw = HttpContext.Request.Query["draw"].FirstOrDefault();
-            var start = HttpContext.Request.Query["start"].FirstOrDefault();
-            var length = HttpContext.Request.Query["length"].FirstOrDefault();
-            var searchValue = HttpContext.Request.Query["search[value]"].FirstOrDefault();
-            var sortColumn = HttpContext.Request.Query["columns[" + HttpContext.Request.Query["order[0][column]"].FirstOrDefault() + "][data]"].FirstOrDefault();
-            var sortColumnDirection = HttpContext.Request.Query["order[0][dir]"].FirstOrDefault();
-
-            int pageSize = length != null ? Convert.ToInt32(length) : 0;
-            int skip = start != null ? Convert.ToInt32(start) : 0;
-            int recordsTotal = 0;
+       
 
         [HttpPost]
         public IActionResult Search(OfferSearchViewModel model)
         {
-            // تحديد الصفحة الحالية إلى القيمة الافتراضية 1 إذا كان البحث ليس بواسطة الباجينيشن
-            if (model.PageNumber == 0)
-            {
-                model.PageNumber = 1;
-            }
-
-            // تحديد حجم الصفحة الافتراضي إذا لم يتم تحديده
-            if (model.PageSize == 0)
-            {
-                model.PageSize = 10; // يمكن تعديل هذا الرقم حسب الاحتياجات
-            }
-
+           
             // بناء الاستعلام الأساسي
             var query = _context.Offers.AsQueryable();
 
@@ -281,25 +257,25 @@ namespace MCE_Electronic_Orders.Controllers
                 query = query.Where(o => o.OfferNo == model.OfferNo);
             }
 
-                if (model.OfferStartDate.HasValue)
-                {
-                    query = query.Where(o => o.OfferStartDate >= model.OfferStartDate);
-                }
+            if (model.OfferStartDate.HasValue)
+            {
+                query = query.Where(o => o.OfferStartDate >= model.OfferStartDate);
+            }
 
-                if (model.OfferEndDate.HasValue)
-                {
-                    query = query.Where(o => o.OfferEndDate <= model.OfferEndDate);
-                }
+            if (model.OfferEndDate.HasValue)
+            {
+                query = query.Where(o => o.OfferEndDate <= model.OfferEndDate);
+            }
 
-                if (model.OfferCode.HasValue)
-                {
-                    query = query.Where(o => o.OfferCode == model.OfferCode);
-                }
+            if (model.OfferCode.HasValue)
+            {
+                query = query.Where(o => o.OfferCode == model.OfferCode);
+            }
 
-                if (model.OfferYear.HasValue)
-                {
-                    query = query.Where(o => o.OfferYear == model.OfferYear);
-                }
+            if (model.OfferYear.HasValue)
+            {
+                query = query.Where(o => o.OfferYear == model.OfferYear);
+            }
 
             // اكمل بقية العمليات هنا
 
@@ -307,13 +283,9 @@ namespace MCE_Electronic_Orders.Controllers
             var totalOffers = query.Count();
 
             // حساب عدد الصفحات الإجمالي
-            model.TotalPages = (int)Math.Ceiling(totalOffers / (double)model.PageSize);
 
             // استرجاع العروض للصفحة الحالية باستخدام الباجينيشن
-            var offers = query
-                .Skip((model.PageNumber - 1) * model.PageSize)
-                .Take(model.PageSize)
-                .ToList();
+            var offers = query.ToList();
 
             // تحويل النتائج إلى عروض فيو مودل للعرض في الواجهة الأمامية
             var offerViewModels = offers.Select(o => new OfferViewModel
@@ -339,10 +311,10 @@ namespace MCE_Electronic_Orders.Controllers
             // إرجاع نموذج البحث لعرضه في الواجهة الأمامية
             return View(model);
         }
-    
 
 
-[HttpGet]
+
+        [HttpGet]
         public IActionResult GetOfferItems(decimal offerNo, decimal offerYear)
         {
             var offerItems = _context.OfferItems

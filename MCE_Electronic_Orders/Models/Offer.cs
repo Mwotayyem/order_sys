@@ -27,6 +27,8 @@ namespace MCE_Electronic_Orders.Models
         public decimal? OfferSpecialNote { get; set; }
         public decimal? OfferYear { get; set; }
         public decimal? EndNow { get; set; }
+        [NotMapped]
+
         public decimal? OfferTYPE { get; set; }
         [NotMapped]
         public Int64 AgrmntCompCode { get; set; }

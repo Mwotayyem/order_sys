@@ -4,24 +4,18 @@
 <head>
     <title>البحث عن العروض</title>
     <style>
-        /* إضافة أي أنماط CSS تحتاجها */
         th.sortable:hover {
             cursor: pointer;
             text-decoration: underline;
         }
+
     </style>
 
 </head>
 
 <h2>استعلام العروض</h2>
-<div class="form-group" id="searchBox">
-    <label for="searchInput"></label>
-    <input type="text" class="form-control" id="searchInput" placeholder="ابحث هنا..." onkeyup="searchOffers()">
-</div>
 
 <form id="searchForm" asp-action="Search" method="post">
-    <input type="hidden" id="PageNumber" name="PageNumber" value="@Model.PageNumber" />
-
     <table>
         <tr>
             <td>
@@ -50,7 +44,7 @@
             </td>
             <td>
                 <div class="form-group">
-                    <label for="OfferCode"></label>
+                    <label for="OfferCode">نوع العرض</label>
                     <select id="OfferCode" class="form-control" name="OfferCode">
                         <option value="" disabled selected style="display: none;">اختر نوع العرض</option>
                         @foreach (var item in ViewBag.OfferCodes)
@@ -61,29 +55,29 @@
                 </div>
             </td>
             <td>
-                <button type="submit" class="btn btn-primary">Search</button>
+                <button type="submit" class="btn btn-primary">بحث</button>
             </td>
         </tr>
     </table>
+    <!-- Hidden fields to retain search values -->
+    <input type="hidden" id="HiddenOfferYear" name="HiddenOfferYear" value="@Model.OfferYear" />
+    <input type="hidden" id="HiddenOfferNo" name="HiddenOfferNo" value="@Model.OfferNo" />
 </form>
 
 @if (Model.Offers != null && Model.Offers.Any())
 {
-    <script>
-        showSearchInput();
-    </script>
     <h3>نتائج البحث</h3>
-
+    <input type="text" id="searchBox" placeholder="ابحث هنا..." class="form-control mb-3">
     <table class="table" id="offersTable">
         <thead>
             <tr>
-                <th class="sortable" onclick="sortTable(0)">رقم العرض</th>
-                <th class="sortable" onclick="sortTable(1)">السنة</th>
-                <th class="sortable" onclick="sortTable(2)">الوصف</th>
-                <th class="sortable" onclick="sortTable(3)">تاريخ البداية</th>
-                <th class="sortable" onclick="sortTable(4)">تاريخ النهاية</th>
+                <th>رقم العرض</th>
+                <th>السنة</th>
+                <th>الوصف</th>
+                <th>تاريخ البداية</th>
+                <th>تاريخ النهاية</th>
                 <th>وصف نوع العرض</th>
-                <th>الاجراء</th>
+                <th>الإجراء</th>
             </tr>
         </thead>
         <tbody>
@@ -104,19 +98,9 @@
             }
         </tbody>
     </table>
-
-    <div>
-        @if (Model.PageNumber > 1)
-        {
-            <button onclick="changePage(@Model.PageNumber - 1, event)">السابق</button>
-        }
-
-        @if (Model.PageNumber < Model.TotalPages)
-        {
-            <button onclick="changePage(@Model.PageNumber + 1, event)">التالي</button>
-        }
-    </div>
+    <div class="pagination"></div>
 }
+
 <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -131,126 +115,220 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
-            </div>
-        </div>
-    </div>
-</div>
 
-<script src="~/css/jquery-3.6.0.min.js"></script>
-<script src="~/css/bootstrap.min.js"></script>
-<script>
-    function openOfferItemsPopup(offerNo, offerYear) {
-        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
-        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
-        if (popupWindow) {
-            popupWindow.focus();
-        } else {
-            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-        }
-    }
+                <h2>البحث عن العروض</h2>
+                <div class="form-group" id="searchBox">
+                    <label for="searchInput"> </label>
+                    <input type="text" class="form-control" id="searchInput" placeholder="ابحث هنا..." onkeyup="searchOffers()">
+                </div>
 
-    function openOfferMarketsPopup(offerNo, offerYear) {
-        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
-        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
-        if (popupWindow) {
-            popupWindow.focus();
-        } else {
-            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-        }
-    }
+                <form id="searchForm" asp-action="Search" method="post">
 
-    document.addEventListener('DOMContentLoaded', function () {
-        var searchInput = document.getElementById("searchInput");
-        if (localStorage.getItem("searchInputValue")) {
-            searchInput.value = localStorage.getItem("searchInputValue");
-            searchOffers();  // قم بإجراء البحث بعد استعادة القيمة
-        }
-    });
+                    <table>
+                        <tr>
+                            <td>
+                                <div class="form-group">
+                                    <label for="OfferYear">السنة</label>
+                                    <input type="number" class="form-control" id="OfferYear" name="OfferYear" value="@Model.OfferYear" />
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label for="OfferNo">رقم العرض</label>
+                                    <input type="number" class="form-control" id="OfferNo" name="OfferNo" value="@Model.OfferNo" />
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label for="OfferStartDate">تاريخ البداية</label>
+                                    <input type="date" class="form-control" id="OfferStartDate" name="OfferStartDate" value="@Model.OfferStartDate?.ToString("yyyy-MM-dd")" />
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label for="OfferEndDate">تاريخ النهاية</label>
+                                    <input type="date" class="form-control" id="OfferEndDate" name="OfferEndDate" value="@Model.OfferEndDate?.ToString("yyyy-MM-dd")" />
+                                </div>
+                            </td>
+                            <td>
+                                <div class="form-group">
+                                    <label for="OfferCode"></label>
+                                    <select id="OfferCode" class="form-control" name="OfferCode">
+                                        <option value="" disabled selected style="display: none;">اختر نوع العرض</option>
+                                        @foreach (var item in ViewBag.OfferCodes)
+                                        {
+                                            <option value="@item.Value">@item.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </td>
+                            <td>
+                                <button type="submit" class="btn btn-primary">Search</button>
+                            </td>
+                        </tr>
+                    </table>
+                </form>
 
-    document.getElementById("searchInput").addEventListener("keyup", function () {
-        localStorage.setItem("searchInputValue", this.value);
-    });
 
-    document.getElementById("searchForm").addEventListener("submit", function () {
-        localStorage.setItem("searchInputValue", document.getElementById("searchInput").value);
-    });
 
-    
-        function searchOffers() {
-            var searchTerm = document.getElementById("searchInput").value.toUpperCase();
-            var table = document.getElementById("offersTable");
-            var rows = table.getElementsByTagName("tr");
-            // بدء البحث من الصف الثاني (بعد صف العناوين)
-            for (var i = 1; i < rows.length; i++) {
-                var row = rows[i];
-                var cells = row.getElementsByTagName("td");
-                var found = false;
-                for (var j = 0; j < cells.length; j++) {
-                    var cell = cells[j];
-                    if (cell.innerHTML.toUpperCase().indexOf(searchTerm) > -1) {
-                        found = true;
-                        break;
-                    }
+
+                @if (Model.Offers != null && Model.Offers.Any())
+                {
+
+                    <script>
+                        showSearchInput();
+                    </script>
+                    <h3>نتائج البحث</h3>
+
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>رقم العرض</th>
+                                <th>السنة</th>
+                                <th>الوصف</th>
+                                <th>تاريخ البداية</th>
+                                <th>تاريخ النهاية</th>
+                                <th>وصف نوع العرض</th>
+                                <th>الاجراء</th>
+                            </tr>
+
+
+                        </thead>
+                        <tbody>
+                            @foreach (var offer in Model.Offers)
+                            {
+
+                                <tr>
+                                    <td>@offer.OfferNo</td>
+                                    <td>@offer.OfferYear</td>
+                                    <td>@offer.OfferDesc</td>
+                                    <td>@offer.OfferStartDate?.ToString("yyyy-MM-dd")</td>
+                                    <td>@offer.OfferEndDate?.ToString("yyyy-MM-dd")</td>
+                                    <td>@offer.OfferDescription</td>
+                                    <td>
+                                        <button type="button" class="btn btn-primary" onclick="openOfferItemsPopup('@offer.OfferNo', '@offer.OfferYear')">المواد</button>
+                                        <button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('@offer.OfferNo', '@offer.OfferYear')">الأسواق</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
                 }
-                // إظهار الصف إذا تم العثور على تطابق، إخفاءه إذا لم يتم العثور على تطابق
-                row.style.display = found ? "" : "none";
-            }
-        }
 
-    function showSearchInput() {
-        document.getElementById("searchBox").style.display = "block";
-    }
+                <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
+                    <div class="modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="offerItemsModalLabel">تفاصيل المواد</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body" id="offerItemsContent">
+                                <!-- سيتم تعبئة هذا الجزء بالتفاصيل -->
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
+                <script>
+                    $(document).ready(function () {
+                        const rowsPerPage = 10;
+                        const table = $('#offersTable');
+                        const tbody = table.find('tbody');
+                        let allRows = tbody.find('tr');
+                        let rows = allRows;
+                        let pageCount = Math.ceil(rows.length / rowsPerPage);
+                        let currentPage = 1;
+                        const visiblePages = 5; // عدد الصفحات المرئية في وقت واحد
 
+                        function showPage(page) {
+                            const start = (page - 1) * rowsPerPage;
+                            const end = start + rowsPerPage;
+                            rows.hide();
+                            rows.slice(start, end).show();
+                            currentPage = page;
+                            updatePagination();
+                        }
 
-   
-    function sortTable(n) {
-        var table, rows, switching, i, x, y, shouldSwitch, dir, switchcount = 0;
-        table = document.getElementById("offersTable");
-        switching = true;
-        dir = "asc";
-        while (switching) {
-            switching = false;
-            rows = table.rows;
-            for (i = 1; i < (rows.length - 1); i++) {
-                shouldSwitch = false;
-                x = rows[i].getElementsByTagName("TD")[n];
-                y = rows[i + 1].getElementsByTagName("TD")[n];
-                if (dir == "asc") {
-                    if (x.innerHTML.toLowerCase() > y.innerHTML.toLowerCase()) {
-                        shouldSwitch = true;
-                        break;
+                        function updatePagination() {
+                            const pagination = $('.pagination');
+                            pagination.empty();
+                            if (pageCount > 1) {
+                                pagination.append(`<a href="#" class="page-link" data-page="${currentPage - 1}">السابق</a>`);
+                                const startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+                                const endPage = Math.min(pageCount, startPage + visiblePages - 1);
+
+                                for (let i = startPage; i <= endPage; i++) {
+                                    const activeClass = i === currentPage ? 'active' : '';
+                                    pagination.append(`<a href="#" class="page-link ${activeClass}" data-page="${i}">${i}</a>`);
+                                }
+
+                                pagination.append(`<a href="#" class="page-link" data-page="${currentPage + 1}">التالي</a>`);
+                            }
+                        }
+
+                        function filterRows() {
+                            const searchTerm = $('#searchBox').val().toLowerCase();
+                            rows = allRows.filter(function () {
+                                let found = false;
+                                $(this).find('td').each(function (index) {
+                                    if (index === 0 || index === 1 || index === 2 || index === 5) { // تعديل حسب ترتيب الأعمدة
+                                        const cellText = $(this).text().toLowerCase();
+                                        if (cellText.indexOf(searchTerm) !== -1) {
+                                            found = true;
+                                            return false; // اخرج من الحلقة مبكرًا إذا تم العثور على النص
+                                        }
+                                    }
+                                });
+                                return found;
+                            });
+                            allRows.hide(); // إخفاء جميع الصفوف
+                            pageCount = Math.ceil(rows.length / rowsPerPage);
+                            showPage(1); // عرض الصفحة الأولى بعد التصفية
+                        }
+
+                        $('#searchBox').on('keyup', function () {
+                            filterRows();
+                        });
+
+                        updatePagination();
+                        showPage(1);
+
+                        $(document).on('click', '.page-link', function (e) {
+                            e.preventDefault();
+                            const page = $(this).data('page');
+                            if (page >= 1 && page <= pageCount) {
+                                showPage(page);
+                            }
+                        });
+                    });
+
+                    function openOfferItemsPopup(offerNo, offerYear) {
+                        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
+                        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
+                        if (popupWindow) {
+                            popupWindow.focus();
+                        } else {
+                            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+                        }
                     }
-                } else if (dir == "desc") {
-                    if (x.innerHTML.toLowerCase() < y.innerHTML.toLowerCase()) {
-                        shouldSwitch = true;
-                        break;
+
+                    function openOfferMarketsPopup(offerNo, offerYear) {
+                        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+                        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
+                        if (popupWindow) {
+                            popupWindow.focus();
+                        } else {
+                            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+                        }
                     }
-                }
-            }
-            if (shouldSwitch) {
-                rows[i].parentNode.insertBefore(rows[i + 1], rows[i]);
-                switching = true;
-                switchcount++;
-            } else {
-                if (switchcount == 0 && dir == "asc") {
-                    dir = "desc";
-                    switching = true;
-                }
-            }
-        }
-    }
-</script>
-<script>
-    function changePage(pageNumber, event) {
-        event.preventDefault(); // لمنع التنقل إلى أعلى الصفحة
-        document.getElementById("PageNumber").value = pageNumber;
-        var form = document.getElementById("searchForm");
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = "isPagination";
-        input.value = "true";
-        form.appendChild(input);
-        form.submit();
-    }
-</script>
+                </script>
+
+
+

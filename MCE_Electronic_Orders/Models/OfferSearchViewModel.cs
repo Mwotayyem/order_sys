@@ -26,10 +26,27 @@ namespace MCE_Electronic_Orders.ViewModels
 
         public List<SelectListItem> OfferCodes { get; set; } // قائمة منسدلة للعروض
 
+
         // Pagination properties
-        public int PageNumber { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
-        public int TotalPages { get; set; }
+        public int Draw { get; set; }
+        public int Start { get; set; }
+        public int Length { get; set; }
+        public List<Order> Order { get; set; }
+        public OfferSearchViewModel Search { get; set; }
+        public string Dir { get; set; }
+    public int Column { get; set; }
+    }
+
+    public class DataTablesRequest
+    {
+      
+    }
+
+    public class Order
+    {
+      
+    }
+
     }
 
 
@@ -45,4 +62,4 @@ namespace MCE_Electronic_Orders.ViewModels
     }
 
 
-}
+
