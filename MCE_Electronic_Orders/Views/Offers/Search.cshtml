@@ -1,6 +1,5 @@
 ﻿@model MCE_Electronic_Orders.ViewModels.OfferSearchViewModel
 
-
 <head>
     <title>البحث عن العروض</title>
     <style>
@@ -8,9 +7,7 @@
             cursor: pointer;
             text-decoration: underline;
         }
-
     </style>
-
 </head>
 
 <h2>استعلام العروض</h2>
@@ -71,12 +68,12 @@
     <table class="table" id="offersTable">
         <thead>
             <tr>
-                <th>رقم العرض</th>
-                <th>السنة</th>
-                <th>الوصف</th>
-                <th>تاريخ البداية</th>
-                <th>تاريخ النهاية</th>
-                <th>وصف نوع العرض</th>
+                <th class="sortable">رقم العرض</th>
+                <th class="sortable">السنة</th>
+                <th class="sortable">الوصف</th>
+                <th class="sortable">تاريخ البداية</th>
+                <th class="sortable">تاريخ النهاية</th>
+                <th class="sortable">وصف نوع العرض</th>
                 <th>الإجراء</th>
             </tr>
         </thead>
@@ -115,220 +112,119 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                <h2>البحث عن العروض</h2>
-                <div class="form-group" id="searchBox">
-                    <label for="searchInput"> </label>
-                    <input type="text" class="form-control" id="searchInput" placeholder="ابحث هنا..." onkeyup="searchOffers()">
-                </div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        const rowsPerPage = 10;
+        const table = $('#offersTable');
+        const tbody = table.find('tbody');
+        let allRows = tbody.find('tr');
+        let rows = allRows;
+        let pageCount = Math.ceil(rows.length / rowsPerPage);
+        let currentPage = 1;
+        const visiblePages = 5;
 
-                <form id="searchForm" asp-action="Search" method="post">
+        function showPage(page) {
+            const start = (page - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            rows.hide();
+            rows.slice(start, end).show();
+            currentPage = page;
+            updatePagination();
+        }
 
-                    <table>
-                        <tr>
-                            <td>
-                                <div class="form-group">
-                                    <label for="OfferYear">السنة</label>
-                                    <input type="number" class="form-control" id="OfferYear" name="OfferYear" value="@Model.OfferYear" />
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label for="OfferNo">رقم العرض</label>
-                                    <input type="number" class="form-control" id="OfferNo" name="OfferNo" value="@Model.OfferNo" />
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label for="OfferStartDate">تاريخ البداية</label>
-                                    <input type="date" class="form-control" id="OfferStartDate" name="OfferStartDate" value="@Model.OfferStartDate?.ToString("yyyy-MM-dd")" />
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label for="OfferEndDate">تاريخ النهاية</label>
-                                    <input type="date" class="form-control" id="OfferEndDate" name="OfferEndDate" value="@Model.OfferEndDate?.ToString("yyyy-MM-dd")" />
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label for="OfferCode"></label>
-                                    <select id="OfferCode" class="form-control" name="OfferCode">
-                                        <option value="" disabled selected style="display: none;">اختر نوع العرض</option>
-                                        @foreach (var item in ViewBag.OfferCodes)
-                                        {
-                                            <option value="@item.Value">@item.Text</option>
-                                        }
-                                    </select>
-                                </div>
-                            </td>
-                            <td>
-                                <button type="submit" class="btn btn-primary">Search</button>
-                            </td>
-                        </tr>
-                    </table>
-                </form>
+        function updatePagination() {
+            const pagination = $('.pagination');
+            pagination.empty();
+            if (pageCount > 1) {
+                pagination.append(`<a href="#" class="page-link" data-page="${currentPage - 1}">السابق</a>`);
+                const startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+                const endPage = Math.min(pageCount, startPage + visiblePages - 1);
 
-
-
-
-                @if (Model.Offers != null && Model.Offers.Any())
-                {
-
-                    <script>
-                        showSearchInput();
-                    </script>
-                    <h3>نتائج البحث</h3>
-
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>رقم العرض</th>
-                                <th>السنة</th>
-                                <th>الوصف</th>
-                                <th>تاريخ البداية</th>
-                                <th>تاريخ النهاية</th>
-                                <th>وصف نوع العرض</th>
-                                <th>الاجراء</th>
-                            </tr>
-
-
-                        </thead>
-                        <tbody>
-                            @foreach (var offer in Model.Offers)
-                            {
-
-                                <tr>
-                                    <td>@offer.OfferNo</td>
-                                    <td>@offer.OfferYear</td>
-                                    <td>@offer.OfferDesc</td>
-                                    <td>@offer.OfferStartDate?.ToString("yyyy-MM-dd")</td>
-                                    <td>@offer.OfferEndDate?.ToString("yyyy-MM-dd")</td>
-                                    <td>@offer.OfferDescription</td>
-                                    <td>
-                                        <button type="button" class="btn btn-primary" onclick="openOfferItemsPopup('@offer.OfferNo', '@offer.OfferYear')">المواد</button>
-                                        <button type="button" class="btn btn-success" onclick="openOfferMarketsPopup('@offer.OfferNo', '@offer.OfferYear')">الأسواق</button>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-
+                for (let i = startPage; i <= endPage; i++) {
+                    const activeClass = i === currentPage ? 'active' : '';
+                    pagination.append(`<a href="#" class="page-link ${activeClass}" data-page="${i}">${i}</a>`);
                 }
 
-                <div class="modal fade" id="offerItemsModal" tabindex="-1" role="dialog" aria-labelledby="offerItemsModalLabel" aria-hidden="true">
-                    <div class="modal-dialog" role="document">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="offerItemsModalLabel">تفاصيل المواد</h5>
-                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                            <div class="modal-body" id="offerItemsContent">
-                                <!-- سيتم تعبئة هذا الجزء بالتفاصيل -->
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+                pagination.append(`<a href="#" class="page-link" data-page="${currentPage + 1}">التالي</a>`);
+            }
+        }
 
-                <script>
-                    $(document).ready(function () {
-                        const rowsPerPage = 10;
-                        const table = $('#offersTable');
-                        const tbody = table.find('tbody');
-                        let allRows = tbody.find('tr');
-                        let rows = allRows;
-                        let pageCount = Math.ceil(rows.length / rowsPerPage);
-                        let currentPage = 1;
-                        const visiblePages = 5; // عدد الصفحات المرئية في وقت واحد
-
-                        function showPage(page) {
-                            const start = (page - 1) * rowsPerPage;
-                            const end = start + rowsPerPage;
-                            rows.hide();
-                            rows.slice(start, end).show();
-                            currentPage = page;
-                            updatePagination();
-                        }
-
-                        function updatePagination() {
-                            const pagination = $('.pagination');
-                            pagination.empty();
-                            if (pageCount > 1) {
-                                pagination.append(`<a href="#" class="page-link" data-page="${currentPage - 1}">السابق</a>`);
-                                const startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
-                                const endPage = Math.min(pageCount, startPage + visiblePages - 1);
-
-                                for (let i = startPage; i <= endPage; i++) {
-                                    const activeClass = i === currentPage ? 'active' : '';
-                                    pagination.append(`<a href="#" class="page-link ${activeClass}" data-page="${i}">${i}</a>`);
-                                }
-
-                                pagination.append(`<a href="#" class="page-link" data-page="${currentPage + 1}">التالي</a>`);
-                            }
-                        }
-
-                        function filterRows() {
-                            const searchTerm = $('#searchBox').val().toLowerCase();
-                            rows = allRows.filter(function () {
-                                let found = false;
-                                $(this).find('td').each(function (index) {
-                                    if (index === 0 || index === 1 || index === 2 || index === 5) { // تعديل حسب ترتيب الأعمدة
-                                        const cellText = $(this).text().toLowerCase();
-                                        if (cellText.indexOf(searchTerm) !== -1) {
-                                            found = true;
-                                            return false; // اخرج من الحلقة مبكرًا إذا تم العثور على النص
-                                        }
-                                    }
-                                });
-                                return found;
-                            });
-                            allRows.hide(); // إخفاء جميع الصفوف
-                            pageCount = Math.ceil(rows.length / rowsPerPage);
-                            showPage(1); // عرض الصفحة الأولى بعد التصفية
-                        }
-
-                        $('#searchBox').on('keyup', function () {
-                            filterRows();
-                        });
-
-                        updatePagination();
-                        showPage(1);
-
-                        $(document).on('click', '.page-link', function (e) {
-                            e.preventDefault();
-                            const page = $(this).data('page');
-                            if (page >= 1 && page <= pageCount) {
-                                showPage(page);
-                            }
-                        });
-                    });
-
-                    function openOfferItemsPopup(offerNo, offerYear) {
-                        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
-                        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
-                        if (popupWindow) {
-                            popupWindow.focus();
-                        } else {
-                            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        function filterRows() {
+            const searchTerm = $('#searchBox').val().toLowerCase();
+            rows = allRows.filter(function () {
+                let found = false;
+                $(this).find('td').each(function (index) {
+                    if (index === 0 || index === 1 || index === 2 || index === 5) {
+                        const cellText = $(this).text().toLowerCase();
+                        if (cellText.indexOf(searchTerm) !== -1) {
+                            found = true;
+                            return false;
                         }
                     }
+                });
+                return found;
+            });
+            allRows.hide();
+            pageCount = Math.ceil(rows.length / rowsPerPage);
+            showPage(1);
+        }
 
-                    function openOfferMarketsPopup(offerNo, offerYear) {
-                        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
-                        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
-                        if (popupWindow) {
-                            popupWindow.focus();
-                        } else {
-                            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
-                        }
-                    }
-                </script>
+        $('#searchBox').on('keyup', function () {
+            filterRows();
+        });
 
+        updatePagination();
+        showPage(1);
 
+        $(document).on('click', '.page-link', function (e) {
+            e.preventDefault();
+            const page = $(this).data('page');
+            if (page >= 1 && page <= pageCount) {
+                showPage(page);
+            }
+        });
 
+        function sortTable(index, asc) {
+            rows = rows.sort(function (a, b) {
+                const aText = $(a).find('td').eq(index).text();
+                const bText = $(b).find('td').eq(index).text();
+                return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
+            });
+            tbody.append(rows);
+            showPage(1);
+        }
+
+        let sortOrder = {};
+        $('th.sortable').on('click', function () {
+            const index = $(this).index();
+            sortOrder[index] = !sortOrder[index];
+            sortTable(index, sortOrder[index]);
+        });
+    });
+
+    function openOfferItemsPopup(offerNo, offerYear) {
+        var url = '/Offers/GetOfferItems?offerNo=' + offerNo + '&offerYear=' + offerYear;
+        var popupWindow = window.open(url, 'تفاصيل المواد', 'width=800,height=600');
+        if (popupWindow) {
+            popupWindow.focus();
+        } else {
+            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        }
+    }
+
+    function openOfferMarketsPopup(offerNo, offerYear) {
+        var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+        var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600');
+        if (popupWindow) {
+            popupWindow.focus();
+        } else {
+            alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
+        }
+    }
+</script>
