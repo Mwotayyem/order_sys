@@ -1,4 +1,4 @@
-scaffold-dbcontext "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=COMMDIV;Password=COMMDIVPASS;" Oracle.EntityFrameworkCore -OutputDir Models -TABLES MARKET_CODES -Force
+scaffold-dbcontext "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=COMMDIV;Password=COMMDIVPASS;" Oracle.EntityFrameworkCore -OutputDir Models -TABLES MEPS_DETAILS,MEPS_MASTER -Force
 
 
 

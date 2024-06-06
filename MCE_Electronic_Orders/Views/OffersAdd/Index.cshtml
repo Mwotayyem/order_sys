@@ -9,6 +9,8 @@
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
 <script src="~/js/jquery3.3.1.js"></script>
 <script src="~/js/multiselect-dropdown.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
 <style>
     #lstMarkets option {
         color: black;
@@ -59,6 +61,16 @@
 
                                     <span asp-validation-for="OfferDesc" class="text-danger"></span>
                                 </div>
+                            <td style="text-align: center;">
+                            </td>
+
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="OfferTYPE" class="control-label"></label>
+                                    <!-- استخدام قيم OrdersLookupTable -->
+                                    <select id="OfferTYPE" class="form-control" asp-for="OfferTYPE" asp-items="@(ViewBag.OrdersLookupTable != null ? new SelectList(ViewBag.OrdersLookupTable, "Code", "Descertion") : null)" ></select>
+                                    <span asp-validation-for="OfferTYPE" class="text-danger"></span>
+                                </div>
                             </td>
                         </tr>
 
@@ -68,7 +80,7 @@
                                 <div class="form-group">
                                     <label asp-for="OfferCode" class="control-label"></label>
                                     <!-- استخدام قيم OrdersLookupTable -->
-                                    <select id="OfferCode" class="form-control" asp-for="OfferCode" asp-items="@(ViewBag.OrdersLookupTable != null ? new SelectList(ViewBag.OrdersLookupTable, "Code", "Descertion") : null)" onchange="createTable()"></select>
+                                    <select id="OfferCode" class="form-control" asp-for="OfferCode" asp-items="@(ViewBag.OrdersLookupTablee != null ? new SelectList(ViewBag.OrdersLookupTablee, "Code", "Descertion") : null)"></select>
                                     <span asp-validation-for="OfferCode" class="text-danger"></span>
                                 </div>
                             </td>
@@ -87,18 +99,22 @@
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="OfferStartDate" class="control-label"></label>
-                                    <input asp-for="OfferStartDate" class="form-control" id="OfferStartDate" />
+                                    <input asp-for="OfferStartDate" class="form-control" id="OfferStartDate" asp-format="{0:dd/MM/yyyy}" />
                                     <span asp-validation-for="OfferStartDate" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="OfferEndDate" class="control-label"></label>
-                                    <input asp-for="OfferEndDate" class="form-control" id="OfferEndDate" />
+                                    <input asp-for="OfferEndDate" class="form-control" id="OfferEndDate" asp-format="{0:dd/MM/yyyy}" disabled />
                                     <span asp-validation-for="OfferEndDate" class="text-danger"></span>
                                 </div>
                             </td>
                         </tr>
+
+
+
+
                     </tbody>
                 </table>
 
@@ -151,7 +167,8 @@
                             <td style="text-align: center;">
                                 <div class="form-group" id="barcodeStatus">
                                     <label asp-for="Barcode" class="control-label">الباركود</label>
-                                    <input id="Txt_Barcode" asp-for="Barcode" class="form-control" autocomplete="off" onblur="checkItemStatus()"   onkeypress="handleKeyPress(event)"/>
+                                    <input id="Txt_Barcode" asp-for="Barcode" class="form-control" autocomplete="off" onblur="checkItemStatus()" onkeypress="handleKeyPress(event)" />
+                                    <input id="Txt_Barcode1" type="hidden" asp-for="Barcode" class="form-control" readonly />
                                     <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
 
@@ -160,6 +177,8 @@
                                 <div class="form-group">
                                     <label asp-for="ItemNo" class="control-label"></label>
                                     <input asp-for="ItemNo" id="ItemNo" class="form-control" autocomplete="off" readonly />
+                                    <input id="ItemNo1" asp-for="ItemNo" type="hidden" class="form-control" readonly />
+
                                     <span asp-validation-for="ItemNo" class="text-danger"></span>
                                 </div>
                             </td>
@@ -213,7 +232,9 @@
                 </div>
                 <div class="form-group">
                     <button type="button" class="btn btn-primary" onclick="saveAllData()">حفظ جميع البيانات</button>
+
                 </div>
+
 
 
                 @*<div class="form-group">
@@ -286,6 +307,155 @@
         $('#ItemOfferPrice, #ItemMceCost').on('input', calculateAndSetCompanyCost);
     });
 </script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var offerStartDate = document.getElementById('OfferStartDate');
+        var offerEndDate = document.getElementById('OfferEndDate');
+
+        // Set the default value of OfferStartDate to the current date
+        var today = new Date().toISOString().split('T')[0];
+        offerStartDate.value = today;
+
+        offerStartDate.addEventListener('input', function () {
+            if (offerStartDate.value) {
+                offerEndDate.removeAttribute('disabled');
+            } else {
+                offerEndDate.setAttribute('disabled', 'true');
+            }
+        });
+
+        offerEndDate.addEventListener('input', function () {
+            var startDate = new Date(offerStartDate.value);
+            var endDate = new Date(offerEndDate.value);
+
+            if (endDate < startDate) {
+                alert('تاريخ نهاية العرض يجب أن يكون بعد تاريخ بداية العرض.');
+                offerEndDate.value = '';
+            }
+        });
+    });
+
+    // Set the default value of OfferStartDate to the current date
+    var today = new Date().toISOString().split('T')[0];
+    offerStartDate.value = today;
+</script>
+
+<script>
+
+    $('#addButton').click(function () {
+        var barcode1 = $('#Txt_Barcode1').val()
+
+
+        var itmno = $('#ItemNo1').val();
+        var offerStartDate = $('#OfferStartDate').val();
+        var offerEndDate = $('#OfferEndDate').val();
+        var OffYear1 = $('#OfferYear').val();
+
+
+        $.ajax({
+            type: "POST",
+            url: "/OffersAdd/CheckItemStatus",
+            data: {
+                barcode: itmno,
+                offerStartDate: offerStartDate,
+                offerEndDate: offerEndDate, OffYear: OffYear1
+            },
+            success: function (response) {
+                if (response.success) {
+                    if (response.isActive) {
+                        alert('يوجد عرض فعال على هذه المادة.');
+                        alert('يوجد عرض فعال على هذه المادة.');
+                        document.getElementById('Txt_Barcode').value = '';
+                        document.getElementById('ItemNo').value = '';
+                        document.getElementById('ItemName').value = '';
+                        document.getElementById('ItemSalePrice').value = '';
+                    } else {
+
+                    }
+                } else {
+                    alert("حدث خطأ: " + response.message);
+                }
+            },
+            error: function (xhr, status, error) {
+                alert("حدث خطأ أثناء إرسال الطلب");
+            }
+        });
+    });
+
+
+
+
+</script>
+<script>
+    function saveAllData() {
+        // جمع بيانات العناصر من الجدول
+        var items = [];
+        $('#itemsTable tbody tr').each(function () {
+            var row = $(this);
+            var item = {
+                Barcode: row.find('td').eq(1).text(),
+                ItemName: row.find('td').eq(2).text(),
+                ItemSalePrice: row.find('td').eq(3).text(),
+                ItemOfferPrice: row.find('td').eq(4).text(),
+                ItemMceCost: row.find('td').eq(5).text(),
+                ItemCompanyCost: row.find('td').eq(6).text(),
+                AgrmntNo: row.find('td').eq(7).text(),
+                ItemNo: row.find('td').eq(8).text()
+            };
+            items.push(item);
+        });
+
+        if (items.length === 0) {
+            alert('لا توجد عناصر لحفظها.');
+            return;
+        }
+
+        // جمع بيانات العرض
+        var offerss = {
+            OfferYear: $('#OfferYear').val(),
+            OfferNo: $('#OfferNo').val(),
+            OfferDesc: $('#OfferDescField').val(),
+            OfferCode: $('#OfferCode').val(),
+            OfferTYPE: $('#OfferTYPE').val(),
+            OfferStartDate: $('#OfferStartDate').val(),
+            OfferEndDate: $('#OfferEndDate').val()
+        };
+
+        // جمع البيانات المختلطة
+        var offer_mixed = {
+            CompName: $('#CompName').val(),
+            AgrmntNo: $('#Txt_Barcodee').val(),
+            AgrmntCompCode: $('#AgrmntCompCode').val()
+
+        };
+        console.log(offer_mixed)
+
+        // تعيين القيم الإضافية
+        var type = 'someType'; // استبدل 'someType' بالقيمة المناسبة
+        var code = 'someCode'; // استبدل 'someCode' بالقيمة المناسبة
+        var status = 'someStatus'; // استبدل 'someStatus' بالقيمة المناسبة
+        var marketIds = $('#lstMarkets').val();
+
+        // إرسال البيانات إلى الخادم
+        $.ajax({
+            url: "/OffersAdd/SaveAllData",
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ items: items, offerss: offerss, offer_mixed: offer_mixed, type: type, code: code, status: status, marketIds: marketIds }), success: function (response) {
+                if (response.success) {
+                    alert(response.message);
+                } else {
+                    alert('حدث خطأ أثناء حفظ البيانات: ' + response.message);
+                }
+            },
+            error: function () {
+                alert('حدث خطأ أثناء حفظ البيانات.');
+            }
+        });
+    }
+
+
+</script>
 
 <script>
     // Function to subtract ItemOfferPrice from ItemSalePrice and set the result to ItemMceCost
@@ -306,9 +476,11 @@
                         if (response.success) {
                             $(response.data).each(function () {
                                 $('#Txt_Barcode').val(this.barcode);
+                                $('#Txt_Barcode1').val(this.barcode);
                                 $('#ItemSalePrice').val(this.itemSalesPrice);
                                 $('#ItemSalePrice').prop('readonly', true);
                                 $('#ItemNo').val(this.itemCode);
+                                $('#ItemNo1').val(this.itemCode);
                                 $('#ItemNo').prop('readonly', true);
                                 $('#ItemName').val(this.fullName);
                                 $('#ItemName').prop('readonly', true);
@@ -446,6 +618,18 @@
 
         if (itemExists) {
             alert("هذه المادة موجودة بالفعل في الجدول.");
+
+
+                $('#Txt_Barcode').val('');
+                $('#ItemName').val('');
+                $('#ItemSalePrice').val('');
+                $('#ItemOfferPrice').val('');
+                $('#ItemMceCost').val('');
+                $('#ItemCompanyCost').val('');
+                $('#Txt_Barcodee').val('');
+                $('#ItemNo').val('');
+
+
             return; // منع إضافة العنصر إذا كان موجودًا بالفعل
         }
 
@@ -490,6 +674,7 @@
         $('#Txt_Barcodee').val('');
         $('#ItemNo').val('');
     }
+
 
 function saveItems() {
     var table = document.getElementById("itemsTable");
@@ -542,130 +727,13 @@ function clearInputFields() {
 }
 
 
-    function checkItemStatus() {
 
-        var barcode = $('#ItemNo').val();
 
-        $.ajax({
-            url: "/OffersAdd/CheckItemStatus",
-            type: "POST",
-            data: { "barcode": barcode },
-            success: function (response) {
-                if (response.success) {
-                    if (response.isActive) {
-                        alert('يوجد عرض فعال على هذه المادة.');
-                        document.getElementById('Txt_Barcode').value = '';
-                        document.getElementById('ItemNo').value = '';
-                        document.getElementById('ItemName').value = '';
-                        document.getElementById('ItemSalePrice').value = '';
-                    } else {
-
-                    }
-                } else {
-                    alert(response.message);
-                }
-            },
-            error: function (request, status, error) {
-                alert("حدث خطأ أثناء التحقق من الباركود.");
-            }
-        });
-    }
 
 
 </script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        var offerStartDate = document.getElementById('OfferStartDate');
-        var offerEndDate = document.getElementById('OfferEndDate');
-
-        // Set the default value of OfferStartDate to the current date
-        var today = new Date().toISOString().split('T')[0];
-        offerStartDate.value = today;
-
-        offerEndDate.addEventListener('input', function () {
-            var startDate = new Date(offerStartDate.value);
-            var endDate = new Date(offerEndDate.value);
-
-            if (endDate < startDate) {
-                alert('تاريخ نهاية العرض يجب أن يكون بعد تاريخ بداية العرض.');
-                offerEndDate.value = '';
-            }
-        });
-    });
-
-    // Set the default value of OfferStartDate to the current date
-    var today = new Date().toISOString().split('T')[0];
-    offerStartDate.value = today;
-</script>
 
 
-<script>
-    function saveAllData() {
-        // جمع بيانات العناصر من الجدول
-        var items = [];
-        $('#itemsTable tbody tr').each(function () {
-            var row = $(this);
-            var item = {
-                Barcode: row.find('td').eq(1).text(),
-                ItemName: row.find('td').eq(2).text(),
-                ItemSalePrice: row.find('td').eq(3).text(),
-                ItemOfferPrice: row.find('td').eq(4).text(),
-                ItemMceCost: row.find('td').eq(5).text(),
-                ItemCompanyCost: row.find('td').eq(6).text(),
-                AgrmntNo: row.find('td').eq(7).text(),
-                ItemNo: row.find('td').eq(8).text()
-            };
-            items.push(item);
-        });
-
-        if (items.length === 0) {
-            alert('لا توجد عناصر لحفظها.');
-            return;
-        }
-
-        // جمع بيانات العرض
-        var offerss = {
-            OfferYear: $('#OfferYear').val(),
-            OfferNo: $('#OfferNo').val(),
-            OfferDesc: $('#OfferDescField').val(),
-            OfferCode: $('#OfferCode').val(),
-            OfferStartDate: $('#OfferStartDate').val(),
-            OfferEndDate: $('#OfferEndDate').val()
-        };
-
-        // جمع البيانات المختلطة
-        var offer_mixed = {
-            CompName: $('#CompName').val(),
-            AgrmntNo: $('#Txt_Barcodee').val(),
-            AgrmntCompCode: $('#AgrmntCompCode').val()
-        };
-
-        // تعيين القيم الإضافية
-        var type = 'someType'; // استبدل 'someType' بالقيمة المناسبة
-        var code = 'someCode'; // استبدل 'someCode' بالقيمة المناسبة
-        var status = 'someStatus'; // استبدل 'someStatus' بالقيمة المناسبة
-        var marketIds = $('#lstMarkets').val();
-
-        // إرسال البيانات إلى الخادم
-        $.ajax({
-            url: "/OffersAdd/SaveAllData",
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({ items: items, offerss: offerss, offer_mixed: offer_mixed, type: type, code: code, status: status, marketIds: marketIds }), success: function (response) {
-                if (response.success) {
-                    alert(response.message);
-                } else {
-                    alert('حدث خطأ أثناء حفظ البيانات: ' + response.message);
-                }
-            },
-            error: function () {
-                alert('حدث خطأ أثناء حفظ البيانات.');
-            }
-        });
-    }
-
-
-</script>
 
 <script>
     window.onload = function () {

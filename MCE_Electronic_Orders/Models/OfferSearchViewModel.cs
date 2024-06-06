@@ -22,17 +22,10 @@ namespace MCE_Electronic_Orders.ViewModels
         public string OfferDesc { get; set; }
         [NotMapped]
         public string OfferDescription { get; set; } // وصف نوع العرض
-      
         public List<OfferViewModel> Offers { get; set; }
 
         public List<SelectListItem> OfferCodes { get; set; } // قائمة منسدلة للعروض
-
-        // Pagination properties
-        public int PageNumber { get; set; } = 1;
-        public int PageSize { get; set; } = 20;
-        public int TotalPages { get; set; }
     }
-
 
     public class OfferViewModel
     {

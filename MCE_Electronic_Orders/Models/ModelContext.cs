@@ -17,6 +17,7 @@ namespace MCE_Electronic_Orders.Models
         {
         }
         public virtual DbSet<MarketCode> MarketCodes { get; set; }
+
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
         public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }
@@ -60,6 +61,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<Offer> Offers { get; set; }
         public virtual DbSet<OfferItem> OfferItems { get; set; }
         public virtual DbSet<OfferMarket> OfferMarkets { get; set; }
+        public virtual DbSet<MepsDetail> MepsDetails { get; set; }
+        public virtual DbSet<MepsMaster> MepsMasters { get; set; }
 
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -118,34 +121,6 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnType("NUMBER")
                     .HasColumnName("TRANS_STATUES");
             });
-            modelBuilder.Entity<MarketCode>(entity =>
-            {
-                entity.HasKey(e => e.CCode)
-                    .HasName("SYS_C0013509");
-
-                entity.ToTable("MARKET_CODES");
-
-                entity.Property(e => e.CCode)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("C_CODE");
-
-                entity.Property(e => e.CDesc)
-                    .HasMaxLength(500)
-                    .IsUnicode(false)
-                    .HasColumnName("C_DESC");
-
-                entity.Property(e => e.CMarketInStore)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("C_MARKET_IN_STORE");
-
-                entity.Property(e => e.CValue)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("C_VALUE");
-
-                entity.Property(e => e.Status)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("STATUS");
-            });
 
 
             modelBuilder.Entity<VSelectstore>(entity =>
@@ -167,6 +142,89 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.StoreNo)
                     .HasColumnType("NUMBER")
                     .HasColumnName("STORE_NO");
+            });
+            modelBuilder.Entity<MepsDetail>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToTable("MEPS_DETAILS");
+
+                entity.Property(e => e.DeliveredDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("DELIVERED_DATE");
+
+                entity.Property(e => e.DeliveredMarket)
+                    .HasMaxLength(50)
+                    .IsUnicode(false)
+                    .HasColumnName("DELIVERED_MARKET");
+
+                entity.Property(e => e.Flag)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("FLAG");
+
+                entity.Property(e => e.FullPerso)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("FULL_PERSO");
+
+                entity.Property(e => e.Id)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ID");
+
+                entity.Property(e => e.MarketId)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("MARKET_ID");
+
+                entity.Property(e => e.NatNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("NAT_NO");
+
+                entity.Property(e => e.NewMarket2)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("NEW_MARKET2");
+
+                entity.Property(e => e.NewSerial)
+                    .HasMaxLength(250)
+                    .IsUnicode(false)
+                    .HasColumnName("NEW_SERIAL");
+
+                entity.Property(e => e.PatchDate)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("PATCH_DATE");
+
+                entity.Property(e => e.Phone)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("PHONE");
+
+                entity.Property(e => e.RefundDate)
+                    .HasColumnType("DATE")
+                    .HasColumnName("REFUND_DATE");
+
+                entity.Property(e => e.UserName)
+                    .HasMaxLength(50)
+                    .IsUnicode(false)
+                    .HasColumnName("USER_NAME");
+            });
+
+            modelBuilder.Entity<MepsMaster>(entity =>
+            {
+                entity.HasNoKey();
+
+                entity.ToTable("MEPS_MASTER");
+
+                entity.Property(e => e.FullName)
+                    .HasMaxLength(90)
+                    .HasColumnName("FULL_NAME");
+
+                entity.Property(e => e.Id)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("ID");
+
+                entity.Property(e => e.NatNo)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("NAT_NO");
             });
 
             modelBuilder.Entity<ItemBarcode>(entity =>
@@ -204,6 +262,54 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("STATUS");
             });
 
+            modelBuilder.Entity<MarketCode>(entity =>
+            {
+                entity.HasKey(e => e.CCode)
+                    .HasName("SYS_C0013509");
+
+                entity.ToTable("MARKET_CODES");
+
+                entity.Property(e => e.CCode)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_CODE");
+
+                entity.Property(e => e.CDesc)
+                    .HasMaxLength(500)
+                    .IsUnicode(false)
+                    .HasColumnName("C_DESC");
+
+                entity.Property(e => e.CMarketInStore)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_MARKET_IN_STORE");
+
+                entity.Property(e => e.CValue)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("C_VALUE");
+
+                entity.Property(e => e.Status)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("STATUS");
+            });
+
+
+
+
+            modelBuilder.Entity<ItemsMarket>(entity =>
+            {
+                entity.HasKey(e => new { e.Ag_no, e.MarketId })
+                    .HasName("ITEMS_MARKET_PK");
+
+                entity.ToTable("ITEMS_MARKET");
+
+                entity.Property(e => e.Ag_no)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("AGR_NO");
+
+                entity.Property(e => e.MarketId)
+                    .HasColumnType("NUMBER")
+                    .HasColumnName("MARKET_ID");
+            });
 
             modelBuilder.Entity<Offer>(entity =>
             {
@@ -430,27 +536,6 @@ namespace MCE_Electronic_Orders.Models
                     .OnDelete(DeleteBehavior.ClientSetNull)
                     .HasConstraintName("OFFER_MARKETS_R01");
             });
-
-
-
-            modelBuilder.Entity<ItemsMarket>(entity =>
-            {
-                entity.HasKey(e => new { e.Ag_no, e.MarketId })
-                    .HasName("ITEMS_MARKET_PK");
-
-                entity.ToTable("ITEMS_MARKET");
-
-                entity.Property(e => e.Ag_no)
-                    .HasMaxLength(30)
-                    .IsUnicode(false)
-                    .HasColumnName("AGR_NO");
-
-                entity.Property(e => e.MarketId)
-                    .HasColumnType("NUMBER")
-                    .HasColumnName("MARKET_ID");
-            });
-
-
 
 
 

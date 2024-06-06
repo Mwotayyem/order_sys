@@ -1048,7 +1048,146 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-       
+        //public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice)
+        //{
+        //    List<senter> marketitem = new List<senter>();
+        //    try
+        //    {
+        //        DataTable dt = new DataTable();
+
+        //        using (OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+        //        {
+        //            OracleCommand cmd = new OracleCommand();
+        //            constr.Open();
+        //            cmd.Connection = constr;
+        //            cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS,ITEMS_MARKET  where MARKETS.MARKET_ID < 800 " +
+        //                " and ITEMS_MARKET.MARKET_ID = MARKETS.MARKET_ID and ITEMS_ID ='" + Barcode + "'";
+        //            cmd.CommandType = CommandType.Text;
+        //            OracleDataAdapter adp = new OracleDataAdapter(cmd);
+        //            adp.Fill(dt);
+        //            constr.Close();
+        //        }
+
+        //        foreach (DataRow row in dt.Rows)
+        //        {
+        //            string ssss = row["IP_ADDRESS"].ToString();
+        //            string ssss1 = "192.168.30.15";
+        //            using (OracleConnection constr1 = new OracleConnection("Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=" + ssss + ")(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;"))
+        //            {
+
+        //                OracleCommand cmd1 = new OracleCommand();
+        //                cmd1.CommandType = CommandType.Text;
+        //                cmd1.CommandText = "select count(IB_ITEM) as countsale, IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price from IN_BRANCH_ITEMS, " +
+        //                    "SYS_BRANCH where BRA_NUMBER = IB_BRANCHNO and IB_ITEM ='" + Barcode + "' and IB_ITEM_PRICE=" + ItemSalePrice + " group by IB_ITEM, IB_BRANCHNO, BRA_DESCR,ib_item_price";
+        //                cmd1.Connection = constr1;
+
+        //                try
+        //                {
+        //                    cmd1.CommandTimeout = 10;
+
+        //                    constr1.Open();
+        //                    using (OracleDataReader dr1 = cmd1.ExecuteReader())
+        //                    {
+        //                        while (dr1.Read())
+        //                        {
+        //                            string ss = "متصل";
+        //                            marketitem.Add(new senter()
+        //                            {
+        //                                ItemCode = dr1["IB_ITEM"].ToString(),
+        //                                ItemDesce = dr1["BRA_DESCR"].ToString(),
+        //                                ShortName = ss,
+        //                                ItemPriceType = int.Parse(dr1["countsale"].ToString()),
+        //                                 ItemSalePrice = ItemSalePrice
+        //                            });
+        //                        }
+        //                        if (!dr1.HasRows)
+        //                        {
+        //                            string ss = "متصل";
+        //                            marketitem.Add(new senter()
+        //                            {
+        //                                ItemCode = Barcode,
+        //                                ItemDesce = row["MARKET_NAME"].ToString(),
+        //                                ShortName = ss,
+        //                                ItemPriceType = 0,
+        //                                ItemSalePrice= ItemSalePrice
+        //                            });
+        //                        }
+        //                    }
+        //                    constr1.Close();
+        //                }
+        //                catch (Exception ex)
+        //                {
+        //                    string ms = ex.Message;
+
+
+        //                        using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+        //                        {
+        //                            OracleCommand cmd = new OracleCommand();
+
+        //                            string strinsert1;
+        //                            // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
+
+
+
+        //                            strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
+
+
+
+        //                            connection.Open();
+        //                            cmd.Connection = connection;
+
+        //                            cmd.CommandType = CommandType.Text;
+        //                            cmd.CommandText = strinsert1;
+
+
+        //                            cmd.ExecuteNonQuery();
+
+        //                            connection.Close();
+        //                            connection.Dispose();
+
+        //                            //    // بعد التحديث، قم بإرجاع استجابة ناجحة
+        //                            //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
+        //                            //}
+
+
+        //                            /////////////
+        //                            //_context.ItemPrices.Add(ItemPrice);
+        //                            //_context.SaveChanges();
+
+
+        //                        }
+
+
+        //                    string ss = "غير متصل";
+        //                    marketitem.Add(new senter()
+        //                    {
+        //                        ItemCode = Barcode,
+        //                        ItemDesce = row["MARKET_NAME"].ToString(),
+        //                        ShortName = ss,
+        //                        ItemPriceType = 0,
+        //                         ItemSalePrice = ItemSalePrice
+        //                    });
+        //                }
+        //            }
+        //        }
+
+        //        //return Json(new { success = true, item_Collection2 = marketitem });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        //return Json(new { success = false, message = "An error occurred while processing the request." });
+        //    }
+        //    var model = new ItemMarketSelect()
+        //    {
+        //        item_Collection4 = marketitem
+
+        //        //item_Collection = _context.ItemsMarkets.Where(c => c.ItemsId == id).ToList(),
+        //        //ElD_HDmarket = query.AsEnumerable(),
+        //        //Market_Collection = _context.OrdersMarkets.ToList(),
+
+        //    };
+        //    return (model);
+        //}
         public ItemMarketSelect GetData3(string Barcode, string ItemSalePrice, string ItemaqabaPrice)
         {
             decimal ItemaqabaPrice1 = decimal.Parse(ItemaqabaPrice);
