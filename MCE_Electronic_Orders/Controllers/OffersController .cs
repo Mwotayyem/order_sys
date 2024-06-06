@@ -125,7 +125,7 @@ namespace MCE_Electronic_Orders.Controllers
                     OracleCommand cmd = new OracleCommand();
                     constr.Open();
                     cmd.Connection = constr;
-                    cmd.CommandText = "select IP_ADDRESS, MARKET_NAME from MARKETS  where MARKETS.MARKET_ID < 800 ";
+                    cmd.CommandText = "select distinct IP_ADDRESS, MARKET_NAME from MARKETS inner join OFFER_MARKETS on (MARKETS.STORE_CODE=OFFER_MARKETS.MARKET_NO) where OFFER_MARKETS.OFFER_YEAR="+ OFFYEAR + " and  OFFER_MARKETS.OFFER_NO=" + OFFERNO;
 
                     cmd.CommandType = CommandType.Text;
                     OracleDataAdapter adp = new OracleDataAdapter(cmd);
@@ -257,69 +257,29 @@ namespace MCE_Electronic_Orders.Controllers
             int skip = start != null ? Convert.ToInt32(start) : 0;
             int recordsTotal = 0;
 
-            var offerNoFilter = HttpContext.Request.Query["HiddenOfferNo"].FirstOrDefault();
-            var offerYearFilter = HttpContext.Request.Query["HiddenOfferYear"].FirstOrDefault();
-
-            var offersData = (from offer in _context.Offers
-                              select new
-                              {
-                                  offer.OfferNo,
-                                  offer.OfferYear,
-                                  offer.OfferDesc,
-                                  offer.OfferStartDate,
-                                  offer.OfferEndDate,
-                                  OfferDescription = _context.OrdersLookupTables
-                                      .Where(l => l.Type == 15 && l.Code == offer.OfferCode)
-                                      .Select(l => l.Descertion)
-                                      .FirstOrDefault()
-                              });
-
-            // Search
-            if (!string.IsNullOrEmpty(searchValue))
-            {
-                offersData = offersData.Where(m => m.OfferDesc.Contains(searchValue) || m.OfferDescription.Contains(searchValue));
-            }
-
-            // Filter based on form input
-            if (!string.IsNullOrEmpty(offerNoFilter))
-            {
-                decimal offerNo = Convert.ToDecimal(offerNoFilter);
-                offersData = offersData.Where(o => o.OfferNo == offerNo);
-            }
-            if (!string.IsNullOrEmpty(offerYearFilter))
-            {
-                decimal offerYear = Convert.ToDecimal(offerYearFilter);
-                offersData = offersData.Where(o => o.OfferYear == offerYear);
-            }
-
-            // Sorting
-            if (!(string.IsNullOrEmpty(sortColumn) && string.IsNullOrEmpty(sortColumnDirection)))
-            {
-                offersData = offersData.OrderBy(sortColumn + " " + sortColumnDirection);
-            }
-
-            recordsTotal = offersData.Count();
-            var data = offersData.Skip(skip).Take(pageSize).ToList();
-
-            var jsonData = new { draw = draw, recordsFiltered = recordsTotal, recordsTotal = recordsTotal, data = data };
-            return Ok(jsonData);
-        }
-
-
-
-
-
         [HttpPost]
         public IActionResult Search(OfferSearchViewModel model)
         {
-            if (ModelState.IsValid)
+            // تحديد الصفحة الحالية إلى القيمة الافتراضية 1 إذا كان البحث ليس بواسطة الباجينيشن
+            if (model.PageNumber == 0)
             {
-                var query = _context.Offers.AsQueryable();
+                model.PageNumber = 1;
+            }
 
-                if (model.OfferNo.HasValue)
-                {
-                    query = query.Where(o => o.OfferNo == model.OfferNo);
-                }
+            // تحديد حجم الصفحة الافتراضي إذا لم يتم تحديده
+            if (model.PageSize == 0)
+            {
+                model.PageSize = 10; // يمكن تعديل هذا الرقم حسب الاحتياجات
+            }
+
+            // بناء الاستعلام الأساسي
+            var query = _context.Offers.AsQueryable();
+
+            // تطبيق عمليات البحث المختلفة على الاستعلام
+            if (model.OfferNo.HasValue)
+            {
+                query = query.Where(o => o.OfferNo == model.OfferNo);
+            }
 
                 if (model.OfferStartDate.HasValue)
                 {
@@ -341,28 +301,48 @@ namespace MCE_Electronic_Orders.Controllers
                     query = query.Where(o => o.OfferYear == model.OfferYear);
                 }
 
-                var offers = query.ToList();
+            // اكمل بقية العمليات هنا
 
-                model.Offers = offers.Select(o => new OfferViewModel
-                {
-                    OfferNo = o.OfferNo,
-                    OfferDesc = o.OfferDesc,
-                    OfferStartDate = o.OfferStartDate,
-                    OfferEndDate = o.OfferEndDate,
-                    OfferCode = o.OfferCode,
-                    OfferDescription = _context.OrdersLookupTables
-                                               .Where(l => l.Type == 15 && l.Code == o.OfferCode)
-                                               .Select(l => l.Descertion)
-                                               .FirstOrDefault(),
-                    OfferYear = o.OfferYear
-                }).ToList();
+            // عدد إجمالي العروض
+            var totalOffers = query.Count();
 
-                ViewBag.OfferCodes = GetOfferCodes();
-            }
+            // حساب عدد الصفحات الإجمالي
+            model.TotalPages = (int)Math.Ceiling(totalOffers / (double)model.PageSize);
+
+            // استرجاع العروض للصفحة الحالية باستخدام الباجينيشن
+            var offers = query
+                .Skip((model.PageNumber - 1) * model.PageSize)
+                .Take(model.PageSize)
+                .ToList();
+
+            // تحويل النتائج إلى عروض فيو مودل للعرض في الواجهة الأمامية
+            var offerViewModels = offers.Select(o => new OfferViewModel
+            {
+                OfferNo = o.OfferNo,
+                OfferDesc = o.OfferDesc,
+                OfferStartDate = o.OfferStartDate,
+                OfferEndDate = o.OfferEndDate,
+                OfferCode = o.OfferCode,
+                OfferDescription = _context.OrdersLookupTables
+                    .Where(l => l.Type == 15 && l.Code == o.OfferCode)
+                    .Select(l => l.Descertion)
+                    .FirstOrDefault(),
+                OfferYear = o.OfferYear
+            }).ToList();
+
+            // تخزين النتائج في النموذج
+            model.Offers = offerViewModels;
+
+            // تخزين قائمة رموز العروض في ViewBag للاستخدام في الواجهة الأمامية
+            ViewBag.OfferCodes = GetOfferCodes();
+
+            // إرجاع نموذج البحث لعرضه في الواجهة الأمامية
             return View(model);
         }
+    
 
-        [HttpGet]
+
+[HttpGet]
         public IActionResult GetOfferItems(decimal offerNo, decimal offerYear)
         {
             var offerItems = _context.OfferItems

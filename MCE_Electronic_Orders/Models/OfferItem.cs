@@ -24,12 +24,17 @@ namespace MCE_Electronic_Orders.Models
         public decimal? OfferFreeQty { get; set; }
         public decimal? OfferFreePrice { get; set; }
         public string OfferFreeItems { get; set; }
+
+        public virtual Offer Offer { get; set; }
         [Display(Name = "اسم المادة")]
         [NotMapped]
 
         public string ItemName { get; set; }
+        [Display(Name = "االسوق")]
+        [NotMapped]
+        public decimal? MarketNo { get; set; }
         [NotMapped]
         public string ItemFullName { get; set; }
-        public virtual Offer Offer { get; set; }
+
     }
 }

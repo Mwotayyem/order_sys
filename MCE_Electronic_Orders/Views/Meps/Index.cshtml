@@ -1,0 +1,134 @@
+﻿@model MCE_Electronic_Orders.Models.meps_mixs
+
+@{ ViewData["Title"] = "index"; }
+
+<h4>استعلام بطاقات رفقاء السلاح</h4>
+<hr />
+<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
+<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
+<link href="~/css/bootstrap.min.css" rel="stylesheet" />
+<script src="~/js/jquery3.3.1.js"></script>
+<script src="~/js/multiselect-dropdown.js"></script>
+
+
+<table class="table table-hover">
+    <thead>
+        <tr class="table-active" style="border-radius:5px">
+            <th></th>
+            <th colspan="6" style="text-align: center;">استعلام بطاقات رفقاء السلاح</th>
+            <th></th>
+          
+            
+          
+        </tr>
+    </thead>
+    <tbody>
+        <tr id="primaryRow" class="table-primary">
+            <td style="text-align: center;">
+                <div class="form-group" id="barcodeStatus">
+                    <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
+                    <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatus()" />
+                    <span asp-validation-for="NatNo" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="FullName" class="control-label">الاسم</label>
+                    <input asp-for="FullName" id="ItemNo" class="form-control" autocomplete="off" readonly />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="Phone" class="control-label">السوق</label>
+                    <input asp-for="Phone" id="ItemNoo" class="form-control" autocomplete="off" readonly />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="NewMarket2" class="control-label">رقم الهاتف </label>
+                    <input id="ItemSalePrice" asp-for="NewMarket2" class="form-control" readonly />
+                    <span asp-validation-for="NewMarket2" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="FullPerso" class="control-label"></label>
+                    <input id="ItemSalePricee" asp-for="FullPerso" class="form-control" readonly />
+                    <span asp-validation-for="FullPerso" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="Flag" class="control-label">الحالة</label>
+                    <input id="ItemSalePriceee" asp-for="Flag" class="form-control" readonly />
+                    <span asp-validation-for="Flag" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
+                    <input id="ItemSalePriceeee" asp-for="PatchDate" class="form-control" readonly />
+                    <span asp-validation-for="PatchDate" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label for="ItemNewSerial">تسلسل جديد</label>
+                    <input type="text" id="ItemNewSerial" class="form-control" readonly />
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<script>
+    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            var itm_no = $("#Txt_Barcode").val();
+            if (itm_no.length >= 8) {
+                $.ajax({
+                    url: "/Meps/GetData",
+                    type: "POST",
+                    data: { "Barcode": itm_no },
+                    success: function (response) {
+                        if (response.success) {
+                            $('#ItemNo').val(response.data.fullName).prop('readonly', true);
+                            $('#ItemNoo').val(response.data.newMarket2).prop('readonly', true);
+                            $('#ItemSalePrice').val(response.data.phone).prop('readonly', true);
+                            $('#ItemNewSerial').val(response.data.newSerial).prop('readonly', true);
+                            $('#ItemSalePricee').val(response.data.fullPerso).prop('readonly', true);
+                            $('#ItemSalePriceeee').val(response.data.patchDate).prop('readonly', true);
+
+                            var flagText;
+                            switch (response.data.flag) {
+                                case 0:
+                                    flagText = "غير مسلم";
+                                    break;
+                                case 1:
+                                    flagText = "مسلم";
+                                    break;
+                                case 2:
+                                    flagText = "اعيدت للمديرية";
+                                    break;
+                                case 3:
+                                    flagText = "استلمت من اللجنة";
+                                    break;
+                                default:
+                                    flagText = "حالة غير معروفة";
+                                    break;
+                            }
+                            $('#ItemSalePriceee').val(flagText).prop('readonly', true);
+                        } else {
+                            alert(response.message);
+                        }
+                    },
+                    error: function (request, status, error) {
+                        alert("حدث خطأ أثناء استرجاع البيانات.");
+                    }
+                });
+            }
+        }
+    });
+</script>

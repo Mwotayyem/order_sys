@@ -73,13 +73,16 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 // حفظ بيانات العرض
                 var offer = new Offer
-                {
-                    OfferNo = orderNo,
+                    
+
+                    {
+                        OfferNo = orderNo,
                     OfferDesc = data.Offerss.OfferDesc,
                     OfferCode = data.Offerss.OfferCode,
+                    OfferTYPE = data.Offerss.OfferTYPE,
                     OfferStartDate = data.Offerss.OfferStartDate,
                     OfferEndDate = data.Offerss.OfferEndDate,
-                    Status = 0,
+                    Status = 1,
                     OfferYear = 2024,
                     OfferCompany = offer_mixed.AgrmntCompCode,
                     OfferSpecialNote = 1
@@ -99,7 +102,7 @@ namespace MCE_Electronic_Orders.Controllers
                         ItemOfferPrice = item.ItemOfferPrice,
                         ItemMceCost = item.ItemMceCost,
                         ItemCompanyCost = item.ItemCompanyCost,
-                        Status = 0,
+                        Status = 1,
                         OfferYear = 2024,
                         AgrmntNo = item.AgrmntNo,
                         ItemCode = item.ItemNo.ToString()
@@ -140,27 +143,37 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
+       
+        
         [HttpPost]
-        public ActionResult CheckItemStatus(string barcode)
+        public ActionResult CheckItemStatus(string barcode, DateTime? offerStartDate, DateTime? offerEndDate,decimal OffYear)
         {
             try
             {
-                var item = _context.OfferItems.FirstOrDefault(i => i.ItemCode == barcode);
-                if (item != null && item.Status == 1)
+                var item = _context.OfferItems.FirstOrDefault(i => i.ItemCode == barcode && i.OfferYear == OffYear && i.Status==1 );
+                if (item != null)
+                {
+                    var offer = _context.Offers.FirstOrDefault(o => o.OfferNo == item.OfferNo && o.OfferYear == OffYear && o.Status == 1);
 
-                {
-                    return Json(new { success = true, isActive = true });
+                    if (offer != null)
+                    {
+                        bool isActive = item.Status == 1 &&
+                            offer.OfferStartDate <= (offerStartDate.HasValue ? offerStartDate.Value.Date : DateTime.MaxValue) &&
+                            offer.OfferEndDate >= (offerEndDate.HasValue ? offerEndDate.Value.Date : DateTime.MinValue);
+
+                        return Json(new { success = true, isActive = isActive });
+                    }
                 }
-                else
-                {
-                    return Json(new { success = true, isActive = false });
-                }
+
+                return Json(new { success = true, isActive = false });
             }
             catch (Exception ex)
             {
                 return Json(new { success = false, message = ex.Message });
             }
         }
+
+
 
 
         public offers_mixed Get_Header_Details(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
@@ -175,17 +188,14 @@ namespace MCE_Electronic_Orders.Controllers
 
                 // ضبط ViewBag لعرض الشركات في القائمة المنسدلة
                 ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-                //var Max1 = long.Parse(_context.Offers.Max(o => o.OfferNo) .ToString());
-                //var query1 = _context.Offers.Where((x => x.OfferNo == Max1 ));
-                // استرجاع العناصر المتاحة في العروض
-                //var query = (from d in _context.OfferItems
-                //             join h in _context.OfferMarkets on d.OfferNo equals h.OfferNo
-                //             where ( h.OfferNo == Max1)
-                //             select d).ToList();
-
-                // استرجاع بيانات OrdersLookupTable
+                
                 ViewBag.OrdersLookupTable = _context.OrdersLookupTables.Where(olt => olt.Type == 15).ToList();
+                ViewBag.OrdersLookupTablee = _context.OrdersLookupTables.Where(olt => olt.Type == 17).ToList();
+                //var ITEM_OFFERS_TYPE_CODES = _context.ItemOffersTypeCodes.Select(o => new { o.CCode, o.CDesc })
+                //                          .OrderBy(v => v.CDesc)
+                //                          .Distinct();
 
+                //ViewBag.ITEMOFFERSTYPE= new SelectList(ITEM_OFFERS_TYPE_CODES, "CCode", "CDesc");
                 // استرجاع حالة العروض بناءً على الكود والنوع
                 var _Status = _context.OrdersLookupTables
                                       .Where(x => x.Code == code && x.Type == type)
@@ -208,6 +218,7 @@ namespace MCE_Electronic_Orders.Controllers
                     //OfferItems = query.AsEnumerable(),
                     itemstatus = _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList(),
                     OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                    
                     //    Offers = query1.AsEnumerable(),
                 };
 
@@ -243,7 +254,8 @@ namespace MCE_Electronic_Orders.Controllers
                         ItemOfferPrice = item.ItemOfferPrice,
                         ItemMceCost = item.ItemMceCost,
                         ItemCompanyCost = item.ItemCompanyCost,
-                        Status = 0,
+                        Status = 1,
+
                         OfferYear = 2024, // أو أي سنة تريد استخدامها
                         AgrmntNo = item.AgrmntNo,
                         ItemCode = item.ItemNo.ToString() // تحويل ItemNo من long إلى string

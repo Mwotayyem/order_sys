@@ -10,6 +10,7 @@ namespace MCE_Electronic_Orders.Models
 {
     public class senter
     {
+        public senter SenterModel { get; set; }
         [RegularExpression(@"^\$?\d+(\.(\d{1}))?$")]
         [StringLength(8, MinimumLength = 8, ErrorMessage = "رقم الماده يجب ان يكون 8 خانات")]
 

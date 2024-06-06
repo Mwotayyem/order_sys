@@ -19,13 +19,20 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "تفاصيل العرض")]
 
         public string OfferDesc { get; set; }
-        [Display(Name = "نوع العرض")]
+        [Display(Name = "وصف  العرض")]
 
+        public decimal? OfferTYPE { get; set; }
+
+        [Display(Name = "نوع العرض")]
         public decimal? OfferCode { get; set; }
         [Display(Name = "تاريخ بداية العرض")]
+        [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+        [DataType(DataType.Date)]
 
         public DateTime? OfferStartDate { get; set; }
-        [Display(Name = "تاريخ بداية العرض")]
+        [Display(Name = "تاريخ نهاية العرض")]
+        [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+        [DataType(DataType.Date)]
 
         public DateTime? OfferEndDate { get; set; }
         public string ExtendReason { get; set; }
@@ -57,7 +64,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "نسبة الشركة")]
         public decimal? ItemCompanyCost { get; set; }
         public decimal? OfferQty { get; set; }
-        public decimal? OfferType { get; set; }
+        //public decimal? OfferType { get; set; }
         public decimal? OfferFreeQty { get; set; }
         public decimal? OfferFreePrice { get; set; }
         public string OfferFreeItems { get; set; }
