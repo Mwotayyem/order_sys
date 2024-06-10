@@ -10,19 +10,15 @@
 <script src="~/js/jquery3.3.1.js"></script>
 <script src="~/js/multiselect-dropdown.js"></script>
 
-
 <table class="table table-hover">
-    <thead>
+    <thead id="tableHeader">
         <tr class="table-active" style="border-radius:5px">
             <th></th>
             <th colspan="6" style="text-align: center;">استعلام بطاقات رفقاء السلاح</th>
             <th></th>
-          
-            
-          
         </tr>
     </thead>
-    <tbody>
+    <tbody id="tableBody">
         <tr id="primaryRow" class="table-primary">
             <td style="text-align: center;">
                 <div class="form-group" id="barcodeStatus">
@@ -94,32 +90,59 @@
                     data: { "Barcode": itm_no },
                     success: function (response) {
                         if (response.success) {
-                            $('#ItemNo').val(response.data.fullName).prop('readonly', true);
-                            $('#ItemNoo').val(response.data.newMarket2).prop('readonly', true);
-                            $('#ItemSalePrice').val(response.data.phone).prop('readonly', true);
-                            $('#ItemNewSerial').val(response.data.newSerial).prop('readonly', true);
-                            $('#ItemSalePricee').val(response.data.fullPerso).prop('readonly', true);
-                            $('#ItemSalePriceeee').val(response.data.patchDate).prop('readonly', true);
+                            $("#tableBody").empty();
 
-                            var flagText;
-                            switch (response.data.flag) {
-                                case 0:
-                                    flagText = "غير مسلم";
-                                    break;
-                                case 1:
-                                    flagText = "مسلم";
-                                    break;
-                                case 2:
-                                    flagText = "اعيدت للمديرية";
-                                    break;
-                                case 3:
-                                    flagText = "استلمت من اللجنة";
-                                    break;
-                                default:
-                                    flagText = "حالة غير معروفة";
-                                    break;
+                            // Check if the header already exists
+                            if ($("#tableHeader").children().length <= 1) {
+                                var headerRow = `
+                                    <tr>
+                                        <th style="text-align: center;">الرقم الوطني</th>
+                                        <th style="text-align: center;">الاسم</th>
+                                        <th style="text-align: center;">السوق</th>
+                                        <th style="text-align: center;">رقم الهاتف</th>
+                                        <th style="text-align: center;"> رقم الدفعة </th>
+                                        <th style="text-align: center;">الحالة</th>
+                                        <th style="text-align: center;">تاريخ الدفعة</th>
+                                        <th style="text-align: center;">تسلسل جديد</th>
+                                    </tr>
+                                `;
+                                $("#tableHeader").append(headerRow);
                             }
-                            $('#ItemSalePriceee').val(flagText).prop('readonly', true);
+
+                            response.data.forEach(function (item) {
+                                var flagText;
+                                switch (item.flag) {
+                                    case 0:
+                                        flagText = "غير مسلم";
+                                        break;
+                                    case 1:
+                                        flagText = "مسلم";
+                                        break;
+                                    case 2:
+                                        flagText = "اعيدت للمديرية";
+                                        break;
+                                    case 3:
+                                        flagText = "استلمت من اللجنة";
+                                        break;
+                                    default:
+                                        flagText = "حالة غير معروفة";
+                                        break;
+                                }
+
+                                var newRow = `
+                                    <tr>
+                                        <td style="text-align: center;">${itm_no}</td>
+                                        <td style="text-align: center;">${item.fullName}</td>
+                                        <td style="text-align: center;">${item.newMarket2}</td>
+                                        <td style="text-align: center;">${item.phone}</td>
+                                        <td style="text-align: center;">${item.fullPerso}</td>
+                                        <td style="text-align: center;">${flagText}</td>
+                                        <td style="text-align: center;">${item.patchDate}</td>
+                                        <td style="text-align: center;">${item.newSerial}</td>
+                                    </tr>
+                                `;
+                                $("#tableBody").append(newRow);
+                            });
                         } else {
                             alert(response.message);
                         }
