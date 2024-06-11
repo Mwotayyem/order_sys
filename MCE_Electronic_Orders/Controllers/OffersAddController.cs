@@ -76,7 +76,7 @@ namespace MCE_Electronic_Orders.Controllers
                     
 
                     {
-                        OfferNo = orderNo,
+                     OfferNo = orderNo,
                     OfferDesc = data.Offerss.OfferDesc,
                     OfferCode = data.Offerss.OfferCode,
                     OfferTYPE = data.Offerss.OfferTYPE,
@@ -84,8 +84,9 @@ namespace MCE_Electronic_Orders.Controllers
                     OfferEndDate = data.Offerss.OfferEndDate,
                     Status = 1,
                     OfferYear = 2024,
-                    OfferCompany = offer_mixed.AgrmntCompCode,
+                    OfferCompany = data.Offerss.AgrmntCompCode,
                     OfferSpecialNote = 1
+
                 };
                 _context.Offers.Add(offer);
                 _context.SaveChanges();
@@ -105,7 +106,9 @@ namespace MCE_Electronic_Orders.Controllers
                         Status = 1,
                         OfferYear = 2024,
                         AgrmntNo = item.AgrmntNo,
-                        ItemCode = item.ItemNo.ToString()
+                        ItemCode = item.ItemNo.ToString(),
+                        OfferQty = item.OfferQty,
+                       OfferFreeQty=item.OfferFreeQty
                     };
                     _context.OfferItems.Add(offerItem);
                 }
@@ -284,6 +287,8 @@ namespace MCE_Electronic_Orders.Controllers
             public decimal? ItemCompanyCost { get; set; }
             public string AgrmntNo { get; set; }
             public long ItemNo { get; set; } // تأكد من أن ItemNo هنا هو long
+            public int OfferQty { get; set; }
+            public decimal? OfferFreeQty { get; set; }
         }
 
         public class OfferDataWrapper
@@ -301,6 +306,8 @@ namespace MCE_Electronic_Orders.Controllers
             public string AgrmntNo { get; set; }
             public Int64 AgrmntCompCode { get; set; }
             public long ItemNo { get; set; }
+            public int OfferQty { get; set; } // تعريف الخاصية OfferQty
+
         }
 
         // دالة لجلب البيانات بناءً على الباركود ورقم الشركة
