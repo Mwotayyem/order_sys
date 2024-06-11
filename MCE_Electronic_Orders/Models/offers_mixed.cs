@@ -63,6 +63,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemMceCost { get; set; }
         [Display(Name = "نسبة الشركة")]
         public decimal? ItemCompanyCost { get; set; }
+        [Display(Name = "الكمية ")]
         public decimal? OfferQty { get; set; }
         //public decimal? OfferType { get; set; }
         public decimal? OfferFreeQty { get; set; }

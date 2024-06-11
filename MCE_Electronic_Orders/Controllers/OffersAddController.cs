@@ -84,7 +84,7 @@ namespace MCE_Electronic_Orders.Controllers
                     OfferEndDate = data.Offerss.OfferEndDate,
                     Status = 1,
                     OfferYear = 2024,
-                    OfferCompany = offer_mixed.AgrmntCompCode,
+                    OfferCompany = data.Offerss.AgrmntCompCode,
                     OfferSpecialNote = 1
                 };
                 _context.Offers.Add(offer);
