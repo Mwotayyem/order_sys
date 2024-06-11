@@ -21,6 +21,16 @@
         color: black;
     }
 </style>
+<style>
+    #QtyContainer {
+        display: none;
+    }
+</style>
+<style>
+    #QtyContainerr {
+        display: none;
+    }
+</style>
 
 <div class="row">
     <div class="container">
@@ -68,7 +78,14 @@
                                 <div class="form-group">
                                     <label asp-for="OfferTYPE" class="control-label"></label>
                                     <!-- استخدام قيم OrdersLookupTable -->
-                                    <select id="OfferTYPE" class="form-control" asp-for="OfferTYPE" asp-items="@(ViewBag.OrdersLookupTable != null ? new SelectList(ViewBag.OrdersLookupTable, "Code", "Descertion") : null)" ></select>
+                                    <select id="OfferTYPE" class="form-control" asp-for="OfferTYPE">
+                                        @foreach (var item in ViewBag.OrdersLookupTable)
+                                        {
+                                            <option value="@item.Code" data-type="@item.Type">@item.Descertion</option>
+                                        }
+                                    </select>
+
+
                                     <span asp-validation-for="OfferTYPE" class="text-danger"></span>
                                 </div>
                             </td>
@@ -222,13 +239,23 @@
                                     <span asp-validation-for="ItemCompanyCost" class="text-danger"></span>
                                 </div>
                             </td>
-                            <td style="text-align: center;">
+                            <td style="text-align: center;" id="QtyContainer">
                                 <div class="form-group">
                                     <label asp-for="OfferQty" class="control-label"></label>
-                                    <input asp-for="OfferQty" id="Qty" class="form-control" />
+                                    <input asp-for="OfferQty" id="OfferQty" class="form-control" />
                                     <span asp-validation-for="OfferQty" class="text-danger"></span>
                                 </div>
                             </td>
+
+                            <td style="text-align: center;" id="QtyContainerr">
+                           <div class="form-group">
+                            <label asp-for="OfferFreeQty" class="control-label"></label>
+                            <input asp-for="OfferFreeQty" id="OfferFreeQty" class="form-control" />
+                             <span asp-validation-for="OfferFreeQty" class="text-danger"></span>
+                             </div>
+                                    </td>
+
+
 
                         </tr>
                     </tbody>
@@ -262,8 +289,10 @@
                             <th>نسبة المؤسسه</th>
                             <th>نسبة الشركة</th>
                             <th>رقم الاتفاقية</th>
-                            <th>رقم المادة</th> 
-                            <th>رقم الشركة</th>
+                            <th>رقم المادة</th>
+                            <th>رقم الشركة</th> 
+                            <th>الكمية</th>
+                            <th>الكمية المجانيه</th>
                             <th>حذف العرض </th>
                         </tr>
                     </thead>
@@ -283,6 +312,29 @@
 <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('#OfferTYPE').change(function () {
+            var selectedValue = $(this).val();
+            var selectedType = $('#OfferTYPE option:selected').data('type');
+
+            // التحقق من أن Type=15 و Code=2
+            if (selectedType === 15 && selectedValue === "2") {
+                $('#QtyContainer').show();
+            } else {
+                $('#QtyContainer').hide();
+            }if (selectedType === 15 && selectedValue === "3") {
+                $('#QtyContainerr').show();
+                $('#QtyContainer').show();
+            } else {
+                $('#QtyContainerr').hide();
+            }
+        });
+    });
+
+   
+</script>
 
 <script>
     function handleKeyPress(e) {
@@ -409,7 +461,10 @@
                 ItemCompanyCost: row.find('td').eq(6).text(),
                 AgrmntNo: row.find('td').eq(7).text(),
                 ItemNo: row.find('td').eq(8).text(),
-                AgrmntCompCode: row.find('td').eq(9).text()  // التأكد من إضافة هذا الحقل
+                AgrmntCompCode: row.find('td').eq(9).text() ,
+                OfferQty: row.find('td').eq(10).text(),
+                OfferFreeQty: row.find('td').eq(11).text(),
+                                                        // التأكد من إضافة هذا الحقل
             };
             items.push(item);
         });
@@ -428,7 +483,9 @@
             OfferTYPE: $('#OfferTYPE').val(),
             OfferStartDate: $('#OfferStartDate').val(),
             OfferEndDate: $('#OfferEndDate').val(),
-            AgrmntCompCode: $('#AgrmntCompCode').val()
+            AgrmntCompCode: $('#AgrmntCompCode').val(),
+            OfferQty: $('#OfferQty').val(),   
+            OfferFreeQty: $('#OfferFreeQty').val()
         };
 
         // جمع البيانات المختلطة
@@ -462,6 +519,7 @@
             }
         });
     }
+
 
 
 </script>
@@ -614,6 +672,8 @@
         var agrmntNo = $('#Txt_Barcodee').val();
         var itemNo = $('#ItemNo').val();
         var tayyem = $('#AgrmntCompCode').val();
+        var Qty = $('#OfferQty').val();
+        var freeQty = $('#OfferFreeQty').val();
 
         // تحقق مما إذا كانت المادة موجودة بالفعل في الجدول
         var itemExists = false;
@@ -629,17 +689,8 @@
         if (itemExists) {
             alert("هذه المادة موجودة بالفعل في الجدول.");
 
-
-                $('#Txt_Barcode').val('');
-                $('#ItemName').val('');
-                $('#ItemSalePrice').val('');
-                $('#ItemOfferPrice').val('');
-                $('#ItemMceCost').val('');
-                $('#ItemCompanyCost').val('');
-                $('#Txt_Barcodee').val('');
-                $('#ItemNo').val('');
-
-
+            // تفريغ الحقول بعد الإضافة
+            clearInputFields();
             return; // منع إضافة العنصر إذا كان موجودًا بالفعل
         }
 
@@ -656,6 +707,8 @@
             <td>${agrmntNo}</td>
             <td>${itemNo}</td>
             <td>${tayyem}</td>
+            <td>${Qty}</td>
+             <td>${freeQty}</td>
             <td><button type="button" class="btn btn-danger" onclick="deleteRow(this)">حذف</button></td>
         </tr>`;
 
@@ -666,6 +719,8 @@
         } else {
             alert("يرجى ملء جميع الحقول المطلوبة.");
         }
+        $('#OfferQty').val('');
+        $('#OfferFreeQty').val('');
     }
 
     function deleteRow(button) {
@@ -685,6 +740,8 @@
         $('#Txt_Barcodee').val('');
         $('#ItemNo').val('');
         $('#AgrmntCompCode').val('');
+        $('#OfferQty').val('');
+        $('#OfferFreeQty').val('');
     }
 
 

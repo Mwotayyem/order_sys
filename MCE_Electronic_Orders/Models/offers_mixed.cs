@@ -66,6 +66,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "الكمية ")]
         public decimal? OfferQty { get; set; }
         //public decimal? OfferType { get; set; }
+        [Display(Name = "الكمية المجانيه ")]
         public decimal? OfferFreeQty { get; set; }
         public decimal? OfferFreePrice { get; set; }
         public string OfferFreeItems { get; set; }
