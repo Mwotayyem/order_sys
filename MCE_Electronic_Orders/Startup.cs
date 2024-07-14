@@ -38,6 +38,13 @@ namespace MCE_Electronic_Orders
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
+
+
+
+
+
+
+
             services.AddControllersWithViews()
     .AddNewtonsoftJson(options =>
     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore

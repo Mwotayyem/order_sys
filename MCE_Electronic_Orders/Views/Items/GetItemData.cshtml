@@ -1,0 +1,171 @@
+﻿@model MCE_Electronic_Orders.Models.ItemViewModel
+
+@{
+    ViewData["Title"] = "GetItemData";
+}
+<h1>معاينة المواد</h1>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f0f0f0;
+        padding: 20px;
+    }
+
+    form {
+        padding: 20px;
+        border-radius: 5px;
+        text-align: center; /* توسيط المحتوى داخل الفورم */
+        margin-bottom: 20px; /* مسافة بين الفورم وباقي العناصر */
+    }
+
+    label {
+        font-weight: bold;
+    }
+
+    input[type="text"], button {
+        padding: 10px;
+        font-size: 16px;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+    }
+
+    button {
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+    .item-section {
+        margin-top: 20px;
+        padding: 15px;
+        background-color: #fff;
+        border-radius: 5px;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px; /* مسافة بين الأقسام */
+    }
+
+        .item-section table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            text-align: center; /* توسيط المحتوى داخل الجدول */
+        }
+
+            .item-section table th, .item-section table td {
+                border: 1px solid #ddd;
+                padding: 8px;
+                text-align: center; /* توسيط المحتوى داخل الجدول */
+            }
+
+            .item-section table th {
+                background-color: #e9f0f5; /* خلفية لون أزرق فاتح */
+            }
+
+    .alert {
+        padding: 10px;
+        margin-top: 15px;
+        background-color: #ffc107;
+        border: 1px solid #ffc107;
+        border-radius: 3px;
+        color: #333;
+        text-align: center; /* توسيط النص داخل الحاوية */
+    }
+</style>
+
+<form asp-action="GetItemData" method="post">
+    <div>
+        <label for="itemCode">رقم المادة:</label>
+        <input type="text" id="itemCode" name="itemCode" />
+        <button type="submit">احصل على بيانات المادة</button>
+    </div>
+</form>
+
+@if (Model != null)
+{
+    <div class="item-section">
+        <h2 style="text-align: center;background-color: dodgerblue;">معلومات المادة</h2>
+        <table>
+            <tr>
+                <th style="background-color: #e9f0f5;">المعلومات</th>
+                <th style="background-color: #e9f0f5;">القيمة</th>
+            </tr>
+            <tr>
+                <td>رقم المادة</td>
+                <td>@Model.ItemNo</td>
+            </tr>
+            <tr>
+                <td>اسم المادة</td>
+                <td>@Model.ItemName</td>
+            </tr>
+            <tr>
+                <td>سعر المادة</td>
+                <td>@Model.ItemPrice</td>
+            </tr>
+            <tr>
+                <td>باركود</td>
+                <td>@Model.ItemCode</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="item-section">
+        <h3 style="text-align: center; background-color: dodgerblue;">العروض</h3>
+        <table>
+            <tr>
+                <th style="background-color: #e9f0f5;">رقم العرض</th>
+                <th style="background-color: #e9f0f5;">السعر القديم</th>
+                <th style="background-color: #e9f0f5;">السعر الجديد</th>
+                <th style="background-color: #e9f0f5;">تاريخ بداية العرض</th>
+                <th style="background-color: #e9f0f5;">تاريخ نهاية العرض</th>
+                <th style="background-color: #e9f0f5;">حالة العرض</th>
+            </tr>
+            @foreach (var offer in Model.ItemOffers)
+            {
+                <tr>
+                    <td>@offer.OffSerial</td>
+                    <td>@offer.OffItemOldPrice</td>
+                    <td>@offer.OffItemNewPrice</td>
+                    <td>@offer.OffStDate</td>
+                    <td>@offer.OffEnDate</td>
+                    <td>@offer.OffIsActive</td>
+                </tr>
+            }
+        </table>
+    </div>
+
+    <div class="item-section">
+        <h3 style="text-align: center; background-color: dodgerblue;">معلومات الاتفاقيات</h3>
+        <table>
+            <tr>
+                <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
+                <th style="background-color: #e9f0f5;">تاريخ بداية الاتفاقية</th>
+                <th style="background-color: #e9f0f5;">تاريخ نهاية الاتفاقية</th>
+                <th style="background-color: #e9f0f5;">حالة الاتفاقية</th>
+                <th style="background-color: #e9f0f5;">رقم الشركة</th>
+                <th style="background-color: #e9f0f5;">اسم الشركة</th> <!-- تعديل هنا -->
+            </tr>
+            @foreach (var agreement in Model.ItemAgreements)
+            {
+                <tr>
+                    <td>@agreement.AggAgrmntNo</td>
+                    <td>@agreement.AggStDate</td>
+                    <td>@agreement.AggEnDate</td>
+                    <td>@agreement.AggStatus</td>
+                    <td>@agreement.AggComCode</td>
+                    <td>@agreement.CompanyName</td> <!-- تعديل هنا -->
+                </tr>
+            }
+        </table>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert">@Model.Message</div>
+    }
+}
