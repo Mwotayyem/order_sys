@@ -6,33 +6,30 @@
     }
 </style>
 <div class="row">
-    <div class="col-12">
-
+    
+    
         <nav class="navbar navbar-expand-lg navbar-light bg-light ignorForPdf">
+        <div class="col-8">
             <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index" style="font-size: 25px; font-weight: bold; font-family: system-ui; margin-left: 46px;"> المؤسسة الاستهلاكية العسكرية</a>
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
+                   
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 @if (User.Identity.IsAuthenticated)
                 {
 
-                    <ul class="nav navbar-nav text-left" style=" margin: 0 auto 0 0">
-                        <li>
-                            @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage", style = "color: white;" })
-                            @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
-                        </li>
-                        <br />
+                   
+                       
+                      
 
-                        <li>
-                            <a class="btn btn-danger" href="/Account/Logout" style="margin: 0 11px 0 8px;">تسجيل خروج</a>
-                        </li>
-                    </ul>
+                       
+                   
                     using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm" }))
                     {
                         @Html.AntiForgeryToken()
-                        <div class="row">
+                       
                             <div class="col-12">
                                 <ul class="navbar-nav mr-auto text-right">
 
@@ -292,18 +289,30 @@
 
 
                             </div>
-                        </div>
+                            
+                        
 
                     }
 
                 }
 
             </div>
+            </div>
+           
+               
+        <div class="col-2"></div>
 
-
-        </nav>
+    <div class="col-4mx-2" >
+    
+        @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage", style = "color: white;" })
+        @*@Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "Index", "Manage", routeValues: null, htmlAttributes: new { title = "Manage" })*@
+    
+    
+            <a class="btn btn-danger" href="/Account/Logout" style="margin: 0 11px 0 8px;">تسجيل خروج</a>
+        
+    
     </div>
-
+    </nav>
 </div>
 
 

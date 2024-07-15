@@ -111,6 +111,10 @@
                 <td>باركود</td>
                 <td>@Model.ItemCode</td>
             </tr>
+            <tr>
+                <td>حالة المادة</td>
+                <td>@(Model.ItemStop == "1" ? "موقوفه" : "غير موقوفه")</td> <!-- تعديل لحالة المادة -->
+            </tr>
         </table>
     </div>
 
@@ -131,8 +135,8 @@
                     <td>@offer.OffSerial</td>
                     <td>@offer.OffItemOldPrice</td>
                     <td>@offer.OffItemNewPrice</td>
-                    <td>@offer.OffStDate</td>
-                    <td>@offer.OffEnDate</td>
+                    <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
+                    <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
                     <td>@offer.OffIsActive</td>
                 </tr>
             }
@@ -140,25 +144,27 @@
     </div>
 
     <div class="item-section">
-        <h3 style="text-align: center; background-color: dodgerblue;">معلومات الاتفاقيات</h3>
+        <h3 style="text-align: center; background-color: dodgerblue;">الاتفاقيات</h3>
         <table>
             <tr>
                 <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
+                <th style="background-color: #e9f0f5;">رقم المادة</th>
                 <th style="background-color: #e9f0f5;">تاريخ بداية الاتفاقية</th>
                 <th style="background-color: #e9f0f5;">تاريخ نهاية الاتفاقية</th>
                 <th style="background-color: #e9f0f5;">حالة الاتفاقية</th>
-                <th style="background-color: #e9f0f5;">رقم الشركة</th>
-                <th style="background-color: #e9f0f5;">اسم الشركة</th> <!-- تعديل هنا -->
+                <th style="background-color: #e9f0f5;">اسم الشركة</th>
+                <th style="background-color: #e9f0f5;">فترة السماح </th>
             </tr>
             @foreach (var agreement in Model.ItemAgreements)
             {
                 <tr>
                     <td>@agreement.AggAgrmntNo</td>
-                    <td>@agreement.AggStDate</td>
-                    <td>@agreement.AggEnDate</td>
+                    <td>@agreement.AggItemNo</td>
+                    <td>@agreement.AggStDate.ToString("dd/MM/yyyy")</td>
+                    <td>@agreement.AggEnDate.ToString("dd/MM/yyyy")</td>
                     <td>@agreement.AggStatus</td>
-                    <td>@agreement.AggComCode</td>
-                    <td>@agreement.CompanyName</td> <!-- تعديل هنا -->
+                    <td>@agreement.CompanyName</td>
+                    <td>@agreement.AggEnDate.AddMonths(6).ToString("dd/MM/yyyy")</td>
                 </tr>
             }
         </table>

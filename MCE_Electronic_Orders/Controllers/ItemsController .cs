@@ -34,7 +34,7 @@ public class ItemsController : Controller
             await connection.OpenAsync();
 
             // Fetch item data
-            var itemCommand = new OracleCommand("SELECT ITEMNO, ITEMCODE, ITEMNAME, ITEMPRICE FROM ORION.ITEMSDATA WHERE ITEMCODE = :itemCode OR ITEMNO = :itemCode AND ITEMPRICE <> 0", connection);
+            var itemCommand = new OracleCommand("SELECT ITEMNO, ITEMCODE, ITEMNAME, ITEMPRICE, ITEMSTOP FROM ORION.ITEMSDATA WHERE ITEMCODE = :itemCode OR ITEMNO = :itemCode AND ITEMPRICE <> 0", connection);
             itemCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
             using (var reader = await itemCommand.ExecuteReaderAsync())
@@ -45,6 +45,7 @@ public class ItemsController : Controller
                     viewModel.ItemCode = reader["ITEMCODE"].ToString();
                     viewModel.ItemName = reader["ITEMNAME"].ToString();
                     viewModel.ItemPrice = Convert.ToDecimal(reader["ITEMPRICE"]);
+                    viewModel.ItemStop = reader["ITEMSTOP"].ToString(); // تعيين قيمة الحقل الجديد
                 }
                 else
                 {
