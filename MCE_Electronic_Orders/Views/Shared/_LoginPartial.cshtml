@@ -2,7 +2,7 @@
 <style>
     .DDL {
         direction: rtl;
-        margin: 0 0 0 16%
+        margin: 0 0 0 8%
     }
 </style>
 <div class="row">
@@ -31,12 +31,12 @@
                         @Html.AntiForgeryToken()
                        
                             <div class="col-12">
-                                <ul class="navbar-nav mr-auto text-right">
+                                <ul class="navbar-nav mr-auto text-right" >
 
 
-                                    <li class="nav-item active">
+                                    <li class="nav-item active" style="font-weight:bold">
                                         <a class="nav-link active" asp-controller="Home" asp-action="index">
-                                            الصفحة الرئيسية
+                                           الصفحة الرئيسية
                                         </a>
                                     </li>
                                     @if (User.Identity.IsAuthenticated && User.IsInRole("market") || User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("comp"))
@@ -82,7 +82,22 @@
                                         </li>
                                     }
 
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("preview") || User.IsInRole("admin"))
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            معاينة مواد
+                                        </a>
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("preview") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">معاينة مواد  </a>
 
+                                            }
+
+                                        </div>
+                                    </li>
+                                }
                                     @if (User.Identity.IsAuthenticated && (User.IsInRole("offer") || User.IsInRole("admin")))
                                     {
                                         <li class="nav-item dropdown DDL">
