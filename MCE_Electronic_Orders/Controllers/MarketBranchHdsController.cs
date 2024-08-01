@@ -353,7 +353,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
 
                 var _itemData = (from c in _context.CommdivViews 
-                                 join d in _context.ItemsTotalTransactions on c.ItemCode equals d.ItemNo
+                                 join d in _context.Items on c.ItemCode equals d.ItemCode
 
                                  // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
                                  where c.ItemCode == Barcode || c.Barcode==Barcode // أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
@@ -363,9 +363,19 @@ namespace MCE_Electronic_Orders.Controllers
                                      c.ItemCode,
                                      c.ItemSalesPrice,
                                      c.Barcode,
-                                     c.AgrmntCompCode,
-                                     c.CompName,
-                                     d.NetQty // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
+                                     //c.AgrmntCompCode,
+                                     //c.CompName,
+                                     AgrmntNo = c.AgrmntNo,
+                                     AgrmntCompCode = c.AgrmntCompCode,
+                                     CompName = c.CompName,
+                                     //COST_PRICE = h.COST_PRICE,
+                                     BrandName = c.BrandName,
+                                     //Storeid = d.Storeid,
+                                     VolumeCapicity = c.VolumeCapicity,
+                                     VolumeUnit = c.VolumeUnit,
+                                     Country = c.Country,
+                                     //ItemNo = d.ItemNo
+                                     /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
                                  }).ToList();
 
 
@@ -830,7 +840,10 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                                 Bookno = DTL.Bookno,
                                 Barcode = DTL.Barcode,
                                 CostPrice = DTL.CostPrice,
-                                Storeid = DTL.Storeid
+                                Storeid = DTL.Storeid,
+                                LAPRESULT=0,
+                                LAPBOOKNO = "0",
+                                LAPNOTS = "0"
 
                             };
 
@@ -912,8 +925,10 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                                 Result = DTL.Result,
                                 Barcode = DTL.Barcode,
                                 CostPrice = DTL.CostPrice,
-                                Storeid = DTL.Storeid
-
+                                Storeid = DTL.Storeid,
+                                 LAPRESULT = 0,
+                                LAPBOOKNO = "0",
+                                LAPNOTS = "0"
                             };
 
                             _context.StoreCheckItemsDtls.Add(marketstoreDtl);
@@ -1963,15 +1978,46 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
                 result_update.RESULT_NOTE = DTL.RESULT_NOTE;
                 result_update.ResultBookDate = DTL.ResultBookDate;
-            }
+            
 
             _context.Update(result_update);
             _context.SaveChanges();
-            //return Json(new { success = true, message = "تم الحفظ بنجاح" });
+            TempData["Message"] = "تم الحفظ بنجاح";
+        }//return Json(new { success = true, message = "تم الحفظ بنجاح" });
+            else
+            {
+                TempData["Message"] = "رقم التشغيلة مختلف";
+            }
             return View("Insert_Result", Get_Header_Detailss(MHD));
 
 
         }
+
+        [HttpPost]
+        public IActionResult update1(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
+        {
+            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.BatchNo == DTL.BatchNo && x.Itemno == DTL.Itemno);
+
+            if (result_update != null)
+            {
+                result_update.LAPRESULT = DTL.LAPRESULT;
+                result_update.LAPBOOKNO = DTL.LAPBOOKNO;
+                result_update.LAPNOTS = DTL.LAPNOTS;
+
+                _context.Update(result_update);
+                _context.SaveChanges();
+
+                TempData["Message"] = "تم الحفظ بنجاح";
+            }
+            else
+            {
+                TempData["Message"] = "رقم التشغيلة مختلف";
+            }
+
+            return View("result", Get_Header_Detailss(MHD)); // Replace with your actual action and controller names
+        }
+
+
 
 
 

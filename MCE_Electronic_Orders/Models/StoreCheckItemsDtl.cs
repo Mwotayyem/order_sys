@@ -50,5 +50,8 @@ namespace MCE_Electronic_Orders.Models
         public string BatchNo { get; set; }
         public virtual StoreCheckItemsHd CapturenoNavigation { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
+        public long? LAPRESULT { get; set; }
+        public string LAPBOOKNO { get; set; }
+        public string LAPNOTS { get; set; }
     }
 }

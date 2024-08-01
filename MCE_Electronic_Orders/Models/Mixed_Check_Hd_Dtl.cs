@@ -134,7 +134,13 @@ namespace MCE_Electronic_Orders.Models
 
         [Display(Name = "رقم التشغيلة")]
         public string BatchNo { get; set; }
-        
+
+        [Display(Name = "نتيجة الفحص ")]
+        public long? LAPRESULT { get; set; }
+        [Display(Name = "رقم كتاب الفحص   ")]
+        public string LAPBOOKNO { get; set; }
+        [Display(Name = "ملاحظات الفحص   ")]
+        public string LAPNOTS { get; set; }
         [NotMapped]
       
         //public StoreRecycling recyclingInfo { get; set; }

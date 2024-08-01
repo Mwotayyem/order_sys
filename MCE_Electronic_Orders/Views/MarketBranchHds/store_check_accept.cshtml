@@ -725,10 +725,18 @@
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري ناجح<td></td></td><td>نتيجة الفحص المخبري ناجح	</td></tr>";
                             }
 
+                            else if (item.tesT_RESULT == 1) {
+                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري راسب<td></td></td><td>نتيجة الفحص المخبري راسب	</td></tr>";
+                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
+                            }
+
+
                             else {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "</td><td>تم اختيار مستودع " + item.storeid + "</td><td>" + Result_Button + "</td></tr>";
                                 jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             }
+
+
 
 
                         }

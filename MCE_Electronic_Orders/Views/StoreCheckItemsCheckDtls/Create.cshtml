@@ -452,7 +452,7 @@
             var BatchNo = $("#BatchNo").val();
             var SeqDtl = $("#SeqDtl").val();
 
-            if (itm_no.length >= 12 ) {
+            if (itm_no.length >= 8 ) {
                 $.ajax({
                     url: "/StoreCheckItemsCheckDtls/GetData",
                     type: "POST",

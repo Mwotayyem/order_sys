@@ -1582,6 +1582,22 @@ namespace MCE_Electronic_Orders.Models
                     .IsUnicode(false)
                     .HasColumnName("ITEMNO");
 
+                entity.Property(e => e.LAPBOOKNO)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("LAP_BOOKNO");
+                
+                entity.Property(e => e.LAPNOTS)
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .HasColumnName("LAP_NOTS");
+
+                entity.Property(e => e.LAPRESULT)
+                    .HasColumnType("int")
+                    .HasColumnName("LAP_RESULT");
+
                 entity.Property(e => e.Itemqty)
                     .HasColumnType("int")
                     .HasColumnName("ITEMQTY");

@@ -764,7 +764,7 @@
             var Comp_No = $("#CompNoHidden").val();
             if (itm_no.length >= 8) {
                 $.ajax({
-                    url: "/MarketBranchHds/GetData1",
+                    url: "/MarketBranchHds/GetData",
                     type: "POST",
                     data: { "Barcode": itm_no, "Comp_No": Comp_No },
                     success: function (response) {
