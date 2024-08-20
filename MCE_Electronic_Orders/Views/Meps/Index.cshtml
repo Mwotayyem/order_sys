@@ -9,6 +9,49 @@
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
 <script src="~/js/jquery3.3.1.js"></script>
 <script src="~/js/multiselect-dropdown.js"></script>
+@* <!-- Select2 CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0/css/select2.min.css" rel="stylesheet" />
+
+<!-- jQuery (required for Select2) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+<!-- Select2 JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0/js/select2.min.js"></script>
+ *@
+
+<div class="row" style="text-align: center;">
+    <div class="col-md-4">
+        <div class="form-group">
+            <label asp-for="ReceiptNo" class="control-label">رقم الفاتورة</label>
+            <input id="ReceiptNo" name="rno" class="form-control" style="width: 100%;" autocomplete="off" />
+            <span class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="form-group">
+            <label asp-for="BranchNo" class="control-label">اسم السوق</label>
+            <select id="BranchNo" name="bno" class="form-control select2" style="width: 100%; font-size: 14px;">
+                <option value="">اختر السوق</option>
+                @foreach (var item in ViewBag.MarketsList)
+                {
+                    <option value="@item.Value">@item.Text</option>
+                }
+            </select>
+            <span class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="form-group">
+            <label asp-for="POSNo" class="control-label">رقم النقطة</label>
+            <input id="POSNo" name="posno" class="form-control" style="width: 100%;" autocomplete="off" />
+            <span class="text-danger"></span>
+        </div>
+    </div>
+</div>
+
+
 
 <table class="table table-hover">
     <thead id="tableHeader">
@@ -27,6 +70,7 @@
                     <span asp-validation-for="NatNo" class="text-danger"></span>
                 </div>
             </td>
+            
             <td style="text-align: center;">
                 <div class="form-group">
                     <label asp-for="FullName" class="control-label">الاسم</label>
@@ -78,23 +122,22 @@
         </tr>
     </tbody>
 </table>
-
 <script>
-    $("[id$=Txt_Barcode]").on('keypress', function (e) {
-        if (e.which == 13) {
-            var itm_no = $("#Txt_Barcode").val();
-            if (itm_no.length >= 8) {
-                $.ajax({
-                    url: "/Meps/GetData",
-                    type: "POST",
-                    data: { "Barcode": itm_no },
-                    success: function (response) {
-                        if (response.success) {
-                            $("#tableBody").empty();
+    // الدالة التي تقوم بجلب البيانات بناءً على الرقم الوطني المدخل يدويًا
+    function checkItemStatusByNationalId() {
+        var itm_no = $("#Txt_Barcode").val();
+        if (itm_no.length >= 8) {
+            $.ajax({
+                url: "/Meps/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no },
+                success: function (response) {
+                    if (response.success) {
+                        $("#tableBody").empty();
 
-                            // Check if the header already exists
-                            if ($("#tableHeader").children().length <= 1) {
-                                var headerRow = `
+                        // Check if the header already exists
+                        if ($("#tableHeader").children().length <= 1) {
+                            var headerRow = `
                                     <tr>
                                         <th style="text-align: center;">الرقم الوطني</th>
                                         <th style="text-align: center;">الاسم</th>
@@ -106,30 +149,30 @@
                                         <th style="text-align: center;">تسلسل جديد</th>
                                     </tr>
                                 `;
-                                $("#tableHeader").append(headerRow);
+                            $("#tableHeader").append(headerRow);
+                        }
+
+                        response.data.forEach(function (item) {
+                            var flagText;
+                            switch (item.flag) {
+                                case 0:
+                                    flagText = "غير مسلم";
+                                    break;
+                                case 1:
+                                    flagText = "مسلم";
+                                    break;
+                                case 2:
+                                    flagText = "اعيدت للمديرية";
+                                    break;
+                                case 3:
+                                    flagText = "استلمت من اللجنة";
+                                    break;
+                                default:
+                                    flagText = "حالة غير معروفة";
+                                    break;
                             }
 
-                            response.data.forEach(function (item) {
-                                var flagText;
-                                switch (item.flag) {
-                                    case 0:
-                                        flagText = "غير مسلم";
-                                        break;
-                                    case 1:
-                                        flagText = "مسلم";
-                                        break;
-                                    case 2:
-                                        flagText = "اعيدت للمديرية";
-                                        break;
-                                    case 3:
-                                        flagText = "استلمت من اللجنة";
-                                        break;
-                                    default:
-                                        flagText = "حالة غير معروفة";
-                                        break;
-                                }
-
-                                var newRow = `
+                            var newRow = `
                                     <tr>
                                         <td style="text-align: center;">${itm_no}</td>
                                         <td style="text-align: center;">${item.fullName}</td>
@@ -141,17 +184,69 @@
                                         <td style="text-align: center;">${item.newSerial}</td>
                                     </tr>
                                 `;
-                                $("#tableBody").append(newRow);
-                            });
-                        } else {
-                            alert(response.message);
-                        }
-                    },
-                    error: function (request, status, error) {
-                        alert("حدث خطأ أثناء استرجاع البيانات.");
+                            $("#tableBody").append(newRow);
+                        });
+                    } else {
+                        alert(response.message);
                     }
-                });
-            }
+                },
+                error: function (request, status, error) {
+                    alert("حدث خطأ أثناء استرجاع البيانات.");
+                }
+            });
         }
+    }
+
+    // الدالة التي تقوم بجلب الرقم الوطني بناءً على الثلاث متغيرات
+    function getNationalId() {
+        var rno = $("#ReceiptNo").val();
+        var bno = $("#BranchNo").val();
+        var posno = $("#POSNo").val();
+
+        if (rno && bno && posno) {
+            $.ajax({
+                url: "/Meps/GetNationalIdByDetails",
+                type: "POST",
+                data: {
+                    rno: rno,
+                    bno: bno,
+                    posno: posno
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $("#Txt_Barcode").val(response.nationalId);
+                        // استدعاء الدالة checkItemStatusByNationalId تلقائيًا بعد تحديث الرقم الوطني
+                        checkItemStatusByNationalId();
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function (request, status, error) {
+                    alert("حدث خطأ أثناء استرجاع البيانات.");
+                }
+            });
+        }
+    }
+
+    // ربط الدالة getNationalId بحدث الضغط على Enter عند إدخال الثلاث متغيرات
+    $("[id$=ReceiptNo], [id$=BranchNo], [id$=POSNo]").on('keypress', function (e) {
+        if (e.which == 13) { // تحقق من أن المفتاح المضغوط هو Enter
+            getNationalId();
+        }
+    });
+
+    // ربط الدالة checkItemStatusByNationalId بالضغط على Enter في حقل Txt_Barcode
+    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        if (e.which == 13) {
+            checkItemStatusByNationalId();
+        }
+    });
+</script>
+<script>
+    $(document).ready(function () {
+        $('.select2').select2({
+            placeholder: "اختر السوق",
+            allowClear: true
+        });
     });
 </script>
