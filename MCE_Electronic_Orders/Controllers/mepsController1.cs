@@ -94,6 +94,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                                    "AND BRANCHNO = " + bno ;
 
+
                     using (var command = new OracleCommand(query, connection))
                     {
                         var nationalId = command.ExecuteScalar();
