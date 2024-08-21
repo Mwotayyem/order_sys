@@ -6,11 +6,7 @@ using MCE_Electronic_Orders.Models;
 using System.Collections.Generic;
 using System;
 using Oracle.ManagedDataAccess.Client;
-using DocumentFormat.OpenXml.Drawing.Charts;
-using DocumentFormat.OpenXml.EMMA;
-using DocumentFormat.OpenXml.Office.Word;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Owin.BuilderProperties;
+using Microsoft.Extensions.Configuration;
 using System.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -18,29 +14,27 @@ namespace MCE_Electronic_Orders.Controllers
 {
     public class MepsController : Controller
     {
-        private readonly string _connectionString = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.30.15)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=mce)));Persist Security Info=True;User Id=MARKETSPOS;Password=MARKETSPOSPASS;";
-
+        private readonly IConfiguration _configuration;
         private readonly ModelContext _context;
 
-        public MepsController(ModelContext context)
+        public MepsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         // GET: Meps
         public IActionResult Index()
         {
             var activeMarkets = _context.OrdersMarkets
-        .Where(m => m.ActiveFlag == 1)
-        .Select(m => new { m.StoreCode, m.MarketName })
-        .ToList();
+                .Where(m => m.ActiveFlag == 1)
+                .Select(m => new { m.StoreCode, m.MarketName })
+                .ToList();
 
-            // تمرير قائمة الأسواق النشطة إلى ViewBag
             ViewBag.MarketsList = new SelectList(activeMarkets, "StoreCode", "MarketName");
 
             return View();
         }
-
 
         [HttpPost]
         public async Task<IActionResult> Index(decimal natNo)
@@ -77,23 +71,24 @@ namespace MCE_Electronic_Orders.Controllers
                 return View(new List<meps_mixs>());
             }
         }
+
         [HttpPost]
         public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno)
         {
             try
             {
-                using (var connection = new OracleConnection(_connectionString))
+                // استخدام سلسلة الاتصال من appsettings.json
+                var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+                using (var connection = new OracleConnection(connectionString))
                 {
                     connection.Open();
 
-                    // تكوين الاستعلام باستخدام إشارات +
                     string query = "SELECT DISTINCT NATIONAL_ID " +
                                    "FROM marketspos.ARMYCARD_POSRECEIPT " +
                                    "WHERE CURYEAR = 2024 AND POSNO = " + posno + " " +
                                    "AND RECEIPTNO = " + rno + " " +
-
-                                   "AND BRANCHNO = " + bno ;
-
+                                   "AND BRANCHNO = " + bno;
 
                     using (var command = new OracleCommand(query, connection))
                     {
@@ -116,15 +111,12 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-
         public JsonResult GetData(string Barcode)
         {
             try
             {
-                // التحقق من صحة البيانات المدخلة
                 if (!string.IsNullOrEmpty(Barcode) && Barcode.Length >= 10)
                 {
-                    // العملية الـ join بين جدولي MepsMaster و MepsDetail عندما يكون NatNo متساوي في الجدولين
                     var itemsData = (from master in _context.MepsMasters
                                      join detail in _context.MepsDetails on master.NatNo equals detail.NatNo
                                      where master.NatNo.ToString() == Barcode
@@ -138,7 +130,7 @@ namespace MCE_Electronic_Orders.Controllers
                                          detail.FullPerso,
                                          detail.PatchDate,
                                          detail.NewSerial
-                                     }).Distinct().ToList(); // استرجاع السجلات المتميزة
+                                     }).Distinct().ToList();
 
                     if (itemsData.Any())
                     {
@@ -160,5 +152,4 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
     }
-
 }

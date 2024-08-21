@@ -78,6 +78,7 @@
                     <span asp-validation-for="FullName" class="text-danger"></span>
                 </div>
             </td>
+
             <td style="text-align: center;">
                 <div class="form-group">
                     <label asp-for="Phone" class="control-label">السوق</label>
@@ -119,9 +120,18 @@
                     <input type="text" id="ItemNewSerial" class="form-control" readonly />
                 </div>
             </td>
+           
         </tr>
     </tbody>
 </table>
+<div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
+    <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
+</div>
+<div style="text-align: center; margin-top: 20px;">
+    <button type="button" class="btn btn-warning" onclick="reloadPage()">موافق</button>
+</div>
+
+
 <script>
     // الدالة التي تقوم بجلب البيانات بناءً على الرقم الوطني المدخل يدويًا
     function checkItemStatusByNationalId() {
@@ -204,6 +214,9 @@
         var posno = $("#POSNo").val();
 
         if (rno && bno && posno) {
+            // Show the loading spinner
+            $("#loading-spinner").show();
+
             $.ajax({
                 url: "/Meps/GetNationalIdByDetails",
                 type: "POST",
@@ -213,20 +226,26 @@
                     posno: posno
                 },
                 success: function (response) {
+                    // Hide the loading spinner
+                    $("#loading-spinner").hide();
+
                     if (response.success) {
                         $("#Txt_Barcode").val(response.nationalId);
-                        // استدعاء الدالة checkItemStatusByNationalId تلقائيًا بعد تحديث الرقم الوطني
+                        // Automatically call the checkItemStatusByNationalId function after updating the national ID
                         checkItemStatusByNationalId();
                     } else {
                         alert(response.message);
                     }
                 },
                 error: function (request, status, error) {
+                    // Hide the loading spinner
+                    $("#loading-spinner").hide();
                     alert("حدث خطأ أثناء استرجاع البيانات.");
                 }
             });
         }
     }
+
 
     // ربط الدالة getNationalId بحدث الضغط على Enter عند إدخال الثلاث متغيرات
     $("[id$=ReceiptNo], [id$=BranchNo], [id$=POSNo]").on('keypress', function (e) {
@@ -249,4 +268,11 @@
             allowClear: true
         });
     });
+</script>
+<script>
+    function reloadPage() {
+        location.reload();  // هذا الكود يعيد تحميل الصفحة الحالية
+    }
+
+
 </script>
