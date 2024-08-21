@@ -53,87 +53,73 @@
 
 
 
-<table class="table table-hover">
-    <thead id="tableHeader">
-        <tr class="table-active" style="border-radius:5px">
-            <th></th>
-            <th colspan="6" style="text-align: center;">استعلام بطاقات رفقاء السلاح</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody id="tableBody">
-        <tr id="primaryRow" class="table-primary">
-            <td style="text-align: center;">
-                <div class="form-group" id="barcodeStatus">
-                    <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
-                    <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatus()" />
-                    <span asp-validation-for="NatNo" class="text-danger"></span>
-                </div>
-            </td>
-            
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="FullName" class="control-label">الاسم</label>
-                    <input asp-for="FullName" id="ItemNo" class="form-control" autocomplete="off" readonly />
-                    <span asp-validation-for="FullName" class="text-danger"></span>
-                </div>
-            </td>
-
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="Phone" class="control-label">السوق</label>
-                    <input asp-for="Phone" id="ItemNoo" class="form-control" autocomplete="off" readonly />
-                    <span asp-validation-for="Phone" class="text-danger"></span>
-                </div>
-            </td>
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="NewMarket2" class="control-label">رقم الهاتف </label>
-                    <input id="ItemSalePrice" asp-for="NewMarket2" class="form-control" readonly />
-                    <span asp-validation-for="NewMarket2" class="text-danger"></span>
-                </div>
-            </td>
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="FullPerso" class="control-label"></label>
-                    <input id="ItemSalePricee" asp-for="FullPerso" class="form-control" readonly />
-                    <span asp-validation-for="FullPerso" class="text-danger"></span>
-                </div>
-            </td>
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="Flag" class="control-label">الحالة</label>
-                    <input id="ItemSalePriceee" asp-for="Flag" class="form-control" readonly />
-                    <span asp-validation-for="Flag" class="text-danger"></span>
-                </div>
-            </td>
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
-                    <input id="ItemSalePriceeee" asp-for="PatchDate" class="form-control" readonly />
-                    <span asp-validation-for="PatchDate" class="text-danger"></span>
-                </div>
-            </td>
-            <td style="text-align: center;">
-                <div class="form-group">
-                    <label for="ItemNewSerial">تسلسل جديد</label>
-                    <input type="text" id="ItemNewSerial" class="form-control" readonly />
-                </div>
-            </td>
-           
-        </tr>
-    </tbody>
+<table class="table">
+    <tr id="primaryRow" class="table-primary">
+        <td style="text-align: center;">
+            <div class="form-group" id="barcodeStatus">
+                <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
+                <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatusByNationalId()" />
+                <span asp-validation-for="NatNo" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="FullName" class="control-label">الاسم</label>
+                <input id="ItemFullName" class="form-control" readonly />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="Phone" class="control-label">رقم الهاتف</label>
+                <input id="ItemPhone" class="form-control" readonly />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="NewMarket2" class="control-label">السوق</label>
+                <input id="ItemNewMarket2" class="form-control" readonly />
+                <span asp-validation-for="NewMarket2" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="FullPerso" class="control-label">رقم الدفعة</label>
+                <input id="ItemFullPerso" class="form-control" readonly />
+                <span asp-validation-for="FullPerso" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="Flag" class="control-label">الحالة</label>
+                <input id="ItemFlag" class="form-control" readonly />
+                <span asp-validation-for="Flag" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
+                <input id="ItemPatchDate" class="form-control" readonly />
+                <span asp-validation-for="PatchDate" class="text-danger"></span>
+            </div>
+        </td>
+        <td style="text-align: center;">
+            <div class="form-group">
+                <label asp-for="NewSerial" class="control-label">تسلسل جديد</label>
+                <input id="ItemNewSerial" class="form-control" readonly />
+            </div>
+        </td>
+    </tr>
 </table>
+
 <div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
     <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
 </div>
-<div style="text-align: center; margin-top: 20px;">
-    <button type="button" class="btn btn-warning" onclick="reloadPage()">موافق</button>
-</div>
+
 
 
 <script>
-    // الدالة التي تقوم بجلب البيانات بناءً على الرقم الوطني المدخل يدويًا
     function checkItemStatusByNationalId() {
         var itm_no = $("#Txt_Barcode").val();
         if (itm_no.length >= 8) {
@@ -143,26 +129,15 @@
                 data: { "Barcode": itm_no },
                 success: function (response) {
                     if (response.success) {
-                        $("#tableBody").empty();
+                        // تحديث الحقول بالقيم الجديدة
+                        if (response.data.length > 0) {
+                            var item = response.data[0]; // افترض أن هناك عنصر واحد فقط
 
-                        // Check if the header already exists
-                        if ($("#tableHeader").children().length <= 1) {
-                            var headerRow = `
-                                    <tr>
-                                        <th style="text-align: center;">الرقم الوطني</th>
-                                        <th style="text-align: center;">الاسم</th>
-                                        <th style="text-align: center;">السوق</th>
-                                        <th style="text-align: center;">رقم الهاتف</th>
-                                        <th style="text-align: center;"> رقم الدفعة </th>
-                                        <th style="text-align: center;">الحالة</th>
-                                        <th style="text-align: center;">تاريخ الدفعة</th>
-                                        <th style="text-align: center;">تسلسل جديد</th>
-                                    </tr>
-                                `;
-                            $("#tableHeader").append(headerRow);
-                        }
+                            $("#ItemFullName").val(item.fullName);
+                            $("#ItemPhone").val(item.phone);
+                            $("#ItemNewMarket2").val(item.newMarket2);
+                            $("#ItemFullPerso").val(item.fullPerso);
 
-                        response.data.forEach(function (item) {
                             var flagText;
                             switch (item.flag) {
                                 case 0:
@@ -181,22 +156,16 @@
                                     flagText = "حالة غير معروفة";
                                     break;
                             }
+                            $("#ItemFlag").val(flagText);
 
-                            var newRow = `
-                                    <tr>
-                                        <td style="text-align: center;">${itm_no}</td>
-                                        <td style="text-align: center;">${item.fullName}</td>
-                                        <td style="text-align: center;">${item.newMarket2}</td>
-                                        <td style="text-align: center;">${item.phone}</td>
-                                        <td style="text-align: center;">${item.fullPerso}</td>
-                                        <td style="text-align: center;">${flagText}</td>
-                                        <td style="text-align: center;">${item.patchDate}</td>
-                                        <td style="text-align: center;">${item.newSerial}</td>
-                                    </tr>
-                                `;
-                            $("#tableBody").append(newRow);
-                        });
+                            $("#ItemPatchDate").val(item.patchDate);
+                            $("#ItemNewSerial").val(item.newSerial);
+                        } else {
+                            // يمكن أن تكون هنا رسالة توضح أنه لا توجد بيانات
+                            alert("لا توجد بيانات للرقم الوطني المدخل.");
+                        }
                     } else {
+                        // رسالة إذا لم يكن هناك نجاح في الاستعلام
                         alert(response.message);
                     }
                 },
@@ -206,6 +175,9 @@
             });
         }
     }
+
+
+
 
     // الدالة التي تقوم بجلب الرقم الوطني بناءً على الثلاث متغيرات
     function getNationalId() {
