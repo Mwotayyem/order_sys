@@ -37,7 +37,7 @@ public class ItemsController : Controller
             await connection.OpenAsync();
 
             // Fetch item data
-            var itemCommand = new OracleCommand("SELECT A.ITEM_CODE, SHORT_NAME, ITEM_BARCODE, ITEM_SALE_PRICE FROM ITEMS A JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE WHERE A.ITEM_CODE = :itemCode", connection);
+            var itemCommand = new OracleCommand("SELECT A.ITEM_CODE, SHORT_NAME, ITEM_BARCODE, ITEM_SALE_PRICE FROM ITEMS A JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE WHERE A.ITEM_CODE = :itemCode or ITEM_BARCODE = :itemCode", connection);
             itemCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
             using (var reader = await itemCommand.ExecuteReaderAsync())
@@ -67,6 +67,7 @@ public class ItemsController : Controller
                             AND a.OFFER_YEAR = b.OFFER_YEAR  
                             WHERE a.OFFER_YEAR = TO_CHAR(SYSDATE, 'YYYY')
                             AND b.ITEM_CODE = :itemCode
+or b.ITEM_BARCODE=:itemCode
                             AND TO_DATE(SYSDATE, 'dd/MM/yyyy') BETWEEN TO_DATE(a.OFFER_START_DATE, 'dd/MM/yyyy') 
                             AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                         offerCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
@@ -100,7 +101,7 @@ public class ItemsController : Controller
                         _logger.LogError(ex, "Error fetching offers");
                     }
 
-                   
+
                     // Fetch agreements data
                     var agreementCommand = new OracleCommand(@"
                         SELECT AGRMNT_NO, AGRMNT_COMP_CODE, AGRMNT_START_DATE, AGRMNT_END_DATE, STATUS,
@@ -110,10 +111,11 @@ public class ItemsController : Controller
                             SELECT MAX(AGRMNT_NO) 
                             FROM AGREEMENT_ITEMS
                             WHERE ITEM_CODE = :itemCode
+                            or ITEM_CODE in (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode) 
                         ) AND STATUS = 1", connection);
                     agreementCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
-                  
-                        
+
+
                     try
                     {
                         using (var agreementReader = await agreementCommand.ExecuteReaderAsync())
@@ -126,7 +128,7 @@ public class ItemsController : Controller
                                     //AggItemNo = agreementReader["ITEM_CODE"].ToString(),
                                     AggStDate = Convert.ToDateTime(agreementReader["AGRMNT_START_DATE"]),
                                     AggEnDate = Convert.ToDateTime(agreementReader["AGRMNT_END_DATE"]),
-                                      AggStatus = Convert.ToInt32(agreementReader["STATUS"]) == 1 ? "فعالة" : "غير فعالة",
+                                    AggStatus = Convert.ToInt32(agreementReader["STATUS"]) == 1 ? "فعالة" : "غير فعالة",
                                     CompanyName = agreementReader["COMP_NAME"].ToString(),
                                     AggComCode = (int)Convert.ToInt64(agreementReader["AGRMNT_COMP_CODE"])
                                 };
