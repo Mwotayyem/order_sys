@@ -68,7 +68,9 @@ namespace MCE_Electronic_Orders.Models
         //public decimal? OfferType { get; set; }
         [Display(Name = "الكمية المجانيه ")]
         public decimal? OfferFreeQty { get; set; }
+        [Display(Name = "سعر المادة  المجانيه ")]
         public decimal? OfferFreePrice { get; set; }
+        [Display(Name = "المادة المجانيه ")]
         public string OfferFreeItems { get; set; }
 
         // OfferMarket Model Properties

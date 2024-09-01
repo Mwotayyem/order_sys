@@ -40,7 +40,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
 
         }
-        [Authorize(Roles = "trade,admin")]
+        [Authorize(Roles = "trade,admin,examin_comm")]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
 
@@ -48,7 +48,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-
+       
 
 
 
@@ -834,14 +834,14 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                                 Captureno = Max,
                                 Itemno = DTL.Itemno,
                                 Itemname = DTL.Itemname,
-                                Itemqty = DTL.Itemqty,
+                                Itemqty = 0,
                                 Result = DTL.Result,
                                 Note = DTL.Note,
                                 Bookno = DTL.Bookno,
                                 Barcode = DTL.Barcode,
-                                CostPrice = DTL.CostPrice,
+                                CostPrice = 0,
                                 Storeid = DTL.Storeid,
-                                LAPRESULT=0,
+                                LAPRESULT = 0,
                                 LAPBOOKNO = "0",
                                 LAPNOTS = "0"
 
@@ -914,7 +914,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                                 Captureno = Max,
                                 Itemno = DTL.Itemno,
                                 Itemname = DTL.Itemname,
-                                Itemqty = DTL.Itemqty,
+                                Itemqty = 0,
                                 //ItemStatus = 1,
                                 //CreatedDate = MHD.CreatedDate2,
                                 //CreatedUser = MHD.CreatedUser2,
@@ -924,7 +924,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                                 Bookno = DTL.Bookno,
                                 Result = DTL.Result,
                                 Barcode = DTL.Barcode,
-                                CostPrice = DTL.CostPrice,
+                                CostPrice =0,
                                 Storeid = DTL.Storeid,
                                  LAPRESULT = 0,
                                 LAPBOOKNO = "0",
@@ -1475,7 +1475,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
 
-            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            var SupplySubject = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 14 && r.Code == 1).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplySubject = new SelectList(SupplySubject, "Code", "Descertion");
 
 

@@ -1,15 +1,13 @@
 ﻿
 using MCE_Electronic_Orders.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Data.Entity;
 using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -17,21 +15,101 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
-        public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-        public OffersAddController(ModelContext context, AppIdentityDbContext iden, IConfiguration configuration)
+        public OffersAddController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
             _configuration = configuration;
         }
-        public List<SelectListItem> _market1 { get; set; }
 
-
-        // عرض الصفحة الرئيسية للعروض
         public ActionResult Index(Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
         {
+            var companies = _context.CommdivViews
+                                    .Select(o => new { o.CompName, o.AgrmntCompCode })
+                                    .Distinct()
+                                    .OrderBy(o => o.CompName)
+                                    .ToList();
+
+            ViewBag.Companies = new SelectList(companies, "AgrmntCompCode", "CompName");
+
             return View(Get_Header_Details(Offerss, offer_mixed, type, code, status));
         }
+
+        public JsonResult GetAgreementsByCompany(long companyCode)
+        {
+            var agreements = _context.CommdivViews
+                                     .Where(m => m.AgrmntCompCode == companyCode)
+                                     .Select(d => d.AgrmntNo)
+                                     .Distinct()
+                                     .ToList();
+
+            if (agreements != null && agreements.Any())
+            {
+                return Json(new { success = true, agreements = agreements, companyCode = companyCode });
+            }
+            else
+            {
+                return Json(new { success = false, message = "لا توجد اتفاقيات لهذه الشركة." });
+            }
+        }
+
+        [HttpGet]
+        public JsonResult GetItemsByAgreementAndOffer(string agrmntNo, int offerCode)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(agrmntNo) || !int.TryParse(offerCode.ToString(), out int parsedOfferCode))
+                {
+                    return Json(new { success = false, message = "مدخلات غير صحيحة" });
+                }
+
+                string itemPriceTypeCondition = offerCode == 3 ? "= 8" : "<> 8";
+
+                // بناء الاستعلام باستخدام النصوص المدمجة
+                string query = "SELECT  A.ITEM_CODE, " +
+                               "GetitemDesc(A.ITEM_CODE) AS ItemName, " +
+                               "B.ITEM_SALE_PRICE " +
+                               "FROM COMMDIV.AGREEMENT_ITEMS A " +
+                               "INNER JOIN COMMDIV.ITEM_PRICE B ON B.ITEM_CODE = A.ITEM_CODE " +
+                               "WHERE A.AGRMNT_NO = :AgrmntNo " + // استخدم المعلمات المهيكلة لـ Oracle
+                               "AND B.ITEM_PRICE_TYPE " + itemPriceTypeCondition;
+
+                string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+                using (var connection = new OracleConnection(connectionString))
+                {
+                    connection.Open();
+                    using (var command = new OracleCommand(query, connection))
+                    {
+                        command.Parameters.Add(new OracleParameter("AgrmntNo", agrmntNo));
+
+                        var reader = command.ExecuteReader();
+                        var results = new List<object>();
+                        while (reader.Read())
+                        {
+                            results.Add(new
+                            {
+                                ItemCode = reader["ITEM_CODE"].ToString(),
+                                ItemName = reader["ItemName"].ToString(),
+                                ItemSalePrice = reader["ITEM_SALE_PRICE"]
+                            });
+                        }
+
+                        return Json(new { success = true, items = results });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+
+
+
+
+
 
         [HttpPost]
         public IActionResult SaveAllData([FromBody] OfferDataWrapper data, Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
@@ -73,10 +151,10 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 // حفظ بيانات العرض
                 var offer = new Offer
-                    
 
-                    {
-                     OfferNo = orderNo,
+
+                {
+                    OfferNo = orderNo,
                     OfferDesc = data.Offerss.OfferDesc,
                     OfferCode = data.Offerss.OfferCode,
                     OfferTYPE = data.Offerss.OfferTYPE,
@@ -108,7 +186,10 @@ namespace MCE_Electronic_Orders.Controllers
                         AgrmntNo = item.AgrmntNo,
                         ItemCode = item.ItemNo.ToString(),
                         OfferQty = item.OfferQty,
-                       OfferFreeQty=item.OfferFreeQty
+                        OfferFreeQty = item.OfferFreeQty,
+                        OfferFreeItems = item.OfferFreeItems,
+                        OfferFreePrice = item.OfferFreePrice,
+                        OfferType = data.Offerss.OfferTYPE
                     };
                     _context.OfferItems.Add(offerItem);
                 }
@@ -146,14 +227,14 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
-       
-        
+
+
         [HttpPost]
-        public ActionResult CheckItemStatus(string barcode, DateTime? offerStartDate, DateTime? offerEndDate,decimal OffYear)
+        public ActionResult CheckItemStatus(string barcode, DateTime? offerStartDate, DateTime? offerEndDate, decimal OffYear)
         {
             try
             {
-                var item = _context.OfferItems.FirstOrDefault(i => i.ItemCode == barcode && i.OfferYear == OffYear && i.Status==1 );
+                var item = _context.OfferItems.FirstOrDefault(i => i.ItemCode == barcode && i.OfferYear == OffYear && i.Status == 1);
                 if (item != null)
                 {
                     var offer = _context.Offers.FirstOrDefault(o => o.OfferNo == item.OfferNo && o.OfferYear == OffYear && o.Status == 1);
@@ -191,7 +272,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 // ضبط ViewBag لعرض الشركات في القائمة المنسدلة
                 ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-                
+
                 ViewBag.OrdersLookupTable = _context.OrdersLookupTables.Where(olt => olt.Type == 15).ToList();
                 ViewBag.OrdersLookupTablee = _context.OrdersLookupTables.Where(olt => olt.Type == 17).ToList();
                 //var ITEM_OFFERS_TYPE_CODES = _context.ItemOffersTypeCodes.Select(o => new { o.CCode, o.CDesc })
@@ -221,7 +302,7 @@ namespace MCE_Electronic_Orders.Controllers
                     //OfferItems = query.AsEnumerable(),
                     itemstatus = _context.Items.Where(c => c.ITEMSSTATUS == 0).ToList(),
                     OrdersLookupTable = _context.OrdersLookupTables.ToList(),
-                    
+
                     //    Offers = query1.AsEnumerable(),
                 };
 
@@ -289,6 +370,8 @@ namespace MCE_Electronic_Orders.Controllers
             public long ItemNo { get; set; } // تأكد من أن ItemNo هنا هو long
             public int OfferQty { get; set; }
             public decimal? OfferFreeQty { get; set; }
+            public decimal? OfferFreePrice { get; set; }
+            public string OfferFreeItems { get; set; }
         }
 
         public class OfferDataWrapper

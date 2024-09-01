@@ -1,0 +1,77 @@
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.offers_mixed>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>عرض المواد</title>
+    <link rel="stylesheet" href="~/css/styles.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        th {
+            background-color: #f4f4f4;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .btn-close {
+            background-color: #f44336; /* لون أحمر */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center">عرض المواد</h1>
+        <button class="btn-close" onclick="window.close();">إغلاق</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>الكمية</th>
+                    <th>السعر</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.ItemNo</td>
+                        <td>@item.ItemName</td>
+                        <td>@item.OfferQty</td>
+                        <td>@((item.ItemPrice.HasValue) ? item.ItemPrice.Value.ToString("C") : "N/A")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

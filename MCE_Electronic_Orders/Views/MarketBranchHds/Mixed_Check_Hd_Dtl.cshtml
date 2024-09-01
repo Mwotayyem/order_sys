@@ -38,9 +38,10 @@
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Description" class="control-label"></label>
-                                    <input id="description1" asp-for="Description" class="form-control" />
+                                    <input id="description1" asp-for="Description" class="form-control" value="الوصف" readonly />
                                 </div>
                             </td>
+
                             <td style="text-align: center;">
                                 <div class="form-group">
                                     <label asp-for="Status" class="control-label"></label>
@@ -144,7 +145,6 @@
 
                             <br />
                             <select id="result" asp-for="SupplySubject" class="js-example-basic-single form-control" asp-items="ViewBag.SupplySubject">
-                                <option value="0">--أختر--</option>
                             </select>
 
                             <span asp-validation-for="SupplySubject" class="text-danger"></span>
@@ -168,6 +168,8 @@
                             <th></th>
                             <th></th>
                             <th></th>
+                            
+                           
                         </tr>
                     </thead>
                     <tbody>
@@ -196,16 +198,17 @@
                                     <span asp-validation-for="Itemname" class="text-danger"></span>
                                 </div>
                             </td>
-                            <td style="text-align: center;">
+                          @*   <td style="text-align: center;">
                                 <div class="form-group">
-                                    <label asp-for="Itemqty" class="control-label"></label>
-                                    <input asp-for="Itemqty" class="form-control" autocomplete="off" />
+                                    <!-- لا حاجة لإظهار التسمية لهذا الحقل المخفي -->
+                                    <input asp-for="Itemqty" class="form-control" autocomplete="off"  />
                                     <span asp-validation-for="Itemqty" class="text-danger"></span>
                                 </div>
+                            </td> *@
 
+                            <td>
 
                             </td>
-
 
                         </tr>
 
@@ -247,14 +250,11 @@
                             <td style="text-align: center;" colspan="2">
                                 <div class="form-group" id="Storeid_ddl">
                                     <label asp-for="Storeid" class="control-label"></label>
-                                    <select asp-for="Storeid" class="form-control">
-                                        <option value="">-- أختر --</option>
-                                        <option value="1000">المستودع الوهمي</option>
-                                        <option value="999">مستودعات</option>
+                                    <select asp-for="Storeid" class="form-control" readonly>
+                                        <option value="1000" selected>المستودع الوهمي</option>
                                     </select>
                                     <span asp-validation-for="Storeid" class="text-danger"></span>
                                 </div>
-
                             </td>
 
 
@@ -264,22 +264,20 @@
 
                         <tr class="table-primary">
 
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Strdate" class="control-label"></label>
-                                    <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" onchange="compareDates()" readonly />
-                                    <span asp-validation-for="Strdate" class="text-danger"></span>
-                                </div>
-                                <span id="error-message" class="text-danger" style="display:none;">تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء</span>
-
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Enddate" class="control-label"></label>
-                                    <input type="date" asp-for="Enddate" id="Enddate" class="form-control" onchange="compareDates()" required />
-                                    <span asp-validation-for="Enddate" class="text-danger"></span>
-                                </div>
-                            </td>
+                           <td style="text-align: center;">
+    <div class="form-group">
+        <label asp-for="Strdate" class="control-label"></label>
+        <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" readonly />
+        <span asp-validation-for="Strdate" class="text-danger"></span>
+    </div>
+</td>
+<td style="text-align: center;">
+    <div class="form-group">
+        <label asp-for="Enddate" class="control-label"></label>
+        <input type="date" asp-for="Enddate" id="Enddate" class="form-control" readonly />
+        <span asp-validation-for="Enddate" class="text-danger"></span>
+    </div>
+</td>
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
@@ -290,7 +288,7 @@
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Bookdate" class="control-label"></label>
-                                    <input asp-for="Bookdate" type="datetime" value="@DateTime.Now" id="Bookdate" class="form-control" readonly />
+                                    <input asp-for="Bookdate" type="datetime"  id="Bookdate" class="form-control"  />
                                     <span asp-validation-for="Bookdate" class="text-danger"></span>
                                 </div>
                             </td>
@@ -318,14 +316,17 @@
 
                                 </div>
                             </td>
-                            <td style="text-align:center;">
-                                <div class="form-group">
-                                    <label asp-for="CostPrice" class="control-label"></label>
-                                    <input asp-for="CostPrice" class="form-control" />
-                                    <span asp-validation-for="CostPrice" class="text-danger"></span>
+                           @* <td style="text-align:center;">
+    <div class="form-group">
+        <label asp-for="CostPrice" class="control-label"></label>
+        <input asp-for="CostPrice" class="form-control"  />
+        <span asp-validation-for="CostPrice" class="text-danger"></span>
+    </div>
+</td> *@
+<td>
 
-                                </div>
-                            </td>
+</td>
+
                             <td style="text-align:center;" colspan="3">
                                 <div class="form-group">
                                     <label asp-for="Note" class="control-label"></label>
@@ -987,7 +988,29 @@
 
 
 </script>
+<script>
+    // Function to set the end date one year after the start date
+    function setEndDate() {
+        var startDate = document.getElementById("StrDate").value;
+        var endDateField = document.getElementById("Enddate");
 
+        // Parse the start date and add one year
+        var start = new Date(startDate);
+        var end = new Date(start);
+        end.setFullYear(start.getFullYear() + 1);
+
+        // Format the end date to match the required input format
+        var formattedEndDate = end.toISOString().split('T')[0];
+
+        // Set the end date value and make it read-only
+        endDateField.value = formattedEndDate;
+    }
+    Bookdate
+    // Run the function when the page loads to set the default end date
+    window.onload = function() {
+        setEndDate();
+    };
+</script>
 
 
 @section Scripts {

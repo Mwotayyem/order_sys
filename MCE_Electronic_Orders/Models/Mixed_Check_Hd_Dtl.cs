@@ -83,8 +83,9 @@ namespace MCE_Electronic_Orders.Models
         //[Required]
         [Display(Name = "اسم المادة")]
         public string Itemname { get; set; }
-        [Required]
+        
         [Display(Name = "الكمية")]
+        
         public long? Itemqty { get; set; }
         [Display(Name = "الصرف قبل / بعد ")]
         public string Result { get; set; }
@@ -98,6 +99,7 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم التوريد")]
         public long CAPTURENO { get; set; }
         [Display(Name = "سعر التكلفة")]
+        
         public decimal? CostPrice { get; set; }
 
         [NotMapped]
