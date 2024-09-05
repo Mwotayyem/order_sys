@@ -187,15 +187,19 @@
                                                 <p> @item2.Descertion</p>
                                                     }
                                             </th>
-                                            <td>
-                                                <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-                                                <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
-                                                &nbsp;
-                                                <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
-                                                &nbsp;
-                                                <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt" style="display:none">طباعة كتاب مختبرات</a>
+                                           <td>
+    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
+    <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+    &nbsp;
+    <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
+    &nbsp;
 
-                                            </td>
+    <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
+    <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
+        طباعة كتاب مختبرات
+    </a>
+</td>
+
                                         </tr>
                                         }
                                     </tbody>
@@ -909,6 +913,22 @@
 
 
 
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // الحصول على جميع الأزرار التي تحتوي على id يبدأ بـ "Lab_Test_Rpt_"
+        var printButtons = document.querySelectorAll('[id^="Lab_Test_Rpt_"]');
+
+        printButtons.forEach(function(button) {
+            // الحصول على قيمة BatchNo من data attribute
+            var batchNo = button.getAttribute('data-batch-no');
+
+            // إذا كانت قيمة BatchNo فارغة أو غير موجودة، إخفاء الزر
+            if (!batchNo) {
+                button.style.display = 'none';
+            }
+        });
+    });
 </script>
 
 

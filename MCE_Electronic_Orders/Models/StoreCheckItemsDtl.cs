@@ -22,8 +22,9 @@ namespace MCE_Electronic_Orders.Models
         public string Result { get; set; }
         [NotMapped]
         public int? Resultid { get; set; }
-
-
+        [NotMapped]
+        [DataType(DataType.Date)]
+        public DateTime? Enddate { get; set; }
         [NotMapped]
         public long? CheckItem_Examined { get; set; }
         public string Note { get; set; }

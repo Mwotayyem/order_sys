@@ -267,14 +267,14 @@
                            <td style="text-align: center;">
     <div class="form-group">
         <label asp-for="Strdate" class="control-label"></label>
-        <input type="datetime-local" asp-for="Strdate" value="@DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss")" id="StrDate" class="form-control" readonly />
+                                    <input type="date" asp-for="Strdate" id="StrDate" class="form-control" />
         <span asp-validation-for="Strdate" class="text-danger"></span>
     </div>
 </td>
 <td style="text-align: center;">
     <div class="form-group">
         <label asp-for="Enddate" class="control-label"></label>
-        <input type="date" asp-for="Enddate" id="Enddate" class="form-control" readonly />
+        <input type="date" asp-for="Enddate" id="Enddate" class="form-control"  />
         <span asp-validation-for="Enddate" class="text-danger"></span>
     </div>
 </td>
@@ -285,13 +285,21 @@
                                     <span asp-validation-for="Bookno" class="text-danger"></span>
                                 </div>
                             </td>
+                        <tr class="table-primary">
                             <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="Bookdate" class="control-label"></label>
+                                    <input type="date" asp-for="Bookdate" class="form-control" />
+                                </div>
+                            </td>
+
+                            @* <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Bookdate" class="control-label"></label>
                                     <input asp-for="Bookdate" type="datetime"  id="Bookdate" class="form-control"  />
                                     <span asp-validation-for="Bookdate" class="text-danger"></span>
                                 </div>
-                            </td>
+                            </td> *@
                             @*<div class="form-group" style="display:none">
                                     <label asp-for="Bookno1" class="control-label"></label>
                                     <input asp-for="Bookno1" id="Bookno1" class="form-control" />
@@ -988,7 +996,7 @@
 
 
 </script>
-<script>
+@* <script>
     // Function to set the end date one year after the start date
     function setEndDate() {
         var startDate = document.getElementById("StrDate").value;
@@ -1010,7 +1018,7 @@
     window.onload = function() {
         setEndDate();
     };
-</script>
+</script> *@
 
 
 @section Scripts {

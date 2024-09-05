@@ -724,7 +724,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         public async Task<IActionResult> savedata(StoreCheckItemsHd StoreCheckItemsHd, Mixed_Check_Hd_Dtl DTL)
         {
             try
-            {
+            {   
                 if (ModelState.IsValid)
                 {
                     long _Flag;
@@ -851,6 +851,10 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                             _context.StoreCheckItemsDtls.Add(StoreCheckItemsDtls);
 
                             await _context.SaveChangesAsync();
+                            if (DTL.Result == "1")
+                            {
+                                AddRowToMOH(StoreCheckItemsDtls, StoreCheckItemsHd);
+                            }
                             return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
                         }
                         catch (Exception ex)
@@ -1964,35 +1968,102 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         [HttpPost]
         public IActionResult update(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
         {
-
-
-            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
             StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq && x.Captureno == DTL.Captureno && x.BatchNo == DTL.BatchNo);
-
-
-
-
             if (result_update != null)
             {
                 result_update.TEST_RESULT = DTL.TEST_RESULT;
                 result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
                 result_update.RESULT_NOTE = DTL.RESULT_NOTE;
                 result_update.ResultBookDate = DTL.ResultBookDate;
-            
 
-            _context.Update(result_update);
-            _context.SaveChanges();
-            TempData["Message"] = "تم الحفظ بنجاح";
-        }//return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                _context.Update(result_update);
+                _context.SaveChanges();
+
+                // Get the corresponding header record
+                var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
+
+                if (header != null)
+                {
+                    // Check conditions and perform operations هاي لازم تتغير لـ TEST_RESULT  == 1
+                    if (result_update.Result == "1")
+                    {
+                        // Add a new row to MOH table
+                        AddRowToMOH(result_update, header);
+                    }
+
+                    if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
+                    {
+                        // Delete the previously added row from MOH table
+                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
+                    }
+                    if (result_update.TEST_RESULT == 1 && result_update.Result == "2")
+                    {
+                        // Delete the previously added row from MOH table
+                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
+                    }
+
+                    if (result_update.Result == "2" && result_update.TEST_RESULT == 2)
+                    {
+                        // Add a new row to MOH table
+                        AddRowToMOH(result_update, header);
+                    }
+                }
+
+                TempData["Message"] = "تم الحفظ بنجاح";
+            }
             else
             {
                 TempData["Message"] = "رقم التشغيلة مختلف";
             }
+
             return View("Insert_Result", Get_Header_Detailss(MHD));
-
-
         }
 
+        private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
+        {
+            var item = _context.Items.FirstOrDefault(i => i.ItemCode == dtl.Itemno);
+            string itemName = item?.FullName ?? string.Empty;
+
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+                string insertQuery = @"INSERT INTO JEHADJ.MOH 
+            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, SYS_DESC) 
+            VALUES (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :SYS_DESC)";
+
+                using (OracleCommand command = new OracleCommand(insertQuery, connection))
+                {
+                    command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
+                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo;
+                    command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = hd.Strdate ?? (object)DBNull.Value;
+                    command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = hd.Enddate;
+                    //command.Parameters.Add(":ENTER_DATEE", OracleDbType.Date).Value = hd.Enterdate;
+                    command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
+
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+        private void DeleteRowFromMOH(string itemNo, long aggno)
+        {
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+                string deleteQuery = "DELETE FROM JEHADJ.MOH WHERE SYS_MINOR = :SYS_MINOR AND J_LINLKNO = :J_LINLKNO";
+
+                using (OracleCommand command = new OracleCommand(deleteQuery, connection))
+                {
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = itemNo;
+                    command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = aggno;
+
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
         [HttpPost]
         public IActionResult update1(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
         {
