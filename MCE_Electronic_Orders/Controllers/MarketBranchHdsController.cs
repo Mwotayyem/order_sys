@@ -358,7 +358,7 @@ namespace MCE_Electronic_Orders.Controllers
                                  join d in _context.Items on c.ItemCode equals d.ItemCode
 
                                  // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
-                                 where c.ItemCode == Barcode || c.Barcode==Barcode // أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
+                                 where c.ItemCode == Barcode || c.Barcode==Barcode  && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
                                  select new
                                  {
                                      c.FullName,

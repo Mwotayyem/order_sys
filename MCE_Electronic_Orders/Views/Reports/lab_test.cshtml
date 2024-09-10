@@ -734,3 +734,22 @@ mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'
 
 </div>
 
+<button class="btn btn-primary ignorForPdf" id="btnprint">طباعة</button>
+<a asp-action="store_check_accept" asp-controller="MarketBranchHds" class="btn btn-danger ignorForPdf">رجوع</a>
+
+<script src="~/js/Accordion/jquery310.min.js"></script>
+
+<script>
+    $("#btnprint").click(function () {
+        // إخفاء العناصر التي تحتوي على الصنف ignorForPdf قبل الطباعة
+        $(".ignorForPdf").hide();
+
+        // الانتظار لفترة قصيرة قبل الطباعة لضمان إخفاء العناصر
+        setTimeout(function () {
+            window.print(); // استدعاء دالة الطباعة
+
+            // إظهار العناصر مرة أخرى بعد الطباعة
+            $(".ignorForPdf").show();
+        }, 500); // 500 مللي ثانية للتأكد من إخفاء العناصر قبل الطباعة
+    });
+</script>

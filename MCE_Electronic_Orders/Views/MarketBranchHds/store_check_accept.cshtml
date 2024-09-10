@@ -204,7 +204,7 @@
                                         }
                                     </tbody>
 
-                                    <tfoot>
+                                   @*  <tfoot>
                                         <tr class="table-primary">
                                             <th>
                                                 @Html.DisplayNameFor(model => model.Captureno)
@@ -234,7 +234,7 @@
                                             </th>
 
                                         </tr>
-                                    </tfoot>
+                                    </tfoot> *@
                                 </table>
                             </div>
 
@@ -283,78 +283,6 @@
             </div>
         </div>
 
-    </div>
-    <div class="jumbotron">
-        <div class="lead">
-            <div class="table-responsive col-md-12" id="divajaxCall">
-                @using (Html.BeginForm("ExporDataToFile", "MarketBranchHds", FormMethod.Post))
-                {
-                <div class="row">
-                    <div class="col-md-3">
-                        <label>
-                            <input checked="checked" id="ExportExcel" name="Export"
-                                   type="radio" value="Excel" />
-                            <i class="far fa-file-excel">  Export To Excel</i>
-                        </label>
-                    </div>
-                    @*<div class="col-md-3">
-                            <label>
-                                <input id="ExportCSV" name="Export" type="radio"
-                                       value="Csv" />
-                                <i class="fas fa-file-csv">  Export To Csv</i>
-                            </label>
-                        </div>*@
-                    <div class="col-md-3">
-                        <label>
-                            <input id="ExportPdf" name="Export" type="radio"
-                                   value="Pdf" />
-                            <i class="far fa-file-pdf">  Export To Pdf</i>
-                        </label>
-                    </div>
-                    <div class="col-md-3">
-                        <label>
-                            <input id="ExportToWord" name="Export" type="radio"
-                                   value="Word" />
-                            <i class="far fa-file-word">  Export To Word</i>
-                        </label>
-                    </div>
-                </div>
-                @*<div class="row">
-                        <div class="col-md-3">
-                            <label>
-                                <input id="ExportToJson" name="Export" type="radio"
-                                       value="Json" />
-                                <i class="fab fa-js-square">  Export To Json</i>
-                            </label>
-                        </div>
-                        <div class="col-md-3">
-                            <label>
-                                <input id="ExportToXml" name="Export" type="radio"
-                                       value="Xml" />
-                                <i class="far fa-file-code">  Export To XML</i>
-                            </label>
-                        </div>
-                        <div class="col-md-3">
-                            <label>
-                                <input id="ExportToText" name="Export" type="radio"
-                                       value="Text" />
-                                <i class="far fa-file-alt">  Export To Text</i>
-                            </label>
-                        </div>
-                    </div>*@
-                <div class="row">
-                    <div class="col-md-12" style="text-align:center; padding : 5px 5px 5px 5px">
-                        <button id="btnExportData" type="submit" value="ExportData" name="action">
-                            <i class="fas fa-file-download"> Export Data </i>
-                        </button>
-                    </div>
-                </div>
-                <div class="row" style="text-align:center; padding : 5px 5px 5px 5px"></div>
-                <div class="divfooter">
-                </div>
-                }
-            </div>
-        </div>
     </div>
 </div>
 
@@ -684,11 +612,11 @@
                         ButtonSelectStore = "<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(" + item.seq + ", " + item.captureno + ", " + item.resultid + ", " + item.itemqty + ")'>تحديد المستودع</button>"
                         Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
                         Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
-                        if (item.batchNo) {
-                            Result_Button = "<button class='btn btn-primary received' onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخال النتيجة</button>";
-                        } else {
-                            Result_Button = "";
-                        }
+if (item.batchNo) {
+                    Result_Button = "<button class='btn btn-primary received' onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخال النتيجة</button>";
+                } else {
+                    Result_Button = "";
+                }
                         if (Role == "div_head") {
                             if (item.storeid == 1000) {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
