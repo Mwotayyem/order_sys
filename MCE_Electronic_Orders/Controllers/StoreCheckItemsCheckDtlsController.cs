@@ -6,16 +6,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using Microsoft.VisualStudio.Services.TestManagement.TestPlanning.WebApi;
+using Oracle.ManagedDataAccess.Client;
+using Microsoft.Extensions.Configuration;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     public class StoreCheckItemsCheckDtlsController : Controller
     {
         private readonly ModelContext _context;
-
-        public StoreCheckItemsCheckDtlsController(ModelContext context)
+        private readonly IConfiguration _configuration;
+        public StoreCheckItemsCheckDtlsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         // GET: StoreCheckItemsCheckDtls
@@ -44,7 +48,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Create(string seq, string captureNo, int result, long qty)
         {
-           
+
             return View(Get_Collections_Sotres(seq, captureNo, result, qty));
 
 
@@ -56,85 +60,224 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
+     
         public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
-            var total_qty = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Itemqty, r.Result }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).Sum(c => c.Itemqty);//الكمية الرئيسية
-            string barcode = "";
+            var total_qty = _context.StoreCheckItemsDtls
+                .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
+                .Sum(c => c.Itemqty);
 
-            var CheckIfExisit1 = _context.StoreCheckItemsCheckDtls.Where(r => r.CaptureNo == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).ToList();
+            // تعريف المتغير result هنا ليكون متاحاً خارج if
+            var result = _context.StoreCheckItemsDtls
+                .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
+                .Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode })
+                .FirstOrDefault();
+
+            // التحقق مما إذا كانت السجلات موجودة بالفعل
+            var CheckIfExisit1 = _context.StoreCheckItemsCheckDtls
+                .Where(r => r.CaptureNo == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
+                .ToList();
 
             var CheckIfExisit = (from d in _context.StoreCheckItemsDtls
                                  join h in _context.StoreCheckItemsCheckDtls on d.Seq equals h.SeqDtl
-                                 where d.BatchNo.ToString().ToLower().Trim() == storeCheckItemsCheckDtl.BatchNo.ToLower().Trim() && d.Barcode == storeCheckItemsCheckDtl.Barcode
-                                 select new { 
-                                 d.Barcode,d.BatchNo,d.Seq,d.Result
-                                 }).ToList() ;
+                                 where d.BatchNo.ToString().ToLower().Trim() == storeCheckItemsCheckDtl.BatchNo.ToLower().Trim()
+                                       && d.Barcode == storeCheckItemsCheckDtl.Barcode
+                                 select new
+                                 {
+                                     d.Barcode,
+                                     d.BatchNo,
+                                     d.Seq,
+                                     d.Result
+                                 }).ToList();
 
-            if (CheckIfExisit.Count==0)
+            if (CheckIfExisit.Count == 0)
             {
-                //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
-                var result = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result,r.Barcode }).Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl).FirstOrDefault();
-               
-                StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == storeCheckItemsCheckDtl.SeqDtl);
+                StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls
+                    .FirstOrDefault(x => x.Seq == storeCheckItemsCheckDtl.SeqDtl);
 
                 if (result_update != null)
                 {
                     result_update.BatchNo = storeCheckItemsCheckDtl.BatchNo;
-                    //result_update.TEST_RESULT = storeCheckItemsCheckDtl.Result;
+
+                    _context.Update(result_update);
+                    await _context.SaveChangesAsync();
+
+                    // استدعاء الدوال بناءً على القيم
+                    var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
+
+                    if (header != null)
+                    {
+                        if (result_update.Result == "1")
+                        {
+                            AddRowToMOH(result_update, header);
+                        }
+
+                        //if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
+                        //{
+                        //    DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
+                        //}
+                        //if (result_update.TEST_RESULT == 1 && result_update.Result == "2")
+                        //{
+                        //    DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
+                        //}
+
+                        //if (result_update.Result == "2" && result_update.TEST_RESULT == 2)
+                        //{
+                        //    AddRowToMOH(result_update, header);
+                        //}
+                    }
                 }
 
-                 _context.Update(result_update);
-                await _context.SaveChangesAsync();
+                if (ModelState.IsValid)
+                {
+                    storeCheckItemsCheckDtl.CaptureNo = result?.Captureno ?? storeCheckItemsCheckDtl.CaptureNo;
+                    storeCheckItemsCheckDtl.SeqDtl = result?.Seq ?? storeCheckItemsCheckDtl.SeqDtl;
+                    storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name;
+                    storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
 
-
-            if (ModelState.IsValid)
-            {
-                storeCheckItemsCheckDtl.CaptureNo = result.Captureno;
-                storeCheckItemsCheckDtl.SeqDtl = result.Seq;
-                storeCheckItemsCheckDtl.CheckQty = storeCheckItemsCheckDtl.CheckQty;
-                storeCheckItemsCheckDtl.BatchNo = storeCheckItemsCheckDtl.BatchNo;
-                storeCheckItemsCheckDtl.StartDate = storeCheckItemsCheckDtl.StartDate;
-                storeCheckItemsCheckDtl.EndDate = storeCheckItemsCheckDtl.EndDate;
-                storeCheckItemsCheckDtl.ResultDate = storeCheckItemsCheckDtl.ResultDate;
-                storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name;
-                storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
-                storeCheckItemsCheckDtl.CheckNotes = storeCheckItemsCheckDtl.CheckNotes;
-
-
-                _context.Add(storeCheckItemsCheckDtl);
-                await _context.SaveChangesAsync();
+                    _context.Add(storeCheckItemsCheckDtl);
+                    await _context.SaveChangesAsync();
 
                     TempData["Message"] = "";
-                    return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
-
-
-            }
-                TempData["Message"] = "";
-
-                return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+                    return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result?.Result ?? "0"), long.Parse(total_qty.ToString())));
+                }
             }
             else
             {
                 TempData["Message"] = "هذه المادة تمت عليها المعاينة مسبقاً";
                 return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(CheckIfExisit[0].Result.ToString()), long.Parse(total_qty.ToString())));
-
             }
 
-
-
-
-
-
-            //StoreCheckItemsHd StoreCheckItemsHd = new StoreCheckItemsHd();
-            //MceStore MceStore = new MceStore();
-            ////ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsCheckDtl.SeqDtl);
-            ////ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
-            ////ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
-            ////return RedirectToAction(nameof(Index));
-            //return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
-
-
+            TempData["Message"] = "هناك خطأ ما";
+            return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result?.Result ?? "0"), long.Parse(total_qty.ToString())));
         }
+
+
+        private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
+        {
+            var item = _context.Items.FirstOrDefault(i => i.ItemCode == dtl.Itemno);
+            string itemName = item?.FullName ?? string.Empty;
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+
+                // Fetch AGRMNT_START_DATE and AGRMNT_END_DATE from AGREEMENTS table
+                DateTime? agrmntStartDate = null;
+                DateTime? agrmntEndDate = null;
+
+                string agreementQuery = @"SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
+
+                                      FROM AGREEMENTS 
+
+                                      WHERE AGRMNT_NO = :AgreementNo";
+
+                using (OracleCommand agreementCommand = new OracleCommand(agreementQuery, connection))
+                {
+                    agreementCommand.Parameters.Add(":AgreementNo", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+
+                    using (OracleDataReader reader = agreementCommand.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0);
+                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1);
+                        }
+                    }
+                }
+
+                string formattedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+                // Check if the row already exists
+                string checkExistingQuery = @"SELECT COUNT(*) FROM JEHADJ.MOH 
+                                      WHERE J_LINLKNO = :J_LINLKNO 
+                                      AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ') 
+                                      AND SYS_MINOR = :SYS_MINOR 
+                                      AND JEHAD_NO = :JEHAD_NO";
+
+                int existingRowCount = 0;
+                using (OracleCommand checkCommand = new OracleCommand(checkExistingQuery, connection))
+                {
+                    checkCommand.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+                    checkCommand.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
+                    checkCommand.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
+                    checkCommand.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
+
+                    existingRowCount = Convert.ToInt32(checkCommand.ExecuteScalar());
+                }
+
+                string upsertQuery;
+                if (existingRowCount > 0)
+                {
+                    // Update existing row
+                    upsertQuery = @"UPDATE JEHADJ.MOH 
+                            SET J_SDATE = :J_SDATE, 
+                                J_EXDATE = :J_EXDATE, 
+                                ENTER_DATEE = :ENTER_DATEE, 
+                                SYS_DESC = :SYS_DESC
+                            WHERE J_LINLKNO = :J_LINLKNO 
+                            AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
+                            AND SYS_MINOR = :SYS_MINOR 
+                            AND JEHAD_NO = :JEHAD_NO";
+                }
+                else
+                {
+                    // Insert new row
+                    upsertQuery = @"INSERT INTO JEHADJ.MOH 
+                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
+                            VALUES 
+                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
+                }
+
+                using (OracleCommand command = new OracleCommand(upsertQuery, connection))
+                {
+                    command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
+                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
+                    command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = agrmntStartDate ?? (object)DBNull.Value;
+                    command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
+                    command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
+                    command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
+                    command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
+
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+        private void DeleteRowFromMOH(string itemNo, long aggno)
+        {
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+                string deleteQuery = "DELETE FROM JEHADJ.MOH WHERE SYS_MINOR = :SYS_MINOR AND J_LINLKNO = :J_LINLKNO AND JEHAD_NO = :JEHAD_NO ";
+
+                using (OracleCommand command = new OracleCommand(deleteQuery, connection))
+                {
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = itemNo;
+                    command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = aggno;
+
+
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+
+
+
+        //StoreCheckItemsHd StoreCheckItemsHd = new StoreCheckItemsHd();
+        //MceStore MceStore = new MceStore();
+        ////ViewData["SeqDtl"] = new SelectList(_context.StoreCheckItemsDtls, "Seq", "Seq", storeCheckItemsCheckDtl.SeqDtl);
+        ////ViewData["capture_no"] = new SelectList(_context.StoreCheckItemsHds, "Captureno", "Captureno", StoreCheckItemsHd.Captureno);
+        ////ViewData["store_no"] = new SelectList(_context.MceStores, "StoreNo", "StoreDesc", MceStore.StoreNo);
+        ////return RedirectToAction(nameof(Index));
+        //return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result.Result.ToString()), long.Parse(total_qty.ToString())));
+
+
+
 
 
 

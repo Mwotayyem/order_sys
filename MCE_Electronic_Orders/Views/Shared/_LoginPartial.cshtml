@@ -142,7 +142,7 @@
 
 
 
-                                                @if (User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                                @if (User.Identity.IsAuthenticated && User.IsInRole("trade"))
                                                 {
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="Mixed_Check_Hd_Dtl">توريد مواد المستودعات</a>
                                                     <a class="dropdown-item" asp-controller="MarketBranchHds" asp-action="recycling2">استعلام ارصدة المواد</a>

@@ -18,6 +18,7 @@ using iTextSharp.text.pdf;
 using iTextSharp.text;
 using ClosedXML.Excel;
 using System.Text;
+using DocumentFormat.OpenXml.InkML;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -254,6 +255,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(marketBranchHd);
         }
+      
 
         // POST: MarketBranchHds/Delete/5
         [HttpPost, ActionName("Delete")]
@@ -851,10 +853,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                             _context.StoreCheckItemsDtls.Add(StoreCheckItemsDtls);
 
                             await _context.SaveChangesAsync();
-                            if (DTL.Result == "1")
-                            {
-                                AddRowToMOH(StoreCheckItemsDtls, StoreCheckItemsHd);
-                            }
+                            
                             return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
                         }
                         catch (Exception ex)
@@ -1985,21 +1984,21 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 if (header != null)
                 {
                     // Check conditions and perform operations هاي لازم تتغير لـ TEST_RESULT  == 1
-                    if (result_update.Result == "1")
+                    if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
+                    {
+                        // Add a new row to MOH table
+                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0 , header.Captureno?? 0);
+                    }
+
+                    //if (result_update.TEST_RESULT == 2 && result_update.Result == "1")
+                    //{
+                    //    // Delete the previously added row from MOH table
+                    //    AddRowToMOH(result_update, header);
+                    //}
+                    if (result_update.TEST_RESULT == 2 && result_update.Result == "1")
                     {
                         // Add a new row to MOH table
                         AddRowToMOH(result_update, header);
-                    }
-
-                    if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
-                    {
-                        // Delete the previously added row from MOH table
-                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
-                    }
-                    if (result_update.TEST_RESULT == 1 && result_update.Result == "2")
-                    {
-                        // Delete the previously added row from MOH table
-                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
                     }
 
                     if (result_update.Result == "2" && result_update.TEST_RESULT == 2)
@@ -2023,42 +2022,109 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         {
             var item = _context.Items.FirstOrDefault(i => i.ItemCode == dtl.Itemno);
             string itemName = item?.FullName ?? string.Empty;
-
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
                 connection.Open();
-                string insertQuery = @"INSERT INTO JEHADJ.MOH 
-            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, SYS_DESC) 
-            VALUES (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :SYS_DESC)";
 
-                using (OracleCommand command = new OracleCommand(insertQuery, connection))
+                // Fetch AGRMNT_START_DATE and AGRMNT_END_DATE from AGREEMENTS table
+                DateTime? agrmntStartDate = null;
+                DateTime? agrmntEndDate = null;
+
+                string agreementQuery = @"SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
+
+                                      FROM AGREEMENTS 
+
+                                      WHERE AGRMNT_NO = :AgreementNo";
+
+                using (OracleCommand agreementCommand = new OracleCommand(agreementQuery, connection))
+                {
+                    agreementCommand.Parameters.Add(":AgreementNo", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+
+                    using (OracleDataReader reader = agreementCommand.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0);
+                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1);
+                        }
+                    }
+                }
+
+                string formattedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+                // Check if the row already exists
+                string checkExistingQuery = @"SELECT COUNT(*) FROM JEHADJ.MOH 
+                                      WHERE J_LINLKNO = :J_LINLKNO 
+                                      AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ') 
+                                      AND SYS_MINOR = :SYS_MINOR 
+                                      AND JEHAD_NO = :JEHAD_NO";
+
+                int existingRowCount = 0;
+                using (OracleCommand checkCommand = new OracleCommand(checkExistingQuery, connection))
+                {
+                    checkCommand.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+                    checkCommand.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
+                    checkCommand.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
+                    checkCommand.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
+
+                    existingRowCount = Convert.ToInt32(checkCommand.ExecuteScalar());
+                }
+                
+                string upsertQuery;
+                if (existingRowCount > 0)
+                {
+                    // Update existing row
+                    upsertQuery = @"UPDATE JEHADJ.MOH 
+                            SET J_SDATE = :J_SDATE, 
+                                J_EXDATE = :J_EXDATE, 
+                                ENTER_DATEE = :ENTER_DATEE, 
+                                SYS_DESC = :SYS_DESC
+                            WHERE J_LINLKNO = :J_LINLKNO 
+                            AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
+                            AND SYS_MINOR = :SYS_MINOR 
+                            AND JEHAD_NO = :JEHAD_NO";
+                }
+                else
+                {
+                    // Insert new row
+                    upsertQuery = @"INSERT INTO JEHADJ.MOH 
+                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
+                            VALUES 
+                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
+                }
+
+                using (OracleCommand command = new OracleCommand(upsertQuery, connection))
                 {
                     command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
-                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
-                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo;
-                    command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = hd.Strdate ?? (object)DBNull.Value;
-                    command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = hd.Enddate;
-                    //command.Parameters.Add(":ENTER_DATEE", OracleDbType.Date).Value = hd.Enterdate;
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Int64).Value = dtl.Itemno ?? string.Empty;
+                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
+                    command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = agrmntStartDate ?? (object)DBNull.Value;
+                    command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
+                    command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
                     command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
+                    command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
 
                     command.ExecuteNonQuery();
                 }
             }
         }
 
-        private void DeleteRowFromMOH(string itemNo, long aggno)
+        private void DeleteRowFromMOH(string itemNo, long aggno , long Captureno)
         {
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
                 connection.Open();
-                string deleteQuery = "DELETE FROM JEHADJ.MOH WHERE SYS_MINOR = :SYS_MINOR AND J_LINLKNO = :J_LINLKNO";
+                string deleteQuery = "DELETE FROM JEHADJ.MOH WHERE SYS_MINOR = :SYS_MINOR AND J_LINLKNO = :J_LINLKNO AND JEHAD_NO = :JEHAD_NO ";
 
                 using (OracleCommand command = new OracleCommand(deleteQuery, connection))
                 {
                     command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = itemNo;
                     command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = aggno;
+                    command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = Captureno;
+
 
                     command.ExecuteNonQuery();
                 }

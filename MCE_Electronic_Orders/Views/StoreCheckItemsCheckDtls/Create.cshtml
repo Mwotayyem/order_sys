@@ -391,9 +391,9 @@
 </div>
 <h2 id="TESTRESULT"></h2>
 <div class="form-group">
-    <input onclick="closewindow()" value="رجوع" class="btn btn-danger" />
-
+    <input onclick="closeAndReloadParent()" value="رجوع" class="btn btn-danger" />
 </div>
+
 <!-- تضمين ملفات Fancybox CSS -->
 <script src="~/js/jquery2.1.3.min.js"></script>
 <script src="~/js/bootstrap3.3.4.min.js"></script>
@@ -503,9 +503,13 @@
         $(".ignorForPdf").hide();
     });
 
-    function closewindow() {
-        window.close();
+    function closeAndReloadParent() {
+        if (window.opener && !window.opener.closed) {
+            window.opener.location.reload(); // إعادة تحميل الصفحة الأصلية
+        }
+        window.close(); // إغلاق النافذة المنبثقة
     }
+
 
 
 </script>

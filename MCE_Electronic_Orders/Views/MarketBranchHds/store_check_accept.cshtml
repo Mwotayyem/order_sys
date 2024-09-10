@@ -189,8 +189,8 @@
                                             </th>
                                            <td>
     <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-    <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
-    &nbsp;
+@*     <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+ *@    &nbsp;
     <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
     &nbsp;
 
@@ -684,7 +684,11 @@
                         ButtonSelectStore = "<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(" + item.seq + ", " + item.captureno + ", " + item.resultid + ", " + item.itemqty + ")'>تحديد المستودع</button>"
                         Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
                         Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
-                        Result_Button = "<button class='btn btn-primary received 'onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخاال النتيجة</button>"
+                        if (item.batchNo) {
+                            Result_Button = "<button class='btn btn-primary received' onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخال النتيجة</button>";
+                        } else {
+                            Result_Button = "";
+                        }
                         if (Role == "div_head") {
                             if (item.storeid == 1000) {
                                 detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
@@ -695,6 +699,7 @@
 
                             
                             }
+
                                 //ظهور زر تحديد مستودع بعد ادخال نتيجة الفحص المخبري للمادة في مستودع الامانات
                             //else if (item.tesT_RESULT == 2 && item.resultid == 2) {
                             //    detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td>نتيجة الفحص المخبري ناجح	</td></tr>";

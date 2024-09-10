@@ -267,14 +267,14 @@
                            <td style="text-align: center;">
     <div class="form-group">
         <label asp-for="Strdate" class="control-label"></label>
-                                    <input type="date" asp-for="Strdate" id="StrDate" class="form-control" />
+                                    <input type="date" asp-for="Strdate" id="StrDate" class="form-control" readonly/>
         <span asp-validation-for="Strdate" class="text-danger"></span>
     </div>
 </td>
 <td style="text-align: center;">
     <div class="form-group">
         <label asp-for="Enddate" class="control-label"></label>
-        <input type="date" asp-for="Enddate" id="Enddate" class="form-control"  />
+        <input type="date" asp-for="Enddate" id="Enddate" class="form-control"  readonly/>
         <span asp-validation-for="Enddate" class="text-danger"></span>
     </div>
 </td>
@@ -679,8 +679,7 @@
                         window.history.replaceState(null, null, window.location.href)
                     }
                     alert(response.message);
-                    window.location = window.location.protocol + "/Reports/Action_Method?no=" + cap_no + "";
-
+                    window.location = window.location.protocol + "/MarketBranchHds/Mixed_Check_Hd_Dtl";
                 },
                 error: function (response) {
                     if (window.history.replaceState) {
@@ -694,13 +693,8 @@
             });
         }
     });
-
-
-
-
-
-
 </script>
+
 <script>
     function compareDates() {
         var startDate = new Date(document.getElementById('StrDate').value);
@@ -767,6 +761,10 @@
 <script>
 
 
+    // متغير لتخزين رقم الاتفاقية الأولى
+    // متغير لتخزين رقم الاتفاقية الحالية
+    var currentAggno = $("#Aggno").val(); // قراءة رقم الاتفاقية من الحقل عند تحميل الصفحة
+
     $("[id$=Txt_Barcode1]").on('keypress', function (e) {
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode1").val();
@@ -775,64 +773,42 @@
                 $.ajax({
                     url: "/MarketBranchHds/GetData",
                     type: "POST",
-                    data: { "Barcode": itm_no, "Comp_No": Comp_No },
+                    data: { "Barcode": itm_no, "CompNo": Comp_No },
                     success: function (response) {
-                        $(response).each(function () {
+                        if (response && response.length > 0) {
+                            var item = response[0];
 
-                            $('#Txt_Barcode1').val(this.barcode);
+                            // مقارنة رقم الاتفاقية الجديد مع رقم الاتفاقية المخزن
+                            if (currentAggno !== "" && currentAggno !== item.agrmntNo) {
+                                alert("هذه المادة ليست ضمن نفس الاتفاقية!");
+                                return; // الخروج من الدالة لمنع إضافة المادة
+                            }
 
-                            $('#ItemPrice').val(this.itemSalesPrice);
-                            $('#ItemPrice').prop('readonly', true);
+                            // إذا كان رقم الاتفاقية متطابق أو الحقل فارغ (أول مادة)، يتم تعبئة الحقول
+                            $('#Txt_Barcode1').val(item.barcode);
+                            $('#ItemPrice').val(item.itemSalesPrice).prop('readonly', true);
+                            $('#ItemNo').val(item.itemCode).prop('readonly', true);
+                            $('#ItemName').val(item.fullName).prop('readonly', true);
+                            $('#Compno').val(item.agrmntCompCode).prop('readonly', true);
+                            $('#Compname').val(item.compName).prop('readonly', true);
+                            $('#Aggno').val(item.agrmntNo).prop('readonly', true); // تحديث رقم الاتفاقية في الحقل إذا كان فارغًا
 
-                            $('#ItemNo').val(this.itemCode);
-                            $('#ItemNo').prop('readonly', true);
+                            // تحديث المتغير `currentAggno` بعد إضافة أول مادة
+                            if (currentAggno === "") {
+                                currentAggno = item.agrmntNo;
+                            }
 
-                            $('#ItemName').val(this.fullName);
-                            $('#ItemName').prop('readonly', true);
-
-                            $('#Compno').val(this.agrmntCompCode);
-                            $('#Compno').prop('readonly', true);
-
-
-                            $('#Compname').val(this.compName);
-                            $('#Compname').prop('readonly', true);
-
-                            //if (this.storeid == "" || this.storeid == null) {
-                            //    $('#Storeid_ddl').css('display', 'block');
-
-                            //}
-                            //else {
-                            //    $('#Storeid_input').css('display', 'block');
-                            //    $('#Storeide').val(this.storeid);
-                            //    $('#Storeide').prop('readonly', true);
-                            //}
-
-
-
-                            $('#Aggno').val(this.agrmntNo);
-                            $('#Aggno').prop('readonly', true);
-
-                            $('#Weight').val(this.volumeCapicity + ' ' + this.volumeUnit);
-                            $('#Weight').prop('readonly', true);
-
-
-                            $('#Brand').val(this.brandName);
-                            $('#Brand').prop('readonly', true);
-
-                            $('#OriginCountry').val(this.country);
-                            $('#OriginCountry').prop('readonly', true);
-
-
-                            $('#CostPrice').val(this.cosT_PRICE);
-
+                            $('#Weight').val(item.volumeCapicity + ' ' + item.volumeUnit).prop('readonly', true);
+                            $('#Brand').val(item.brandName).prop('readonly', true);
+                            $('#OriginCountry').val(item.country).prop('readonly', true);
+                            $('#CostPrice').val(item.costPrice || '');
                             $('#Itemqty').focus();
-
-
-                        })
+                        } else {
+                            alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة");
+                        }
                     },
                     error: function (request, status, error) {
-                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
-
+                        alert("حدث خطأ أثناء البحث عن المادة.");
                     }
                 });
             }
@@ -1024,3 +1000,23 @@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }
+<script>
+    // الحصول على تاريخ النظام (sys date)
+    const currentDate = new Date();
+
+    // إعداد التاريخ الحالي بصيغة YYYY-MM-DD
+    const formattedCurrentDate = currentDate.toISOString().split('T')[0];
+
+    // تعيين تاريخ النظام للحقل StrDate
+    document.getElementById('StrDate').value = formattedCurrentDate;
+
+    // إضافة سنة واحدة للتاريخ الحالي
+    const nextYearDate = new Date(currentDate);
+    nextYearDate.setFullYear(nextYearDate.getFullYear() + 1);
+
+    // إعداد التاريخ الجديد بعد سنة واحدة بصيغة YYYY-MM-DD
+    const formattedNextYearDate = nextYearDate.toISOString().split('T')[0];
+
+    // تعيين التاريخ بعد سنة للحقل EndDate
+    document.getElementById('Enddate').value = formattedNextYearDate;
+</script>
