@@ -7,34 +7,16 @@
 }
 
 
-
-
-
-
-    
-
-
 <body lang=EN-US style='tab-interval:36.0pt'>
 
     <div class=WordSection1 dir=RTL>
 
-        <p class=MsoNormal align=center dir=RTL style='text-align:center'>
-            <span lang=AR-JO style='font-size:16.0pt;line-height:107%;font-family:"Arial",sans-serif;
-mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'>القوات المسلحة الاردنية – الجيش العربي<o:p></o:p></span>
-        </p>
+       
 
-        <p class=MsoNormal align=center dir=RTL style='text-align:center'>
-            <span lang=AR-JO style='font-size:16.0pt;line-height:107%;font-family:"Arial",sans-serif;
-mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'>المؤسسة الاستهلاكية العسكرية<o:p></o:p></span>
-        </p>
-
+        
         <div style='mso-element:para-border-div;border:none;border-bottom:solid windowtext 1.5pt;
 padding:0cm 0cm 1.0pt 0cm'>
-
+<br />
             <p class=MsoNormal align=center dir=RTL style='text-align:center;border:none;
 mso-border-bottom-alt:solid windowtext 1.5pt;padding:0cm;mso-padding-alt:0cm 0cm 1.0pt 0cm'>
                 <span lang=AR-JO style='font-size:16.0pt;line-height:107%;font-family:"Arial",sans-serif;
@@ -46,173 +28,98 @@ minor-bidi;mso-bidi-language:AR-JO'>نموذج معاينة البضاعة<o:p><
         </div>
         @foreach (var item in Model.View_Collection)
         {
-            <div align=right dir=rtl>
-
-                <table class=MsoTableGrid dir=rtl border=1 cellspacing=0 cellpadding=0
-                       width=973 style='width:729.45pt;margin-left:2.65pt;border-collapse:collapse;
- border:none;mso-border-alt:solid windowtext .5pt;mso-yfti-tbllook:1184;
- mso-padding-alt:0cm 5.4pt 0cm 5.4pt;mso-table-dir:bidi'>
-                    <tr style='mso-yfti-irow:0;mso-yfti-firstrow:yes;height:17.4pt'>
-                        <td width=166 valign=top style='width:124.8pt;border:solid windowtext 1.0pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>رقم الاتفاقية<o:p></o:p></span>
+            <div align="right" dir="rtl">
+                <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" WIDTH: inherit; style="border-collapse:collapse; border:none;">
+                    <!-- الصف الأول: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:0; mso-yfti-firstrow:yes; height:17.4pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">رقم الاتفاقية</span>
                             </p>
                         </td>
-                        <td width=170 valign=top style='width:127.45pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-left:none; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
                                 <b>
-                                    <span dir=LTR
-                                          style='font-size:16.0pt;font-family:Consolas;mso-bidi-font-family:Arial;
-  color:black'>@item.Aggno</span>
-                                </b><b>
-                                    <span dir=LTR style='font-size:16.0pt;
-  mso-bidi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
+                                    <span dir="LTR" style="font-size:12.0pt; font-family:Consolas; color:black;">
+                                        @item.Aggno?.ToString(System.Globalization.CultureInfo.GetCultureInfo("ar-SA"))
+                                    </span>
                                 </b>
                             </p>
                         </td>
-                        <td width=170 valign=top style='width:127.45pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>المورد/ اسم الشركة<o:p></o:p></span>
+
+                    </tr>
+                    <!-- الصف الثاني: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:1; height:16.7pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">تاريخ المعاينة:</span>
                             </p>
                         </td>
-                        <td width=466 valign=top style='width:349.75pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span dir=LTR></span><span lang=AR-JO dir=LTR
-                                                           style='font-size:16.0pt;mso-bidi-language:AR-JO'>
-                                    <span dir=LTR></span><span style='mso-spacerun:yes'> </span>
-                                </span><span dir=LTR style='font-size:16.0pt;
-  mso-bidi-language:AR-JO'>@item.Compname <o:p></o:p></span>
+                        <td width="251" style="width:188.25pt; border-top:none; border-left:none; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="LTR" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal; direction:ltr;">
+                                <span style="font-size:12.0pt;">@DateTime.Now.ToString("yyyy-MM-dd")</span>
+                            </p>
+                        </td>
+
+                    </tr>
+                    <!-- الصف الثالث: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:2; height:17.4pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">المورد/ اسم الشركة</span>
+                            </p>
+                        </td>
+                        <td width="251" style="width:188.25pt; border-top:none; border-left:none; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; line-height:normal;">
+                                <span dir="LTR" style="font-size:12.0pt;">@item.Compname</span>
                             </p>
                         </td>
                     </tr>
-                    <tr style='mso-yfti-irow:1;height:16.7pt'>
-                        <td width=166 valign=top style='width:124.8pt;border:solid windowtext 1.0pt;
-  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-  padding:0cm 5.4pt 0cm 5.4pt;height:16.7pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ المعاينة:<o:p></o:p></span>
+                    <!-- الصف الرابع: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:3; height:16.7pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">تاريخ انتهاء الاتفاقية</span>
                             </p>
                         </td>
-                        <td width=170 valign=top style='width:127.45pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:16.7pt'>
-                            <p class=MsoNormal align=center dir=LTR style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal;direction:ltr;unicode-bidi:embed'>
-                                <span style='font-size:16.0pt;mso-bidi-language:AR-JO'>@DateTime.Now.ToString()<o:p></o:p></span>
+                        <td width="251" style="width:188.25pt; border-top:none; border-left:none; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span dir="LTR" style="font-size:12.0pt;">@DateTime.Parse(item.AgrmntEndDate.ToString()).ToString("dd/MM/yyyy")</span>
                             </p>
-                        </td>
-                        <td width=170 valign=top style='width:127.45pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:16.7pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ انتهاء الاتفاقية<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=466 valign=top style='width:349.75pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:16.7pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-                                      @DateTime.Parse(item.AgrmntEndDate.ToString()).ToString("dd/MM/yyyy")  16.0pt; mso - bidi - language:AR - JO'><o:p></o:p></span> </p>
                         </td>
                     </tr>
-                    <tr style='mso-yfti-irow:2;mso-yfti-lastrow:yes;height:17.4pt'>
-                        <td width=166 valign=top style='width:124.8pt;border:solid windowtext 1.0pt;
-  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-  padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>توريد الى مستودع<o:p></o:p></span>
+                    <!-- الصف الخامس: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:4; height:17.4pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">توريد الى مستودع</span>
                             </p>
                         </td>
-                        <td width=170 valign=top style='width:127.45pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>
-                                    @item.StoreId <span style='mso-spacerun:yes'> </span>to store<o:p></o:p>
-                                </span>
+                        <td width="251" style="width:188.25pt; border-top:none; border-left:none; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:17.4pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span dir="LTR" style="font-size:12.0pt;">@item.StoreId إلى المستودع</span>
                             </p>
                         </td>
-                        <td width=170 valign=top style='width:127.45pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>
-                                    فترة المعاينة من <span style='mso-spacerun:yes'> </span>الى<o:p></o:p>
-                                </span>
+                    </tr>
+                    <!-- الصف السادس: عناوين الأعمدة -->
+                    <tr style="mso-yfti-irow:5; height:16.7pt;">
+                        <td width="251" style="width:188.25pt; border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal;">
+                                <span lang="AR-JO" style="font-size:12.0pt; font-family:'Arial',sans-serif;">فترة المعاينة من إلى</span>
                             </p>
                         </td>
-                        <td width=466 valign=top style='width:349.75pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:17.4pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                               
-                                <span dir=LTR style='font-size:  16.0pt; mso-bidi-language: AR-JO'> @DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")<o:p></o:p></span>
+                        <td width="251" style="width:188.25pt; border-top:none; border-left:none; border:solid windowtext 1.0pt; padding:0cm 5.4pt 0cm 5.4pt; height:16.7pt;">
+                            <p class="MsoNormal" align="center" dir="LTR" style="margin-bottom:0cm; margin-bottom:.0001pt; text-align:center; line-height:normal; direction:ltr;">
+                                <span style="font-size:12.0pt;">@DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")</span>
                             </p>
                         </td>
                     </tr>
                 </table>
-
             </div>
+            break;
         }
 
-        <p class=MsoNormal align=center dir=RTL style='text-align:center'>
-            <b>
-                <span lang=AR-JO style='font-size:2.0pt;line-height:107%;font-family:"Arial",sans-serif;
-mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
-            </b>
-        </p>
+       
 
         <div style='mso-element:para-border-div;border:none;border-top:solid windowtext 1.5pt;
 padding:1.0pt 0cm 0cm 0cm'>
@@ -223,288 +130,212 @@ mso-border-top-alt:solid windowtext 1.5pt;padding:0cm;mso-padding-alt:1.0pt 0cm 
                     <span lang=AR-JO style='font-size:1.0pt;line-height:107%;font-family:"Arial",sans-serif;
 mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
 Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
+minor-bidi;mso-bidi-language:AR-JO'></span>
                 </b>
             </p>
 
         </div>
-        @foreach (var item in Model.View_Collection)
-        {
-
+            <div align="right" dir="rtl">
+                <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" width="977" style="WIDTH: inherit; border-collapse: collapse; border: none; mso-border-alt: solid windowtext .5pt; mso-yfti-tbllook: 1184; mso-padding-alt: 0cm 5.4pt 0cm 5.4pt; mso-table-dir: bidi;">
+                    <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+                        <td style="border: solid windowtext 1.0pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">ت<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">رقم المادة<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">اسم المادة<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">بلد<o:p></o:p></p>
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">المنشأ<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">الكمية<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; background: #B4C6E7; mso-background-themecolor: accent5; mso-background-themetint: 102; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.85pt;" colspan="2">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 14.0pt; font-family: 'Arial', sans-serif;">اسعار البيع<o:p></o:p></p>
+                        </td>
+                    </tr>
+                    @{
+    // تعريف متغير التسلسل
+    int sequence = 1;
+}
+                @foreach (var item in Model.View_Collection)
+                {
+                    <tr style="mso-yfti-irow: 2; mso-yfti-lastrow: yes; height: 24.15pt;">
+                         <td style="border: solid windowtext 1.0pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@sequence<o:p></o:p></p>
+        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@item.Itemno<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@item.FullName<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@item.Country<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@item.Itemqty<o:p></o:p></p>
+                        </td>
+                        <td style="border: solid windowtext 1.0pt; border-right: none; mso-border-right-alt: solid windowtext .5pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+                            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@item.ItemSalesPrice<o:p></o:p></p>
+                        </td>
+                    </tr>
+                    sequence++;
+                }
+                </table>
+            </div>
             <div align=right dir=rtl>
 
-                <table class=MsoTableGrid dir=rtl border=1 cellspacing=0 cellpadding=0
-                       width=977 style='width:732.55pt;border-collapse:collapse;border:none;
- mso-border-alt:solid windowtext .5pt;mso-yfti-tbllook:1184;mso-padding-alt:
- 0cm 5.4pt 0cm 5.4pt;mso-table-dir:bidi'>
-                    <tr style='mso-yfti-irow:0;mso-yfti-firstrow:yes;height:24.85pt'>
-                        <td width=44 rowspan=2 style='width:32.7pt;border:solid windowtext 1.0pt;
-  mso-border-alt:solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:
-  accent5;mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>ت<o:p></o:p></span>
-                            </p>
+                <table>
+                    <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+                    <tr style="height:41.45pt;  background:#B4C6E7; border:solid windowtext 1.0pt;">
+                        <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">ت</p>
                         </td>
-                        <td width=92 rowspan=2 style='width:69.0pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>رقم المادة<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">ر ش</p>
                         </td>
-                        <td width=135 rowspan=2 style='width:101.6pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>اسم المادة<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">تاريخ الانتاج</p>
                         </td>
-                        <td width=81 rowspan=2 valign=top style='width:61.0pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>بلد<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>المنشأ<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">تاريخ الانتهاء</p>
                         </td>
-                        <td width=59 rowspan=2 style='width:44.15pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>الكمية<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">عمر المنتج</p>
                         </td>
-                        <td width=146 colspan=2 style='width:109.3pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>اسعار البيع<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">بلد المنشا</p>
                         </td>
-                        <td width=117 rowspan=2 style='width:87.8pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ التوريد المستحق<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="3" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">اسم الشركة الصانعة </p>
                         </td>
-                        <td width=145 rowspan=2 valign=top style='width:108.7pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ تاريخ التوريد<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="4" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">الوزن</p>
                         </td>
-                        <td width=158 rowspan=2 style='width:118.3pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:24.85pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>عدد العينات<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">الماركة</p>
+                        </td>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">الملاحظات</p>
+                        </td>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">مدخل المعاينة</p>
                         </td>
                     </tr>
-                    <tr style='mso-yfti-irow:1;height:3.5pt'>
-                        <td width=68 style='width:51.2pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:3.5pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>فردي<o:p></o:p></span>
-                            </p>
+                     @{
+    // تعريف متغير التسلسل
+    int sequencee = 1;
+}
+                    @foreach (var item in Model.View_Collection)
+                    {
+                    <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+
+                        <td style="border: solid windowtext 1.0pt; mso-border-alt: solid windowtext .5pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 24.15pt;">
+            <p class="MsoNormal" align="center" dir="RTL" style="margin-bottom: 0cm; text-align: center; line-height: normal; white-space: nowrap; font-size: 16.0pt;">@sequencee<o:p></o:p></p>
+        </td>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.BatchNoH</p>
                         </td>
-                        <td width=77 style='width:58.1pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:3.5pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>اجمالي<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.StartDateCdFormatted</p>
                         </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:2;mso-yfti-lastrow:yes;height:24.15pt'>
-                        <td width=44 valign=top style='width:32.7pt;border:solid windowtext 1.0pt;
-  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-  padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>sec<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.StartDateCdFormatted</p>
                         </td>
-                        <td width=92 valign=top style='width:69.0pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.Itemno<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
                         </td>
-                        <td width=135 valign=top style='width:101.6pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.FullName<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.Country</p>
                         </td>
-                        <td width=81 valign=top style='width:61.0pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.ProvenanceCountry<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="3" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.Compname</p>
                         </td>
-                        <td width=59 valign=top style='width:44.15pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.Itemqty<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="4" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"> @item.VolumeCapicity@item.VolumeUnit </p>
                         </td>
-                        <td width=68 valign=top style='width:51.2pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.ItemSalesPrice<o:p></o:p></span>
-                            </p>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">@item.BrandName</p>
                         </td>
-                        <td width=77 valign=top style='width:58.1pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Price2</span><span lang=AR-JO
-                                                     style='font-size:16.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'><o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
                         </td>
-                        <td width=117 valign=top style='width:87.8pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>DDD<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=145 valign=top style='width:108.7pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>YYY<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=158 valign=top style='width:118.3pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.CapturenoH<o:p></o:p></span>
-                            </p>
+                        <td width="20" colspan="2" style="border:solid windowtext 1.0pt; border-top:none; border-left:solid windowtext 1.0pt; border-bottom:solid windowtext 1.0pt; border-right:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
                         </td>
                     </tr>
+                                        sequencee++;
+
+                    }
                 </table>
 
             </div>
-        }
+        <div align="right" dir="rtl">
+            <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" width="977" style="WIDTH: inherit; border-collapse: collapse; border: none; mso-border-alt: solid windowtext .5pt; mso-yfti-tbllook: 1184; mso-padding-alt: 0cm 5.4pt 0cm 5.4pt; mso-table-dir: bidi;">
+                <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+                    <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                        <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">المعني</p>
+                    </td>
+                    <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                        <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">مندوب الشركة</p>
+                    </td>
+                    <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                        <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">المعاين</p>
+                    </td>
+                    <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                        <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">محاسب الاتفاقيات</p>
+                    </td>
+                    <td width="20" style="border:solid windowtext 1.0pt; padding:0cm 5.4pt; height:41.45pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif; background:#B4C6E7;">
+                        <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">رئيس لجنة الاستلام</p>
+                    </td>
+                    </tR>
+                  <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+                     <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">الاسم</p>
+                        </td>
+                         <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        </tR>
+                  <tr style="mso-yfti-irow: 0; mso-yfti-firstrow: yes; height: 24.85pt;">
+                     <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;">التوقيع</p>
+                        </td>
+                         <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        <td width="20" style="border:solid windowtext 1.0pt; border-top:none; padding:0cm 5.4pt; height:24.15pt; text-align:center; font-size:16.0pt; font-family:'Arial', sans-serif;">
+                            <p style="margin-bottom:0cm; text-align:center; line-height:normal; white-space:nowrap;"></p>
+                        </td>
+                        </tR>
 
 
-        <p class=MsoNormal align=center dir=LTR style='text-align:center;direction:
+
+            
+        </table>
+        </div>
+
+       @*  <p class=MsoNormal align=center dir=LTR style='text-align:center;direction:
 ltr;unicode-bidi:embed'>
             <span lang=AR-JO dir=RTL style='font-size:1.0pt;
 line-height:107%;font-family:"Arial",sans-serif;mso-ascii-font-family:Calibri;
@@ -513,782 +344,7 @@ minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:minor-bidi;
 mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
         </p>
 
-        @foreach (var item in Model.View_Collection)
-        {
-            <div align=right dir=rtl>
-
-                <table class=MsoTableGrid dir=rtl border=1 cellspacing=0 cellpadding=0
-                       width=980 style='width:734.8pt;margin-left:-1.0pt;border-collapse:collapse;
- border:none;mso-border-alt:solid windowtext .5pt;mso-yfti-tbllook:1184;
- mso-padding-alt:0cm 5.4pt 0cm 5.4pt;mso-table-dir:bidi'>
-                    <tr style='mso-yfti-irow:0;mso-yfti-firstrow:yes;height:41.45pt'>
-                        <td width=43 style='width:31.9pt;border:solid windowtext 1.0pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>ت<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=68 colspan=2 style='width:51.2pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>رقم التشغيلة<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=111 colspan=2 style='width:83.6pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ الانتاج<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=68 valign=top style='width:50.65pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>تاريخ الانتهاء<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=83 style='width:62.2pt;border:solid windowtext 1.0pt;border-right:
-  none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-  background:#B4C6E7;mso-background-themecolor:accent5;mso-background-themetint:
-  102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>عمر المنتج<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=84 colspan=2 style='width:63.0pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>بلد المنشا<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=100 colspan=3 valign=top style='width:74.7pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>اسم الشركة الصانعة وعنوانها<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=77 colspan=4 style='width:57.65pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>@item.<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=73 valign=top style='width:54.8pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>الماركة<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=122 colspan=2 valign=top style='width:91.4pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>القراروالملاحظات<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=152 colspan=2 valign=top style='width:113.7pt;border:solid windowtext 1.0pt;
-  border-right:none;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;background:#B4C6E7;mso-background-themecolor:accent5;
-  mso-background-themetint:102;padding:0cm 5.4pt 0cm 5.4pt;height:41.45pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span lang=AR-JO
-                                      style='font-size:14.0pt;font-family:"Arial",sans-serif;mso-ascii-font-family:
-  Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
-  mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
-  minor-bidi;mso-bidi-language:AR-JO'>مدخل المعاينة<o:p></o:p></span>
-                            </p>
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:1;height:24.15pt'>
-                        <td width=43 valign=top style='width:31.9pt;border:solid windowtext 1.0pt;
-  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-  padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>sec<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=68 colspan=2 valign=top style='width:51.2pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.BatchNoH<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=111 colspan=2 valign=top style='width:83.6pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Production date <o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=68 valign=top style='width:50.65pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Expiry date <o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=83 valign=top style='width:62.2pt;border-top:none;border-left:solid windowtext 1.0pt;
-  border-bottom:solid windowtext 1.0pt;border-right:none;mso-border-top-alt:
-  solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;mso-border-alt:
-  solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span dir=LTR style='font-size:16.0pt;mso-bidi-language:
-  AR-JO'>Product lifetime<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=84 colspan=2 valign=top style='width:63.0pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.ProvenanceCountry<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=97 colspan=2 valign=top style='width:72.5pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span dir=LTR style='font-size:16.0pt;mso-bidi-language:
-  AR-JO'><span style='mso-spacerun:yes'> </span>Company name with adress<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=77 colspan=4 valign=top style='width:58.05pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Net weight<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=75 colspan=2 valign=top style='width:56.6pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Brand<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=123 colspan=3 valign=top style='width:92.3pt;border-top:none;
-  border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-  border-right:none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:
-  solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>@item.Note<o:p></o:p></span>
-                            </p>
-                        </td>
-                        <td width=150 valign=top style='width:112.8pt;border-top:none;border-left:
-  solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;border-right:
-  none;mso-border-top-alt:solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;
-  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt;height:24.15pt'>
-                            <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:center;line-height:normal'>
-                                <span dir=LTR style='font-size:
-  16.0pt;mso-bidi-language:AR-JO'>Preview entrance <o:p></o:p></span>
-                            </p>
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:2;page-break-inside:avoid;height:2.0cm;mso-row-margin-right:
-  188.75pt'>
-                        <td width=109 colspan=2 style='width:81.9pt;border:none;padding:0cm 5.4pt 0cm 5.4pt;
-  height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>مندوب الشركة<o:p></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=106 colspan=2 style='width:79.75pt;border:none;padding:0cm 5.4pt 0cm 5.4pt;
-  height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>المعاين<o:p></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=162 colspan=4 style='width:121.45pt;border:none;padding:0cm 5.4pt 0cm 5.4pt;
-  height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>محاسب الاتفاقية<o:p></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-JO style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=152 colspan=2 style='width:113.65pt;border:none;padding:0cm 5.4pt 0cm 5.4pt;
-  height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>ختم السوق<o:p></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=62 colspan=3 valign=top style='width:46.25pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt;height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p><span style='text-decoration:none'>&nbsp;</span></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                        </td>
-                        <td width=31 valign=top style='width:22.95pt;border:none;padding:0cm 5.4pt 0cm 5.4pt;
-  height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p><span style='text-decoration:none'>&nbsp;</span></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                        </td>
-                        <td width=107 colspan=4 valign=top style='width:80.1pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt;height:2.0cm'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <b>
-                                    <u>
-                                        <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p><span style='text-decoration:none'>&nbsp;</span></o:p></span>
-                                    </u>
-                                </b>
-                            </p>
-                        </td>
-                        <td style='mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm'
-                            width=252 colspan=3>
-                            <p class='MsoNormal'>&nbsp;
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:3;mso-row-margin-right:188.75pt'>
-                        <td width=109 colspan=2 style='width:81.9pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الاسم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=106 colspan=2 style='width:79.75pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الاسم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=162 colspan=4 style='width:121.45pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الاسم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=152 colspan=2 rowspan=4 style='width:113.65pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=62 colspan=3 valign=top style='width:46.25pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=31 valign=top style='width:22.95pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=107 colspan=4 valign=top style='width:80.1pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td style='mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm'
-                            width=252 colspan=3>
-                            <p class='MsoNormal'>&nbsp;
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:4;mso-row-margin-right:188.75pt'>
-                        <td width=109 colspan=2 style='width:81.9pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الرقم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=106 colspan=2 style='width:79.75pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الرقم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=162 colspan=4 style='width:121.45pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>الرقم:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=62 colspan=3 valign=top style='width:46.25pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=31 valign=top style='width:22.95pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=107 colspan=4 valign=top style='width:80.1pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td style='mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm'
-                            width=252 colspan=3>
-                            <p class='MsoNormal'>&nbsp;
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:5;mso-row-margin-right:188.75pt'>
-                        <td width=109 colspan=2 style='width:81.9pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>البصمة:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=106 colspan=2 style='width:79.75pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>البصمة:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=162 colspan=4 style='width:121.45pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>البصمة:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=62 colspan=3 valign=top style='width:46.25pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=31 valign=top style='width:22.95pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=107 colspan=4 valign=top style='width:80.1pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td style='mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm'
-                            width=252 colspan=3>
-                            <p class='MsoNormal'>&nbsp;
-                        </td>
-                    </tr>
-                    <tr style='mso-yfti-irow:6;mso-yfti-lastrow:yes;mso-row-margin-right:188.75pt'>
-                        <td width=109 colspan=2 style='width:81.9pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>التوقيع:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=106 colspan=2 style='width:79.75pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>التوقيع:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=162 colspan=4 style='width:121.45pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'>التوقيع:<o:p></o:p></span>
-                            </p>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=62 colspan=3 valign=top style='width:46.25pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=31 valign=top style='width:22.95pt;border:none;padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td width=107 colspan=4 valign=top style='width:80.1pt;border:none;
-  padding:0cm 5.4pt 0cm 5.4pt'>
-                            <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  line-height:normal'>
-                                <span lang=AR-SA style='font-family:"Arial",sans-serif;
-  mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
-  Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;
-  mso-bidi-theme-font:minor-bidi'><o:p>&nbsp;</o:p></span>
-                            </p>
-                        </td>
-                        <td style='mso-cell-special:placeholder;border:none;padding:0cm 0cm 0cm 0cm'
-                            width=252 colspan=3>
-                            <p class='MsoNormal'>&nbsp;
-                        </td>
-                    </tr>
-                    <![if !supportMisalignedColumns]>
-                    <tr height=0>
-                        <td width=43 style='border:none'></td>
-                        <td width=67 style='border:none'></td>
-                        <td width=2 style='border:none'></td>
-                        <td width=105 style='border:none'></td>
-                        <td width=7 style='border:none'></td>
-                        <td width=68 style='border:none'></td>
-                        <td width=83 style='border:none'></td>
-                        <td width=5 style='border:none'></td>
-                        <td width=79 style='border:none'></td>
-                        <td width=72 style='border:none'></td>
-                        <td width=24 style='border:none'></td>
-                        <td width=3 style='border:none'></td>
-                        <td width=34 style='border:none'></td>
-                        <td width=31 style='border:none'></td>
-                        <td width=10 style='border:none'></td>
-                        <td width=2 style='border:none'></td>
-                        <td width=73 style='border:none'></td>
-                        <td width=22 style='border:none'></td>
-                        <td width=100 style='border:none'></td>
-                        <td width=1 style='border:none'></td>
-                        <td width=150 style='border:none'></td>
-                    </tr>
-                    <![endif]>
-                </table>
-
-            </div>
-        }
-
-        
+               
             <p class=MsoNormal dir=RTL>
                 <b>
                     <span lang=AR-JO style='font-family:"Arial",sans-serif;
@@ -1350,9 +406,9 @@ mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-fa
 Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
 minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
                 </b>
-            </p>
+            </p> *@
 
-            <p class=MsoNormal dir=RTL>
+            @* <p class=MsoNormal dir=RTL>
                 <b>
                     <span lang=AR-JO style='font-family:"Arial",sans-serif;
 mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
@@ -1368,9 +424,9 @@ mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-fa
 Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
 minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
                 </b>
-            </p>
+            </p> *@
 
-            <p class=MsoNormal dir=RTL>
+            @* <p class=MsoNormal dir=RTL>
                 <b>
                     <span lang=AR-JO style='font-family:"Arial",sans-serif;
 mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
@@ -1386,8 +442,11 @@ mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-fa
 Calibri;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
 minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
                 </b>
-            </p>
-
+            </p> *@
+            @{
+    // الحصول على أول عنصر من Model.View_Collection
+    var singleItem = Model.View_Collection.FirstOrDefault();
+}
             <p class=MsoNormal dir=RTL>
                 <b>
                     <span lang=AR-JO style='font-family:"Arial",sans-serif;
@@ -1398,8 +457,8 @@ minor-bidi;mso-bidi-language:AR-JO'>
                         بالتوقيع والختم الرسمي لــ
                     </span>
                 </b><b>
-                    <span dir=LTR style='mso-bidi-language:
-AR-JO'>Market_Name</span>
+                            <span dir="LTR">@singleItem.Createduser</span> <!-- هنا استخدمت المتغير -->
+
                 </b><b>
                     <span lang=AR-JO style='font-family:"Arial",sans-serif;
 mso-ascii-font-family:Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:
@@ -1426,8 +485,26 @@ minor-bidi;mso-bidi-language:AR-JO'><o:p></o:p></span>
 
 
 <script src="~/js/Accordion/jquery310.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
 
 <script>
+
+    $("#btnprint").click(function () {
+        // إخفاء العناصر التي تحتوي على الصنف ignorForPdf قبل الطباعة
+        $(".ignorForPdf").hide();
+
+        // الانتظار لفترة قصيرة قبل الطباعة لضمان إخفاء العناصر
+        setTimeout(function () {
+            window.print(); // استدعاء دالة الطباعة
+
+            // إظهار العناصر مرة أخرى بعد الطباعة
+            $(".ignorForPdf").show();
+        }, 500); // 500 مللي ثانية للتأكد من إخفاء العناصر قبل الطباعة
+    });
+</script>
+
+@* <script>
 
 
     $("#btnprint").click(function () {
@@ -1438,4 +515,30 @@ minor-bidi;mso-bidi-language:AR-JO'><o:p></o:p></span>
     });
 
 
+</script>
+ *@<script>
+    // دالة لتحويل الأرقام الإنجليزية إلى الأرقام العربية
+    function convertToArabicNumbers(input) {
+        // خريطة التحويل من الأرقام الإنجليزية إلى الأرقام العربية
+        const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+        // تحويل كل رقم في النص إلى الرقم المقابل بالعربية
+        return input.replace(/\d/g, (digit) => arabicNumbers[digit]);
+    }
+
+    // تطبيق التحويل على جميع النصوص داخل الصفحة
+    function convertAllNumbersToArabic() {
+        // الحصول على كل العناصر النصية في الصفحة
+        const elements = document.body.querySelectorAll("*");
+
+        // تكرار على كل العناصر وتحديث النصوص
+        elements.forEach((element) => {
+            if (element.childNodes.length === 1 && element.childNodes[0].nodeType === 3) { // فحص إذا كان العنصر يحتوي على نص فقط
+                element.textContent = convertToArabicNumbers(element.textContent);
+            }
+        });
+    }
+
+    // استدعاء الدالة عند تحميل الصفحة
+    window.onload = convertAllNumbersToArabic;
 </script>

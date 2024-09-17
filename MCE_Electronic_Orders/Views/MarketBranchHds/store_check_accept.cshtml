@@ -195,9 +195,12 @@
     &nbsp;
 
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
-    <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
-        طباعة كتاب مختبرات
+                                                    <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
+                                                        طباعة نموذج معاينة
     </a>
+                                                    <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
+                                                        طباعة كتاب مختبرات
+                                                    </a>
 </td>
 
                                         </tr>

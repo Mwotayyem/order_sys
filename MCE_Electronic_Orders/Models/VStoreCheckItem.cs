@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 #nullable disable
 
@@ -54,6 +55,15 @@ namespace MCE_Electronic_Orders.Models
         public decimal? CheckQty { get; set; }
         public DateTime? StartDateCd { get; set; }
         public DateTime? EndDateCd { get; set; }
+        public string StartDateCdFormatted
+        {
+            get => StartDateCd.HasValue ? StartDateCd.Value.ToString("yyyy-MM-dd") : "غير محدد";
+        }
+
+        public string EndDateCdFormatted
+        {
+            get => EndDateCd.HasValue ? EndDateCd.Value.ToString("yyyy-MM-dd") : "غير محدد";
+        }
         public DateTime? ResultDateCd { get; set; }
         public string CreatedUserCd { get; set; }
         public DateTime? CaretedDateCd { get; set; }
@@ -62,7 +72,10 @@ namespace MCE_Electronic_Orders.Models
         public string AggSbstr { get; set; }
         public decimal AgrmntCompCode { get; set; }
         public decimal? AgrmntTypeCode { get; set; }
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
+
         public DateTime? AgrmntStartDate { get; set; }
+        [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         public DateTime? AgrmntEndDate { get; set; }
         public string AgrmntReciveType { get; set; }
         public string AgrmntNote { get; set; }
