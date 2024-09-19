@@ -1,14 +1,25 @@
 ﻿@model MCE_Electronic_Orders.Models.VStoreCheckItem
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
+
 @{
     ViewData["Title"] = "الفحص المخبري";
-
+    var hijriYear = ViewBag.HijriYear as string;
+    var hijriMonth = ViewBag.HijriMonth as string;
+    var gregorianMonth = ViewBag.GregorianMonth as string;
 }
 
-@{ 
+@{
     decimal? GoodsTotalCost = 0;
 }
+<style>
+    .arabic-numbers {
+        font-family: 'Arabic Numerals', Arial; /* استخدم الخط الذي يدعم الأرقام العربية */
+        font-size: 20px; /* زيادة حجم الخط */
+       
+    }
+
+</style>
 <div class=WordSection1>
 
     <p class=MsoNormal>
@@ -71,7 +82,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
   text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
                         <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
   AR-JO'>قيادة مستودعات المؤسسة الاستهلاكية العسكريـــــة</span><span dir=LTR
-                                                                     style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:AR-JO'><o:p></o:p></span>
+                                                                      style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:AR-JO'><o:p></o:p></span>
                     </p>
                 </td>
                 <br />
@@ -88,7 +99,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
                     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
                         <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'>الرقـــــــــم:<o:p></o:p></span>
+  AR-JO'>الرقـــــــــم:<o:p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</o:p></span>
                     </p>
                 </td>
                 <td width=265 colspan=5 valign=top style='width:198.4pt;padding:0cm 5.4pt 0cm 5.4pt'>
@@ -116,27 +127,27 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
   AR-JO'>التاريـــــخ:<o:p></o:p></span>
                     </p>
                 </td>
-                <td width=46 valign=top style='width:34.5pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:14.85pt'>
-                    <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
-                        <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'><o:p>&nbsp;</o:p></span>
-                    </p>
-                </td>
+                @* <td width=46 valign=top style='width:34.5pt;padding:0cm 5.4pt 0cm 5.4pt;
+                height:14.85pt'>
+                <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
+                text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
+                <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
+                AR-JO'><o:p>&nbsp;</o:p></span>
+                </p>
+                </td> *@
                 <td width=142 valign=top style='display: block; width: 106.35pt; padding: 0cm 5.4pt 0cm 5.4pt; height: 14.85pt'>
                     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
                         <span lang=AR-JO style=' font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'><span style='mso-spacerun:yes'>   </span>جمادى الاخرة<o:p></o:p></span>
+  AR-JO'>   <span id="hijriMonth" class="arabic-numbers">@hijriMonth</span>
                     </p>
                 </td>
-                <td width=77 colspan=4 style='width:57.9pt;padding:0cm 5.4pt 0cm 5.4pt;
-  height:14.85pt'>
-                    <p class=MsoNormal align=right dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:left;line-height:normal;direction:rtl;unicode-bidi:embed'>
-                        <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'>1445<span style='mso-spacerun:yes'>  </span><o:p></o:p></span>
+
+                <td width="77" colspan="4" style="width:57.9pt;padding:0cm 5.4pt 0cm 5.4pt;height:14.85pt">
+                    <p class="MsoNormal" align="right" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt;text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed">
+                        <span lang="AR-JO" class="hijri-year">
+                            <p id="hijriYear" class="arabic-numbers">@hijriYear</p>
+                        </span>
                     </p>
                 </td>
                 <td width=346 colspan=3 valign=top style='width:259.2pt;padding:0cm 5.4pt 0cm 5.4pt;
@@ -156,28 +167,26 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
   AR-JO'><o:p>&nbsp;</o:p></span>
                     </p>
                 </td>
-                <td width=46 valign=top style='width:34.5pt;padding:0cm 5.4pt 0cm 5.4pt'>
-                    <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-  text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
-                        <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'><o:p>&nbsp;</o:p></span>
-                    </p>
-                </td>
+                @*  <td width=46 valign=top style='width:34.5pt;padding:0cm 5.4pt 0cm 5.4pt'>
+                <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
+                text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
+                <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
+                AR-JO'><o:p>&nbsp;</o:p></span>
+                </p>
+                </td> *@
                 <td width=142 valign=top style='display: block; width: 106.35pt; padding: 0cm 5.4pt 0cm 5.4pt'>
                     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
                         <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
   AR-JO'>
-                            <span style='mso-spacerun:yes'>   </span><span style='mso-spacerun:yes'> </span>كانــون الأول
+                            <span style='mso-spacerun:yes'>   </span><span style='mso-spacerun:yes'> </span>@gregorianMonth
                         </span><span lang=AR-JO
                                      style='font-size:16.0pt;font-family:"Courier New";mso-bidi-language:AR-JO'><o:p></o:p></span>
                     </p>
                 </td>
-                <td width=77 colspan=4 style='width:57.9pt;padding:0cm 5.4pt 0cm 5.4pt'>
-                    <p class=MsoNormal align=right dir=RTL style='margin-bottom:0cm;margin-bottom:
-  .0001pt;text-align:left;line-height:normal;direction:rtl;unicode-bidi:embed'>
-                        <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:
-  AR-JO'>2023<o:p></o:p></span>
+                <td width="77" colspan="4" style="width:57.9pt;padding:0cm 5.4pt 0cm 5.4pt">
+                    <p class="MsoNormal" align="right" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt;text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed">
+                        <span lang="AR-JO" style="font-size:16.0pt;font-family:AbdoLine;mso-bidi-language:AR-JO" id="current-year"></span>
                     </p>
                 </td>
                 <td width=346 colspan=3 valign=top style='width:259.2pt;padding:0cm 5.4pt 0cm 5.4pt'>
@@ -231,11 +240,12 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
                     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
                         <u>
-                            <span lang=AR-JO style='font-size:16.0pt;font-family:AbdoLine;mso-ascii-font-family:
-  Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-                                الفحص
-                                المخبـــــــــــري<o:p></o:p>
+                            <span lang="AR-JO" style="font-size:16.0pt; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO; white-space: nowrap;">
+                                الفـحص المخبـــــــري
                             </span>
+
+
+
                         </u>
                     </p>
                 </td>
@@ -261,7 +271,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
   Arial;mso-bidi-language:AR-JO'>
                             <span style='mso-list:Ignore'>
                                 1.<span style='font:7.0pt "Times New Roman"'>
-                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                                 </span>
                             </span>
                         </span><![endif]><span dir=RTL></span><span lang=AR-JO
@@ -395,124 +405,124 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
                                             <span lang=AR-JO style='font-size:8.0pt;font-family:
     AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;
     mso-bidi-language:AR-JO'><o:p>@item.FullName</o:p></span>
-</p>
-</td>
-<td width=57 valign=top style='width:42.5pt;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=57 valign=top style='width:42.5pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;
+                                            <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@item.BrandName</o:p></span>
-</p>
-</td>
-<td width=85 valign=top style='width:63.8pt;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=85 valign=top style='width:63.8pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;
+                                            <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@item.VolumeCapicity @item.VolumeUnit</o:p></span>
-</p>
-</td>
-<td width=66 valign=top style='width:49.6pt;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=66 valign=top style='width:49.6pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;
+                                            <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@item.CheckQty</o:p></span>
-</p>
-</td>
-<td width=85 valign=top style='width:63.8pt;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=85 valign=top style='width:63.8pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
+                                        <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
     text-align:right;line-height:normal;direction:rtl;unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;mso-ascii-font-family:Arial;
+                                            <span lang=AR-JO style='font-family:AbdoLine;mso-ascii-font-family:Arial;
     mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p>@DateTime.Parse(item.StartDateCd.ToString()).ToShortDateString()</o:p></span>
-</p>
-</td>
-<td width=76 valign=top style='width:2.0cm;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=76 valign=top style='width:2.0cm;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;
+                                            <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@DateTime.Parse(item.EndDateCd.ToString()).ToShortDateString()</o:p></span>
-</p>
-</td>
-<td width=94 valign=top style='width:70.85pt;border-top:none;border-left:
+                                        </p>
+                                    </td>
+                                    <td width=94 valign=top style='width:70.85pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        <span lang=AR-JO style='font-family:AbdoLine;
+                                            <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@item.BatchNoCd</o:p></span>
-</p>
-</td>
+                                        </p>
+                                    </td>
 
 
 
-<td width=57 valign=top style='width:42.55pt;border-top:none;border-left:
+                                    <td width=57 valign=top style='width:42.55pt;border-top:none;border-left:
     solid black 1.0pt;mso-border-left-themecolor:text1;border-bottom:solid black 1.0pt;
     mso-border-bottom-themecolor:text1;border-right:none;mso-border-top-alt:
     solid black .5pt;mso-border-top-themecolor:text1;mso-border-right-alt:solid black .5pt;
     mso-border-right-themecolor:text1;mso-border-alt:solid black .5pt;
     mso-border-themecolor:text1;padding:0cm 5.4pt 0cm 5.4pt'>
-    <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
+                                        <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;
     margin-bottom:.0001pt;text-align:center;line-height:normal;direction:rtl;
     unicode-bidi:embed'>
-        @if (item.StoreId == 1000)
-        {
-            <span lang=AR-JO style='font-family:AbdoLine;
+                                            @if (item.StoreId == 1000)
+                                            {
+                                                <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>1000</o:p></span>
-            GoodsTotalCost = GoodsTotalCost + (item.CostPrice * 1000);
-        }
-        else
-        {
-            <span lang=AR-JO style='font-family:AbdoLine;
+                                                GoodsTotalCost = GoodsTotalCost + (item.CostPrice * 1000);
+                                            }
+                                            else
+                                            {
+                                                <span lang=AR-JO style='font-family:AbdoLine;
     mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
     AR-JO'><o:p>@item.Itemqty</o:p></span>
-    GoodsTotalCost = GoodsTotalCost + (item.CostPrice * item.Itemqty);
-}
+                                                GoodsTotalCost = GoodsTotalCost + (item.CostPrice * item.Itemqty);
+                                            }
 
 
-    </p>
-</td>
-</tr>
-</table>
-</div>
-}
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    }
 
                     <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:justify;text-justify:kashida;text-kashida:0%;line-height:normal;
@@ -551,186 +561,177 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
     </div>
 
 
-    <p class=MsoNormal dir=RTL style='text-align:right;tab-stops:197.0pt;
-direction:rtl;unicode-bidi:embed'>
-        <span lang=AR-JO style='font-size:16.0pt;
-line-height:115%;font-family:AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:
-Arial;mso-bidi-language:AR-JO'>قيمة البضاعة ( @GoodsTotalCost )<o:p></o:p></span>
-</p>
+    @*  <p class=MsoNormal dir=RTL style='text-align:right;tab-stops:197.0pt;
+    direction:rtl;unicode-bidi:embed'>
+    <span lang=AR-JO style='font-size:16.0pt;
+    line-height:115%;font-family:AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:
+    Arial;mso-bidi-language:AR-JO'>قيمة البضاعة ( @GoodsTotalCost )<o:p></o:p></span>
+    </p> *@
 
-<p class=MsoListParagraphCxSpFirst dir=RTL style='margin-left:0cm;mso-add-space:
+    <p class=MsoListParagraphCxSpFirst dir=RTL style='margin-left:0cm;mso-add-space:
 auto;text-align:right;text-indent:0cm;mso-list:l0 level1 lfo1;tab-stops:-.05pt;
 direction:rtl;unicode-bidi:embed'>
-    <![if !supportLists]><span style='font-size:
+        <![if !supportLists]><span style='font-size:
 16.0pt;line-height:115%;font-family:"Arial",sans-serif;mso-fareast-font-family:
 Arial;mso-bidi-language:AR-JO'>
-        <span style='mso-list:Ignore'>
-            2.<span style='font:7.0pt "Times New Roman"'>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <span style='mso-list:Ignore'>
+                2.<span style='font:7.0pt "Times New Roman"'>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                </span>
+            </span>
+        </span><![endif]><span dir=RTL></span><span lang="AR-JO" style="font-size:16.0pt; line-height:115%; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO">
+            مطابقة العينات
+            لبطاقة البيان مع المواصفات القياسية الاردنية مع ذكر نسبة الضرر
+            <br>
+            <span style="display: block; padding-right: 20px;">
+                المادي المترتب على اي مادة ان وجد .
             </span>
         </span>
-    </span><![endif]><span dir=RTL></span><span lang=AR-JO
-                                                style='font-size:16.0pt;line-height:115%;font-family:AbdoLine;mso-ascii-font-family:
-Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        مطابقة العينات
-        لبطاقة البيان مع المواصفات القياسية الاردنية مع ذكر نسبة الضرر المادي المترتب
-        على اي مادة ان وجد .
-    </span><span dir=LTR style='font-size:16.0pt;line-height:
+        <span dir=LTR style='font-size:16.0pt;line-height:
 115%;font-family:"Arial",sans-serif;mso-bidi-font-family:AbdoLine;mso-bidi-language:
 AR-JO'><o:p></o:p></span>
-</p>
+    </p>
 
-<p class=MsoListParagraphCxSpMiddle dir=RTL style='margin-left:0cm;mso-add-space:
+    <p class=MsoListParagraphCxSpMiddle dir=RTL style='margin-left:0cm;mso-add-space:
 auto;text-align:right;tab-stops:-.05pt;direction:rtl;unicode-bidi:embed'>
-    <span dir=LTR style='font-size:9.0pt;line-height:115%;font-family:"Arial",sans-serif;
-mso-bidi-font-family:AbdoLine;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
-</p>
+        <span dir=LTR style='font-size:9.0pt;line-height:115%;font-family:"Arial",sans-serif;
+mso-bidi-font-family:AbdoLine;mso-bidi-language:AR-JO'></span>
+    </p>
 
-<p class=MsoListParagraphCxSpLast dir=RTL style='margin-left:0cm;mso-add-space:
+    <p class=MsoListParagraphCxSpLast dir=RTL style='margin-left:0cm;mso-add-space:
 auto;text-align:right;text-indent:0cm;mso-list:l0 level1 lfo1;tab-stops:-.05pt;
 direction:rtl;unicode-bidi:embed'>
-    <![if !supportLists]><span style='font-size:
+        <![if !supportLists]><span style='font-size:
 16.0pt;line-height:115%;font-family:"Arial",sans-serif;mso-fareast-font-family:
 Arial;mso-bidi-language:AR-JO'>
-        <span style='mso-list:Ignore'>
-            3.<span style='font:7.0pt "Times New Roman"'>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <span style='mso-list:Ignore'>
+                3.<span style='font:7.0pt "Times New Roman"'>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                </span>
             </span>
-        </span>
-    </span><![endif]><span dir=RTL></span><span lang=AR-JO
-                                                style='font-size:16.0pt;line-height:115%;font-family:AbdoLine;mso-ascii-font-family:
+        </span><![endif]><span dir=RTL></span><span lang=AR-JO
+                                                    style='font-size:16.0pt;line-height:115%;font-family:AbdoLine;mso-ascii-font-family:
 Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        لإجراءاتكم واعلامنا
-        لطفاً .<o:p></o:p>
-    </span>
-</p>
+            لإجراءاتكم واعلامنا
+            لطفاً .<o:p></o:p>
+        </span>
+    </p>
 
-<p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
-embed'>
+    @* <p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
+    embed'>
     <u>
-        <span lang=AR-JO style='font-size:15.0pt;line-height:115%;font-family:
-AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
-AR-JO'><span style='mso-spacerun:yes'>   </span><o:p></o:p></span>
+    <span lang=AR-JO style='font-size:15.0pt;line-height:115%;font-family:
+    AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
+    AR-JO'><span style='mso-spacerun:yes'>   </span><o:p></o:p></span>
     </u>
-</p>
+    </p> *@
 
-<p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
+    <p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
 embed'>
-    <span lang=AR-JO style='font-family:"Arial",sans-serif;mso-ascii-font-family:
+        <span lang=AR-JO style='font-family:"Arial",sans-serif;mso-ascii-font-family:
 Calibri;mso-ascii-theme-font:minor-latin;mso-hansi-font-family:Calibri;
 mso-hansi-theme-font:minor-latin;mso-bidi-font-family:Arial;mso-bidi-theme-font:
 minor-bidi;mso-bidi-language:AR-JO'><o:p>&nbsp;</o:p></span>
-</p>
+    </p>
 
-<div align=right>
+    <div align=right>
 
-    <table class=MsoTableGrid dir=rtl border=0 cellspacing=0 cellpadding=0
-           align=left style='border-collapse:collapse;border:none;mso-yfti-tbllook:1184;
+        <table class=MsoTableGrid dir=rtl border=0 cellspacing=0 cellpadding=0
+               align=left style='border-collapse:collapse;border:none;mso-yfti-tbllook:1184;
  mso-table-lspace:9.0pt;margin-left:6.75pt;mso-table-rspace:9.0pt;margin-right:
  6.75pt;mso-table-anchor-vertical:paragraph;mso-table-anchor-horizontal:margin;
  mso-table-left:left;mso-table-top:-.65pt;mso-padding-alt:0cm 5.4pt 0cm 5.4pt;
  mso-table-dir:bidi;mso-border-insideh:none;mso-border-insidev:none'>
-        <tr style='mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
-            <td width=340 valign=top style='width:254.85pt;padding:0cm 5.4pt 0cm 5.4pt'>
-                <p class=MsoNormal dir=RTL style='margin-top:0cm;margin-right:0cm;margin-bottom:
+            <tr style='mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
+                <td width=340 valign=top style='width:254.85pt;padding:0cm 5.4pt 0cm 5.4pt'>
+                    <p class=MsoNormal dir=RTL style='margin-top:0cm;margin-right:0cm;margin-bottom:
   0cm;margin-left:15.9pt;margin-bottom:.0001pt;text-align:justify;text-justify:
   kashida;text-kashida:10%;line-height:normal;direction:rtl;unicode-bidi:embed;
   mso-element:frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;
   mso-element-anchor-vertical:paragraph;mso-element-anchor-horizontal:margin;
   mso-element-top:-.65pt;mso-height-rule:exactly'>
-                    <span lang=AR-JO
-                          style='font-size:16.0pt;font-family:AbdoLine;mso-ascii-font-family:Arial;
+                        <span lang=AR-JO
+                              style='font-size:16.0pt;font-family:AbdoLine;mso-ascii-font-family:Arial;
   mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>عـ/العقيد<o:p></o:p></span>
-                </p>
-                <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
+                    </p>
+                    <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
   text-align:justify;text-justify:kashida;text-kashida:10%;line-height:normal;
   direction:rtl;unicode-bidi:embed;mso-element:frame;mso-element-frame-hspace:
   9.0pt;mso-element-wrap:around;mso-element-anchor-vertical:paragraph;
   mso-element-anchor-horizontal:margin;mso-element-top:-.65pt;mso-height-rule:
   exactly'>
-                    <span lang=AR-JO style='font-size:14.0pt;font-family:AbdoLine;
+                        <span lang=AR-JO style='font-size:14.0pt;font-family:AbdoLine;
   mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
   AR-JO'>قائد مستودعات المؤسسة الاستهلاكية العسكرية</span><span lang=AR-JO
                                                                 style='font-size:16.0pt;font-family:AbdoLine;mso-ascii-font-family:Arial;
   mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-                        <br>
-                        المقدم ايمن عاطف المجالي <br style='mso-special-character:line-break'>
-                        <![if !supportLineBreakNewLine]><br style='mso-special-character:line-break'>
-                        <![endif]>
-                    </span><span lang=AR-JO style='font-size:3.0pt;font-family:AbdoLine;
+                            <br>
+                            المقدم ايمن عاطف المجالـــــــــــــــــــــي <br style='mso-special-character:line-break'>
+                            <![if !supportLineBreakNewLine]><br style='mso-special-character:line-break'>
+                            <![endif]>
+                        </span><span lang=AR-JO style='font-size:3.0pt;font-family:AbdoLine;
   mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
   AR-JO'><o:p></o:p></span>
-                </p>
-            </td>
-        </tr>
-    </table>
+                    </p>
+                </td>
+            </tr>
+        </table>
 
-</div>
+    </div>
 
-<p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
+    <p class=MsoNormal dir=RTL style='text-align:right;direction:rtl;unicode-bidi:
 embed'>
-    <span lang=AR-JO style='font-size:16.0pt;line-height:115%;font-family:
+        <span lang=AR-JO style='font-size:16.0pt;line-height:115%;font-family:
 AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:
 AR-JO'><o:p>&nbsp;</o:p></span>
-</p>
+    </p>
 
-<p class=MsoNormal align=center dir=RTL style='margin-top:0cm;margin-right:
+    <p class=MsoNormal align=center dir=RTL style='margin-top:0cm;margin-right:
 2.4pt;margin-bottom:0cm;margin-left:0cm;margin-bottom:.0001pt;text-align:center;
 line-height:normal;tab-stops:30.75pt;direction:rtl;unicode-bidi:embed'>
-    <u>
-        <span lang=AR-JO style='font-size:15.0pt;font-family:BoutrosNewsH1;mso-bidi-language:
-AR-JO'><o:p><span style='text-decoration:none'>&nbsp;</span></o:p></span>
-    </u>
-</p>
+        <u>
+            <span lang=AR-JO style='font-size:15.0pt;font-family:BoutrosNewsH1;mso-bidi-language:
+AR-JO'></span>
+        </u>
+    </p>
 
-<p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
+    <p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
 text-align:right;line-height:normal;tab-stops:30.75pt;direction:rtl;unicode-bidi:
 embed'>
-    <u>
-        <span lang=AR-JO style='font-size:15.0pt;font-family:BoutrosNewsH1;
-mso-bidi-language:AR-JO'><o:p><span style='text-decoration:none'>&nbsp;</span></o:p></span>
-    </u>
-</p>
+        <u>
+            <span lang=AR-JO style='font-size:15.0pt;font-family:BoutrosNewsH1;
+mso-bidi-language:AR-JO'></span>
+        </u>
+    </p>
 
-<p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-text-align:right;tab-stops:154.85pt;direction:rtl;unicode-bidi:embed'>
-    <span lang=AR-JO style='font-size:13.0pt;line-height:115%;font-family:AbdoLine;
-mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        نسخة
-        إلى :<o:p></o:p>
-    </span>
-</p>
+    <p class="MsoNormal" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt; text-align:right; tab-stops:154.85pt; direction:rtl; unicode-bidi:embed">
+        <span lang="AR-JO" style="font-size:13.0pt; line-height:115%; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO">
+            نسخة إلى :<o:p></o:p>
+        </span>
+    </p>
 
-<p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-text-align:right;tab-stops:-.05pt;direction:rtl;unicode-bidi:embed'>
-    <span lang=AR-JO style='font-size:13.0pt;line-height:115%;font-family:AbdoLine;
-mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        <span style='mso-spacerun:yes'>   </span>ـ<span style='mso-tab-count:1'>      </span>مديرية
-        المؤسسة الاستهلاكية العسكرية <o:p></o:p>
-    </span>
-</p>
+    <p class="MsoNormal" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt; text-align:right; tab-stops:-.05pt; direction:rtl; unicode-bidi:embed">
+        <span lang="AR-JO" style="font-size:13.0pt; line-height:115%; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO">
+            ـ مديرية المؤسسة الاستهلاكية العسكرية <o:p></o:p>
+        </span>
+    </p>
 
-<p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-text-align:right;tab-stops:-.05pt;direction:rtl;unicode-bidi:embed'>
-    <span lang=AR-JO style='font-size:13.0pt;line-height:115%;font-family:AbdoLine;
-mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        <span style='mso-spacerun:yes'>  </span>ـ<span style='mso-tab-count:1'>       </span>الاتفاقية
-        :<span style='mso-spacerun:yes'>    </span>45/2023<o:p></o:p>
-    </span>
-</p>
+    <p class="MsoNormal" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt; text-align:right; tab-stops:-.05pt; direction:rtl; unicode-bidi:embed">
+        <span lang="AR-JO" style="font-size:13.0pt; line-height:115%; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO">
+            ـ الاتفاقية : 45/2023<o:p></o:p>
+        </span>
+    </p>
 
-<p class=MsoNormal dir=RTL style='margin-bottom:0cm;margin-bottom:.0001pt;
-text-align:right;tab-stops:-.05pt;direction:rtl;unicode-bidi:embed'>
-    <span lang=AR-JO style='font-size:13.0pt;line-height:115%;font-family:AbdoLine;
-mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
-        <span style='mso-spacerun:yes'> </span>ـ<span style='mso-tab-count:1'>        </span>المستودع
-        :<span style='mso-spacerun:yes'>   </span>24<o:p></o:p>
-    </span>
-</p>
+    <p class="MsoNormal" dir="RTL" style="margin-bottom:0cm;margin-bottom:.0001pt; text-align:right; tab-stops:-.05pt; direction:rtl; unicode-bidi:embed">
+        <span lang="AR-JO" style="font-size:13.0pt; line-height:115%; font-family:AbdoLine; mso-ascii-font-family:Arial; mso-hansi-font-family:Arial; mso-bidi-language:AR-JO">
+            ـ المستودع : 24<o:p></o:p>
+        </span>
+    </p>
 
-<p class=MsoNormal><o:p>&nbsp;</o:p></p>
 
-<p class=MsoNormal><o:p>&nbsp;</o:p></p>
+    <p class=MsoNormal><o:p>&nbsp;</o:p></p>
+
+    <p class=MsoNormal><o:p>&nbsp;</o:p></p>
 
 </div>
 
@@ -751,5 +752,49 @@ mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'
             // إظهار العناصر مرة أخرى بعد الطباعة
             $(".ignorForPdf").show();
         }, 500); // 500 مللي ثانية للتأكد من إخفاء العناصر قبل الطباعة
+    });
+</script>
+
+<script>
+    function convertToArabicNumerals(num) {
+        const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        return num.toString().split('').map(digit => arabicNumbers[parseInt(digit)]).join('');
+    }
+
+    function updateCurrentYear() {
+        var currentYear = new Date().getFullYear();
+        var arabicYear = convertToArabicNumerals(currentYear);
+        document.getElementById('current-year').textContent = arabicYear;
+    }
+
+    // تحديث السنة عند تحميل الصفحة
+    window.onload = updateCurrentYear;
+
+    // تحديث السنة كل يوم (86400000 مللي ثانية = يوم واحد)
+    setInterval(updateCurrentYear, 86400000);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment-hijri/2.1.2/moment-hijri.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // استخدام moment-hijri للحصول على السنة الهجرية الحالية
+        const currentHijriYear = moment().iYear(); // الحصول على السنة الهجرية بدقة
+
+        // عرض السنة الهجرية في العنصر المحدد
+        document.getElementById('hijri-year').textContent = currentHijriYear;
+    });
+</script>
+<script>
+    function convertToArabicNumbers(number) {
+        const arabicNumbers = '٠١٢٣٤٥٦٧٨٩';
+        return number.split('').map(digit => arabicNumbers[digit] || digit).join('');
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const hijriYearElement = document.getElementById('hijriYear');
+        if (hijriYearElement) {
+            hijriYearElement.textContent = convertToArabicNumbers(hijriYearElement.textContent);
+        }
     });
 </script>

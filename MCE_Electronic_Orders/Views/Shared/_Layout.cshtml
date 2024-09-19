@@ -37,6 +37,18 @@
             z-index: 9999;
             background: url(/img/Loader.gif) 50% 50% no-repeat rgb(249,249,249);
         }
+
+        #footer {
+            position: absolute; /* لتحريكه حسب الرغبة */
+            bottom: 0; /* تثبيته أسفل الصفحة */
+            right: 0; /* تحريكه إلى الجانب الأيمن */
+            width: auto; /* تحديد العرض بناءً على المحتوى */
+            z-index: 1000; /* للتأكد من أنه فوق المحتوى عند الحاجة */
+            background-color: #f8f9fa; /* لون الخلفية اختياري */
+            padding: 10px 20px; /* مسافة داخلية لتنسيق المحتوى */
+            border-top: 1px solid #e7e7e7; /* خط علوي */
+        }
+
     </style>
 </head>
 <body>
@@ -51,11 +63,26 @@
             <div class="loader"></div>
         </main>
     </div>
-    <footer class="border-top footer text-muted ignorForPdf" id="footer">
+    <b></b>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <p></p>
+    <footer class="footer text-muted ignorForPdf" id="footer">
         <div class="container">
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer>
+
     @*<script src="~/lib/jquery/dist/jquery.js"></script>*@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

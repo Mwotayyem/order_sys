@@ -1,0 +1,351 @@
+﻿using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MCE_Electronic_Orders.Models;
+using System.Collections.Generic;
+using System;
+using Oracle.ManagedDataAccess.Client;
+using Microsoft.Extensions.Configuration;
+using System.Data;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class MepsController : Controller
+    {
+        private readonly IConfiguration _configuration;
+        private readonly ModelContext _context;
+
+        public MepsController(ModelContext context, IConfiguration configuration)
+        {
+            _context = context;
+            _configuration = configuration;
+        }
+
+        // GET: Meps
+        public IActionResult Index()
+        {
+            var activeMarkets = _context.OrdersMarkets
+                .Where(m => m.ActiveFlag == 1)
+                .Select(m => new { m.StoreCode, m.MarketName })
+                .ToList();
+
+            ViewBag.MarketsList = new SelectList(activeMarkets, "StoreCode", "MarketName");
+
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Index(decimal natNo)
+        {
+            if (natNo.ToString().Length == 10)
+            {
+                var results = await (from master in _context.MepsMasters
+                                     join detail in _context.MepsDetails
+                                     on master.NatNo equals detail.NatNo
+                                     where master.NatNo == natNo
+                                     select new meps_mixs
+                                     {
+                                         NatNo = master.NatNo,
+                                         FullName = master.FullName,
+                                         Phone = detail.Phone,
+                                         NewMarket2 = detail.NewMarket2,
+                                         FullPerso = detail.FullPerso,
+                                         Flag = detail.Flag
+                                     }).ToListAsync();
+
+                if (results.Any())
+                {
+                    return View(results);
+                }
+                else
+                {
+                    ViewBag.Message = "No records found";
+                    return View(new List<meps_mixs>());
+                }
+            }
+            else
+            {
+                ViewBag.Message = "NatNo must be 10 digits";
+                return View(new List<meps_mixs>());
+            }
+        }
+
+        [HttpPost]
+        public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno)
+        {
+            try
+            {
+                // استخدام سلسلة الاتصال من appsettings.json
+                var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+                using (var connection = new OracleConnection(connectionString))
+                {
+                    connection.Open();
+
+                    string query = "SELECT DISTINCT NATIONAL_ID " +
+                                   "FROM marketspos.ARMYCARD_POSRECEIPT " +
+                                   "WHERE CURYEAR = 2024 AND POSNO = " + posno + " " +
+                                   "AND RECEIPTNO = " + rno + " " +
+                                   "AND BRANCHNO = " + bno;
+
+                    using (var command = new OracleCommand(query, connection))
+                    {
+                        var nationalId = command.ExecuteScalar();
+
+                        if (nationalId != null)
+                        {
+                            return new JsonResult(new { success = true, nationalId = nationalId.ToString() });
+                        }
+                        else
+                        {
+                            return new JsonResult(new { success = false, message = "لم يتم العثور على الرقم الوطني بناءً على المدخلات." });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return new JsonResult(new { success = false, message = "حدث خطأ أثناء معالجة الطلب." });
+            }
+        }
+
+        public JsonResult GetData(string Barcode)
+        {
+            try
+            {
+                Console.WriteLine($"Barcode received: {Barcode}");
+                if (!string.IsNullOrEmpty(Barcode) && Barcode.Length >= 10)
+                {
+                    var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+                    var query = @"
+                    SELECT DISTINCT
+                        master.NAT_NO AS NatNo,
+                        master.FULL_NAME AS FullName,
+                        detail.PHONE AS Phone,
+                        detail.NEW_MARKET2 AS NewMarket2,
+                        detail.FLAG AS Flag,
+                        detail.FULL_PERSO AS FullPerso,
+                        detail.PATCH_DATE AS PatchDate,
+                        detail.NEW_SERIAL AS NewSerial
+                    FROM
+                        MARKETSPOS.MEPS_MASTER master
+                    JOIN
+                        MARKETSPOS.MEPS_DETAILS detail
+                    ON
+                        master.NAT_NO = detail.NAT_NO
+                    WHERE
+                        TO_CHAR(master.NAT_NO) = :Barcode";
+
+                    using (var connection = new OracleConnection(connectionString))
+                    {
+                        connection.Open();
+
+                        using (var command = new OracleCommand(query, connection))
+                        {
+                            command.Parameters.Add(new OracleParameter("Barcode", Barcode));
+
+                            using (var reader = command.ExecuteReader())
+                            {
+                                var result = new List<object>();
+
+                                while (reader.Read())
+                                {
+                                    result.Add(new
+                                    {
+                                        NatNo = reader["NatNo"] != DBNull.Value ? reader["NatNo"].ToString() : null,
+                                        FullName = reader["FullName"] != DBNull.Value ? reader["FullName"].ToString() : null,
+                                        Phone = reader["Phone"] != DBNull.Value ? reader["Phone"].ToString() : null,
+                                        NewMarket2 = reader["NewMarket2"] != DBNull.Value ? reader["NewMarket2"].ToString() : null,
+                                        Flag = reader["Flag"] != DBNull.Value ? Convert.ToInt32(reader["Flag"]) : (int?)null,
+                                        FullPerso = reader["FullPerso"] != DBNull.Value ? reader["FullPerso"].ToString() : null,
+                                        PatchDate = reader["PatchDate"] != DBNull.Value ? reader["PatchDate"].ToString() : null,
+                                        NewSerial = reader["NewSerial"] != DBNull.Value ? reader["NewSerial"].ToString() : null
+                                    });
+                                }
+
+                                if (result.Count > 0)
+                                {
+                                    return new JsonResult(new { success = true, data = result });
+                                }
+                                else
+                                {
+                                    return new JsonResult(new { success = false, message = "يرجى التحقق من الرقم الوطني." });
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    return new JsonResult(new { success = false, message = "رقم وطني غير صالح." });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Exception: {ex.Message}");
+                return new JsonResult(new { success = false, message = "حدث خطأ أثناء معالجة الطلب." });
+            }
+        }
+        [HttpPost]
+        public JsonResult GetLastFiveTransactions(string nationalId, DateTime? startDate, DateTime? endDate, int? year, int? branchNo, int? receiptNo, int? posNo)
+        {
+            var response = new GetLastFiveTransactionsResponse
+            {
+                Success = false,
+                Message = "An error occurred",
+                Transactions = new List<Transaction>()
+            };
+
+            try
+            {
+                Console.WriteLine($"Received request: NationalId = {nationalId}, StartDate = {startDate}, EndDate = {endDate}, Year = {year}, BranchNo = {branchNo}, ReceiptNo = {receiptNo}, PosNo = {posNo}");
+
+                using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    connection.Open();
+
+                    string sqlQuery;
+
+                    if (!string.IsNullOrEmpty(nationalId) && !startDate.HasValue && !endDate.HasValue && !receiptNo.HasValue)
+                    {
+                        // Only nationalId provided
+                        sqlQuery = @"
+                WITH tt AS (
+                    SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                           MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                           TOTAL, DISCOUNTVALUE, NETVALUE
+                    FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                    WHERE NATIONAL_ID = :nationalId
+                    ORDER BY CURDATETIME DESC
+                )
+                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                       TOTAL, DISCOUNTVALUE, NETVALUE
+                FROM tt
+                WHERE ROWNUM <= 5
+                ORDER BY CURDATETIME DESC";
+                    }
+                    else if (startDate.HasValue && endDate.HasValue && !receiptNo.HasValue)
+                    {
+                        // NationalId and date range provided
+                        sqlQuery = @"
+                WITH tt AS (
+                    SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                           MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                           TOTAL, DISCOUNTVALUE, NETVALUE
+                    FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                    WHERE NATIONAL_ID = :nationalId
+                      AND CURDATETIME BETWEEN :startDate AND :endDate
+                    ORDER BY CURDATETIME DESC
+                )
+                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                       TOTAL, DISCOUNTVALUE, NETVALUE
+                FROM tt
+                ORDER BY CURDATETIME DESC";
+                    }
+                    else
+                    {
+                        // Year, BranchNo, ReceiptNo, PosNo provided
+                        sqlQuery = @"
+                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                       TOTAL, DISCOUNTVALUE, NETVALUE
+                FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                WHERE  CURYEAR = :year
+                  AND  BRANCHNO = :branchNo
+                  AND  RECEIPTNO = :receiptNo
+                  AND  POSNO = :posNo
+                ORDER BY CURDATETIME DESC";
+                    }
+
+                    using (var command = new OracleCommand(sqlQuery, connection))
+                    {
+                        if (!string.IsNullOrEmpty(nationalId) && !startDate.HasValue && !endDate.HasValue && !receiptNo.HasValue)
+                        {
+                            command.Parameters.Add(new OracleParameter("nationalId", nationalId ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("year", year ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("branchNo", branchNo ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("receiptNo", receiptNo ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("posNo", posNo ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("startDate", startDate.HasValue ? (object)startDate.Value : DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("endDate", endDate.HasValue ? (object)endDate.Value : DBNull.Value));
+                        }
+                        else if (startDate.HasValue && endDate.HasValue && !receiptNo.HasValue)
+                        {
+                            command.Parameters.Add(new OracleParameter("nationalId", nationalId ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("year", year ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("branchNo", branchNo ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("receiptNo", receiptNo ?? (object)DBNull.Value));
+                            //command.Parameters.Add(new OracleParameter("posNo", posNo ?? (object)DBNull.Value));
+                            command.Parameters.Add(new OracleParameter("startDate", startDate.HasValue ? (object)startDate.Value : DBNull.Value));
+                            command.Parameters.Add(new OracleParameter("endDate", endDate.HasValue ? (object)endDate.Value : DBNull.Value));
+                        }
+                        else
+                        {
+                            
+                            command.Parameters.Add(new OracleParameter("year", year ?? (object)DBNull.Value));
+                            command.Parameters.Add(new OracleParameter("branchNo", branchNo ?? (object)DBNull.Value));
+                            command.Parameters.Add(new OracleParameter("receiptNo", receiptNo ?? (object)DBNull.Value));
+                            command.Parameters.Add(new OracleParameter("posNo", posNo ?? (object)DBNull.Value));
+                            
+                        }
+                        
+
+                        using (var reader = command.ExecuteReader())
+                        {
+                            var transactions = new List<Transaction>();
+
+                            while (reader.Read())
+                            {
+                                transactions.Add(new Transaction
+                                {
+                                    CURDATETIME = reader.GetDateTime(0),
+                                    RECEIPTNO = reader.GetString(1),
+                                    BRANCHNO = reader.GetInt32(2),
+                                    MARKETNAME = reader.GetString(3),
+                                    SUM_TOTAL = reader.GetDecimal(4),
+                                    SUM_DISCOUNTVALUE = reader.GetDecimal(5),
+                                    SUM_NETVALUE = reader.GetDecimal(6)
+                                });
+                            }
+
+                            response.Success = true;
+                            response.Message = transactions.Count > 0 ? "Data retrieved successfully." : "No transactions found.";
+                            response.Transactions = transactions;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetLastFiveTransactions: {ex.Message}");
+                response.Message = $"Error: {ex.Message}";
+            }
+
+            return Json(response);
+        }
+
+
+        public class Transaction
+        {
+            public DateTime CURDATETIME { get; set; }
+            public string RECEIPTNO { get; set; }
+            public int BRANCHNO { get; set; }
+            public string MARKETNAME { get; set; }
+            public decimal SUM_TOTAL { get; set; }
+            public decimal SUM_DISCOUNTVALUE { get; set; }
+            public decimal SUM_NETVALUE { get; set; }
+        }
+
+        public class GetLastFiveTransactionsResponse
+        {
+            public bool Success { get; set; }
+            public string Message { get; set; }
+            public List<Transaction> Transactions { get; set; }
+        }
+    }
+}

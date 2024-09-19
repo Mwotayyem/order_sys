@@ -1,7 +1,114 @@
 ﻿@model MCE_Electronic_Orders.Models.meps_mixs
 
-@{ ViewData["Title"] = "index"; }
+@{
+    ViewData["Title"] = "index";
+}
+<style>
+    /* Modal Background */
+    .modal {
+        display: none; /* Hidden by default */
+        position: fixed; /* Stay in place */
+        z-index: 1000; /* Sit on top */
+        left: 0;
+        top: 0;
+        width: 100%; /* Full width */
+        height: 100%; /* Full height */
+        overflow: auto; /* Enable scroll if needed */
+        background-color: rgba(0, 0, 0, 0.5); /* Black w/ opacity */
+    }
 
+    /* Modal Content */
+    .modal-content {
+        background-color: #fff;
+        margin: 10% auto; /* 10% from the top and centered */
+        padding: 20px;
+        border-radius: 8px;
+        width: 90%; /* Adjust as needed */
+        max-width: 500px; /* Adjust as needed */
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Modal Body */
+    .modal-body {
+        margin-bottom: 20px;
+    }
+
+    /* Modal Footer */
+    .modal-footer {
+        text-align: right;
+    }
+
+        /* Close Button */
+        .modal-footer .btn {
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+            .modal-footer .btn:hover {
+                background-color: #0056b3;
+            }
+
+    .search-button {
+        background-color: #28a745; /* لون أخضر */
+        color: white; /* نص الزر باللون الأبيض */
+        border: none;
+        padding: 10px 50px; /* حجم الزر */
+        font-size: 20px; /* حجم الخط */
+        cursor: pointer;
+        border-radius: 5px; /* زوايا دائرية للزر */
+        margin-left: -1500px; /* المسافة الكبيرة بين الزر والتواريخ */
+    }
+
+        .search-button:hover {
+            background-color: #218838; /* لون أخضر أغمق عند المرور */
+        }
+
+    .button-container {
+        text-align: left; /* محاذاة المحتوى إلى اليسار */
+        margin-top: 10px; /* المسافة بين الزر وحقول التواريخ */
+        float: left; /* يجعل الحاوية تتحرك إلى اليسار */
+    }
+
+    #paginationControls {
+        display: flex;
+        justify-content: center; /* توسيط الأزرار وعناصر التحكم */
+        align-items: center; /* توسيط عمودي للأزرار */
+        margin-top: 20px; /* المسافة العلوية */
+    }
+
+        #paginationControls button {
+            background-color: #007bff; /* اللون الأساسي للأزرار */
+            color: white; /* لون النص */
+            border: none;
+            padding: 10px 20px; /* حجم الزر */
+            margin: 0 10px; /* المسافة بين الأزرار */
+            font-size: 16px; /* حجم الخط */
+            border-radius: 5px; /* زوايا دائرية */
+            cursor: pointer;
+            transition: background-color 0.3s, box-shadow 0.3s; /* تأثير التغيير السلس */
+        }
+
+            #paginationControls button:hover {
+                background-color: #0056b3; /* لون أغمق عند المرور */
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* ظل الزر عند المرور */
+            }
+
+            #paginationControls button:disabled {
+                background-color: #6c757d; /* لون الأزرار المعطلة */
+                cursor: not-allowed; /* تغيير شكل المؤشر عند المرور على الزر المعطل */
+            }
+
+        #paginationControls span {
+            font-size: 16px; /* حجم الخط */
+            margin: 0 15px; /* المسافة بين الأزرار والنص */
+            color: #333; /* لون النص */
+        }
+</style>
 <h4>استعلام بطاقات رفقاء السلاح</h4>
 <hr />
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
@@ -48,7 +155,19 @@
             <input id="POSNo" name="posno" class="form-control" style="width: 100%;" autocomplete="off" />
             <span class="text-danger"></span>
         </div>
+
     </div>
+    <div class="col-md-4">
+        <div class="form-group">
+            <label for="CURYEAR">السنة المالية</label>
+            <select id="CURYEAR" name="curYear" class="form-control">
+                <option value=""> السنة</option>
+                @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                {
+                    <option value="@year">@year</option>
+                }
+            </select>
+        </div>
 </div>
 
 
@@ -60,6 +179,18 @@
                 <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
                 <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatusByNationalId()" />
                 <span asp-validation-for="NatNo" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label for="startDate">تاريخ من:</label>
+                <input type="date" id="startDate" name="startDate" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label for="endDate">تاريخ إلى:</label>
+                <input type="date" id="endDate" name="endDate" class="form-control" />
+            </div>
+            <div>
+                <!-- زر البحث -->
+                <button type="button" class="search-button" onclick="fetchLastFiveTransactions()">بحث</button>
             </div>
         </td>
         <td style="text-align: center;">
@@ -112,126 +243,359 @@
         </td>
     </tr>
 </table>
-
 <div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
     <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
+</div>
+<div class="form-group">
+    <label for="searchInput">:</label>
+    <input type="text" id="searchInput" class="form-control" oninput="searchTable()" placeholder="البــــحــث...">
+</div>
+
+<div id="transactionsTable"></div>
+<div id="transactionsTableContainer"></div>
+
+<div id="paginationControls">
+    <button id="prevPage" onclick="changePage(-1)">السابق</button>
+    <span id="pageInfo"></span>
+    <button id="nextPage" onclick="changePage(1)">التالي</button>
+</div>
+
+@* <button type="button" onclick="fetchLastFiveTransactions()">بحث</button>
+ *@<!-- سيتم ملء هذا القسم بالبيانات عبر السكربت -->
+</div>
+<div id="customModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-body">
+            <p id="modal-message"></p>
+        </div>
+        <div class="modal-footer">
+            <button id="modal-ok" class="btn">موافق</button>
+        </div>
+    </div>
 </div>
 
 
 
+
+
 <script>
+    // Show the modal with a message
+    // Show the modal with a message
+    function showModal(message) {
+        document.getElementById('modal-message').innerText = message;
+        document.getElementById('customModal').style.display = 'block';
+    }
+
+    // Hide the modal
+    function hideModal() {
+        document.getElementById('customModal').style.display = 'none';
+    }
+
+    // Add event listener for OK button
+    document.getElementById('modal-ok').addEventListener('click', hideModal);
+
+    // Example usage in your AJAX call
+
     function checkItemStatusByNationalId() {
-        var itm_no = $("#Txt_Barcode").val();
-        if (itm_no.length >= 8) {
-            $.ajax({
-                url: "/Meps/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no },
-                success: function (response) {
-                    if (response.success) {
-                        // تحديث الحقول بالقيم الجديدة
-                        if (response.data.length > 0) {
-                            var item = response.data[0]; // افترض أن هناك عنصر واحد فقط
+        return new Promise(function (resolve, reject) {
+            var itm_no = document.getElementById('Txt_Barcode').value.trim();
 
-                            $("#ItemFullName").val(item.fullName);
-                            $("#ItemPhone").val(item.phone);
-                            $("#ItemNewMarket2").val(item.newMarket2);
-                            $("#ItemFullPerso").val(item.fullPerso);
+            if (itm_no === "") {
+                resolve(); // لا تفعل شيئًا إذا كان الحقل فارغًا، لكن أنهِ الدالة
+                return;
+            }
 
-                            var flagText;
-                            switch (item.flag) {
-                                case 0:
-                                    flagText = "غير مسلم";
-                                    break;
-                                case 1:
-                                    flagText = "مسلم";
-                                    break;
-                                case 2:
-                                    flagText = "اعيدت للمديرية";
-                                    break;
-                                case 3:
-                                    flagText = "استلمت من اللجنة";
-                                    break;
-                                default:
-                                    flagText = "حالة غير معروفة";
-                                    break;
+            if (itm_no.length >= 10) { // تأكد من أن الرقم يتوافق مع طول الرقم الوطني
+                var xhr = new XMLHttpRequest();
+                xhr.open("POST", "/Meps/GetData", true);
+                xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+                xhr.onload = function () {
+                    if (xhr.status === 200) {
+                        var response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            if (response.data.length > 0) {
+                                var item = response.data[0]; // افترض أن هناك عنصر واحد فقط
+
+                                document.getElementById('ItemFullName').value = item.fullName || '';
+                                document.getElementById('ItemPhone').value = item.phone || '';
+                                document.getElementById('ItemNewMarket2').value = item.newMarket2 || '';
+                                document.getElementById('ItemFullPerso').value = item.fullPerso || '';
+
+                                var flagText;
+                                switch (item.flag) {
+                                    case 0:
+                                        flagText = "غير مسلم";
+                                        break;
+                                    case 1:
+                                        flagText = "مسلم";
+                                        break;
+                                    case 2:
+                                        flagText = "اعيدت للمديرية";
+                                        break;
+                                    case 3:
+                                        flagText = "استلمت من اللجنة";
+                                        break;
+                                    default:
+                                        flagText = "حالة غير معروفة";
+                                        break;
+                                }
+                                document.getElementById('ItemFlag').value = flagText || '';
+
+                                document.getElementById('ItemPatchDate').value = item.patchDate || '';
+                                document.getElementById('ItemNewSerial').value = item.newSerial || '';
+
+                                // Call fetchLastFiveTransactions after validating data
+                                resolve(); // حل Promise بعد الانتهاء من المعالجة
+                            } else {
+                                showModal("لا توجد بيانات للرقم الوطني المدخل.");
+                                resolve(); // حل Promise حتى لو لم تكن هناك بيانات
                             }
-                            $("#ItemFlag").val(flagText);
-
-                            $("#ItemPatchDate").val(item.patchDate);
-                            $("#ItemNewSerial").val(item.newSerial);
                         } else {
-                            // يمكن أن تكون هنا رسالة توضح أنه لا توجد بيانات
-                            alert("لا توجد بيانات للرقم الوطني المدخل.");
+                            showModal(response.message);
+                            reject(); // رفض Promise في حالة حدوث خطأ
                         }
                     } else {
-                        // رسالة إذا لم يكن هناك نجاح في الاستعلام
-                        alert(response.message);
+                        showModal("حدث خطأ أثناء استرجاع البيانات.");
+                        reject(); // رفض Promise في حالة حدوث خطأ
                     }
-                },
-                error: function (request, status, error) {
-                    alert("حدث خطأ أثناء استرجاع البيانات.");
-                }
-            });
-        }
+                };
+                xhr.send("Barcode=" + encodeURIComponent(itm_no));
+            } else {
+                showModal("رقم وطني غير صالح.");
+                resolve(); // حل Promise في حالة رقم وطني غير صالح
+            }
+        });
     }
 
 
 
 
+    // المتغيرات
+    var currentPage = 1; // الصفحة الحالية
+    var rowsPerPage = 5; // عدد الصفوف لكل صفحة
+    var transactions = []; // بيانات المعاملات
+    var filteredTransactions = []; // البيانات بعد التصفية
+
+
+    function fetchLastFiveTransactions() {
+        return new Promise(function (resolve, reject) {
+            var nationalId = document.getElementById('Txt_Barcode').value.trim();
+            var startDate = document.getElementById('startDate').value;
+            var endDate = document.getElementById('endDate').value;
+            var year = document.getElementById('CURYEAR').value; // إدخال السنة المالية
+            var branchNo = document.getElementById('BranchNo').value; // اختيار رقم السوق
+            var receiptNo = document.getElementById('ReceiptNo').value; // إدخال رقم الفاتورة
+            var posNo = document.getElementById('POSNo').value; // إدخال رقم النقطة
+            if (nationalId.length >= 10) {
+                $.ajax({
+                    url: '/Meps/GetLastFiveTransactions',
+                    type: 'POST',
+                    data: {
+                        nationalId: nationalId,
+                        startDate: startDate ? startDate : null,
+                        endDate: endDate ? endDate : null,
+                        year: year,
+                        branchNo: branchNo,
+                        receiptNo: receiptNo,
+                        posNo: posNo
+                        
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            transactions = response.transactions; // حفظ البيانات
+                            filteredTransactions = transactions.slice(); // تهيئة بيانات التصفية
+                            currentPage = 1; // إعادة تعيين الصفحة الحالية
+                            renderTable(); // عرض البيانات
+                            resolve(); // حل Promise بعد نجاح المعالجة
+                        } else {
+                            alert(response.message);
+                            reject(); // رفض Promise في حالة حدوث خطأ
+                        }
+                    },
+                    error: function () {
+                        alert('فشل في الحصول على البيانات.');
+                        reject(); // رفض Promise في حالة حدوث خطأ
+                    }
+                });
+            } else {
+                // alert('الرجاء إدخال رقم وطني صالح.');
+                // reject(); // رفض Promise إذا لم يكن الرقم الوطني صالحاً
+            }
+        });
+    }
+
+    // دالة لإنشاء الجدول وعرض الصفحة الحالية
+    function renderTable() {
+        var start = (currentPage - 1) * rowsPerPage;
+        var end = start + rowsPerPage;
+        var paginatedTransactions = filteredTransactions.slice(start, end);
+
+        var tableHtml = "<table class='table'><thead><tr>";
+        tableHtml += "<th onclick=\"sortTable('receiptno')\">رقم الفاتورة</th>";
+        tableHtml += "<th onclick=\"sortTable('curdatetime')\">تاريخ الفاتورة</th>";
+        tableHtml += "<th>السوق</th>";
+        tableHtml += "<th onclick=\"sortTable('suM_TOTAL')\">إجمالي المبلغ</th>";
+        tableHtml += "<th>قيمة الخصم</th>";
+        tableHtml += "<th onclick=\"sortTable('suM_NETVALUE')\">الصافي</th>";
+        tableHtml += "</tr></thead><tbody>";
+
+        paginatedTransactions.forEach(function (transaction) {
+            tableHtml += "<tr>";
+            tableHtml += "<td>" + transaction.receiptno + "</td>";
+            tableHtml += "<td>" + new Date(transaction.curdatetime).toLocaleDateString() + "</td>";
+            tableHtml += "<td>" + transaction.marketname + "</td>";
+            tableHtml += "<td>" + transaction.suM_TOTAL.toFixed(2) + "</td>";
+            tableHtml += "<td>" + transaction.suM_DISCOUNTVALUE.toFixed(2) + "</td>";
+            tableHtml += "<td>" + transaction.suM_NETVALUE.toFixed(2) + "</td>";
+            tableHtml += "</tr>";
+        });
+
+        tableHtml += "</tbody></table>";
+
+        $('#transactionsTableContainer').html(tableHtml);
+        updatePaginationControls();
+    }
+
+    // دالة لتحديث أزرار التصفح (الصفحة التالية والسابقة)
+    function updatePaginationControls() {
+        var totalPages = Math.ceil(filteredTransactions.length / rowsPerPage);
+
+        // تحديث معلومات الصفحة
+        document.getElementById('pageInfo').textContent = `الصفحة ${currentPage} من ${totalPages}`;
+
+        // عرض أو إخفاء أزرار التصفح
+        var paginationControls = document.getElementById('paginationControls');
+        if (totalPages > 1) {
+            paginationControls.style.display = ''; // إظهار أزرار التصفح
+            document.getElementById('prevPage').style.display = (currentPage > 1) ? '' : 'none';
+            document.getElementById('nextPage').style.display = (currentPage < totalPages) ? '' : 'none';
+        } else {
+            paginationControls.style.display = 'none'; // إخفاء أزرار التصفح إذا كانت الصفحة الواحدة
+        }
+
+        // تمكين أو تعطيل أزرار التصفح
+        document.getElementById('prevPage').disabled = currentPage === 1;
+        document.getElementById('nextPage').disabled = currentPage === totalPages;
+    }
+
+    // دالة لتغيير الصفحة
+    function changePage(direction) {
+        var newPage = currentPage + direction;
+        if (newPage >= 1 && newPage <= Math.ceil(filteredTransactions.length / rowsPerPage)) {
+            currentPage = newPage;
+            renderTable();
+        }
+    }
+
+    // دالة البحث في البيانات
+    function searchTable() {
+        var input = document.getElementById('searchInput').value.toLowerCase(); // قيمة البحث
+        filteredTransactions = transactions.filter(function (transaction) {
+            return transaction.receiptno.toString().toLowerCase().includes(input) ||
+                transaction.marketname.toLowerCase().includes(input) ||
+                transaction.suM_DISCOUNTVALUE.toString().toLowerCase().includes(input) ||
+                transaction.suM_NETVALUE.toString().toLowerCase().includes(input);
+        });
+
+        currentPage = 1; // العودة إلى الصفحة الأولى بعد البحث
+        renderTable(); // إعادة عرض البيانات
+    }
+
+    // إضافة حدث البحث المباشر عند الكتابة
+    document.getElementById('searchInput').addEventListener('input', function () {
+        searchTable();
+    });
+
+    // دالة لفرز الجدول
+    var sortOrder = true; // true للترتيب التصاعدي، false للترتيب التنازلي
+    function sortTable(column) {
+        filteredTransactions.sort(function (a, b) {
+            var valA = a[column];
+            var valB = b[column];
+
+            // إذا كان العمود هو التاريخ، قم بترتيب باستخدام الكائن Date
+            if (column === 'curdatetime') {
+                valA = new Date(a.curdatetime);
+                valB = new Date(b.curdatetime);
+            }
+
+            if (sortOrder) {
+                return valA > valB ? 1 : -1;
+            } else {
+                return valA < valB ? 1 : -1;
+            }
+        });
+
+        sortOrder = !sortOrder; // تغيير اتجاه الترتيب في كل مرة يتم الضغط على العمود
+
+        renderTable(); // إعادة رسم الجدول بالبيانات المرتبة
+    }
+
+    // إخفاء أزرار التصفح عند تحميل الصفحة لأول مرة
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('paginationControls').style.display = 'none';
+    });
+
+
+
+
+
+
     // الدالة التي تقوم بجلب الرقم الوطني بناءً على الثلاث متغيرات
-    function getNationalId() {
+    function getNationalIdAndCheckStatus() {
         var rno = $("#ReceiptNo").val();
         var bno = $("#BranchNo").val();
         var posno = $("#POSNo").val();
 
         if (rno && bno && posno) {
-            // Show the loading spinner
             $("#loading-spinner").show();
 
-            $.ajax({
+            return $.ajax({
                 url: "/Meps/GetNationalIdByDetails",
                 type: "POST",
                 data: {
                     rno: rno,
                     bno: bno,
                     posno: posno
-                },
-                success: function (response) {
-                    // Hide the loading spinner
-                    $("#loading-spinner").hide();
-
-                    if (response.success) {
-                        $("#Txt_Barcode").val(response.nationalId);
-                        // Automatically call the checkItemStatusByNationalId function after updating the national ID
-                        checkItemStatusByNationalId();
-                    } else {
-                        alert(response.message);
-                    }
-                },
-                error: function (request, status, error) {
-                    // Hide the loading spinner
-                    $("#loading-spinner").hide();
-                    alert("حدث خطأ أثناء استرجاع البيانات.");
                 }
+            }).then(function (response) {
+                $("#loading-spinner").hide();
+
+                if (response.success) {
+                    $("#Txt_Barcode").val(response.nationalId);
+                    var nationalId = $("#Txt_Barcode").val().trim();
+
+                    if (nationalId.length >= 10) {
+                        return checkItemStatusByNationalId() // تنفيذ checkItemStatusByNationalId أولاً
+                            .then(fetchLastFiveTransactions); // ثم تنفيذ fetchLastFiveTransactions
+                    } else {
+                        // alert('الرقم الوطني غير صحيح.');
+                        // return $.Deferred().reject(); // رفض Promise في حالة رقم وطني غير صحيح
+                    }
+                } else {
+                    alert(response.message);
+                    return $.Deferred().reject(); // رفض Promise في حالة حدوث خطأ
+                }
+            }).fail(function () {
+                $("#loading-spinner").hide();
+                alert("حدث خطأ أثناء استرجاع البيانات.");
             });
         }
     }
 
-
-    // ربط الدالة getNationalId بحدث الضغط على Enter عند إدخال الثلاث متغيرات
-    $("[id$=ReceiptNo], [id$=BranchNo], [id$=POSNo]").on('keypress', function (e) {
-        if (e.which == 13) { // تحقق من أن المفتاح المضغوط هو Enter
-            getNationalId();
-        }
+    // الآن نربط الدالة الجديدة بزر البحث
+    $(".search-button").on('click', function () {
+        getNationalIdAndCheckStatus()
+            .then(function () {
+                // نجاح جميع العمليات
+            })
+            .catch(function (error) {
+                // التعامل مع أي خطأ قد يحدث
+                console.error('حدث خطأ:', error);
+            });
     });
 
-    // ربط الدالة checkItemStatusByNationalId بالضغط على Enter في حقل Txt_Barcode
-    $("[id$=Txt_Barcode]").on('keypress', function (e) {
-        if (e.which == 13) {
-            checkItemStatusByNationalId();
-        }
-    });
+
 </script>
 <script>
     $(document).ready(function () {
@@ -241,6 +605,9 @@
         });
     });
 </script>
+
+
+
 <script>
     function reloadPage() {
         location.reload();  // هذا الكود يعيد تحميل الصفحة الحالية
@@ -249,3 +616,6 @@
 
 </script>
 
+<script>
+
+</script>

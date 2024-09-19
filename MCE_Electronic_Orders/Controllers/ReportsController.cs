@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -29,7 +30,35 @@ namespace MCE_Electronic_Orders.Controllers
         //}
 
         // GET: ReportsController/Details/5
+            private string connectionString = "DefaultConnection"; // ضع هنا سلسلة الاتصال الخاصة بك
 
+            public ActionResult GetHijriYear()
+            {
+                string hijriYear = "";
+
+                // استخدم ADO.NET للاتصال بقاعدة البيانات
+                using (OracleConnection connection = new OracleConnection(connectionString))
+                {
+                    connection.Open();
+
+                    string query = "SELECT TO_CHAR(SYSDATE, 'YYYY', 'NLS_CALENDAR=''ARABIC hijrah''') AS hijri_year FROM dual";
+
+                    using (OracleCommand command = new OracleCommand(query, connection))
+                    {
+                        // تنفيذ الاستعلام وجلب النتيجة
+                        OracleDataReader reader = command.ExecuteReader();
+                        if (reader.Read())
+                        {
+                            hijriYear = reader["hijri_year"].ToString();
+                        }
+                    }
+                }
+
+                // تمرير السنة الهجرية إلى العرض (View)
+                ViewBag.HijriYear = hijriYear;
+
+                return View();
+            }
 
         public IActionResult Spend_Income_MixedStoreOrders_RPT(string no, StoresMixedViews sm)
         {
@@ -246,28 +275,85 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult lab_test(decimal captuerNo)
         {
-            //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+            var header = _context.VStoreCheckItems
+                        .Where(d => d.CapturenoH == captuerNo)
+                        .ToList();
 
+            var hijriData = GetHijriYearAndMonthFromDatabase();
 
-            var header = _context.VStoreCheckItems.Where(d => d.CapturenoH == captuerNo).ToList();
-            if (header.Count > 0)
+            var tables = new VStoreCheckItem
             {
+                View_Collection = header
+            };
 
-                var tables = new VStoreCheckItem
-                {
-                    View_Collection = header
-                };
+            ViewBag.HijriYear = hijriData.HijriYear;
+            ViewBag.HijriMonth = hijriData.HijriMonth;
+            ViewBag.GregorianMonth = hijriData.GregorianMonth; // Add the Gregorian month
 
-                return View(tables);
-            }
-            else
-            {
-                return View();
-
-            }
-
+            return View(tables);
         }
 
+
+        private (string HijriYear, string HijriMonth, string GregorianMonth) GetHijriYearAndMonthFromDatabase()
+        {
+            string hijriMonth = "";
+            string hijriYear = "";
+            string gregorianMonth = "";
+            var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+
+                string queryYear = "SELECT TO_CHAR(SYSDATE, 'YYYY', 'NLS_CALENDAR=''ARABIC hijrah''') AS hijri_year FROM dual";
+                string queryMonth = "SELECT TO_CHAR(SYSDATE, 'MONTH', 'NLS_CALENDAR=''ARABIC hijrah''') AS hijri_month FROM dual";
+                string queryGregorianMonth = @"
+            SELECT CASE TO_CHAR(SYSDATE, 'MM')
+                WHEN '01' THEN 'كانون الثاني'
+                WHEN '02' THEN 'شباط'
+                WHEN '03' THEN 'آذار'
+                WHEN '04' THEN 'نيسان'
+                WHEN '05' THEN 'أيار'
+                WHEN '06' THEN 'حزيران'
+                WHEN '07' THEN 'تموز'
+                WHEN '08' THEN 'آب'
+                WHEN '09' THEN 'أيلول'
+                WHEN '10' THEN 'تشرين الأول'
+                WHEN '11' THEN 'تشرين الثاني'
+                WHEN '12' THEN 'كانون الأول'
+            END AS arabic_month
+            FROM dual";
+
+                using (OracleCommand commandYear = new OracleCommand(queryYear, connection))
+                {
+                    OracleDataReader readerYear = commandYear.ExecuteReader();
+                    if (readerYear.Read())
+                    {
+                        hijriYear = readerYear["hijri_year"].ToString();
+                    }
+                }
+
+                using (OracleCommand commandMonth = new OracleCommand(queryMonth, connection))
+                {
+                    OracleDataReader readerMonth = commandMonth.ExecuteReader();
+                    if (readerMonth.Read())
+                    {
+                        hijriMonth = readerMonth["hijri_month"].ToString();
+                    }
+                }
+
+                using (OracleCommand commandGregorianMonth = new OracleCommand(queryGregorianMonth, connection))
+                {
+                    OracleDataReader readerGregorianMonth = commandGregorianMonth.ExecuteReader();
+                    if (readerGregorianMonth.Read())
+                    {
+                        gregorianMonth = readerGregorianMonth["arabic_month"].ToString();
+                    }
+                }
+            }
+
+            return (hijriYear, hijriMonth, gregorianMonth);
+        }
 
 
 
