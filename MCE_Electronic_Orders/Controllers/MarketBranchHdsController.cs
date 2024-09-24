@@ -19,6 +19,7 @@ using iTextSharp.text;
 using ClosedXML.Excel;
 using System.Text;
 using DocumentFormat.OpenXml.InkML;
+using Newtonsoft.Json;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -314,6 +315,13 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
+        [HttpGet]
+        public IActionResult GetLastCaptureNo()
+        {
+            // استعلام لجلب آخر رقم توريدة
+            var lastCaptureNo = _context.StoreCheckItemsHds.OrderByDescending(x => x.Captureno).FirstOrDefault()?.Captureno ?? 0;
+            return Json(lastCaptureNo);
+        }
 
         [HttpPost]
         public JsonResult ReceiptSer()
@@ -340,66 +348,103 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        //[HttpPost]
+        //public JsonResult GetData(string Barcode, Int64 CompNo)
+        //{
+        //    if (Barcode != null && Barcode.Length >= 8)
+        //    {
+
+        //        var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
+        //        if (CompNo == 0)
+        //        {
+        //            CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
+
+        //        }
+        //        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
+
+        //        var _itemData = (from c in _context.CommdivViews
+        //                         join d in _context.Items on c.ItemCode equals d.ItemCode
+
+        //                         // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
+        //                         where c.ItemCode == Barcode || c.Barcode == Barcode && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
+        //                         select new
+        //                         {
+        //                             c.FullName,
+        //                             c.ItemCode,
+        //                             c.ItemSalesPrice,
+        //                             c.Barcode,
+        //                             //c.AgrmntCompCode,
+        //                             //c.CompName,
+        //                             AgrmntNo = c.AgrmntNo,
+        //                             AgrmntCompCode = c.AgrmntCompCode,
+        //                             CompName = c.CompName,
+        //                             //COST_PRICE = h.COST_PRICE,
+        //                             BrandName = c.BrandName,
+        //                             //Storeid = d.Storeid,
+        //                             VolumeCapicity = c.VolumeCapicity,
+        //                             VolumeUnit = c.VolumeUnit,
+        //                             Country = c.Country,
+        //                             //ItemNo = d.ItemNo
+        //                             /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
+        //                         }).ToList();
+
+
+
+        //        if (_Item.Count() > 0)
+        //        {
+        //            return new JsonResult(_itemData.ToList());
+        //        }
+        //        else
+        //        {
+        //            return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+
+        //        }
+        //    }
+        //    else
+        //    {
+        //        return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+        //    }
+
+        //}
+
+
         [HttpPost]
-        public JsonResult GetData(string Barcode, Int64 CompNo)
+        public JsonResult GetDataByAgrmntNo(int AgrmntNo, long CompNo)
         {
-            if (Barcode != null && Barcode.Length >= 8)
+            try
             {
+                var items = _context.CommdivViews
+                    .Where(m => m.AgrmntNo == AgrmntNo.ToString() && (m.AgrmntCompCode == CompNo || CompNo == 0))
+                    .Select(o => new
+                    {
+                        o.FullName,
+                        o.ItemCode,
+                        o.ItemSalesPrice,
+                        o.Barcode,
+                        o.AgrmntNo,
+                        o.AgrmntCompCode,
+                        o.CompName,
+                        o.BrandName,
+                        o.VolumeCapicity,
+                        o.VolumeUnit,
+                        o.Country,
+                        o.COST_PRICE,
+                        
+                    })
+                    .ToList();
 
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
-                if (CompNo == 0)
-                {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
-
-                }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
-
-                var _itemData = (from c in _context.CommdivViews 
-                                 join d in _context.Items on c.ItemCode equals d.ItemCode
-
-                                 // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
-                                 where c.ItemCode == Barcode || c.Barcode==Barcode  && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
-                                 select new
-                                 {
-                                     c.FullName,
-                                     c.ItemCode,
-                                     c.ItemSalesPrice,
-                                     c.Barcode,
-                                     //c.AgrmntCompCode,
-                                     //c.CompName,
-                                     AgrmntNo = c.AgrmntNo,
-                                     AgrmntCompCode = c.AgrmntCompCode,
-                                     CompName = c.CompName,
-                                     //COST_PRICE = h.COST_PRICE,
-                                     BrandName = c.BrandName,
-                                     //Storeid = d.Storeid,
-                                     VolumeCapicity = c.VolumeCapicity,
-                                     VolumeUnit = c.VolumeUnit,
-                                     Country = c.Country,
-                                     //ItemNo = d.ItemNo
-                                     /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
-                                 }).ToList();
-
-
-
-                if (_Item.Count() > 0)
-                {
-                    return new JsonResult(_itemData.ToList());
-                }
-                else
-                {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
-
-                }
+                return Json(items.Count > 0 ? items : null);
             }
-            else
+            catch (Exception ex)
             {
-                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
+                // سجل الخطأ أو التعامل معه
+                return Json(new { error = ex.Message });
             }
-
         }
+
+
 
         public IActionResult GetDetails(decimal Captureno)
         {
@@ -719,326 +764,87 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         }
 
 
-
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> savedata(StoreCheckItemsHd StoreCheckItemsHd, Mixed_Check_Hd_Dtl DTL)
+        public async Task<IActionResult> GetLastSequenceValue()
         {
             try
-            {   
-                if (ModelState.IsValid)
+            {
+                using (var connection = _context.Database.GetDbConnection())
                 {
-                    long _Flag;
-                    long capno;
-                    try
+                    await connection.OpenAsync();
+                    using (var command = connection.CreateCommand())
                     {
-                        capno = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-                        if (capno == 0)
-                        {
-                            capno = long.Parse(_context.StoreCheckItemsHds.Max(o => o.Captureno + 1).ToString());
+                        command.CommandText = "SELECT last_number FROM user_sequences WHERE sequence_name = 'STORE_CHECK_ITEMS_CAPTURENO'";
 
-                        }
-                        var cc = _context.StoreCheckItemsHds.Select(o => new { o.Flag, o.Captureno }).Where(m => m.Captureno == capno).SingleOrDefault();
+                        var lastNumber = await command.ExecuteScalarAsync();
 
-                        if (cc is null)
-                        {
-                            _Flag = -1;
-                        }
-                        else
-                        {
-                            _Flag = long.Parse(cc.Flag.ToString());
-
-                        }
-
-                    }
-                    catch (Exception)
-
-                    {
-
-                        _Flag = -1;
-                    }
-
-
-
-
-                    if (int.Parse(_Flag.ToString()) == -1)
-                    {
-
-                        try
-                        {
-
-
-
-                            StoreCheckItemsHd.Flag = _Flag;
-                            StoreCheckItemsHd.Enterdate = DateTime.Now;
-                            StoreCheckItemsHd.Createduser = HttpContext.User.Identity.Name;
-                            StoreCheckItemsHd.Description = DTL.Description;
-
-
-
-                            _context.StoreCheckItemsHds.Add(StoreCheckItemsHd);
-
-                            _context.SaveChanges();
-                            EDT();
-                        }
-                        catch (Exception ex)
-                        {
-                            string ms = ex.InnerException.Message;
-                                using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                                {
-                                    OracleCommand cmd = new OracleCommand();
-
-                                    string strinsert1;
-                                    // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
-
-
-
-                                    strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
-
-
-
-                                    connection.Open();
-                                    cmd.Connection = connection;
-
-                                    cmd.CommandType = CommandType.Text;
-                                    cmd.CommandText = strinsert1;
-
-
-                                    cmd.ExecuteNonQuery();
-
-                                    connection.Close();
-                                    connection.Dispose();
-
-                                    //    // بعد التحديث، قم بإرجاع استجابة ناجحة
-                                    //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
-                                    //}
-
-
-                                    /////////////
-                                    //_context.ItemPrices.Add(ItemPrice);
-                                    //_context.SaveChanges();
-
-                                    return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
-                                }
-
-                            }
-
-
-                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
-                        try
-                        {
-
-
-                            var StoreCheckItemsDtls = new StoreCheckItemsDtl
-                            {
-                                Captureno = Max,
-                                Itemno = DTL.Itemno,
-                                Itemname = DTL.Itemname,
-                                Itemqty = 0,
-                                Result = DTL.Result,
-                                Note = DTL.Note,
-                                Bookno = DTL.Bookno,
-                                Barcode = DTL.Barcode,
-                                CostPrice = 0,
-                                Storeid = DTL.Storeid,
-                                LAPRESULT = 0,
-                                LAPBOOKNO = "0",
-                                LAPNOTS = "0"
-
-                            };
-
-
-                            _context.StoreCheckItemsDtls.Add(StoreCheckItemsDtls);
-
-                            await _context.SaveChangesAsync();
-                            
-                            return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-                        }
-                        catch (Exception ex)
-                        {
-                            string ms = ex.InnerException.Message;
-                            using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                            {
-                                OracleCommand cmd = new OracleCommand();
-
-                                string strinsert1;
-                                // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
-
-
-
-                                strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
-
-
-
-                                connection.Open();
-                                cmd.Connection = connection;
-
-                                cmd.CommandType = CommandType.Text;
-                                cmd.CommandText = strinsert1;
-
-
-                                cmd.ExecuteNonQuery();
-
-                                connection.Close();
-                                connection.Dispose();
-
-                                //    // بعد التحديث، قم بإرجاع استجابة ناجحة
-                                //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
-                                //}
-
-
-                                /////////////
-                                //_context.ItemPrices.Add(ItemPrice);
-                                //_context.SaveChanges();
-
-                                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
-                            }
-
-                        }
-
-                    }
-                    else
-                    {
-
-
-                        Max = long.Parse(_context.StoreCheckItemsHds.Where(m => m.Flag == 0).Max(o => o.Captureno).ToString());
-
-                        //إضافة بيانات إلى الجدول MarketBranchDtl
-                        try
-                        {
-
-
-                            var marketstoreDtl = new StoreCheckItemsDtl
-                            {
-
-
-                                Captureno = Max,
-                                Itemno = DTL.Itemno,
-                                Itemname = DTL.Itemname,
-                                Itemqty = 0,
-                                //ItemStatus = 1,
-                                //CreatedDate = MHD.CreatedDate2,
-                                //CreatedUser = MHD.CreatedUser2,
-                                //ModifiedUser = MHD.ModifiedUser2,
-                                //ModifiedDate = MHD.ModifiedDate2,
-                                Note = DTL.Note,
-                                Bookno = DTL.Bookno,
-                                Result = DTL.Result,
-                                Barcode = DTL.Barcode,
-                                CostPrice =0,
-                                Storeid = DTL.Storeid,
-                                 LAPRESULT = 0,
-                                LAPBOOKNO = "0",
-                                LAPNOTS = "0"
-                            };
-
-                            _context.StoreCheckItemsDtls.Add(marketstoreDtl);
-
-                            await _context.SaveChangesAsync();
-
-                            return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
-                        }
-                        catch (Exception ex)
-                        {
-                            string ms = ex.InnerException.Message;
-                            using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                            {
-                                OracleCommand cmd = new OracleCommand();
-
-                                string strinsert1;
-                                // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
-
-
-
-                                strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
-
-
-
-                                connection.Open();
-                                cmd.Connection = connection;
-
-                                cmd.CommandType = CommandType.Text;
-                                cmd.CommandText = strinsert1;
-
-
-                                cmd.ExecuteNonQuery();
-
-                                connection.Close();
-                                connection.Dispose();
-
-                                //    // بعد التحديث، قم بإرجاع استجابة ناجحة
-                                //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
-                                //}
-
-
-                                /////////////
-                                //_context.ItemPrices.Add(ItemPrice);
-                                //_context.SaveChanges();
-
-                                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
-                            }
-
-                        }
-                    }
-
-                }
-                else
-                {
-                    try
-                    {
-                        return BadRequest("خطأ في عملية الاضافة !");
-                    }
-                    catch (Exception ex)
-                    {
-                        string ms = "the model state is invalid";
-                        using (OracleConnection connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                        {
-                            OracleCommand cmd = new OracleCommand();
-
-                            string strinsert1;
-                            // قم بتحديث قيمة ITEMSSTATUS إلى 2 بناءً على الرمز المرسل
-
-
-
-                            strinsert1 = "insert into TRANSERROR (DESCMSG) values ('" + ms + "')";
-
-
-
-                            connection.Open();
-                            cmd.Connection = connection;
-
-                            cmd.CommandType = CommandType.Text;
-                            cmd.CommandText = strinsert1;
-
-
-                            cmd.ExecuteNonQuery();
-
-                            connection.Close();
-                            connection.Dispose();
-
-                            //    // بعد التحديث، قم بإرجاع استجابة ناجحة
-                            //    return Ok(new { message = "تمت الموافقة على العنصر بنجاح." });
-                            //}
-
-
-                            /////////////
-                            //_context.ItemPrices.Add(ItemPrice);
-                            //_context.SaveChanges();
-
-                            return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
-                        }
-
+                        return Json(new { success = true, lastNumber });
                     }
                 }
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+                return Json(new { success = false, message = ex.Message });
             }
         }
 
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> savedata([FromForm] StoreCheckItemsHd storeCheckItemsHd, [FromForm] string dtlList, [FromForm] string result)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    // تحقق من وجود Captureno
+                    if (storeCheckItemsHd.Captureno == 0)
+                    {
+                        long capno = await _context.StoreCheckItemsHds.Where(m => m.Flag == 0)
+                                               .MaxAsync(o => (long?)o.Captureno) ?? 1;
+                        storeCheckItemsHd.Captureno = capno + 1; // بدء من 1 إذا لم يكن هناك
+                    }
+
+                    // إعداد القيم الخاصة بالسجل الرئيسي
+                    
+                    storeCheckItemsHd.Flag = 1;
+                    storeCheckItemsHd.Enterdate = DateTime.Now;
+                    storeCheckItemsHd.Createduser = User.Identity.Name;
+
+                    // حفظ البيانات في StoreCheckItemsHd
+                    _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
+                    await _context.SaveChangesAsync();
+
+                    // معالجة dtlList
+                    if (!string.IsNullOrEmpty(dtlList))
+                    {
+                        var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
+                        foreach (var dtl in itemDetails)
+                        {
+                            dtl.Captureno = storeCheckItemsHd.Captureno;
+
+                            // تخزين قيمة Result في تفاصيل العنصر
+                            dtl.Result = result; // احصل على القيمة من المتغيرات المدخلة
+                            
+                            _context.StoreCheckItemsDtls.Add(dtl);
+                        }
+                        await _context.SaveChangesAsync();
+                    }
+
+                    return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
+
+                }
+                else
+                {
+                    return Json(new { success = false, message = "خطأ في إضافة البيانات!" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+            }
+        }
 
         [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
@@ -1320,47 +1126,50 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
                 return Json(1);
             }
-
-            //try
-            //{
-            //    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-            //    using (constr)
-            //    {
-            //        OracleCommand cmd = new OracleCommand();
-            //        constr.Open();
-            //        cmd.Connection = constr;
-            //        cmd.CommandText = "select STORE_CHECK_ITEMS_CAPTURENO.nextval from dual";
-            //        cmd.CommandType = CommandType.Text;
-            //        var cc = cmd.ExecuteReader()
-            //;
-            //        while (cc.Read())
-            //        {
-            //            Max = long.Parse(cc[0].ToString());
-            //        }
-            //        constr.Close();
-            //        _context.SaveChanges();
-
-            //        if (Max.ToString().Length > 0)
-            //        {
-            //            return new JsonResult(Max + 1);
-            //        }
-            //        else
-            //        {
-            //            return Json(1);
-            //            //return Json(1, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-            //        }
-            //    }
-            //}
-            //catch (Exception ex)
-            //{
-
-            //    return Json(1);
-
-            //}
-
-
-
         }
+        
+
+
+        //try
+        //{
+        //    OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+        //    using (constr)
+        //    {
+        //        OracleCommand cmd = new OracleCommand();
+        //        constr.Open();
+        //        cmd.Connection = constr;
+        //        cmd.CommandText = "select STORE_CHECK_ITEMS_CAPTURENO.nextval from dual";
+        //        cmd.CommandType = CommandType.Text;
+        //        var cc = cmd.ExecuteReader()
+        //;
+        //        while (cc.Read())
+        //        {
+        //            Max = long.Parse(cc[0].ToString());
+        //        }
+        //        constr.Close();
+        //        _context.SaveChanges();
+
+        //        if (Max.ToString().Length > 0)
+        //        {
+        //            return new JsonResult(Max + 1);
+        //        }
+        //        else
+        //        {
+        //            return Json(1);
+        //            //return Json(1, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+        //        }
+        //    }
+        //}
+        //catch (Exception ex)
+        //{
+
+        //    return Json(1);
+
+        //}
+
+
+
+
 
         public IActionResult Edit_Flag(Int64 order, Mixed_Header_Details MHD)
         {

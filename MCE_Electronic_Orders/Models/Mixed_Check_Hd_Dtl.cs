@@ -73,6 +73,10 @@ namespace MCE_Electronic_Orders.Models
 
 
 
+        
+            public Int64 AgrmntNo { get; set; }
+            // Other properties like Barcode, ItemCode, etc.
+        
 
 
         [Display(Name = "التسلسل")]
@@ -153,6 +157,8 @@ namespace MCE_Electronic_Orders.Models
         public IEnumerable<StoreCheckItemsDtl> DTLS_Collection { get; set; }
         public IEnumerable<OrdersLookupTable> OrdersLookupTables { get; set; }
         public IEnumerable<CommdivView> CommdivViews { get; set; }
+        public string AnotherField { get; internal set; }
+        public string SomeField { get; internal set; }
         //public IEnumerable<StoreRecycling> recyclings { get; set; }
 
 

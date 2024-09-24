@@ -1,6 +1,7 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using static MCE_Electronic_Orders.Controllers.MarketBranchHdsController;
 
 #nullable disable
 
@@ -17,7 +18,6 @@ namespace MCE_Electronic_Orders.Models
         {
         }
         public virtual DbSet<MarketCode> MarketCodes { get; set; }
-
         public virtual DbSet<CommdivView> CommdivViews { get; set; }
         public virtual DbSet<ElDstpOrderDtl> ElDstpOrderDtls { get; set; }
         public virtual DbSet<ElDstpOrderHd> ElDstpOrderHds { get; set; }
