@@ -218,7 +218,7 @@ namespace MCE_Electronic_Orders.Controllers
                            MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
                            TOTAL, DISCOUNTVALUE, NETVALUE
                     FROM MARKETSPOS.ARMYCARD_POSRECEIPT
-                    WHERE NATIONAL_ID = :nationalId
+                    WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
                     ORDER BY CURDATETIME DESC
                 )
                 SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
@@ -237,7 +237,7 @@ namespace MCE_Electronic_Orders.Controllers
                            MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
                            TOTAL, DISCOUNTVALUE, NETVALUE
                     FROM MARKETSPOS.ARMYCARD_POSRECEIPT
-                    WHERE NATIONAL_ID = :nationalId
+                    WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
                       AND CURDATETIME BETWEEN :startDate AND :endDate
                     ORDER BY CURDATETIME DESC
                 )
@@ -259,6 +259,7 @@ namespace MCE_Electronic_Orders.Controllers
                   AND  BRANCHNO = :branchNo
                   AND  RECEIPTNO = :receiptNo
                   AND  POSNO = :posNo
+                  AND DISCOUNTVALUE > 0
                 ORDER BY CURDATETIME DESC";
                     }
 
