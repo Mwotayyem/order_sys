@@ -53,8 +53,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "ملاحظات المعاينة")]
 
         public string CheckNotes { get; set; }
-
-
+        [Display(Name = "تاريخ المعاينة")]
+        public DateTime? enterdate { get; set; }
 
 
 

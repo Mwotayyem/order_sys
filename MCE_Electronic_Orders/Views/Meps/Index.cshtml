@@ -159,7 +159,7 @@
     </div>
     <div class="col-md-4">
         <div class="form-group">
-            <label for="CURYEAR">السنة المالية</label>
+            <label for="CURYEAR">السنة </label>
             <select id="CURYEAR" name="curYear" class="form-control">
                 <option value=""> السنة</option>
                 @for (int year = DateTime.Now.Year; year >= 2000; year--)
@@ -546,8 +546,8 @@
         var rno = $("#ReceiptNo").val();
         var bno = $("#BranchNo").val();
         var posno = $("#POSNo").val();
-
-        if (rno && bno && posno) {
+        var CURYEAR = $("#CURYEAR").val();
+        if (rno && bno && posno && CURYEAR) {
             $("#loading-spinner").show();
 
             return $.ajax({
@@ -556,7 +556,8 @@
                 data: {
                     rno: rno,
                     bno: bno,
-                    posno: posno
+                    posno: posno,
+                    CURYEAR: CURYEAR
                 }
             }).then(function (response) {
                 $("#loading-spinner").hide();

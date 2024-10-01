@@ -178,7 +178,7 @@
                             <td style="text-align: center;">
 
                                     <div class="form-group">
-                                    <label asp-for="AgrmntNo" class="control-label">رقم الاتفاقي2ة</label>
+                                    <label asp-for="AgrmntNo" class="control-label">رقم الاتفاقية</label>
                                     <input asp-for="AgrmntNo" id="Txt_AgrmntNo" class="form-control" autocomplete="off" />
                                     <span asp-validation-for="AgrmntNo" class="text-danger"></span>
                                 </div>
@@ -942,12 +942,12 @@
 </script>
 <script>
     $(document).ready(function () {
-        let removedItems = [];
+        let selectedItems = [];
 
         // Event handler for opening the modal
         $("#openModalBtn").on('click', function () {
-            var agrmntNo = $("#Txt_AgrmntNo").val(); // Get the agreement number from the input
-            var compNo = $("#Compno").val(); // Get the company number
+            var agrmntNo = $("#Txt_AgrmntNo").val();
+            var compNo = $("#Compno").val();
 
             if (agrmntNo) {
                 $.ajax({
@@ -956,11 +956,12 @@
                     data: { "AgrmntNo": agrmntNo, "CompNo": compNo },
                     success: function (response) {
                         var $tbody = $('#itemsTable tbody');
-                        $tbody.empty(); // Clear previous items
+                        $tbody.empty();
 
                         if (response && response.length > 0) {
                             $.each(response, function (index, item) {
-                                if (!removedItems.includes(item.itemCode)) {
+                                // Check if the item is not already in the main table
+                                if (!isItemInMainTable(item.itemCode)) {
                                     $tbody.append(
                                         `<tr>
                                             <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
@@ -984,7 +985,7 @@
                             $("#Compname").val(response[0].compName);
                             $("#Compno").val(response[0].agrmntCompCode);
 
-                            $('#itemsModal').modal('show'); // Show the modal
+                            $('#itemsModal').modal('show');
                         } else {
                             alert("لا توجد مواد مرتبطة بهذه الاتفاقية.");
                         }
@@ -1006,9 +1007,6 @@
 
         // Add selected items to the main table
         $("#addSelectedItems").on("click", function () {
-            var selectedItems = [];
-            var itemCodes = [];
-
             $("#itemsTable tbody .item-checkbox:checked").each(function () {
                 var row = $(this).closest("tr");
                 var itemData = {
@@ -1024,12 +1022,11 @@
                     country: row.find("td:eq(10)").text()
                 };
                 selectedItems.push(itemData);
-                itemCodes.push(itemData.itemCode);
                 row.remove();
             });
 
             addItemsToMainTable(selectedItems);
-            $("#Itemno").val(itemCodes.join(', '));
+            updateItemnoField();
             $('#itemsModal').modal('hide');
         });
 
@@ -1037,19 +1034,21 @@
         function addItemsToMainTable(items) {
             var $mainTableBody = $('#mainTable tbody');
             $.each(items, function (index, item) {
-                $mainTableBody.append(
-                    `<tr>
-                        <td>${item.fullName}</td>
-                        <td>${item.itemCode}</td>
-                        <td>${item.barcode}</td>
-                        <td>${item.itemSalesPrice}</td>
-                        <td>${item.agrmntNo}</td>
-                        <td>${item.compName}</td>
-                        <td>${item.brandName}</td>
-                        <td>${item.volumeCapacity}</td>
-                        <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
-                    </tr>`
-                );
+                if (!isItemInMainTable(item.itemCode)) {
+                    $mainTableBody.append(
+                        `<tr>
+                            <td>${item.fullName}</td>
+                            <td>${item.itemCode}</td>
+                            <td>${item.barcode}</td>
+                            <td>${item.itemSalesPrice}</td>
+                            <td>${item.agrmntNo}</td>
+                            <td>${item.compName}</td>
+                            <td>${item.brandName}</td>
+                            <td>${item.volumeCapacity}</td>
+                            <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
+                        </tr>`
+                    );
+                }
             });
         }
 
@@ -1067,30 +1066,16 @@
                 brandName: row.find("td:eq(6)").text(),
                 volumeCapacity: row.find("td:eq(7)").text()
             };
-            removedItems.push(itemCode);
             row.remove();
-            addItemToPopup(itemData);
+            selectedItems = selectedItems.filter(item => item.itemCode !== itemCode);
             updateItemnoField();
         });
 
-        // Add item back to the popup table
-        function addItemToPopup(item) {
-            var $popupTableBody = $('#itemsTable tbody');
-            $popupTableBody.append(
-                `<tr>
-                    <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
-                    <td>${item.fullName}</td>
-                    <td>${item.itemCode}</td>
-                    <td>${item.barcode}</td>
-                    <td>${item.itemSalesPrice}</td>
-                    <td>${item.agrmntNo}</td>
-                    <td>${item.compName}</td>
-                    <td>${item.agrmntCompCode || ''}</td>
-                    <td>${item.brandName}</td>
-                    <td>${item.volumeCapacity}</td>
-                    <td>${item.country || ''}</td>
-                </tr>`
-            );
+        // Check if an item is already in the main table
+        function isItemInMainTable(itemCode) {
+            return $("#mainTable tbody tr").filter(function () {
+                return $(this).find("td:eq(1)").text() === itemCode;
+            }).length > 0;
         }
 
         // Update the Itemno input field based on the main table items
@@ -1101,7 +1086,7 @@
             });
             $("#Itemno").val(itemCodes.join(', '));
         }
-
+         
         // Search functionality in the items table
         $("#searchInput").on("keyup", function () {
             var value = $(this).val().toLowerCase();

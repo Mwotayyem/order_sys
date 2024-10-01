@@ -24,7 +24,8 @@ namespace MCE_Electronic_Orders.Models
         public string ProvenanceCountry { get; set; }
         public string CheckNotes { get; set; }
         [NotMapped]
-        
+
         public long Result { get; set; }
+        public DateTime? enterdate { get; set; }
     }
 }

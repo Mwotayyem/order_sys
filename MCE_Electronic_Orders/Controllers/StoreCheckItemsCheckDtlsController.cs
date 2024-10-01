@@ -60,20 +60,74 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-     
+
         public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
+            // Calculate dates
+            DateTime productionDate = storeCheckItemsCheckDtl.StartDate ?? DateTime.MinValue;
+            DateTime expirationDate = storeCheckItemsCheckDtl.EndDate ?? DateTime.MinValue;
+            DateTime inspectionDate = storeCheckItemsCheckDtl.enterdate ?? DateTime.MinValue;
+
+            // Calculate total age of the product
+            double totalAge = (expirationDate - productionDate).TotalDays;
+            double totalMonths = totalAge / 30.44;
+
+            // Calculate elapsed age at inspection
+            double elapsedAge = (inspectionDate - productionDate).TotalDays;
+            double elapsedMonths = elapsedAge / 30.44;
+
+            string message = string.Empty;
+            bool canSubmit = true;
+            int totalPenaltyMonths = 0;
+
+            // Penalty logic
+            if (totalMonths < 24) // Less than two years
+            {
+                if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
+                {
+                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
+                    message = $"تجاوز تاريخ الإنتاج 40% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: {totalPenaltyMonths}%.";
+                    canSubmit = false; // Prevent saving
+                }
+                else if (elapsedMonths > 0.5 * totalMonths)
+                {
+                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.5 * totalMonths);
+                    message = "تجاوز تاريخ الإنتاج 50% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.";
+                    canSubmit = false; // Prevent saving
+                }
+            }
+            else // Two years or more
+            {
+                if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths)
+                {
+                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
+                    message = $"تجاوز تاريخ الإنتاج 75% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: {totalPenaltyMonths}%.";
+                    canSubmit = false; // Prevent saving
+                }
+                else if (elapsedMonths > 0.8 * totalMonths)
+                {
+                    message = "تجاوز تاريخ الإنتاج 80% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.";
+                    canSubmit = false; // Prevent saving
+                }
+            }
+
+            // Check if saving is allowed
+            if (!canSubmit)
+            {
+                TempData["Message"] = message;
+                return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), 0, 0));
+            }
+
+            // تابع العملية كما هي إذا لم يكن هناك غرامة
             var total_qty = _context.StoreCheckItemsDtls
                 .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
                 .Sum(c => c.Itemqty);
 
-            // تعريف المتغير result هنا ليكون متاحاً خارج if
             var result = _context.StoreCheckItemsDtls
                 .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
                 .Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode })
                 .FirstOrDefault();
 
-            // التحقق مما إذا كانت السجلات موجودة بالفعل
             var CheckIfExisit1 = _context.StoreCheckItemsCheckDtls
                 .Where(r => r.CaptureNo == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
                 .ToList();
@@ -102,7 +156,6 @@ namespace MCE_Electronic_Orders.Controllers
                     _context.Update(result_update);
                     await _context.SaveChangesAsync();
 
-                    // استدعاء الدوال بناءً على القيم
                     var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
 
                     if (header != null)
@@ -111,20 +164,6 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             AddRowToMOH(result_update, header);
                         }
-
-                        //if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
-                        //{
-                        //    DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
-                        //}
-                        //if (result_update.TEST_RESULT == 1 && result_update.Result == "2")
-                        //{
-                        //    DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0);
-                        //}
-
-                        //if (result_update.Result == "2" && result_update.TEST_RESULT == 2)
-                        //{
-                        //    AddRowToMOH(result_update, header);
-                        //}
                     }
                 }
 
@@ -168,10 +207,8 @@ namespace MCE_Electronic_Orders.Controllers
                 DateTime? agrmntEndDate = null;
 
                 string agreementQuery = @"SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
-
-                                      FROM AGREEMENTS 
-
-                                      WHERE AGRMNT_NO = :AgreementNo";
+                                  FROM AGREEMENTS 
+                                  WHERE AGRMNT_NO = :AgreementNo";
 
                 using (OracleCommand agreementCommand = new OracleCommand(agreementQuery, connection))
                 {
@@ -232,6 +269,16 @@ namespace MCE_Electronic_Orders.Controllers
 
                 using (OracleCommand command = new OracleCommand(upsertQuery, connection))
                 {
+                    // تسجيل القيم للتأكد من الأنواع
+                    Console.WriteLine("J_LINLKNO: " + (hd.Aggno ?? 0));
+                    Console.WriteLine("SYS_MINOR: " + (dtl.Itemno ?? string.Empty));
+                    Console.WriteLine("J_NNN: " + (dtl.BatchNo ?? (object)DBNull.Value));
+                    Console.WriteLine("J_SDATE: " + (agrmntStartDate.HasValue ? agrmntStartDate.Value.ToString("yyyy-MM-dd") : "NULL"));
+                    Console.WriteLine("J_EXDATE: " + (agrmntEndDate.HasValue ? agrmntEndDate.Value.ToString("yyyy-MM-dd") : "NULL"));
+                    Console.WriteLine("ENTER_DATEE: " + formattedDate);
+                    Console.WriteLine("SYS_DESC: " + itemName);
+                    Console.WriteLine("JEHAD_NO: " + dtl.Captureno);
+
                     command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
                     command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = dtl.Itemno ?? string.Empty;
                     command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
@@ -245,6 +292,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
         }
+
 
         private void DeleteRowFromMOH(string itemNo, long aggno)
         {

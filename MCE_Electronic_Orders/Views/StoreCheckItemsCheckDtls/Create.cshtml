@@ -114,17 +114,21 @@
                 </div>
 
 
-                <div class="grid-item">
-                    <label asp-for="StartDate" class="control-label"></label>
-                    <input asp-for="StartDate" type="date" class="form-control" required />
-                    <span asp-validation-for="StartDate" class="text-danger"></span>
 
+                <div class="grid-item">
+                    <label asp-for="enterdate" class="control-label">تاريخ المعاينة</label>
+                    <input asp-for="enterdate" type="date" class="form-control" readonly value="@Model.enterdate?.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="enterdate" class="text-danger"></span>
                 </div>
                 <div class="grid-item">
-                    <label asp-for="EndDate" class="control-label"></label>
+                    <label asp-for="StartDate" class="control-label">تاريخ الإنتاج</label>
+                    <input asp-for="StartDate" type="date" class="form-control" required />
+                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                </div>
+                <div class="grid-item">
+                    <label asp-for="EndDate" class="control-label">تاريخ الانتهاء</label>
                     <input asp-for="EndDate" type="date" class="form-control" required />
                     <span asp-validation-for="EndDate" class="text-danger"></span>
-
                 </div>
                 @*<div class="grid-item">
             <label asp-for="ResultDate" class="control-label"></label>
@@ -260,9 +264,8 @@
 
                 <br />
 
-
                 <div class="form-group">
-                    <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none" />
+                    <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none" onclick="handleSubmit()" />
                 </div>
 
                 @*@{
@@ -333,6 +336,9 @@
                                             <th>
                                                 @Html.DisplayNameFor(model => model.CreatedUser)
                                             </th>
+                                            <th>
+                                                @Html.DisplayNameFor(model => model.enterdate)
+                                            </th>
                                         </tr>
                                     </thead>
 
@@ -372,6 +378,9 @@
                                                 </td>
                                                 <td>
                                                     @Html.DisplayFor(modelItem => item.CreatedUser)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.enterdate)
                                                 </td>
 
                                             </tr>
@@ -521,4 +530,58 @@
         }
 
     });
+</script>
+<script>
+    function handleSubmit() {
+        const { message, canSubmit } = calculateProductAge();
+
+        if (!canSubmit) {
+            alert(message);
+            return false; // Prevent form submission
+        }
+
+        // If we can submit, proceed with form submission
+        document.getElementById('submit_btn').form.submit();
+        return true;
+    }
+
+    function calculateProductAge() {
+        const productionDate = new Date(document.getElementById('StartDate').value);
+        const expirationDate = new Date(document.getElementById('EndDate').value);
+        const inspectionDate = new Date(document.getElementById('enterdate').value);
+
+        const totalAge = (expirationDate - productionDate) / (1000 * 60 * 60 * 24); // in days
+        const totalMonths = totalAge / 30.44; // in months
+
+        const elapsedAge = (inspectionDate - productionDate) / (1000 * 60 * 60 * 24); // in days
+        const elapsedMonths = elapsedAge / 30.44; // in months
+
+        let message = '';
+        let canSubmit = true;
+        let totalPenaltyMonths = 0;
+
+        if (totalMonths < 24) { // Less than two years
+            if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths) {
+                totalPenaltyMonths = Math.floor(elapsedMonths - 0.4 * totalMonths);
+                message = `تجاوز تاريخ الإنتاج 40% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: ${totalPenaltyMonths}%.`;
+                canSubmit = false;
+            } else if (elapsedMonths > 0.5 * totalMonths) {
+                message = 'تجاوز تاريخ الإنتاج 50% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.';
+                canSubmit = false;
+            }
+        } else { // Two years or more
+            if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths) {
+                totalPenaltyMonths = Math.floor(elapsedMonths - 0.75 * totalMonths);
+                message = `تجاوز تاريخ الإنتاج 75% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: ${totalPenaltyMonths}%.`;
+                canSubmit = false;
+            } else if (elapsedMonths > 0.8 * totalMonths) {
+                message = 'تجاوز تاريخ الإنتاج 80% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.';
+                canSubmit = false;
+            }
+        }
+
+        return { message, canSubmit };
+    }
+
+
 </script>

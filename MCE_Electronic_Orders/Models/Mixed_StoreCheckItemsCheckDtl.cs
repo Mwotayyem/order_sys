@@ -57,9 +57,11 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         [Display(Name = "نتيجة الفحص")]
         public string Result { get; set; }
-        
+
         [Display(Name = "عدد العينات")]
         public long CheckQty { get; set; }
+        [Display(Name = "تاريخ المعاينة")]
+        public DateTime? enterdate { get; set; } = DateTime.Now;
         public virtual StoreCheckItemsDtl SeqDtlNavigation { get; set; }
         public virtual StoreCheckItemsHd CaptureNoNavigation { get; set; }
         [NotMapped]

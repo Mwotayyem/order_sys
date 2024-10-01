@@ -73,7 +73,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno)
+        public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno ,string CURYEAR)
         {
             try
             {
@@ -86,7 +86,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     string query = "SELECT DISTINCT NATIONAL_ID " +
                                    "FROM marketspos.ARMYCARD_POSRECEIPT " +
-                                   "WHERE CURYEAR = 2024 AND POSNO = " + posno + " " +
+                                   "WHERE CURYEAR =" + CURYEAR+" "+ "AND POSNO ="  + posno + " " +
                                    "AND RECEIPTNO = " + rno + " " +
                                    "AND BRANCHNO = " + bno;
 
