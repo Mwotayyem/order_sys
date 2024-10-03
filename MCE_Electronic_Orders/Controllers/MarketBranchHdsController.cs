@@ -451,50 +451,75 @@ namespace MCE_Electronic_Orders.Controllers
             List<StoreCheckItemsDtl> details = new List<StoreCheckItemsDtl>();
             var Userid = User.Identity.GetUserId();
 
-            var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
+            var User_Store_Id = _contextUsers.Users
+                .Where(m => m.Id == Userid)
+                .Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID })
+                .SingleOrDefault();
+
             ViewData["User_Store_Id"] = User_Store_Id;
+
             if (User.IsInRole("superviser_store"))
             {
-
                 details = _context.StoreCheckItemsDtls
-                   .Where(d => d.Captureno == Captureno /*&& d.Storeid == User_Store_Id.STORE_ID*/)
-                   .ToList();
+                    .Where(d => d.Captureno == Captureno /*&& d.Storeid == User_Store_Id.STORE_ID*/)
+                    .ToList();
             }
             else
             {
                 details = _context.StoreCheckItemsDtls
-              .Where(d => d.Captureno == Captureno)
-              .ToList();
+                    .Where(d => d.Captureno == Captureno)
+                    .ToList();
             }
 
             var header = _context.StoreCheckItemsHds
-               .Where(d => d.Captureno == Captureno)
-               .ToList();
+                .Where(d => d.Captureno == Captureno)
+                .ToList();
 
-            var CheckItem_Examined = _context.StoreCheckItemsCheckDtls.Where(d => d.CaptureNo == Captureno).ToList();
-            long? cc;
-            if (CheckItem_Examined.Count > 0)
-            {
-                cc = 1;
-            }
-            else
-            {
-                cc = 0;
-            }
+            var CheckItem_Examined = _context.StoreCheckItemsCheckDtls
+                .Where(d => d.CaptureNo == Captureno)
+                .ToList();
+
+            long? cc = CheckItem_Examined.Count > 0 ? 1 : 0;
+
             for (int i = 0; i < details.Count; i++)
             {
                 var code = int.Parse(details[i].Result);
-                var itm_name = _context.CommdivViews.Where(a => a.ItemCode == details[i].Itemno.ToString()).ToList();
-                details[i].Itemname = itm_name[0].FullName.ToString();
-                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == code).ToList();
-                details[i].Result = itm_status[0].Descertion;
-                details[i].Resultid = itm_status[0].Code;
-                details[i].CheckItem_Examined = cc;
+                var itm_name = _context.CommdivViews
+                    .Where(a => a.ItemCode == details[i].Itemno.ToString())
+                    .ToList();
 
+                // تحقق من وجود عناصر في itm_name قبل الوصول إلى itm_name[0]
+                if (itm_name.Count > 0)
+                {
+                    details[i].Itemname = itm_name[0].FullName.ToString();
+                }
+                else
+                {
+                    details[i].Itemname = "Unknown Item"; // قيمة افتراضية في حال عدم وجود عنصر
+                }
+
+                var itm_status = _context.OrdersLookupTables
+                    .Where(a => a.Type == 11 && a.Code == code)
+                    .ToList();
+
+                // تحقق من وجود عناصر في itm_status قبل الوصول إلى itm_status[0]
+                if (itm_status.Count > 0)
+                {
+                    details[i].Result = itm_status[0].Descertion;
+                    details[i].Resultid = itm_status[0].Code;
+                }
+                else
+                {
+                    details[i].Result = "Unknown Status"; // قيمة افتراضية في حال عدم وجود عنصر
+                    details[i].Resultid = null; // تعيينه إلى null
+                }
+
+                details[i].CheckItem_Examined = cc;
             }
 
             return Json(details);
         }
+
 
 
         [HttpPost]
@@ -802,38 +827,47 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                     if (storeCheckItemsHd.Captureno == 0)
                     {
                         long capno = await _context.StoreCheckItemsHds.Where(m => m.Flag == 0)
-                                               .MaxAsync(o => (long?)o.Captureno) ?? 1;
+                                                .MaxAsync(o => (long?)o.Captureno) ?? 1;
                         storeCheckItemsHd.Captureno = capno + 1; // بدء من 1 إذا لم يكن هناك
                     }
 
                     // إعداد القيم الخاصة بالسجل الرئيسي
-                    
                     storeCheckItemsHd.Flag = 1;
                     storeCheckItemsHd.Enterdate = DateTime.Now;
                     storeCheckItemsHd.Createduser = User.Identity.Name;
 
-                    // حفظ البيانات في StoreCheckItemsHd
-                    _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
-                    await _context.SaveChangesAsync();
-
-                    // معالجة dtlList
-                    if (!string.IsNullOrEmpty(dtlList))
+                    // استخدم Transaction لضمان حفظ البيانات بنجاح
+                    using (var transaction = await _context.Database.BeginTransactionAsync())
                     {
-                        var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
-                        foreach (var dtl in itemDetails)
-                        {
-                            dtl.Captureno = storeCheckItemsHd.Captureno;
-
-                            // تخزين قيمة Result في تفاصيل العنصر
-                            dtl.Result = result; // احصل على القيمة من المتغيرات المدخلة
-                            
-                            _context.StoreCheckItemsDtls.Add(dtl);
-                        }
+                        // حفظ البيانات في StoreCheckItemsHd
+                        _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
                         await _context.SaveChangesAsync();
+                      
+                        // معالجة dtlList
+                        if (!string.IsNullOrEmpty(dtlList))
+                        {
+                            var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
+                            foreach (var dtl in itemDetails)
+                            {
+                               
+                                dtl.Captureno = storeCheckItemsHd.Captureno;
+
+                                // تخزين قيمة Result في تفاصيل العنصر
+                                dtl.Result = result; // احصل على القيمة من المتغيرات المدخلة
+                               
+                                _context.StoreCheckItemsDtls.Add(dtl);
+                               
+                            }
+
+                            // حاول حفظ البيانات في StoreCheckItemsDtls
+                            await _context.SaveChangesAsync();
+                        }
+
+                        // إذا تم الحفظ بنجاح، قم بتأكيد المعاملة
+                        await transaction.CommitAsync();
+
+                        return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
                     }
-
-                    return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
-
                 }
                 else
                 {
@@ -845,6 +879,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
             }
         }
+
 
         [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
@@ -2345,7 +2380,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "حدث خطأ أثناء معالجة الطلب" });
+                return Json(new { success = false, message = ex.ToString() });
             }
         }
 
