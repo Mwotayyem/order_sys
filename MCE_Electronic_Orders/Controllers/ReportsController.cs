@@ -30,35 +30,35 @@ namespace MCE_Electronic_Orders.Controllers
         //}
 
         // GET: ReportsController/Details/5
-            private string connectionString = "DefaultConnection"; // ضع هنا سلسلة الاتصال الخاصة بك
+        private string connectionString = "DefaultConnection"; // ضع هنا سلسلة الاتصال الخاصة بك
 
-            public ActionResult GetHijriYear()
+        public ActionResult GetHijriYear()
+        {
+            string hijriYear = "";
+
+            // استخدم ADO.NET للاتصال بقاعدة البيانات
+            using (OracleConnection connection = new OracleConnection(connectionString))
             {
-                string hijriYear = "";
+                connection.Open();
 
-                // استخدم ADO.NET للاتصال بقاعدة البيانات
-                using (OracleConnection connection = new OracleConnection(connectionString))
+                string query = "SELECT TO_CHAR(SYSDATE, 'YYYY', 'NLS_CALENDAR=''ARABIC hijrah''') AS hijri_year FROM dual";
+
+                using (OracleCommand command = new OracleCommand(query, connection))
                 {
-                    connection.Open();
-
-                    string query = "SELECT TO_CHAR(SYSDATE, 'YYYY', 'NLS_CALENDAR=''ARABIC hijrah''') AS hijri_year FROM dual";
-
-                    using (OracleCommand command = new OracleCommand(query, connection))
+                    // تنفيذ الاستعلام وجلب النتيجة
+                    OracleDataReader reader = command.ExecuteReader();
+                    if (reader.Read())
                     {
-                        // تنفيذ الاستعلام وجلب النتيجة
-                        OracleDataReader reader = command.ExecuteReader();
-                        if (reader.Read())
-                        {
-                            hijriYear = reader["hijri_year"].ToString();
-                        }
+                        hijriYear = reader["hijri_year"].ToString();
                     }
                 }
-
-                // تمرير السنة الهجرية إلى العرض (View)
-                ViewBag.HijriYear = hijriYear;
-
-                return View();
             }
+
+            // تمرير السنة الهجرية إلى العرض (View)
+            ViewBag.HijriYear = hijriYear;
+
+            return View();
+        }
 
         public IActionResult Spend_Income_MixedStoreOrders_RPT(string no, StoresMixedViews sm)
         {
@@ -364,12 +364,18 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Action_Method(string no, Mixed sm)
         {
-            //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+            var hijriData = GetHijriYearAndMonthFromDatabase();
+
+            ViewBag.HijriYear = hijriData.HijriYear; // أضف هذه السطر للحصول على السنة الهجرية
+            ViewBag.HijriMonth = hijriData.HijriMonth;
+            ViewBag.GregorianMonth = hijriData.GregorianMonth;
+            ViewBag.CurrentYear = DateTime.Now.Year;
+            ViewBag.CurrentYearInArabic = ConvertToArabicNumbers(DateTime.Now.Year.ToString());
+            ViewBag.HijriYearInArabic = ConvertToArabicNumbers(ViewBag.HijriYear); // تحويل السنة الهجرية إلى أرقام عربية
 
             var header = _context.StoreCheckItemsHds.Where(d => d.Captureno == int.Parse(no) && d.Flag == 1).ToList();
             if (header.Count > 0)
             {
-
                 var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
                 var Price = _context.CommdivViews.ToList();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == int.Parse(details[0].Result)).ToList();
@@ -380,25 +386,20 @@ namespace MCE_Electronic_Orders.Controllers
                 var tables = new Mixed_Check_Hd_Dtl
                 {
                     DTLS_Collection = details,
-
                     HdR_Collection = header,
-
-
                     OrdersLookupTables = _context.OrdersLookupTables.ToList(),
                     CommdivViews = Price
-
                 };
-
 
                 return View(tables);
             }
             else
             {
                 return View();
-
             }
-
         }
+
+
 
 
         public Int64 GetUserBranch()
@@ -424,6 +425,24 @@ namespace MCE_Electronic_Orders.Controllers
             }
             return Spilit_Markets;
         }
+        public string ConvertToArabicNumbers(string input)
+        {
+            string[] arabicDigits = { "٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩" };
+            string result = string.Empty;
+            foreach (char c in input)
+            {
+                if (char.IsDigit(c))
+                {
+                    result += arabicDigits[int.Parse(c.ToString())];
+                }
+                else
+                {
+                    result += c; // للتعامل مع الأحرف غير الرقمية
+                }
+            }
+            return result;
+        }
+
 
 
 
@@ -441,5 +460,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
     }
+
 }
 

@@ -40,7 +40,8 @@ namespace MCE_Electronic_Orders.Models
         public long Status { get; set; }
         [Display(Name = "")]
         public string Createduser { get; set; }
-
+        [NotMapped]
+        public string CurrentArabicYear { get; set; }
         //[NotMapped]
         //[Display(Name = "المستودع")]
         //public long? Store_Id { get; set; }

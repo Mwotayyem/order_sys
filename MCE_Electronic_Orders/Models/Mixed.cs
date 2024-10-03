@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MCE_Electronic_Orders.Models
 {
@@ -19,7 +20,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal? ItemPrice { get; set; }
         public decimal? ItemTotalPrice { get; set; }
         public Int64 BranchIdNo { get; set; }
-
+    
 
 
 

@@ -440,9 +440,11 @@
             };
             itemDetails.push(itemData);
         });
+
         // إنشاء بيانات النموذج
         var formData = new FormData(this);
         formData.append('dtlList', JSON.stringify(itemDetails));
+
         // إرسال النموذج عبر AJAX
         $.ajax({
             url: '/MarketBranchHds/savedata',
@@ -453,16 +455,22 @@
             success: function (response) {
                 if (response.success) {
                     alert(response.message);
-                    location.reload(); // إعادة تحميل الصفحة بعد الحفظ بنجاح
+
+                    // إعادة توجيه المستخدم إلى الرابط المحدد بعد حفظ البيانات
+                    var cap_no = $("#captureNo1").val(); // استبدل cap_no بالقيمة المناسبة
+                    window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + cap_no;
+
+                    // location.reload(); // يمكنك إلغاء هذه السطر إذا كنت تستخدم توجيه
                 } else {
                     alert(response.message);
                 }
             },
-            error: function(jqXHR, textStatus, errorThrown) {
-        alert("Error: " + jqXHR.responseText + "\nStatus: " + textStatus + "\nError Thrown: " + errorThrown);
-    }
+            error: function (jqXHR, textStatus, errorThrown) {
+                alert("Error: " + jqXHR.responseText + "\nStatus: " + textStatus + "\nError Thrown: " + errorThrown);
+            }
         });
     });
+
     document.addEventListener('DOMContentLoaded', function () {
         var saveButton = document.getElementById('saveDataBtn');
         var printLink = document.getElementById('Action_Method_Rpt');
@@ -490,6 +498,7 @@
             window.open(reportUrl, '_blank');
         });
     });
+
 </script>
 
 <script src="~/js/jquery3.3.1.js"></script>
@@ -1165,6 +1174,19 @@
             // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
             // ونقوم بفتح التقرير مباشرة
             window.open(reportUrl, '_blank');
+        });
+    });
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var saveButton = document.getElementById('saveDataBtn');
+        var actionLink = document.getElementById('Action_Method_Rpt');
+
+        saveButton.addEventListener('click', function (e) {
+            e.preventDefault(); // منع السلوك الافتراضي لزر الإرسال
+
+            // تنفيذ النقر على الرابط
+            actionLink.click();
         });
     });
 </script>
