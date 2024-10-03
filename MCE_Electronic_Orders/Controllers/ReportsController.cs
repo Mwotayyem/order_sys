@@ -248,36 +248,41 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
-
         public IActionResult Goods_Inspection_Form(decimal captuerNo)
         {
-                //var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 3 && a.Code == header[0].Status).ToList();
+            // جلب البيانات بناءً على captuerNo والتحقق من أن BatchNoH ليس null أو فارغ
+            var header = _context.VStoreCheckItems
+                                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
+                                .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
+                                .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
+                                .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
+                                .ToList();
 
-
-            var header = _context.VStoreCheckItems.Where(d => d.CapturenoH == captuerNo).ToList();
             if (header.Count > 0)
             {
-
                 var tables = new VStoreCheckItem
                 {
                     View_Collection = header
                 };
-                
+
                 return View(tables);
             }
             else
             {
                 return View();
-
             }
-
         }
+
+
 
         public IActionResult lab_test(decimal captuerNo)
         {
             var header = _context.VStoreCheckItems
-                        .Where(d => d.CapturenoH == captuerNo)
-                        .ToList();
+                                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
+                                .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
+                                .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
+                                .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
+                                .ToList();
 
             var hijriData = GetHijriYearAndMonthFromDatabase();
 
