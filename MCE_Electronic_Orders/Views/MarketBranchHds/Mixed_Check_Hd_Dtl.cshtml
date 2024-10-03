@@ -176,14 +176,14 @@
                     <tbody>
                         <tr class="table-primary">
                             <td style="text-align: center;">
-
-                                    <div class="form-group">
+                                <div class="form-group">
                                     <label asp-for="AgrmntNo" class="control-label">رقم الاتفاقية</label>
-                                    <input asp-for="AgrmntNo" id="Txt_AgrmntNo" class="form-control" autocomplete="off" />
+                                    <input asp-for="AgrmntNo" type="text" id="Txt_AgrmntNo" class="form-control" autocomplete="off" placeholder="رقم الاتفاقية" value="" required />
                                     <span asp-validation-for="AgrmntNo" class="text-danger"></span>
                                 </div>
-                           
+
                             </td>
+
                             <td>
                                 
                                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#itemsModal" id="openModalBtn">
@@ -224,15 +224,15 @@
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
-                                    <input asp-for="Bookno" id="Bookno" class="form-control" />
+                                    <input asp-for="Bookno" id="Bookno" class="form-control" required />
                                     <span asp-validation-for="Bookno" class="text-danger"></span>
                                 </div>
                             </td>
                         <tr class="table-primary">
                             <td style="text-align:center;">
                                 <div class="form-group">
-                                    <label asp-for="Bookdate" class="control-label"></label>
-                                    <input type="date" asp-for="Bookdate" class="form-control" />
+                                    <label asp-for="Bookdate" class="control-label" ></label>
+                                    <input type="date" asp-for="Bookdate" class="form-control" required />
                                 </div>
                             </td>
                             <td style="text-align:center;" colspan="3">
@@ -294,6 +294,7 @@
 
                 </table>
                 <table id="mainTable" class="table">
+                    <h2>معلومات المواد</h2>
                     <thead>
                         <tr>
                             <th>اسم المادة</th>
@@ -323,6 +324,7 @@
 
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary">حفظ البيانات</button>
+                   
                 </div>
                 
 
@@ -337,6 +339,7 @@
 
 
             </form>
+            
         </div>
     </div>
 </div>
@@ -351,13 +354,15 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="itemsModalLabel">المواد المرتبطة بالاتفاقية</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close" data-dismiss="modal"  aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body">
                 <input type="checkbox" id="selectAll" /> اختيار الكل
-                <input type="text" id="searchInput" class="form-control mb-3" placeholder="ابحث عن أي شيء..." />
+                <input type="text" id="searchInput" class="form-control mb-3" placeholder="ابحث ..." />
+                <button id="addSelectedItems" class="btn btn-primary" data-dismiss="modal">إضافة المواد المحددة</button>
+
                 <table id="itemsTable" class="table table-striped table-bordered">
                     <thead>
                         <tr>
@@ -372,14 +377,13 @@
                             <th>الاسم القصير</th>
                             <th>السعة والحجم</th>
                             <th>البلد</th>
-
                         </tr>
                     </thead>
                     <tbody>
                         <!-- سيتم إضافة الصفوف هنا بواسطة JavaScript -->
                     </tbody>
                 </table>
-                <button id="addSelectedItems" class="btn btn-primary">إضافة المواد المحددة</button>
+                <button id="addSelectedItems2" class="btn btn-primary" data-dismiss="modal">إضافة المواد المحددة</button>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
@@ -393,7 +397,7 @@
 
 <br />
 <br />
-<h2>معلومات المواد</h2>
+
 
 
 
@@ -403,8 +407,8 @@
 
 <br />
 <div>
-    <a id="capNo1" class="btn btn-outline-danger">حفظ</a>
-    @*<a asp-action="Edit_check_flag" id="capNo1" class="btn btn-info">حفظ</a>*@
+@*     <a id="capNo1" class="btn btn-outline-danger">حفظ</a>
+ *@    @*<a asp-action="Edit_check_flag" id="capNo1" class="btn btn-info">حفظ</a>*@
 </div>
 
 @*@if (!User.IsInRole("admin"))
@@ -454,9 +458,36 @@
                     alert(response.message);
                 }
             },
-            error: function () {
-                alert('حدث خطأ أثناء معالجة الطلب.');
-            }
+            error: function(jqXHR, textStatus, errorThrown) {
+        alert("Error: " + jqXHR.responseText + "\nStatus: " + textStatus + "\nError Thrown: " + errorThrown);
+    }
+        });
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        var saveButton = document.getElementById('saveDataBtn');
+        var printLink = document.getElementById('Action_Method_Rpt');
+
+        saveButton.addEventListener('click', function (event) {
+            event.preventDefault(); // منع السلوك الافتراضي للنموذج
+
+            // استخراج المعلومات من الرابط
+            var controller = printLink.getAttribute('asp-controller');
+            var action = printLink.getAttribute('asp-action');
+            var captureNo = printLink.getAttribute('asp-route-no');
+
+            // بناء عنوان URL للتقرير
+            var reportUrl = `/${controller}/${action}?no=${captureNo}`;
+
+            // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
+            // على سبيل المثال:
+            // saveData().then(() => {
+            //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
+            //     window.open(reportUrl, '_blank');
+            // });
+
+            // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
+            // ونقوم بفتح التقرير مباشرة
+            window.open(reportUrl, '_blank');
         });
     });
 </script>
@@ -986,6 +1017,7 @@
                             $("#Compno").val(response[0].agrmntCompCode);
 
                             $('#itemsModal').modal('show');
+
                         } else {
                             alert("لا توجد مواد مرتبطة بهذه الاتفاقية.");
                         }
@@ -1006,7 +1038,8 @@
         });
 
         // Add selected items to the main table
-        $("#addSelectedItems").on("click", function () {
+        // Add selected items to the main table
+        $("#addSelectedItems, #addSelectedItems2").on("click", function () {
             $("#itemsTable tbody .item-checkbox:checked").each(function () {
                 var row = $(this).closest("tr");
                 var itemData = {
@@ -1022,13 +1055,19 @@
                     country: row.find("td:eq(10)").text()
                 };
                 selectedItems.push(itemData);
-                row.remove();
+                row.remove(); // إزالة الصف من النافذة
             });
 
-            addItemsToMainTable(selectedItems);
-            updateItemnoField();
+            addItemsToMainTable(selectedItems); // إضافة العناصر إلى الجدول الرئيسي
+            updateItemnoField(); // تحديث الحقل الخاص برقم العنصر
+
+            // إغلاق النافذة المنبثقة تلقائياً
             $('#itemsModal').modal('hide');
+
+            console.log("تم إغلاق النافذة المنبثقة تلقائياً"); // إضافة سجل للتأكيد
         });
+
+
 
         // Add items to the main table
         function addItemsToMainTable(items) {
@@ -1099,4 +1138,33 @@
 
 
 
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var saveButton = document.getElementById('saveDataBtn');
+        var printLink = document.getElementById('Action_Method_Rpt');
+
+        saveButton.addEventListener('click', function (event) {
+            event.preventDefault(); // منع السلوك الافتراضي للنموذج
+
+            // استخراج المعلومات من الرابط
+            var controller = printLink.getAttribute('asp-controller');
+            var action = printLink.getAttribute('asp-action');
+            var captureNo = printLink.getAttribute('asp-route-no');
+
+            // بناء عنوان URL للتقرير
+            var reportUrl = `/${controller}/${action}?no=${captureNo}`;
+
+            // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
+            // على سبيل المثال:
+            // saveData().then(() => {
+            //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
+            //     window.open(reportUrl, '_blank');
+            // });
+
+            // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
+            // ونقوم بفتح التقرير مباشرة
+            window.open(reportUrl, '_blank');
+        });
+    });
 </script>

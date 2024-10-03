@@ -92,7 +92,7 @@
     {
         Role = "trade";
     }
-    <input type="hidden" id="UserRoleHidden" value="@Role" />
+        <input type="hidden" id="UserRoleHidden" value="@Role" />
 }
 
 <div class="form-horizontal">
@@ -191,14 +191,14 @@
     <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
     <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
     &nbsp;
-    <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
+    <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" style="display:none">طباعة نموذج اجراء</a>
     &nbsp;
 
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
                                                     <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
                                                         طباعة نموذج معاينة
     </a>
-                                                    <a asp-controller="Reports" asp-action="lab_test" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
+                                                    <a asp-controller="Reports" asp-action="lab_test"  class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
                                                         طباعة كتاب مختبرات
                                                     </a>
 </td>
@@ -292,10 +292,10 @@
 
 <!-- Button trigger modal -->
 
-
+<script src="~/js/jquery_3_1_0.js"></script>
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
-<script src="~/js/Accordion/jquery310.min.js"></script>
-<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+@* <script src="~/js/Accordion/jquery310.min.js"></script>
+ *@<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
 <script src="~/js/tableManager.js"></script>
 
 <script>
@@ -453,7 +453,7 @@
             increasedHeight * window.innerHeight * 100
         );
 
-    }
+        }
 
 
 </script>
@@ -587,106 +587,90 @@
 
 
     jQuery_3_1_0(document).ready(function () {
-
-
-        // Show Order Details
+        // عرض تفاصيل الطلب
         jQuery_3_1_0(".show-order-details").click(function () {
-            var Captureno = $(this).data("order-no");
-            var Role = $("#UserRoleHidden").val();
+            var Captureno = jQuery_3_1_0(this).data("order-no");
+            var Role = jQuery_3_1_0("#UserRoleHidden").val();
             var ButtonSelectStore = "";
             var Receive_Button = "";
             var Check_Button = "";
+            var Result_Button = "";
 
             jQuery_3_1_0.ajax({
                 url: "/MarketBranchHds/GetDetails",
                 type: "GET",
                 data: { Captureno: Captureno },
                 success: function (response) {
-                    var detailsTable = "<input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'> <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'><thead><tr class='table-primary'><th>التسلسل</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>الصرف قبل/بعد</th><th>الملاحظات</th><th>رقم التوريد</th><th>الاجراء</th><th>المعاينة</th><th>المستودع</th><th>نتيجة الفحص</th></tr></thead><tbody id='myTable2'>";
-                    //string Role = "";
-                    //if (User.IsInRole("supply_inv".)) {
-                    //    Role = "supply_inv";
-                    //}
-                    //else if (User.IsInRole("div_head")) {
-                    //    Role = "div_head";
-                    //}
+                    var detailsTable = `
+                        <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
+                        <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
+                            <thead>
+                                <tr class='table-primary'>
+                                    <th>التسلسل</th>
+                                    <th>رقم المادة</th>
+                                    <th>اسم المادة</th>
+                                    <th>الكمية</th>
+                                    <th>الصرف قبل/بعد</th>
+                                    <th>الملاحظات</th>
+                                    <th>رقم التوريد</th>
+                                    <th>الاجراء</th>
+                                    <th>المعاينة</th>
+                                    <th>المستودع</th>
+                                    <th>نتيجة الفحص</th>
+                                </tr>
+                            </thead>
+                            <tbody id='myTable2'>
+                    `;
 
                     jQuery_3_1_0.each(response, function (index, item) {
-                        ButtonSelectStore = "<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(" + item.seq + ", " + item.captureno + ", " + item.resultid + ", " + item.itemqty + ")'>تحديد المستودع</button>"
-                        Check_Button = "<button class='btn btn-success preview' onclick='openCreateCheckPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>معاينة</button>"
-                        Receive_Button = "<button class='btn btn-primary received 'onclick='openCreatePopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>استلام</button>"
-if (item.batchNo) {
-                    Result_Button = "<button class='btn btn-primary received' onclick='openResultPopup(" + item.seq + "," + item.captureno + "," + item.resultid + "," + item.itemqty + ")'>ادخال النتيجة</button>";
-                } else {
-                    Result_Button = "";
-                }
-                        if (Role == "div_head") {
-                            if (item.storeid == 1000) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
+                        ButtonSelectStore = `<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>تحديد المستودع</button>`;
+                        Check_Button = `<button class='btn btn-success preview' onclick='openCreateCheckPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>معاينة</button>`;
+                        Receive_Button = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
 
-                            }
-                            else if (item.storeid == 999) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td></td></tr>";
+                        Result_Button = item.batchNo
+                            ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
+                            : "";
 
-                            
-                            }
+                        var row = `<tr class='table-active'>
+                            <td>${item.seq}</td>
+                            <td>${item.itemno}</td>
+                            <td>${item.itemname}</td>
+                            <td class='item-qty'>${item.itemqty}</td>
+                            <td>${item.result}</td>
+                            <td>${item.note}</td>
+                            <td>${item.captureno}</td>`;
 
-                                //ظهور زر تحديد مستودع بعد ادخال نتيجة الفحص المخبري للمادة في مستودع الامانات
-                            //else if (item.tesT_RESULT == 2 && item.resultid == 2) {
-                            //    detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td>نتيجة الفحص المخبري ناجح	</td></tr>";
-
-                            //}
-                            else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
-
-                            }
-                        }
-                        else if (Role == "div_head") {
-                            if (item.storeid == null) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>" + ButtonSelectStore + "</td><td></td></tr>";
+                        if (Role === "div_head") {
+                            if (item.storeid === 1000) {
+                                row += `<td></td><td></td><td>تم اختيار مستودع ${item.storeid}</td><td></td>`;
+                            } else if (item.storeid === 999) {
+                                row += `<td></td><td></td><td>${ButtonSelectStore}</td><td></td>`;
                             } else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td>تم اختيار مستودع " + item.storeid + "</td><td></td></tr>";
-
+                                row += `<td></td><td></td><td>تم اختيار مستودع ${item.storeid}</td><td></td>`;
                             }
-                        }
-                        else if (Role == "superviser_store") {
-                            if (item.storeid > 0 && item.storeid <= 999 /* && item.checkItem_Examined >-1 */) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td>" + Receive_Button + "</td><td><td></td></td><td></td></tr>";
-
+                        } else if (Role === "superviser_store") {
+                            if (item.storeid > 0 && item.storeid <= 999) {
+                                row += `<td>${Receive_Button}</td><td></td><td></td><td></td>`;
+                            } else {
+                                row += `<td></td><td></td><td></td><td></td>`;
                             }
-                            else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td></td><td></td><td></td></tr>";
-
-                            }
-
-                        }
-                        else if (Role == "examin_comm") {
-                            if (item.tesT_RESULT == 2) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري ناجح<td></td></td><td>نتيجة الفحص المخبري ناجح	</td></tr>";
-                            }
-
-                            else if (item.tesT_RESULT == 1) {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>نتيجة الفحص المخبري راسب<td></td></td><td>نتيجة الفحص المخبري راسب	</td></tr>";
+                        } else if (Role === "examin_comm") {
+                            if (item.tesT_RESULT === 2) {
+                                row += `<td></td><td>نتيجة الفحص المخبري ناجح</td><td></td><td>نتيجة الفحص المخبري ناجح</td>`;
+                            } else if (item.tesT_RESULT === 1) {
+                                row += `<td></td><td>نتيجة الفحص المخبري راسب</td><td></td><td>نتيجة الفحص المخبري راسب</td>`;
+                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
+                            } else {
+                                row += `<td></td><td>${Check_Button}</td><td>تم اختيار مستودع ${item.storeid}</td><td>${Result_Button}</td>`;
                                 jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             }
-
-
-                            else {
-                                detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td>" + Check_Button + "</td><td>تم اختيار مستودع " + item.storeid + "</td><td>" + Result_Button + "</td></tr>";
-                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
-                            }
-
-
-
-
-                        }
-                        else if (Role == "trade") {
-                            detailsTable += "<tr class='table-active'><td>" + item.seq + "</td><td>" + item.itemno + "</td><td>" + item.itemname + "</td><td class='item-qty'>" + item.itemqty + "</td><td>" + item.result + "</td><td>" + item.note + "</td><td>" + item.captureno + "</td><td></td><td><td></td></td><td></td></tr>";
+                        } else if (Role === "trade") {
+                            row += `<td></td><td></td><td></td><td></td>`;
                             jQuery_3_1_0('#Action_Method_Rpt').css('display', 'inline-block');
-
-
                         }
 
+                        row += '</tr>';
+                        detailsTable += row;
                     });
 
                     detailsTable += "</tbody></table>";
@@ -695,11 +679,10 @@ if (item.batchNo) {
                     jQuery_3_1_0(".finish-order").data("order-no", Captureno);
                     jQuery_3_1_0("#order-details").show();
                     jQuery_3_1_0('.finish-order').css('display', 'block');
-
-
                 }
             });
         });
+    
 
 
 
