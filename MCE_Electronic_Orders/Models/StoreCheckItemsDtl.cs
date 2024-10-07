@@ -19,6 +19,7 @@ namespace MCE_Electronic_Orders.Models
         [NotMapped]
         public string Itemname { get; set; }
         public long? Itemqty { get; set; }
+        [Required]
         public string Result { get; set; }
         [NotMapped]
         public int? Resultid { get; set; }

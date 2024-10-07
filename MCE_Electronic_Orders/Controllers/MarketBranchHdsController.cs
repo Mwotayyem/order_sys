@@ -823,6 +823,11 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         {
             try
             {
+                if (result == null || storeCheckItemsHd.Bookdate ==null || storeCheckItemsHd.Bookno ==null)
+                {
+                    return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة   " });
+                }
+               
                 if (ModelState.IsValid)
                 {
                     if (storeCheckItemsHd.Captureno == 0)
