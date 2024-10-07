@@ -231,8 +231,9 @@
                         <tr class="table-primary">
                             <td style="text-align:center;">
                                 <div class="form-group">
-                                    <label asp-for="Bookdate" class="control-label" ></label>
+                                    <label asp-for="Bookdate" class="control-label"></label>
                                     <input type="date" asp-for="Bookdate" class="form-control" required />
+                                    <span asp-validation-for="Bookdate" class="text-danger"></span>
                                 </div>
                             </td>
                             <td style="text-align:center;" colspan="3">
@@ -264,16 +265,15 @@
                             <td style="text-align:center;">
                                 <div class="form-group">
                                     <label asp-for="Result" class="control-label"></label>
-                                    @*<input type="checkbox" id="result" class="form-control" />*@
                                     <br />
-                                    <select id="result" asp-for="Result" class="js-example-basic-single form-control" asp-items="ViewBag.SupplyType">
-                                        <option value="0">--أختر--</option>
+                                    <select id="result" asp-for="Result" class="js-example-basic-single form-control" required asp-items="ViewBag.SupplyType">
+                                        <option value="">--أختر--</option> <!-- تأكد من أن القيمة فارغة هنا -->
                                     </select>
 
                                     <span asp-validation-for="Result" class="text-danger"></span>
-
                                 </div>
                             </td>
+
                            @* <td style="text-align:center;">
     <div class="form-group">
         <label asp-for="CostPrice" class="control-label"></label>
