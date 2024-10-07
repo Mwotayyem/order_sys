@@ -869,7 +869,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         catch (Exception ex)
                         {
                             await transaction.RollbackAsync();
-                            return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "حدث خطأ أثناء الحفظ", exception = ex.ToString() });
+                            return Json(new { success = false, message = "1.." + ex.InnerException.ToString() });
                         }
                     }
                 }
@@ -880,7 +880,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "حدث خطأ غير متوقع", exception = ex.ToString() });
+                return Json(new { success = false, message = "2.." + ex.InnerException.ToString() });
             }
         }
 
