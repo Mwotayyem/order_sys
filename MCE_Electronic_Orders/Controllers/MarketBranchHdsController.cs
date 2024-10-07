@@ -43,6 +43,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         [Authorize(Roles = "trade,admin,examin_comm")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
 
@@ -50,7 +51,8 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-       
+      
+
 
 
 
@@ -823,60 +825,62 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             {
                 if (ModelState.IsValid)
                 {
-                    // تحقق من وجود Captureno
                     if (storeCheckItemsHd.Captureno == 0)
                     {
-                        long capno = await _context.StoreCheckItemsHds.Where(m => m.Flag == 0)
-                                                .MaxAsync(o => (long?)o.Captureno) ?? 1;
-                        storeCheckItemsHd.Captureno = capno + 1; // بدء من 1 إذا لم يكن هناك
+                        var nextCaptureNo = await _context.Database.ExecuteSqlRawAsync("SELECT STORE_CHECK_ITEMS_CAPTURENO.NEXTVAL FROM DUAL");
+
+                        storeCheckItemsHd.Captureno = nextCaptureNo;
                     }
 
-                    // إعداد القيم الخاصة بالسجل الرئيسي
+
                     storeCheckItemsHd.Flag = 1;
                     storeCheckItemsHd.Enterdate = DateTime.Now;
                     storeCheckItemsHd.Createduser = User.Identity.Name;
 
-                    // استخدم Transaction لضمان حفظ البيانات بنجاح
                     using (var transaction = await _context.Database.BeginTransactionAsync())
                     {
-                        // حفظ البيانات في StoreCheckItemsHd
-                        _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
-                        await _context.SaveChangesAsync();
-                      
-                        // معالجة dtlList
-                        if (!string.IsNullOrEmpty(dtlList))
+                        try
                         {
-                            var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
-                            foreach (var dtl in itemDetails)
-                            {
-                               
-                                dtl.Captureno = storeCheckItemsHd.Captureno;
+                           
+                            _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
+                            await _context.SaveChangesAsync();
 
-                                // تخزين قيمة Result في تفاصيل العنصر
-                                dtl.Result = result; // احصل على القيمة من المتغيرات المدخلة
-                               
-                                _context.StoreCheckItemsDtls.Add(dtl);
-                               
+                           
+                            await Task.Delay(1000);
+
+                            if (!string.IsNullOrEmpty(dtlList))
+                            {
+                                var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
+                                foreach (var dtl in itemDetails)
+                                {
+                                    dtl.Captureno = storeCheckItemsHd.Captureno;
+                                    dtl.Result = result;
+
+                                    _context.StoreCheckItemsDtls.Add(dtl);
+                                }
+
+                                await _context.SaveChangesAsync();
                             }
 
-                            // حاول حفظ البيانات في StoreCheckItemsDtls
-                            await _context.SaveChangesAsync();
+                            await transaction.CommitAsync();
+
+                            return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
                         }
-
-                        // إذا تم الحفظ بنجاح، قم بتأكيد المعاملة
-                        await transaction.CommitAsync();
-
-                        return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
+                        catch (Exception ex)
+                        {
+                            await transaction.RollbackAsync();
+                            return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "حدث خطأ أثناء الحفظ", exception = ex.ToString() });
+                        }
                     }
                 }
                 else
                 {
-                    return Json(new { success = false, message = "خطأ في إضافة البيانات!" });
+                    return Json(new { success = false, message = "خطأ في إضافة البيانات!", errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage) });
                 }
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new { success = false, message = "حدث خطأ غير متوقع", exception = ex.ToString() });
             }
         }
 
