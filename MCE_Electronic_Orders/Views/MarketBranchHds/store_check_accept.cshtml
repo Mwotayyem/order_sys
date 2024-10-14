@@ -197,7 +197,7 @@
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
                                                     <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
                                                         طباعة نموذج معاينة
-    </a>
+                                                    </a>
                                                     <a asp-controller="Reports" asp-action="lab_test"  class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
                                                         طباعة كتاب مختبرات
                                                     </a>
@@ -838,12 +838,12 @@
         // الحصول على جميع الأزرار التي تحتوي على id يبدأ بـ "Lab_Test_Rpt_"
         var printButtons = document.querySelectorAll('[id^="Lab_Test_Rpt_"]');
 
-        printButtons.forEach(function(button) {
+        printButtons.forEach(function (button) {
             // الحصول على قيمة BatchNo من data attribute
             var batchNo = button.getAttribute('data-batch-no');
 
             // إذا كانت قيمة BatchNo فارغة أو غير موجودة، إخفاء الزر
-            if (!batchNo) {
+            if (!batchNo || batchNo.trim() === "") {
                 button.style.display = 'none';
             }
         });

@@ -249,16 +249,31 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
-        public IActionResult Goods_Inspection_Form(decimal captuerNo)
+        public IActionResult Goods_Inspection_Form(decimal captuerNo, string BatchNo)
         {
-            // جلب البيانات بناءً على captuerNo والتحقق من أن BatchNoH ليس null أو فارغ
+            // المنطق القديم: جلب البيانات بناءً على captuerNo والتحقق من أن BatchNoH ليس null أو فارغ
             var header = _context.VStoreCheckItems
-                                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
-                                .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
-                                .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
-                                .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
-                                .ToList();
+                                 .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
+                                 .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
+                                 .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
+                                 .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
+                                 .ToList();
 
+            // المنطق الجديد: جلب البيانات بناءً على BatchNo
+            if (!string.IsNullOrEmpty(BatchNo))
+            {
+                var headerByBatchNo = _context.VStoreCheckItems
+                                              .Where(d => d.Itemno == BatchNo)
+                                              .ToList();
+
+                // إذا كانت هناك نتائج بناءً على BatchNo، يتم استخدام البيانات التي تم جلبها
+                if (headerByBatchNo.Count > 0)
+                {
+                    header = headerByBatchNo;
+                }
+            }
+
+            // إذا كانت هناك بيانات (بغض النظر عن captuerNo أو BatchNo)
             if (header.Count > 0)
             {
                 var tables = new VStoreCheckItem
@@ -270,7 +285,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             else
             {
-                return View();
+                return View(); // إرجاع العرض إذا لم يتم العثور على أي بيانات
             }
         }
 
