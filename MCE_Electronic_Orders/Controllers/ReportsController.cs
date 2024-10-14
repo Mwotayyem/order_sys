@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
@@ -399,6 +400,25 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        public static string ConvertToArabicNumerals(string input)
+        {
+            var arabicNumerals = new[] { '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' };
+            var output = new StringBuilder(input.Length);
+
+            foreach (var c in input)
+            {
+                if (char.IsDigit(c))
+                {
+                    output.Append(arabicNumerals[c - '0']);
+                }
+                else
+                {
+                    output.Append(c);
+                }
+            }
+
+            return output.ToString();
+        }
 
 
 

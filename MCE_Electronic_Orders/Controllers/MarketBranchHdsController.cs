@@ -20,6 +20,7 @@ using ClosedXML.Excel;
 using System.Text;
 using DocumentFormat.OpenXml.InkML;
 using Newtonsoft.Json;
+using Microsoft.Owin;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -51,7 +52,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
 
-      
+
 
 
 
@@ -258,7 +259,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(marketBranchHd);
         }
-      
+
 
         // POST: MarketBranchHds/Delete/5
         [HttpPost, ActionName("Delete")]
@@ -433,7 +434,7 @@ namespace MCE_Electronic_Orders.Controllers
                         o.VolumeUnit,
                         o.Country,
                         o.COST_PRICE,
-                        
+
                     })
                     .ToList();
 
@@ -610,8 +611,8 @@ namespace MCE_Electronic_Orders.Controllers
                                select new
                                {
                                    ITEM_NO = Item.ItemCode,
-                                   
-                                   
+
+
                                    SHORT_NAME = Item.ShortName,
                                    BARCODE = itmBarcode.Barcode
                                }).ToList();
@@ -620,8 +621,8 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
-public IActionResult GetItemDetails(string itemNo, int? storeId)
- {
+        public IActionResult GetItemDetails(string itemNo, int? storeId)
+        {
             // التأكد من أن storeId ليس قيمة افتراضية (null)
             if (storeId != 0 && itemNo is not null)
             {
@@ -644,27 +645,27 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 return Json(itemDetails);
             }
 
-    else if (storeId==0)
-    {
-        var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                           join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                           join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                           join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                           where itmTrans.ItemNo == itemNo
-                           select new
-                           {
-                               ITEM_NO = itmTrans.ItemNo,
-                               ORIGINAL_QTY = itmTrans.OriginalQty,
-                               NET_QTY = itmTrans.NetQty,
-                               STOREID = itmTrans.Storeid,
-                               STORE_DESC = store.StoreDesc,
-                               SHORT_NAME = itm.ShortName,
-                               BARCODE = itmBarcode.Barcode
-                           }).ToList();
+            else if (storeId == 0)
+            {
+                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                                   where itmTrans.ItemNo == itemNo
+                                   select new
+                                   {
+                                       ITEM_NO = itmTrans.ItemNo,
+                                       ORIGINAL_QTY = itmTrans.OriginalQty,
+                                       NET_QTY = itmTrans.NetQty,
+                                       STOREID = itmTrans.Storeid,
+                                       STORE_DESC = store.StoreDesc,
+                                       SHORT_NAME = itm.ShortName,
+                                       BARCODE = itmBarcode.Barcode
+                                   }).ToList();
 
-        return Json(itemDetails);
-    }
-    else if (itemNo is null)
+                return Json(itemDetails);
+            }
+            else if (itemNo is null)
             {
                 var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
                                    join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
@@ -684,28 +685,28 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
                 return Json(itemDetails);
             }
-    else
-    {
-        // إذا لم يتم تحديد مستودع، فقم بإرجاع جميع العناصر دون تصفية
-        var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                           join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                           join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                           join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                           where itmTrans.ItemNo == itemNo
-                           select new
-                           {
-                               ITEM_NO = itmTrans.ItemNo,
-                               ORIGINAL_QTY = itmTrans.OriginalQty,
-                               NET_QTY = itmTrans.NetQty,
-                               STOREID = itmTrans.Storeid,
-                               STORE_DESC = store.StoreDesc,
-                               SHORT_NAME = itm.ShortName,
-                               BARCODE = itmBarcode.Barcode
-                           }).ToList();
+            else
+            {
+                // إذا لم يتم تحديد مستودع، فقم بإرجاع جميع العناصر دون تصفية
+                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
+                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
+                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
+                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
+                                   where itmTrans.ItemNo == itemNo
+                                   select new
+                                   {
+                                       ITEM_NO = itmTrans.ItemNo,
+                                       ORIGINAL_QTY = itmTrans.OriginalQty,
+                                       NET_QTY = itmTrans.NetQty,
+                                       STOREID = itmTrans.Storeid,
+                                       STORE_DESC = store.StoreDesc,
+                                       SHORT_NAME = itm.ShortName,
+                                       BARCODE = itmBarcode.Barcode
+                                   }).ToList();
 
-        return Json(itemDetails);
-    }
-           
+                return Json(itemDetails);
+            }
+
         }
 
 
@@ -823,11 +824,11 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         {
             try
             {
-                if (result == null || storeCheckItemsHd.Bookdate ==null || storeCheckItemsHd.Bookno ==null)
+                if (result == null || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
                 {
                     return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة   " });
                 }
-               
+
                 if (ModelState.IsValid)
                 {
                     if (storeCheckItemsHd.Captureno == 0)
@@ -846,11 +847,11 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                     {
                         try
                         {
-                           
+
                             _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
                             await _context.SaveChangesAsync();
 
-                           
+
                             await Task.Delay(1000);
 
                             if (!string.IsNullOrEmpty(dtlList))
@@ -893,7 +894,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         [HttpPost]
         public IActionResult Edit_check_flag(Int64 cap, StoreCheckItemsHd MHD, Mixed_Check_Hd_Dtl DTL)
         {
-           
+
 
             //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
@@ -905,11 +906,11 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 //throw new Exception("");
             }
             //edt_flag.Flag = 1;
-           
+
             priceupdate(DTL);
             _context.Update(flag_update);
             _context.SaveChanges();
-            
+
             return Json(new { success = true, message = "تم الحفظ بنجاح" });
             //return View("Mixed_Check_Hd_Dtl", Get_Header_Details_Companies1(DTL));
 
@@ -917,7 +918,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         public void priceupdate(Mixed_Check_Hd_Dtl DTL)
         {
 
-            
+
 
 
 
@@ -928,7 +929,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             OracleCommand cmdmain = new OracleCommand();
 
             int newcount = 0;
-            int storeid=0;
+            int storeid = 0;
             int countmarket = 0;
             decimal salepurchase = 0;
             decimal saleprice = 0;
@@ -941,7 +942,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
 
                 {
-                   
+
 
                     OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
                     using (constr)
@@ -968,7 +969,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                         ///////////////////////////////////////////
                         while (dr.Read())
                         {
-                            storeid= int.Parse(dr["STORE_ID"].ToString());
+                            storeid = int.Parse(dr["STORE_ID"].ToString());
                             int counti2 = int.Parse(dr["ITEMQTY"].ToString());
                             if (counti2 != 0)
                             {
@@ -1171,7 +1172,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 return Json(1);
             }
         }
-        
+
 
 
         //try
@@ -1281,7 +1282,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                 EnteredQty = MHD.ItemQty // تعيين قيمة EnteredQty بقيمة الكمية المدخلة
             };
             return (model);
-            
+
         }
 
         //public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
@@ -1320,7 +1321,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
 
         //}
-        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code )
+        public Mixed_Check_Hd_Dtl Get_Header_Details_Companies(Mixed_Header_Details MHD, int type, int code)
         {
             var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
@@ -1840,7 +1841,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                     if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
                     {
                         // Add a new row to MOH table
-                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0 , header.Captureno?? 0);
+                        DeleteRowFromMOH(result_update.Itemno, header.Aggno ?? 0, header.Captureno ?? 0);
                     }
 
                     //if (result_update.TEST_RESULT == 2 && result_update.Result == "1")
@@ -1874,7 +1875,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
         {
             var item = _context.Items.FirstOrDefault(i => i.ItemCode == dtl.Itemno);
-            string itemName = item?.FullName ?? string.Empty;
+            string itemName = item?.ShortName ?? string.Empty;
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
             using (OracleConnection connection = new OracleConnection(connectionString))
@@ -1899,13 +1900,21 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                     {
                         if (reader.Read())
                         {
-                            agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0);
-                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1);
+                            //agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0).Date;
+                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1).Date;
+
+                            string agrmntId = reader["AGRMNT_START_DATE"].ToString();
+                            DateTime agrmntStartDate1 = DateTime.Parse(agrmntId);
+
+                            // تحويل إلى نص بصيغة التاريخ القصير
+                            string shortDate = agrmntStartDate1.ToShortDateString();
+                            agrmntEndDate= DateTime.Parse(agrmntId);
+
                         }
                     }
                 }
 
-                string formattedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                string formattedDate = DateTime.Now.ToString("yyyy-MM-dd HH");
 
                 // Check if the row already exists
                 string checkExistingQuery = @"SELECT COUNT(*) FROM JEHADJ.MOH 
@@ -1924,20 +1933,19 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
                     existingRowCount = Convert.ToInt32(checkCommand.ExecuteScalar());
                 }
-                
+
                 string upsertQuery;
                 if (existingRowCount > 0)
                 {
                     // Update existing row
                     upsertQuery = @"UPDATE JEHADJ.MOH 
-                            SET J_SDATE = :J_SDATE, 
-                                J_EXDATE = :J_EXDATE, 
-                                ENTER_DATEE = :ENTER_DATEE, 
-                                SYS_DESC = :SYS_DESC
-                            WHERE J_LINLKNO = :J_LINLKNO 
-                            AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
-                            AND SYS_MINOR = :SYS_MINOR 
-                            AND JEHAD_NO = :JEHAD_NO";
+        SET J_SDATE = :J_SDATE, 
+             
+            SYS_DESC = :SYS_DESC
+        WHERE J_LINLKNO = :J_LINLKNO 
+        AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
+        AND SYS_MINOR = :SYS_MINOR 
+        AND JEHAD_NO = :JEHAD_NO";
                 }
                 else
                 {
@@ -1947,24 +1955,34 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
                             VALUES 
                             (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
                 }
-
-                using (OracleCommand command = new OracleCommand(upsertQuery, connection))
+                try
                 {
-                    command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
-                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Int64).Value = dtl.Itemno ?? string.Empty;
-                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
-                    command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = agrmntStartDate ?? (object)DBNull.Value;
-                    command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
-                    command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
-                    command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
-                    command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
+                    using (OracleCommand command = new OracleCommand(upsertQuery, connection))
+                    {
+                        command.Parameters.Add(":J_LINLKNO", OracleDbType.Int64).Value = hd.Aggno ?? 0;
+                        command.Parameters.Add(":SYS_MINOR", OracleDbType.Int64).Value = dtl.Itemno ?? string.Empty;
+                        command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
+                        command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = agrmntStartDate ?? (object)DBNull.Value;
+                        //command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
+                        //command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
+                        command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
+                        command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
 
-                    command.ExecuteNonQuery();
+                        command.ExecuteNonQuery();
+                    }
+                }
+                catch (OracleException ex)
+                {
+                    Console.WriteLine($"Oracle error code: {ex.ErrorCode}");
+                    Console.WriteLine($"Oracle error message: {ex.Message}");
+                    // يمكنك طباعة استعلام الإدخال أو المعاملات لمعرفة أي عمود يسبب الخطأ
+                    Console.WriteLine($"Query: {upsertQuery}");
+                    // قد ترغب أيضًا في طباعة القيم المستخدمة في المعاملات
                 }
             }
         }
 
-        private void DeleteRowFromMOH(string itemNo, long aggno , long Captureno)
+        private void DeleteRowFromMOH(string itemNo, long aggno, long Captureno)
         {
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
             using (OracleConnection connection = new OracleConnection(connectionString))
@@ -2217,9 +2235,9 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
             var recyclingData = _context.StoreRecyclings.ToList();
 
-          
 
-          
+
+
 
 
 
@@ -2310,7 +2328,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
         //}
 
         [HttpPost]
-     public IActionResult SaveDataAction(Mixed_Check_Hd_Dtl model, StoreRecycling store)
+        public IActionResult SaveDataAction(Mixed_Check_Hd_Dtl model, StoreRecycling store)
         {
             try
             {
@@ -2367,14 +2385,14 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
 
 
             return View(storeRecyclings);
-        } 
+        }
         [HttpPost]
         public IActionResult ReceiveOrder(decimal orderNumber, decimal StoredFrom, DateTime TransDate)
         {
             try
             {
                 var orderToUpdate = _context.StoreRecyclings
-                    .FirstOrDefault(o => o.ItemCode == orderNumber && o.TransStatues == 1 && o.StoredFrom== StoredFrom && o.TransDate==TransDate);
+                    .FirstOrDefault(o => o.ItemCode == orderNumber && o.TransStatues == 1 && o.StoredFrom == StoredFrom && o.TransDate == TransDate);
 
                 if (orderToUpdate != null)
                 {
@@ -2434,7 +2452,7 @@ public IActionResult GetItemDetails(string itemNo, int? storeId)
             return View(allItems);
 
 
-            
+
         }
     }
 

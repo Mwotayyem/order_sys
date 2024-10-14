@@ -25,6 +25,7 @@
             border-top: 1px solid #dee2e6;
         }
 
+
     .table-striped tbody tr:nth-of-type(odd) {
         background-color: rgba(0, 0, 0, 0.05);
     }
@@ -1049,6 +1050,7 @@
         // Add selected items to the main table
         // Add selected items to the main table
         $("#addSelectedItems, #addSelectedItems2").on("click", function () {
+            // تكرار على كل مادة مختارة في الـpopup
             $("#itemsTable tbody .item-checkbox:checked").each(function () {
                 var row = $(this).closest("tr");
                 var itemData = {
@@ -1063,17 +1065,25 @@
                     volumeCapacity: row.find("td:eq(9)").text(),
                     country: row.find("td:eq(10)").text()
                 };
+
+                // إضافة البيانات للمصفوفة
                 selectedItems.push(itemData);
-                row.remove(); // إزالة الصف من النافذة
+
+                // إزالة المادة من الـpopup
+                row.remove();
             });
 
-            addItemsToMainTable(selectedItems); // إضافة العناصر إلى الجدول الرئيسي
-            updateItemnoField(); // تحديث الحقل الخاص برقم العنصر
+            // إضافة العناصر إلى الجدول الرئيسي
+            addItemsToMainTable(selectedItems);
 
-            // إغلاق النافذة المنبثقة تلقائياً
+            // تحديث حقل رقم العناصر
+            updateItemnoField();
+
+            // تصفير المصفوفة selectedItems بعد إضافة المواد
+            selectedItems = [];
+
+            // إغلاق الـpopup
             $('#itemsModal').modal('hide');
-
-            console.log("تم إغلاق النافذة المنبثقة تلقائياً"); // إضافة سجل للتأكيد
         });
 
 

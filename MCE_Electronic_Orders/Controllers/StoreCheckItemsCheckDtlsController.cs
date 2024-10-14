@@ -195,7 +195,7 @@ namespace MCE_Electronic_Orders.Controllers
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
         {
             var item = _context.Items.FirstOrDefault(i => i.ItemCode == dtl.Itemno);
-            string itemName = item?.FullName ?? string.Empty;
+            string itemName = item?.ShortName ?? string.Empty;
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
             using (OracleConnection connection = new OracleConnection(connectionString))
