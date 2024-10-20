@@ -53,6 +53,86 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         }
+        [HttpPost]
+        public JsonResult DeleteInspection(string captureNo, string batchNo, string itemCode)
+        {
+            try
+            {
+                Console.WriteLine($"Received CaptureNo: {captureNo}, BatchNo: {batchNo}, ItemCode: {itemCode}");
+
+                if (!long.TryParse(captureNo, out long parsedCaptureNo))
+                {
+                    return Json(new { success = false, message = "Invalid CaptureNo format." });
+                }
+
+                using (var db = _context)
+                {
+                    // تنفيذ الحذف من StoreCheckItemsDtls
+                    var dtlItem = db.StoreCheckItemsDtls.FirstOrDefault(x => x.BatchNo == batchNo);
+                    if (dtlItem != null)
+                    {
+                        dtlItem.BatchNo = null; // حذف قيمة BATCH_NO
+                        Console.WriteLine($"Updated StoreCheckItemsDtls: BatchNo set to null for item with BatchNo {batchNo}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"No item found in StoreCheckItemsDtls with BatchNo {batchNo}");
+                    }
+
+                    // تنفيذ الحذف من StoreCheckItemsCheckDtls
+                    var checkDtlItem = db.StoreCheckItemsCheckDtls.FirstOrDefault(x => x.CaptureNo == parsedCaptureNo && x.BatchNo == batchNo);
+                    if (checkDtlItem != null)
+                    {
+                        db.StoreCheckItemsCheckDtls.Remove(checkDtlItem);
+                        Console.WriteLine($"Removed item from StoreCheckItemsCheckDtls with CaptureNo {parsedCaptureNo} and BatchNo {batchNo}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"No item found in StoreCheckItemsCheckDtls with CaptureNo {parsedCaptureNo} and BatchNo {batchNo}");
+                    }
+
+                    // حذف من MOH
+                    DeleteRowFromMOH(itemCode, batchNo, parsedCaptureNo);
+
+                    db.SaveChanges();
+                    Console.WriteLine("Changes saved successfully");
+                }
+
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in DeleteInspection: {ex.Message}");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        private void DeleteRowFromMOH(string itemCode, string batchNo, long captureNo)
+        {
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+                string deleteQuery = "DELETE FROM JEHADJ.MOH WHERE SYS_MINOR = :SYS_MINOR AND J_NNN = :J_NNN AND JEHAD_NO = :JEHAD_NO";
+                using (OracleCommand command = new OracleCommand(deleteQuery, connection))
+                {
+                    command.Parameters.Add(":SYS_MINOR", OracleDbType.Varchar2).Value = itemCode;
+                    command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = batchNo;
+                    command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = captureNo;
+
+                    try
+                    {
+                        int rowsAffected = command.ExecuteNonQuery();
+                        Console.WriteLine($"Rows affected in MOH: {rowsAffected}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error executing delete in MOH: {ex.Message}");
+                        throw;
+                    }
+                }
+            }
+        }
 
 
         // POST: storeCheckItemsCheckDtls/Create
@@ -86,13 +166,13 @@ namespace MCE_Electronic_Orders.Controllers
                 if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
-                    message = $"تجاوز تاريخ الإنتاج 40% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: {totalPenaltyMonths}%.";
+                    message = $"تجاوز تاريخ الإنتاج 40% من عمر المنتج : {totalPenaltyMonths}%.";
                     canSubmit = false; // Prevent saving
                 }
                 else if (elapsedMonths > 0.5 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.5 * totalMonths);
-                    message = "تجاوز تاريخ الإنتاج 50% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.";
+                    message = "تجاوز تاريخ الإنتاج 50% من عمر المنتج .";
                     canSubmit = false; // Prevent saving
                 }
             }
@@ -101,12 +181,12 @@ namespace MCE_Electronic_Orders.Controllers
                 if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
-                    message = $"تجاوز تاريخ الإنتاج 75% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: {totalPenaltyMonths}%.";
+                    message = $"تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
                     canSubmit = false; // Prevent saving
                 }
                 else if (elapsedMonths > 0.8 * totalMonths)
                 {
-                    message = "تجاوز تاريخ الإنتاج 80% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.";
+                    message = "تجاوز تاريخ الإنتاج 80% من عمر المنتج ";
                     canSubmit = false; // Prevent saving
                 }
             }
@@ -571,42 +651,82 @@ namespace MCE_Electronic_Orders.Controllers
 
         public Mixed_StoreCheckItemsCheckDtl Get_Collections_Sotres(string seq, string captureNo, int result, long qty)
         {
-            var barcode = _context.StoreCheckItemsDtls.Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode }).Where(r => r.Captureno == long.Parse(captureNo) && r.Seq == long.Parse(seq) ).FirstOrDefault();
-            var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == barcode.Barcode).Max(d => d.AgrmntNo);
+            // التحقق من قيمة captureNo
+            long parsedCaptureNo;
+            if (!long.TryParse(captureNo, out parsedCaptureNo))
+            {
+                throw new ArgumentException($"Invalid capture number format. Value received: {captureNo}");
+            }
 
+
+            long parsedSeq;
+            if (!long.TryParse(seq, out parsedSeq))
+            {
+                throw new ArgumentException($"Invalid sequence format. Value received: {seq}");
+            }
+
+            var barcode = _context.StoreCheckItemsDtls
+                .Where(r => r.Captureno == parsedCaptureNo && r.Seq == parsedSeq)
+                .Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode })
+                .FirstOrDefault();
+
+            if (barcode == null)
+            {
+                throw new Exception("Barcode not found for the given CaptureNo and Seq.");
+            }
+
+            var _AggNo = _context.CommdivViews
+                .Where(o => o.Barcode == barcode.Barcode)
+                .Max(d => d.AgrmntNo);
+
+            // متابعة الكود كما هو
             ViewData["SeqDtl"] = seq;
-            var staatus_result = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code == result).OrderByDescending(c => c.Code).FirstOrDefault();
-            ViewData["Result"] = staatus_result.Descertion;
-           
-            var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            var staatus_result = _context.OrdersLookupTables
+                .Where(r => r.Type == 12 && r.Code == result)
+                .OrderByDescending(c => c.Code)
+                .FirstOrDefault();
+            ViewData["Result"] = staatus_result?.Descertion;
+
+            var _resulttype = _context.OrdersLookupTables
+                .Where(r => r.Type == 12 && r.Code != 0)
+                .OrderBy(v => v.Code)
+                .Distinct();
             ViewBag.resulttype = new SelectList(_resulttype, "Code", "Descertion");
 
             ViewData["capture_no"] = captureNo;
             if (result == 1)
             {
-                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo != 28), "StoreNo", "StoreDesc");
-
+                ViewData["store_no"] = new SelectList(_context.MceStores
+                    .Where(x => x.StoreStatus == 1 && x.StoreNo != 28), "StoreNo", "StoreDesc");
             }
             else
             {
-                ViewData["store_no"] = new SelectList(_context.MceStores.Where(x => x.StoreStatus == 1 & x.StoreNo == 28), "StoreNo", "StoreDesc");
-
+                ViewData["store_no"] = new SelectList(_context.MceStores
+                    .Where(x => x.StoreStatus == 1 && x.StoreNo == 28), "StoreNo", "StoreDesc");
             }
+
             var model = new Mixed_StoreCheckItemsCheckDtl()
             {
-
-                Details_Collections = _context.StoreCheckItemsCheckDtls.Where(r => r.CaptureNo == long.Parse(captureNo) && r.SeqDtl == long.Parse(seq)).ToList(),
-                LookupTable_Collections = _context.OrdersLookupTables.Where(r => r.Type == 12 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
-                CommdivView=_context.CommdivViews.Where(r=>r.Barcode== barcode.Barcode && r.AgrmntNo== _AggNo).Distinct(),
-                ItemImages=_context.ItemImages.Where(r=>r.Barcode==barcode.Barcode).Distinct()
-
+                Details_Collections = _context.StoreCheckItemsCheckDtls
+                    .Where(r => r.CaptureNo == parsedCaptureNo && r.SeqDtl == parsedSeq)
+                    .ToList(),
+                LookupTable_Collections = _context.OrdersLookupTables
+                    .Where(r => r.Type == 12 && r.Code != 0)
+                    .OrderByDescending(c => c.Code)
+                    .ToList(),
+                CommdivView = _context.CommdivViews
+                    .Where(r => r.Barcode == barcode.Barcode && r.AgrmntNo == _AggNo)
+                    .Distinct(),
+                ItemImages = _context.ItemImages
+                    .Where(r => r.Barcode == barcode.Barcode)
+                    .Distinct()
             };
 
-
             return model;
-
-
         }
+
+
+
 
 
 

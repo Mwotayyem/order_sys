@@ -1939,21 +1939,22 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Update existing row
                     upsertQuery = @"UPDATE JEHADJ.MOH 
-        SET J_SDATE = :J_SDATE, 
-             
-            SYS_DESC = :SYS_DESC
-        WHERE J_LINLKNO = :J_LINLKNO 
-        AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
-        AND SYS_MINOR = :SYS_MINOR 
-        AND JEHAD_NO = :JEHAD_NO";
++                            SET J_SDATE = :J_SDATE, 
++                                J_EXDATE = :J_EXDATE, 
++                                ENTER_DATEE = :ENTER_DATEE, 
++                                SYS_DESC = :SYS_DESC
++                            WHERE J_LINLKNO = :J_LINLKNO 
++                            AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
++                            AND SYS_MINOR = :SYS_MINOR 
++                            AND JEHAD_NO = :JEHAD_NO";
                 }
                 else
                 {
                     // Insert new row
                     upsertQuery = @"INSERT INTO JEHADJ.MOH 
-                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
-                            VALUES 
-                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
++                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
++                            VALUES 
++                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
                 }
                 try
                 {
@@ -1963,8 +1964,8 @@ namespace MCE_Electronic_Orders.Controllers
                         command.Parameters.Add(":SYS_MINOR", OracleDbType.Int64).Value = dtl.Itemno ?? string.Empty;
                         command.Parameters.Add(":J_NNN", OracleDbType.Varchar2).Value = dtl.BatchNo ?? (object)DBNull.Value;
                         command.Parameters.Add(":J_SDATE", OracleDbType.Date).Value = agrmntStartDate ?? (object)DBNull.Value;
-                        //command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
-                        //command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
+                        command.Parameters.Add(":J_EXDATE", OracleDbType.Date).Value = agrmntEndDate ?? (object)DBNull.Value;
+                        command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
                         command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
                         command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
 

@@ -308,87 +308,51 @@
                                 <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
                                     <thead>
                                         <tr class="table-primary">
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.CaptureNo)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.BatchNo)
-                                            </th>
-                                            <th>
-                                                اسم المادة
-                                            </th>
-                                            <th>
-                                                رقم المادة
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.CheckQty)
-                                            </th>
-                                            
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.StartDate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.EndDate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Result)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.CreatedUser)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.enterdate)
-                                            </th>
+                                            <th>@Html.DisplayNameFor(model => model.CaptureNo)</th>
+                                            <th>@Html.DisplayNameFor(model => model.BatchNo)</th>
+                                            <th>اسم المادة</th>
+                                            <th>رقم المادة</th>
+                                            <th>@Html.DisplayNameFor(model => model.CheckQty)</th>
+                                            <th>@Html.DisplayNameFor(model => model.StartDate)</th>
+                                            <th>@Html.DisplayNameFor(model => model.EndDate)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Result)</th>
+                                            <th>@Html.DisplayNameFor(model => model.CreatedUser)</th>
+                                            <th>@Html.DisplayNameFor(model => model.enterdate)</th>
+                                            <th>عمليات</th>
                                         </tr>
                                     </thead>
 
                                     <tbody id="myTable">
                                         @foreach (var item in Model.Details_Collections)
                                         {
-                                            <tr>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CaptureNo)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.BatchNo)
-                                                </td>
-                                                <td>
-                                                    @foreach (var item2 in Model.CommdivView)
-                                                    {
-                                                        <p> @item2.FullName</p>
-                                                    }
-                                                </td>
-                                                <td>
-                                                    @foreach (var item2 in Model.CommdivView)
-                                                    {
-                                                        <p> @item2.ItemCode</p>
-                                                    }
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CheckQty)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.StartDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.EndDate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Result)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.CreatedUser)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.enterdate)
-                                                </td>
+                                            var itemCode = Model.CommdivView.FirstOrDefault()?.ItemCode;
 
+                                            <tr>
+                                                <td>@Html.DisplayFor(modelItem => item.CaptureNo)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.BatchNo)</td>
+                                                <td>@foreach (var item2 in Model.CommdivView)
+                                                    {
+                                                        <p>@item2.FullName</p>
+                                                    }</td>
+                                                <td>@foreach (var item2 in Model.CommdivView)
+                                                    {
+                                                        <p>@item2.ItemCode</p>
+                                                    }</td>
+                                                <td>@Html.DisplayFor(modelItem => item.CheckQty)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.StartDate)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.EndDate)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Result)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.CreatedUser)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.enterdate)</td>
+                                                <td>
+                                                    <button class="btn btn-danger" onclick="deleteInspection('@item.CaptureNo', '@item.BatchNo', '@itemCode')">حذف</button>
+                                                </td>
                                             </tr>
                                         }
                                     </tbody>
-
-
                                 </table>
+
+
 
                             </div>
                         </div>
@@ -401,7 +365,9 @@
 <h2 id="TESTRESULT"></h2>
 <div class="form-group">
     <input onclick="closeAndReloadParent()" value="رجوع" class="btn btn-danger" />
+
 </div>
+
 
 <!-- تضمين ملفات Fancybox CSS -->
 <script src="~/js/jquery2.1.3.min.js"></script>
@@ -585,3 +551,34 @@
 
 
 </script>
+
+
+<script type="text/javascript">
+    function deleteInspection(captureNo, batchNo, itemCode) {
+        console.log("Deleting inspection:", captureNo, batchNo, itemCode);
+        if (confirm('هل أنت متأكد من أنك تريد حذف هذا العنصر؟')) {
+            $.ajax({
+                url: '@Url.Action("DeleteInspection", "StoreCheckItemsCheckDtls")',
+                type: 'POST',
+                data: {
+                    captureNo: captureNo,
+                    batchNo: batchNo,
+                    itemCode: itemCode
+                },
+                success: function (result) {
+                    if (result.success) {
+                        alert('تم حذف العنصر بنجاح');
+                        window.close();
+                    } else {
+                        alert('حدث خطأ أثناء الحذف: ' + result.message);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("AJAX error:", status, error);
+                    alert('حدث خطأ في الاتصال: ' + error);
+                }
+            });
+        }
+    }
+</script>
+
