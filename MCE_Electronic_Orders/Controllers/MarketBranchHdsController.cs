@@ -21,7 +21,8 @@ using System.Text;
 using DocumentFormat.OpenXml.InkML;
 using Newtonsoft.Json;
 using Microsoft.Owin;
-
+using System.Linq;
+using Microsoft.EntityFrameworkCore.Storage;
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "store,admin")]
@@ -47,7 +48,18 @@ namespace MCE_Electronic_Orders.Controllers
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
+            var storeIds = new long[] { 999, 1000 }; // قائمة بأرقام المستودعات المطلوبة
 
+            var stores = _context.MceStores
+                .Where(s => s.StoreStatus == 1 && storeIds.Contains(s.StoreNo)) // استخدام Contains للتحقق
+                .Select(s => new
+                {
+                    Value = s.StoreNo, // القيمة التي سيتم إرسالها عند تحديد الخيار
+                    Text = s.StoreDesc // النص الذي سيظهر في القائمة
+                })
+                .ToList();
+
+            ViewBag.MceStores = new SelectList(stores, "Value", "Text");
             return View(Get_Header_Details_Companies(MHD, type, code));
 
         }
@@ -820,75 +832,173 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> savedata([FromForm] StoreCheckItemsHd storeCheckItemsHd, [FromForm] string dtlList, [FromForm] string result)
+        public async Task<IActionResult> savedata(
+     [FromForm] StoreCheckItemsHd storeCheckItemsHd,
+     [FromForm] string dtlList,
+     [FromForm] string result,
+     [FromForm] string storeId,
+     [FromForm] string agrmntNo)
         {
             try
             {
+                // التحقق من الحقول المطلوبة
                 if (result == null || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
                 {
-                    return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة   " });
+                    return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة" });
                 }
 
-                if (ModelState.IsValid)
+                if (!ModelState.IsValid)
                 {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "خطأ في إضافة البيانات!",
+                        errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
+                    });
+                }
+
+                using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    // 1. حفظ البيانات الرئيسية في STORE_CHECK_ITEMS_HD
                     if (storeCheckItemsHd.Captureno == 0)
                     {
-                        var nextCaptureNo = await _context.Database.ExecuteSqlRawAsync("SELECT STORE_CHECK_ITEMS_CAPTURENO.NEXTVAL FROM DUAL");
-
+                        var nextCaptureNo = await _context.Database.ExecuteSqlRawAsync(
+                            "SELECT STORE_CHECK_ITEMS_CAPTURENO.NEXTVAL FROM DUAL");
                         storeCheckItemsHd.Captureno = nextCaptureNo;
                     }
-
 
                     storeCheckItemsHd.Flag = 1;
                     storeCheckItemsHd.Enterdate = DateTime.Now;
                     storeCheckItemsHd.Createduser = User.Identity.Name;
 
-                    using (var transaction = await _context.Database.BeginTransactionAsync())
+                    _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
+                    await _context.SaveChangesAsync();
+
+                    var connection = _context.Database.GetDbConnection() as OracleConnection;
+                    if (connection.State != System.Data.ConnectionState.Open)
                     {
-                        try
+                        await connection.OpenAsync();
+                    }
+
+                    // جلب تواريخ الاتفاقية
+                    DateTime? agrmntStartDate = null;
+                    DateTime? agrmntEndDate = null;
+
+                    using (var command = connection.CreateCommand() as OracleCommand)
+                    {
+                        command.CommandText = @"
+                    SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
+                    FROM AGREEMENTS 
+                    WHERE AGRMNT_NO = :AgreementNo";
+
+                        command.Parameters.Add(new OracleParameter("AgreementNo", agrmntNo));
+                        command.Transaction = transaction.GetDbTransaction() as OracleTransaction;
+
+                        using var reader = await command.ExecuteReaderAsync();
+                        if (await reader.ReadAsync())
                         {
-
-                            _context.StoreCheckItemsHds.Add(storeCheckItemsHd);
-                            await _context.SaveChangesAsync();
-
-
-                            await Task.Delay(1000);
-
-                            if (!string.IsNullOrEmpty(dtlList))
-                            {
-                                var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
-                                foreach (var dtl in itemDetails)
-                                {
-                                    dtl.Captureno = storeCheckItemsHd.Captureno;
-                                    dtl.Result = result;
-
-                                    _context.StoreCheckItemsDtls.Add(dtl);
-                                }
-
-                                await _context.SaveChangesAsync();
-                            }
-
-                            await transaction.CommitAsync();
-
-                            return Json(new { success = true, message = "تم حفظ البيانات بنجاح!" });
-                        }
-                        catch (Exception ex)
-                        {
-                            await transaction.RollbackAsync();
-                            return Json(new { success = false, message = "1.." + ex.InnerException.ToString() });
+                            agrmntStartDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0);
+                            agrmntEndDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1);
                         }
                     }
+
+                    var duplicateItems = new List<string>();
+
+                    if (!string.IsNullOrEmpty(dtlList))
+                    {
+                        var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
+
+                        // 2. حفظ جميع التفاصيل في STORE_CHECK_ITEMS_DTL
+                        foreach (var dtl in itemDetails)
+                        {
+                            dtl.Captureno = storeCheckItemsHd.Captureno;
+                            dtl.Result = result;
+                            _context.StoreCheckItemsDtls.Add(dtl);
+                        }
+                        await _context.SaveChangesAsync();
+
+                        // 3. حفظ في MASTER_STORE مع استثناء المواد المكررة
+                        foreach (var item in itemDetails)
+                        {
+                            // التحقق من وجود المادة
+                            using (var checkCommand = connection.CreateCommand() as OracleCommand)
+                            {
+                                checkCommand.CommandText = @"
+                            SELECT COUNT(*)
+                            FROM ARMYINV.MASTER_STORE 
+                            WHERE MSS_STNO = :ItemCode 
+                            AND MSS_STORE = :StoreId 
+                            AND MSS_LINKNO = :AgreementNo";
+
+                                checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                                checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                                checkCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
+
+                                var count = Convert.ToInt32(await checkCommand.ExecuteScalarAsync());
+
+                                if (count == 0)
+                                {
+                                    // إضافة المادة الجديدة فقط إذا لم تكن موجودة
+                                    using var insertCommand = connection.CreateCommand() as OracleCommand;
+                                    insertCommand.CommandText = @"
+                                INSERT INTO ARMYINV.MASTER_STORE
+                                (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
+                                 MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
+                                VALUES
+                                (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
+                                 :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
+
+                                    insertCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                                    insertCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                        item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                                    insertCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
+                                    insertCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
+                                    insertCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
+                                    insertCommand.Parameters.Add("CaptureNo", OracleDbType.Int32).Value = storeCheckItemsHd.Captureno;
+                                    insertCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
+                                    insertCommand.Parameters.Add("Price", OracleDbType.Decimal).Value = item.CostPrice;
+
+                                    await insertCommand.ExecuteNonQueryAsync();
+                                }
+                                else
+                                {
+                                    duplicateItems.Add(item.Itemno);
+                                }
+                            }
+                        }
+                    }
+
+                    await transaction.CommitAsync();
+
+                    // تحضير رسالة النجاح
+                    string message = "تم حفظ البيانات بنجاح!";
+                    if (duplicateItems.Any())
+                    {
+                        message += $"\nالمواد التالية موجودة مسبقاً: {string.Join(", ", duplicateItems)}";
+                    }
+
+                    return Json(new
+                    {
+                        success = true,
+                        message = message,
+                        duplicateItems = duplicateItems
+                    });
                 }
-                else
+                catch (Exception ex)
                 {
-                    return Json(new { success = false, message = "خطأ في إضافة البيانات!", errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage) });
+                    await transaction.RollbackAsync();
+                    return Json(new { success = false, message = $"خطأ في العملية: {ex.Message}" });
                 }
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "2.." + ex.InnerException.ToString() });
+                return Json(new { success = false, message = $"خطأ غير متوقع: {ex.Message}" });
             }
         }
+
+
 
 
         [HttpPost]

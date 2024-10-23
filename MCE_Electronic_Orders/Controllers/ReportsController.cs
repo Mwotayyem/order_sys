@@ -290,18 +290,22 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        public bool HasBatchNo(decimal captureNo)
+        {
+            return _context.VStoreCheckItems
+                .Any(d => d.CapturenoH == captureNo && !string.IsNullOrEmpty(d.BatchNoH));
+        }
 
         public IActionResult lab_test(decimal captuerNo)
         {
             var header = _context.VStoreCheckItems
-                                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
-                                .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
-                                .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
-                                .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
-                                .ToList();
+                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH))  // Only get items with BatchNo
+                .AsEnumerable()
+                .GroupBy(d => d.Itemno)
+                .Select(g => g.First())
+                .ToList();
 
             var hijriData = GetHijriYearAndMonthFromDatabase();
-
             var tables = new VStoreCheckItem
             {
                 View_Collection = header
@@ -309,7 +313,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             ViewBag.HijriYear = hijriData.HijriYear;
             ViewBag.HijriMonth = hijriData.HijriMonth;
-            ViewBag.GregorianMonth = hijriData.GregorianMonth; // Add the Gregorian month
+            ViewBag.GregorianMonth = hijriData.GregorianMonth;
 
             return View(tables);
         }

@@ -194,12 +194,15 @@
                             <td style="text-align: center;" colspan="2">
                                 <div class="form-group" id="Storeid_ddl">
                                     <label asp-for="Storeid" class="control-label"></label>
-                                    <select asp-for="Storeid" class="form-control" readonly>
-                                        <option value="1000" selected>المستودع الوهمي</option>
+                                    <select id="Storeid" asp-for="Storeid" class="js-example-basic-single form-control" asp-items="ViewBag.MceStores">
+                                        <option value="">اختر</option> <!-- إضافة خيار "اختر" -->
                                     </select>
-                                    <span asp-validation-for="Storeid" class="text-danger"></span>
+                                    <span asp-validation-for="Storeid" class="text-danger"></span> <!-- لعرض رسالة الخطأ -->
                                 </div>
                             </td>
+
+
+
 
 
                         </tr>

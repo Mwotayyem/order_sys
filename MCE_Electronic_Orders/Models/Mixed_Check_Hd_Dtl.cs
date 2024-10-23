@@ -133,7 +133,7 @@ namespace MCE_Electronic_Orders.Models
 
         public long? TEST_RESULT { get; set; }
         [Display(Name = "رقم المستودع")]
-
+        [Required(ErrorMessage = "يجب اختيار مستودع.")]
         public long? Storeid { get; set; }
         [Display(Name = "رقم المستودع")]
         [NotMapped]

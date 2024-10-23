@@ -195,16 +195,32 @@
     &nbsp;
 
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
-                                                    <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
-                                                        طباعة نموذج معاينة
-                                                    </a>
-                                                    <a asp-controller="Reports" asp-action="lab_test"  class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_Test_Rpt_@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
-                                                        طباعة كتاب مختبرات
-                                                    </a>
+                                                    @{
+                                                        var batchNoExists = Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo));
+                                                    }
+
+                                                    @if (batchNoExists)
+                                                    {
+                                                        <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_TestRpt@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
+                                                            طباعة نموذج معاينة
+                                                        </a>
+                                                    }
+                                                    @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
+                                                    {
+                                                        <a asp-controller="Reports"
+                                                           asp-action="lab_test"
+                                                           class="btn btn-outline-success"
+                                                           asp-route-captuerNo="@item.Captureno"
+                                                           id="Lab_Test_Rpt_@item.Captureno"
+                                                           data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo))?.BatchNo">
+                                                            طباعة كتاب مختبرات
+                                                        </a>
+                                                    }
+
 </td>
 
                                         </tr>
-                                        }
+                                        }   
                                     </tbody>
 
                                    @*  <tfoot>
@@ -658,7 +674,7 @@
                             if (item.tesT_RESULT === 2) {
                                 row += `<td></td><td>نتيجة الفحص المخبري ناجح</td><td></td><td>نتيجة الفحص المخبري ناجح</td>`;
                             } else if (item.tesT_RESULT === 1) {
-                                row += `<td></td><td>نتيجة الفحص المخبري راسب</td><td></td><td>نتيجة الفحص المخبري راسب</td>`;
+                                row += `<td></td><td>${Check_Button}</td><td></td><td>نتيجة الفحص المخبري راسب</td>`;
                                 jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             } else {
                                 row += `<td></td><td>${Check_Button}</td><td>تم اختيار مستودع ${item.storeid}</td><td>${Result_Button}</td>`;

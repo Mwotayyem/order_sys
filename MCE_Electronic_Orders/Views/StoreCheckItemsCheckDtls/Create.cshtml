@@ -582,3 +582,32 @@
     }
 </script>
 
+<script>
+    // تعريف متغير للتحكم في عرض رسالة التأكيد
+    let showConfirmation = true;
+
+    // إضافة مستمع حدث قبل إغلاق النافذة
+    window.addEventListener('beforeunload', function (e) {
+        // لا نريد عرض رسالة التأكيد إذا تم النقر على زر "رجوع"
+        if (showConfirmation) {
+            // النص الذي سيظهر في رسالة التأكيد
+            e.preventDefault();
+            e.returnValue = 'هل أنت متأكد من الخروج؟ لن يتم حفظ المعلومات!';
+            return e.returnValue;
+        }
+    });
+
+    // تعديل دالة closeAndReloadParent لتتجاوز رسالة التأكيد
+    function closeAndReloadParent() {
+        showConfirmation = false; // تعطيل رسالة التأكيد عند النقر على زر "رجوع"
+        if (window.opener && !window.opener.closed) {
+            window.opener.location.reload();
+        }
+        window.close();
+    }
+
+    // إضافة مستمع حدث عند تقديم النموذج
+    document.getElementById('myForm').addEventListener('submit', function () {
+        showConfirmation = false; // تعطيل رسالة التأكيد عند حفظ البيانات
+    });
+</script>
