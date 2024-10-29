@@ -341,26 +341,39 @@ namespace MCE_Electronic_Orders.Controllers
                 .Any(d => d.CapturenoH == captureNo && !string.IsNullOrEmpty(d.BatchNoH));
         }
 
-        public IActionResult lab_test(decimal captuerNo)
+        public IActionResult lab_test([FromQuery] string[] itemNos, [FromQuery] string[] batchNos)
         {
-            var header = _context.VStoreCheckItems
-                .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH))  // Only get items with BatchNo
-                .AsEnumerable()
-                .GroupBy(d => d.Itemno)
-                .Select(g => g.First())
-                .ToList();
-
-            var hijriData = GetHijriYearAndMonthFromDatabase();
-            var tables = new VStoreCheckItem
+            try
             {
-                View_Collection = header
-            };
+                var header = _context.VStoreCheckItems
+                    .Where(d => itemNos.Contains(d.Itemno) &&
+                               batchNos.Contains(d.BatchNoH) &&
+                               !string.IsNullOrEmpty(d.BatchNoH))
+                    .AsEnumerable()
+                    .GroupBy(d => d.Itemno)
+                    .Select(g => g.First())
+                    .ToList();
 
-            ViewBag.HijriYear = hijriData.HijriYear;
-            ViewBag.HijriMonth = hijriData.HijriMonth;
-            ViewBag.GregorianMonth = hijriData.GregorianMonth;
+                var hijriData = GetHijriYearAndMonthFromDatabase();
+                var tables = new VStoreCheckItem
+                {
+                    View_Collection = header
+                };
 
-            return View(tables);
+                ViewBag.HijriYear = hijriData.HijriYear;
+                ViewBag.HijriMonth = hijriData.HijriMonth;
+                ViewBag.GregorianMonth = hijriData.GregorianMonth;
+
+                return View(tables);
+            }
+            catch (Exception ex)
+            {
+                // قم بتسجيل الاستثناء هنا
+                return View(new VStoreCheckItem
+                {
+                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                });
+            }
         }
 
 

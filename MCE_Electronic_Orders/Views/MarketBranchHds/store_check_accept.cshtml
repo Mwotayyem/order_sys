@@ -206,7 +206,7 @@
                                                         </a>
                                                     } *@
 
-                                                    @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
+                                                    @* @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
                                                     {
                                                         <a asp-controller="Reports"
                                                            asp-action="lab_test"
@@ -216,7 +216,7 @@
                                                            data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo))?.BatchNo">
                                                             طباعة كتاب مختبرات
                                                         </a>
-                                                    }
+                                                    } *@
 
 </td>
 
@@ -618,11 +618,14 @@
                 data: { Captureno: Captureno },
                 success: function (response) {
                     var detailsTable = `
-                        <div class="d-flex justify-content-between mb-3">
+                            <div class="d-flex gap-2">
                             <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
                             <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
-                                طباعة نموذج معاينة للمواد المحددة
+                                طباعة نموذج معاينة للمواد 
                             </button>
+                                <button id="printLabTestForSelected" class="btn btn-outline-success" style="display: none;">
+        طباعة كتاب مختبرات للمواد 
+    </button>
                         </div>
                         <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
                             <thead>
@@ -749,12 +752,48 @@
                 }).join('&');
 
                 // فتح نافذة الطباعة
-                window.open('/Reports/Goods_Inspection_Form?' + queryString, '_blank');
+                window.location.href = '/Reports/Goods_Inspection_Form?' + queryString;
             }
         });
     });
     
+    jQuery_3_1_0(document).ready(function () {
+        // إضافة معالج النقر لزر طباعة كتاب المختبرات
+        jQuery_3_1_0(document).on('click', '#printLabTestForSelected', function () {
+            var selectedItems = [];
+            jQuery_3_1_0('.item-checkbox:checked').each(function () {
+                selectedItems.push({
+                    itemNo: jQuery_3_1_0(this).data('item-no'),
+                    batchNo: jQuery_3_1_0(this).data('batch-no')
+                });
+            });
 
+            if (selectedItems.length > 0) {
+                var queryString = selectedItems.map(function (item) {
+                    return 'itemNos=' + encodeURIComponent(item.itemNo) +
+                        '&batchNos=' + encodeURIComponent(item.batchNo);
+                }).join('&');
+
+                // فتح نافذة تقرير المختبر
+                window.location.href = '/Reports/lab_test?' + queryString;
+            }
+        });
+
+        // تحديث ظهور زر طباعة كتاب المختبرات
+        function updateLabTestButtonVisibility() {
+            var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
+            jQuery_3_1_0('#printLabTestForSelected').toggle(checkedItems > 0);
+        }
+
+        // إضافة معالج تغيير حالة الـ checkboxes
+        jQuery_3_1_0(document).on('change', '.item-checkbox', function () {
+            updateLabTestButtonVisibility();
+        });
+
+        jQuery_3_1_0(document).on('change', '.select-all-checkbox', function () {
+            updateLabTestButtonVisibility();
+        });
+    });
 
 
 
