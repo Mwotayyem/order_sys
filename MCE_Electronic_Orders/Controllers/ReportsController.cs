@@ -249,43 +249,88 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
-        public IActionResult Goods_Inspection_Form(decimal captuerNo, string BatchNo)
+        public IActionResult Goods_Inspection_Form(
+         [FromQuery] string[] itemNos,
+         [FromQuery] string[] batchNos,
+         [FromQuery] decimal? captureNo = null,
+         [FromQuery] string batchNo = null)
         {
-            // المنطق القديم: جلب البيانات بناءً على captuerNo والتحقق من أن BatchNoH ليس null أو فارغ
-            var header = _context.VStoreCheckItems
-                                 .Where(d => d.CapturenoH == captuerNo && !string.IsNullOrEmpty(d.BatchNoH)) // التحقق من وجود BatchNoH
-                                 .AsEnumerable() // تحويل إلى IEnumerable لمعالجة الـ GroupBy في الذاكرة
-                                 .GroupBy(d => d.Itemno) // تجميع حسب ITEMNO
-                                 .Select(g => g.First()) // اختيار أول عنصر من كل مجموعة (فقط الفريد)
-                                 .ToList();
-
-            // المنطق الجديد: جلب البيانات بناءً على BatchNo
-            if (!string.IsNullOrEmpty(BatchNo))
+            try
             {
-                var headerByBatchNo = _context.VStoreCheckItems
-                                              .Where(d => d.Itemno == BatchNo)
-                                              .ToList();
-
-                // إذا كانت هناك نتائج بناءً على BatchNo، يتم استخدام البيانات التي تم جلبها
-                if (headerByBatchNo.Count > 0)
+                // الحالة الأولى: تحديد عناصر متعددة باستخدام المربعات المحددة
+                if (itemNos?.Length > 0 && batchNos?.Length > 0 && itemNos.Length == batchNos.Length)
                 {
-                    header = headerByBatchNo;
+                    var header = _context.VStoreCheckItems
+                        .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
+                        .ToList();
+
+                    if (header.Any())
+                    {
+                        // قم بإزالة التكرار في الذاكرة
+                        header = header.Distinct(new VStoreCheckItemComparer()).ToList();
+
+                        return View(new VStoreCheckItem
+                        {
+                            View_Collection = header
+                        });
+                    }
                 }
-            }
-
-            // إذا كانت هناك بيانات (بغض النظر عن captuerNo أو BatchNo)
-            if (header.Count > 0)
-            {
-                var tables = new VStoreCheckItem
+                // الحالة الثانية: البحث عن عنصر فردي باستخدام رقم التقاط وبرقم دفعة اختياري
+                else if (captureNo.HasValue)
                 {
-                    View_Collection = header
-                };
+                    var query = _context.VStoreCheckItems
+                        .Where(d => d.CapturenoH == captureNo.Value && !string.IsNullOrEmpty(d.BatchNoH));
 
-                return View(tables);
+                    if (!string.IsNullOrEmpty(batchNo))
+                    {
+                        query = query.Where(d => d.Itemno == batchNo);
+                    }
+                    else
+                    {
+                        // قم بإزالة التكرار في الذاكرة
+                        query = query.AsEnumerable().Distinct(new VStoreCheckItemComparer()).AsQueryable();
+                    }
+
+                    var header = query.ToList();
+                    if (header.Any())
+                    {
+                        return View(new VStoreCheckItem
+                        {
+                            View_Collection = header
+                        });
+                    }
+                }
+                // إذا لم يتم العثور على أي بيانات، فقم بإرجاع عرض فارغ
+                return View(new VStoreCheckItem
+                {
+                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                });
             }
-            else
+            catch (Exception ex)
             {
-                return View(); // إرجاع العرض إذا لم يتم العثور على أي بيانات
+                // قم بتسجيل الاستثناء هنا
+                // قم بإرجاع عرض فارغ في حالة حدوث خطأ
+                return View(new VStoreCheckItem
+                {
+                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                });
+            }
+        }
+
+        public class VStoreCheckItemComparer : IEqualityComparer<VStoreCheckItem>
+        {
+            public bool Equals(VStoreCheckItem x, VStoreCheckItem y)
+            {
+                return x.Itemno == y.Itemno &&
+                       x.BatchNoH == y.BatchNoH &&
+                       x.CapturenoH == y.CapturenoH;
+            }
+
+            public int GetHashCode(VStoreCheckItem obj)
+            {
+                return obj.Itemno.GetHashCode() ^
+                       obj.BatchNoH.GetHashCode() ^
+                       obj.CapturenoH.GetHashCode();
             }
         }
 

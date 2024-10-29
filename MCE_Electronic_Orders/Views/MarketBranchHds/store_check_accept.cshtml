@@ -195,7 +195,7 @@
     &nbsp;
 
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
-                                                    @{
+                                                   @*  @{
                                                         var batchNoExists = Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo));
                                                     }
 
@@ -204,7 +204,8 @@
                                                         <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_TestRpt@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
                                                             طباعة نموذج معاينة
                                                         </a>
-                                                    }
+                                                    } *@
+
                                                     @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
                                                     {
                                                         <a asp-controller="Reports"
@@ -601,7 +602,6 @@
         });
     }
 
-
     jQuery_3_1_0(document).ready(function () {
         // عرض تفاصيل الطلب
         jQuery_3_1_0(".show-order-details").click(function () {
@@ -611,17 +611,25 @@
             var Receive_Button = "";
             var Check_Button = "";
             var Result_Button = "";
-            
+
             jQuery_3_1_0.ajax({
                 url: "/MarketBranchHds/GetDetails",
                 type: "GET",
                 data: { Captureno: Captureno },
                 success: function (response) {
                     var detailsTable = `
-                        <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
+                        <div class="d-flex justify-content-between mb-3">
+                            <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
+                            <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
+                                طباعة نموذج معاينة للمواد المحددة
+                            </button>
+                        </div>
                         <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
                             <thead>
                                 <tr class='table-primary'>
+                                    <th>
+                                        <input type="checkbox" id="selectAll" class="select-all-checkbox">
+                                    </th>
                                     <th>التسلسل</th>
                                     <th>رقم المادة</th>
                                     <th>اسم المادة</th>
@@ -648,6 +656,12 @@
                             : "";
 
                         var row = `<tr class='table-active'>
+                            <td>
+                                ${item.batchNo ? `<input type="checkbox" class="item-checkbox"
+                                                       data-item-no="${item.itemno}"
+                                                       data-batch-no="${item.batchNo}"
+                                                       data-capture-no="${item.captureno}">` : ''}
+                            </td>
                             <td>${item.seq}</td>
                             <td>${item.itemno}</td>
                             <td>${item.itemname}</td>
@@ -656,6 +670,7 @@
                             <td>${item.note}</td>
                             <td>${item.captureno}</td>`;
 
+                        // باقي التحققات للأدوار المختلفة
                         if (Role === "div_head") {
                             if (item.storeid === 1000) {
                                 row += `<td></td><td></td><td>تم اختيار مستودع ${item.storeid}</td><td></td>`;
@@ -675,14 +690,11 @@
                                 row += `<td></td><td>نتيجة الفحص المخبري ناجح</td><td></td><td>نتيجة الفحص المخبري ناجح</td>`;
                             } else if (item.tesT_RESULT === 1) {
                                 row += `<td></td><td>${Check_Button}</td><td></td><td>نتيجة الفحص المخبري راسب</td>`;
-                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             } else {
                                 row += `<td></td><td>${Check_Button}</td><td>تم اختيار مستودع ${item.storeid}</td><td>${Result_Button}</td>`;
-                                jQuery_3_1_0('#Lab_Test_Rpt').css('display', 'inline-block');
                             }
                         } else if (Role === "trade") {
                             row += `<td></td><td></td><td></td><td></td>`;
-                            jQuery_3_1_0('#Action_Method_Rpt').css('display', 'inline-block');
                         }
 
                         row += '</tr>';
@@ -695,9 +707,52 @@
                     jQuery_3_1_0(".finish-order").data("order-no", Captureno);
                     jQuery_3_1_0("#order-details").show();
                     jQuery_3_1_0('.finish-order').css('display', 'block');
+
+                    // تحديث ظهور زر الطباعة عند تحديد العناصر
+                    updatePrintButtonVisibility();
                 }
             });
         });
+
+        // تحديد/إلغاء تحديد جميع العناصر
+        jQuery_3_1_0(document).on('change', '.select-all-checkbox', function () {
+            var isChecked = jQuery_3_1_0(this).prop('checked');
+            jQuery_3_1_0('.item-checkbox').prop('checked', isChecked);
+            updatePrintButtonVisibility();
+        });
+
+        // تحديث حالة زر الطباعة عند تغيير حالة أي checkbox
+        jQuery_3_1_0(document).on('change', '.item-checkbox', function () {
+            updatePrintButtonVisibility();
+        });
+
+        // دالة تحديث ظهور زر الطباعة
+        function updatePrintButtonVisibility() {
+            var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
+            jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
+        }
+
+        // معالجة حدث الضغط على زر طباعة المواد المحددة
+        jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
+            var selectedItems = [];
+            jQuery_3_1_0('.item-checkbox:checked').each(function () {
+                selectedItems.push({
+                    itemNo: jQuery_3_1_0(this).data('item-no'),
+                    batchNo: jQuery_3_1_0(this).data('batch-no')
+                });
+            });
+
+            if (selectedItems.length > 0) {
+                var queryString = selectedItems.map(function (item) {
+                    return 'itemNos=' + encodeURIComponent(item.itemNo) +
+                        '&batchNos=' + encodeURIComponent(item.batchNo);
+                }).join('&');
+
+                // فتح نافذة الطباعة
+                window.open('/Reports/Goods_Inspection_Form?' + queryString, '_blank');
+            }
+        });
+    });
     
 
 
@@ -844,7 +899,7 @@
             }
 
         });
-    });
+   
 
 
 
