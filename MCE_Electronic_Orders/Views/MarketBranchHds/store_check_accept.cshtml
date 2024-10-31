@@ -187,44 +187,23 @@
                                                 <p> @item2.Descertion</p>
                                                     }
                                             </th>
-                                           <td>
-    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-    <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
-    &nbsp;
-    <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" >طباعة نموذج اجراء</a>
-    &nbsp;
-                                                    &nbsp;
-                                                    <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
-    <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
-                                                   @*  @{
-                                                        var batchNoExists = Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo));
+                                                <td>
+                                                        <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
+                                                    @if (User.IsInRole("trade"))
+                                                    {
+                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+                                                       
+                                                        <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt">طباعة نموذج اجراء</a>
+                                                    
+                                                        <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
                                                     }
+                                                </td>
 
-                                                    @if (batchNoExists)
-                                                    {
-                                                        <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_TestRpt@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
-                                                            طباعة نموذج معاينة
-                                                        </a>
-                                                    } *@
-
-                                                    @* @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
-                                                    {
-                                                        <a asp-controller="Reports"
-                                                           asp-action="lab_test"
-                                                           class="btn btn-outline-success"
-                                                           asp-route-captuerNo="@item.Captureno"
-                                                           id="Lab_Test_Rpt_@item.Captureno"
-                                                           data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo))?.BatchNo">
-                                                            طباعة كتاب مختبرات
-                                                        </a>
-                                                    } *@
-
-</td>
 
                                         </tr>
                                         }   
                                     </tbody>
-
+                                    
                                    @*  <tfoot>
                                         <tr class="table-primary">
                                             <th>
@@ -257,6 +236,9 @@
                                         </tr>
                                     </tfoot> *@
                                 </table>
+                                <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+                                    <img src="555.jpg" alt="Loading..." style="width: 150px; height: 150px;" />
+                                </div>
                             </div>
 
                         </div>
@@ -606,6 +588,7 @@
     jQuery_3_1_0(document).ready(function () {
         // عرض تفاصيل الطلب
         jQuery_3_1_0(".show-order-details").click(function () {
+            jQuery_3_1_0("#loading-spinner").show();
             var Captureno = jQuery_3_1_0(this).data("order-no");
             var Role = jQuery_3_1_0("#UserRoleHidden").val();
             var ButtonSelectStore = "";
@@ -714,6 +697,7 @@
 
                     // تحديث ظهور زر الطباعة عند تحديد العناصر
                     updatePrintButtonVisibility();
+                    jQuery_3_1_0("#loading-spinner").hide();
                 }
             });
         });
@@ -968,25 +952,25 @@
             if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
                 $.ajax({
                     url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
-                    type: 'POST',
-                    data: { captureNo: captureNo },
-                    success: function (result) {
-                        if (result.success) {
-                            alert('تم حذف التوريدة بنجاح');
-                            // إزالة الصف من الجدول
-                            $('tr[data-order-no="' + captureNo + '"]').remove();
-                        } else {
-                            // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
-                            alert(result.message);
-                        }
-                    },
-                    error: function () {
-                        alert('حدث خطأ في الاتصال بالخادم');
+                     type: 'POST',
+                data: { captureNo: captureNo },
+                success: function(result) {
+                    if (result.success) {
+                        alert('تم حذف التوريدة بنجاح');
+                        // إزالة الصف من الجدول
+                        $('tr[data-order-no="' + captureNo + '"]').remove();
+                    } else {
+                        // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
+                        alert(result.message);
                     }
-                });
-            }
-        });
+                },
+                error: function() {
+                    alert('حدث خطأ في الاتصال بالخادم');
+                }
+            });
+        }
     });
+});
 </script>
 
 <!-- External jQuery -->
