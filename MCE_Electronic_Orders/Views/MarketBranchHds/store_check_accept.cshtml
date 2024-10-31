@@ -190,8 +190,8 @@
                                            <td>
     <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
     <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
-    &nbsp; 
-     <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" >طباعة نموذج اجراء</a>
+    &nbsp;
+    <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" >طباعة نموذج اجراء</a>
     &nbsp;
 
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
@@ -220,10 +220,11 @@
 
 </td>
 
+
                                         </tr>
                                         }   
                                     </tbody>
-
+                                    
                                    @*  <tfoot>
                                         <tr class="table-primary">
                                             <th>
@@ -256,6 +257,9 @@
                                         </tr>
                                     </tfoot> *@
                                 </table>
+                                <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+                                    <img src="555.jpg" alt="Loading..." style="width: 150px; height: 150px;" />
+                                </div>
                             </div>
 
                         </div>
@@ -605,6 +609,7 @@
     jQuery_3_1_0(document).ready(function () {
         // عرض تفاصيل الطلب
         jQuery_3_1_0(".show-order-details").click(function () {
+            jQuery_3_1_0("#loading-spinner").show();
             var Captureno = jQuery_3_1_0(this).data("order-no");
             var Role = jQuery_3_1_0("#UserRoleHidden").val();
             var ButtonSelectStore = "";
@@ -713,6 +718,7 @@
 
                     // تحديث ظهور زر الطباعة عند تحديد العناصر
                     updatePrintButtonVisibility();
+                    jQuery_3_1_0("#loading-spinner").hide();
                 }
             });
         });
@@ -959,6 +965,33 @@
         });
     });
 </script>
+<script>
+    $(document).ready(function () {
+        $('.delete-supply').click(function () {
+            var captureNo = $(this).data('capture-no');
 
+            if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
+                $.ajax({
+                    url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
+                     type: 'POST',
+                data: { captureNo: captureNo },
+                success: function(result) {
+                    if (result.success) {
+                        alert('تم حذف التوريدة بنجاح');
+                        // إزالة الصف من الجدول
+                        $('tr[data-order-no="' + captureNo + '"]').remove();
+                    } else {
+                        // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
+                        alert(result.message);
+                    }
+                },
+                error: function() {
+                    alert('حدث خطأ في الاتصال بالخادم');
+                }
+            });
+        }
+    });
+});
+</script>
 
 <!-- External jQuery -->
