@@ -998,7 +998,65 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        [HttpPost]
+        public async Task<IActionResult> DeleteSupply(long captureNo)
+        {
+            try
+            {
+                // التحقق من وجود BatchNo
+                var itemsWithBatchNo = await _context.StoreCheckItemsDtls
+                    .Where(d => d.Captureno == captureNo && !string.IsNullOrEmpty(d.BatchNo))
+                    .Select(d => new { d.Itemno, d.BatchNo })
+                    .ToListAsync();
 
+                if (itemsWithBatchNo.Any())
+                {
+                    // تجميع أرقام المواد التي لديها BatchNo
+                    var itemsList = string.Join(", ", itemsWithBatchNo.Select(i => $"المادة رقم: {i.Itemno} (رقم التشغيلة: {i.BatchNo})"));
+                    return Json(new
+                    {
+                        success = false,
+                        message = $"لا يمكن حذف التوريدة لأنها تحتوي على مواد لديها أرقام تشغيلة:\n{itemsList}"
+                    });
+                }
+
+                using (var transaction = await _context.Database.BeginTransactionAsync())
+                {
+                    try
+                    {
+                        // حذف السجلات من StoreCheckItemsDtl أولاً (الجدول الفرعي)
+                        var detailsToDelete = await _context.StoreCheckItemsDtls
+                            .Where(d => d.Captureno == captureNo)
+                            .ToListAsync();
+
+                        _context.StoreCheckItemsDtls.RemoveRange(detailsToDelete);
+
+                        // حذف السجل الرئيسي من StoreCheckItemsHd
+                        var headerToDelete = await _context.StoreCheckItemsHds
+                            .FirstOrDefaultAsync(h => h.Captureno == captureNo);
+
+                        if (headerToDelete != null)
+                        {
+                            _context.StoreCheckItemsHds.Remove(headerToDelete);
+                        }
+
+                        await _context.SaveChangesAsync();
+                        await transaction.CommitAsync();
+
+                        return Json(new { success = true });
+                    }
+                    catch (Exception)
+                    {
+                        await transaction.RollbackAsync();
+                        throw;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
 
 
         [HttpPost]

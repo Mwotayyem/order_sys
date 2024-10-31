@@ -193,7 +193,8 @@
     &nbsp;
     <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" >طباعة نموذج اجراء</a>
     &nbsp;
-
+                                                    &nbsp;
+                                                    <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
     <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
                                                    @*  @{
                                                         var batchNoExists = Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo));
@@ -959,6 +960,33 @@
         });
     });
 </script>
+<script>
+    $(document).ready(function () {
+        $('.delete-supply').click(function () {
+            var captureNo = $(this).data('capture-no');
 
+            if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
+                $.ajax({
+                    url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
+                    type: 'POST',
+                    data: { captureNo: captureNo },
+                    success: function (result) {
+                        if (result.success) {
+                            alert('تم حذف التوريدة بنجاح');
+                            // إزالة الصف من الجدول
+                            $('tr[data-order-no="' + captureNo + '"]').remove();
+                        } else {
+                            // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
+                            alert(result.message);
+                        }
+                    },
+                    error: function () {
+                        alert('حدث خطأ في الاتصال بالخادم');
+                    }
+                });
+            }
+        });
+    });
+</script>
 
 <!-- External jQuery -->
