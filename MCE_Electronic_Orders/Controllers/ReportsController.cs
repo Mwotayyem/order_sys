@@ -250,57 +250,63 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         public IActionResult Goods_Inspection_Form(
-         [FromQuery] string[] itemNos,
-         [FromQuery] string[] batchNos,
-         [FromQuery] decimal? captureNo = null,
-         [FromQuery] string batchNo = null)
+      [FromQuery] string[] itemNos,
+      [FromQuery] string[] batchNos,
+      [FromQuery] decimal? captureNo = null,
+      [FromQuery] string batchNo = null)
         {
             try
             {
+                List<VStoreCheckItem> header = new List<VStoreCheckItem>();
+
                 // الحالة الأولى: تحديد عناصر متعددة باستخدام المربعات المحددة
                 if (itemNos?.Length > 0 && batchNos?.Length > 0 && itemNos.Length == batchNos.Length)
                 {
-                    var header = _context.VStoreCheckItems
+                    // تحميل البيانات وتحويلها إلى قائمة في الذاكرة قبل تطبيق Distinct
+                    header = _context.VStoreCheckItems
                         .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
+                        .AsEnumerable() // يجبر التنفيذ على الذاكرة قبل استخدام Distinct
+                        .Distinct(new VStoreCheckItemComparer())
                         .ToList();
-
-                    if (header.Any())
-                    {
-                        // قم بإزالة التكرار في الذاكرة
-                        header = header.Distinct(new VStoreCheckItemComparer()).ToList();
-
-                        return View(new VStoreCheckItem
-                        {
-                            View_Collection = header
-                        });
-                    }
                 }
                 // الحالة الثانية: البحث عن عنصر فردي باستخدام رقم التقاط وبرقم دفعة اختياري
                 else if (captureNo.HasValue)
                 {
                     var query = _context.VStoreCheckItems
-                        .Where(d => d.CapturenoH == captureNo.Value && !string.IsNullOrEmpty(d.BatchNoH));
+                        .Where(d => d.CapturenoH == captureNo.Value);
 
                     if (!string.IsNullOrEmpty(batchNo))
                     {
                         query = query.Where(d => d.Itemno == batchNo);
                     }
-                    else
+
+                    header = query
+                        .AsEnumerable() // يجبر التنفيذ على الذاكرة قبل استخدام Distinct
+                        .Distinct(new VStoreCheckItemComparer())
+                        .ToList();
+                }
+
+                // في حال وجود بيانات
+                if (header.Any())
+                {
+                    // جلب CheckNotes لكل عنصر في القائمة
+                    foreach (var item in header)
                     {
-                        // قم بإزالة التكرار في الذاكرة
-                        query = query.AsEnumerable().Distinct(new VStoreCheckItemComparer()).AsQueryable();
+                        var notes = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+                            .Select(d => d.CheckNotes)
+                            .ToList();
+
+                        item.CheckNotes = string.Join(", ", notes);
                     }
 
-                    var header = query.ToList();
-                    if (header.Any())
+                    return View(new VStoreCheckItem
                     {
-                        return View(new VStoreCheckItem
-                        {
-                            View_Collection = header
-                        });
-                    }
+                        View_Collection = header
+                    });
                 }
-                // إذا لم يتم العثور على أي بيانات، فقم بإرجاع عرض فارغ
+
+                // إذا لم يتم العثور على أي بيانات، قم بإرجاع عرض فارغ
                 return View(new VStoreCheckItem
                 {
                     View_Collection = Enumerable.Empty<VStoreCheckItem>()
@@ -309,13 +315,13 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
                 // قم بتسجيل الاستثناء هنا
-                // قم بإرجاع عرض فارغ في حالة حدوث خطأ
                 return View(new VStoreCheckItem
                 {
                     View_Collection = Enumerable.Empty<VStoreCheckItem>()
                 });
             }
         }
+
 
         public class VStoreCheckItemComparer : IEqualityComparer<VStoreCheckItem>
         {

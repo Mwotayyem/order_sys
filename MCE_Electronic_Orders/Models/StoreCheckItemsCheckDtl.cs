@@ -22,10 +22,12 @@ namespace MCE_Electronic_Orders.Models
         public string CreatedUser { get; set; }
         public DateTime? CaretedDate { get; set; }
         public string ProvenanceCountry { get; set; }
+        [NotMapped]
         public string CheckNotes { get; set; }
         [NotMapped]
 
         public long Result { get; set; }
+     
         public DateTime? enterdate { get; set; }
     }
 }

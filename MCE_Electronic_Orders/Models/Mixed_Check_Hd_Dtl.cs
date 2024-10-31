@@ -71,11 +71,12 @@ namespace MCE_Electronic_Orders.Models
         [Required]
         [Display(Name = "الباركود")]
         public string Barcode { get; set; }
+        public string CheckNotes { get; set; }
 
 
 
-        
-            public Int64 AgrmntNo { get; set; }
+
+        public Int64 AgrmntNo { get; set; }
             // Other properties like Barcode, ItemCode, etc.
         
 

@@ -1451,6 +1451,10 @@ namespace MCE_Electronic_Orders.Models
                     .IsUnicode(false)
                     .HasColumnName("RESULT_BOOKNO");
 
+                entity.Property(e => e.CheckNotes)
+                    .HasMaxLength(1)
+                    .IsUnicode(false)
+                    .HasColumnName("CHECK_NOTES");
 
                 entity.Property(e => e.ResultBookDate)
                     .HasColumnType("DATE")
