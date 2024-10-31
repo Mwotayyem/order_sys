@@ -92,7 +92,7 @@
     {
         Role = "trade";
     }
-        <input type="hidden" id="UserRoleHidden" value="@Role" />
+    <input type="hidden" id="UserRoleHidden" value="@Role" />
 }
 
 <div class="form-horizontal">
@@ -160,101 +160,80 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.HdR_Collection)
                                         {
-                                        <tr class="table-light" data-order-no="@item.Captureno">
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Captureno)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Aggno)
-                                            </td>
+                                            <tr class="table-light" data-order-no="@item.Captureno">
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Captureno)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Aggno)
+                                                </td>
 
 
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Strdate)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Enddate)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Bookno)
-                                            </td>
-                                            <td>
-                                                @Html.DisplayFor(modelItem => item.Bookdate)
-                                            </td>
-                                            <th>
-                                                @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Strdate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Enddate)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Bookno)
+                                                </td>
+                                                <td>
+                                                    @Html.DisplayFor(modelItem => item.Bookdate)
+                                                </td>
+                                                <th>
+                                                    @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
                                                     {
-                                                <p> @item2.Descertion</p>
+                                                        <p> @item2.Descertion</p>
                                                     }
-                                            </th>
-                                           <td>
-    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-    <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
-    &nbsp;
-    <a asp-controller="Reports"  asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt" >طباعة نموذج اجراء</a>
-    &nbsp;
+                                                </th>
+                                                <td>
+                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
+                                                    @if (User.IsInRole("trade"))
+                                                    {
+                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
 
-    <!-- تعديل هذا العنصر لإضافة قيمة BATCH_NO -->
-                                                   @*  @{
-                                                        var batchNoExists = Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo));
+                                                        <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt">طباعة نموذج اجراء</a>
+
+                                                        <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
                                                     }
-
-                                                    @if (batchNoExists)
-                                                    {
-                                                        <a asp-controller="Reports" asp-action="Goods_Inspection_Form" class="btn btn-outline-success" asp-route-captuerNo="@item.Captureno" id="Lab_TestRpt@item.Captureno" data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno)?.BatchNo">
-                                                            طباعة نموذج معاينة
-                                                        </a>
-                                                    } *@
-
-                                                    @* @if (Model.DTLS_Collection.Any(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo)))
-                                                    {
-                                                        <a asp-controller="Reports"
-                                                           asp-action="lab_test"
-                                                           class="btn btn-outline-success"
-                                                           asp-route-captuerNo="@item.Captureno"
-                                                           id="Lab_Test_Rpt_@item.Captureno"
-                                                           data-batch-no="@Model.DTLS_Collection.FirstOrDefault(d => d.Captureno == item.Captureno && !string.IsNullOrEmpty(d.BatchNo))?.BatchNo">
-                                                            طباعة كتاب مختبرات
-                                                        </a>
-                                                    } *@
-
-</td>
+                                                </td>
 
 
-                                        </tr>
-                                        }   
+                                            </tr>
+                                        }
                                     </tbody>
-                                    
-                                   @*  <tfoot>
-                                        <tr class="table-primary">
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Captureno)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Description)
-                                            </th>
 
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Strdate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Enddate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Bookno)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Bookdate)
-                                            </th>
+                                    @*  <tfoot>
+                                    <tr class="table-primary">
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Captureno)
+                                    </th>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Description)
+                                    </th>
 
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Status)
-                                            </th>
-                                            <th>
-                                                الاجراء
-                                            </th>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Strdate)
+                                    </th>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Enddate)
+                                    </th>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Bookno)
+                                    </th>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Bookdate)
+                                    </th>
 
-                                        </tr>
+                                    <th>
+                                    @Html.DisplayNameFor(model => model.Status)
+                                    </th>
+                                    <th>
+                                    الاجراء
+                                    </th>
+
+                                    </tr>
                                     </tfoot> *@
                                 </table>
                                 <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
@@ -474,7 +453,7 @@
             increasedHeight * window.innerHeight * 100
         );
 
-        }
+    }
 
 
 </script>
@@ -623,36 +602,36 @@
                 data: { Captureno: Captureno },
                 success: function (response) {
                     var detailsTable = `
-                            <div class="d-flex gap-2">
-                            <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
-                            <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
-                                طباعة نموذج معاينة للمواد 
-                            </button>
-                                <button id="printLabTestForSelected" class="btn btn-outline-success" style="display: none;">
-        طباعة كتاب مختبرات للمواد 
-    </button>
-                        </div>
-                        <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
-                            <thead>
-                                <tr class='table-primary'>
-                                    <th>
-                                        <input type="checkbox" id="selectAll" class="select-all-checkbox">
-                                    </th>
-                                    <th>التسلسل</th>
-                                    <th>رقم المادة</th>
-                                    <th>اسم المادة</th>
-                                    <th>الكمية</th>
-                                    <th>الصرف قبل/بعد</th>
-                                    <th>الملاحظات</th>
-                                    <th>رقم التوريد</th>
-                                    <th>الاجراء</th>
-                                    <th>المعاينة</th>
-                                    <th>المستودع</th>
-                                    <th>نتيجة الفحص</th>
-                                </tr>
-                            </thead>
-                            <tbody id='myTable2'>
-                    `;
+                                <div class="d-flex gap-2">
+                                <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
+                                <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
+                                    طباعة نموذج معاينة للمواد
+                                </button>
+                                    <button id="printLabTestForSelected" class="btn btn-outline-success" style="display: none;">
+            طباعة كتاب مختبرات للمواد
+        </button>
+                            </div>
+                            <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
+                                <thead>
+                                    <tr class='table-primary'>
+                                        <th>
+                                            <input type="checkbox" id="selectAll" class="select-all-checkbox">
+                                        </th>
+                                        <th>التسلسل</th>
+                                        <th>رقم المادة</th>
+                                        <th>اسم المادة</th>
+                                        <th>الكمية</th>
+                                        <th>الصرف قبل/بعد</th>
+                                        <th>الملاحظات</th>
+                                        <th>رقم التوريد</th>
+                                        <th>الاجراء</th>
+                                        <th>المعاينة</th>
+                                        <th>المستودع</th>
+                                        <th>نتيجة الفحص</th>
+                                    </tr>
+                                </thead>
+                                <tbody id='myTable2'>
+                        `;
 
                     jQuery_3_1_0.each(response, function (index, item) {
                         ButtonSelectStore = `<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>تحديد المستودع</button>`;
@@ -664,19 +643,19 @@
                             : "";
 
                         var row = `<tr class='table-active'>
-                            <td>
-                                ${item.batchNo ? `<input type="checkbox" class="item-checkbox"
-                                                       data-item-no="${item.itemno}"
-                                                       data-batch-no="${item.batchNo}"
-                                                       data-capture-no="${item.captureno}">` : ''}
-                            </td>
-                            <td>${item.seq}</td>
-                            <td>${item.itemno}</td>
-                            <td>${item.itemname}</td>
-                            <td class='item-qty'>${item.itemqty}</td>
-                            <td>${item.result}</td>
-                            <td>${item.note}</td>
-                            <td>${item.captureno}</td>`;
+                                <td>
+                                    ${item.batchNo ? `<input type="checkbox" class="item-checkbox"
+                                                           data-item-no="${item.itemno}"
+                                                           data-batch-no="${item.batchNo}"
+                                                           data-capture-no="${item.captureno}">` : ''}
+                                </td>
+                                <td>${item.seq}</td>
+                                <td>${item.itemno}</td>
+                                <td>${item.itemname}</td>
+                                <td class='item-qty'>${item.itemqty}</td>
+                                <td>${item.result}</td>
+                                <td>${item.note}</td>
+                                <td>${item.captureno}</td>`;
 
                         // باقي التحققات للأدوار المختلفة
                         if (Role === "div_head") {
@@ -762,7 +741,7 @@
             }
         });
     });
-    
+
     jQuery_3_1_0(document).ready(function () {
         // إضافة معالج النقر لزر طباعة كتاب المختبرات
         jQuery_3_1_0(document).on('click', '#printLabTestForSelected', function () {
@@ -805,146 +784,146 @@
 
 
 
-        // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
+    // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
 
-        jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            var oderno = jQuery_3_1_0(this).data('order-no');
-            var newQuantity = prompt("أدخل الكمية الجديدة:");
-            if (newQuantity !== null) {
-                if (parseInt(newQuantity) == 0) {
-                    alert("يجب ان تكون الكمية اكبر من صفر");
-                    return;
+    jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+        var itemId = jQuery_3_1_0(this).data('item-id');
+        var oderno = jQuery_3_1_0(this).data('order-no');
+        var newQuantity = prompt("أدخل الكمية الجديدة:");
+        if (newQuantity !== null) {
+            if (parseInt(newQuantity) == 0) {
+                alert("يجب ان تكون الكمية اكبر من صفر");
+                return;
+            }
+            var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+
+            if (parseInt(newQuantity) > maxQuantity) {
+                alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+                return;
+            }
+
+            jQuery_3_1_0.ajax({
+                url: "/Orders/EditQuantity",
+                type: "POST",
+                data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+
+                        /*location.reload();*/
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function (error) {
+                    console.log(error);
                 }
-                var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+            });
+            jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
 
-                if (parseInt(newQuantity) > maxQuantity) {
-                    alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
-                    return;
+        }
+
+    });
+
+    // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
+    jQuery_3_1_0(".finish-order").click(function () {
+        var OrderNo = jQuery_3_1_0(this).data("order-no");
+        if (confirm("هل أنت متأكد من أنك تريد استلام الطلب؟")) {
+            jQuery_3_1_0.ajax({
+                url: "/Orders/getfinshedorders",
+                type: "POST",
+                data: { OrderNo: OrderNo },
+                success: function (response) {
+                    if (response.success) {
+                        //alert(response.message);
+                        // تحديث حالة الطلب في الجدول الأول
+
+                        alert(response.message);
+                        location.reload();
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function (error) {
+                    console.log(error);
                 }
+            });
+        }
+    });
 
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/EditQuantity",
-                    type: "POST",
-                    data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
-                    success: function (response) {
-                        if (response.success) {
-                            alert(response.message);
 
-                            /*location.reload();*/
-                        } else {
-                            alert(response.message);
-                        }
-                    },
-                    error: function (error) {
-                        console.log(error);
+
+    // التفاعل مع زر الحذف
+    jQuery_3_1_0(document).on("click", ".delete-item", function () {
+
+        var OrderNo = jQuery_3_1_0(this).data("order-no");
+        var itemId = jQuery_3_1_0(this).data('item-id');
+        if (confirm("هل أنت متأكد من الحذف؟")) {
+            // تعطيل الأزرار في الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
+            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
+            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
+            // وضع خط على الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
+
+            // استدعاء الحذف هنا باستخدام AJAX
+            jQuery_3_1_0.ajax({
+                url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
+                type: "POST",
+                data: {
+                    itemId: itemId,
+                    orderno: OrderNo
+                },
+                success: function (res) {
+                    if (res.success) {
+                        // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
+                        alert("تم الحذف بنجاح");
+                    } else {
+                        // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
+                        alert("فشل الحذف!");
                     }
-                });
-                jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
+                }
+            });
+        }
 
-            }
+    });
 
-        });
 
-        // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
-        jQuery_3_1_0(".finish-order").click(function () {
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            if (confirm("هل أنت متأكد من أنك تريد استلام الطلب؟")) {
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/getfinshedorders",
-                    type: "POST",
-                    data: { OrderNo: OrderNo },
-                    success: function (response) {
-                        if (response.success) {
-                            //alert(response.message);
-                            // تحديث حالة الطلب في الجدول الأول
+    // التفاعل مع زر التراجع عن الحذف
+    jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
 
-                            alert(response.message);
-                            location.reload();
-                        } else {
-                            alert(response.message);
-                        }
-                    },
-                    error: function (error) {
-                        console.log(error);
+        var OrderNo = jQuery_3_1_0(this).data("order-no");
+        var itemId = jQuery_3_1_0(this).data('item-id');
+        if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
+            // وضع خط على الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
+            // تعطيل الأزرار في الصف المحذوف
+            jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
+
+            jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
+
+            // استدعاء الحذف هنا باستخدام AJAX
+            jQuery_3_1_0.ajax({
+                url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
+                type: "POST",
+                data: {
+                    itemId: itemId,
+                    orderno: OrderNo
+                },
+                success: function (res) {
+                    if (res.success) {
+                        // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
+                        alert("تم الحذف بنجاح");
+                    } else {
+                        // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
+                        alert("فشل الحذف!");
                     }
-                });
-            }
-        });
+                }
+            });
+        }
 
+    });
 
-
-        // التفاعل مع زر الحذف
-        jQuery_3_1_0(document).on("click", ".delete-item", function () {
-
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            if (confirm("هل أنت متأكد من الحذف؟")) {
-                // تعطيل الأزرار في الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
-                // وضع خط على الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
-
-                // استدعاء الحذف هنا باستخدام AJAX
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                    type: "POST",
-                    data: {
-                        itemId: itemId,
-                        orderno: OrderNo
-                    },
-                    success: function (res) {
-                        if (res.success) {
-                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                            alert("تم الحذف بنجاح");
-                        } else {
-                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                            alert("فشل الحذف!");
-                        }
-                    }
-                });
-            }
-
-        });
-
-
-        // التفاعل مع زر التراجع عن الحذف
-        jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
-
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
-                // وضع خط على الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
-                // تعطيل الأزرار في الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
-
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
-
-                // استدعاء الحذف هنا باستخدام AJAX
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                    type: "POST",
-                    data: {
-                        itemId: itemId,
-                        orderno: OrderNo
-                    },
-                    success: function (res) {
-                        if (res.success) {
-                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                            alert("تم الحذف بنجاح");
-                        } else {
-                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                            alert("فشل الحذف!");
-                        }
-                    }
-                });
-            }
-
-        });
-   
 
 
 
@@ -973,25 +952,25 @@
             if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
                 $.ajax({
                     url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
-                     type: 'POST',
-                data: { captureNo: captureNo },
-                success: function(result) {
-                    if (result.success) {
-                        alert('تم حذف التوريدة بنجاح');
-                        // إزالة الصف من الجدول
-                        $('tr[data-order-no="' + captureNo + '"]').remove();
-                    } else {
-                        // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
-                        alert(result.message);
+                    type: 'POST',
+                    data: { captureNo: captureNo },
+                    success: function (result) {
+                        if (result.success) {
+                            alert('تم حذف التوريدة بنجاح');
+                            // إزالة الصف من الجدول
+                            $('tr[data-order-no="' + captureNo + '"]').remove();
+                        } else {
+                            // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
+                            alert(result.message);
+                        }
+                    },
+                    error: function () {
+                        alert('حدث خطأ في الاتصال بالخادم');
                     }
-                },
-                error: function() {
-                    alert('حدث خطأ في الاتصال بالخادم');
-                }
-            });
-        }
+                });
+            }
+        });
     });
-});
 </script>
 
 <!-- External jQuery -->
