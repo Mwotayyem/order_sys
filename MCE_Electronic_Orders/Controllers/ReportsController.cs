@@ -249,64 +249,56 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
+        // التعديل في Controller
+        [HttpPost]
         public IActionResult Goods_Inspection_Form(
-      [FromQuery] string[] itemNos,
-      [FromQuery] string[] batchNos,
-      [FromQuery] decimal? captureNo = null,
-      [FromQuery] string batchNo = null)
+            [FromForm] string[] itemNos,
+            [FromForm] string[] batchNos,
+            [FromForm] decimal? captureNo = null,
+            [FromForm] string batchNo = null)
         {
             try
             {
                 List<VStoreCheckItem> header = new List<VStoreCheckItem>();
 
-                // الحالة الأولى: تحديد عناصر متعددة باستخدام المربعات المحددة
                 if (itemNos?.Length > 0 && batchNos?.Length > 0 && itemNos.Length == batchNos.Length)
                 {
-                    // تحميل البيانات وتحويلها إلى قائمة في الذاكرة قبل تطبيق Distinct
                     header = _context.VStoreCheckItems
                         .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
-                        .AsEnumerable() // يجبر التنفيذ على الذاكرة قبل استخدام Distinct
+                        .AsEnumerable()
                         .Distinct(new VStoreCheckItemComparer())
                         .ToList();
                 }
-                // الحالة الثانية: البحث عن عنصر فردي باستخدام رقم التقاط وبرقم دفعة اختياري
                 else if (captureNo.HasValue)
                 {
                     var query = _context.VStoreCheckItems
                         .Where(d => d.CapturenoH == captureNo.Value);
-
                     if (!string.IsNullOrEmpty(batchNo))
                     {
                         query = query.Where(d => d.Itemno == batchNo);
                     }
-
                     header = query
-                        .AsEnumerable() // يجبر التنفيذ على الذاكرة قبل استخدام Distinct
+                        .AsEnumerable()
                         .Distinct(new VStoreCheckItemComparer())
                         .ToList();
                 }
 
-                // في حال وجود بيانات
                 if (header.Any())
                 {
-                    // جلب CheckNotes لكل عنصر في القائمة
                     foreach (var item in header)
                     {
                         var notes = _context.StoreCheckItemsCheckDtls
                             .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
                             .Select(d => d.CheckNotes)
                             .ToList();
-
                         item.CheckNotes = string.Join(", ", notes);
                     }
-
                     return View(new VStoreCheckItem
                     {
                         View_Collection = header
                     });
                 }
 
-                // إذا لم يتم العثور على أي بيانات، قم بإرجاع عرض فارغ
                 return View(new VStoreCheckItem
                 {
                     View_Collection = Enumerable.Empty<VStoreCheckItem>()
@@ -347,7 +339,8 @@ namespace MCE_Electronic_Orders.Controllers
                 .Any(d => d.CapturenoH == captureNo && !string.IsNullOrEmpty(d.BatchNoH));
         }
 
-        public IActionResult lab_test([FromQuery] string[] itemNos, [FromQuery] string[] batchNos)
+        [HttpPost] // تغيير الطريقة إلى POST
+        public IActionResult lab_test([FromForm] string[] itemNos, [FromForm] string[] batchNos) // تغيير FromQuery إلى FromForm
         {
             try
             {
@@ -381,6 +374,7 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
+
 
 
         private (string HijriYear, string HijriMonth, string GregorianMonth) GetHijriYearAndMonthFromDatabase()

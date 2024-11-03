@@ -237,10 +237,10 @@
                                     </tfoot> *@
                                 </table>
                                 <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
-                                    <img src="555.jpg" alt="Loading..." style="width: 150px; height: 150px;" />
+                                    <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
                                 </div>
                             </div>
-
+                       
                         </div>
 
                     </div>
@@ -720,7 +720,6 @@
             jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
         }
 
-        // معالجة حدث الضغط على زر طباعة المواد المحددة
         jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
             var selectedItems = [];
             jQuery_3_1_0('.item-checkbox:checked').each(function () {
@@ -731,19 +730,34 @@
             });
 
             if (selectedItems.length > 0) {
-                var queryString = selectedItems.map(function (item) {
-                    return 'itemNos=' + encodeURIComponent(item.itemNo) +
-                        '&batchNos=' + encodeURIComponent(item.batchNo);
-                }).join('&');
+                // إنشاء نموذج مؤقت
+                var form = jQuery_3_1_0('<form>', {
+                    'method': 'POST',
+                    'action': '/Reports/Goods_Inspection_Form',
+                  
+                });
 
-                // فتح نافذة الطباعة
-                window.location.href = '/Reports/Goods_Inspection_Form?' + queryString;
+                // إضافة المتغيرات كحقول مخفية
+                selectedItems.forEach(function (item, index) {
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'itemNos[' + index + ']',
+                        'value': item.itemNo
+                    }));
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'batchNos[' + index + ']',
+                        'value': item.batchNo
+                    }));
+                });
+
+                // إضافة النموذج للصفحة وإرساله ثم إزالته
+                form.appendTo('body').submit().remove();
             }
         });
-    });
 
-    jQuery_3_1_0(document).ready(function () {
-        // إضافة معالج النقر لزر طباعة كتاب المختبرات
+
+        // نفس التعديل لزر طباعة كتاب المختبرات
         jQuery_3_1_0(document).on('click', '#printLabTestForSelected', function () {
             var selectedItems = [];
             jQuery_3_1_0('.item-checkbox:checked').each(function () {
@@ -754,13 +768,25 @@
             });
 
             if (selectedItems.length > 0) {
-                var queryString = selectedItems.map(function (item) {
-                    return 'itemNos=' + encodeURIComponent(item.itemNo) +
-                        '&batchNos=' + encodeURIComponent(item.batchNo);
-                }).join('&');
+                var form = jQuery_3_1_0('<form>', {
+                    'method': 'POST',
+                    'action': '/Reports/lab_test',
+                });
 
-                // فتح نافذة تقرير المختبر
-                window.location.href = '/Reports/lab_test?' + queryString;
+                selectedItems.forEach(function (item, index) {
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'itemNos[' + index + ']',
+                        'value': item.itemNo
+                    }));
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'batchNos[' + index + ']',
+                        'value': item.batchNo
+                    }));
+                });
+
+                form.appendTo('body').submit().remove();
             }
         });
 
