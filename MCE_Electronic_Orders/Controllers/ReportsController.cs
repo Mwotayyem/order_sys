@@ -263,11 +263,16 @@ namespace MCE_Electronic_Orders.Controllers
 
                 if (itemNos?.Length > 0 && batchNos?.Length > 0 && itemNos.Length == batchNos.Length)
                 {
-                    header = _context.VStoreCheckItems
-                        .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
-                        .AsEnumerable()
-                        .Distinct(new VStoreCheckItemComparer())
-                        .ToList();
+                    var maxEndDate = _context.VStoreCheckItems
+    .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
+    .Max(d => d.AgrmntEndDate);
+
+                     header = _context.VStoreCheckItems
+                        .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH) && d.AgrmntEndDate == maxEndDate)
+                        .AsEnumerable()  // Convert to IEnumerable to use custom comparer
+    .Distinct(new VStoreCheckItemComparer())  // Use the comparer here
+    .ToList();
+
                 }
                 else if (captureNo.HasValue)
                 {
