@@ -363,14 +363,39 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 var header = _context.VStoreCheckItems
                     .Where(d => itemNos.Contains(d.Itemno) &&
-                               batchNos.Contains(d.BatchNoH) &&
-                               !string.IsNullOrEmpty(d.BatchNoH))
+                                batchNos.Contains(d.BatchNoH) &&
+                                !string.IsNullOrEmpty(d.BatchNoH))
                     .AsEnumerable()
                     .GroupBy(d => d.Itemno)
                     .Select(g => g.First())
                     .ToList();
 
+                // التحقق من وجود عناصر في header
+                if (header.Any())
+                {
+                    foreach (var item in header)
+                    {
+                        // استعلام للحصول على CheckNotes
+                        var notes = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+                            .Select(d => d.CheckNotes)
+                            .ToList();
+                        item.CheckNotes = string.Join(", ", notes);
+
+                        // استعلام للحصول على تواريخ EndDate و StartDate
+                        var dates = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+                            .Select(d => new { d.StartDate, d.EndDate })
+                            .ToList();
+
+                        // تعيين القيم للتواريخ
+                        item.StartDateCd = dates.Select(d => d.StartDate).FirstOrDefault();
+                        item.EndDateCd = dates.Select(d => d.EndDate).FirstOrDefault();
+                    }
+                }
+
                 var hijriData = GetHijriYearAndMonthFromDatabase();
+
                 var tables = new VStoreCheckItem
                 {
                     View_Collection = header
@@ -391,6 +416,7 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
+
 
 
 

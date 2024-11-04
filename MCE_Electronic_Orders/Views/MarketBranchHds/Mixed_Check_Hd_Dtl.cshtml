@@ -304,7 +304,7 @@
                             <th>اسم المادة</th>
                             <th>رقم المادة</th>
                             <th>باركود المادة</th>
-                            <th>السعر</th>
+                        @*     <th>السعر</th> *@
                             <th>رقم الاتفاقية</th>
                             <th>اسم الشركة</th>
                             <th>الاسم القصير</th>
@@ -374,7 +374,7 @@
                             <th>اسم المادة</th>
                             <th>رقم المادة</th>
                             <th>باركود المادة</th>
-                            <th>السعر</th>
+                            @* <th>السعر</th> *@
                             <th>رقم الاتفاقية</th>
                             <th>اسم الشركة</th>
                             <th>رقم الشركة</th>
@@ -750,7 +750,7 @@
 
                             // إذا كان رقم الاتفاقية متطابق أو الحقل فارغ (أول مادة)، يتم تعبئة الحقول
                             $('#Txt_Barcode1').val(item.barcode);
-                            $('#ItemPrice').val(item.itemSalesPrice).prop('readonly', true);
+                            // $('#ItemPrice').val(item.itemSalesPrice).prop('readonly', true);
                             $('#ItemNo').val(item.itemCode).prop('readonly', true);
                             $('#ItemName').val(item.fullName).prop('readonly', true);
                             $('#Compno').val(item.agrmntCompCode).prop('readonly', true);
@@ -1012,7 +1012,7 @@
                                             <td>${item.fullName}</td>
                                             <td>${item.itemCode}</td>
                                             <td>${item.barcode}</td>
-                                            <td>${item.itemSalesPrice}</td>
+                                            
                                             <td>${item.agrmntNo}</td>
                                             <td>${item.compName}</td>
                                             <td>${item.agrmntCompCode}</td>
@@ -1060,13 +1060,13 @@
                     fullName: row.find("td:eq(1)").text(),
                     itemCode: row.find("td:eq(2)").text(),
                     barcode: row.find("td:eq(3)").text(),
-                    itemSalesPrice: row.find("td:eq(4)").text(),
-                    agrmntNo: row.find("td:eq(5)").text(),
-                    compName: row.find("td:eq(6)").text(),
-                    agrmntCompCode: row.find("td:eq(7)").text(),
-                    brandName: row.find("td:eq(8)").text(),
-                    volumeCapacity: row.find("td:eq(9)").text(),
-                    country: row.find("td:eq(10)").text()
+                    // itemSalesPrice: row.find("td:eq(4)").text(),
+                    agrmntNo: row.find("td:eq(4)").text(),
+                    compName: row.find("td:eq(5)").text(),
+                    agrmntCompCode: row.find("td:eq(6)").text(),
+                    brandName: row.find("td:eq(7)").text(),
+                    volumeCapacity: row.find("td:eq(8)").text(),
+                    country: row.find("td:eq(9)").text()
                 };
 
                 // إضافة البيانات للمصفوفة
@@ -1101,7 +1101,7 @@
                             <td>${item.fullName}</td>
                             <td>${item.itemCode}</td>
                             <td>${item.barcode}</td>
-                            <td>${item.itemSalesPrice}</td>
+                           
                             <td>${item.agrmntNo}</td>
                             <td>${item.compName}</td>
                             <td>${item.brandName}</td>
@@ -1121,11 +1121,11 @@
                 fullName: row.find("td:eq(0)").text(),
                 itemCode: row.find("td:eq(1)").text(),
                 barcode: row.find("td:eq(2)").text(),
-                itemSalesPrice: row.find("td:eq(3)").text(),
-                agrmntNo: row.find("td:eq(4)").text(),
-                compName: row.find("td:eq(5)").text(),
-                brandName: row.find("td:eq(6)").text(),
-                volumeCapacity: row.find("td:eq(7)").text()
+                // itemSalesPrice: row.find("td:eq(3)").text(),
+                agrmntNo: row.find("td:eq(3)").text(),
+                compName: row.find("td:eq(4)").text(),
+                brandName: row.find("td:eq(5)").text(),
+                volumeCapacity: row.find("td:eq(6)").text()
             };
             row.remove();
             selectedItems = selectedItems.filter(item => item.itemCode !== itemCode);

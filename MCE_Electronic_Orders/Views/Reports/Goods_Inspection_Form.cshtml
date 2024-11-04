@@ -204,7 +204,7 @@ padding:1.0pt 0cm 0cm 0cm'>
                                     <p class="MsoNormal" style="margin-bottom: 0cm; line-height: normal; font-family: 'Arial', sans-serif;">@item.Itemqty</p>
                                 </td>
                                 <td style="border: solid windowtext 1.0pt; border-right: none; padding: 0cm 2pt; height: 18pt; text-align: center; font-size: 12px;">
-                                    <p class="MsoNormal" style="margin-bottom: 0cm; line-height: normal; font-family: 'Arial', sans-serif;">@item.ItemSalesPrice</p>
+                                   @*  <p class="MsoNormal" style="margin-bottom: 0cm; line-height: normal; font-family: 'Arial', sans-serif;">@item.ItemSalesPrice</p> *@
                                 </td>
                             </tr>
                             sequence++;
@@ -255,7 +255,61 @@ padding:1.0pt 0cm 0cm 0cm'>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif; direction: ltr;" data-keep-english="true">@item.BatchNoH</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.StartDateCdFormatted</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.EndDateCdFormatted</td>
-                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;"></td>
+                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">
+                                    @{
+                                        var startDate = DateTime.Parse(item.StartDateCdFormatted);
+                                        var endDate = DateTime.Parse(item.EndDateCdFormatted);
+                                        var currentDate = DateTime.Now;
+
+                                        // حساب العمر الكامل للمنتج
+                                        var totalDays = (endDate - DateTime.Parse(item.StartDateCdFormatted)).Days;
+
+                                        // حساب المدة المتبقية
+                                        var remainingDays = (endDate - currentDate).Days;
+
+                                        // حساب النسبة المئوية المتبقية
+                                        var percentageRemaining = Math.Round((double)remainingDays / totalDays * 100);
+
+                                        // عرض عمر المنتج
+                                        if (totalDays < 30)
+                                        {
+                                            @(totalDays + " يوم")
+                                        }
+                                        else if (totalDays < 365)
+                                        {
+                                            var months = Math.Floor((double)totalDays / 30);
+                                            if (months == 1)
+                                            {
+                                                @("شهر واحد")
+                                            }
+                                            else
+                                            {
+                                                @(months + " شهر")
+                                            }
+                                        }
+                                        else
+                                        {
+                                            var years = Math.Floor((double)totalDays / 365);
+                                            if (years == 1)
+                                            {
+                                                @("سنة واحدة")
+                                            }
+                                            else if (years == 2)
+                                            {
+                                                @("سنتان")
+                                            }
+                                            else
+                                            {
+                                                @(years + " سنوات")
+                                            }
+                                        }
+
+                                        // عرض النسبة المتبقية
+                                        percentageRemaining = Math.Max(0, Math.Min(100, percentageRemaining));
+
+                                        @(" (" + percentageRemaining + "%)")
+                                    }
+                                </td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.Country</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">@item.Compname</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.VolumeCapicity @item.VolumeUnit</td>
