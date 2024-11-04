@@ -292,12 +292,24 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     foreach (var item in header)
                     {
+                        // استعلام للحصول على CheckNotes
                         var notes = _context.StoreCheckItemsCheckDtls
                             .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
                             .Select(d => d.CheckNotes)
                             .ToList();
                         item.CheckNotes = string.Join(", ", notes);
+
+                        // استعلام للحصول على تواريخ EndDate و StartDate
+                        var dates = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+                            .Select(d => new { d.StartDate, d.EndDate })
+                            .ToList();
+
+                        // تعيين القيم للتواريخ
+                        item.StartDateCd = dates.Select(d => d.StartDate).FirstOrDefault();
+                        item.EndDateCd = dates.Select(d => d.EndDate).FirstOrDefault();
                     }
+
                     return View(new VStoreCheckItem
                     {
                         View_Collection = header
@@ -311,7 +323,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                // قم بتسجيل الاستثناء هنا
+                // تسجيل الخطأ
                 return View(new VStoreCheckItem
                 {
                     View_Collection = Enumerable.Empty<VStoreCheckItem>()
