@@ -830,14 +830,12 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> savedata(
-     [FromForm] StoreCheckItemsHd storeCheckItemsHd,
-     [FromForm] string dtlList,
-     [FromForm] string result,
-     [FromForm] string storeId,
-     [FromForm] string agrmntNo)
+       [FromForm] StoreCheckItemsHd storeCheckItemsHd,
+       [FromForm] string dtlList,
+       [FromForm] string result,
+       [FromForm] string storeId,
+       [FromForm] string agrmntNo)
         {
             try
             {
@@ -855,6 +853,11 @@ namespace MCE_Electronic_Orders.Controllers
                         message = "خطأ في إضافة البيانات!",
                         errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
                     });
+                }
+
+                if (string.IsNullOrEmpty(dtlList))
+                {
+                    return Json(new { success = false, message = "لا يوجد تفاصيل للحفظ" });
                 }
 
                 using var transaction = await _context.Database.BeginTransactionAsync();
@@ -888,9 +891,9 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var command = connection.CreateCommand() as OracleCommand)
                     {
                         command.CommandText = @"
-                    SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
-                    FROM AGREEMENTS 
-                    WHERE AGRMNT_NO = :AgreementNo";
+                SELECT AGRMNT_START_DATE, AGRMNT_END_DATE 
+                FROM AGREEMENTS 
+                WHERE AGRMNT_NO = :AgreementNo";
 
                         command.Parameters.Add(new OracleParameter("AgreementNo", agrmntNo));
                         command.Transaction = transaction.GetDbTransaction() as OracleTransaction;
@@ -903,52 +906,52 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
 
-                    var duplicateItems = new List<string>();
+                    var addedItems = new List<string>();
+                    var updatedItems = new List<string>();
+                    var unchangedItems = new List<string>();
+                    var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
 
-                    if (!string.IsNullOrEmpty(dtlList))
+                    // 2. حفظ جميع التفاصيل في STORE_CHECK_ITEMS_DTL
+                    foreach (var dtl in itemDetails)
                     {
-                        var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
+                        dtl.Captureno = storeCheckItemsHd.Captureno;
+                        dtl.Result = result;
+                        _context.StoreCheckItemsDtls.Add(dtl);
+                    }
+                    await _context.SaveChangesAsync();
 
-                        // 2. حفظ جميع التفاصيل في STORE_CHECK_ITEMS_DTL
-                        foreach (var dtl in itemDetails)
+                    // 3. معالجة MASTER_STORE
+                    foreach (var item in itemDetails)
+                    {
+                        using (var checkCommand = connection.CreateCommand() as OracleCommand)
                         {
-                            dtl.Captureno = storeCheckItemsHd.Captureno;
-                            dtl.Result = result;
-                            _context.StoreCheckItemsDtls.Add(dtl);
-                        }
-                        await _context.SaveChangesAsync();
+                            checkCommand.CommandText = @"
+                    SELECT COUNT(*), MAX(MSS_LINKNO) as OLD_LINKNO
+                    FROM ARMYINV.MASTER_STORE 
+                    WHERE MSS_STNO = :ItemCode 
+                    AND MSS_STORE = :StoreId";
 
-                        // 3. حفظ في MASTER_STORE مع استثناء المواد المكررة
-                        foreach (var item in itemDetails)
-                        {
-                            // التحقق من وجود المادة
-                            using (var checkCommand = connection.CreateCommand() as OracleCommand)
+                            checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                            checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+
+                            using var reader = await checkCommand.ExecuteReaderAsync();
+                            if (await reader.ReadAsync())
                             {
-                                checkCommand.CommandText = @"
-                            SELECT COUNT(*)
-                            FROM ARMYINV.MASTER_STORE 
-                            WHERE MSS_STNO = :ItemCode 
-                            AND MSS_STORE = :StoreId 
-                            AND MSS_LINKNO = :AgreementNo";
-
-                                checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
-                                checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
-                                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
-                                checkCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
-
-                                var count = Convert.ToInt32(await checkCommand.ExecuteScalarAsync());
+                                var count = reader.GetInt32(0);
+                                var oldLinkNo = reader.IsDBNull(1) ? null : reader.GetString(1);
 
                                 if (count == 0)
                                 {
-                                    // إضافة المادة الجديدة فقط إذا لم تكن موجودة
+                                    // المادة غير موجودة - إضافة سجل جديد
                                     using var insertCommand = connection.CreateCommand() as OracleCommand;
                                     insertCommand.CommandText = @"
-                                INSERT INTO ARMYINV.MASTER_STORE
-                                (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
-                                 MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
-                                VALUES
-                                (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
-                                 :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
+                            INSERT INTO ARMYINV.MASTER_STORE
+                            (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
+                             MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
+                            VALUES
+                            (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
+                             :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
 
                                     insertCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                                     insertCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
@@ -961,10 +964,37 @@ namespace MCE_Electronic_Orders.Controllers
                                     insertCommand.Parameters.Add("Price", OracleDbType.Decimal).Value = item.CostPrice;
 
                                     await insertCommand.ExecuteNonQueryAsync();
+                                    addedItems.Add(item.Itemno);
+                                }
+                                else if (oldLinkNo != agrmntNo)
+                                {
+                                    // المادة موجودة ولكن MSS_LINKNO مختلف - تحديث السجل
+                                    using var updateCommand = connection.CreateCommand() as OracleCommand;
+                                    updateCommand.CommandText = @"
+                            UPDATE ARMYINV.MASTER_STORE
+                            SET MSS_LINKNO = :NewAgreementNo,
+                                MSS_EXDATE = :AgreementEndDate,
+                                MSS_STDATE = :AgreementStartDate,
+                                MSS_ENTER_DATE = SYSDATE,
+                                MSS_USERID = :MssUserId
+                            WHERE MSS_STNO = :ItemCode 
+                            AND MSS_STORE = :StoreId";
+
+                                    updateCommand.Parameters.Add("NewAgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
+                                    updateCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
+                                    updateCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
+                                    updateCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
+                                    updateCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                                    updateCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                        item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+
+                                    await updateCommand.ExecuteNonQueryAsync();
+                                    updatedItems.Add($"{item.Itemno} (من {oldLinkNo} إلى {agrmntNo})");
                                 }
                                 else
                                 {
-                                    duplicateItems.Add(item.Itemno);
+                                    // المادة موجودة و MSS_LINKNO نفسه - لا تغيير
+                                    unchangedItems.Add($"{item.Itemno} (رقم الاتفاقية: {agrmntNo})");
                                 }
                             }
                         }
@@ -973,17 +1003,27 @@ namespace MCE_Electronic_Orders.Controllers
                     await transaction.CommitAsync();
 
                     // تحضير رسالة النجاح
-                    string message = "تم حفظ البيانات بنجاح!";
-                    if (duplicateItems.Any())
+                    string message = "تمت العملية بنجاح!";
+                    if (addedItems.Any())
                     {
-                        message += $"\nالمواد التالية موجودة مسبقاً: {string.Join(", ", duplicateItems)}";
+                        message += $"\nالمواد المضافة: {string.Join(", ", addedItems)}";
+                    }
+                    if (updatedItems.Any())
+                    {
+                        message += $"\nالمواد المحدثة: {string.Join(", ", updatedItems)}";
+                    }
+                    if (unchangedItems.Any())
+                    {
+                        message += $"\nالمواد بدون تغيير: {string.Join(", ", unchangedItems)}";
                     }
 
                     return Json(new
                     {
                         success = true,
                         message = message,
-                        duplicateItems = duplicateItems
+                        addedItems = addedItems,
+                        updatedItems = updatedItems,
+                        unchangedItems = unchangedItems
                     });
                 }
                 catch (Exception ex)
