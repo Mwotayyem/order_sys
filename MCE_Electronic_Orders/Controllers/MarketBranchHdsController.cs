@@ -831,11 +831,11 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         public async Task<IActionResult> savedata(
-       [FromForm] StoreCheckItemsHd storeCheckItemsHd,
-       [FromForm] string dtlList,
-       [FromForm] string result,
-       [FromForm] string storeId,
-       [FromForm] string agrmntNo)
+     [FromForm] StoreCheckItemsHd storeCheckItemsHd,
+     [FromForm] string dtlList,
+     [FromForm] string result,
+     [FromForm] string storeId,
+     [FromForm] string agrmntNo)
         {
             try
             {
@@ -923,29 +923,29 @@ namespace MCE_Electronic_Orders.Controllers
                     // 3. معالجة MASTER_STORE
                     foreach (var item in itemDetails)
                     {
-                        using (var checkCommand = connection.CreateCommand() as OracleCommand)
-                        {
-                            checkCommand.CommandText = @"
-                    SELECT COUNT(*), MAX(MSS_LINKNO) as OLD_LINKNO
+                        using var checkCommand = connection.CreateCommand() as OracleCommand;
+                        checkCommand.CommandText = @"
+                    SELECT COUNT(*), MAX(MSS_LINKNO) as OLD_LINKNO, MAX(MSS_PRICE) as OLD_PRICE
                     FROM ARMYINV.MASTER_STORE 
                     WHERE MSS_STNO = :ItemCode 
                     AND MSS_STORE = :StoreId";
 
-                            checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
-                            checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
-                                item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                        checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                        checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                            item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
 
-                            using var reader = await checkCommand.ExecuteReaderAsync();
-                            if (await reader.ReadAsync())
+                        using var reader = await checkCommand.ExecuteReaderAsync();
+                        if (await reader.ReadAsync())
+                        {
+                            var count = reader.GetInt32(0);
+                            var oldLinkNo = reader.IsDBNull(1) ? null : reader.GetString(1);
+                            var oldPrice = reader.IsDBNull(2) ? 0m : reader.GetDecimal(2);
+
+                            if (count == 0)
                             {
-                                var count = reader.GetInt32(0);
-                                var oldLinkNo = reader.IsDBNull(1) ? null : reader.GetString(1);
-
-                                if (count == 0)
-                                {
-                                    // المادة غير موجودة - إضافة سجل جديد
-                                    using var insertCommand = connection.CreateCommand() as OracleCommand;
-                                    insertCommand.CommandText = @"
+                                // المادة غير موجودة - إضافة سجل جديد
+                                using var insertCommand = connection.CreateCommand() as OracleCommand;
+                                insertCommand.CommandText = @"
                             INSERT INTO ARMYINV.MASTER_STORE
                             (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
                              MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
@@ -953,49 +953,59 @@ namespace MCE_Electronic_Orders.Controllers
                             (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
                              :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
 
-                                    insertCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
-                                    insertCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
-                                        item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
-                                    insertCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
-                                    insertCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
-                                    insertCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
-                                    insertCommand.Parameters.Add("CaptureNo", OracleDbType.Int32).Value = storeCheckItemsHd.Captureno;
-                                    insertCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
-                                    insertCommand.Parameters.Add("Price", OracleDbType.Decimal).Value = item.CostPrice;
+                                insertCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                                insertCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                                insertCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
+                                insertCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
+                                insertCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
+                                insertCommand.Parameters.Add("CaptureNo", OracleDbType.Int32).Value = storeCheckItemsHd.Captureno;
+                                insertCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
+                                insertCommand.Parameters.Add("Price", OracleDbType.Decimal).Value = item.CostPrice;
 
-                                    await insertCommand.ExecuteNonQueryAsync();
-                                    addedItems.Add(item.Itemno);
-                                }
-                                else if (oldLinkNo != agrmntNo)
-                                {
-                                    // المادة موجودة ولكن MSS_LINKNO مختلف - تحديث السجل
-                                    using var updateCommand = connection.CreateCommand() as OracleCommand;
-                                    updateCommand.CommandText = @"
+                                await insertCommand.ExecuteNonQueryAsync();
+                                addedItems.Add(item.Itemno);
+                            }
+                            else if (oldLinkNo != agrmntNo || oldPrice != item.CostPrice)
+                            {
+                                // المادة موجودة ويوجد تغيير في رقم الاتفاقية أو السعر
+                                using var updateCommand = connection.CreateCommand() as OracleCommand;
+                                updateCommand.CommandText = @"
                             UPDATE ARMYINV.MASTER_STORE
                             SET MSS_LINKNO = :NewAgreementNo,
                                 MSS_EXDATE = :AgreementEndDate,
                                 MSS_STDATE = :AgreementStartDate,
                                 MSS_ENTER_DATE = SYSDATE,
-                                MSS_USERID = :MssUserId
+                                MSS_USERID = :MssUserId,
+                                MSS_PRICE = :NewPrice
                             WHERE MSS_STNO = :ItemCode 
                             AND MSS_STORE = :StoreId";
 
-                                    updateCommand.Parameters.Add("NewAgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
-                                    updateCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
-                                    updateCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
-                                    updateCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
-                                    updateCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
-                                    updateCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
-                                        item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                                updateCommand.Parameters.Add("NewAgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
+                                updateCommand.Parameters.Add("AgreementEndDate", OracleDbType.Date).Value = agrmntEndDate as object ?? DBNull.Value;
+                                updateCommand.Parameters.Add("AgreementStartDate", OracleDbType.Date).Value = agrmntStartDate as object ?? DBNull.Value;
+                                updateCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
+                                updateCommand.Parameters.Add("NewPrice", OracleDbType.Decimal).Value = item.CostPrice;
+                                updateCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                                updateCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
 
-                                    await updateCommand.ExecuteNonQueryAsync();
-                                    updatedItems.Add($"{item.Itemno} (من {oldLinkNo} إلى {agrmntNo})");
-                                }
-                                else
+                                await updateCommand.ExecuteNonQueryAsync();
+
+                                string updateDetails = "";
+                                if (oldLinkNo != agrmntNo)
+                                    updateDetails += $"رقم الاتفاقية من {oldLinkNo} إلى {agrmntNo}";
+                                if (oldPrice != item.CostPrice)
                                 {
-                                    // المادة موجودة و MSS_LINKNO نفسه - لا تغيير
-                                    unchangedItems.Add($"{item.Itemno} (رقم الاتفاقية: {agrmntNo})");
+                                    if (updateDetails != "") updateDetails += " و ";
+                                    updateDetails += $"السعر من {oldPrice} إلى {item.CostPrice}";
                                 }
+                                updatedItems.Add($"{item.Itemno} ({updateDetails})");
+                            }
+                            else
+                            {
+                                // المادة موجودة ولا يوجد تغيير في رقم الاتفاقية والسعر
+                                unchangedItems.Add($"{item.Itemno} (رقم الاتفاقية: {agrmntNo}, السعر: {oldPrice})");
                             }
                         }
                     }
