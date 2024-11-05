@@ -77,7 +77,7 @@
                                 </td>
                                 <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                                     <p class="MsoNormal" align="center" dir="RTL" style="text-align:center; margin:0;">
-                                        <span lang="AR-JO" style="font-size:10.0pt; font-family:'Arial',sans-serif;">تاريخ المعاينة</span>
+                                        <span lang="AR-JO" style="font-size:10.0pt; font-family:'Arial',sans-serif;">التاريخ </span>
                                     </p>
                         </td>
                         <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
@@ -134,13 +134,13 @@
                         </td>
                         <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                             <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-                                <span style="font-size:10.0pt;">@DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")</span>
-                            </p>
+@*                                 <span style="font-size:10.0pt;">@DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")</span>
+ *@                            </p>
                         </td>
                         <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                             <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-                                <span style="font-size:10.0pt;">@DateTime.Parse(item.Enddate.ToString()).ToString("dd/MM/yyyy")</span>
-                            </p>
+@*                                 <span style="font-size:10.0pt;">@DateTime.Parse(item.Enddate.ToString()).ToString("dd/MM/yyyy")</span>
+ *@                            </p>
                         </td>
                     </tr>
                 </table>
@@ -237,8 +237,9 @@ padding:1.0pt 0cm 0cm 0cm'>
                         <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: auto;">اسم الشركة الصانعة</td>
                         <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 8%;">الوزن</td>
                         <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 8%;">الماركة</td>
-                        <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 20%;">الملاحظات</td>
+                        <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 10%;">الملاحظات</td>
                         <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 10%;">مدخل المعاينة</td>
+                        <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; background: #B4C6E7; white-space: nowrap; width: 4%;">تاريخ المعاينة</td>
                     </tr>
 
                         @{
@@ -257,57 +258,73 @@ padding:1.0pt 0cm 0cm 0cm'>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.EndDateCdFormatted</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">
                                     @{
-                                        var startDate = DateTime.Parse(item.StartDateCdFormatted);
-                                        var endDate = DateTime.Parse(item.EndDateCdFormatted);
-                                        var currentDate = DateTime.Now;
-
-                                        // حساب العمر الكامل للمنتج
-                                        var totalDays = (endDate - DateTime.Parse(item.StartDateCdFormatted)).Days;
-
-                                        // حساب المدة المتبقية
-                                        var remainingDays = (endDate - currentDate).Days;
-
-                                        // حساب النسبة المئوية المتبقية
-                                        var percentageRemaining = Math.Round((double)remainingDays / totalDays * 100);
-
-                                        // عرض عمر المنتج
-                                        if (totalDays < 30)
+                                        try
                                         {
-                                            @(totalDays + " يوم")
-                                        }
-                                        else if (totalDays < 365)
-                                        {
-                                            var months = Math.Floor((double)totalDays / 30);
-                                            if (months == 1)
+                                            if (string.IsNullOrEmpty(item.StartDateCdFormatted) ||
+                                            string.IsNullOrEmpty(item.EndDateCdFormatted) ||
+                                            item.StartDateCdFormatted.ToLower() == "غير محدد" ||
+                                            item.EndDateCdFormatted.ToLower() == "غير محدد")
                                             {
-                                                @("شهر واحد")
+                                                @("غير محدد")
                                             }
                                             else
                                             {
-                                                @(months + " شهر")
+                                                if (DateTime.TryParse(item.StartDateCdFormatted, out DateTime startDate) &&
+                                                DateTime.TryParse(item.EndDateCdFormatted, out DateTime endDate))
+                                                {
+                                                    var currentDate = DateTime.Now;
+                                                    var totalDays = (endDate - startDate).Days;
+                                                    var remainingDays = (endDate - currentDate).Days;
+                                                    var percentageRemaining = Math.Round((double)remainingDays / totalDays * 100);
+
+                                                    // عرض عمر المنتج
+                                                    if (totalDays < 30)
+                                                    {
+                                                        @(totalDays + " يوم")
+                                                    }
+                                                    else if (totalDays < 365)
+                                                    {
+                                                        var months = Math.Floor((double)totalDays / 30);
+                                                        if (months == 1)
+                                                        {
+                                                            @("شهر واحد")
+                                                        }
+                                                        else
+                                                        {
+                                                            @(months + " شهر")
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        var years = Math.Floor((double)totalDays / 365);
+                                                        if (years == 1)
+                                                        {
+                                                            @("سنة واحدة")
+                                                        }
+                                                        else if (years == 2)
+                                                        {
+                                                            @("سنتان")
+                                                        }
+                                                        else
+                                                        {
+                                                            @(years + " سنوات")
+                                                        }
+                                                    }
+
+                                                    // عرض النسبة المتبقية
+                                                    percentageRemaining = Math.Max(0, Math.Min(100, percentageRemaining));
+                                                    @(" (" + percentageRemaining + "%)")
+                                                }
+                                                else
+                                                {
+                                                    @("تنسيق تاريخ غير صحيح")
+                                                }
                                             }
                                         }
-                                        else
+                                        catch (Exception)
                                         {
-                                            var years = Math.Floor((double)totalDays / 365);
-                                            if (years == 1)
-                                            {
-                                                @("سنة واحدة")
-                                            }
-                                            else if (years == 2)
-                                            {
-                                                @("سنتان")
-                                            }
-                                            else
-                                            {
-                                                @(years + " سنوات")
-                                            }
+                                            @("خطأ في معالجة التاريخ")
                                         }
-
-                                        // عرض النسبة المتبقية
-                                        percentageRemaining = Math.Max(0, Math.Min(100, percentageRemaining));
-
-                                        @(" (" + percentageRemaining + "%)")
                                     }
                                 </td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.Country</td>
@@ -315,17 +332,20 @@ padding:1.0pt 0cm 0cm 0cm'>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.VolumeCapicity @item.VolumeUnit</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.BrandName</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.CheckNotes</td>
+
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;"></td>
+                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">@item.CaretedDateCd?.ToString("yyyy-MM-dd")</td>
                             </tr>
                             sequencee++;
                         }
 
-                        @* إضافة صفوف فارغة إذا كان عدد الصفوف أقل من 9 *@
+                        @* إضافة الصفوف الفارغة المتبقية إذا كان ذلك مطلوباً *@
                         @for (int i = 0; i < emptyRowsNeeded2; i++)
                         {
                             <tr style="font-size: 10px;">
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
-                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif; direction: ltr;" data-keep-english="true">&nbsp;</td>
+                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
+                                <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
                                 <td style="border: solid windowtext 1.0pt; padding: 2px; text-align: center; font-family: 'Arial', sans-serif;">&nbsp;</td>
