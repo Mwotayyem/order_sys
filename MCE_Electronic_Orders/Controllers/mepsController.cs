@@ -164,10 +164,10 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var activeMarkets = _context.OrdersMarkets
                 .Where(m => m.ActiveFlag == 1)
-                .Select(m => new { m.StoreCode, m.MarketName })
+                .Select(m => new { m.MarketId, m.MarketName })
                 .ToList();
 
-            ViewBag.MarketsList = new SelectList(activeMarkets, "StoreCode", "MarketName");
+            ViewBag.MarketsList = new SelectList(activeMarkets, "MarketId", "MarketName");
 
             return View();
         }

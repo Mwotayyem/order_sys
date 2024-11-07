@@ -54,57 +54,102 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
-        public JsonResult GetItemsByAgreementAndOffer(string agrmntNo, int offerCode)
+        public IActionResult SEARCH(string itemNo, string marketId, int? year, DateTime? startDate, DateTime? endDate)
         {
-            try
+            List<MarketDataModel> data = new List<MarketDataModel>();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (OracleConnection connection = new OracleConnection(connectionString))
             {
-                if (string.IsNullOrEmpty(agrmntNo) || !int.TryParse(offerCode.ToString(), out int parsedOfferCode))
+                string query = @"
+            SELECT 
+                MARKET_ID, MARKET_NAME,
+                CURYEAR,  
+                ITEMNO, ITEMSHORTNAME,
+                SUM(ITEMQTY) as TOTAL_QTY, 
+                ITEMPRICE, 
+                SUM(TOTAL_PRICE) as TOTAL_PRICE, 
+                DISCOUNT,
+                CREATED_DATE
+            FROM 
+                COMMDIV.ALL_MARKETS_POSDTL
+            WHERE 
+                (:YEAR IS NULL OR CURYEAR = :YEAR)
+                AND (:ITM_NO IS NULL OR ITEMNO = :ITM_NO)
+                AND (:MARKETID IS NULL OR MARKET_ID = :MARKETID)
+                AND CREATED_DATE BETWEEN 
+                    NVL(:START_DATE, TO_DATE('2022-01-01', 'YYYY-MM-DD')) 
+                    AND NVL(:END_DATE, SYSDATE)
+            GROUP BY 
+                MARKET_ID, MARKET_NAME, CURYEAR, DISCOUNT, ITEMNO, ITEMSHORTNAME, ITEMPRICE, CREATED_DATE";
+
+                using (OracleCommand command = new OracleCommand(query, connection))
                 {
-                    return Json(new { success = false, message = "مدخلات غير صحيحة" });
-                }
+                    // إضافة المعاملات
+                    command.BindByName = true;
 
-                string itemPriceTypeCondition = offerCode == 3 ? "= 8" : "<> 8";
-
-                // بناء الاستعلام باستخدام النصوص المدمجة
-                string query = "SELECT  A.ITEM_CODE, " +
-                               "GetitemDesc(A.ITEM_CODE) AS ItemName, " +
-                               "B.ITEM_SALE_PRICE " +
-                               "FROM COMMDIV.AGREEMENT_ITEMS A " +
-                               "INNER JOIN COMMDIV.ITEM_PRICE B ON B.ITEM_CODE = A.ITEM_CODE " +
-                               "WHERE A.AGRMNT_NO = :AgrmntNo " + // استخدم المعلمات المهيكلة لـ Oracle
-                               "AND B.ITEM_PRICE_TYPE " + itemPriceTypeCondition;
-
-                string connectionString = _configuration.GetConnectionString("DefaultConnection");
-
-                using (var connection = new OracleConnection(connectionString))
-                {
-                    connection.Open();
-                    using (var command = new OracleCommand(query, connection))
+                    command.Parameters.Add(new OracleParameter("YEAR", OracleDbType.Int32)
                     {
-                        command.Parameters.Add(new OracleParameter("AgrmntNo", agrmntNo));
+                        Value = year.HasValue ? (object)year.Value : DBNull.Value
+                    });
 
-                        var reader = command.ExecuteReader();
-                        var results = new List<object>();
-                        while (reader.Read())
+                    command.Parameters.Add(new OracleParameter("ITM_NO", OracleDbType.Varchar2)
+                    {
+                        Value = string.IsNullOrEmpty(itemNo) ? DBNull.Value : (object)itemNo
+                    });
+
+                    command.Parameters.Add(new OracleParameter("MARKETID", OracleDbType.Varchar2)
+                    {
+                        Value = string.IsNullOrEmpty(marketId) ? DBNull.Value : (object)marketId
+                    });
+
+                    // إضافة معاملات التاريخ
+                    command.Parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date)
+                    {
+                        Value = startDate.HasValue ? (object)startDate.Value : DBNull.Value
+                    });
+
+                    command.Parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date)
+                    {
+                        Value = endDate.HasValue ? (object)endDate.Value : DBNull.Value
+                    });
+
+                    connection.Open();
+
+                    try
+                    {
+                        using (OracleDataReader reader = command.ExecuteReader())
                         {
-                            results.Add(new
+                            while (reader.Read())
                             {
-                                ItemCode = reader["ITEM_CODE"].ToString(),
-                                ItemName = reader["ItemName"].ToString(),
-                                ItemSalePrice = reader["ITEM_SALE_PRICE"]
-                            });
+                                MarketDataModel item = new MarketDataModel
+                                {
+                                    MARKET_ID = reader.GetString(reader.GetOrdinal("MARKET_ID")),
+                                    MARKET_NAME = reader.GetString(reader.GetOrdinal("MARKET_NAME")),
+                                    CURYEAR = reader.GetInt32(reader.GetOrdinal("CURYEAR")),
+                                    ITEMNO = reader.GetString(reader.GetOrdinal("ITEMNO")),
+                                    ITEMSHORTNAME = reader.GetString(reader.GetOrdinal("ITEMSHORTNAME")),
+                                    ITEMQTY = reader.GetInt32(reader.GetOrdinal("TOTAL_QTY")),
+                                    ITEMPRICE = reader.GetDecimal(reader.GetOrdinal("ITEMPRICE")),
+                                    TOTAL_PRICE = reader.GetDecimal(reader.GetOrdinal("TOTAL_PRICE")),
+                                    DISCOUNT = reader.GetDecimal(reader.GetOrdinal("DISCOUNT")),
+                                    // إضافة قراءة التاريخ
+                                    CREATED_DATE = reader.GetDateTime(reader.GetOrdinal("CREATED_DATE"))
+                                };
+                                data.Add(item);
+                            }
                         }
-
-                        return Json(new { success = true, items = results });
+                    }
+                    catch (Exception ex)
+                    {
+                        // معالجة الخطأ
+                        Console.WriteLine(ex.Message);
+                        throw;
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
+            return View(data);
         }
-
 
 
 
