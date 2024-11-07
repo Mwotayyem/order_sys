@@ -22,7 +22,143 @@ namespace MCE_Electronic_Orders.Controllers
             _context = context;
             _configuration = configuration;
         }
+       
+    
+    [HttpGet]
+        public async Task<IActionResult> Search()
+        {
+            var markets = await GetMarketsListAsync();
 
+            var viewModel = new MepsSearchViewModel
+            {
+                Markets = markets,
+                Results = new List<SearchResult>()
+            };
+
+            return View(viewModel);
+        }
+
+        private async Task<List<SelectListItem>> GetMarketsListAsync()
+        {
+            using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+            {
+                await connection.OpenAsync();
+
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = @"
+                        SELECT DISTINCT 
+                            MARKET_ID,
+                            MARKET_NAME
+                        FROM COMMDIV.ALL_MARKETS_POS
+                        ORDER BY MARKET_NAME";
+
+                    var markets = new List<SelectListItem>();
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            markets.Add(new SelectListItem
+                            {
+                                Value = reader["MARKET_ID"].ToString(),
+                                Text = reader["MARKET_NAME"].ToString()
+                            });
+                        }
+                    }
+                    return markets;
+                }
+            }
+        }
+
+        // MepsController.cs
+        [HttpPost]
+        public async Task<JsonResult> SearchResults(MepsSearchViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return Json(new { success = false, message = "البيانات غير صحيحة" });
+            }
+
+            using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+            {
+                await connection.OpenAsync();
+                using (var command = connection.CreateCommand())
+                {
+                    var marketIdsCondition = "";
+                    if (model.SelectedMarketIds != null && model.SelectedMarketIds.Any())
+                    {
+                        marketIdsCondition = "MARKET_ID IN (" + string.Join(",", model.SelectedMarketIds) + ")";
+                    }
+                    else
+                    {
+                        marketIdsCondition = "1=1";
+                    }
+
+                    command.CommandText = $@"
+                SELECT 
+                    CURYEAR, MARKET_ID, MARKET_NAME, POSNO, 
+                    RECEIPTNO, CUSTNO, TOTAL, DISCOUNTVALUE, 
+                    DISCOUNTPERCENT, NETVALUE, CREATED_DATE
+                FROM COMMDIV.ALL_MARKETS_POS
+                WHERE 
+                    {marketIdsCondition}
+                    AND NETVALUE > 50
+                    AND DISCOUNTVALUE <> 0
+                    AND (
+                        (:fromDate IS NULL AND :toDate IS NULL) 
+                        OR 
+                        (CREATED_DATE BETWEEN :fromDate AND :toDate)
+                    )";
+
+                    command.Parameters.Add(new OracleParameter("fromDate", OracleDbType.Date)
+                    {
+                        Value = model.FromDate.HasValue ? (object)model.FromDate.Value : DBNull.Value
+                    });
+
+                    command.Parameters.Add(new OracleParameter("toDate", OracleDbType.Date)
+                    {
+                        Value = model.ToDate.HasValue ? (object)model.ToDate.Value.AddDays(1).AddSeconds(-1) : DBNull.Value
+                    });
+
+                    var results = new List<SearchResult>();
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            results.Add(new SearchResult
+                            {
+                                CurYear = Convert.ToInt32(reader["CURYEAR"]),
+                                MarketId = Convert.ToInt32(reader["MARKET_ID"]),
+                                MarketName = reader["MARKET_NAME"].ToString(),
+                                PosNo = reader["POSNO"].ToString(),
+                                ReceiptNo = reader["RECEIPTNO"].ToString(),
+                                CustNo = reader["CUSTNO"].ToString(),
+                                Total = Convert.ToDecimal(reader["TOTAL"]),
+                                DiscountValue = Convert.ToDecimal(reader["DISCOUNTVALUE"]),
+                                DiscountPercent = Convert.ToDecimal(reader["DISCOUNTPERCENT"]),
+                                NetValue = Convert.ToDecimal(reader["NETVALUE"]),
+                                CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"])
+                            });
+                        }
+                    }
+
+                    var totals = new
+                    {
+                        TotalSum = results.Sum(x => x.Total),
+                        DiscountSum = results.Sum(x => x.DiscountValue),
+                        NetSum = results.Sum(x => x.NetValue)
+                    };
+
+                    return Json(new
+                    {
+                        success = true,
+                        data = results,
+                        totals = totals,
+                        count = results.Count
+                    });
+                }
+            }
+        }
         // GET: Meps
         public IActionResult Index()
         {

@@ -1,0 +1,215 @@
+﻿@model MCE_Electronic_Orders.Models.MepsSearchViewModel
+@{
+    ViewData["Title"] = "نتائج البحث في الأسواق";
+}
+
+<div class="container-fluid">
+    <!-- نموذج البحث -->
+    <form id="searchForm" class="mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>الأسواق</label>
+                    <select asp-for="SelectedMarketIds" asp-items="Model.Markets"
+                            class="form-control select2-multiple" multiple>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>من تاريخ</label>
+                    <input asp-for="FromDate" type="date" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>إلى تاريخ</label>
+                    <input asp-for="ToDate" type="date" class="form-control" />
+                </div>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <button type="submit" class="btn btn-primary">استعلام</button>
+        </div>
+    </form>
+
+    <!-- مؤشر التحميل -->
+    <div id="loading" class="text-center d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">جاري التحميل...</span>
+        </div>
+    </div>
+
+    <!-- جدول النتائج -->
+    <div id="resultsContainer" class="d-none">
+        <div class="card">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">نتائج البحث</h5>
+                <span id="resultCount"></span>
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-bordered table-striped table-hover" id="resultsTable">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>السنة</th>
+                            <th>رقم السوق</th>
+                            <th>اسم السوق</th>
+                            <th>رقم نقطة البيع</th>
+                            <th>رقم الإيصال</th>
+                            <th>رقم العميل</th>
+                            <th>المجموع</th>
+                            <th>قيمة الخصم</th>
+                            <th>نسبة الخصم %</th>
+                            <th>القيمة الصافية</th>
+                            <th>تاريخ الإنشاء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot>
+                        <tr class="table-info">
+                            <td colspan="6" class="text-start">المجموع:</td>
+                            <td id="totalSum" class="text-start"></td>
+                            <td id="discountSum" class="text-start"></td>
+                            <td></td>
+                            <td id="netSum" class="text-start"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- رسالة عدم وجود نتائج -->
+    <div id="noResults" class="alert alert-warning text-center d-none">
+        لا توجد نتائج تطابق معايير البحث
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // تهيئة Select2
+            $('.select2-multiple').select2({
+                placeholder: "اختر الأسواق",
+                allowClear: true,
+                dir: "rtl",
+                language: {
+                    noResults: function () {
+                        return "لا توجد نتائج";
+                    }
+                }
+            });
+
+            // معالجة تقديم النموذج
+            $('#searchForm').on('submit', function (e) {
+                e.preventDefault();
+
+                // إظهار مؤشر التحميل
+                $('#loading').removeClass('d-none');
+                $('#resultsContainer, #noResults').addClass('d-none');
+
+                // تفريغ الجدول
+                $('#resultsTable tbody').empty();
+
+                // إرسال الطلب
+                $.ajax({
+                    url: '/Meps/SearchResults',
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function (response) {
+                        if (response.success) {
+                            if (response.data && response.data.length > 0) {
+                                // تحديث عداد النتائج
+                                $('#resultCount').text('عدد النتائج: ' + response.count);
+
+                                // إضافة الصفوف للجدول
+                                response.data.forEach(function (item) {
+                                    var row = `<tr>
+                                        <td>${item.curYear}</td>
+                                        <td>${item.marketId}</td>
+                                        <td>${item.marketName}</td>
+                                        <td>${item.posNo}</td>
+                                        <td>${item.receiptNo}</td>
+                                        <td>${item.custNo}</td>
+                                        <td class="text-start">${formatNumber(item.total)}</td>
+                                        <td class="text-start">${formatNumber(item.discountValue)}</td>
+                                        <td class="text-start">${formatNumber(item.discountPercent)}</td>
+                                        <td class="text-start">${formatNumber(item.netValue)}</td>
+                                        <td>${formatDate(item.createdDate)}</td>
+                                    </tr>`;
+                                    $('#resultsTable tbody').append(row);
+                                });
+
+                                // تحديث المجاميع
+                                $('#totalSum').text(formatNumber(response.totals.totalSum));
+                                $('#discountSum').text(formatNumber(response.totals.discountSum));
+                                $('#netSum').text(formatNumber(response.totals.netSum));
+
+                                // إظهار النتائج
+                                $('#resultsContainer').removeClass('d-none');
+
+                                // إضافة زر تصدير إلى Excel
+                              
+                            } else {
+                                $('#noResults').removeClass('d-none');
+                            }
+                        } else {
+                            alert('حدث خطأ أثناء جلب البيانات');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error:', error);
+                        alert('حدث خطأ أثناء الاتصال بالخادم');
+                    },
+                    complete: function () {
+                        $('#loading').addClass('d-none');
+                    }
+                });
+            });
+
+            // دالة لتنسيق الأرقام
+            function formatNumber(num) {
+                return Number(num).toLocaleString('en-US', {
+                    minimumFractionDigits: 3,
+                    maximumFractionDigits: 3
+                });
+            }
+
+            // دالة لتنسيق التاريخ
+            function formatDate(dateStr) {
+                return new Date(dateStr).toLocaleString('en-US', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            // دالة لإضافة زر تصدير إلى Excel
+            function addExportButton() {
+                // إزالة الزر القديم إذا وجد
+                $('#exportBtn').remove();
+
+                // إضافة زر جديد
+                var exportBtn = $('<button>')
+                    .attr('id', 'exportBtn')
+                    .addClass('btn btn-success mb-3')
+                    .text('تصدير إلى Excel')
+                    .click(function () {
+                        exportToExcel();
+                    });
+
+                $('#resultsContainer').prepend(exportBtn);
+            }
+
+            // دالة تصدير إلى Excel
+            // function exportToExcel() {
+            //     var table = document.getElementById("resultsTable");
+            //     var wb = XLSX.utils.table_to_book(table, { sheet: "النتائج" });
+            //     XLSX.writeFile(wb, "نتائج_البحث.xlsx");
+            // }
+        });
+    </script>
+}
