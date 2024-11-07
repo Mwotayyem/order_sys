@@ -7,17 +7,25 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
+using Oracle.ManagedDataAccess.Client;
+using Microsoft.Extensions.Configuration;
+using Microsoft.TeamFoundation.TestManagement.WebApi;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize(Roles = "admin")]
     public class Item_TransactionsController : Controller
     {
-        private readonly ModelContext _context;
 
-        public Item_TransactionsController(ModelContext context)
+        private readonly ModelContext _context;
+        private readonly IConfiguration _configuration;
+
+
+        public Item_TransactionsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
+
         }
 
         // GET: Item_Transactions
@@ -25,7 +33,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult Index(ItemsTotalTransaction TT)
         {
             var datenow = Convert.ToDateTime("12/04/2023");
-            var STORE_CHECK_ITEMS = _context.StoreCheckItemsHds.Where(c=>c.Enterdate>= datenow).Count();
+            var STORE_CHECK_ITEMS = _context.StoreCheckItemsHds.Where(c => c.Enterdate >= datenow).Count();
             ViewData["STORE_CHECK_ITEMS"] = STORE_CHECK_ITEMS;
 
             var MARKET_BRANCH = _context.MarketBranchHds.Where(c => c.CreatedDate >= datenow).Count();
@@ -50,7 +58,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        
+
         public ItemsTotalTransaction Get_Master_Details_Companies(ItemsTotalTransaction TT, string ItemNo)
         {
             try
@@ -302,8 +310,157 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
 
+        public IActionResult SEARCH(string itemNo, string marketId, int? year, DateTime? startDate, DateTime? endDate)
+        {
+            if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(marketId) && !year.HasValue && !startDate.HasValue && !endDate.HasValue)
+            {
+                TempData["ErrorMessage"] = "يرجى إدخال واحد على الأقل من الحقول للبحث";
+                return View();
+            }
 
+            List<MarketDataModel> data = new List<MarketDataModel>();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                string query = @"
+    SELECT 
+        a.MARKET_ID, 
+        a.MARKET_NAME,
+        a.CURYEAR,  
+        a.ITEMNO, 
+        a.ITEMSHORTNAME,
+        a.ITEMQTY, 
+        a.ITEMPRICE, 
+        a.TOTAL_PRICE, 
+        a.DISCOUNT,
+        a.CREATED_DATE
+    FROM 
+        COMMDIV.ALL_MARKETS_POSDTL a
+    WHERE 
+        1=1
+        AND (:YEAR IS NULL OR a.CURYEAR = TO_NUMBER(:YEAR))
+        AND (:ITM_NO IS NULL OR a.ITEMNO = :ITM_NO)
+        AND (:MARKETID IS NULL OR a.MARKET_ID IN 
+            (SELECT REGEXP_SUBSTR(:MARKETID, '[^,]+', 1, LEVEL) 
+             FROM DUAL 
+             CONNECT BY REGEXP_SUBSTR(:MARKETID, '[^,]+', 1, LEVEL) IS NOT NULL))
+        AND ((:START_DATE IS NULL AND :END_DATE IS NULL) OR 
+            TRUNC(a.CREATED_DATE) BETWEEN 
+                NVL(TRUNC(:START_DATE), TRUNC(a.CREATED_DATE)) 
+                AND NVL(TRUNC(:END_DATE), TRUNC(a.CREATED_DATE))
+        )";
 
+                using (OracleCommand command = new OracleCommand(query, connection))
+                {
+                    command.BindByName = true;
+
+                    // تحسين إضافة البارامترات مع التحقق من القيم
+                    if (year.HasValue)
+                    {
+                        command.Parameters.Add(new OracleParameter("YEAR", OracleDbType.Varchar2) { Value = year.ToString() });
+                    }
+                    else
+                    {
+                        command.Parameters.Add(new OracleParameter("YEAR", OracleDbType.Varchar2) { Value = DBNull.Value });
+                    }
+
+                    command.Parameters.Add(new OracleParameter("ITM_NO", OracleDbType.Varchar2)
+                    {
+                        Value = !string.IsNullOrEmpty(itemNo) ? itemNo : (object)DBNull.Value
+                    });
+
+                    command.Parameters.Add(new OracleParameter("MARKETID", OracleDbType.Varchar2)
+                    {
+                        Value = !string.IsNullOrEmpty(marketId) ? marketId : (object)DBNull.Value
+                    });
+
+                    command.Parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date)
+                    {
+                        Value = startDate.HasValue ? startDate.Value : (object)DBNull.Value
+                    });
+
+                    command.Parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date)
+                    {
+                        Value = endDate.HasValue ? endDate.Value : (object)DBNull.Value
+                    });
+
+                    try
+                    {
+                        connection.Open();
+                        using (OracleDataReader reader = command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                var item = new MarketDataModel
+                                {
+                                    MARKET_ID = reader["MARKET_ID"]?.ToString(),
+                                    MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
+                                    CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
+                                    ITEMNO = reader["ITEMNO"]?.ToString(),
+                                    ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
+                                    ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEMQTY"]) : 0,
+                                    ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
+                                    TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
+                                    DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
+                                    CREATED_DATE = reader["CREATED_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["CREATED_DATE"]) : DateTime.MinValue
+                                };
+                                data.Add(item);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // تحسين تسجيل الأخطاء
+                        Console.WriteLine($"Error executing query: {ex.Message}");
+                        Console.WriteLine($"Parameters: Year={year}, ItemNo={itemNo}, MarketId={marketId}, StartDate={startDate}, EndDate={endDate}");
+                        throw;
+                    }
+                }
+            }
+
+            return View(data);
+        }
+        [HttpGet]
+      
+        public IActionResult GetMarkets()
+        {
+            List<MarketDataModel> markets = new List<MarketDataModel>();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            try
+            {
+                using (OracleConnection connection = new OracleConnection(connectionString))
+                {
+                    string query = @"
+                    SELECT DISTINCT MARKET_ID, MARKET_NAME 
+                    FROM COMMDIV.ALL_MARKETS_POSDTL 
+                    ORDER BY MARKET_NAME";
+
+                    using (OracleCommand command = new OracleCommand(query, connection))
+                    {
+                        connection.Open();
+                        using (OracleDataReader reader = command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                markets.Add(new MarketDataModel
+                                {
+                                    MARKET_ID = reader["MARKET_ID"].ToString(),
+                                    MARKET_NAME = reader["MARKET_NAME"].ToString()
+                                });
+                            }
+                        }
+                    }
+                }
+                return Json(markets);
+            }
+            catch (Exception ex)
+            {
+                // إضافة تسجيل الأخطاء
+                Console.WriteLine($"Error in GetMarkets: {ex.Message}");
+                return StatusCode(500, new { error = ex.Message });
+            }
+        }
     }
 }
