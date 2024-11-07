@@ -103,7 +103,6 @@ namespace MCE_Electronic_Orders.Controllers
                 WHERE 
                     {marketIdsCondition}
                     AND NETVALUE > 50
-                    AND DISCOUNTVALUE <> 0
                     AND (
                         (:fromDate IS NULL AND :toDate IS NULL) 
                         OR 
