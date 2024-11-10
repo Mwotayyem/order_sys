@@ -23,7 +23,7 @@
             </div>
             <div class="col-md-4">
                 <div class="form-group">
-                    <label>إلى تاريخ</label> 
+                    <label>إلى تاريخ</label>
                     <input asp-for="ToDate" type="date" class="form-control" />
                 </div>
             </div>
@@ -48,6 +48,8 @@
                 <span id="resultCount"></span>
             </div>
             <div class="card-body table-responsive">
+                <input id="myInput" type="text" placeholder="بحث ...">
+                <button id="searchButton">بحث</button>
                 <table class="table table-bordered table-striped table-hover" id="resultsTable">
                     <thead class="thead-dark">
                         <tr>
@@ -55,8 +57,8 @@
                             <th>رقم السوق</th>
                             <th>اسم السوق</th>
                             <th>رقم نقطة البيع</th>
-                            <th>رقم الفاتورة</th>
-                            <th>رقم البطاقة</th>
+                            <th>رقم الإيصال</th>
+                            <th>رقم العميل</th>
                             <th>المجموع</th>
                             <th>قيمة الخصم</th>
                             <th>نسبة الخصم %</th>
@@ -126,18 +128,18 @@
                                 // إضافة الصفوف للجدول
                                 response.data.forEach(function (item) {
                                     var row = `<tr>
-                                        <td>${item.curYear}</td>
-                                        <td>${item.marketId}</td>
-                                        <td>${item.marketName}</td>
-                                        <td>${item.posNo}</td>
-                                        <td>${item.receiptNo}</td>
-                                        <td>${item.custNo}</td>
-                                        <td class="text-start">${formatNumber(item.total)}</td>
-                                        <td class="text-start">${formatNumber(item.discountValue)}</td>
-                                        <td class="text-start">${formatNumber(item.discountPercent)}</td>
-                                        <td class="text-start">${formatNumber(item.netValue)}</td>
-                                        <td>${formatDate(item.createdDate)}</td>
-                                    </tr>`;
+                                                        <td>${item.curYear}</td>
+                                                        <td>${item.marketId}</td>
+                                                        <td>${item.marketName}</td>
+                                                        <td>${item.posNo}</td>
+                                                        <td>${item.receiptNo}</td>
+                                                        <td>${item.custNo}</td>
+                                                        <td class="text-start">${formatNumber(item.total)}</td>
+                                                        <td class="text-start">${formatNumber(item.discountValue)}</td>
+                                                        <td class="text-start">${formatNumber(item.discountPercent)}</td>
+                                                        <td class="text-start">${formatNumber(item.netValue)}</td>
+                                                        <td>${formatDate(item.createdDate)}</td>
+                                                    </tr>`;
                                     $('#resultsTable tbody').append(row);
                                 });
 
@@ -148,9 +150,6 @@
 
                                 // إظهار النتائج
                                 $('#resultsContainer').removeClass('d-none');
-
-                                
-                              
                             } else {
                                 $('#noResults').removeClass('d-none');
                             }
@@ -187,6 +186,34 @@
                 });
             }
 
+            // وظيفة البحث عند الضغط على زر البحث
+            $('#searchButton').on('click', function () {
+                var searchValue = $('#myInput').val().toLowerCase();
+
+                $('#resultsTable tbody tr').each(function () {
+                    var rowText = $(this).text().toLowerCase();
+                    if (rowText.includes(searchValue)) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+
+            // وظيفة البحث الفوري عند الكتابة في الحقل (اختياري)
+            $('#myInput').on('keyup', function () {
+                var searchValue = $(this).val().toLowerCase();
+
+                $('#resultsTable tbody tr').each(function () {
+                    var rowText = $(this).text().toLowerCase();
+                    if (rowText.includes(searchValue)) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+
             // دالة لإضافة زر تصدير إلى Excel
             function addExportButton() {
                 // إزالة الزر القديم إذا وجد
@@ -213,3 +240,9 @@
         });
     </script>
 }
+<!-- تحميل مكتبة jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- تحميل مكتبة Select2 -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>

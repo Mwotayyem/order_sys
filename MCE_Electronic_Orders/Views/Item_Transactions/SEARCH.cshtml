@@ -8,7 +8,7 @@
             text-decoration: underline;
         }
     </style>
-        <style >
+    <style>
         th.sortable:hover {
             cursor: pointer;
             text-decoration: underline;
@@ -19,45 +19,45 @@
             direction: ltr; /* لضمان عرض التاريخ بشكل صحيح */
             text-align: center;
         }
-   
     </style>
-      <style >
-  .market-select-container {
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    max-height: 300px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
+    <style>
+        .market-select-container {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
 
-.market-select-header {
-    padding: 10px;
-    border-bottom: 1px solid #ddd;
-    background: #f8f9fa;
-}
+        .market-select-header {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            background: #f8f9fa;
+        }
 
-.market-list {
-    overflow-y: auto;
-    max-height: 250px;
-    padding: 10px;
-}
+        .market-list {
+            overflow-y: auto;
+            max-height: 250px;
+            padding: 10px;
+        }
 
-.market-item {
-    margin-bottom: 5px;
-    padding: 5px;
-    display: flex;
-    align-items: center;
-}
+        .market-item {
+            margin-bottom: 5px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+        }
 
-.market-item:hover {
-    background-color: #f8f9fa;
-}
+            .market-item:hover {
+                background-color: #f8f9fa;
+            }
 
-.market-checkbox {
-    margin-right: 8px;
-}
-     <style>
+        .market-checkbox {
+            margin-right: 8px;
+        }
+
+        <style >
         .loading-overlay {
             display: none;
             position: fixed;
@@ -79,17 +79,17 @@
             text-align: center;
         }
 
-        .loading-spinner img {
-            width: 240px;
-            height: 150px;
-            border-radius: 10px;
-        }
+            .loading-spinner img {
+                width: 240px;
+                height: 150px;
+                border-radius: 10px;
+            }
 
-        .loading-spinner p {
-            margin-top: 10px;
-            color: #666;
-            font-size: 16px;
-        }
+            .loading-spinner p {
+                margin-top: 10px;
+                color: #666;
+                font-size: 16px;
+            }
 
         /* تعطيل التفاعل مع الصفحة أثناء التحميل */
         .loading-active {
@@ -102,48 +102,48 @@
             min-width: 100px;
         }
 
-        .search-button:disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
-        }
+            .search-button:disabled {
+                background-color: #ccc;
+                cursor: not-allowed;
+            }
     </style>
     <style>
-    .pagination {
-        display: flex;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
+        .pagination {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
 
-    .pagination li {
-        margin: 0 2px;
-    }
+            .pagination li {
+                margin: 0 2px;
+            }
 
-    .pagination .page-link {
-        padding: 6px 12px;
-        border: 1px solid #dee2e6;
-        color: #007bff;
-        background-color: #fff;
-        cursor: pointer;
-        text-decoration: none;
-    }
+            .pagination .page-link {
+                padding: 6px 12px;
+                border: 1px solid #dee2e6;
+                color: #007bff;
+                background-color: #fff;
+                cursor: pointer;
+                text-decoration: none;
+            }
 
-    .pagination .page-link:hover {
-        background-color: #e9ecef;
-    }
+                .pagination .page-link:hover {
+                    background-color: #e9ecef;
+                }
 
-    .pagination .active .page-link {
-        background-color: #007bff;
-        color: white;
-        border-color: #007bff;
-    }
+            .pagination .active .page-link {
+                background-color: #007bff;
+                color: white;
+                border-color: #007bff;
+            }
 
-    .pagination .disabled .page-link {
-        color: #6c757d;
-        pointer-events: none;
-        cursor: not-allowed;
-    }
-</style>
+            .pagination .disabled .page-link {
+                color: #6c757d;
+                pointer-events: none;
+                cursor: not-allowed;
+            }
+    </style>
 
     <style>
         .search-container {
@@ -194,7 +194,7 @@
 
 <h2>استعلام بيانات المعاملات</h2>
 
-<form id="searchForm" asp-action="SEARCH" method="get">
+<form id="searchForm" asp-action="SEARCH" method="post">
     <table>
         <tr>
             <td>
@@ -204,23 +204,14 @@
                 </div>
             </td>
             <td>
-               <div class="form-group">
-    <label>الأسواق</label>
-    <div class="market-select-container">
-        <div class="market-select-header">
-            <div class="select-actions">
-                <button type="button" class="btn btn-sm btn-secondary" id="selectAll">اختيار الكل</button>
-                <button type="button" class="btn btn-sm btn-secondary" id="deselectAll">إلغاء اختيار الكل</button>
-            </div>
-            <input type="text" class="search-market form-control" id="marketSearch" placeholder="البحث عن سوق...">
-        </div>
-        <div class="market-list" id="marketList">
-            <!-- سيتم ملء هذا القسم ديناميكياً -->
-        </div>
-    </div>
-    <!-- حقل مخفي لتخزين القيم المحددة -->
-    <input type="hidden" id="marketId" name="marketId" />
-</div>
+                <div class="container">
+                    <label for="year">الاسواق </label>
+                    <select id="lstMarkets" name="selectedMarkets" multiple multiselect-search="true"
+                            multiselect-select-all="true" asp-items="ViewBag.CompName"
+                            class="form-control">
+                    </select>
+
+                </div>
             </td>
             <td>
                 <div class="form-group">
@@ -245,8 +236,8 @@
 
             </td>
             <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
-    <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
-</div
+                <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
+            </div>
         </tr>
     </table>
 </form>
@@ -256,13 +247,13 @@
         @TempData["ErrorMessage"]
     </div>
 }
-@if (Model != null && Model.Any()) 
+@if (Model != null && Model.Any())
 {
     <h3>نتائج البحث</h3>
     <div class="search-container">
         <input type="text" id="searchBox" placeholder="ابحث هنا..." class="search-box form-control">
-        <div class="search-results" id="searchResults"></div>
     </div>
+
     <table class="table table-bordered" id="transactionsTable">
         <thead>
             <tr>
@@ -294,8 +285,7 @@
             }
         </tbody>
         <div class="pagination-container mt-4">
-    
-</div>
+        </div>
     </table>
     <div class="d-flex justify-content-between align-items-center">
         <div class="pagination-info">
@@ -323,137 +313,137 @@ else
     <p>لا توجد بيانات للعرض.</p>
 }
 <script>
-$(document).ready(function() {
-    const rowsPerPage = 10;
-    const table = $('#transactionsTable');
-    const tbody = table.find('tbody');
-    let allRows = tbody.find('tr').toArray();
-    let filteredRows = allRows;
-    let currentPage = 1;
-    const visiblePages = 5;
+    $(document).ready(function () {
+        const rowsPerPage = 10;
+        const table = $('#transactionsTable');
+        const tbody = table.find('tbody');
+        let allRows = tbody.find('tr').toArray();
+        let filteredRows = allRows;
+        let currentPage = 1;
+        const visiblePages = 5;
 
-    function updatePaginationInfo() {
-        const totalRecords = filteredRows.length;
-        const start = (currentPage - 1) * rowsPerPage + 1;
-        const end = Math.min(start + rowsPerPage - 1, totalRecords);
+        function updatePaginationInfo() {
+            const totalRecords = filteredRows.length;
+            const start = (currentPage - 1) * rowsPerPage + 1;
+            const end = Math.min(start + rowsPerPage - 1, totalRecords);
 
-        $('#startRecord').text(totalRecords === 0 ? 0 : start);
-        $('#endRecord').text(end);
-        $('#totalRecords').text(totalRecords);
-    }
-
-    function renderPagination() {
-        const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
-        const $pagination = $('.pagination');
-        $pagination.empty();
-
-        // زر السابق
-        $pagination.append(`
-            <li class="${currentPage === 1 ? 'disabled' : ''}">
-                <span class="page-link" data-page="${currentPage - 1}">السابق</span>
-            </li>
-        `);
-
-        // حساب الصفحات المرئية
-        let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
-        let endPage = Math.min(pageCount, startPage + visiblePages - 1);
-        
-        // تعديل نطاق الصفحات إذا كان ضرورياً
-        if (endPage - startPage + 1 < visiblePages) {
-            startPage = Math.max(1, endPage - visiblePages + 1);
+            $('#startRecord').text(totalRecords === 0 ? 0 : start);
+            $('#endRecord').text(end);
+            $('#totalRecords').text(totalRecords);
         }
 
-        // إضافة أرقام الصفحات
-        for (let i = startPage; i <= endPage; i++) {
+        function renderPagination() {
+            const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
+            const $pagination = $('.pagination');
+            $pagination.empty();
+
+            // زر السابق
             $pagination.append(`
-                <li class="${i === currentPage ? 'active' : ''}">
-                    <span class="page-link" data-page="${i}">${i}</span>
+                <li class="${currentPage === 1 ? 'disabled' : ''}">
+                    <span class="page-link" data-page="${currentPage - 1}">السابق</span>
+                </li>
+            `);
+
+            // حساب الصفحات المرئية
+            let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+            let endPage = Math.min(pageCount, startPage + visiblePages - 1);
+
+            // تعديل نطاق الصفحات إذا كان ضرورياً
+            if (endPage - startPage + 1 < visiblePages) {
+                startPage = Math.max(1, endPage - visiblePages + 1);
+            }
+
+            // إضافة أرقام الصفحات
+            for (let i = startPage; i <= endPage; i++) {
+                $pagination.append(`
+                    <li class="${i === currentPage ? 'active' : ''}">
+                        <span class="page-link" data-page="${i}">${i}</span>
+                    </li>
+                `);
+            }
+
+            // زر التالي
+            $pagination.append(`
+                <li class="${currentPage === pageCount ? 'disabled' : ''}">
+                    <span class="page-link" data-page="${currentPage + 1}">التالي</span>
                 </li>
             `);
         }
 
-        // زر التالي
-        $pagination.append(`
-            <li class="${currentPage === pageCount ? 'disabled' : ''}">
-                <span class="page-link" data-page="${currentPage + 1}">التالي</span>
-            </li>
-        `);
-    }
+        function showPage(page) {
+            const startIndex = (page - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
 
-    function showPage(page) {
-        const startIndex = (page - 1) * rowsPerPage;
-        const endIndex = startIndex + rowsPerPage;
+            // إخفاء جميع الصفوف
+            $(allRows).hide();
 
-        // إخفاء جميع الصفوف
-        $(allRows).hide();
+            // عرض الصفوف المطلوبة فقط
+            $(filteredRows.slice(startIndex, endIndex)).show();
 
-        // عرض الصفوف المطلوبة فقط
-        $(filteredRows.slice(startIndex, endIndex)).show();
-
-        currentPage = page;
-        renderPagination();
-        updatePaginationInfo();
-    }
-
-    function filterRows() {
-        const searchTerm = $('#searchBox').val().toLowerCase();
-        
-        filteredRows = allRows.filter(function(row) {
-            return $(row).text().toLowerCase().includes(searchTerm);
-        });
-
-        currentPage = 1;
-        showPage(1);
-    }
-
-    // معالج البحث
-    $('#searchBox').on('input', filterRows);
-
-    // معالج النقر على أزرار الترقيم
-    $(document).on('click', '.pagination .page-link', function(e) {
-        e.preventDefault();
-        const page = parseInt($(this).data('page'));
-        if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
-            showPage(page);
+            currentPage = page;
+            renderPagination();
+            updatePaginationInfo();
         }
-    });
 
-    // معالج الفرز
-    let sortOrder = {};
-    $('th.sortable').on('click', function() {
-        const index = $(this).index();
-        sortOrder[index] = !sortOrder[index];
-        
-        filteredRows.sort(function(a, b) {
-            const aText = $(a).find('td').eq(index).text();
-            const bText = $(b).find('td').eq(index).text();
-            
-            // التعامل مع التواريخ
-            if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
-                return sortOrder[index] ? 
-                    new Date(aText) - new Date(bText) : 
-                    new Date(bText) - new Date(aText);
+        function filterRows() {
+            const searchTerm = $('#searchBox').val().toLowerCase();
+
+            filteredRows = allRows.filter(function (row) {
+                return $(row).text().toLowerCase().includes(searchTerm);
+            });
+
+            currentPage = 1;
+            showPage(1);
+        }
+
+        // معالج البحث
+        $('#searchBox').on('input', filterRows);
+
+        // معالج النقر على أزرار الترقيم
+        $(document).on('click', '.pagination .page-link', function (e) {
+            e.preventDefault();
+            const page = parseInt($(this).data('page'));
+            if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
+                showPage(page);
             }
-            
-            // التعامل مع الأرقام
-            if (!isNaN(aText) && !isNaN(bText)) {
-                return sortOrder[index] ? 
-                    parseFloat(aText) - parseFloat(bText) : 
-                    parseFloat(bText) - parseFloat(aText);
-            }
-            
-            // الفرز النصي
-            return sortOrder[index] ? 
-                aText.localeCompare(bText) : 
-                bText.localeCompare(aText);
         });
 
-        showPage(currentPage);
-    });
+        // معالج الفرز
+        let sortOrder = {};
+        $('th.sortable').on('click', function () {
+            const index = $(this).index();
+            sortOrder[index] = !sortOrder[index];
 
-    // تهيئة الجدول
-    showPage(1);
-});
+            filteredRows.sort(function (a, b) {
+                const aText = $(a).find('td').eq(index).text();
+                const bText = $(b).find('td').eq(index).text();
+
+                // التعامل مع التواريخ
+                if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
+                    return sortOrder[index] ?
+                        new Date(aText) - new Date(bText) :
+                        new Date(bText) - new Date(aText);
+                }
+
+                // التعامل مع الأرقام
+                if (!isNaN(aText) && !isNaN(bText)) {
+                    return sortOrder[index] ?
+                        parseFloat(aText) - parseFloat(bText) :
+                        parseFloat(bText) - parseFloat(aText);
+                }
+
+                // الفرز النصي
+                return sortOrder[index] ?
+                    aText.localeCompare(bText) :
+                    bText.localeCompare(aText);
+            });
+
+            showPage(currentPage);
+        });
+
+        // تهيئة الجدول
+        showPage(1);
+    });
 </script>‌
 
 <script>
@@ -599,62 +589,75 @@ $(document).ready(function() {
     });
 </script>
 <script>
-        $(document).ready(function() {
-            const form = $('#searchForm');
-            const spinner = $('#loading-spinner');
-            const overlay = $('#loading-overlay');
-            const submitButton = form.find('button[type="submit"]');
+    $(document).ready(function () {
+        const form = $('#searchForm');
+        const spinner = $('#loading-spinner');
+        const overlay = $('#loading-overlay');
+        const submitButton = form.find('button[type="submit"]');
 
-            form.on('submit', function(e) {
-                // عرض اللودر والأوفرلاي
-                spinner.show();
-                overlay.show();
-                $('body').addClass('loading-active');
-                
-                // تعطيل زر البحث
-                submitButton.prop('disabled', true);
+        form.on('submit', function (e) {
+            // عرض اللودر والأوفرلاي
+            spinner.show();
+            overlay.show();
+            $('body').addClass('loading-active');
 
-                // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
-                $(window).on('error', function() {
-                    hideLoader();
-                });
+            // تعطيل زر البحث
+            submitButton.prop('disabled', true);
 
-                // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
-                $(window).on('load', function() {
-                    hideLoader();
-                });
-
-                // إخفاء اللودر بعد اكتمال تحميل ajax
-                $(document).ajaxComplete(function() {
-                    hideLoader();
-                });
-
-                // إخفاء اللودر بعد 30 ثانية كحد أقصى
-                setTimeout(hideLoader, 30000);
+            // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
+            $(window).on('error', function () {
+                hideLoader();
             });
 
-            function hideLoader() {
-                spinner.hide();
-                overlay.hide();
-                $('body').removeClass('loading-active');
-                submitButton.prop('disabled', false);
-                
-                // إزالة event listeners
-                $(window).off('error');
-                $(window).off('load');
-                $(document).off('ajaxComplete');
-            }
-
-            // إخفاء اللودر عند الضغط على ESC
-            $(document).on('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    hideLoader();‌
-                }
+            // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
+            $(window).on('load', function () {
+                hideLoader();
             });
+
+            // إخفاء اللودر بعد اكتمال تحميل ajax
+            $(document).ajaxComplete(function () {
+                hideLoader();
+            });
+
+            // إخفاء اللودر بعد 30 ثانية كحد أقصى
+            setTimeout(hideLoader, 30000);
         });
-    </script>
+
+        function hideLoader() {
+            spinner.hide();
+            overlay.hide();
+            $('body').removeClass('loading-active');
+            submitButton.prop('disabled', false);
+
+            // إزالة event listeners
+            $(window).off('error');
+            $(window).off('load');
+            $(document).off('ajaxComplete');
+        }
+
+        // إخفاء اللودر عند الضغط على ESC
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') {
+                hideLoader();‌
+            }
+        });
+    });
+
+    $("[id$=lstMarkets]").on('change', function () {
+        var SelectedMarkets = $("#lstMarkets").val();
+        if (SelectedMarkets != null) {
+            $('#insert').css('display', 'block');
+        }
+        else {
+            $('#insert').css('display', 'none');
+        }
+
+
+    });
+
+</script>
 <script>
-    window.addEventListener("keydown", function(event) {
+    window.addEventListener("keydown", function (event) {
         if (event.key === "F5") {
             event.preventDefault(); // منع السلوك الافتراضي (إعادة تحميل الصفحة)
 
@@ -666,7 +669,7 @@ $(document).ready(function() {
 
             // تفريغ محتويات الـ summary section
             const summaryElements = document.querySelectorAll('.summary-section .summary-card p strong');
-            summaryElements.forEach(function(element) {
+            summaryElements.forEach(function (element) {
                 element.textContent = '0'; // تعيين القيم إلى 0
             });
 
@@ -674,85 +677,29 @@ $(document).ready(function() {
         }
     });
 </script>
+<script src="~/js/multiselect-dropdown.js"></script>
 <script>
-$(document).ready(function() {
-    // تحميل الأسواق عند تحميل الصفحة
-    loadMarkets();
+    $(document).ready(function () {
+        $('#searchForm').on('submit', function (e) {
+            e.preventDefault();
 
-    function loadMarkets() {
-        $.ajax({
-           url: '/Item_Transactions/GetMarkets',
-       method: 'GET',
-            success: function(markets) {
-                const marketList = $('#marketList');
-                marketList.empty();
-                
-                markets.forEach(market => {
-                    const marketItem = $(`
-                        <div class="market-item">
-                            <input type="checkbox" 
-                                   id="market_${market.markeT_ID}" 
-                                   value="${market.markeT_ID}" 
-                                   data-name="${market.markeT_NAME}"
-                                   class="market-checkbox">
-                            <label for="market_${market.MARKET_ID}">
-                               ${market.markeT_NAME} 
-                            </label>
-                        </div>
-                    `);
-                    marketList.append(marketItem);
-                });
+            // التحقق من وجود معيار بحث واحد على الأقل
+            const itemNo = $('#itemNo').val();
+            const selectedMarkets = $('#lstMarkets').val();
+            const year = $('#year').val();
+            const startDate = $('#startDate').val();
+            const endDate = $('#endDate').val();
 
-                updateSelectedMarkets();
-            },
-            error: function(xhr, status, error) {
-                console.error('Error loading markets:', error);
-                console.log('Status:', status);
-                console.log('Response:', xhr.responseText);
-                alert('حدث خطأ أثناء تحميل قائمة الأسواق');
+            if (!itemNo && (!selectedMarkets || selectedMarkets.length === 0) && !year && !startDate && !endDate) {
+                alert('الرجاء إدخال معيار واحد على الأقل للبحث');
+                return false;
             }
-        });
-    }
 
-    // البحث في الأسواق
-    $('#marketSearch').on('input', function() {
-        const searchTerm = $(this).val().toLowerCase();
-        $('.market-item').each(function() {
-            const marketName = $(this).find('label').text().toLowerCase();
-            $(this).toggle(marketName.includes(searchTerm));
+            // إظهار مؤشر التحميل
+            $('#loading-spinner').show();
+
+            // إرسال النموذج
+            this.submit();
         });
     });
-
-    // اختيار الكل
-    $('#selectAll').click(function() {
-        $('.market-checkbox:visible').prop('checked', true);
-        updateSelectedMarkets();
-    });
-
-    // إلغاء اختيار الكل
-    $('#deselectAll').click(function() {
-        $('.market-checkbox').prop('checked', false);
-        updateSelectedMarkets();
-    });
-
-    // تحديث القيم المحددة
-    $(document).on('change', '.market-checkbox', updateSelectedMarkets);
-
-    function updateSelectedMarkets() {
-        const selectedMarkets = $('.market-checkbox:checked')
-            .map(function() { return $(this).val(); })
-            .get()
-            .join(',');
-        $('#marketId').val(selectedMarkets);
-    }
-
-    // إضافة كود تتبع أخطاء Ajax
-    $(document).ajaxError(function(event, jqxhr, settings, thrownError) {
-        console.log('Ajax Error occurred:');
-        console.log('URL:', settings.url);
-        console.log('Status:', jqxhr.status);
-        console.log('Response Text:', jqxhr.responseText);
-        console.log('Thrown Error:', thrownError);
-    });
-});
 </script>

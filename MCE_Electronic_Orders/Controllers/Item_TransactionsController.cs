@@ -309,13 +309,13 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
-
-        public IActionResult SEARCH(string itemNo, string marketId, int? year, DateTime? startDate, DateTime? endDate)
+        [HttpPost]
+        public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year, DateTime? startDate, DateTime? endDate)
         {
-            if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(marketId) && !year.HasValue && !startDate.HasValue && !endDate.HasValue)
+            if (string.IsNullOrEmpty(itemNo) && (selectedMarkets == null || selectedMarkets.Length == 0) && !year.HasValue && !startDate.HasValue && !endDate.HasValue)
             {
-                TempData["ErrorMessage"] = "يرجى إدخال واحد على الأقل من الحقول للبحث";
-                return View();
+                TempData["ErrorMessage"] = "الرجاء إدخال معيار واحد على الأقل للبحث";
+                return View("Search");
             }
 
             List<MarketDataModel> data = new List<MarketDataModel>();
@@ -324,66 +324,63 @@ namespace MCE_Electronic_Orders.Controllers
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
                 string query = @"
-    SELECT 
-        a.MARKET_ID, 
-        a.MARKET_NAME,
-        a.CURYEAR,  
-        a.ITEMNO, 
-        a.ITEMSHORTNAME,
-        a.ITEMQTY, 
-        a.ITEMPRICE, 
-        a.TOTAL_PRICE, 
-        a.DISCOUNT,
-        a.CREATED_DATE
-    FROM 
-        COMMDIV.ALL_MARKETS_POSDTL a
-    WHERE 
-        1=1
-        AND (:YEAR IS NULL OR a.CURYEAR = TO_NUMBER(:YEAR))
-        AND (:ITM_NO IS NULL OR a.ITEMNO = :ITM_NO)
-        AND (:MARKETID IS NULL OR a.MARKET_ID IN 
-            (SELECT REGEXP_SUBSTR(:MARKETID, '[^,]+', 1, LEVEL) 
-             FROM DUAL 
-             CONNECT BY REGEXP_SUBSTR(:MARKETID, '[^,]+', 1, LEVEL) IS NOT NULL))
-        AND ((:START_DATE IS NULL AND :END_DATE IS NULL) OR 
-            TRUNC(a.CREATED_DATE) BETWEEN 
-                NVL(TRUNC(:START_DATE), TRUNC(a.CREATED_DATE)) 
-                AND NVL(TRUNC(:END_DATE), TRUNC(a.CREATED_DATE))
-        )";
+SELECT 
+    a.MARKET_ID, 
+    a.MARKET_NAME,
+    a.CURYEAR,  
+    a.ITEMNO, 
+    a.ITEMSHORTNAME,
+    a.ITEMQTY, 
+    a.ITEMPRICE, 
+    a.TOTAL_PRICE, 
+    a.DISCOUNT,
+    a.CREATED_DATE
+FROM 
+    COMMDIV.ALL_MARKETS_POSDTL a
+WHERE 
+    1=1";
+
+                List<OracleParameter> parameters = new List<OracleParameter>();
+
+                if (year.HasValue)
+                {
+                    query += " AND a.CURYEAR = :YEAR";
+                    parameters.Add(new OracleParameter("YEAR", OracleDbType.Int32) { Value = year.Value });
+                }
+
+                if (!string.IsNullOrEmpty(itemNo))
+                {
+                    query += " AND a.ITEMNO = :ITM_NO";
+                    parameters.Add(new OracleParameter("ITM_NO", OracleDbType.Varchar2) { Value = itemNo });
+                }
+
+                if (selectedMarkets != null && selectedMarkets.Length > 0)
+                {
+                    query += " AND a.MARKET_ID IN (" + string.Join(",", selectedMarkets.Select((_, i) => $":market{i}")) + ")";
+                    parameters.AddRange(selectedMarkets.Select((market, i) => new OracleParameter($":market{i}", OracleDbType.Varchar2) { Value = market }));
+                }
+
+                if (startDate.HasValue && endDate.HasValue)
+                {
+                    query += " AND TRUNC(a.CREATED_DATE) BETWEEN :START_DATE AND :END_DATE";
+                    parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date) { Value = startDate.Value });
+                    parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date) { Value = endDate.Value });
+                }
+                else if (startDate.HasValue)
+                {
+                    query += " AND TRUNC(a.CREATED_DATE) >= :START_DATE";
+                    parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date) { Value = startDate.Value });
+                }
+                else if (endDate.HasValue)
+                {
+                    query += " AND TRUNC(a.CREATED_DATE) <= :END_DATE";
+                    parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date) { Value = endDate.Value });
+                }
 
                 using (OracleCommand command = new OracleCommand(query, connection))
                 {
                     command.BindByName = true;
-
-                    // تحسين إضافة البارامترات مع التحقق من القيم
-                    if (year.HasValue)
-                    {
-                        command.Parameters.Add(new OracleParameter("YEAR", OracleDbType.Varchar2) { Value = year.ToString() });
-                    }
-                    else
-                    {
-                        command.Parameters.Add(new OracleParameter("YEAR", OracleDbType.Varchar2) { Value = DBNull.Value });
-                    }
-
-                    command.Parameters.Add(new OracleParameter("ITM_NO", OracleDbType.Varchar2)
-                    {
-                        Value = !string.IsNullOrEmpty(itemNo) ? itemNo : (object)DBNull.Value
-                    });
-
-                    command.Parameters.Add(new OracleParameter("MARKETID", OracleDbType.Varchar2)
-                    {
-                        Value = !string.IsNullOrEmpty(marketId) ? marketId : (object)DBNull.Value
-                    });
-
-                    command.Parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date)
-                    {
-                        Value = startDate.HasValue ? startDate.Value : (object)DBNull.Value
-                    });
-
-                    command.Parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date)
-                    {
-                        Value = endDate.HasValue ? endDate.Value : (object)DBNull.Value
-                    });
+                    command.Parameters.AddRange(parameters.ToArray());
 
                     try
                     {
@@ -411,56 +408,46 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     catch (Exception ex)
                     {
-                        // تحسين تسجيل الأخطاء
                         Console.WriteLine($"Error executing query: {ex.Message}");
-                        Console.WriteLine($"Parameters: Year={year}, ItemNo={itemNo}, MarketId={marketId}, StartDate={startDate}, EndDate={endDate}");
-                        throw;
+                        TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
+                        return View("Search");
                     }
                 }
             }
 
-            return View(data);
-        }
-        [HttpGet]
-      
-        public IActionResult GetMarkets()
-        {
-            List<MarketDataModel> markets = new List<MarketDataModel>();
-            string connectionString = _configuration.GetConnectionString("DefaultConnection");
-
-            try
-            {
-                using (OracleConnection connection = new OracleConnection(connectionString))
+            // تجميع البيانات حسب MARKET_ID, ITEMNO و ITEMPRICE
+            var groupedData = data
+                .GroupBy(x => new { x.MARKET_ID, x.ITEMNO, x.ITEMPRICE })
+                .Select(g => new MarketDataModel
                 {
-                    string query = @"
-                    SELECT DISTINCT MARKET_ID, MARKET_NAME 
-                    FROM COMMDIV.ALL_MARKETS_POSDTL 
-                    ORDER BY MARKET_NAME";
-
-                    using (OracleCommand command = new OracleCommand(query, connection))
-                    {
-                        connection.Open();
-                        using (OracleDataReader reader = command.ExecuteReader())
-                        {
-                            while (reader.Read())
-                            {
-                                markets.Add(new MarketDataModel
-                                {
-                                    MARKET_ID = reader["MARKET_ID"].ToString(),
-                                    MARKET_NAME = reader["MARKET_NAME"].ToString()
-                                });
-                            }
-                        }
-                    }
-                }
-                return Json(markets);
-            }
-            catch (Exception ex)
-            {
-                // إضافة تسجيل الأخطاء
-                Console.WriteLine($"Error in GetMarkets: {ex.Message}");
-                return StatusCode(500, new { error = ex.Message });
-            }
+                    MARKET_ID = g.Key.MARKET_ID,
+                    MARKET_NAME = g.First().MARKET_NAME,
+                    CURYEAR = g.First().CURYEAR,
+                    ITEMNO = g.Key.ITEMNO,
+                    ITEMSHORTNAME = g.First().ITEMSHORTNAME,
+                    ITEMQTY = g.Sum(x => x.ITEMQTY),
+                    ITEMPRICE = g.Key.ITEMPRICE,
+                    TOTAL_PRICE = g.Sum(x => x.TOTAL_PRICE),
+                    CREATED_DATE = g.First().CREATED_DATE
+                }).ToList();
+            SEARCH();
+            return View(groupedData);
         }
+
+        // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
+        [HttpGet]
+        public IActionResult SEARCH()
+        {
+            var _market1 = (from OrdersMarkets in _context.OrdersMarkets
+                            select new SelectListItem
+                            {
+                                Text = OrdersMarkets.MarketName,
+                                Value = OrdersMarkets.StoreCode.ToString()
+                            }).ToList();
+            _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
+            ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text");
+            return View();
+        }
+
     }
 }
