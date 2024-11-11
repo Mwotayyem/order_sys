@@ -3,92 +3,206 @@
     ViewData["Title"] = "نتائج البحث في الأسواق";
 }
 
-<div class="container-fluid">
-    <!-- نموذج البحث -->
-    <form id="searchForm" class="mb-4">
-        <div class="row">
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>الأسواق</label>
-                    <select asp-for="SelectedMarketIds" asp-items="Model.Markets"
-                            class="form-control select2-multiple" multiple>
-                    </select>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>من تاريخ</label>
-                    <input asp-for="FromDate" type="date" class="form-control" />
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="form-group">
-                    <label>إلى تاريخ</label>
-                    <input asp-for="ToDate" type="date" class="form-control" />
-                </div>
-            </div>
-        </div>
-        <div class="text-center mt-3">
-            <button type="submit" class="btn btn-primary">استعلام</button>
-        </div>
-    </form>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
 
-    <!-- مؤشر التحميل -->
-    <div id="loading" class="text-center d-none">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">جاري التحميل...</span>
+    <!-- تضمين ملفات CSS -->
+    @* <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"> *@
+     <style>
+    /* تنسيق صف المجموع */
+    .total-row {
+        background-color: #f8f9fa !important;
+        font-weight: bold;
+        border-top: 2px solid #dee2e6 !important;
+    }
+
+    .total-row td {
+        padding: 12px 8px !important;
+        font-size: 1.1em;
+    }
+
+    .total-label {
+        color: #495057;
+    }
+
+    .total-value {
+        color: #0d6efd;
+        text-align: start !important;
+        direction: ltr;
+    }
+</style>
+    @*  <style>
+        /* تنسيقات إضافية */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        #myInput {
+            padding: 8px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 250px;
+        }
+
+        #searchButton {
+            padding: 8px 15px;
+            margin: 10px 5px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #searchButton:hover {
+            background-color: #0056b3;
+        }
+
+        .table th {
+            background-color: #f8f9fa;
+            white-space: nowrap;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .card {
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .btn-export {
+            margin-bottom: 1rem;
+        }
+
+        .text-start {
+            text-align: start !important;
+        }
+
+        .select2-dropdown {
+            direction: rtl;
+            text-align: right;
+        }
+    </style> *@
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- نموذج البحث -->
+        <form id="searchForm" class="mb-4">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">الأسواق</label>
+                        <select asp-for="SelectedMarketIds" asp-items="Model.Markets"
+                                class="form-control select2-multiple" multiple>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">من تاريخ</label>
+                        <input asp-for="FromDate" type="date" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">إلى تاريخ</label>
+                        <input asp-for="ToDate" type="date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+            <div class="text-center mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>استعلام
+                </button>
+            </div>
+        </form>
+
+        <!-- مؤشر التحميل -->
+        <div id="loading" class="text-center d-none">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">جاري التحميل...</span>
+            </div>
+        </div>
+
+        <!-- جدول النتائج -->
+        <div id="resultsContainer" class="d-none">
+            <div class="mb-3 d-flex justify-content-between align-items-center">
+                <button id="exportToExcel" class="btn btn-success btn-export">
+                    <i class="fas fa-file-excel me-2"></i>تصدير إلى Excel
+                </button>
+              
+            </div>
+
+            <div class="card">
+                
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center" style="background-color:white !important">
+                    <h5 class="mb-0">نتائج البحث</h5>
+                    <span id="resultCount" style="background-color: #0d6efd;border-radius: 4px;"></span>
+                </div>
+                  <div class="d-flex align-items-center">
+                    <input id="myInput" type="text" placeholder="بحث ..." class="form-control me-2" style="    width: auto;}">
+                    <button id="searchButton" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>بحث
+                    </button>
+                </div>
+                <div class="card-body table-responsive">
+                    <table class="table table-bordered table-striped table-hover" id="resultsTable">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th>السنة</th>
+                                <th>رقم السوق</th>
+                                <th>اسم السوق</th>
+                                <th>رقم نقطة البيع</th>
+                                <th>رقم الإيصال</th>
+                                <th>رقم العميل</th>
+                                <th>المجموع</th>
+                                <th>قيمة الخصم</th>
+                                <th>نسبة الخصم %</th>
+                                <th>القيمة الصافية</th>
+                                <th>تاريخ الإنشاء</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                       <tfoot>
+    <tr class="total-row">
+        <td colspan="6" class="total-label text-end">المجموع الكلي:</td>
+        <td id="totalSum" class="total-value"></td>
+        <td id="discountSum" class="total-value"></td>
+        <td class="total-value">-</td>
+        <td id="netSum" class="total-value"></td>
+        <td class="total-value">-</td>
+    </tr>
+</tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- رسالة عدم وجود نتائج -->
+        <div id="noResults" class="alert alert-warning text-center d-none">
+            لا توجد نتائج تطابق معايير البحث
         </div>
     </div>
 
-    <!-- جدول النتائج -->
-    <div id="resultsContainer" class="d-none">
-        <div class="card">
-            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">نتائج البحث</h5>
-                <span id="resultCount"></span>
-            </div>
-            <div class="card-body table-responsive">
-                <input id="myInput" type="text" placeholder="بحث ...">
-                <button id="searchButton">بحث</button>
-                <table class="table table-bordered table-striped table-hover" id="resultsTable">
-                    <thead class="thead-dark">
-                        <tr>
-                            <th>السنة</th>
-                            <th>رقم السوق</th>
-                            <th>اسم السوق</th>
-                            <th>رقم نقطة البيع</th>
-                            <th>رقم الإيصال</th>
-                            <th>رقم العميل</th>
-                            <th>المجموع</th>
-                            <th>قيمة الخصم</th>
-                            <th>نسبة الخصم %</th>
-                            <th>القيمة الصافية</th>
-                            <th>تاريخ الإنشاء</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                    <tfoot>
-                        <tr class="table-info">
-                            <td colspan="6" class="text-start">المجموع:</td>
-                            <td id="totalSum" class="text-start"></td>
-                            <td id="discountSum" class="text-start"></td>
-                            <td></td>
-                            <td id="netSum" class="text-start"></td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- رسالة عدم وجود نتائج -->
-    <div id="noResults" class="alert alert-warning text-center d-none">
-        لا توجد نتائج تطابق معايير البحث
-    </div>
-</div>
-
-@section Scripts {
+    <!-- تضمين ملفات JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
     <script>
         $(document).ready(function () {
             // تهيئة Select2
@@ -106,53 +220,22 @@
             // معالجة تقديم النموذج
             $('#searchForm').on('submit', function (e) {
                 e.preventDefault();
+                performSearch();
+            });
 
-                // إظهار مؤشر التحميل
+            // دالة البحث
+            function performSearch() {
                 $('#loading').removeClass('d-none');
                 $('#resultsContainer, #noResults').addClass('d-none');
-
-                // تفريغ الجدول
                 $('#resultsTable tbody').empty();
 
-                // إرسال الطلب
                 $.ajax({
                     url: '/Meps/SearchResults',
                     type: 'POST',
-                    data: $(this).serialize(),
+                    data: $('#searchForm').serialize(),
                     success: function (response) {
                         if (response.success) {
-                            if (response.data && response.data.length > 0) {
-                                // تحديث عداد النتائج
-                                $('#resultCount').text('عدد النتائج: ' + response.count);
-
-                                // إضافة الصفوف للجدول
-                                response.data.forEach(function (item) {
-                                    var row = `<tr>
-                                                        <td>${item.curYear}</td>
-                                                        <td>${item.marketId}</td>
-                                                        <td>${item.marketName}</td>
-                                                        <td>${item.posNo}</td>
-                                                        <td>${item.receiptNo}</td>
-                                                        <td>${item.custNo}</td>
-                                                        <td class="text-start">${formatNumber(item.total)}</td>
-                                                        <td class="text-start">${formatNumber(item.discountValue)}</td>
-                                                        <td class="text-start">${formatNumber(item.discountPercent)}</td>
-                                                        <td class="text-start">${formatNumber(item.netValue)}</td>
-                                                        <td>${formatDate(item.createdDate)}</td>
-                                                    </tr>`;
-                                    $('#resultsTable tbody').append(row);
-                                });
-
-                                // تحديث المجاميع
-                                $('#totalSum').text(formatNumber(response.totals.totalSum));
-                                $('#discountSum').text(formatNumber(response.totals.discountSum));
-                                $('#netSum').text(formatNumber(response.totals.netSum));
-
-                                // إظهار النتائج
-                                $('#resultsContainer').removeClass('d-none');
-                            } else {
-                                $('#noResults').removeClass('d-none');
-                            }
+                            handleSearchResults(response);
                         } else {
                             alert('حدث خطأ أثناء جلب البيانات');
                         }
@@ -165,9 +248,39 @@
                         $('#loading').addClass('d-none');
                     }
                 });
-            });
+            }
 
-            // دالة لتنسيق الأرقام
+            function handleSearchResults(response) {
+                if (response.data && response.data.length > 0) {
+                    $('#resultCount').text('عدد النتائج: ' + response.count);
+
+                    response.data.forEach(function (item) {
+                        var row = `<tr>
+                            <td>${item.curYear}</td>
+                            <td>${item.marketId}</td>
+                            <td>${item.marketName}</td>
+                            <td>${item.posNo}</td>
+                            <td>${item.receiptNo}</td>
+                            <td>${item.custNo}</td>
+                            <td class="text-start">${formatNumber(item.total)}</td>
+                            <td class="text-start">${formatNumber(item.discountValue)}</td>
+                            <td class="text-start">${formatNumber(item.discountPercent)}</td>
+                            <td class="text-start">${formatNumber(item.netValue)}</td>
+                            <td>${formatDate(item.createdDate)}</td>
+                        </tr>`;
+                        $('#resultsTable tbody').append(row);
+                    });
+
+                    $('#totalSum').text(formatNumber(response.totals.totalSum));
+                    $('#discountSum').text(formatNumber(response.totals.discountSum));
+                    $('#netSum').text(formatNumber(response.totals.netSum));
+
+                    $('#resultsContainer').removeClass('d-none');
+                } else {
+                    $('#noResults').removeClass('d-none');
+                }
+            }
+
             function formatNumber(num) {
                 return Number(num).toLocaleString('en-US', {
                     minimumFractionDigits: 3,
@@ -175,7 +288,6 @@
                 });
             }
 
-            // دالة لتنسيق التاريخ
             function formatDate(dateStr) {
                 return new Date(dateStr).toLocaleString('en-US', {
                     year: 'numeric',
@@ -186,63 +298,78 @@
                 });
             }
 
-            // وظيفة البحث عند الضغط على زر البحث
-            $('#searchButton').on('click', function () {
-                var searchValue = $('#myInput').val().toLowerCase();
+           // معالجة الضغط على زر البحث
+$('#searchButton').on('click', function() {
+    var searchValue = $('#myInput').val().toLowerCase();
+    filterTable(searchValue);
+});
 
-                $('#resultsTable tbody tr').each(function () {
-                    var rowText = $(this).text().toLowerCase();
-                    if (rowText.includes(searchValue)) {
-                        $(this).show();
-                    } else {
-                        $(this).hide();
-                    }
+// معالجة الكتابة في حقل البحث (البحث المباشر)
+$('#myInput').on('input', function() {
+    var searchValue = $(this).val().toLowerCase();
+    filterTable(searchValue);
+});
+
+// دالة فلترة الجدول
+function filterTable(searchValue) {
+    $('#resultsTable tbody tr').each(function() {
+        var rowText = $(this).text().toLowerCase();
+        $(this).toggle(rowText.includes(searchValue));
+    });
+}
+
+            $('#exportToExcel').on('click', function() {
+                if ($('#resultsTable tbody tr').length === 0) {
+                    alert('لا توجد بيانات للتصدير');
+                    return;
+                }
+
+                var data = [];
+                
+                var headers = [];
+                $('#resultsTable thead th').each(function() {
+                    headers.push($(this).text());
                 });
-            });
+                data.push(headers);
 
-            // وظيفة البحث الفوري عند الكتابة في الحقل (اختياري)
-            $('#myInput').on('keyup', function () {
-                var searchValue = $(this).val().toLowerCase();
-
-                $('#resultsTable tbody tr').each(function () {
-                    var rowText = $(this).text().toLowerCase();
-                    if (rowText.includes(searchValue)) {
-                        $(this).show();
-                    } else {
-                        $(this).hide();
-                    }
-                });
-            });
-
-            // دالة لإضافة زر تصدير إلى Excel
-            function addExportButton() {
-                // إزالة الزر القديم إذا وجد
-                $('#exportBtn').remove();
-
-                // إضافة زر جديد
-                var exportBtn = $('<button>')
-                    .attr('id', 'exportBtn')
-                    .addClass('btn btn-success mb-3')
-                    .text('تصدير إلى Excel')
-                    .click(function () {
-                        exportToExcel();
+                $('#resultsTable tbody tr:visible').each(function() {
+                    var rowData = [];
+                    $(this).find('td').each(function() {
+                        rowData.push($(this).text());
                     });
+                    data.push(rowData);
+                });
 
-                $('#resultsContainer').prepend(exportBtn);
-            }
+                var totalsRow = ['المجموع', '', '', '', '', '', 
+                    $('#totalSum').text(), 
+                    $('#discountSum').text(), 
+                    '', 
+                    $('#netSum').text(), 
+                    ''];
+                data.push(totalsRow);
 
-            // دالة تصدير إلى Excel
-            // function exportToExcel() {
-            //     var table = document.getElementById("resultsTable");
-            //     var wb = XLSX.utils.table_to_book(table, { sheet: "النتائج" });
-            //     XLSX.writeFile(wb, "نتائج_البحث.xlsx");
-            // }
+                var wb = XLSX.utils.book_new();
+                var ws = XLSX.utils.aoa_to_sheet(data);
+
+                var wscols = [
+                    {wch: 8},  // السنة
+                    {wch: 10}, // رقم السوق
+                    {wch: 20}, // اسم السوق
+                    {wch: 15}, // رقم نقطة البيع
+                    {wch: 15}, // رقم الإيصال
+                    {wch: 15}, // رقم العميل
+                    {wch: 15}, // المجموع
+                    {wch: 15}, // قيمة الخصم
+                    {wch: 12}, // نسبة الخصم
+                    {wch: 15}, // القيمة الصافية
+                    {wch: 20}  // تاريخ الإنشاء
+                ];
+                ws['!cols'] = wscols;
+
+                XLSX.utils.book_append_sheet(wb, ws, "نتائج البحث");
+                XLSX.writeFile(wb, "نتائج_البحث.xlsx");
+            });
         });
     </script>
-}
-<!-- تحميل مكتبة jQuery -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<!-- تحميل مكتبة Select2 -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+</body>
+</html>
