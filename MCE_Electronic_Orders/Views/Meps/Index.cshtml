@@ -168,100 +168,100 @@
                 }
             </select>
         </div>
-</div>
+    </div>
 
 
 
-<table class="table">
-    <tr id="primaryRow" class="table-primary">
-        <td style="text-align: center;">
-            <div class="form-group" id="barcodeStatus">
-                <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
-                <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatusByNationalId()" />
-                <span asp-validation-for="NatNo" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label for="startDate">تاريخ من:</label>
-                <input type="date" id="startDate" name="startDate" class="form-control" />
-            </div>
-            <div class="form-group">
-                <label for="endDate">تاريخ إلى:</label>
-                <input type="date" id="endDate" name="endDate" class="form-control" />
-            </div>
-            <div>
-                <!-- زر البحث -->
-                <button type="button" class="search-button" onclick="fetchLastFiveTransactions()">بحث</button>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="FullName" class="control-label">الاسم</label>
-                <input id="ItemFullName" class="form-control" readonly />
-                <span asp-validation-for="FullName" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="Phone" class="control-label">رقم الهاتف</label>
-                <input id="ItemPhone" class="form-control" readonly />
-                <span asp-validation-for="Phone" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="NewMarket2" class="control-label">السوق</label>
-                <input id="ItemNewMarket2" class="form-control" readonly />
-                <span asp-validation-for="NewMarket2" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="FullPerso" class="control-label">رقم الدفعة</label>
-                <input id="ItemFullPerso" class="form-control" readonly />
-                <span asp-validation-for="FullPerso" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="Flag" class="control-label">الحالة</label>
-                <input id="ItemFlag" class="form-control" readonly />
-                <span asp-validation-for="Flag" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
-                <input id="ItemPatchDate" class="form-control" readonly />
-                <span asp-validation-for="PatchDate" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="NewSerial" class="control-label">تسلسل جديد</label>
-                <input id="ItemNewSerial" class="form-control" readonly />
-            </div>
-        </td>
-    </tr>
-</table>
-<div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
-    <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
-</div>
-<div class="form-group">
-    <label for="searchInput">:</label>
-    <input type="text" id="searchInput" class="form-control" oninput="searchTable()" placeholder="البــــحــث...">
-</div>
+    <table class="table">
+        <tr id="primaryRow" class="table-primary">
+            <td style="text-align: center;">
+                <div class="form-group" id="barcodeStatus">
+                    <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
+                    <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatusByNationalId()" />
+                    <span asp-validation-for="NatNo" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label for="startDate">تاريخ من:</label>
+                    <input type="date" id="startDate" name="startDate" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label for="endDate">تاريخ إلى:</label>
+                    <input type="date" id="endDate" name="endDate" class="form-control" />
+                </div>
+                <div>
+                    <!-- زر البحث -->
+                    <button type="button" class="search-button" onclick="fetchLastFiveTransactions()">بحث</button>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="FullName" class="control-label">الاسم</label>
+                    <input id="ItemFullName" class="form-control" readonly />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="Phone" class="control-label">رقم الهاتف</label>
+                    <input id="ItemPhone" class="form-control" readonly />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="NewMarket2" class="control-label">السوق</label>
+                    <input id="ItemNewMarket2" class="form-control" readonly />
+                    <span asp-validation-for="NewMarket2" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="FullPerso" class="control-label">رقم الدفعة</label>
+                    <input id="ItemFullPerso" class="form-control" readonly />
+                    <span asp-validation-for="FullPerso" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="Flag" class="control-label">الحالة</label>
+                    <input id="ItemFlag" class="form-control" readonly />
+                    <span asp-validation-for="Flag" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
+                    <input id="ItemPatchDate" class="form-control" readonly />
+                    <span asp-validation-for="PatchDate" class="text-danger"></span>
+                </div>
+            </td>
+            <td style="text-align: center;">
+                <div class="form-group">
+                    <label asp-for="NewSerial" class="control-label">تسلسل جديد</label>
+                    <input id="ItemNewSerial" class="form-control" readonly />
+                </div>
+            </td>
+        </tr>
+    </table>
+    <div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
+        <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
+    </div>
+    <div class="form-group">
+        <label for="searchInput">:</label>
+        <input type="text" id="searchInput" class="form-control" oninput="searchTable()" placeholder="البــــحــث...">
+    </div>
 
-<div id="transactionsTable"></div>
-<div id="transactionsTableContainer"></div>
+    <div id="transactionsTable"></div>
+    <div id="transactionsTableContainer"></div>
 
-<div id="paginationControls">
-    <button id="prevPage" onclick="changePage(-1)">السابق</button>
-    <span id="pageInfo"></span>
-    <button id="nextPage" onclick="changePage(1)">التالي</button>
-</div>
+    <div id="paginationControls">
+        <button id="prevPage" onclick="changePage(-1)">السابق</button>
+        <span id="pageInfo"></span>
+        <button id="nextPage" onclick="changePage(1)">التالي</button>
+    </div>
 
-@* <button type="button" onclick="fetchLastFiveTransactions()">بحث</button>
- *@<!-- سيتم ملء هذا القسم بالبيانات عبر السكربت -->
+    @* <button type="button" onclick="fetchLastFiveTransactions()">بحث</button>
+    *@<!-- سيتم ملء هذا القسم بالبيانات عبر السكربت -->
 </div>
 <div id="customModal" class="modal">
     <div class="modal-content">
@@ -372,7 +372,7 @@
 
     // المتغيرات
     var currentPage = 1; // الصفحة الحالية
-    var rowsPerPage = 5; // عدد الصفوف لكل صفحة
+    var rowsPerPage = 10; // عدد الصفوف لكل صفحة
     var transactions = []; // بيانات المعاملات
     var filteredTransactions = []; // البيانات بعد التصفية
 
@@ -398,7 +398,7 @@
                         branchNo: branchNo,
                         receiptNo: receiptNo,
                         posNo: posNo
-                        
+
                     },
                     success: function (response) {
                         if (response.success) {
@@ -430,7 +430,29 @@
         var end = start + rowsPerPage;
         var paginatedTransactions = filteredTransactions.slice(start, end);
 
-        var tableHtml = "<table class='table'><thead><tr>";
+        // حساب مجموع الخصومات لكل البيانات
+        var totalDiscount = filteredTransactions.reduce(function (sum, transaction) {
+            return sum + transaction.suM_DISCOUNTVALUE;
+        }, 0);
+
+        // Main container start
+        var tableHtml = "<div class='table-container'>";
+
+        // Export button container
+        tableHtml += "<div class='export-container' style='text-align: left; margin-bottom: 10px;'>";
+        tableHtml += "<button class='export-button' onclick='exportToExcel()'>تصدير إلى Excel</button>";
+        tableHtml += "</div>";
+
+        // إضافة مربع إظهار المجموع
+        tableHtml += "<div class='total-discount-container' style='text-align: left; margin-bottom: 10px;'>";
+        tableHtml += "<div style='background-color: #f8f9fa; padding: 10px; border-radius: 5px; display: inline-block;'>";
+        tableHtml += "<strong>مجموع قيمة الخصومات: </strong>";
+        tableHtml += "<span style='color: #28a745;'>" + totalDiscount.toFixed(2) + "</span>";
+        tableHtml += "</div>";
+        tableHtml += "</div>";
+
+        // Table start
+        tableHtml += "<table class='table'><thead><tr>";
         tableHtml += "<th onclick=\"sortTable('receiptno')\">رقم الفاتورة</th>";
         tableHtml += "<th onclick=\"sortTable('curdatetime')\">تاريخ الفاتورة</th>";
         tableHtml += "<th>السوق</th>";
@@ -439,6 +461,7 @@
         tableHtml += "<th onclick=\"sortTable('suM_NETVALUE')\">الصافي</th>";
         tableHtml += "</tr></thead><tbody>";
 
+        // Table rows
         paginatedTransactions.forEach(function (transaction) {
             tableHtml += "<tr>";
             tableHtml += "<td>" + transaction.receiptno + "</td>";
@@ -450,12 +473,88 @@
             tableHtml += "</tr>";
         });
 
+        // Table end
         tableHtml += "</tbody></table>";
 
+        // Container end
+        tableHtml += "</div>";
+
+        // Update the DOM
         $('#transactionsTableContainer').html(tableHtml);
         updatePaginationControls();
     }
+    // Add these styles to your existing CSS
+    function addStyles() {
+        var style = `
+            <style>
+                .table-container {
+                    margin: 20px 0;
+                }
 
+                .export-container {
+                    margin-bottom: 15px;
+                }
+
+                .export-button {
+                    background-color: #28a745;
+                    color: white;
+                    border: none;
+                    padding: 10px 30px;
+                    font-size: 16px;
+                    cursor: pointer;
+                    border-radius: 5px;
+                    transition: background-color 0.3s;
+                }
+
+                .export-button:hover {
+                    background-color: #218838;
+                }
+
+                .table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 1rem;
+                    background-color: transparent;
+                }
+
+                .table th {
+                    padding: 12px;
+                    vertical-align: bottom;
+                    border-bottom: 2px solid #dee2e6;
+                    text-align: right;
+                    cursor: pointer;
+                }
+
+                .table td {
+                    padding: 12px;
+                    vertical-align: top;
+                    border-top: 1px solid #dee2e6;
+                    text-align: right;
+                }
+
+                .table tbody tr:hover {
+                    background-color: rgba(0,0,0,.075);
+                }
+
+                .table th:hover {
+                    background-color: rgba(0,0,0,.075);
+                }
+            </style>
+        `;
+
+        // Add styles to document if they don't already exist
+        if (!document.getElementById('table-styles')) {
+            var styleElement = document.createElement('div');
+            styleElement.id = 'table-styles';
+            styleElement.innerHTML = style;
+            document.head.appendChild(styleElement);
+        }
+    }
+
+    // Call addStyles when the document loads
+    document.addEventListener('DOMContentLoaded', function () {
+        addStyles();
+    });
     // دالة لتحديث أزرار التصفح (الصفحة التالية والسابقة)
     function updatePaginationControls() {
         var totalPages = Math.ceil(filteredTransactions.length / rowsPerPage);
@@ -616,7 +715,50 @@
 
 
 </script>
-
 <script>
+function exportToExcel() {
+    // Create worksheet data
+    var ws_data = [
+        ['رقم الفاتورة', 'تاريخ الفاتورة', 'السوق', 'إجمالي المبلغ', 'قيمة الخصم', 'الصافي']
+    ];
 
+    // Add all transactions data (not just current page)
+    filteredTransactions.forEach(function(transaction) {
+        ws_data.push([
+            transaction.receiptno,
+            new Date(transaction.curdatetime).toLocaleDateString(),
+            transaction.marketname,
+            transaction.suM_TOTAL.toFixed(2),
+            transaction.suM_DISCOUNTVALUE.toFixed(2),
+            transaction.suM_NETVALUE.toFixed(2)
+        ]);
+    });
+
+    // Create workbook and add the worksheet
+    var wb = XLSX.utils.book_new();
+    var ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+    // Set column widths
+    var wscols = [
+        {wch: 15}, // رقم الفاتورة
+        {wch: 15}, // تاريخ الفاتورة
+        {wch: 20}, // السوق
+        {wch: 15}, // إجمالي المبلغ
+        {wch: 15}, // قيمة الخصم
+        {wch: 15}  // الصافي
+    ];
+    ws['!cols'] = wscols;
+
+    // Add the worksheet to the workbook
+    XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+
+    // Generate Excel file and trigger download
+    var nationalId = document.getElementById('Txt_Barcode').value.trim();
+    var fileName = nationalId ?
+        `Transactions_${nationalId}_${new Date().toISOString().split('T')[0]}.xlsx` :
+        `Transactions_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+    XLSX.writeFile(wb, fileName);
+}
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
