@@ -8,13 +8,13 @@ namespace MCE_Electronic_Orders.Models
         public List<int> SelectedMarketIds { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
-        public List<SelectListItem> Markets { get; set; }
         public List<SearchResult> Results { get; set; }
+        public decimal? NetValueFilter { get; set; }
         public MepsSearchViewModel()
         {
             SelectedMarketIds = new List<int>();
-            Markets = new List<SelectListItem>();
             Results = new List<SearchResult>();
+
         }
     }
     public class SearchResult
@@ -30,5 +30,6 @@ namespace MCE_Electronic_Orders.Models
         public decimal DiscountPercent { get; set; }
         public decimal NetValue { get; set; }
         public DateTime CreatedDate { get; set; }
+      
     }
 }

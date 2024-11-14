@@ -22,16 +22,27 @@ namespace MCE_Electronic_Orders.Controllers
             _context = context;
             _configuration = configuration;
         }
-       
-    
-    [HttpGet]
+
+
+        [HttpGet]
         public async Task<IActionResult> Search()
         {
-            var markets = await GetMarketsListAsync();
+            // تعديل استرجاع الأسواق لتكون كقائمة SelectListItem
+            var markets = await _context.OrdersMarkets
+                .Where(m => m.ActiveFlag == 1)
+                .OrderBy(m => m.MarketName)
+                .Select(m => new SelectListItem
+                {
+                    Value = m.StoreCode.ToString(),
+                    Text = m.MarketName
+                })
+                .ToListAsync();
+
+            // تخزين قائمة الأسواق في ViewBag
+            ViewBag.Markets = markets;
 
             var viewModel = new MepsSearchViewModel
             {
-                Markets = markets,
                 Results = new List<SearchResult>()
             };
 
@@ -94,6 +105,13 @@ namespace MCE_Electronic_Orders.Controllers
                         marketIdsCondition = "1=1";
                     }
 
+                    // إضافة شرط القيمة
+                    string netValueCondition = "NETVALUE > 0"; // القيمة الافتراضية
+                    if (model.NetValueFilter.HasValue)
+                    {
+                        netValueCondition = $"NETVALUE >= {model.NetValueFilter.Value}";
+                    }
+
                     command.CommandText = $@"
                 SELECT 
                     CURYEAR, MARKET_ID, MARKET_NAME, POSNO, 
@@ -102,7 +120,7 @@ namespace MCE_Electronic_Orders.Controllers
                 FROM commdiv.ALL_MARKETS_POS
                 WHERE 
                     {marketIdsCondition}
-                    AND NETVALUE > 50
+                    AND {netValueCondition}
                     AND (
                         (:fromDate IS NULL AND :toDate IS NULL) 
                         OR 
@@ -158,6 +176,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
         }
+
         // GET: Meps
         public IActionResult Index()
         {

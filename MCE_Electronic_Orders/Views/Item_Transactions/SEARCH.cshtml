@@ -304,10 +304,10 @@
             <h5>إجمالي المبلغ</h5>
             <p><strong>@Model.Sum(m => m.TOTAL_PRICE).ToString("N2")</strong></p>
         </div>
-        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
+       @*  <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
             <h5>إجمالي الخصم</h5>
             <p><strong>@Model.Sum(m => m.DISCOUNT).ToString("N2")</strong></p>
-        </div>
+        </div> *@
     </div>
 }
 else

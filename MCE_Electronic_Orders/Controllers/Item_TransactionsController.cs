@@ -436,18 +436,18 @@ WHERE
 
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
         [HttpGet]
-        public IActionResult SEARCH()
-        {
-            var _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                            select new SelectListItem
-                            {
-                                Text = OrdersMarkets.MarketName,
-                                Value = OrdersMarkets.StoreCode.ToString()
-                            }).ToList();
-            _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-            ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text");
-            return View();
-        }
+            public IActionResult SEARCH()
+            {
+                var _market1 = (from OrdersMarkets in _context.OrdersMarkets
+                                select new SelectListItem
+                                {
+                                    Text = OrdersMarkets.MarketName,
+                                    Value = OrdersMarkets.StoreCode.ToString()
+                                }).ToList();
+                _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
+                ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text");
+                return View();
+            }
 
     }
 }
