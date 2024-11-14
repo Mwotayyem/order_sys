@@ -1,618 +1,715 @@
-﻿@model MCE_Electronic_Orders.Models.meps_mixs
+﻿@model IEnumerable<MCE_Electronic_Orders.Models.MarketDataModel>
 
-@{
-    ViewData["Title"] = "index";
+<head>
+    <title>استعلامات بيانات المبيعات</title>
+    <style>
+        th.sortable:hover {
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+    <style>
+        th.sortable:hover {
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* تنسيق عمود التاريخ */
+        table td:nth-child(9) {
+            direction: ltr; /* لضمان عرض التاريخ بشكل صحيح */
+            text-align: center;
+        }
+    </style>
+    <style>
+        .market-select-container {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .market-select-header {
+            ‌ padding: 10px;
+            border-bottom: 1px solid #ddd;
+            background: #f8f9fa;
+        }
+
+        .market-list {
+            overflow-y: auto;
+            max-height: 250px;
+            padding: 10px;
+        }
+
+        .market-item {
+            margin-bottom: 5px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+            .market-item:hover {
+                background-color: #f8f9fa;
+            }
+
+        .market-checkbox {
+            margin-right: 8px;
+        }
+
+        <style >
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 9998;
+        }
+
+        .loading-spinner {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            text-align: center;
+        }
+
+            .loading-spinner img {
+                width: 240px;
+                height: 150px;
+                border-radius: 10px;
+            }
+
+            .loading-spinner p {
+                margin-top: 10px;
+                color: #666;
+                font-size: 16px;
+            }
+
+        /* تعطيل التفاعل مع الصفحة أثناء التحميل */
+        .loading-active {
+            pointer-events: none;
+        }
+
+        /* تنسيق زر البحث */
+        .search-button {
+            position: relative;
+            min-width: 100px;
+        }
+
+            .search-button:disabled {
+                background-color: #ccc;
+                cursor: not-allowed;
+            }
+    </style>
+    <style>
+        .pagination {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+            .pagination li {
+                margin: 0 2px;
+            }
+
+            .pagination .page-link {
+                padding: 6px 12px;
+                border: 1px solid #dee2e6;
+                color: #007bff;
+                background-color: #fff;
+                cursor: pointer;
+                text-decoration: none;
+            }
+
+                .pagination .page-link:hover {
+                    background-color: #e9ecef;
+                }
+
+            .pagination .active .page-link {
+                background-color: #007bff;
+                color: white;
+                border-color: #007bff;
+            }
+
+            .pagination .disabled .page-link {
+                color: #6c757d;
+                pointer-events: none;
+                cursor: not-allowed;
+            }
+    </style>
+
+    <style>
+        .search-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 0 0 4px 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .search-result-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+
+            .search-result-item:hover {
+                background-color: #f5f5f5;
+            }
+
+        .highlight {
+            background-color: #fff3cd;
+            padding: 2px;
+            border-radius: 2px;
+        }
+    </style>
+
+</head>
+
+<h2>استعلام بيانات المبيعات</h2>
+
+<form id="searchForm" asp-action="SEARCH" method="post">
+    <table>
+        <tr>
+            <td>
+                <div class="form-group">
+                    <label for="itemNo">رقم المادة</label>
+                    <input type="text" class="form-control" id="itemNo" name="itemNo" placeholder="أدخل رقم المادة" required />
+
+                </div>
+            </td>
+            <td>
+                <div class="container">
+                    <label for="year">الاسواق </label>
+                    <select id="lstMarkets" name="selectedMarkets" multiple multiselect-search="true"
+                            multiselect-select-all="true" asp-items="ViewBag.CompName"
+                            class="form-control">
+                    </select>
+
+                </div>
+            </td>
+            @* <td>
+            <div class="form-group">
+            <label for="year">السنة </label>
+            <input type="number" class="form-control" id="year" name="year" placeholder="أدخل السنة" />
+            </div>
+            </td> *@
+            <td>
+                <div class="form-group">
+                    <label for="startDate">من تاريخ</label>
+                    <input type="date" class="form-control" id="startDate" name="startDate" />
+                </div>
+            </td>
+            <td>
+                <div class="form-group">
+                    <label for="endDate">إلى تاريخ</label>
+                    <input type="date" class="form-control" id="endDate" name="endDate" />
+                </div>
+            </td>
+            <td>
+                <button type="submit" class="btn btn-primary">بحث</button>
+
+            </td>
+            <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+                <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
+            </div>
+        </tr>
+    </table>
+</form>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
 }
-<style>
-    /* Modal Background */
-    .modal {
-        display: none; /* Hidden by default */
-        position: fixed; /* Stay in place */
-        z-index: 1000; /* Sit on top */
-        left: 0;
-        top: 0;
-        width: 100%; /* Full width */
-        height: 100%; /* Full height */
-        overflow: auto; /* Enable scroll if needed */
-        background-color: rgba(0, 0, 0, 0.5); /* Black w/ opacity */
-    }
-
-    /* Modal Content */
-    .modal-content {
-        background-color: #fff;
-        margin: 10% auto; /* 10% from the top and centered */
-        padding: 20px;
-        border-radius: 8px;
-        width: 90%; /* Adjust as needed */
-        max-width: 500px; /* Adjust as needed */
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    }
-
-    /* Modal Body */
-    .modal-body {
-        margin-bottom: 20px;
-    }
-
-    /* Modal Footer */
-    .modal-footer {
-        text-align: right;
-    }
-
-        /* Close Button */
-        .modal-footer .btn {
-            background-color: #007bff;
-            color: #fff;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-        }
-
-            .modal-footer .btn:hover {
-                background-color: #0056b3;
-            }
-
-    .search-button {
-        background-color: #28a745; /* لون أخضر */
-        color: white; /* نص الزر باللون الأبيض */
-        border: none;
-        padding: 10px 50px; /* حجم الزر */
-        font-size: 20px; /* حجم الخط */
-        cursor: pointer;
-        border-radius: 5px; /* زوايا دائرية للزر */
-        margin-left: -1500px; /* المسافة الكبيرة بين الزر والتواريخ */
-    }
-
-        .search-button:hover {
-            background-color: #218838; /* لون أخضر أغمق عند المرور */
-        }
-
-    .button-container {
-        text-align: left; /* محاذاة المحتوى إلى اليسار */
-        margin-top: 10px; /* المسافة بين الزر وحقول التواريخ */
-        float: left; /* يجعل الحاوية تتحرك إلى اليسار */
-    }
-
-    #paginationControls {
-        display: flex;
-        justify-content: center; /* توسيط الأزرار وعناصر التحكم */
-        align-items: center; /* توسيط عمودي للأزرار */
-        margin-top: 20px; /* المسافة العلوية */
-    }
-
-        #paginationControls button {
-            background-color: #007bff; /* اللون الأساسي للأزرار */
-            color: white; /* لون النص */
-            border: none;
-            padding: 10px 20px; /* حجم الزر */
-            margin: 0 10px; /* المسافة بين الأزرار */
-            font-size: 16px; /* حجم الخط */
-            border-radius: 5px; /* زوايا دائرية */
-            cursor: pointer;
-            transition: background-color 0.3s, box-shadow 0.3s; /* تأثير التغيير السلس */
-        }
-
-            #paginationControls button:hover {
-                background-color: #0056b3; /* لون أغمق عند المرور */
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* ظل الزر عند المرور */
-            }
-
-            #paginationControls button:disabled {
-                background-color: #6c757d; /* لون الأزرار المعطلة */
-                cursor: not-allowed; /* تغيير شكل المؤشر عند المرور على الزر المعطل */
-            }
-
-        #paginationControls span {
-            font-size: 16px; /* حجم الخط */
-            margin: 0 15px; /* المسافة بين الأزرار والنص */
-            color: #333; /* لون النص */
-        }
-</style>
-<h4>استعلام بطاقات رفقاء السلاح</h4>
-<hr />
-<link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
-<link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
-<link href="~/css/bootstrap.min.css" rel="stylesheet" />
-<script src="~/js/jquery3.3.1.js"></script>
-<script src="~/js/multiselect-dropdown.js"></script>
-@* <!-- Select2 CSS -->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0/css/select2.min.css" rel="stylesheet" />
-
-<!-- jQuery (required for Select2) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-
-<!-- Select2 JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0/js/select2.min.js"></script>
- *@
-
-<div class="row" style="text-align: center;">
-    <div class="col-md-4">
-        <div class="form-group">
-            <label asp-for="ReceiptNo" class="control-label">رقم الفاتورة</label>
-            <input id="ReceiptNo" name="rno" class="form-control" style="width: 100%;" autocomplete="off" />
-            <span class="text-danger"></span>
-        </div>
+@if (Model != null && Model.Any())
+{
+    <h3>نتائج البحث</h3>
+    <div class="search-container">
+        <input type="text" id="searchBox" placeholder="ابحث هنا..." class="search-box form-control">
     </div>
 
-    <div class="col-md-4">
-        <div class="form-group">
-            <label asp-for="BranchNo" class="control-label">اسم السوق</label>
-            <select id="BranchNo" name="bno" class="form-control select2" style="width: 100%; font-size: 14px;">
-                <option value="">اختر السوق</option>
-                @foreach (var item in ViewBag.MarketsList)
-                {
-                    <option value="@item.Value">@item.Text</option>
+    <table class="table table-bordered" id="transactionsTable">
+        <thead>
+            <tr>
+                <th class="sortable">رقم السوق</th>
+                <th class="sortable">اسم السوق</th>
+                <th class="sortable">السنة</th>
+                <th class="sortable">رقم المادة</th>
+                <th class="sortable">اسم المادة</th>
+                <th>الكمية</th>
+                <th>السعر</th>
+                <th>المجموع</th>
+                @*     <th>تاريخ الفاتوره</th> *@
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.MARKET_ID</td>
+                    <td>@item.MARKET_NAME</td>
+                    <td>@item.CURYEAR</td>
+                    <td>@item.ITEMNO</td>
+                    <td>@item.ITEMSHORTNAME</td>
+                    <td>@item.ITEMQTY</td>
+                    <td>@item.ITEMPRICE.ToString("N2")</td>
+                    <td>@item.TOTAL_PRICE.ToString("N2")</td>
+                    @*   <td>@item.CREATED_DATE.ToString("dd/MM/yyyy")</td> *@
+                </tr>
+            }
+        </tbody>
+        <div class="pagination-container mt-4">
+        </div>
+    </table>
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="pagination-info">
+            عرض <span id="startRecord">0</span> إلى <span id="endRecord">0</span> من <span id="totalRecords">0</span> سجل
+        </div>
+        <ul class="pagination"></ul>
+    </div>
+    <div class="summary-section mt-4 d-flex" style="gap: 20px;">
+        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
+            <h5>إجمالي الكمية</h5>
+            <p><strong>@Model.Sum(m => m.ITEMQTY)</strong></p>
+        </div>
+        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
+            <h5>إجمالي المبلغ</h5>
+            <p><strong>@Model.Sum(m => m.TOTAL_PRICE).ToString("N2")</strong></p>
+        </div>
+        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
+            <h5>إجمالي الخصم</h5>
+            <p><strong>@Model.Sum(m => m.DISCOUNT).ToString("N2")</strong></p>
+        </div>
+    </div>
+}
+else
+{
+    <p>لا توجد بيانات للعرض.</p>
+}
+<script>
+    $(document).ready(function () {
+        const rowsPerPage = 10;
+        const table = $('#transactionsTable');
+        const tbody = table.find('tbody');
+        let allRows = tbody.find('tr').toArray();
+        let filteredRows = allRows;
+        let currentPage = 1;
+        const visiblePages = 5;
+
+        function updatePaginationInfo() {
+            const totalRecords = filteredRows.length;
+            const start = (currentPage - 1) * rowsPerPage + 1;
+            const end = Math.min(start + rowsPerPage - 1, totalRecords);
+
+            $('#startRecord').text(totalRecords === 0 ? 0 : start);
+            $('#endRecord').text(end);
+            $('#totalRecords').text(totalRecords);
+        }
+
+        function renderPagination() {
+            const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
+            const $pagination = $('.pagination');
+            $pagination.empty();
+
+            // زر السابق
+            $pagination.append(`
+                    <li class="${currentPage === 1 ? 'disabled' : ''}">
+                        <span class="page-link" data-page="${currentPage - 1}">السابق</span>
+                    </li>
+                `);
+
+            // حساب الصفحات المرئية
+            let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+            let endPage = Math.min(pageCount, startPage + visiblePages - 1);
+
+            // تعديل نطاق الصفحات إذا كان ضرورياً
+            if (endPage - startPage + 1 < visiblePages) {
+                startPage = Math.max(1, endPage - visiblePages + 1);
+            }
+
+            // إضافة أرقام الصفحات
+            for (let i = startPage; i <= endPage; i++) {
+                $pagination.append(`
+                        <li class="${i === currentPage ? 'active' : ''}">
+                            <span class="page-link" data-page="${i}">${i}</span>
+                        </li>
+                    `);
+            }
+
+            // زر التالي
+            $pagination.append(`
+                    <li class="${currentPage === pageCount ? 'disabled' : ''}">
+                        <span class="page-link" data-page="${currentPage + 1}">التالي</span>
+                    </li>
+                `);
+        }
+
+        function showPage(page) {
+            const startIndex = (page - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+
+            // إخفاء جميع الصفوف
+            $(allRows).hide();
+
+            // عرض الصفوف المطلوبة فقط
+            $(filteredRows.slice(startIndex, endIndex)).show();
+
+            currentPage = page;
+            renderPagination();
+            updatePaginationInfo();
+        }
+
+        function filterRows() {
+            const searchTerm = $('#searchBox').val().toLowerCase();
+
+            filteredRows = allRows.filter(function (row) {
+                return $(row).text().toLowerCase().includes(searchTerm);
+            });
+
+            currentPage = 1;
+            showPage(1);
+        }
+
+        // معالج البحث
+        $('#searchBox').on('input', filterRows);
+
+        // معالج النقر على أزرار الترقيم
+        $(document).on('click', '.pagination .page-link', function (e) {
+            e.preventDefault();
+            const page = parseInt($(this).data('page'));
+            if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
+                showPage(page);
+            }
+        });
+
+        // معالج الفرز
+        let sortOrder = {};
+        $('th.sortable').on('click', function () {
+            const index = $(this).index();
+            sortOrder[index] = !sortOrder[index];
+
+            filteredRows.sort(function (a, b) {
+                const aText = $(a).find('td').eq(index).text();
+                const bText = $(b).find('td').eq(index).text();
+
+                // التعامل مع التواريخ
+                if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
+                    return sortOrder[index] ?
+                        new Date(aText) - new Date(bText) :
+                        new Date(bText) - new Date(aText);
                 }
-            </select>
-            <span class="text-danger"></span>
-        </div>
-    </div>
 
-    <div class="col-md-4">
-        <div class="form-group">
-            <label asp-for="POSNo" class="control-label">رقم النقطة</label>
-            <input id="POSNo" name="posno" class="form-control" style="width: 100%;" autocomplete="off" />
-            <span class="text-danger"></span>
-        </div>
-
-    </div>
-    <div class="col-md-4">
-        <div class="form-group">
-            <label for="CURYEAR">السنة </label>
-            <select id="CURYEAR" name="curYear" class="form-control">
-                <option value=""> السنة</option>
-                @for (int year = DateTime.Now.Year; year >= 2000; year--)
-                {
-                    <option value="@year">@year</option>
+                // التعامل مع الأرقام
+                if (!isNaN(aText) && !isNaN(bText)) {
+                    return sortOrder[index] ?
+                        parseFloat(aText) - parseFloat(bText) :
+                        parseFloat(bText) - parseFloat(aText);
                 }
-            </select>
-        </div>
-</div>
 
+                // الفرز النصي
+                return sortOrder[index] ?
+                    aText.localeCompare(bText) :
+                    bText.localeCompare(aText);
+            });
 
+            showPage(currentPage);
+        });
 
-<table class="table">
-    <tr id="primaryRow" class="table-primary">
-        <td style="text-align: center;">
-            <div class="form-group" id="barcodeStatus">
-                <label asp-for="NatNo" class="control-label">الرقم الوطني</label>
-                <input id="Txt_Barcode" asp-for="NatNo" class="form-control" autocomplete="off" onblur="checkItemStatusByNationalId()" />
-                <span asp-validation-for="NatNo" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label for="startDate">تاريخ من:</label>
-                <input type="date" id="startDate" name="startDate" class="form-control" />
-            </div>
-            <div class="form-group">
-                <label for="endDate">تاريخ إلى:</label>
-                <input type="date" id="endDate" name="endDate" class="form-control" />
-            </div>
-            <div>
-                <!-- زر البحث -->
-                <button type="button" class="search-button" onclick="fetchLastFiveTransactions()">بحث</button>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="FullName" class="control-label">الاسم</label>
-                <input id="ItemFullName" class="form-control" readonly />
-                <span asp-validation-for="FullName" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="Phone" class="control-label">رقم الهاتف</label>
-                <input id="ItemPhone" class="form-control" readonly />
-                <span asp-validation-for="Phone" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="NewMarket2" class="control-label">السوق</label>
-                <input id="ItemNewMarket2" class="form-control" readonly />
-                <span asp-validation-for="NewMarket2" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="FullPerso" class="control-label">رقم الدفعة</label>
-                <input id="ItemFullPerso" class="form-control" readonly />
-                <span asp-validation-for="FullPerso" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="Flag" class="control-label">الحالة</label>
-                <input id="ItemFlag" class="form-control" readonly />
-                <span asp-validation-for="Flag" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="PatchDate" class="control-label">تاريخ الدفعة</label>
-                <input id="ItemPatchDate" class="form-control" readonly />
-                <span asp-validation-for="PatchDate" class="text-danger"></span>
-            </div>
-        </td>
-        <td style="text-align: center;">
-            <div class="form-group">
-                <label asp-for="NewSerial" class="control-label">تسلسل جديد</label>
-                <input id="ItemNewSerial" class="form-control" readonly />
-            </div>
-        </td>
-    </tr>
-</table>
-<div id="loading-spinner" style="display:none; position:fixed; top:60%; left:50%; transform:translate(-50%, -50%); z-index:1000;">
-    <img src="~/img/load-8778.gif" alt="Loading..." style="width: 60px; height: 60px;" />
-</div>
-<div class="form-group">
-    <label for="searchInput">:</label>
-    <input type="text" id="searchInput" class="form-control" oninput="searchTable()" placeholder="البــــحــث...">
-</div>
-
-<div id="transactionsTable"></div>
-<div id="transactionsTableContainer"></div>
-
-<div id="paginationControls">
-    <button id="prevPage" onclick="changePage(-1)">السابق</button>
-    <span id="pageInfo"></span>
-    <button id="nextPage" onclick="changePage(1)">التالي</button>
-</div>
-
-@* <button type="button" onclick="fetchLastFiveTransactions()">بحث</button>
- *@<!-- سيتم ملء هذا القسم بالبيانات عبر السكربت -->
-</div>
-<div id="customModal" class="modal">
-    <div class="modal-content">
-        <div class="modal-body">
-            <p id="modal-message"></p>
-        </div>
-        <div class="modal-footer">
-            <button id="modal-ok" class="btn">موافق</button>
-        </div>
-    </div>
-</div>
-
-
-
-
+        // تهيئة الجدول
+        showPage(1);
+    });
+</script>‌
 
 <script>
-    // Show the modal with a message
-    // Show the modal with a message
-    function showModal(message) {
-        document.getElementById('modal-message').innerText = message;
-        document.getElementById('customModal').style.display = 'block';
-    }
+    $(document).ready(function () {
+        // تنسيق التاريخ في الجدول
+        function formatDate(date) {
+            if (!date) return '';
+            const d = new Date(date);
+            return d.toLocaleDateString('ar-SA', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+        }
 
-    // Hide the modal
-    function hideModal() {
-        document.getElementById('customModal').style.display = 'none';
-    }
+        // تحديث الكود الحالي ليشمل تنسيق التاريخ عند الفرز
+        function sortTable(index, asc) {
+            rows = rows.sort(function (a, b) {
+                const aText = $(a).find('td').eq(index).text();
+                const bText = $(b).find('td').eq(index).text();
 
-    // Add event listener for OK button
-    document.getElementById('modal-ok').addEventListener('click', hideModal);
+                // إذا كان العمود هو تاريخ
+                if (index === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
+                    const aDate = new Date(aText);
+                    const bDate = new Date(bText);
+                    return asc ? aDate - bDate : bDate - aDate;
+                }
 
-    // Example usage in your AJAX call
+                return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
+            });
+            tbody.append(rows);
+            showPage(1);
+        }
 
-    function checkItemStatusByNationalId() {
-        return new Promise(function (resolve, reject) {
-            var itm_no = document.getElementById('Txt_Barcode').value.trim();
+        // تحديث الصفوف عند البحث
+        function filterRows() {
+            const searchTerm = $('#searchBox').val().toLowerCase();
+            rows = allRows.filter(function () {
+                let found = false;
+                $(this).find('td').each(function () {
+                    let cellText = $(this).text().toLowerCase();
+                    // تنسيق التاريخ للبحث
+                    if ($(this).index() === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
+                        cellText = formatDate(cellText);
+                    }
+                    if (cellText.includes(searchTerm)) {
+                        found = true;
+                        return false;
+                    }
+                });
+                return found;
+            });
+            allRows.hide();
+            pageCount = Math.ceil(rows.length / rowsPerPage);
+            showPage(1);
+        }
+    });
+</script>
 
-            if (itm_no === "") {
-                resolve(); // لا تفعل شيئًا إذا كان الحقل فارغًا، لكن أنهِ الدالة
+<script>
+    $(document).ready(function () {
+        const searchBox = $('#searchBox');
+        const searchResults = $('#searchResults');
+        const table = $('#transactionsTable');
+        const tbody = table.find('tbody');
+
+        // دالة لتمييز النص المطابق
+        function highlightText(text, searchTerm) {
+            if (!searchTerm) return text;
+            const regex = new RegExp(`(${searchTerm})`, 'gi');
+            return text.replace(regex, '<span class="highlight">$1</span>');
+        }
+
+        searchBox.on('input', function () {
+            const searchTerm = $(this).val().trim();
+
+            if (searchTerm.length < 1) {
+                searchResults.hide();
+                tbody.find('tr').show();
                 return;
             }
 
-            if (itm_no.length >= 10) { // تأكد من أن الرقم يتوافق مع طول الرقم الوطني
-                var xhr = new XMLHttpRequest();
-                xhr.open("POST", "/Meps/GetData", true);
-                xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-                xhr.onload = function () {
-                    if (xhr.status === 200) {
-                        var response = JSON.parse(xhr.responseText);
-                        if (response.success) {
-                            if (response.data.length > 0) {
-                                var item = response.data[0]; // افترض أن هناك عنصر واحد فقط
+            const results = [];
+            tbody.find('tr').each(function () {
+                const row = $(this);
+                let matchFound = false;
+                let resultText = '';
 
-                                document.getElementById('ItemFullName').value = item.fullName || '';
-                                document.getElementById('ItemPhone').value = item.phone || '';
-                                document.getElementById('ItemNewMarket2').value = item.newMarket2 || '';
-                                document.getElementById('ItemFullPerso').value = item.fullPerso || '';
+                row.find('td').each(function () {
+                    const cell = $(this);
+                    const cellText = cell.text().trim();
 
-                                var flagText;
-                                switch (item.flag) {
-                                    case 0:
-                                        flagText = "غير مسلم";
-                                        break;
-                                    case 1:
-                                        flagText = "مسلم";
-                                        break;
-                                    case 2:
-                                        flagText = "اعيدت للمديرية";
-                                        break;
-                                    case 3:
-                                        flagText = "استلمت من اللجنة";
-                                        break;
-                                    default:
-                                        flagText = "حالة غير معروفة";
-                                        break;
-                                }
-                                document.getElementById('ItemFlag').value = flagText || '';
-
-                                document.getElementById('ItemPatchDate').value = item.patchDate || '';
-                                document.getElementById('ItemNewSerial').value = item.newSerial || '';
-
-                                // Call fetchLastFiveTransactions after validating data
-                                resolve(); // حل Promise بعد الانتهاء من المعالجة
-                            } else {
-                                showModal("لا توجد بيانات للرقم الوطني المدخل.");
-                                resolve(); // حل Promise حتى لو لم تكن هناك بيانات
-                            }
-                        } else {
-                            showModal(response.message);
-                            reject(); // رفض Promise في حالة حدوث خطأ
-                        }
-                    } else {
-                        showModal("حدث خطأ أثناء استرجاع البيانات.");
-                        reject(); // رفض Promise في حالة حدوث خطأ
-                    }
-                };
-                xhr.send("Barcode=" + encodeURIComponent(itm_no));
-            } else {
-                showModal("رقم وطني غير صالح.");
-                resolve(); // حل Promise في حالة رقم وطني غير صالح
-            }
-        });
-    }
-
-
-
-
-    // المتغيرات
-    var currentPage = 1; // الصفحة الحالية
-    var rowsPerPage = 10; // عدد الصفوف لكل صفحة
-    var transactions = []; // بيانات المعاملات
-    var filteredTransactions = []; // البيانات بعد التصفية
-
-
-    function fetchLastFiveTransactions() {
-        return new Promise(function (resolve, reject) {
-            var nationalId = document.getElementById('Txt_Barcode').value.trim();
-            var startDate = document.getElementById('startDate').value;
-            var endDate = document.getElementById('endDate').value;
-            var year = document.getElementById('CURYEAR').value; // إدخال السنة المالية
-            var branchNo = document.getElementById('BranchNo').value; // اختيار رقم السوق
-            var receiptNo = document.getElementById('ReceiptNo').value; // إدخال رقم الفاتورة
-            var posNo = document.getElementById('POSNo').value; // إدخال رقم النقطة
-            if (nationalId.length >= 10) {
-                $.ajax({
-                    url: '/Meps/GetLastFiveTransactions',
-                    type: 'POST',
-                    data: {
-                        nationalId: nationalId,
-                        startDate: startDate ? startDate : null,
-                        endDate: endDate ? endDate : null,
-                        year: year,
-                        branchNo: branchNo,
-                        receiptNo: receiptNo,
-                        posNo: posNo
-                        
-                    },
-                    success: function (response) {
-                        if (response.success) {
-                            transactions = response.transactions; // حفظ البيانات
-                            filteredTransactions = transactions.slice(); // تهيئة بيانات التصفية
-                            currentPage = 1; // إعادة تعيين الصفحة الحالية
-                            renderTable(); // عرض البيانات
-                            resolve(); // حل Promise بعد نجاح المعالجة
-                        } else {
-                            alert(response.message);
-                            reject(); // رفض Promise في حالة حدوث خطأ
-                        }
-                    },
-                    error: function () {
-                        alert('فشل في الحصول على البيانات.');
-                        reject(); // رفض Promise في حالة حدوث خطأ
+                    if (cellText.toLowerCase().includes(searchTerm.toLowerCase())) {
+                        matchFound = true;
+                        resultText += `${cell.closest('table').find('th').eq(cell.index()).text()}: ${cellText} | `;
                     }
                 });
-            } else {
-                // alert('الرجاء إدخال رقم وطني صالح.');
-                // reject(); // رفض Promise إذا لم يكن الرقم الوطني صالحاً
-            }
-        });
-    }
 
-    // دالة لإنشاء الجدول وعرض الصفحة الحالية
-    function renderTable() {
-        var start = (currentPage - 1) * rowsPerPage;
-        var end = start + rowsPerPage;
-        var paginatedTransactions = filteredTransactions.slice(start, end);
-
-        var tableHtml = "<table class='table'><thead><tr>";
-        tableHtml += "<th onclick=\"sortTable('receiptno')\">رقم الفاتورة</th>";
-        tableHtml += "<th onclick=\"sortTable('curdatetime')\">تاريخ الفاتورة</th>";
-        tableHtml += "<th>السوق</th>";
-        tableHtml += "<th onclick=\"sortTable('suM_TOTAL')\">إجمالي المبلغ</th>";
-        tableHtml += "<th>قيمة الخصم</th>";
-        tableHtml += "<th onclick=\"sortTable('suM_NETVALUE')\">الصافي</th>";
-        tableHtml += "</tr></thead><tbody>";
-
-        paginatedTransactions.forEach(function (transaction) {
-            tableHtml += "<tr>";
-            tableHtml += "<td>" + transaction.receiptno + "</td>";
-            tableHtml += "<td>" + new Date(transaction.curdatetime).toLocaleDateString() + "</td>";
-            tableHtml += "<td>" + transaction.marketname + "</td>";
-            tableHtml += "<td>" + transaction.suM_TOTAL.toFixed(2) + "</td>";
-            tableHtml += "<td>" + transaction.suM_DISCOUNTVALUE.toFixed(2) + "</td>";
-            tableHtml += "<td>" + transaction.suM_NETVALUE.toFixed(2) + "</td>";
-            tableHtml += "</tr>";
-        });
-
-        tableHtml += "</tbody></table>";
-
-        $('#transactionsTableContainer').html(tableHtml);
-        updatePaginationControls();
-    }
-
-    // دالة لتحديث أزرار التصفح (الصفحة التالية والسابقة)
-    function updatePaginationControls() {
-        var totalPages = Math.ceil(filteredTransactions.length / rowsPerPage);
-
-        // تحديث معلومات الصفحة
-        document.getElementById('pageInfo').textContent = `الصفحة ${currentPage} من ${totalPages}`;
-
-        // عرض أو إخفاء أزرار التصفح
-        var paginationControls = document.getElementById('paginationControls');
-        if (totalPages > 1) {
-            paginationControls.style.display = ''; // إظهار أزرار التصفح
-            document.getElementById('prevPage').style.display = (currentPage > 1) ? '' : 'none';
-            document.getElementById('nextPage').style.display = (currentPage < totalPages) ? '' : 'none';
-        } else {
-            paginationControls.style.display = 'none'; // إخفاء أزرار التصفح إذا كانت الصفحة الواحدة
-        }
-
-        // تمكين أو تعطيل أزرار التصفح
-        document.getElementById('prevPage').disabled = currentPage === 1;
-        document.getElementById('nextPage').disabled = currentPage === totalPages;
-    }
-
-    // دالة لتغيير الصفحة
-    function changePage(direction) {
-        var newPage = currentPage + direction;
-        if (newPage >= 1 && newPage <= Math.ceil(filteredTransactions.length / rowsPerPage)) {
-            currentPage = newPage;
-            renderTable();
-        }
-    }
-
-    // دالة البحث في البيانات
-    function searchTable() {
-        var input = document.getElementById('searchInput').value.toLowerCase(); // قيمة البحث
-        filteredTransactions = transactions.filter(function (transaction) {
-            return transaction.receiptno.toString().toLowerCase().includes(input) ||
-                transaction.marketname.toLowerCase().includes(input) ||
-                transaction.suM_DISCOUNTVALUE.toString().toLowerCase().includes(input) ||
-                transaction.suM_NETVALUE.toString().toLowerCase().includes(input);
-        });
-
-        currentPage = 1; // العودة إلى الصفحة الأولى بعد البحث
-        renderTable(); // إعادة عرض البيانات
-    }
-
-    // إضافة حدث البحث المباشر عند الكتابة
-    document.getElementById('searchInput').addEventListener('input', function () {
-        searchTable();
-    });
-
-    // دالة لفرز الجدول
-    var sortOrder = true; // true للترتيب التصاعدي، false للترتيب التنازلي
-    function sortTable(column) {
-        filteredTransactions.sort(function (a, b) {
-            var valA = a[column];
-            var valB = b[column];
-
-            // إذا كان العمود هو التاريخ، قم بترتيب باستخدام الكائن Date
-            if (column === 'curdatetime') {
-                valA = new Date(a.curdatetime);
-                valB = new Date(b.curdatetime);
-            }
-
-            if (sortOrder) {
-                return valA > valB ? 1 : -1;
-            } else {
-                return valA < valB ? 1 : -1;
-            }
-        });
-
-        sortOrder = !sortOrder; // تغيير اتجاه الترتيب في كل مرة يتم الضغط على العمود
-
-        renderTable(); // إعادة رسم الجدول بالبيانات المرتبة
-    }
-
-    // إخفاء أزرار التصفح عند تحميل الصفحة لأول مرة
-    document.addEventListener('DOMContentLoaded', function () {
-        document.getElementById('paginationControls').style.display = 'none';
-    });
-
-
-
-
-
-
-    // الدالة التي تقوم بجلب الرقم الوطني بناءً على الثلاث متغيرات
-    function getNationalIdAndCheckStatus() {
-        var rno = $("#ReceiptNo").val();
-        var bno = $("#BranchNo").val();
-        var posno = $("#POSNo").val();
-        var CURYEAR = $("#CURYEAR").val();
-        if (rno && bno && posno && CURYEAR) {
-            $("#loading-spinner").show();
-
-            return $.ajax({
-                url: "/Meps/GetNationalIdByDetails",
-                type: "POST",
-                data: {
-                    rno: rno,
-                    bno: bno,
-                    posno: posno,
-                    CURYEAR: CURYEAR
+                if (matchFound) {
+                    results.push({
+                        element: row,
+                        text: resultText.slice(0, -3)
+                    });
                 }
-            }).then(function (response) {
-                $("#loading-spinner").hide();
-
-                if (response.success) {
-                    $("#Txt_Barcode").val(response.nationalId);
-                    var nationalId = $("#Txt_Barcode").val().trim();
-
-                    if (nationalId.length >= 10) {
-                        return checkItemStatusByNationalId() // تنفيذ checkItemStatusByNationalId أولاً
-                            .then(fetchLastFiveTransactions); // ثم تنفيذ fetchLastFiveTransactions
-                    } else {
-                        // alert('الرقم الوطني غير صحيح.');
-                        // return $.Deferred().reject(); // رفض Promise في حالة رقم وطني غير صحيح
-                    }
-                } else {
-                    alert(response.message);
-                    return $.Deferred().reject(); // رفض Promise في حالة حدوث خطأ
-                }
-            }).fail(function () {
-                $("#loading-spinner").hide();
-                alert("حدث خطأ أثناء استرجاع البيانات.");
             });
-        }
-    }
 
-    // الآن نربط الدالة الجديدة بزر البحث
-    $(".search-button").on('click', function () {
-        getNationalIdAndCheckStatus()
-            .then(function () {
-                // نجاح جميع العمليات
-            })
-            .catch(function (error) {
-                // التعامل مع أي خطأ قد يحدث
-                console.error('حدث خطأ:', error);
-            });
+            if (results.length > 0) {
+                searchResults.empty();
+                results.forEach(result => {
+                    const div = $('<div>')
+                        .addClass('search-result-item')
+                        .html(highlightText(result.text, searchTerm))
+                        .on('click', function () {
+                            tbody.find('tr').hide();
+                            result.element.show();
+                            searchResults.hide();
+                            // التمرير إلى الصف المحدد
+                            $('html, body').animate({
+                                scrollTop: result.element.offset().top - 100
+                            }, 500);
+                        });
+                    searchResults.append(div);
+                });
+                searchResults.show();
+            } else {
+                searchResults.hide();
+            }
+        });
+
+        // إخفاء نتائج البحث عند النقر خارج منطقة البحث
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.search-container').length) {
+                searchResults.hide();
+            }
+        });
+
+        // منع إرسال النموذج عند الضغط على Enter
+        searchBox.on('keypress', function (e) {
+            if (e.which === 13) {
+                e.preventDefault();
+            }
+        });
     });
-
-
 </script>
 <script>
     $(document).ready(function () {
-        $('.select2').select2({
-            placeholder: "اختر السوق",
-            allowClear: true
+        const form = $('#searchForm');
+        const spinner = $('#loading-spinner');
+        const overlay = $('#loading-overlay');
+        const submitButton = form.find('button[type="submit"]');
+
+        form.on('submit', function (e) {
+            // عرض اللودر والأوفرلاي
+            spinner.show();
+            overlay.show();
+            $('body').addClass('loading-active');
+
+            // تعطيل زر البحث
+            submitButton.prop('disabled', true);
+
+            // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
+            $(window).on('error', function () {
+                hideLoader();
+            });
+
+            // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
+            $(window).on('load', function () {
+                hideLoader();
+            });
+
+            // إخفاء اللودر بعد اكتمال تحميل ajax
+            $(document).ajaxComplete(function () {
+                hideLoader();
+            });
+
+            // إخفاء اللودر بعد 30 ثانية كحد أقصى
+            setTimeout(hideLoader, 30000);
+        });
+
+        function hideLoader() {
+            spinner.hide();
+            overlay.hide();
+            $('body').removeClass('loading-active');
+            submitButton.prop('disabled', false);
+
+            // إزالة event listeners
+            $(window).off('error');
+            $(window).off('load');
+            $(document).off('ajaxComplete');
+        }
+
+        // إخفاء اللودر عند الضغط على ESC
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') {
+                hideLoader();‌
+            }
         });
     });
+
+    $("[id$=lstMarkets]").on('change', function () {
+        var SelectedMarkets = $("#lstMarkets").val();
+        if (SelectedMarkets != null) {
+            $('#insert').css('display', 'block');
+        }
+        else {
+            $('#insert').css('display', 'none');
+        }
+
+
+    });
+
 </script>
-
-
-
 <script>
-    function reloadPage() {
-        location.reload();  // هذا الكود يعيد تحميل الصفحة الحالية
-    }
+    window.addEventListener("keydown", function (event) {
+        if (event.key === "F5") {
+            event.preventDefault(); // منع السلوك الافتراضي (إعادة تحميل الصفحة)
 
+            // تفريغ جميع الصفوف في الجدول ما عدا رأس الجدول
+            const tableBody = document.querySelector('#transactionsTable tbody');
+            if (tableBody) {
+                tableBody.innerHTML = ''; // مسح جميع الصفوف
+            }
 
+            // تفريغ محتويات الـ summary section
+            const summaryElements = document.querySelectorAll('.summary-section .summary-card p strong');
+            summaryElements.forEach(function (element) {
+                element.textContent = '0'; // تعيين القيم إلى 0
+            });
+
+            // يمكن هنا إضافة المزيد من الكود إذا أردت تفريغ أي عناصر أخرى في الصفحة
+        }
+    });
+</script>
+<script src="~/js/multiselect-dropdown.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#searchForm').on('submit', function (e) {
+            e.preventDefault();
+
+            // التحقق من وجود معيار بحث واحد على الأقل، مع التأكد من أن خانة رقم المادة غير فارغة
+            const itemNo = $('#itemNo').val();
+            const selectedMarkets = $('#lstMarkets').val();
+            const year = $('#year').val();
+            const startDate = $('#startDate').val();
+            const endDate = $('#endDate').val();
+
+            // التحقق من أن خانة رقم المادة ليست فارغة
+            if (!itemNo) {
+                alert('الرجاء إدخال رقم المادة');
+                $('#itemNo').focus(); // وضع التركيز على الحقل المطلوب
+                return false;
+            }
+
+            // التحقق من وجود معيار بحث واحد على الأقل
+            if (!itemNo && (!selectedMarkets || selectedMarkets.length === 0) && !year && !startDate && !endDate) {
+                alert('الرجاء إدخال معيار واحد على الأقل للبحث');
+                return false;
+            }
+
+            // إظهار مؤشر التحميل
+            $('#loading-spinner').show();
+
+            // إرسال النموذج
+            this.submit();
+        });
+    });
 </script>
