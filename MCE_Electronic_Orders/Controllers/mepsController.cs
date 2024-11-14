@@ -61,7 +61,7 @@ namespace MCE_Electronic_Orders.Controllers
                         SELECT DISTINCT 
                             MARKET_ID,
                             MARKET_NAME
-                        FROM commdiv.ALL_MARKETS_POS
+                        FROM MARKETSDATA.ALL_MARKETS_POS
                         ORDER BY MARKET_NAME";
 
                     var markets = new List<SelectListItem>();
@@ -117,7 +117,7 @@ namespace MCE_Electronic_Orders.Controllers
                     CURYEAR, MARKET_ID, MARKET_NAME, POSNO, 
                     RECEIPTNO, CUSTNO, TOTAL, DISCOUNTVALUE, 
                     DISCOUNTPERCENT, NETVALUE, CREATED_DATE
-                FROM commdiv.ALL_MARKETS_POS
+                FROM MARKETSDATA.ALL_MARKETS_POS
                 WHERE 
                     {marketIdsCondition}
                     AND {netValueCondition}
