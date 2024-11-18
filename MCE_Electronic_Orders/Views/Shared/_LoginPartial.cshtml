@@ -281,7 +281,7 @@
                                         </li>
 
                                     }
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade"))
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search"))
                                     {
                                         <li class="nav-item dropdown DDL">
                                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" style=" margin-right: 55px; " aria-haspopup="true" aria-expanded="false">
@@ -305,7 +305,13 @@
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام  فواتير المبيعات</a>
                                                 <a class="dropdown-item" asp-controller="Item_Transactions" asp-action="SEARCH">استعلام مبيعات الاسوق</a>
                                                 }
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("Search"))
+                                            {
 
+
+                                                <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام  فواتير المبيعات</a>
+
+                                            }
 
 
 
