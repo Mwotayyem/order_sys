@@ -978,24 +978,24 @@ namespace MCE_Electronic_Orders.Controllers
                             else
                             {
                                 // رقم الاتفاقية مختلف - وضع علامة توقف على السجل القديم وإضافة سجل جديد
-                                using var stopCommand = connection.CreateCommand() as OracleCommand;
-                                stopCommand.CommandText = @"
-                UPDATE ARMYINV.MASTER_STORE
-                SET MSS_STOP = 'S',
-                    MSS_ENTER_DATE = SYSDATE,
-                    MSS_USERID = :MssUserId
-                WHERE MSS_STNO = :ItemCode 
-                AND MSS_STORE = :StoreId
-                AND MSS_LINKNO = :OldAgreementNo
-                AND MSS_STOP IS NULL";
+                //                using var stopCommand = connection.CreateCommand() as OracleCommand;
+                //                stopCommand.CommandText = @"
+                //UPDATE ARMYINV.MASTER_STORE
+                //SET MSS_STOP = 'S',
+                //    MSS_ENTER_DATE = SYSDATE,
+                //    MSS_USERID = :MssUserId
+                //WHERE MSS_STNO = :ItemCode 
+                //AND MSS_STORE = :StoreId
+                //AND MSS_LINKNO = :OldAgreementNo
+                //AND MSS_STOP IS NULL";
 
-                                stopCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
-                                stopCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
-                                stopCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
-                                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
-                                stopCommand.Parameters.Add("OldAgreementNo", OracleDbType.Varchar2).Value = oldLinkNo;
+                //                stopCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
+                //                stopCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
+                //                stopCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value =
+                //                    item.Storeid.ToString().Trim() == "1000" ? "17" : item.Storeid.ToString();
+                //                stopCommand.Parameters.Add("OldAgreementNo", OracleDbType.Varchar2).Value = oldLinkNo;
 
-                                await stopCommand.ExecuteNonQueryAsync();
+                //                await stopCommand.ExecuteNonQueryAsync();
 
                                 // إضافة سجل جديد للاتفاقية الجديدة
                                 using var insertNewCommand = connection.CreateCommand() as OracleCommand;
