@@ -87,12 +87,12 @@
                                 {
                                     <li class="nav-item dropdown DDL">
                                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                            معاينة مواد
+                                            استعلام عن المواد
                                         </a>
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                                             @if (User.Identity.IsAuthenticated && User.IsInRole("preview") || User.IsInRole("admin"))
                                             {
-                                                <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">معاينة مواد  </a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
 
                                             }
 

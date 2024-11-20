@@ -84,15 +84,23 @@
 </head>
 <body>
 
+    
     <h1>معاينة المواد</h1>
+    <div class="search-section">
+        <form asp-action="SearchItems" method="get">
+            <div class="search-box">
+                <div>
+                    <label for="searchInput"></label>
+                    <input type="text"
+                           id="searchInput"
+                           name="searchTerm"
+                           placeholder="البحث عن طريق رقم مادة أو اتفاقية أو اسم" />
+                    <button type="submit">بحث</button>
+                </div>
 
-    <form asp-action="GetItemData" method="post">
-        <div>
-            <label for="itemCode">رقم المادة:</label>
-            <input type="text" id="itemCode" name="itemCode" />
-            <button type="submit">احصل على بيانات المادة</button>
-        </div>
-    </form>
+            </div>
+        </form>
+    </div>
 
     @if (Model != null)
     {

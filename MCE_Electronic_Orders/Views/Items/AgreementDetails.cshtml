@@ -1,0 +1,196 @@
+﻿@model MCE_Electronic_Orders.Models.AgreementViewModel
+@{
+    ViewData["Title"] = "تفاصيل الاتفاقية";
+}
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>@ViewData["Title"]</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+
+        .item-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+            .item-section table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 10px;
+                text-align: center;
+            }
+
+                .item-section table th, .item-section table td {
+                    border: 1px solid #ddd;
+                    padding: 8px;
+                    text-align: center;
+                }
+
+                .item-section table th {
+                    background-color: #e9f0f5;
+                }
+
+        h2, h3 {
+            text-align: center;
+            background-color: dodgerblue;
+            color: white;
+            padding: 10px;
+            margin-top: 0;
+        }
+
+        .search-container {
+            margin: 20px 0;
+            text-align: right;
+        }
+
+        .search-input {
+            padding: 8px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        tr.hidden {
+            display: none;
+        }
+
+        .highlight {
+            background-color: #fff3cd;
+        }
+    </style>
+</head>
+<body>
+    <div class="item-section">
+        <h2>معلومات الاتفاقية</h2>
+        <table>
+            <tr>
+                <td>رقم الاتفاقية</td>
+                <td>@Model.AgreementNo</td>
+            </tr>
+            <tr>
+                <td>رمز الشركة</td>
+                <td>@Model.CompanyCode</td>
+            </tr>
+            <tr>
+                <td>اسم الشركة</td>
+                <td>@Model.CompanyName</td>
+            </tr>
+            <tr>
+                <td>تاريخ البداية</td>
+                <td>@(Model.StartDate?.ToString("dd/MM/yyyy"))</td>
+            </tr>
+            <tr>
+                <td>تاريخ النهاية</td>
+                <td>@(Model.EndDate?.ToString("dd/MM/yyyy"))</td>
+            </tr>
+        </table>
+    </div>
+    <div class="item-section">
+        <h3>المواد المشمولة في الاتفاقية</h3>
+        <div class="search-container">
+            <input type="text"
+                   id="itemSearch"
+                   class="search-input"
+                   placeholder="ابحث عن مادة (بالرمز، الباركود، الاسم، أو الماركة)..."
+                   oninput="filterItems()"
+                   dir="rtl">
+        </div>
+        <table id="itemsTable">
+            <tr>
+                <th>رمز المادة</th>
+                <th>الباركود</th>
+                <th>اسم المادة</th>
+                <th>سعر البيع</th>
+                <th>سعر التكلفة</th>
+                <th>البلد</th>
+                <th>الماركة</th>
+                <th>الحجم</th>
+                <th>وحدة القياس</th>
+            </tr>
+            @foreach (var item in Model.Items)
+            {
+                <tr class="item-row">
+                    <td>@item.ItemCode</td>
+                    <td>@item.Barcode</td>
+                    <td>@item.FullName</td>
+                    <td>@item.SalesPrice.ToString("N2")</td>
+                    <td>@item.CostPrice.ToString("N2")</td>
+                    <td>@item.Country</td>
+                    <td>@item.BrandName</td>
+                    <td>@item.VolumeCapacity</td>
+                    <td>@item.VolumeUnit</td>
+                </tr>
+            }
+        </table>
+        <div id="noResults" class="no-results" style="display: none;">
+            لا توجد نتائج مطابقة للبحث
+        </div>
+    </div>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="@Url.Action("GetItemData")" class="btn btn-primary">عودة للبحث</a>
+    </div>
+
+    <script>
+        function filterItems() {
+            const searchInput = document.getElementById('itemSearch');
+            const filter = searchInput.value.toLowerCase();
+            const table = document.getElementById('itemsTable');
+            const rows = table.getElementsByClassName('item-row');
+            const noResults = document.getElementById('noResults');
+            let hasVisibleRows = false;
+
+            for (let row of rows) {
+                let text = '';
+                // تجميع النص من جميع الخلايا في الصف
+                for (let cell of row.cells) {
+                    text += cell.textContent + ' ';
+                }
+
+                if (text.toLowerCase().includes(filter)) {
+                    row.style.display = '';
+                    hasVisibleRows = true;
+
+                    // إضافة تمييز للنص المطابق
+                    if (filter) {
+                        for (let cell of row.cells) {
+                            const cellText = cell.textContent;
+                            if (cellText.toLowerCase().includes(filter)) {
+                                cell.classList.add('highlight');
+                            } else {
+                                cell.classList.remove('highlight');
+                            }
+                        }
+                    } else {
+                        // إزالة التمييز إذا كان حقل البحث فارغاً
+                        for (let cell of row.cells) {
+                            cell.classList.remove('highlight');
+                        }
+                    }
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+
+            // إظهار أو إخفاء رسالة "لا توجد نتائج"
+            noResults.style.display = hasVisibleRows ? 'none' : 'block';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+﻿@model List<MCE_Electronic_Orders.Models.AgreementItemViewModel>
+@{
+    ViewData["Title"] = "نتائج البحث";
+}
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>@ViewData["Title"]</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+
+        .search-results {
+            background-color: white;
+            border-radius: 5px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-container {
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            padding: 8px;
+            width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+
+        .search-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            .search-button:hover {
+                background-color: #218838;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: right;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #e9f0f5;
+        }
+
+        .details-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            .details-button:hover {
+                background-color: #0056b3;
+            }
+
+        .back-button {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        /* إضافة نمط للفلترة */
+        #tableFilter {
+            padding: 8px;
+            margin: 10px 0;
+            width: 200px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <a href="@Url.Action("GetItemData")" class="back-button">رجوع</a>
+
+   @*  <!-- إضافة نموذج البحث -->
+    <div class="search-container">
+        <form asp-action="SearchItems" method="get">
+            <input type="text" name="searchTerm" class="search-input" placeholder="ابحث عن المواد..." />
+            <button type="submit" class="search-button">بحث</button>
+        </form>
+    </div> *@
+
+    <div class="search-results">
+        <h2>نتائج البحث</h2>
+
+        <!-- إضافة حقل الفلترة -->
+        @if (Model != null && Model.Any())
+        {
+            <input type="text" id="tableFilter" placeholder="فلترة النتائج..." onkeyup="filterTable()" />
+        }
+
+        @if (Model != null && Model.Any())
+        {
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>رقم المادة</th>
+                        <th>اسم المادة</th>
+                        <th>السعر</th>
+                        <th>العمليات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ItemCode</td>
+                            <td>@item.FullName</td>
+                            <td>@item.SalesPrice.ToString("N2")</td>
+                            <td>
+                                <form asp-action="SearchItems" method="get" style="display: inline;">
+                                    <input type="hidden" name="searchTerm" value="@item.ItemCode" />
+                                    <button type="submit" class="details-button">التفاصيل</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p>لا توجد نتائج للبحث</p>
+        }
+    </div>
+
+    <!-- إضافة سكريبت الفلترة -->
+    <script>
+        function filterTable() {
+            var input = document.getElementById("tableFilter");
+            var filter = input.value.toLowerCase();
+            var table = document.getElementById("resultsTable");
+            var rows = table.getElementsByTagName("tr");
+
+            for (var i = 1; i < rows.length; i++) {
+                var showRow = false;
+                var cells = rows[i].getElementsByTagName("td");
+
+                for (var j = 0; j < cells.length - 1; j++) {
+                    var cell = cells[j];
+                    if (cell) {
+                        var text = cell.textContent || cell.innerText;
+                        if (text.toLowerCase().indexOf(filter) > -1) {
+                            showRow = true;
+                            break;
+                        }
+                    }
+                }
+
+                rows[i].style.display = showRow ? "" : "none";
+            }
+        }
+    </script>
+</body>
+</html>
