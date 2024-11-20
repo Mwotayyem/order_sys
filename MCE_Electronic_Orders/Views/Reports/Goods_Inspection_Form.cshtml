@@ -134,13 +134,17 @@
                         </td>
                         <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                             <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-@*                                 <span style="font-size:10.0pt;">@DateTime.Parse(item.Strdate.ToString()).ToString("dd/MM/yyyy")</span>
- *@                            </p>
+                                   
+                                    <span style="font-size:10.0pt;">@DateTime.Parse(item.CaretedDateCd.ToString()).ToString("dd/MM/yyyy")</span>
+                            
+                            </p>
                         </td>
                         <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                             <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-@*                                 <span style="font-size:10.0pt;">@DateTime.Parse(item.Enddate.ToString()).ToString("dd/MM/yyyy")</span>
- *@                            </p>
+                              
+
+                                    <span style="font-size:10.0pt;">@DateTime.Parse(item.AgrmntEndDate.ToString()).ToString("dd/MM/yyyy")</span>
+                          </p>
                         </td>
                     </tr>
                 </table>
