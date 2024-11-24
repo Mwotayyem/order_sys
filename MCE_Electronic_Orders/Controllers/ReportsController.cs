@@ -294,7 +294,7 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             // استعلام للحصول على CheckNotes
                             var notes = _context.StoreCheckItemsCheckDtls
-                                .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+                                .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
                                 .Select(d => d.CheckNotes)
                                 .ToList();
                             item.CheckNotes = string.Join(", ", notes);
