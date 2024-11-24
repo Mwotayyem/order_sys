@@ -1,0 +1,182 @@
+﻿@model StocktakingViewModel
+<div class="container">
+    <h2>بحث سجل الجرد</h2>
+    <form asp-action="Search" method="post">
+        <div class="container">
+            <div class="container">
+                </script>
+
+                <label for="lstMarkets">الأسواق</label>
+                <select id="lstMarkets" name="selectedMarkets" class="form-control" asp-items="ViewBag.CompName">
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">بحث</button>
+
+        @if (Model != null && Model.Details != null && Model.Details.Any())
+        {
+            <div class="row my-3">
+                <div class="col-md-4">
+                    <input type="text" id="tableSearch" class="form-control" placeholder="البحث في الجدول...">
+                </div>
+            </div>
+
+            <table id="stocktakingTable" class="table table-striped table-bordered mt-3">
+                <thead>
+                    <tr>
+                        <th>رقم اخر جرد</th>
+                        <th>اسم السوق</th>
+                        <th>معرف المستخدم</th>
+                        <th>رقم المادة</th>
+                        <th>الباركود</th>
+                        <th>اسم المادة</th>
+                        <th>السعر</th>
+                        <th>الكمية</th>
+                        <th>تاريخ المعاملة</th>
+                        <th>التاريخ والوقت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var detail in Model.Details)
+                    {
+                        <tr>
+                            <td>@detail.LAST_TRANS_ID</td>
+                            <td>@detail.TRANS_NAME</td>
+                            <td>@detail.USER_NAME</td>
+                            <td>@detail.ITEM_CODE</td>
+                            <td>@detail.ITEM_BARCODE</td>
+                            <td>@detail.ITEM_DESC</td>
+                            <td>@detail.ITEM_PRICE</td>
+                            <td>@detail.ITEM_QTY</td>
+                            <td>@(detail.TRANS_DATE?.ToString("yyyy-MM-dd"))</td>
+                            <td>@(detail.TS?.ToString("yyyy-MM-dd HH:mm:ss"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <button id="prevPage" class="btn btn-secondary" type="button">الصفحة السابقة</button>
+            <span id="pageNumber">الصفحة 1</span>
+            <button id="nextPage" class="btn btn-secondary" type="button">الصفحة التالية</button>
+
+        }
+    </form>
+</div>
+<script src="~/js/multiselect-dropdown.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        // تهيئة Select2 لإضافة البحث في القائمة
+        $("#lstMarkets").select2({
+            placeholder: "اختر السوق",  // النص الظاهر قبل الاختيار
+            allowClear: true  // إمكانية مسح الاختيار
+        });
+
+        // Market selection script
+        $("[id$=lstMarkets]").on('change', function () {
+            var SelectedMarket = $("#lstMarkets").val();
+            if (SelectedMarket != null) {
+                $('#insert').css('display', 'block');
+            } else {
+                $('#insert').css('display', 'none');
+            }
+        });
+
+        // Table search functionality
+        $("#tableSearch").on("keyup", function () {
+            var value = $(this).val().toLowerCase();
+            $("#stocktakingTable tbody tr").filter(function () {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+            });
+        });
+    });
+</script>
+<style>
+    /* Optional: Add some visual feedback when rows are filtered out */
+    #stocktakingTable tbody tr:not(:visible) {
+        display: none;
+    }
+</style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        var rowsPerPage = 5; // عدد السجلات في كل صفحة
+        var currentPage = 1; // الصفحة الحالية
+        var $rows = $("#stocktakingTable tbody tr"); // جميع الصفوف
+        var $filteredRows = $rows; // الصفوف بعد التصفية
+
+        // دالة لتحديث عرض الصفوف
+        function updateTableDisplay() {
+            var start = (currentPage - 1) * rowsPerPage;
+            var end = start + rowsPerPage;
+
+            // إخفاء جميع الصفوف أولاً
+            $filteredRows.hide();
+
+            // عرض الصفوف المناسبة للصفحة الحالية
+            $filteredRows.slice(start, end).show();
+
+            // تحديث رقم الصفحة
+            $("#pageNumber").text("الصفحة " + currentPage);
+
+            // تحديث حالة أزرار التنقل
+            $("#prevPage").prop("disabled", currentPage === 1);
+            $("#nextPage").prop("disabled", end >= $filteredRows.length);
+        }
+
+        // دالة البحث
+        function performSearch() {
+            var searchValue = $("#tableSearch").val().toLowerCase();
+
+            // تحديث الصفوف المصفاة
+            $filteredRows = $rows.filter(function () {
+                return $(this).text().toLowerCase().indexOf(searchValue) > -1;
+            });
+
+            // إعادة تعيين رقم الصفحة الحالية إلى 1 عند البحث
+            currentPage = 1;
+
+            // تحديث عرض الجدول
+            updateTableDisplay();
+        }
+
+        // معالج حدث البحث
+        $("#tableSearch").on("keyup", performSearch);
+
+        // معالج حدث زر الصفحة السابقة
+        $("#prevPage").click(function () {
+            if (currentPage > 1) {
+                currentPage--;
+                updateTableDisplay();
+            }
+        });
+
+        // معالج حدث زر الصفحة التالية
+        $("#nextPage").click(function () {
+            var maxPage = Math.ceil($filteredRows.length / rowsPerPage);
+            if (currentPage < maxPage) {
+                currentPage++;
+                updateTableDisplay();
+            }
+        });
+
+        // تهيئة العرض الأولي للجدول
+        updateTableDisplay();
+    });
+
+</script>
+
+<style>
+    /* إخفاء الصفوف التي لا تظهر أثناء التصفية */
+    #stocktakingTable tbody tr:not(:visible) {
+        display: none;
+    }
+</style>
+<script>
+    $(document).ready(function () {
+        // تهيئة Select2 مع خاصية placeholder
+        $("#lstMarkets").select2({
+            placeholder: "أختر السوق",
+            allowClear: true // لإتاحة مسح الاختيار
+        });
+    });
+</script>
