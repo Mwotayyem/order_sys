@@ -291,7 +291,7 @@ namespace MCE_Electronic_Orders.Controllers
                     if (header.Any())
                     {
                         foreach (var item in header)
-                        {
+                        { 
                             // استعلام للحصول على CheckNotes
                             var notes = _context.StoreCheckItemsCheckDtls
                                 .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
