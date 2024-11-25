@@ -13,7 +13,7 @@ using Microsoft.TeamFoundation.TestManagement.WebApi;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "admin")]
+  
     public class Item_TransactionsController : Controller
     {
 
