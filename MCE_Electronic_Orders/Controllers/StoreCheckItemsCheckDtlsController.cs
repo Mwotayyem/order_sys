@@ -167,7 +167,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
                     message = $"تجاوز تاريخ الإنتاج 40% من عمر المنتج : {totalPenaltyMonths}%.";
-                    canSubmit = false; // Prevent saving
+                    canSubmit = true; // Prevent saving
                 }
                 else if (elapsedMonths > 0.5 * totalMonths)
                 {
@@ -182,7 +182,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
                     message = $"تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
-                    canSubmit = false; // Prevent saving
+                    canSubmit = true; // Prevent saving
                 }
                 else if (elapsedMonths > 0.8 * totalMonths)
                 {

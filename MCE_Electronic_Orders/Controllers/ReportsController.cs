@@ -301,7 +301,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                         // استعلام للحصول على تواريخ EndDate و StartDate
                         var dates = _context.StoreCheckItemsCheckDtls
- .Where(d => d.CaptureNo == item.CapturenoH && d.BatchNo == item.BatchNoH)
+ .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
  .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })  // أضف CaretedDate هنا
  .ToList();
 

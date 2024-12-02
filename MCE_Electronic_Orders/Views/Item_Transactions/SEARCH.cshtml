@@ -255,7 +255,9 @@
     <div class="search-container">
         <input type="text" id="searchBox" placeholder="ابحث هنا..." class="search-box form-control">
     </div>
-
+    <td>
+        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
+    </td>
     <table class="table table-bordered" id="transactionsTable">
         <thead>
             <tr>
@@ -289,6 +291,9 @@
         <div class="pagination-container mt-4">
         </div>
     </table>
+    <td>
+        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
+    </td>
     <div class="d-flex justify-content-between align-items-center">
         <div class="pagination-info">
             عرض <span id="startRecord">0</span> إلى <span id="endRecord">0</span> من <span id="totalRecords">0</span> سجل
@@ -713,3 +718,14 @@ else
         });
     });
 </script>
+<script>
+    // دالة تصدير إلى Excel
+    function exportTableToExcel() {
+        const table = document.getElementById('transactionsTable');
+        const wb = XLSX.utils.table_to_book(table);
+        XLSX.writeFile(wb, 'بيانات_المعاملات.xlsx');
+    }
+
+    // إضافة معالج الحدث لزر التصدير
+    $('#exportToExcel').on('click', exportTableToExcel);</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
