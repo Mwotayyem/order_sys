@@ -617,108 +617,62 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpGet]
         public IActionResult GetItemDetails1(string itemNo)
         {
+            if (string.IsNullOrWhiteSpace(itemNo))
+            {
+                return Json(new { error = "يرجى إدخال باركود أو رقم المادة" });
+            }
+
             var itemDetails = (from Item in _context.Items
-                               join itmBarcode in _context.ItemBarcodes on Item.ItemCode equals itmBarcode.ItemCode
-                               where itmBarcode.Barcode == itemNo
+                               join itmBarcode in _context.ItemBarcodes on Item.ItemCode equals itmBarcode.ItemCode into itemBarcodes
+                               from itmBarcode in itemBarcodes.DefaultIfEmpty()
+                               where itmBarcode.Barcode == itemNo || Item.ItemCode == itemNo
                                select new
                                {
                                    ITEM_NO = Item.ItemCode,
-
-
                                    SHORT_NAME = Item.ShortName,
-                                   BARCODE = itmBarcode.Barcode
+                                   BARCODE = itmBarcode != null ? itmBarcode.Barcode : null
                                }).ToList();
+
+            if (!itemDetails.Any())
+            {
+                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" });
+            }
 
             return Json(itemDetails);
         }
 
+
         [HttpGet]
-        public IActionResult GetItemDetails(string itemNo, int? storeId)
+        public IActionResult GetItemDetails(string itemNo, string agreementNo)
         {
-            // التأكد من أن storeId ليس قيمة افتراضية (null)
-            if (storeId != 0 && itemNo is not null)
+            // Check if both itemNo and agreementNo are provided
+            if (!string.IsNullOrWhiteSpace(itemNo) && !string.IsNullOrWhiteSpace(agreementNo))
             {
-                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                                   where itmTrans.ItemNo == itemNo && itmTrans.Storeid == storeId
-                                   select new
-                                   {
-                                       ITEM_NO = itmTrans.ItemNo,
-                                       ORIGINAL_QTY = itmTrans.OriginalQty,
-                                       NET_QTY = itmTrans.NetQty,
-                                       STOREID = itmTrans.Storeid,
-                                       STORE_DESC = store.StoreDesc,
-                                       SHORT_NAME = itm.ShortName,
-                                       BARCODE = itmBarcode.Barcode
-                                   }).ToList();
+                // Use OracleConnection to execute the custom query
+                using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    connection.Open();
+                    using (var command = new OracleCommand("SELECT ARMYINV.CAL_DIFF(:p_stno, :p_linkno) FROM dual", connection))
+                    {
+                        command.Parameters.Add(":p_stno", OracleDbType.Varchar2).Value = itemNo;
+                        command.Parameters.Add(":p_linkno", OracleDbType.Varchar2).Value = agreementNo;
 
-                return Json(itemDetails);
+                        var quantity = command.ExecuteScalar();
+
+                        // Prepare the result object
+                        var result = new
+                        {
+                            ITEM_NO = itemNo,
+                            QUANTITY = quantity?.ToString() ?? "0"
+                        };
+
+                        return Json(result);
+                    }
+                }
             }
 
-            else if (storeId == 0)
-            {
-                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                                   where itmTrans.ItemNo == itemNo
-                                   select new
-                                   {
-                                       ITEM_NO = itmTrans.ItemNo,
-                                       ORIGINAL_QTY = itmTrans.OriginalQty,
-                                       NET_QTY = itmTrans.NetQty,
-                                       STOREID = itmTrans.Storeid,
-                                       STORE_DESC = store.StoreDesc,
-                                       SHORT_NAME = itm.ShortName,
-                                       BARCODE = itmBarcode.Barcode
-                                   }).ToList();
-
-                return Json(itemDetails);
-            }
-            else if (itemNo is null)
-            {
-                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                                   where itmTrans.Storeid == storeId
-                                   select new
-                                   {
-                                       ITEM_NO = itmTrans.ItemNo,
-                                       ORIGINAL_QTY = itmTrans.OriginalQty,
-                                       NET_QTY = itmTrans.NetQty,
-                                       STOREID = itmTrans.Storeid,
-                                       STORE_DESC = store.StoreDesc,
-                                       SHORT_NAME = itm.ShortName,
-                                       BARCODE = itmBarcode.Barcode
-                                   }).ToList();
-
-                return Json(itemDetails);
-            }
-            else
-            {
-                // إذا لم يتم تحديد مستودع، فقم بإرجاع جميع العناصر دون تصفية
-                var itemDetails = (from itmTrans in _context.ItemsTotalTransactions
-                                   join itm in _context.Items on itmTrans.ItemNo equals itm.ItemCode
-                                   join store in _context.MceStores on itmTrans.Storeid equals store.StoreNo
-                                   join itmBarcode in _context.ItemBarcodes on itm.ItemCode equals itmBarcode.ItemCode
-                                   where itmTrans.ItemNo == itemNo
-                                   select new
-                                   {
-                                       ITEM_NO = itmTrans.ItemNo,
-                                       ORIGINAL_QTY = itmTrans.OriginalQty,
-                                       NET_QTY = itmTrans.NetQty,
-                                       STOREID = itmTrans.Storeid,
-                                       STORE_DESC = store.StoreDesc,
-                                       SHORT_NAME = itm.ShortName,
-                                       BARCODE = itmBarcode.Barcode
-                                   }).ToList();
-
-                return Json(itemDetails);
-            }
-
+            // Return error if required parameters are missing
+            return Json(new { error = "يرجى إدخال رقم المادة ورقم الاتفاقية" });
         }
 
 
@@ -2483,11 +2437,11 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public IActionResult recycling2(Mixed_Header_Details MHD, int type, int code, int itemqty, string itemCode)
         {
-            var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
-            ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
+            //var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
+            //ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
 
 
-            var recyclingData = _context.StoreRecyclings.ToList();
+            //var recyclingData = _context.StoreRecyclings.ToList();
 
 
 
