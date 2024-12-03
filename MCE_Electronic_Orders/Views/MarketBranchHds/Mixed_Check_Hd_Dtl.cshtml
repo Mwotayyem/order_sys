@@ -475,33 +475,33 @@
         });
     });
 
-    document.addEventListener('DOMContentLoaded', function () {
-        var saveButton = document.getElementById('saveDataBtn');
-        var printLink = document.getElementById('Action_Method_Rpt');
+    // document.addEventListener('DOMContentLoaded', function () {
+    //     var saveButton = document.getElementById('saveDataBtn');
+    //     var printLink = document.getElementById('Action_Method_Rpt');
 
-        saveButton.addEventListener('click', function (event) {
-            event.preventDefault(); // منع السلوك الافتراضي للنموذج
+    //     saveButton.addEventListener('click', function (event) {
+    //         event.preventDefault(); // منع السلوك الافتراضي للنموذج
 
-            // استخراج المعلومات من الرابط
-            var controller = printLink.getAttribute('asp-controller');
-            var action = printLink.getAttribute('asp-action');
-            var captureNo = printLink.getAttribute('asp-route-no');
+    //         // استخراج المعلومات من الرابط
+    //         var controller = printLink.getAttribute('asp-controller');
+    //         var action = printLink.getAttribute('asp-action');
+    //         var captureNo = printLink.getAttribute('asp-route-no');
 
-            // بناء عنوان URL للتقرير
-            var reportUrl = `/${controller}/${action}?no=${captureNo}`;
+    //         // بناء عنوان URL للتقرير
+    //         var reportUrl = `/${controller}/${action}?no=${captureNo}`;
 
-            // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
-            // على سبيل المثال:
-            // saveData().then(() => {
-            //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
-            //     window.open(reportUrl, '_blank');
-            // });
+    //         // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
+    //         // على سبيل المثال:
+    //         // saveData().then(() => {
+    //         //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
+    //         //     window.open(reportUrl, '_blank');
+    //         // });
 
-            // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
-            // ونقوم بفتح التقرير مباشرة
-            window.open(reportUrl, '_blank');
-        });
-    });
+    //         // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
+    //         // ونقوم بفتح التقرير مباشرة
+    //         window.open(reportUrl, '_blank');
+    //     });
+    // });
 
 </script>
 
@@ -1161,7 +1161,7 @@
 
 
 </script>
-<script>
+@* <script>
     document.addEventListener('DOMContentLoaded', function () {
         var saveButton = document.getElementById('saveDataBtn');
         var printLink = document.getElementById('Action_Method_Rpt');
@@ -1190,7 +1190,8 @@
         });
     });
 </script>
-<script>
+ *@
+@*  <script>
     document.addEventListener('DOMContentLoaded', function () {
         var saveButton = document.getElementById('saveDataBtn');
         var actionLink = document.getElementById('Action_Method_Rpt');
@@ -1203,3 +1204,4 @@
         });
     });
 </script>
+ *@
