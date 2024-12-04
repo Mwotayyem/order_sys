@@ -19,11 +19,12 @@
     .modal-lg {
         max-width: 90%; /* يمكنك تعديل العرض هنا */
     }
-        .table th, .table td {
-            padding: 12px;
-            vertical-align: middle;
-            border-top: 1px solid #dee2e6;
-        }
+
+    .table th, .table td {
+        padding: 12px;
+        vertical-align: middle;
+        border-top: 1px solid #dee2e6;
+    }
 
 
     .table-striped tbody tr:nth-of-type(odd) {
@@ -101,15 +102,15 @@
                                     <input type="datetime" asp-for="Enterdate" value="@DateTime.Now" class="form-control" readonly />
                                 </div>
                             </td>
-                           @*  <input asp-for="Compno" class="form-control" style="display:none;" /> *@
+                            @*  <input asp-for="Compno" class="form-control" style="display:none;" /> *@
 
                             @*<td style="text-align: center;">
-                                    <div class="form-group" style="text-align: center;">
-                                        <label asp-for="Compno" class="control-label">  </label>
-                                        <span asp-validation-for="Compno" class="text-danger"></span>
-                                    </div>
-                                </td>*@
-                            
+                            <div class="form-group" style="text-align: center;">
+                            <label asp-for="Compno" class="control-label">  </label>
+                            <span asp-validation-for="Compno" class="text-danger"></span>
+                            </div>
+                            </td>*@
+
                             <td style="text-align:center;">
                                 <div class="form-group" style="text-align-last: center;">
                                     <label asp-for="Aggno" class="control-label">رقم الاتفاقية</label>
@@ -142,7 +143,7 @@
                                 </div>
 
                             </td>
-                           
+
 
 
 
@@ -170,9 +171,9 @@
                             <th></th>
                             <th style="text-align: left;">اضافة مادة</th>
                             <th></th>
-                            
-                            
-                     </tr>
+
+
+                        </tr>
                     </thead>
                     <tbody>
                         <tr class="table-primary">
@@ -186,7 +187,7 @@
                             </td>
 
                             <td>
-                                
+
                                 <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#itemsModal" id="openModalBtn">
                                     عرض المواد
                                 </button>
@@ -211,20 +212,20 @@
 
                         <tr class="table-primary">
 
-                           <td style="text-align: center;">
-    <div class="form-group">
-        <label asp-for="Strdate" class="control-label"></label>
-                                    <input type="date" asp-for="Strdate" id="StrDate" class="form-control" readonly/>
-        <span asp-validation-for="Strdate" class="text-danger"></span>
-    </div>
-</td>
-<td style="text-align: center;">
-    <div class="form-group">
-        <label asp-for="Enddate" class="control-label"></label>
-        <input type="date" asp-for="Enddate" id="Enddate" class="form-control"  readonly/>
-        <span asp-validation-for="Enddate" class="text-danger"></span>
-    </div>
-</td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Strdate" class="control-label"></label>
+                                    <input type="date" asp-for="Strdate" id="StrDate" class="form-control" readonly />
+                                    <span asp-validation-for="Strdate" class="text-danger"></span>
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="form-group">
+                                    <label asp-for="Enddate" class="control-label"></label>
+                                    <input type="date" asp-for="Enddate" id="Enddate" class="form-control" readonly />
+                                    <span asp-validation-for="Enddate" class="text-danger"></span>
+                                </div>
+                            </td>
                             <td style="text-align:center;" colspan="2">
                                 <div class="form-group">
                                     <label asp-for="Bookno" class="control-label"></label>
@@ -248,18 +249,18 @@
 
                                 </div>
                             </td>
-                            @* <td style="text-align:center;">
-                                <div class="form-group">
-                                    <label asp-for="Bookdate" class="control-label"></label>
-                                    <input asp-for="Bookdate" type="datetime"  id="Bookdate" class="form-control"  />
-                                    <span asp-validation-for="Bookdate" class="text-danger"></span>
-                                </div>
+                                @* <td style="text-align:center;">
+                            <div class="form-group">
+                            <label asp-for="Bookdate" class="control-label"></label>
+                            <input asp-for="Bookdate" type="datetime"  id="Bookdate" class="form-control"  />
+                            <span asp-validation-for="Bookdate" class="text-danger"></span>
+                            </div>
                             </td> *@
-                            @*<div class="form-group" style="display:none">
-                                    <label asp-for="Bookno1" class="control-label"></label>
-                                    <input asp-for="Bookno1" id="Bookno1" class="form-control" />
-                                    <span asp-validation-for="Bookno1" class="text-danger"></span>
-                                </div>*@
+                                @*<div class="form-group" style="display:none">
+                            <label asp-for="Bookno1" class="control-label"></label>
+                            <input asp-for="Bookno1" id="Bookno1" class="form-control" />
+                            <span asp-validation-for="Bookno1" class="text-danger"></span>
+                            </div>*@
 
                         </tr>
 
@@ -278,16 +279,15 @@
                                 </div>
                             </td>
 
-                           @* <td style="text-align:center;">
-    <div class="form-group">
-        <label asp-for="CostPrice" class="control-label"></label>
-        <input asp-for="CostPrice" class="form-control"  />
-        <span asp-validation-for="CostPrice" class="text-danger"></span>
-    </div>
-</td> *@
-<td>
-
-</td>
+                                @* <td style="text-align:center;">
+                            <div class="form-group">
+                            <label asp-for="CostPrice" class="control-label"></label>
+                            <input asp-for="CostPrice" class="form-control"  />
+                            <span asp-validation-for="CostPrice" class="text-danger"></span>
+                            </div>
+                            </td> *@
+                            <td>
+                            </td>
 
                             <th></th>
 
@@ -328,22 +328,22 @@
 
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary">حفظ البيانات</button>
-                   
+
                 </div>
-                
+
 
                 <br />
-@*                 <div class="form-group">
-                    <button type="submit" class="btn btn-primary">اضافة</button>
+                @*                 <div class="form-group">
+                <button type="submit" class="btn btn-primary">اضافة</button>
 
                 </div>
- *@                @*<form asp-action="Edit_check_flag" method="post">
-                    <button type="submit" class="btn btn-primary">EDIT_FLAG</button>
-                        </form>*@
+                *@                @*<form asp-action="Edit_check_flag" method="post">
+                <button type="submit" class="btn btn-primary">EDIT_FLAG</button>
+                </form>*@
 
 
             </form>
-            
+
         </div>
     </div>
 </div>
@@ -351,14 +351,13 @@
 <br />
 
 <!-- Button to Open the Modal -->
-
 <!-- The Modal -->
 <div class="modal fade" id="itemsModal" tabindex="-1" role="dialog" aria-labelledby="itemsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="itemsModalLabel">المواد المرتبطة بالاتفاقية</h5>
-                <button type="button" class="close" data-dismiss="modal"  aria-label="Close">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -411,8 +410,8 @@
 
 <br />
 <div>
-@*     <a id="capNo1" class="btn btn-outline-danger">حفظ</a>
- *@    @*<a asp-action="Edit_check_flag" id="capNo1" class="btn btn-info">حفظ</a>*@
+    @*     <a id="capNo1" class="btn btn-outline-danger">حفظ</a>
+    *@    @*<a asp-action="Edit_check_flag" id="capNo1" class="btn btn-info">حفظ</a>*@
 </div>
 
 @*@if (!User.IsInRole("admin"))
@@ -475,33 +474,34 @@
         });
     });
 
-    document.addEventListener('DOMContentLoaded', function () {
-        // var saveButton = document.getElementById('saveDataBtn');
-        var printLink = document.getElementById('Action_Method_Rpt');
 
-        // saveButton.addEventListener('click', function (event) {
-        //     event.preventDefault(); // منع السلوك الافتراضي للنموذج
+    // document.addEventListener('DOMContentLoaded', function () {
+    //     var saveButton = document.getElementById('saveDataBtn');
+    //     var printLink = document.getElementById('Action_Method_Rpt');
 
-            // استخراج المعلومات من الرابط
-            var controller = printLink.getAttribute('asp-controller');
-            var action = printLink.getAttribute('asp-action');
-            var captureNo = printLink.getAttribute('asp-route-no');
+    //     saveButton.addEventListener('click', function (event) {
+    //         event.preventDefault(); // منع السلوك الافتراضي للنموذج
 
-            // بناء عنوان URL للتقرير
-            var reportUrl = `/${controller}/${action}?no=${captureNo}`;
+    //         // استخراج المعلومات من الرابط
+    //         var controller = printLink.getAttribute('asp-controller');
+    //         var action = printLink.getAttribute('asp-action');
+    //         var captureNo = printLink.getAttribute('asp-route-no');
 
-            // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
-            // على سبيل المثال:
-            // saveData().then(() => {
-            //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
-            //     window.open(reportUrl, '_blank');
-            // });
+    //         // بناء عنوان URL للتقرير
+    //         var reportUrl = `/${controller}/${action}?no=${captureNo}`;
 
-            // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
-            // ونقوم بفتح التقرير مباشرة
-            window.open(reportUrl, '_blank');
-        });
-    });
+    //         // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
+    //         // على سبيل المثال:
+    //         // saveData().then(() => {
+    //         //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
+    //         //     window.open(reportUrl, '_blank');
+    //         // });
+
+    //         // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
+    //         // ونقوم بفتح التقرير مباشرة
+    //         window.open(reportUrl, '_blank');
+    //     });
+    // });
 
 </script>
 
@@ -962,7 +962,9 @@
 
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }
 <script>
     // الحصول على تاريخ النظام (sys date)
@@ -1008,18 +1010,18 @@
                                 if (!isItemInMainTable(item.itemCode)) {
                                     $tbody.append(
                                         `<tr>
-                                            <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
-                                            <td>${item.fullName}</td>
-                                            <td>${item.itemCode}</td>
-                                            <td>${item.barcode}</td>
-                                                 <td>${item.itemSalesPrice}</td>
-                                            <td>${item.agrmntNo}</td>
-                                            <td>${item.compName}</td>
-                                            <td>${item.agrmntCompCode}</td>
-                                            <td>${item.brandName}</td>
-                                            <td>${item.volumeCapicity} ${item.volumeUnit}</td>
-                                            <td>${item.country}</td>
-                                        </tr>`
+                                                <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
+                                                <td>${item.fullName}</td>
+                                                <td>${item.itemCode}</td>
+                                                <td>${item.barcode}</td>
+                                                     <td>${item.itemSalesPrice}</td>
+                                                <td>${item.agrmntNo}</td>
+                                                <td>${item.compName}</td>
+                                                <td>${item.agrmntCompCode}</td>
+                                                <td>${item.brandName}</td>
+                                                <td>${item.volumeCapicity} ${item.volumeUnit}</td>
+                                                <td>${item.country}</td>
+                                            </tr>`
                                     );
                                 }
                             });
@@ -1098,16 +1100,16 @@
                 if (!isItemInMainTable(item.itemCode)) {
                     $mainTableBody.append(
                         `<tr>
-                            <td>${item.fullName}</td>
-                            <td>${item.itemCode}</td>
-                            <td>${item.barcode}</td>
-                               <td>${item.itemSalesPrice}</td>
-                            <td>${item.agrmntNo}</td>
-                            <td>${item.compName}</td>
-                            <td>${item.brandName}</td>
-                            <td>${item.volumeCapacity}</td>
-                            <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
-                        </tr>`
+                                <td>${item.fullName}</td>
+                                <td>${item.itemCode}</td>
+                                <td>${item.barcode}</td>
+                                   <td>${item.itemSalesPrice}</td>
+                                <td>${item.agrmntNo}</td>
+                                <td>${item.compName}</td>
+                                <td>${item.brandName}</td>
+                                <td>${item.volumeCapacity}</td>
+                                <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
+                            </tr>`
                     );
                 }
             });
@@ -1147,7 +1149,7 @@
             });
             $("#Itemno").val(itemCodes.join(', '));
         }
-         
+
         // Search functionality in the items table
         $("#searchInput").on("keyup", function () {
             var value = $(this).val().toLowerCase();
@@ -1161,7 +1163,7 @@
 
 
 </script>
-<script>
+@* <script>
     document.addEventListener('DOMContentLoaded', function () {
         // var saveButton = document.getElementById('saveDataBtn');
         var printLink = document.getElementById('Action_Method_Rpt');
@@ -1190,7 +1192,8 @@
         });
     });
 </script>
-<script>
+ *@
+@*  <script>
     document.addEventListener('DOMContentLoaded', function () {
         // var saveButton = document.getElementById('saveDataBtn');
         var actionLink = document.getElementById('Action_Method_Rpt');
@@ -1203,3 +1206,4 @@
         });
     });
 </script>
+ *@

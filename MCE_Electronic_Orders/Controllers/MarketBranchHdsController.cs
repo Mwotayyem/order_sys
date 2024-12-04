@@ -654,7 +654,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpGet]
-        public IActionResult GetItemDetails(string itemNo, string agreementNo)
+        public IActionResult GetItemDetails(string itemNo, int? storeId)
         {
             try
             {
@@ -2111,7 +2111,7 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         if (reader.Read())
                         {
-                            agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0).Date;
+                            //agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0).Date;
                             agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1).Date;
 
                             string agrmntId = reader["AGRMNT_START_DATE"].ToString();
@@ -2163,9 +2163,9 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Insert new row
                     upsertQuery = @"INSERT INTO JEHADJ.MOH 
-                    (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
-                    VALUES 
-                    (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
++                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
++                            VALUES 
++                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
                 }
                 try
                 {
@@ -2458,11 +2458,11 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public IActionResult recycling2(Mixed_Header_Details MHD, int type, int code, int itemqty, string itemCode)
         {
-            //var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
-            //ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
+            var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
+            ViewBag.store = new SelectList(store, "StoreNo", "StoreDesc");
 
 
-            //var recyclingData = _context.StoreRecyclings.ToList();
+            var recyclingData = _context.StoreRecyclings.ToList();
 
 
 
@@ -2670,8 +2670,4 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 }
-
-
-
-
 
