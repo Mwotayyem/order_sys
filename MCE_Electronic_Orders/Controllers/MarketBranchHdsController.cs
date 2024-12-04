@@ -446,7 +446,7 @@ namespace MCE_Electronic_Orders.Controllers
                         o.VolumeUnit,
                         o.Country,
                         o.COST_PRICE,
-                        
+
                     })
                     .ToList();
 
@@ -617,62 +617,83 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpGet]
         public IActionResult GetItemDetails1(string itemNo)
         {
-            if (string.IsNullOrWhiteSpace(itemNo))
+            try
             {
-                return Json(new { error = "يرجى إدخال باركود أو رقم المادة" });
+                if (string.IsNullOrWhiteSpace(itemNo))
+                {
+                    return Json(new { error = "يرجى إدخال باركود أو رقم المادة" });
+                }
+
+                var itemDetails = (from Item in _context.Items
+                                   join itmBarcode in _context.ItemBarcodes on Item.ItemCode equals itmBarcode.ItemCode into itemBarcodes
+                                   from itmBarcode in itemBarcodes.DefaultIfEmpty()
+                                   where itmBarcode.Barcode == itemNo || Item.ItemCode == itemNo
+                                   select new
+                                   {
+                                       ITEM_NO = Item.ItemCode,
+                                       SHORT_NAME = Item.ShortName,
+                                       BARCODE = itmBarcode != null ? itmBarcode.Barcode : null
+                                   }).ToList();
+
+                if (!itemDetails.Any())
+                {
+                    return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" });
+                   
+                }
+
+                return Json(itemDetails);
+
+            }
+            catch (Exception ex)
+            {
+
+                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" + ex.Message.ToString()}); ;
             }
 
-            var itemDetails = (from Item in _context.Items
-                               join itmBarcode in _context.ItemBarcodes on Item.ItemCode equals itmBarcode.ItemCode into itemBarcodes
-                               from itmBarcode in itemBarcodes.DefaultIfEmpty()
-                               where itmBarcode.Barcode == itemNo || Item.ItemCode == itemNo
-                               select new
-                               {
-                                   ITEM_NO = Item.ItemCode,
-                                   SHORT_NAME = Item.ShortName,
-                                   BARCODE = itmBarcode != null ? itmBarcode.Barcode : null
-                               }).ToList();
-
-            if (!itemDetails.Any())
-            {
-                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" });
-            }
-
-            return Json(itemDetails);
         }
 
 
         [HttpGet]
         public IActionResult GetItemDetails(string itemNo, string agreementNo)
         {
-            // Check if both itemNo and agreementNo are provided
-            if (!string.IsNullOrWhiteSpace(itemNo) && !string.IsNullOrWhiteSpace(agreementNo))
+            try
             {
-                // Use OracleConnection to execute the custom query
-                using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                if (!string.IsNullOrWhiteSpace(itemNo) && !string.IsNullOrWhiteSpace(agreementNo))
                 {
-                    connection.Open();
-                    using (var command = new OracleCommand("SELECT ARMYINV.CAL_DIFF(:p_stno, :p_linkno) FROM dual", connection))
+                    // Use OracleConnection to execute the custom query
+                    using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                     {
-                        command.Parameters.Add(":p_stno", OracleDbType.Varchar2).Value = itemNo;
-                        command.Parameters.Add(":p_linkno", OracleDbType.Varchar2).Value = agreementNo;
-
-                        var quantity = command.ExecuteScalar();
-
-                        // Prepare the result object
-                        var result = new
+                        connection.Open();
+                        using (var command = new OracleCommand("SELECT ARMYINV.CAL_DIFF(:p_stno, :p_linkno) FROM dual", connection))
                         {
-                            ITEM_NO = itemNo,
-                            QUANTITY = quantity?.ToString() ?? "0"
-                        };
+                            command.Parameters.Add(":p_stno", OracleDbType.Varchar2).Value = itemNo;
+                            command.Parameters.Add(":p_linkno", OracleDbType.Varchar2).Value = agreementNo;
 
-                        return Json(result);
+                            var quantity = command.ExecuteScalar();
+
+                            // Prepare the result object
+                            var result = new
+                            {
+                                ITEM_NO = itemNo,
+                                QUANTITY = quantity?.ToString() ?? "0"
+                            };
+
+                            return Json(result);
+                        }
                     }
                 }
-            }
 
-            // Return error if required parameters are missing
-            return Json(new { error = "يرجى إدخال رقم المادة ورقم الاتفاقية" });
+                // Return error if required parameters are missing
+                return Json(new { error = "يرجى إدخال رقم المادة ورقم الاتفاقية" });
+
+            }
+            catch (Exception ex)
+            {
+
+                return Json(new { error = ex.InnerException.ToString() });
+            }
+            // Check if both itemNo and agreementNo are provided
+
         }
 
 
@@ -2098,7 +2119,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                             // تحويل إلى نص بصيغة التاريخ القصير
                             string shortDate = agrmntStartDate1.ToShortDateString();
-                            agrmntEndDate= DateTime.Parse(agrmntId);
+                            agrmntEndDate = DateTime.Parse(agrmntId);
 
                         }
                     }

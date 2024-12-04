@@ -72,26 +72,34 @@
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
     <script src="~/js/Searchable_DDL/select2.full.js"></script>
     <script>
-        $(document).ready(function () {
-            // دالة مشتركة لجلب تفاصيل المادة
-            function fetchItemDetails(itemNo) {
-                // إرسال طلب Ajax إلى الكنترولر لجلب التفاصيل
-                $.ajax({
-                    type: "GET",
-                    url: "/MarketBranchHds/GetItemDetails1",
-                    data: { itemNo: itemNo },
-                    dataType: "json",
-                    success: function (data) {
-                        // عند نجاح الطلب، يتم ملء الحقول بالقيم المسترجعة
-                        $("#Txt_ShortName").val(data[0].shorT_NAME);
-                        $("#Txt_Barcode").val(data[0].iteM_NO);
-                    },
-                    error: function (xhr, status, error) {
-                        // عند حدوث خطأ أثناء إرسال الطلب، يتم عرض رسالة خطأ
-                        console.error(xhr.responseText);
-                    }
-                });
+       $(document).ready(function () {
+    // دالة مشتركة لجلب تفاصيل المادة
+    function fetchItemDetails(itemNo) {
+        // إرسال طلب Ajax إلى الكنترولر لجلب التفاصيل
+        $.ajax({
+            type: "GET",
+            url: "/MarketBranchHds/GetItemDetails1",
+            data: { itemNo: itemNo },
+            dataType: "json",
+            success: function (data) {
+                if (data.error !== "لم يتم العثور على بيانات للمادة المدخلة") {
+                    // عند نجاح الطلب، يتم ملء الحقول بالقيم المسترجعة
+                    $("#Txt_ShortName").val(data[0].shorT_NAME);
+                    $("#Txt_Barcode").val(data[0].iteM_NO);
+                } else {
+                    // إذا كانت هناك رسالة خطأ مسترجعة من الخادم
+                    alert(data.error);
+                }
+            },
+            error: function (xhr, status, error) {
+                // عرض رسالة الخطأ التي أعادها الخادم
+                alert("حدث خطأ أثناء الطلب: " + xhr.responseText);
+                console.error("Error details:", xhr.responseText);
             }
+        });
+    }
+
+
 
             // معالجة حدث Enter في حقل الباركود
             $("#Txt_ItemNo").on('keyup', function (event) {
