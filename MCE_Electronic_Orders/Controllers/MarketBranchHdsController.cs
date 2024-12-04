@@ -654,46 +654,36 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpGet]
-        public IActionResult GetItemDetails(string itemNo, int? storeId)
+        public IActionResult GetItemDetails(string itemNo, string agreementNo)
         {
-            try
+            // Check if both itemNo and agreementNo are provided
+            if (!string.IsNullOrWhiteSpace(itemNo) && !string.IsNullOrWhiteSpace(agreementNo))
             {
-                if (!string.IsNullOrWhiteSpace(itemNo) && !string.IsNullOrWhiteSpace(agreementNo))
+                // Use OracleConnection to execute the custom query
+                using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
-                    // Use OracleConnection to execute the custom query
-                    using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                    connection.Open();
+                    using (var command = new OracleCommand("SELECT ARMYINV.CAL_DIFF(:p_stno, :p_linkno) FROM dual", connection))
                     {
-                        connection.Open();
-                        using (var command = new OracleCommand("SELECT ARMYINV.CAL_DIFF(:p_stno, :p_linkno) FROM dual", connection))
+                        command.Parameters.Add(":p_stno", OracleDbType.Varchar2).Value = itemNo;
+                        command.Parameters.Add(":p_linkno", OracleDbType.Varchar2).Value = agreementNo;
+
+                        var quantity = command.ExecuteScalar();
+
+                        // Prepare the result object
+                        var result = new
                         {
-                            command.Parameters.Add(":p_stno", OracleDbType.Varchar2).Value = itemNo;
-                            command.Parameters.Add(":p_linkno", OracleDbType.Varchar2).Value = agreementNo;
+                            ITEM_NO = itemNo,
+                            QUANTITY = quantity?.ToString() ?? "0"
+                        };
 
-                            var quantity = command.ExecuteScalar();
-
-                            // Prepare the result object
-                            var result = new
-                            {
-                                ITEM_NO = itemNo,
-                                QUANTITY = quantity?.ToString() ?? "0"
-                            };
-
-                            return Json(result);
-                        }
+                        return Json(result);
                     }
                 }
-
-                // Return error if required parameters are missing
-                return Json(new { error = "يرجى إدخال رقم المادة ورقم الاتفاقية" });
-
             }
-            catch (Exception ex)
-            {
 
-                return Json(new { error = ex.InnerException.ToString() });
-            }
-            // Check if both itemNo and agreementNo are provided
-
+            // Return error if required parameters are missing
+            return Json(new { error = "يرجى إدخال رقم المادة ورقم الاتفاقية" });
         }
 
 
