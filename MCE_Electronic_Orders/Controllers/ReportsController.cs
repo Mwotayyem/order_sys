@@ -309,7 +309,10 @@ namespace MCE_Electronic_Orders.Controllers
                         item.StartDateCd = dates.Select(d => d.StartDate).FirstOrDefault();
                         item.EndDateCd = dates.Select(d => d.EndDate).FirstOrDefault();
                         item.CaretedDateCd = dates.Select(d => d.CaretedDate).FirstOrDefault(); // أضف الحقل الجديد هنا
-
+                        item.CheckQty = _context.StoreCheckItemsCheckDtls
+                   .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+                   .Select(d => d.CheckQty)
+                   .FirstOrDefault();
                     }
 
                     return View(new VStoreCheckItem
