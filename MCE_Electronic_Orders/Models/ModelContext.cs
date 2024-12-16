@@ -1724,6 +1724,12 @@ namespace MCE_Electronic_Orders.Models
                 entity.Property(e => e.SupplySubject)
                  .HasColumnType("int")
                  .HasColumnName("SUPPLY_SUBJECT");
+
+                entity.Property(e => e.Qty_P)
+                .HasMaxLength(255)  
+                .IsUnicode(false)   
+                .HasColumnName("QTY_P");
+
             });
 
             modelBuilder.Entity<StoreCheckItemsReceivedDtl>(entity =>

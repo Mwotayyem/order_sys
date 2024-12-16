@@ -487,32 +487,47 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-
         public IActionResult Action_Method(string no, Mixed sm)
         {
             var hijriData = GetHijriYearAndMonthFromDatabase();
 
-            ViewBag.HijriYear = hijriData.HijriYear; // أضف هذه السطر للحصول على السنة الهجرية
+            ViewBag.HijriYear = hijriData.HijriYear;
             ViewBag.HijriMonth = hijriData.HijriMonth;
             ViewBag.GregorianMonth = hijriData.GregorianMonth;
             ViewBag.CurrentYear = DateTime.Now.Year;
             ViewBag.CurrentYearInArabic = ConvertToArabicNumbers(DateTime.Now.Year.ToString());
-            ViewBag.HijriYearInArabic = ConvertToArabicNumbers(ViewBag.HijriYear); // تحويل السنة الهجرية إلى أرقام عربية
+            ViewBag.HijriYearInArabic = ConvertToArabicNumbers(ViewBag.HijriYear);
 
-            var header = _context.StoreCheckItemsHds.Where(d => d.Captureno == int.Parse(no) && d.Flag == 1).ToList();
-            if (header.Count > 0)
+            var header = _context.StoreCheckItemsHds
+                                 .Where(d => d.Captureno == int.Parse(no) && d.Flag == 1)
+                                 .FirstOrDefault();
+
+            if (header != null)
             {
-                var details = _context.StoreCheckItemsDtls.Where(d => d.Captureno == int.Parse(no)).ToList();
+                var qtyP = header.Qty_P; // استرجاع قيمة QTY_P
+                ViewBag.Qty_P = qtyP; // إضافتها إلى ViewBag لاستخدامها في التقرير
+
+                var details = _context.StoreCheckItemsDtls
+                                      .Where(d => d.Captureno == int.Parse(no))
+                                      .ToList();
+
                 var Price = _context.CommdivViews.ToList();
                 var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 11 && a.Code == int.Parse(details[0].Result)).ToList();
-                var SupplySubject = _context.OrdersLookupTables.Where(a => a.Type == 14 && a.Code == int.Parse(header[0].SupplySubject)).ToList();
-                header[0].StatusName = itm_status[0].Descertion;
-                header[0].SupplySubject_Name = SupplySubject[0].Descertion;
+                var SupplySubject = _context.OrdersLookupTables.Where(a => a.Type == 14 && a.Code == int.Parse(header.SupplySubject.ToString())).ToList();
+
+                if (itm_status.Any())
+                {
+                    header.StatusName = itm_status[0].Descertion;
+                }
+                if (SupplySubject.Any())
+                {
+                    header.SupplySubject_Name = SupplySubject[0].Descertion;
+                }
 
                 var tables = new Mixed_Check_Hd_Dtl
                 {
                     DTLS_Collection = details,
-                    HdR_Collection = header,
+                    HdR_Collection = new List<StoreCheckItemsHd> { header }, // إرجاع header كـ قائمة تحتوي على عنصر واحد
                     OrdersLookupTables = _context.OrdersLookupTables.ToList(),
                     CommdivViews = Price
                 };
@@ -524,6 +539,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return View();
             }
         }
+
 
         public static string ConvertToArabicNumerals(string input)
         {

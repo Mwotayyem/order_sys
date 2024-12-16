@@ -15,6 +15,7 @@ namespace MCE_Electronic_Orders.Models
     }
     public partial class StoreCheckItemsHd_MetaData
     {
+        public string Qty_P { get; set; }
         [Required]
         [Display(Name = "التسلسل")]
         public long Captureno { get; set; }

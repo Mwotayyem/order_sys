@@ -14,7 +14,7 @@ namespace MCE_Electronic_Orders.Models
             StoreCheckItemsDtls = new HashSet<StoreCheckItemsDtl>();
             StoreCheckItemsReceivedDtls = new HashSet<StoreCheckItemsReceivedDtl>();
         }
-
+       
         public long? Captureno { get; set; }
         public string Description { get; set; }
         public long? Compno { get; set; }
@@ -45,7 +45,7 @@ namespace MCE_Electronic_Orders.Models
         
         [NotMapped]
         public int STOREID { get; set; }
-       
+        public string Qty_P { get; set; }
         public virtual ICollection<StoreCheckItemsDtl> StoreCheckItemsDtls { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
     }

@@ -57,12 +57,12 @@ AR-JO;mso-no-proof:yes'><o:p></o:p></span>
     <p class=MsoNormal align=center dir=RTL style='margin-bottom:0cm;margin-bottom:
 .0001pt;text-align:center;line-height:normal;tab-stops:197.0pt;direction:rtl;
 unicode-bidi:embed'>
-        <span dir=LTR style='font-size:14.0pt;font-family:"Arial",sans-serif;
+@*         <span dir=LTR style='font-size:14.0pt;font-family:"Arial",sans-serif;
 mso-bidi-font-family:AbdoLine;mso-no-proof:yes'>
             <img width=358 height=32
-                 src="~/img/image006.jpg" alt=logo-main.png v:shapes="Picture_x0020_1" />
+                 src="~/img/image00126.jpg" alt=logo-main.png v:shapes="Picture_x0020_1" />
         </span><span dir=RTL></span><u>
-            <span style='font-size:16.0pt;font-family:AbdoLine;
+ *@            <span style='font-size:16.0pt;font-family:AbdoLine;
 mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'>
                 <span dir=RTL></span><span style='mso-spacerun:yes'> </span>
             </span>
@@ -257,7 +257,7 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
                         <span dir=RTL></span><span lang=AR-JO style='font-size:
   16.0pt;font-family:AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:
   Arial;mso-bidi-language:AR-JO'>
-                            <span dir=RTL></span>تمت الموافقة على قبول ما جاء بكتابكم
+                            <span dir=RTL></span> 1- تمت الموافقة على قبول ما جاء بكتابكم
                              والمتضمن
                             @foreach (var item in Model.HdR_Collection)
                             {
@@ -283,7 +283,17 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
                             المخبري وبعد المعاينة عليها وعلى
                             مسؤولية الشركة وبأثر رجعي.<o:p></o:p>
                         </span>
+                        <p></p>
+                    <p></p>
+                        <!-- في التقرير يمكن عرض القيمة كما يلي -->
+                    <span style="font-weight: bold; font-size: 1.2em;"> 2-@ViewBag.Qty_P</span>
 
+
+
+                       <p></p>
+<span id="qtyPValue">
+   
+</span>
                     </p>
 
                     <p class=MsoListParagraphCxSpLast dir=RTL style='margin:0cm;margin-bottom:

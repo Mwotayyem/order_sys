@@ -279,6 +279,7 @@
                                 </div>
                             </td>
 
+
                                 @* <td style="text-align:center;">
                             <div class="form-group">
                             <label asp-for="CostPrice" class="control-label"></label>
@@ -394,9 +395,134 @@
         </div>
     </div>
 </div>
+<!-- إضافة هذا في نهاية body في صفحتك -->
+<div id="conflictPopup" class="popup" style="display:none;">
+    <div class="popup-content">
+        <span class="close-btn">&times;</span>
+        <h2>مواد بها اتفاقيات مختلفة</h2>
+        <table id="conflictItemsTable">
+            <thead>
+                <tr>
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>رقم المستودع</th>
+                    <th>الاتفاقية القديمة</th>
+                    <th>الاتفاقية الحالية</th>
+                    <th>رقم التوريدة</th>
+                </tr>
+            </thead>
+            <tbody id="conflictItemsBody">
+                <!-- سيتم إضافة البيانات هنا ديناميكيًا -->
+            </tbody>
+        </table>
+        <div class="modal-footer">
+            <button type="button" class="btn transfer-balance" id="1">تحويل رصيد غير المورد</button>
+            <button type="button" class="btn zero-balance" id="2">اعفاء الشركة من الرصيد</button>
+            <button type="button" class="btn transfer-balance" id="3">نقل رصيد غير المورد</button>
+            <button type="button" class="btn zero-balance" id="4">تغريم رصيد غير المورد</button>
+            <input type="hidden" id="agreementNoHidden" value="" />
+        </div>
+    </div>
+</div>
 
+<style>
+    /* تنسيق الـ Popup */
+    .popup {
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.4);
+        display: none;
+    }
 
+    .popup-content {
+        background-color: #fefefe;
+        margin: 10% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        width: 80%;
+        max-width: 1000px;
+        border-radius: 8px; /* إضافة حواف دائرية */
+    }
 
+    .close-btn {
+        color: #aaa;
+        float: left;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+    /* تنسيق الجدول */
+    #conflictItemsTable {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+        #conflictItemsTable th,
+        #conflictItemsTable td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: right;
+            font-size: 14px;
+        }
+
+        #conflictItemsTable th {
+            background-color: #f2f2f2;
+            color: #333;
+        }
+
+        #conflictItemsTable td {
+            background-color: #fafafa;
+        }
+
+    /* تنسيق الأزرار داخل الـ modal */
+    .modal-footer {
+        margin-top: 20px;
+        text-align: center;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        margin: 5px;
+        font-size: 16px;
+        cursor: pointer;
+        border: none;
+        border-radius: 5px;
+        transition: background-color 0.3s ease;
+    }
+
+        .btn:hover {
+            opacity: 0.8;
+        }
+
+        .btn.transfer-balance {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .btn.zero-balance {
+            background-color: #f44336;
+            color: white;
+        }
+
+        /* إضافة تنسيق عند النقر */
+        .btn:active {
+            transform: scale(0.98);
+        }
+</style>
 
 <br />
 <br />
@@ -422,87 +548,90 @@
     }*@
 
 <script>
-    $("#myForm").on("submit", function (e) {
-        e.preventDefault(); // منع الإرسال الافتراضي للنموذج
-        var itemDetails = []; // مصفوفة لتخزين تفاصيل العناصر
-        $("#mainTable tbody tr").each(function () {
-            var row = $(this);
-            var itemData = {
-                Itemno: row.find("td:eq(1)").text(),
-                Itemname: row.find("td:eq(0)").text(),
-                Itemqty: 1,
-                Result: $("#Result").val(),
-                Note: $("#Note").val(),
-                Bookno: $("#Bookno").val(),
-                Barcode: row.find("td:eq(2)").text(),
-                CostPrice: parseFloat(row.find("td:eq(3)").text()) || 0,
-                Storeid: parseInt($("#Storeid").val()) || 1000,
-                LAPRESULT: 0,
-                LAPBOOKNO: "0",
-                LAPNOTS: "0"
-            };
-            itemDetails.push(itemData);
-        });
+    $(document).ready(function () {
+        $("#myForm").on("submit", function (e) {
+            e.preventDefault();
+            var itemDetails = [];
+            $("#mainTable tbody tr").each(function () {
+                var row = $(this);
+                var itemData = {
+                    Itemno: row.find("td:eq(1)").text(),
+                    Itemname: row.find("td:eq(0)").text(),
+                    Itemqty: 1,
+                    Result: $("#Result").val(),
+                    Note: $("#Note").val(),
+                    Bookno: $("#Bookno").val(),
+                    Barcode: row.find("td:eq(2)").text(),
+                    CostPrice: parseFloat(row.find("td:eq(3)").text()) || 0,
+                    Storeid: parseInt($("#Storeid").val()) || 1000,
+                    LAPRESULT: 0,
+                    LAPBOOKNO: "0",
+                    LAPNOTS: "0"
+                };
+                itemDetails.push(itemData);
+            });
 
-        // إنشاء بيانات النموذج
-        var formData = new FormData(this);
-        formData.append('dtlList', JSON.stringify(itemDetails));
+            var formData = new FormData(this);
+            formData.append('dtlList', JSON.stringify(itemDetails));
 
-        // إرسال النموذج عبر AJAX
-        $.ajax({
-            url: '/MarketBranchHds/savedata',
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            success: function (response) {
-                if (response.success) {
-                    alert(response.message);
+            $.ajax({
+                url: '/MarketBranchHds/savedata',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        if (response.showPopup && response.conflictingItems) {
+                            var conflictBody = $("#conflictItemsBody");
+                            conflictBody.empty();
+                            response.conflictingItems.forEach(function (item) {
+                                conflictBody.append(`
+                                        <tr>
+                                            <td>${item.itemNo}</td>
+                                            <td>${item.itemName}</td>
+                                            <td>${item.storeId}</td>
+                                            <td>${item.oldAgreementNo}</td>
+                                            <td>${item.currentAgreementNo}</td>
+                                            <td>${item.captuer}</td>
+                                        </tr>
+                                    `);
+                            });
 
-                    // إعادة توجيه المستخدم إلى الرابط المحدد بعد حفظ البيانات
-                    var cap_no = $("#captureNo1").val(); // استبدل cap_no بالقيمة المناسبة
-                    window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + cap_no;
+                            // عرض القوائم الأخرى إذا كنت ترغب
+                            if (response.updatedItems && response.updatedItems.length > 0) {
+                                console.log("Updated Items:", response.updatedItems);
+                            }
+                            if (response.addedItems && response.addedItems.length > 0) {
+                                console.log("Added Items:", response.addedItems);
+                            }
+                            if (response.unchangedItems && response.unchangedItems.length > 0) {
+                                console.log("Unchanged Items:", response.unchangedItems);
+                            }
 
-                    // location.reload(); // يمكنك إلغاء هذه السطر إذا كنت تستخدم توجيه
-                } else {
-                    alert(response.message);
+                            $("#conflictPopup").show();
+                        } else {
+                            alert("تم الحفظ بنجاح");
+                            window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + $("#captureNo1").val();
+                        }
+                    } else {
+                        alert(response.message);
+                    }
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                    alert("Error: " + jqXHR.responseText);
                 }
-            },
-            error: function (jqXHR, textStatus, errorThrown) {
-                alert("Error: " + jqXHR.responseText + "\nStatus: " + textStatus + "\nError Thrown: " + errorThrown);
-            }
+            });
         });
+
+        // إغلاق البوب أب
+        $(".close-btn").click(function () {
+            $("#conflictPopup").hide();
+        });
+
+        // إغلاق البوب أب بالنقر خارج المنطقة
+
     });
-
-
-    // document.addEventListener('DOMContentLoaded', function () {
-    //     var saveButton = document.getElementById('saveDataBtn');
-    //     var printLink = document.getElementById('Action_Method_Rpt');
-
-    //     saveButton.addEventListener('click', function (event) {
-    //         event.preventDefault(); // منع السلوك الافتراضي للنموذج
-
-    //         // استخراج المعلومات من الرابط
-    //         var controller = printLink.getAttribute('asp-controller');
-    //         var action = printLink.getAttribute('asp-action');
-    //         var captureNo = printLink.getAttribute('asp-route-no');
-
-    //         // بناء عنوان URL للتقرير
-    //         var reportUrl = `/${controller}/${action}?no=${captureNo}`;
-
-    //         // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
-    //         // على سبيل المثال:
-    //         // saveData().then(() => {
-    //         //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
-    //         //     window.open(reportUrl, '_blank');
-    //         // });
-
-    //         // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
-    //         // ونقوم بفتح التقرير مباشرة
-    //         window.open(reportUrl, '_blank');
-    //     });
-    // });
-
 </script>
 
 <script src="~/js/jquery3.3.1.js"></script>
@@ -683,33 +812,7 @@
 
 
 
-    //$(document).ready(function () {
-    //    $('#StrDate').change(function () {
-    //        checkDateValidity();
-    //    });
 
-    //    $('#Enddate').change(function () {
-    //        checkDateValidity();
-    //    });
-
-    //    function checkDateValidity() {
-    //        var stdate = $('#StrDate').val();
-    //        var endate = $('#Enddate').val();
-
-
-    //        if (stdate && endate) {
-
-    //            var stdate2 = new Date(StrDate);
-    //            var endate2 = new Date(Enddate);
-    //            if (stdate2 > endate2) {
-    //                alert('يجب ان يكون تاريخ النهاية اكبر من تاريخ النهاية');
-    //                $('#Enddate').val('');
-    //            }
-    //        }
-    //    }
-
-
-    //});
     $(".btn-primary").on('click', function (e) {
         var result = $('#result').val();
 
@@ -936,29 +1039,6 @@
 
 
 </script>
-@* <script>
-    // Function to set the end date one year after the start date
-    function setEndDate() {
-        var startDate = document.getElementById("StrDate").value;
-        var endDateField = document.getElementById("Enddate");
-
-        // Parse the start date and add one year
-        var start = new Date(startDate);
-        var end = new Date(start);
-        end.setFullYear(start.getFullYear() + 1);
-
-        // Format the end date to match the required input format
-        var formattedEndDate = end.toISOString().split('T')[0];
-
-        // Set the end date value and make it read-only
-        endDateField.value = formattedEndDate;
-    }
-    Bookdate
-    // Run the function when the page loads to set the default end date
-    window.onload = function() {
-        setEndDate();
-    };
-</script> *@
 
 
 @section Scripts {
@@ -1010,18 +1090,18 @@
                                 if (!isItemInMainTable(item.itemCode)) {
                                     $tbody.append(
                                         `<tr>
-                                                <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
-                                                <td>${item.fullName}</td>
-                                                <td>${item.itemCode}</td>
-                                                <td>${item.barcode}</td>
-                                                     <td>${item.itemSalesPrice}</td>
-                                                <td>${item.agrmntNo}</td>
-                                                <td>${item.compName}</td>
-                                                <td>${item.agrmntCompCode}</td>
-                                                <td>${item.brandName}</td>
-                                                <td>${item.volumeCapicity} ${item.volumeUnit}</td>
-                                                <td>${item.country}</td>
-                                            </tr>`
+                                                                <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
+                                                                <td>${item.fullName}</td>
+                                                                <td>${item.itemCode}</td>
+                                                                <td>${item.barcode}</td>
+                                                                     <td>${item.itemSalesPrice}</td>
+                                                                <td>${item.agrmntNo}</td>
+                                                                <td>${item.compName}</td>
+                                                                <td>${item.agrmntCompCode}</td>
+                                                                <td>${item.brandName}</td>
+                                                                <td>${item.volumeCapicity} ${item.volumeUnit}</td>
+                                                                <td>${item.country}</td>
+                                                            </tr>`
                                     );
                                 }
                             });
@@ -1100,16 +1180,16 @@
                 if (!isItemInMainTable(item.itemCode)) {
                     $mainTableBody.append(
                         `<tr>
-                                <td>${item.fullName}</td>
-                                <td>${item.itemCode}</td>
-                                <td>${item.barcode}</td>
-                                   <td>${item.itemSalesPrice}</td>
-                                <td>${item.agrmntNo}</td>
-                                <td>${item.compName}</td>
-                                <td>${item.brandName}</td>
-                                <td>${item.volumeCapacity}</td>
-                                <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
-                            </tr>`
+                                                <td>${item.fullName}</td>
+                                                <td>${item.itemCode}</td>
+                                                <td>${item.barcode}</td>
+                                                   <td>${item.itemSalesPrice}</td>
+                                                <td>${item.agrmntNo}</td>
+                                                <td>${item.compName}</td>
+                                                <td>${item.brandName}</td>
+                                                <td>${item.volumeCapacity}</td>
+                                                <td><button class="btn btn-danger btn-sm remove-item" data-item-code="${item.itemCode}">حذف</button></td>
+                                            </tr>`
                     );
                 }
             });
@@ -1158,52 +1238,166 @@
             });
         });
     });
-
-
-
-
 </script>
-@* <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // var saveButton = document.getElementById('saveDataBtn');
-        var printLink = document.getElementById('Action_Method_Rpt');
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const conflictingItemsSet = new Set(); // لتخزين أرقام المواد المتضاربة
 
-        // saveButton.addEventListener('click', function (event) {
-        //     event.preventDefault(); // منع السلوك الافتراضي للنموذج
+    async function handleConflictingItems(action, buttonId) {
+        const conflictItemsBody = document.getElementById('conflictItemsBody');
+        const agreementNoHidden = document.getElementById('agreementNoHidden');
 
-            // استخراج المعلومات من الرابط
-            var controller = printLink.getAttribute('asp-controller');
-            var action = printLink.getAttribute('asp-action');
-            var captureNo = printLink.getAttribute('asp-route-no');
+        if (!conflictItemsBody || !agreementNoHidden) {
+            console.error('العناصر المطلوبة غير موجودة');
+            return;
+        }
 
-            // بناء عنوان URL للتقرير
-            var reportUrl = `/${controller}/${action}?no=${captureNo}`;
+        const rows = conflictItemsBody.querySelectorAll('tr');
+        const conflictingItems = [];
+        const agreementNo = agreementNoHidden.value;
 
-            // هنا يمكنك إضافة كود لحفظ البيانات (مثل إرسال طلب AJAX)
-            // على سبيل المثال:
-            // saveData().then(() => {
-            //     // بعد حفظ البيانات بنجاح، قم بفتح التقرير
-            //     window.open(reportUrl, '_blank');
-            // });
+        rows.forEach(row => {
+            const cells = row.getElementsByTagName('td');
+            if (cells.length >= 5) { // تغيير الشرط ليقبل 5 أو 6 خلايا
+                const itemNo = cells[0].textContent.trim();
+                const costPrice = parseFloat(cells[3].textContent.trim()) || 0;
+                conflictingItems.push({
+                    ItemNo: itemNo,
+                    ItemName: cells[1].textContent.trim(),
+                    StoreId: cells[2].textContent.trim(),
+                    OldAgreementNo: cells[3].textContent.trim(),
+                    CurrentAgreementNo: cells[4].textContent.trim(),
+                    CostPrice: costPrice,
+                    Captureno: cells.length > 5 ? cells[5].textContent.trim() : '' // إضافة رقم التوريدة إذا وجد
+                });
+                conflictingItemsSet.add(itemNo);
+            }
+        });
 
-            // لأغراض هذا المثال، سنفترض أن البيانات قد تم حفظها بنجاح
-            // ونقوم بفتح التقرير مباشرة
-            window.open(reportUrl, '_blank');
+        if (conflictingItems.length === 0) {
+            alert('لا توجد مواد للمعالجة');
+            return;
+        }
+
+        try {
+            const response = await fetch('/MarketBranchHds/HandleConflictingMasterStoreItems', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    AgreementNo: agreementNo,
+                    Action: action,
+                    ConflictingItems: conflictingItems,
+                    ButtonId: buttonId // إرسال id الزر
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                alert(result.message || 'تمت العملية بنجاح');
+                saveData();
+                $("#conflictPopup").hide();
+                window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + $("#captureNo1").val();
+            } else {
+                alert(result.message || 'حدث خطأ');
+            }
+        } catch (error) {
+            console.error('خطأ:', error);
+        }
+    }
+
+    async function saveData() {
+        const conflictItemsBody = document.getElementById('conflictItemsBody');
+
+        if (!conflictItemsBody) {
+            console.error('العناصر المطلوبة غير موجودة');
+            return;
+        }
+
+        const rows = conflictItemsBody.querySelectorAll('tr');
+        const itemsToSave = [];
+
+        rows.forEach(row => {
+            const cells = row.getElementsByTagName('td');
+            const itemNo = cells[0].textContent.trim();
+            const costPrice = parseFloat(cells[3].textContent.trim()) || 0;
+
+            if (!conflictingItemsSet.has(itemNo)) {
+                itemsToSave.push({
+                    ItemNo: itemNo,
+                    ItemName: cells[1].textContent.trim(),
+                    StoreId: cells[2].textContent.trim(),
+                    CostPrice: costPrice
+                });
+            }
+        });
+
+        // if (itemsToSave.length === 0) {
+        //     alert('لا توجد مواد للحفظ');
+        //     return;
+        // }
+
+        try {
+            const response = await fetch('/MarketBranchHds/SaveData', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ items: itemsToSave })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'نجاح',
+                    text: result.message || 'تم حفظ المواد بنجاح',
+                    confirmButtonText: 'موافق'
+                }).then(() => {
+                    location.reload();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'خطأ',
+                    text: result.message || 'حدث خطأ أثناء الحفظ',
+                    confirmButtonText: 'موافق'
+                });
+            }
+        } catch (error) {
+            console.error('خطأ:', error);
+            Swal.fire({
+                icon: 'error',
+                title: 'خطأ',
+                text: 'حدث خطأ غير متوقع أثناء الحفظ',
+                confirmButtonText: 'موافق'
+            });
+        }
+    }
+
+    // التعامل مع جميع الأزرار
+    const transferBalanceBtns = document.querySelectorAll('.transfer-balance');
+    const zeroBalanceBtns = document.querySelectorAll('.zero-balance');
+
+    transferBalanceBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const buttonId = btn.id;
+            handleConflictingItems('نقل رصيد', buttonId);
         });
     });
-</script>
- *@
-@*  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // var saveButton = document.getElementById('saveDataBtn');
-        var actionLink = document.getElementById('Action_Method_Rpt');
 
-        // saveButton.addEventListener('click', function (e) {
-        //     e.preventDefault(); // منع السلوك الافتراضي لزر الإرسال
-
-            // تنفيذ النقر على الرابط
-            actionLink.click();
+    zeroBalanceBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const buttonId = btn.id;
+            handleConflictingItems('تصفير رصيد', buttonId);
         });
     });
+});
+
+
 </script>
- *@
