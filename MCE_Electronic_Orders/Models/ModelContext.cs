@@ -1539,7 +1539,7 @@ namespace MCE_Electronic_Orders.Models
                    .IsUnicode(false)
                    .HasColumnName("BRAND_NAME");
 
-
+                 
                 entity.Property(e => e.VolumeCapicity)
                     .HasColumnType("NUMBER(38)")
                     .HasColumnName("VOLUME_CAPICITY");
