@@ -1,0 +1,261 @@
+﻿@model QueryViewModel
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle Query Executor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        .form-container {
+            width: 100%;
+            padding: 20px;
+            background-color: white;
+            box-sizing: border-box;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: block;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px; /* Adjusting the height */
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+            resize: none;
+            direction: ltr;
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            font-size: 16px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+            button:hover {
+                background-color: #45a049;
+            }
+
+        .clear-button {
+            background-color: #f44336;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .table-container {
+            margin-top: 20px;
+            overflow-y: auto; /* Enable vertical scroll */
+            max-height: 400px; /* Set a maximum height */
+            width: 100%;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            border: 1px solid #ddd;
+        }
+
+            table th, table td {
+                padding: 12px;
+                text-align: left;
+                border: 1px solid #ddd;
+            }
+
+            table th {
+                background-color: #f2f2f2;
+                cursor: pointer;
+            }
+
+            table tr:nth-child(even) {
+                background-color: #f9f9f9;
+            }
+
+            table tr:hover {
+                background-color: #f1f1f1;
+            }
+
+        .sort-asc::after {
+            content: " ↑";
+        }
+
+        .sort-desc::after {
+            content: " ↓";
+        }
+
+        /* Style for the resizable handle */
+        .resizable {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            cursor: ns-resize;
+            background-color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <h2>Oracle Query Executor</h2>
+
+        <form method="post" asp-action="ExecuteQuery">
+            <div>
+                <label for="query">Enter Oracle Query:</label>
+                <textarea id="query" name="Query">@Model.Query</textarea>
+            </div>
+
+            <div class="button-container">
+                <button type="submit">Execute</button>
+                <button type="button" class="clear-button" onclick="clearForm()">Clear</button>
+            </div>
+        </form>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="error-message">
+                <strong>Error:</strong> @Model.ErrorMessage
+            </div>
+        }
+    </div>
+
+    @if (Model.Results != null && Model.Results.Count > 0)
+    {
+        <div class="table-container" id="tableContainer">
+            <table id="resultTable">
+                <thead>
+                    <tr>
+                        @foreach (var key in Model.Results.First().Keys)
+                        {
+                            <th onclick="sortTable(this)">@key</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Results)
+                    {
+                        <tr>
+                            @foreach (var value in row.Values)
+                            {
+                                <td>@value</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <!-- Resizable Handle -->
+            <div class="resizable" id="resizeHandle"></div>
+        </div>
+    }
+
+    <script>
+        let sortAscending = true;
+
+        // Sorting the table when clicking on headers
+        function sortTable(header) {
+            const table = document.getElementById("resultTable");
+            const rows = Array.from(table.rows).slice(1); // Skip the header row
+            const index = Array.from(header.parentNode.children).indexOf(header);
+
+            // Toggle sorting direction
+            sortAscending = !sortAscending;
+
+            rows.sort((rowA, rowB) => {
+                const cellA = rowA.cells[index].innerText;
+                const cellB = rowB.cells[index].innerText;
+
+                if (sortAscending) {
+                    return cellA.localeCompare(cellB);
+                } else {
+                    return cellB.localeCompare(cellA);
+                }
+            });
+
+            // Append sorted rows to table
+            rows.forEach(row => table.appendChild(row));
+
+            // Toggle sort direction arrow
+            Array.from(header.parentNode.children).forEach(col => col.classList.remove("sort-asc", "sort-desc"));
+            header.classList.add(sortAscending ? "sort-asc" : "sort-desc");
+        }
+
+        // Clear form and results
+        function clearForm() {
+            document.getElementById("query").value = ""; // Clear the query textarea
+            const resultTable = document.getElementById("resultTable");
+            if (resultTable) {
+                const tbody = resultTable.querySelector("tbody");
+                tbody.innerHTML = ""; // Clear the results
+            }
+        }
+
+        // Make table resizable by dragging the resizable handle
+        const resizableHandle = document.getElementById('resizeHandle');
+        const tableContainer = document.getElementById('tableContainer');
+
+        let isResizing = false;
+        let lastPageY = 0;
+
+        resizableHandle.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            lastPageY = e.pageY;
+            document.body.style.cursor = 'ns-resize';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isResizing) {
+                const offset = e.pageY - lastPageY;
+                const newHeight = tableContainer.offsetHeight + offset;
+                tableContainer.style.height = `${newHeight}px`;
+                lastPageY = e.pageY;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isResizing = false;
+            document.body.style.cursor = 'default';
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,59 @@
+﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Mvc;
+using Oracle.ManagedDataAccess.Client;
+using System.Collections.Generic;
+using System;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class OracleQueryController : Controller
+    {
+        private readonly string _connectionString = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.70.70)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl.mce.com)));Persist Security Info=True;User Id=COMMDIV;Password=COMMDIVPASS;";
+
+        public IActionResult Index()
+        {
+            return View(new QueryViewModel());
+        }
+
+        [HttpPost]
+        public IActionResult ExecuteQuery(QueryViewModel model)
+        {
+            if (string.IsNullOrWhiteSpace(model.Query))
+            {
+                model.ErrorMessage = "Please provide a valid query.";
+                return View("Index", model);
+            }
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    connection.Open();
+                    using (var command = new OracleCommand(model.Query, connection))
+                    {
+                        using (var reader = command.ExecuteReader())
+                        {
+                            var results = new List<Dictionary<string, object>>();
+                            while (reader.Read())
+                            {
+                                var row = new Dictionary<string, object>();
+                                for (int i = 0; i < reader.FieldCount; i++)
+                                {
+                                    row[reader.GetName(i)] = reader[i];
+                                }
+                                results.Add(row);
+                            }
+                            model.Results = results;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                model.ErrorMessage = $"Error: {ex.Message}";
+            }
+
+            return View("Index", model);
+        }
+    }
+}

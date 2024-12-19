@@ -103,7 +103,7 @@ namespace MCE_Electronic_Orders
             services.Configure<IdentityOptions>(opts =>
             {
                 opts.Lockout.AllowedForNewUsers = true;
-                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(30);
+                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(100);
                 opts.Lockout.MaxFailedAccessAttempts = 3;
             });
 
