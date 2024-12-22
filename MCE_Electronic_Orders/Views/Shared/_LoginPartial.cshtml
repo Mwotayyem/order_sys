@@ -228,10 +228,7 @@
                                 }
                                 @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search")|| User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
                                 {
-                                    <li class="nav-item dropdown DDL">
-                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" style=" margin-right: 0px; " aria-haspopup="true" aria-expanded="false">
-                                            الترميز المركزي
-                                        </a>
+                                  <li>
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
                                             @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding"))
                                             {
