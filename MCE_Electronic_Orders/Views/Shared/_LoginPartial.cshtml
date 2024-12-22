@@ -226,7 +226,7 @@
                                     </li>
 
                                 }
-                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search")|| User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search"))
                                 {
                                   <li>
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
