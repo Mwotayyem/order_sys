@@ -2710,16 +2710,16 @@ WHERE MSS_STNO = :ItemCode
                     switch (buttonId)
                     {
                         case "1": // تحويل رصيد غير المورد
-                            qtyPValue = "تحويل رصيد غير المورد";
+                            qtyPValue = "تحويل رصيد ";
                             break;
                         case "2": // إعفاء الشركة من الرصيد
                             qtyPValue = "اعفاء الشركة من الرصيد";
                             break;
                         case "3": // نقل رصيد غير المورد
-                            qtyPValue = "نقل رصيد غير المورد";
+                            qtyPValue = "نقل رصيد ";
                             break;
                         case "4": // تغريم رصيد غير المورد
-                            qtyPValue = "تغريم رصيد غير المورد";
+                            qtyPValue = "تغريم رصيد ";
                             break;
                         default:
                             continue; // تخطي إذا كان الزر غير معرّف

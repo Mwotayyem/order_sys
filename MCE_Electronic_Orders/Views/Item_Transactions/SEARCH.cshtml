@@ -200,8 +200,16 @@
             <td>
                 <div class="form-group">
                     <label for="itemNo">رقم المادة</label>
-                    <input type="text" class="form-control" id="itemNo" name="itemNo" placeholder="أدخل رقم المادة" required />
+                    <input type="text" class="form-control" id="itemNo" name="itemNo"
+                           placeholder="أدخل رقم المادة" />
+                </div>
+            </td>
 
+            <td>
+                <div class="form-group">
+                    <label for="agrmntNo">رقم الاتفاقية</label>
+                    <input type="text" class="form-control" id="agrmntNo" name="agrmntNo"
+                           placeholder="أدخل رقم الاتفاقية" />
                 </div>
             </td>
             <td>
@@ -686,36 +694,78 @@ else
 </script>
 <script src="~/js/multiselect-dropdown.js"></script>
 <script>
-    $(document).ready(function () {
-        $('#searchForm').on('submit', function (e) {
-            e.preventDefault();
+           $(document).ready(function() {
+        // وظيفة مساعدة للتحقق من الحقول وتحديث حالة readonly
+        function updateFieldsStatus() {
+            const itemNo = $('#itemNo').val().trim();
+            const agrmntNo = $('#agrmntNo').val().trim();
 
-            // التحقق من وجود معيار بحث واحد على الأقل، مع التأكد من أن خانة رقم المادة غير فارغة
-            const itemNo = $('#itemNo').val();
+            if (itemNo) {
+                $('#agrmntNo').prop('readonly', true);
+            } else {
+                $('#agrmntNo').prop('readonly', false);
+            }
+
+            if (agrmntNo) {
+                $('#itemNo').prop('readonly', true);
+            } else {
+                $('#itemNo').prop('readonly', false);
+            }
+        }
+
+        // معالجة تغيير رقم المادة
+        $('#itemNo').on('input', function() {
+            updateFieldsStatus();
+        });
+
+        // معالجة تغيير رقم الاتفاقية
+        $('#agrmntNo').on('change input', function() {
+            var agrmntNo = $(this).val();
+            updateFieldsStatus();
+
+            if (agrmntNo) {
+                $.ajax({
+                    url: '/Item_Transactions/GetDataByAgrmntNo',
+                    type: 'POST',
+                    data: {
+                        AgrmntNo: agrmntNo,
+                        CompNo: 0
+                    },
+                    success: function(response) {
+                        var itemCodes = response.map(item => item.itemCode);
+                        $('#itemNo').val(itemCodes.join(','));
+                        updateFieldsStatus(); // تحديث بعد استجابة Ajax
+                    },
+                    error: function(error) {
+                        console.error('Error:', error);
+                    }
+                });
+            }
+        });
+
+        // معالجة تقديم النموذج
+        $('#searchForm').on('submit', function(e) {
+            e.preventDefault();
+            const itemNo = $('#itemNo').val().trim();
+            const agrmntNo = $('#agrmntNo').val().trim();
             const selectedMarkets = $('#lstMarkets').val();
             const year = $('#year').val();
             const startDate = $('#startDate').val();
             const endDate = $('#endDate').val();
 
-            // التحقق من أن خانة رقم المادة ليست فارغة
-            if (!itemNo) {
-                alert('الرجاء إدخال رقم المادة');
-                $('#itemNo').focus(); // وضع التركيز على الحقل المطلوب
+            // التحقق من أن أحد الحقلين معبأ
+            if (!itemNo && !agrmntNo) {
+                alert('الرجاء إدخال رقم المادة أو رقم الاتفاقية');
                 return false;
             }
 
-            // التحقق من وجود معيار بحث واحد على الأقل
-            if (!itemNo && (!selectedMarkets || selectedMarkets.length === 0) && !year && !startDate && !endDate) {
-                alert('الرجاء إدخال معيار واحد على الأقل للبحث');
-                return false;
-            }
-
-            // إظهار مؤشر التحميل
+            // إظهار مؤشر التحميل وإرسال النموذج
             $('#loading-spinner').show();
-
-            // إرسال النموذج
             this.submit();
         });
+
+        // تشغيل الفحص الأولي عند تحميل الصفحة
+        updateFieldsStatus();
     });
 </script>
 <script>
@@ -729,3 +779,29 @@ else
     // إضافة معالج الحدث لزر التصدير
     $('#exportToExcel').on('click', exportTableToExcel);</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
+@* <script>
+        $(document).ready(function() {
+        $('#agrmntNo').on('change', function() {
+            var agrmntNo = $(this).val();
+            if (agrmntNo) {
+                $.ajax({
+                    url: '/Item_Transactions/GetDataByAgrmntNo',
+                    type: 'POST',
+                    data: {
+                        AgrmntNo: agrmntNo,
+                        CompNo: 0 // أو القيمة المناسبة
+                    },
+                    success: function(response) {
+                        // تخزين أرقام المواد في مصفوفة
+                        var itemCodes = response.map(item => item.itemCode);
+                        // تعيين القيمة في حقل رقم المادة
+                        $('#itemNo').val(itemCodes.join(','));
+                    },
+                    error: function(error) {
+                        console.error('Error:', error);
+                    }
+                });
+            }
+        });
+    });
+</script> *@

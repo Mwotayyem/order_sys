@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.TeamFoundation.TestManagement.WebApi;
+using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -309,17 +310,39 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
+
+
         [HttpPost]
-        public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year, DateTime? startDate, DateTime? endDate)
+        public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
+    DateTime? startDate, DateTime? endDate, string agrmntNo)
         {
-            if (string.IsNullOrEmpty(itemNo) && (selectedMarkets == null || selectedMarkets.Length == 0) && !year.HasValue && !startDate.HasValue && !endDate.HasValue)
+            if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
             {
-                TempData["ErrorMessage"] = "الرجاء إدخال معيار واحد على الأقل للبحث";
+                TempData["ErrorMessage"] = "الرجاء إدخال رقم المادة أو رقم الاتفاقية";
                 return View("Search");
             }
 
             List<MarketDataModel> data = new List<MarketDataModel>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            // إذا تم إدخال رقم الاتفاقية، نقوم بجلب أرقام المواد أولاً
+            if (!string.IsNullOrEmpty(agrmntNo))
+            {
+                var items = _context.CommdivViews
+                    .Where(m => m.AgrmntNo == agrmntNo)
+                    .Select(o => o.ItemCode)
+                    .ToList();
+
+                if (items.Any())
+                {
+                    itemNo = string.Join(",", items);
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "لم يتم العثور على مواد لهذه الاتفاقية";
+                    return RedirectToAction("SEARCH");
+                }
+            }
 
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
@@ -342,22 +365,36 @@ WHERE
 
                 List<OracleParameter> parameters = new List<OracleParameter>();
 
+                // تعديل طريقة إضافة شرط المواد
+                if (!string.IsNullOrEmpty(itemNo))
+                {
+                    var itemNumbers = itemNo.Split(',').Select(i => i.Trim()).ToList();
+                    query += " AND a.ITEMNO IN (";
+                    for (int i = 0; i < itemNumbers.Count; i++)
+                    {
+                        string paramName = $":item{i}";
+                        query += (i == 0 ? "" : ",") + paramName;
+                        parameters.Add(new OracleParameter(paramName, OracleDbType.Varchar2) { Value = itemNumbers[i] });
+                    }
+                    query += ")";
+                }
+
                 if (year.HasValue)
                 {
                     query += " AND a.CURYEAR = :YEAR";
                     parameters.Add(new OracleParameter("YEAR", OracleDbType.Int32) { Value = year.Value });
                 }
 
-                if (!string.IsNullOrEmpty(itemNo))
-                {
-                    query += " AND a.ITEMNO = :ITM_NO";
-                    parameters.Add(new OracleParameter("ITM_NO", OracleDbType.Varchar2) { Value = itemNo });
-                }
-
                 if (selectedMarkets != null && selectedMarkets.Length > 0)
                 {
-                    query += " AND a.MARKET_ID IN (" + string.Join(",", selectedMarkets.Select((_, i) => $":market{i}")) + ")";
-                    parameters.AddRange(selectedMarkets.Select((market, i) => new OracleParameter($":market{i}", OracleDbType.Varchar2) { Value = market }));
+                    query += " AND a.MARKET_ID IN (";
+                    for (int i = 0; i < selectedMarkets.Length; i++)
+                    {
+                        string paramName = $":market{i}";
+                        query += (i == 0 ? "" : ",") + paramName;
+                        parameters.Add(new OracleParameter(paramName, OracleDbType.Varchar2) { Value = selectedMarkets[i] });
+                    }
+                    query += ")";
                 }
 
                 if (startDate.HasValue && endDate.HasValue)
@@ -410,7 +447,7 @@ WHERE
                     {
                         Console.WriteLine($"Error executing query: {ex.Message}");
                         TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
-                        return View("Search");
+                        return RedirectToAction("SEARCH");
                     }
                 }
             }
@@ -430,8 +467,12 @@ WHERE
                     TOTAL_PRICE = g.Sum(x => x.TOTAL_PRICE),
                     CREATED_DATE = g.First().CREATED_DATE
                 }).ToList();
+
+            // إضافة logging للتحقق من القيم
+
             SEARCH();
             return View(groupedData);
+            
         }
 
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
