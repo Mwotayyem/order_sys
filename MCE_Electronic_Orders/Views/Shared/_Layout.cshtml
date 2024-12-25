@@ -60,7 +60,7 @@
     <div class="container">
         <main role="main" class="pb-3">
             @RenderBody()
-            <div class="loader"></div>
+            @* <div class="loader"></div> *@
         </main>
     </div>
     <b></b>
@@ -248,12 +248,12 @@
     @*<script src="~/js/jquery-1.12.4.min.js"></script>*@
     <script src="~/js/jquery.validate.min.js"></script>
     <script src="~/js/jquery.validate.unobtrusive.js"></script>
-    <script>
+    @* <script>
         $(window).on('load', function () {
             //$('.uloader').css('display', 'block');
             //alert("hi");
             $(".loader").fadeOut(2000);
         });
-    </script>
+    </script> *@
 </body>
 </html>
