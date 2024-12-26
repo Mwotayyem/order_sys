@@ -1,14 +1,20 @@
 ﻿using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     public class OracleQueryController : Controller
     {
-        private readonly string _connectionString = "Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.70.70)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl.mce.com)));Persist Security Info=True;User Id=COMMDIV;Password=COMMDIVPASS;";
+        private readonly string _connectionString;
+
+        public OracleQueryController(IConfiguration configuration)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection");
+        }
 
         public IActionResult Index()
         {
@@ -52,7 +58,6 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 model.ErrorMessage = $"Error: {ex.Message}";
             }
-
             return View("Index", model);
         }
     }
