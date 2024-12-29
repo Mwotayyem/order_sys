@@ -912,17 +912,21 @@ namespace MCE_Electronic_Orders.Controllers
                             if (oldLinkNo != agrmntNo)
                             {
                                 using var conflictCommand = connection.CreateCommand() as OracleCommand;
+                                // نستخدم LEFT JOIN لضمان الحصول على جميع السجلات من MASTER_STORE
                                 conflictCommand.CommandText = @"
-   SELECT 
-    MSS_STNO AS ItemNo,
-    MSS_STORE AS StoreId,
-    MSS_LINKNO AS OldAgreementNo,
-    MSS_PRICE AS OldPrice
-
-FROM ARMYINV.MASTER_STORE
-WHERE MSS_STNO = :ItemCode
-  AND MSS_STORE = :StoreId
-  AND MSS_LINKNO != :CurrentAgreementNo";
+SELECT 
+    m.MSS_STNO AS ItemNo,
+    m.MSS_STORE AS StoreId,
+    m.MSS_LINKNO AS OldAgreementNo,
+    m.MSS_PRICE AS OldPrice,
+    m.MSS_QTY AS Quantity,
+    c.COMP_NAME AS CompanyName
+FROM ARMYINV.MASTER_STORE m
+LEFT JOIN AGREEMENTS a ON m.MSS_LINKNO = a.AGRMNT_NO
+LEFT JOIN COMPANIES c ON a.AGRMNT_COMP_CODE = c.COMP_CODE
+WHERE m.MSS_STNO = :ItemCode
+  AND m.MSS_STORE = :StoreId
+  AND m.MSS_LINKNO != :CurrentAgreementNo";
 
                                 conflictCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                                 conflictCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
@@ -931,6 +935,10 @@ WHERE MSS_STNO = :ItemCode
                                 using var conflictReader = await conflictCommand.ExecuteReaderAsync();
                                 while (await conflictReader.ReadAsync())
                                 {
+                                    var companyName = conflictReader.IsDBNull(conflictReader.GetOrdinal("CompanyName"))
+                                        ? ""
+                                        : conflictReader.GetString(conflictReader.GetOrdinal("CompanyName"));
+
                                     conflictingItems.Add(new
                                     {
                                         ItemNo = conflictReader.GetString(conflictReader.GetOrdinal("ItemNo")),
@@ -939,13 +947,19 @@ WHERE MSS_STNO = :ItemCode
                                         OldPrice = conflictReader.GetDecimal(conflictReader.GetOrdinal("OldPrice")),
                                         ItemName = item.Itemname,
                                         CurrentAgreementNo = agrmntNo,
-                                        captuer = item.Captureno
-                                    });
+                                        Captureno = item.Captureno,  // Changed from captuer to Captureno
+                                        CompanyName = companyName,
+                                        Quantity = conflictReader.IsDBNull(conflictReader.GetOrdinal("Quantity"))
+          ? 0
+          : conflictReader.GetDecimal(conflictReader.GetOrdinal("Quantity"))
+                                    }); 
                                 }
+                            
 
 
 
-                                using var insertNewCommand = connection.CreateCommand() as OracleCommand;
+
+                            using var insertNewCommand = connection.CreateCommand() as OracleCommand;
                                 insertNewCommand.CommandText = @"
             INSERT INTO ARMYINV.MASTER_STORE
             (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
@@ -1029,7 +1043,11 @@ WHERE MSS_STNO = :ItemCode
                             }
                         }
                     }
-
+                    var oldAgreementNumbers = conflictingItems
+     .Select(item => ((dynamic)item).OldAgreementNo)
+     .Distinct()
+     .ToList();
+                    TempData["OldAgreementNumbers"] = JsonConvert.SerializeObject(oldAgreementNumbers);
                     // إذا كانت هناك مواد بها اختلاف في الاتفاقيات
                     if (conflictingItems.Any())
                     {
@@ -1038,7 +1056,8 @@ WHERE MSS_STNO = :ItemCode
                         {
                             success = true,
                             showPopup = true,
-                            conflictingItems = conflictingItems
+                            conflictingItems = conflictingItems,
+                       
                         });
                     }
 
@@ -1057,7 +1076,6 @@ WHERE MSS_STNO = :ItemCode
                 return Json(new { success = false, message = $"خطأ غير متوقع: {ex.Message}" });
             }
         }
-
 
 
 
@@ -2688,6 +2706,7 @@ WHERE MSS_STNO = :ItemCode
 
 
 
+
         [HttpPost]
         public async Task<IActionResult> HandleConflictingMasterStoreItems([FromBody] HandleConflictingItemsRequest request)
         {
@@ -2710,16 +2729,16 @@ WHERE MSS_STNO = :ItemCode
                     switch (buttonId)
                     {
                         case "1": // تحويل رصيد غير المورد
-                            qtyPValue = "تحويل رصيد ";
+                            qtyPValue = "تحويل رصيد غير المورد";
                             break;
                         case "2": // إعفاء الشركة من الرصيد
                             qtyPValue = "اعفاء الشركة من الرصيد";
                             break;
                         case "3": // نقل رصيد غير المورد
-                            qtyPValue = "نقل رصيد ";
+                            qtyPValue = "نقل رصيد غير المورد";
                             break;
                         case "4": // تغريم رصيد غير المورد
-                            qtyPValue = "تغريم رصيد ";
+                            qtyPValue = "تغريم رصيد غير المورد";
                             break;
                         default:
                             continue; // تخطي إذا كان الزر غير معرّف
@@ -2866,6 +2885,8 @@ WHERE MSS_LINKNO = :OldAgreementNo
             public decimal CostPrice { get; set; }
             public int Captureno { get; set; } // إضافة هذا الحقل
         }
+
+
 
     }
 

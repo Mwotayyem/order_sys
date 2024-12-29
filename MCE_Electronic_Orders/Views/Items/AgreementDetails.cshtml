@@ -146,6 +146,9 @@
     <div style="text-align: center; margin-top: 20px;">
         <a href="@Url.Action("GetItemData")" class="btn btn-primary">عودة للبحث</a>
     </div>
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="@Url.Action("ExportToExcel", new { agreementNo = Model.AgreementNo })" class="btn btn-primary">تصدير إلى Excel</a>
+    </div>
 
     <script>
         function filterItems() {

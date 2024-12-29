@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -489,6 +490,18 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Action_Method(string no, Mixed sm)
         {
+            // استرجاع القيم من TempData
+            var oldAgreementNumbersJson = TempData["OldAgreementNumbers"] as string;
+            if (!string.IsNullOrEmpty(oldAgreementNumbersJson))
+            {
+                var oldAgreementNumbers = JsonConvert.DeserializeObject<List<string>>(oldAgreementNumbersJson);
+                ViewBag.OldAgreementNumbers = oldAgreementNumbers;
+                Console.WriteLine(ViewBag.OldAgreementNumbers);
+                Console.WriteLine($"TempData: {TempData["OldAgreementNumbers"]}");
+                Console.WriteLine($"Old Agreement Numbers JSON: {oldAgreementNumbersJson}");
+                Console.WriteLine($"Old Agreement Numbers List: {string.Join(", ", oldAgreementNumbers)}");
+
+            }
             var hijriData = GetHijriYearAndMonthFromDatabase();
 
             ViewBag.HijriYear = hijriData.HijriYear;
@@ -506,6 +519,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 var qtyP = header.Qty_P; // استرجاع قيمة QTY_P
                 ViewBag.Qty_P = qtyP; // إضافتها إلى ViewBag لاستخدامها في التقرير
+
+
 
                 var details = _context.StoreCheckItemsDtls
                                       .Where(d => d.Captureno == int.Parse(no))

@@ -13,7 +13,9 @@ namespace MCE_Electronic_Orders.Models
         {
             StoreCheckItemsDtls = new HashSet<StoreCheckItemsDtl>();
         }
-
+        [NotMapped]
+        [Display(Name = "الاجراء")]
+        public string Qty_P { get; set; }
         [Required]
         [Display(Name = "رقم التوريد")]
         public long? Captureno { get; set; }

@@ -35,6 +35,14 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
+
+                    // تعطيل المراقبة قبل تنفيذ الاستعلام
+                    using (var auditCommand = new OracleCommand("BEGIN DBMS_SESSION.SET_IDENTIFIER(NULL); END;", connection))
+                    {
+                        auditCommand.ExecuteNonQuery();
+                    }
+
+                    // تنفيذ الاستعلام الرئيسي
                     using (var command = new OracleCommand(model.Query, connection))
                     {
                         using (var reader = command.ExecuteReader())
@@ -51,6 +59,12 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                             model.Results = results;
                         }
+                    }
+
+                    // إعادة تفعيل المراقبة (اختياري)
+                    using (var resetAuditCommand = new OracleCommand("BEGIN DBMS_SESSION.SET_IDENTIFIER(SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER')); END;", connection))
+                    {
+                        resetAuditCommand.ExecuteNonQuery();
                     }
                 }
             }

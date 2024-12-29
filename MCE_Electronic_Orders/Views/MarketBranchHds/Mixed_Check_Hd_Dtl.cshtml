@@ -407,6 +407,8 @@
                     <th>اسم المادة</th>
                     <th>رقم المستودع</th>
                     <th>الاتفاقية القديمة</th>
+                    <th>اسم الشركة</th>
+                    <th>الكمية</th>
                     <th>الاتفاقية الحالية</th>
                     <th>رقم التوريدة</th>
                 </tr>
@@ -582,21 +584,23 @@
                 contentType: false,
                 success: function (response) {
                     if (response.success) {
-                        if (response.showPopup && response.conflictingItems) {
-                            var conflictBody = $("#conflictItemsBody");
-                            conflictBody.empty();
-                            response.conflictingItems.forEach(function (item) {
-                                conflictBody.append(`
-                                        <tr>
-                                            <td>${item.itemNo}</td>
-                                            <td>${item.itemName}</td>
-                                            <td>${item.storeId}</td>
-                                            <td>${item.oldAgreementNo}</td>
-                                            <td>${item.currentAgreementNo}</td>
-                                            <td>${item.captuer}</td>
-                                        </tr>
-                                    `);
-                            });
+    if (response.showPopup && response.conflictingItems) {
+        var conflictBody = $("#conflictItemsBody");
+        conflictBody.empty();
+        response.conflictingItems.forEach(function (item) {
+               conflictBody.append(`
+        <tr>
+            <td>${item.itemNo}</td>
+            <td>${item.itemName}</td>
+            <td>${item.storeId}</td>
+            <td>${item.oldAgreementNo}</td>
+            <td>${item.companyName}</td>
+            <td>${item.quantity}</td>
+            <td>${item.currentAgreementNo}</td>
+            <td>${item.captureno}</td>  // Changed from captuer to captureno
+        </tr>
+    `);
+        });
 
                             // عرض القوائم الأخرى إذا كنت ترغب
                             if (response.updatedItems && response.updatedItems.length > 0) {
@@ -1243,7 +1247,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     const conflictingItemsSet = new Set(); // لتخزين أرقام المواد المتضاربة
 
-    async function handleConflictingItems(action, buttonId) {
+       async function handleConflictingItems(action, buttonId) {
         const conflictItemsBody = document.getElementById('conflictItemsBody');
         const agreementNoHidden = document.getElementById('agreementNoHidden');
 
@@ -1258,19 +1262,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         rows.forEach(row => {
             const cells = row.getElementsByTagName('td');
-            if (cells.length >= 5) { // تغيير الشرط ليقبل 5 أو 6 خلايا
-                const itemNo = cells[0].textContent.trim();
-                const costPrice = parseFloat(cells[3].textContent.trim()) || 0;
+            if (cells.length >= 8) { // Updated to match new number of columns
                 conflictingItems.push({
-                    ItemNo: itemNo,
+                    ItemNo: cells[0].textContent.trim(),
                     ItemName: cells[1].textContent.trim(),
                     StoreId: cells[2].textContent.trim(),
                     OldAgreementNo: cells[3].textContent.trim(),
-                    CurrentAgreementNo: cells[4].textContent.trim(),
-                    CostPrice: costPrice,
-                    Captureno: cells.length > 5 ? cells[5].textContent.trim() : '' // إضافة رقم التوريدة إذا وجد
+                    CompanyName: cells[4].textContent.trim(),
+                    Quantity: parseFloat(cells[5].textContent.trim()) || 0,
+                    CurrentAgreementNo: cells[6].textContent.trim(),
+                    Captureno: cells[7].textContent.trim()
                 });
-                conflictingItemsSet.add(itemNo);
             }
         });
 
@@ -1290,7 +1292,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     AgreementNo: agreementNo,
                     Action: action,
                     ConflictingItems: conflictingItems,
-                    ButtonId: buttonId // إرسال id الزر
+                    ButtonId: buttonId
                 })
             });
 
@@ -1298,14 +1300,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (result.success) {
                 alert(result.message || 'تمت العملية بنجاح');
-                saveData();
                 $("#conflictPopup").hide();
-                window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + $("#captureNo1").val();
+                window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + conflictingItems[0].Captureno;
             } else {
                 alert(result.message || 'حدث خطأ');
             }
         } catch (error) {
             console.error('خطأ:', error);
+            alert('حدث خطأ أثناء المعالجة');
         }
     }
 

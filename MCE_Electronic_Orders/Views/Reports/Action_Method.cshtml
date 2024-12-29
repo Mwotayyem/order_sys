@@ -254,39 +254,43 @@ Arial;mso-hansi-font-family:Arial;mso-bidi-language:AR-JO'><o:p></o:p></span>
   .0001pt;mso-add-space:auto;text-align:justify;text-justify:kashida;
   text-kashida:0%;text-indent:14.1pt;line-height:normal;direction:rtl;
   unicode-bidi:embed'>
-                        <span dir=RTL></span><span lang=AR-JO style='font-size:
-  16.0pt;font-family:AbdoLine;mso-ascii-font-family:Arial;mso-hansi-font-family:
-  Arial;mso-bidi-language:AR-JO'>
-                            <span dir=RTL></span> 1- تمت الموافقة على قبول ما جاء بكتابكم
-                             والمتضمن
+                        <span dir=RTL></span><span lang="AR-JO" style="font-size: 16.0pt; font-family: AbdoLine; mso-ascii-font-family: Arial; mso-hansi-font-family: Arial; mso-bidi-language: AR-JO;">
+                            <span dir="RTL"></span>
+                            1- تمت الموافقة على قبول ما جاء بكتابكم والمتضمن
                             @foreach (var item in Model.HdR_Collection)
                             {
                                 @item.SupplySubject_Name
                             }
                             الاتفاقية رقم
-                       
                             @foreach (var item in Model.HdR_Collection)
                             {
                                 <span class="arabic-numbers">
                                     @item.Aggno
                                 </span>
-
-
-
                             }
                             والمباشرة بالصرف والبيع
                             @foreach (var item in Model.HdR_Collection)
                             {
                                 @item.StatusName
-
                             }
-                            المخبري وبعد المعاينة عليها وعلى
-                            مسؤولية الشركة وبأثر رجعي.<o:p></o:p>
+                            المخبري وبعد المعاينة عليها وعلى مسؤولية الشركة وبأثر رجعي مع <span style="font-weight: bold; font-size: 1.2em;"> @ViewBag.Qty_P</span> من الاتفاقية رقم
+                            @if (ViewBag.OldAgreementNumbers != null)
+                            {
+                                <span>
+                                    @foreach (var oldAgreement in (List<string>)ViewBag.OldAgreementNumbers)
+                                    {
+                                        <span class="old-agreement">
+                                            @oldAgreement
+                                        </span>
+                                    }
+                                </span>
+                            }
                         </span>
+
                         <p></p>
                     <p></p>
                         <!-- في التقرير يمكن عرض القيمة كما يلي -->
-                    <span style="font-weight: bold; font-size: 1.2em;"> 2-@ViewBag.Qty_P</span>
+                    
 
 
 

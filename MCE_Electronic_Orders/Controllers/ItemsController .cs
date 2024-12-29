@@ -9,6 +9,10 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Data.Entity;
+using OfficeOpenXml;
+using System.IO;
+using OfficeOpenXml.Style;
+using System.Drawing;
 
 [Route("Items")]
 public class ItemsController : Controller
@@ -143,6 +147,83 @@ public class ItemsController : Controller
             return View("GetItemData", new ItemViewModel { Message = "حدث خطأ أثناء البحث" });
         }
     }
+
+    [HttpGet("ExportToExcel")]
+    public IActionResult ExportToExcel(string agreementNo)
+    {
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial; // إضافة الترخيص
+        try
+        {
+            // جلب البيانات المرتبطة فقط برقم الاتفاقية
+            var items = _context.CommdivViews
+                .Where(i => i.AgrmntNo == agreementNo)
+                .Select(i => new
+                {
+                    ItemCode = i.ItemCode,
+                    Barcode = i.Barcode,
+                    FullName = i.FullName,
+                    SalesPrice = i.ItemSalesPrice ?? 0,
+                    CostPrice = i.COST_PRICE ?? 0,
+                    Country = i.Country,
+                    VolumeUnit = i.VolumeUnit,
+                    VolumeCapacity = i.VolumeCapicity,
+                    BrandName = i.BrandName
+                })
+                .ToList();
+
+            if (!items.Any())
+            {
+                return BadRequest("لا توجد بيانات مرتبطة برقم الاتفاقية المحدد.");
+            }
+
+            using (var package = new ExcelPackage())
+            {
+                var worksheet = package.Workbook.Worksheets.Add("Items");
+
+                // إضافة أسماء الأعمدة
+                worksheet.Cells["A1"].Value = "رمز المادة";
+                worksheet.Cells["B1"].Value = "الباركود";
+                worksheet.Cells["C1"].Value = "اسم المادة";
+                worksheet.Cells["D1"].Value = "سعر البيع";
+                worksheet.Cells["E1"].Value = "سعر التكلفة";
+                worksheet.Cells["F1"].Value = "البلد";
+                worksheet.Cells["G1"].Value = "الماركة";
+                worksheet.Cells["H1"].Value = "الحجم";
+                worksheet.Cells["I1"].Value = "وحدة القياس";
+
+                // تنسيق الأعمدة
+                using (var range = worksheet.Cells["A1:I1"])
+                {
+                    range.Style.Font.Bold = true;
+                    range.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                    range.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                    range.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                }
+
+                // إضافة البيانات
+                worksheet.Cells["A2"].LoadFromCollection(items, false);
+
+                // حفظ الملف في الذاكرة
+                var stream = new MemoryStream();
+                package.SaveAs(stream);
+
+                stream.Position = 0;
+                var fileName = $"Items_{agreementNo}.xlsx";
+                var contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+                return File(stream, contentType, fileName);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error exporting data to Excel");
+            return BadRequest("حدث خطأ أثناء التصدير");
+        }
+    }
+
+
+
 
     private async Task FetchOffersData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
     {
