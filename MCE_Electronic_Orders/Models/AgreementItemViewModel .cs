@@ -1,4 +1,6 @@
-﻿namespace MCE_Electronic_Orders.Models
+﻿using System;
+
+namespace MCE_Electronic_Orders.Models
 {
     public class AgreementItemViewModel
     {
@@ -11,5 +13,13 @@
         public string VolumeUnit { get; set; }
         public string VolumeCapacity { get; set; }
         public string BrandName { get; set; }
+        public string AgrmntNo { get; set; }
+        public Int64 AgrmntCompCode { get; set; }
+        public long CompanyCode { get; set; }
+        public string CompanyName { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public DateTime? AgrmntStartDate { get; set; }
+        public DateTime? AgrmntEndDate { get; set; }
     }
 }

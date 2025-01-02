@@ -14,5 +14,7 @@ namespace MCE_Electronic_Orders.Models
         public string CompanyName { get; set; }
         public int AggComCode { get; set; }
         public string Message { get; set; }
+        public decimal ITEMPRICETYPE { get; set; }
+        public decimal AqabaPrice { get; set; }
     }
 }

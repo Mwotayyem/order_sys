@@ -20,61 +20,87 @@
             padding: 20px;
             margin-top: 20px;
             box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            overflow-x: auto; /* إضافة شريط تمرير أفقي عند الحاجة */
         }
-
-        .search-container {
-            margin-bottom: 20px;
-        }
-
-        .search-input {
-            padding: 8px;
-            width: 300px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            margin-left: 10px;
-        }
-
-        .search-button {
-            background-color: #28a745;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-            .search-button:hover {
-                background-color: #218838;
-            }
 
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            table-layout: fixed; /* جعل عرض الأعمدة ثابتاً */
         }
 
         th, td {
-            padding: 12px;
-            text-align: right;
+            padding: 8px;
+            text-align: center; /* توسيط النص */
             border: 1px solid #ddd;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
+
+            /* تحديد عرض كل عمود */
+            th:nth-child(1), td:nth-child(1) {
+                width: 8%;
+            }
+            /* رقم المادة */
+            th:nth-child(2), td:nth-child(2) {
+                width: 10%;
+            }
+            /* الباركود */
+            th:nth-child(3), td:nth-child(3) {
+                width: 20%;
+            }
+            /* اسم المادة */
+            th:nth-child(4), td:nth-child(4) {
+                width: 8%;
+            }
+            /* الاتفاقية */
+            th:nth-child(5), td:nth-child(5) {
+                width: 8%;
+            }
+            /* بداية الاتفاقية */
+            th:nth-child(6), td:nth-child(6) {
+                width: 8%;
+            }
+            /* نهاية الاتفاقية */
+            th:nth-child(7), td:nth-child(7) {
+                width: 6%;
+            }
+            /* البلد */
+            th:nth-child(8), td:nth-child(8) {
+                width: 7%;
+            }
+            /* سعر التكلفة */
+            th:nth-child(9), td:nth-child(9) {
+                width: 7%;
+            }
+            /* السعر */
+            th:nth-child(10), td:nth-child(10) {
+                width: 10%;
+            }
+            /* الشركة */
+            th:nth-child(11), td:nth-child(11) {
+                width: 8%;
+            }
+            /* العمليات */
+
+            /* عند تحريك الماوس فوق الخلية */
+            td:hover {
+                white-space: normal;
+                overflow: visible;
+                position: relative;
+                background-color: #f8f9fa;
+                z-index: 1;
+                box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            }
 
         th {
             background-color: #e9f0f5;
+            position: sticky;
+            top: 0;
+            z-index: 2;
         }
-
-        .details-button {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-            .details-button:hover {
-                background-color: #0056b3;
-            }
 
         .back-button {
             background-color: #6c757d;
@@ -86,13 +112,27 @@
             display: inline-block;
             margin-bottom: 20px;
         }
-        /* إضافة نمط للفلترة */
+
+        .details-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            .details-button:hover {
+                background-color: #0056b3;
+            }
+
         #tableFilter {
             padding: 8px;
             margin: 10px 0;
-            width: 200px;
+            width: 300px;
             border: 1px solid #ddd;
             border-radius: 4px;
+            font-size: 14px;
         }
     </style>
 </head>
@@ -109,12 +149,13 @@
 
     <div class="search-results">
         <h2>نتائج البحث</h2>
-
-        <!-- إضافة حقل الفلترة -->
-        @if (Model != null && Model.Any())
-        {
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
             <input type="text" id="tableFilter" placeholder="فلترة النتائج..." onkeyup="filterTable()" />
-        }
+            <button id="exportButton" class="export-button" onclick="exportToExcel()">
+                تصدير إلى Excel
+            </button>
+        </div>
+        <!-- إضافة حقل الفلترة -->
 
         @if (Model != null && Model.Any())
         {
@@ -122,8 +163,15 @@
                 <thead>
                     <tr>
                         <th>رقم المادة</th>
+                        <th>الباركود</th>
                         <th>اسم المادة</th>
+                        <th> الاتفاقية</th>
+                        <th> بداية الاتفاقية</th>
+                        <th> نهاية الاتفاقية</th>
+                        <th> البلد</th> 
+                        <th>سعر التكلفة</th> 
                         <th>السعر</th>
+                        <th>الشركة </th>
                         <th>العمليات</th>
                     </tr>
                 </thead>
@@ -132,14 +180,23 @@
                     {
                         <tr>
                             <td>@item.ItemCode</td>
+                            <td>@item.Barcode</td>
                             <td>@item.FullName</td>
+                            <td>@item.AgrmntNo</td>
+                            <td>@item.AgrmntStartDate?.ToString("yyyy-MM-dd")</td>
+                            <td>@item.AgrmntEndDate?.ToString("yyyy-MM-dd")</td>
+
+                            <td>@item.Country</td>
+                            <td>@item.CostPrice</td>
                             <td>@item.SalesPrice.ToString("N2")</td>
+                            <td>@item.CompanyName</td>
                             <td>
                                 <form asp-action="SearchItems" method="get" style="display: inline;">
                                     <input type="hidden" name="searchTerm" value="@item.ItemCode" />
                                     <button type="submit" class="details-button">التفاصيل</button>
                                 </form>
-                            </td>
+                            </td>   
+                       
                         </tr>
                     }
                 </tbody>
@@ -150,7 +207,7 @@
             <p>لا توجد نتائج للبحث</p>
         }
     </div>
-
+   
     <!-- إضافة سكريبت الفلترة -->
     <script>
         function filterTable() {
@@ -177,6 +234,48 @@
                 rows[i].style.display = showRow ? "" : "none";
             }
         }
+    </script>
+    <style>
+        .export-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+            .export-button:hover {
+                background-color: #218838;
+            }
+    </style>
+
+    <script>
+function exportToExcel() {
+    // الحصول على قيمة الفلترة الحالية
+    const filterValue = document.getElementById("tableFilter").value;
+
+    // جمع جميع الصفوف المرئية من الجدول
+    const table = document.getElementById("resultsTable");
+    const visibleItems = [];
+
+    // تجميع البيانات من الصفوف المرئية فقط
+    const rows = table.getElementsByTagName("tr");
+    for (let i = 1; i < rows.length; i++) {
+        if (rows[i].style.display !== "none") {
+            const itemCode = rows[i].cells[0].textContent;
+            visibleItems.push(itemCode);
+        }
+    }
+
+    // تحويل قائمة المواد المرئية إلى سلسلة نصية
+    const visibleItemsString = visibleItems.join(',');
+
+    // إرسال البيانات إلى الكونترولر
+    window.location.href = `/Items/ExportToExcel2?filterValue=${encodeURIComponent(filterValue)}&visibleItems=${encodeURIComponent(visibleItemsString)}`;
+}
     </script>
 </body>
 </html>

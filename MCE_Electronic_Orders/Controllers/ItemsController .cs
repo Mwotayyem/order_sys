@@ -97,23 +97,49 @@ public class ItemsController : Controller
             {
                 await connection.OpenAsync();
 
-                // البحث عن المادة
-                var itemCommand = new OracleCommand("SELECT A.ITEM_CODE, SHORT_NAME, ITEM_BARCODE, ITEM_SALE_PRICE FROM ITEMS A JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE WHERE A.ITEM_CODE = :searchTerm or ITEM_BARCODE = :searchTerm", connection);
+                var itemCommand = new OracleCommand(@"
+        SELECT A.ITEM_CODE, SHORT_NAME, ITEM_PRICE_TYPE, ITEM_BARCODE, ITEM_SALE_PRICE 
+        FROM ITEMS A 
+        JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
+        WHERE A.ITEM_CODE = :searchTerm OR ITEM_BARCODE = :searchTerm", connection);
+
                 itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
 
                 using (var reader = await itemCommand.ExecuteReaderAsync())
                 {
-                    if (await reader.ReadAsync())
-                    {
-                        viewModel.ItemNo = reader["ITEM_CODE"].ToString();
-                        viewModel.ItemCode = reader["ITEM_BARCODE"].ToString();
-                        viewModel.ItemName = reader["SHORT_NAME"].ToString();
-                        viewModel.ItemPrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+                    bool foundItem = false;
 
+                    while (await reader.ReadAsync())
+                    {
+                        if (!foundItem)
+                        {
+                            // نقوم بتعيين المعلومات الأساسية للمادة مرة واحدة فقط
+                            viewModel.ItemNo = reader["ITEM_CODE"].ToString();
+                            viewModel.ItemCode = reader["ITEM_BARCODE"].ToString();
+                            viewModel.ItemName = reader["SHORT_NAME"].ToString();
+                            foundItem = true;
+                        }
+
+                        // قراءة نوع السعر والقيمة
+                        decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
+                        decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+
+                        // تعيين السعر حسب نوعه
+                        if (itemPriceType == 1)
+                        {
+                            viewModel.ItemPrice = itemSalePrice;  // سعر الأسواق
+                        }
+                        else if (itemPriceType == 8)
+                        {
+                            viewModel.AqabaPrice = itemSalePrice;  // سعر العقبة
+                        }
+                    }
+
+                    if (foundItem)
+                    {
                         // استرجاع بيانات العروض والاتفاقيات
                         await FetchOffersData(connection, searchTerm, viewModel);
                         await FetchAgreementsData(connection, searchTerm, viewModel);
-
                         return View("GetItemData", viewModel);
                     }
                 }
@@ -121,23 +147,51 @@ public class ItemsController : Controller
 
             // إذا لم يتم العثور على مادة محددة، نبحث بالاسم
             var searchResults = _context.CommdivViews
-                .AsNoTracking()
-                .Where(i => i.FullName.Contains(searchTerm))
-                .Select(i => new AgreementItemViewModel
-                {
-                    ItemCode = i.ItemCode,
-                    FullName = i.FullName,
-                    SalesPrice = i.ItemSalesPrice ?? 0,
-                    Barcode = i.Barcode,
-                    CostPrice = i.COST_PRICE ?? 0,
-                    Country = i.Country,
-                    VolumeUnit = i.VolumeUnit,
-                    VolumeCapacity = i.VolumeCapicity,
-                    BrandName = i.BrandName
-                })
-                .Distinct()
-                .Take(5000)
-                .ToList();
+           .AsNoTracking()
+           .Where(i => i.FullName.Contains(searchTerm))
+           .Select(i => new
+           {
+               i.ItemCode,
+               i.FullName,
+               i.ItemSalesPrice,
+               i.Barcode,
+               i.COST_PRICE,
+               i.Country,
+               i.VolumeUnit,
+               i.VolumeCapicity,
+               i.BrandName,
+               i.CompName,
+               i.AgrmntNo,
+               i.AgrmntStartDate,
+               i.AgrmntEndDate
+           })
+           .AsEnumerable() // نقل المعالجة إلى الذاكرة
+           .GroupBy(i => i.ItemCode) // التجميع حسب كود المادة
+           .Select(g => g.OrderByDescending(i => i.AgrmntNo).First()) // اختيار السجل مع أكبر AgrmntNo
+           .Select(i => new AgreementItemViewModel
+           {
+               ItemCode = i.ItemCode,
+               FullName = i.FullName,
+               SalesPrice = i.ItemSalesPrice ?? 0,
+               Barcode = i.Barcode,
+               CostPrice = i.COST_PRICE ?? 0,
+               Country = i.Country,
+               VolumeUnit = i.VolumeUnit,
+               VolumeCapacity = i.VolumeCapicity,
+               BrandName = i.BrandName,
+               CompanyName = i.CompName,
+               AgrmntNo = i.AgrmntNo,
+               AgrmntStartDate = i.AgrmntStartDate.HasValue ? i.AgrmntStartDate.Value.Date : (DateTime?)null,
+               AgrmntEndDate = i.AgrmntEndDate.HasValue ? i.AgrmntEndDate.Value.Date : (DateTime?)null
+           })
+           .Take(5000)
+           .ToList();
+
+
+
+
+
+
 
             return View("SearchResults", searchResults);
         }
@@ -221,6 +275,138 @@ public class ItemsController : Controller
             return BadRequest("حدث خطأ أثناء التصدير");
         }
     }
+
+
+
+    [HttpGet("ExportToExcel2")]
+    public IActionResult ExportToExcel2(string filterValue, string visibleItems)
+    {
+        try
+        {
+            var query = _context.CommdivViews.AsNoTracking();
+
+            // إذا كان هناك مواد مفلترة، نقوم بتصدير هذه المواد فقط
+            if (!string.IsNullOrEmpty(visibleItems))
+            {
+                var itemCodes = visibleItems.Split(',');
+                query = query.Where(i => itemCodes.Contains(i.ItemCode));
+            }
+
+            var searchResults = query
+                .Select(i => new
+                {
+                    i.ItemCode,
+                    i.FullName,
+                    i.ItemSalesPrice,
+                    i.Barcode,
+                    i.COST_PRICE,
+                    i.Country,
+                    i.VolumeUnit,
+                    i.VolumeCapicity,
+                    i.BrandName,
+                    i.CompName,
+                    i.AgrmntNo,
+                    i.AgrmntStartDate,
+                    i.AgrmntEndDate
+                })
+                .AsEnumerable()
+                .GroupBy(i => i.ItemCode)
+                .Select(g => g.OrderByDescending(i => i.AgrmntNo).First())
+                .Select(i => new AgreementItemViewModel
+                {
+                    ItemCode = i.ItemCode,
+                    FullName = i.FullName,
+                    SalesPrice = i.ItemSalesPrice ?? 0,
+                    Barcode = i.Barcode,
+                    CostPrice = i.COST_PRICE ?? 0,
+                    Country = i.Country,
+                    VolumeUnit = i.VolumeUnit,
+                    VolumeCapacity = i.VolumeCapicity,
+                    BrandName = i.BrandName,
+                    CompanyName = i.CompName,
+                    AgrmntNo = i.AgrmntNo,
+                    AgrmntStartDate = i.AgrmntStartDate.HasValue ? i.AgrmntStartDate.Value.Date : (DateTime?)null,
+                    AgrmntEndDate = i.AgrmntEndDate.HasValue ? i.AgrmntEndDate.Value.Date : (DateTime?)null
+                })
+                .Take(5000)
+                .ToList();
+
+            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            using (var package = new ExcelPackage())
+            {
+                var worksheet = package.Workbook.Worksheets.Add("نتائج البحث");
+
+                // باقي كود إنشاء ملف الإكسل يبقى كما هو...
+                string[] headers = new string[]
+                {
+                "رقم المادة",
+                "الباركود",
+                "اسم المادة",
+                "الاتفاقية",
+                "بداية الاتفاقية",
+                "نهاية الاتفاقية",
+                "البلد",
+                "سعر التكلفة",
+                "السعر",
+                "الشركة"
+                };
+
+                // كتابة العناوين
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    worksheet.Cells[1, i + 1].Value = headers[i];
+                }
+
+                // تنسيق العناوين
+                using (var range = worksheet.Cells[1, 1, 1, headers.Length])
+                {
+                    range.Style.Font.Bold = true;
+                    range.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    range.Style.Fill.BackgroundColor.SetColor(Color.LightBlue);
+                    range.Style.Font.Color.SetColor(Color.Black);
+                }
+
+                // كتابة البيانات
+                int row = 2;
+                foreach (var item in searchResults)
+                {
+                    worksheet.Cells[row, 1].Value = item.ItemCode;
+                    worksheet.Cells[row, 2].Value = item.Barcode;
+                    worksheet.Cells[row, 3].Value = item.FullName;
+                    worksheet.Cells[row, 4].Value = item.AgrmntNo;
+                    worksheet.Cells[row, 5].Value = item.AgrmntStartDate;
+                    worksheet.Cells[row, 6].Value = item.AgrmntEndDate;
+                    worksheet.Cells[row, 7].Value = item.Country;
+                    worksheet.Cells[row, 8].Value = item.CostPrice;
+                    worksheet.Cells[row, 9].Value = item.SalesPrice;
+                    worksheet.Cells[row, 10].Value = item.CompanyName;
+                    row++;
+                }
+
+                // تنسيق التواريخ
+                worksheet.Cells[2, 5, row - 1, 6].Style.Numberformat.Format = "yyyy-mm-dd";
+
+                // تنسيق الأرقام
+                worksheet.Cells[2, 8, row - 1, 9].Style.Numberformat.Format = "#,##0.00";
+
+                // تعديل عرض الأعمدة تلقائياً
+                worksheet.Cells.AutoFitColumns();
+
+                // Right-to-left layout for Arabic
+                worksheet.View.RightToLeft = true;
+
+                var fileBytes = package.GetAsByteArray();
+                string fileName = $"نتائج_البحث_{DateTime.Now:yyyy-MM-dd}.xlsx";
+                return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error exporting to Excel");
+            return BadRequest("حدث خطأ أثناء تصدير البيانات");
+        }
+    }
+
 
 
 

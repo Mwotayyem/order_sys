@@ -45,7 +45,7 @@ namespace MCE_Electronic_Orders.Controllers
                     // تنفيذ الاستعلام الرئيسي
                     using (var command = new OracleCommand(model.Query, connection))
                     {
-                        using (var reader = command.ExecuteReader())
+                        using (var reader = command.ExecuteReader(System.Data.CommandBehavior.SequentialAccess))
                         {
                             var results = new List<Dictionary<string, object>>();
                             while (reader.Read())
@@ -59,6 +59,7 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                             model.Results = results;
                         }
+
                     }
 
                     // إعادة تفعيل المراقبة (اختياري)

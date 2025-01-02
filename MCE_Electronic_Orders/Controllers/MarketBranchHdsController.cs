@@ -961,12 +961,12 @@ WHERE m.MSS_STNO = :ItemCode
 
                             using var insertNewCommand = connection.CreateCommand() as OracleCommand;
                                 insertNewCommand.CommandText = @"
-            INSERT INTO ARMYINV.MASTER_STORE
-            (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
-             MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
-            VALUES
-            (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
-             :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
+                                    INSERT INTO ARMYINV.MASTER_STORE
+                                    (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
+                                     MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
+                                    VALUES
+                                    (:ItemCode, :StoreId, :AgreementNo, :AgreementEndDate, 
+                                     :AgreementStartDate, :CaptureNo, SYSDATE, :MssUserId, :Price)";
 
                                 insertNewCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                                 insertNewCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
@@ -1047,6 +1047,7 @@ WHERE m.MSS_STNO = :ItemCode
      .Select(item => ((dynamic)item).OldAgreementNo)
      .Distinct()
      .ToList();
+                    //كود عشان يجلب ارقام لااتفاقيات القديمة للمادة المدخلة لكي تستخدم في التقرير
                     TempData["OldAgreementNumbers"] = JsonConvert.SerializeObject(oldAgreementNumbers);
                     // إذا كانت هناك مواد بها اختلاف في الاتفاقيات
                     if (conflictingItems.Any())

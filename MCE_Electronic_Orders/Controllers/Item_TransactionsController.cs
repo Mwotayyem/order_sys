@@ -11,6 +11,8 @@ using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.TeamFoundation.TestManagement.WebApi;
 using DocumentFormat.OpenXml.Spreadsheet;
+using System.Data;
+using Oracle.ManagedDataAccess.Types;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -312,9 +314,10 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+
         [HttpPost]
         public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
-    DateTime? startDate, DateTime? endDate, string agrmntNo)
+     DateTime? startDate, DateTime? endDate, string agrmntNo)
         {
             if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
             {
@@ -325,7 +328,6 @@ namespace MCE_Electronic_Orders.Controllers
             List<MarketDataModel> data = new List<MarketDataModel>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
-            // إذا تم إدخال رقم الاتفاقية، نقوم بجلب أرقام المواد أولاً
             if (!string.IsNullOrEmpty(agrmntNo))
             {
                 var items = _context.CommdivViews
@@ -346,113 +348,77 @@ namespace MCE_Electronic_Orders.Controllers
 
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
-                string query = @"
-SELECT 
-    a.MARKET_ID, 
-    a.MARKET_NAME,
-    a.CURYEAR,  
-    a.ITEMNO, 
-    a.ITEMSHORTNAME,
-    Sum(Decode(RECEIPTTYPE,1,ITEMQTY,0)) - Sum(Decode(RECEIPTTYPE,2,ITEMQTY,0)) As ITEMQTY, 
-    a.ITEMPRICE, 
-    a.TOTAL_PRICE, 
-    a.DISCOUNT,
-    a.CREATED_DATE
-FROM 
-    MARKETSDATA.ALL_MARKETS_POSDTL a
-WHERE 
-    1=1";
-
-                List<OracleParameter> parameters = new List<OracleParameter>();
-
-                // تعديل طريقة إضافة شرط المواد
-                if (!string.IsNullOrEmpty(itemNo))
+                try
                 {
-                    var itemNumbers = itemNo.Split(',').Select(i => i.Trim()).ToList();
-                    query += " AND a.ITEMNO IN (";
-                    for (int i = 0; i < itemNumbers.Count; i++)
+                    connection.Open();
+
+                    foreach (var marketId in selectedMarkets)
                     {
-                        string paramName = $":item{i}";
-                        query += (i == 0 ? "" : ",") + paramName;
-                        parameters.Add(new OracleParameter(paramName, OracleDbType.Varchar2) { Value = itemNumbers[i] });
-                    }
-                    query += ")";
-                }
-
-                if (year.HasValue)
-                {
-                    query += " AND a.CURYEAR = :YEAR";
-                    parameters.Add(new OracleParameter("YEAR", OracleDbType.Int32) { Value = year.Value });
-                }
-
-                if (selectedMarkets != null && selectedMarkets.Length > 0)
-                {
-                    query += " AND a.MARKET_ID IN (";
-                    for (int i = 0; i < selectedMarkets.Length; i++)
-                    {
-                        string paramName = $":market{i}";
-                        query += (i == 0 ? "" : ",") + paramName;
-                        parameters.Add(new OracleParameter(paramName, OracleDbType.Varchar2) { Value = selectedMarkets[i] });
-                    }
-                    query += ")";
-                }
-
-                if (startDate.HasValue && endDate.HasValue)
-                {
-                    query += " AND TRUNC(a.CREATED_DATE) BETWEEN :START_DATE AND :END_DATE";
-                    parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date) { Value = startDate.Value });
-                    parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date) { Value = endDate.Value });
-                }
-                else if (startDate.HasValue)
-                {
-                    query += " AND TRUNC(a.CREATED_DATE) >= :START_DATE";
-                    parameters.Add(new OracleParameter("START_DATE", OracleDbType.Date) { Value = startDate.Value });
-                }
-                else if (endDate.HasValue)
-                {
-                    query += " AND TRUNC(a.CREATED_DATE) <= :END_DATE";
-                    parameters.Add(new OracleParameter("END_DATE", OracleDbType.Date) { Value = endDate.Value });
-                }
-
-                using (OracleCommand command = new OracleCommand(query, connection))
-                {
-                    command.BindByName = true;
-                    command.Parameters.AddRange(parameters.ToArray());
-
-                    try
-                    {
-                        connection.Open();
-                        using (OracleDataReader reader = command.ExecuteReader())
+                        foreach (var item in itemNo.Split(','))
                         {
-                            while (reader.Read())
+                            using (OracleCommand command = new OracleCommand())
                             {
-                                var item = new MarketDataModel
+                                command.Connection = connection;
+                                command.CommandText = "BEGIN :result := MARKETSDATA.GET_TAYYEM_DATA(:itemNo, :marketId, :startDate, :endDate); END;";
+                                command.CommandType = CommandType.Text;
+                                command.BindByName = true;
+
+                                // إضافة parameter للـ RefCursor
+                                OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
+                                resultParam.Direction = ParameterDirection.Output;
+                                command.Parameters.Add(resultParam);
+
+                                // إضافة باقي Parameters
+                                command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = item });
+                                command.Parameters.Add(new OracleParameter("marketId", OracleDbType.Varchar2) { Value = marketId });
+
+                                // معالجة التواريخ
+                                if (startDate.HasValue)
+                                    command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate.Value });
+                                else
+                                    command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = DateTime.MinValue });
+
+                                if (endDate.HasValue)
+                                    command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate.Value });
+                                else
+                                    command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = DateTime.MaxValue });
+
+                                // تنفيذ الأمر
+                                command.ExecuteNonQuery();
+
+                                // قراءة النتائج من الـ RefCursor
+                                OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
+
+                                while (reader.Read())
                                 {
-                                    MARKET_ID = reader["MARKET_ID"]?.ToString(),
-                                    MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
-                                    CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
-                                    ITEMNO = reader["ITEMNO"]?.ToString(),
-                                    ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
-                                    ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEMQTY"]) : 0,
-                                    ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
-                                    TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
-                                    DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
-                                    CREATED_DATE = reader["CREATED_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["CREATED_DATE"]) : DateTime.MinValue
-                                };
-                                data.Add(item);
+                                    var marketData = new MarketDataModel
+                                    {
+                                        MARKET_ID = reader["MARKET_ID"]?.ToString(),
+                                        MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
+                                        CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
+                                        ITEMNO = reader["ITEMNO"]?.ToString(),
+                                        ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
+                                        ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEMQTY"]) : 0,
+                                        ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
+                                        TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
+                                        DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
+                                        CREATED_DATE = reader["CREATED_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["CREATED_DATE"]) : DateTime.MinValue
+                                    };
+                                    data.Add(marketData);
+                                }
+                                reader.Close();
                             }
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error executing query: {ex.Message}");
-                        TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
-                        return RedirectToAction("SEARCH");
-                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error executing function: {ex.Message}");
+                    TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
+                    return RedirectToAction("SEARCH");
                 }
             }
 
-            // تجميع البيانات حسب MARKET_ID, ITEMNO و ITEMPRICE
             var groupedData = data
                 .GroupBy(x => new { x.MARKET_ID, x.ITEMNO, x.ITEMPRICE })
                 .Select(g => new MarketDataModel
@@ -468,11 +434,8 @@ WHERE
                     CREATED_DATE = g.First().CREATED_DATE
                 }).ToList();
 
-            // إضافة logging للتحقق من القيم
-
             SEARCH();
             return View(groupedData);
-            
         }
 
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
