@@ -345,7 +345,7 @@
                                                 <td>@Html.DisplayFor(modelItem => item.CreatedUser)</td>
                                                 <td>@Html.DisplayFor(modelItem => item.enterdate)</td>
                                                 <td>
-                                                    <button class="btn btn-danger" onclick="deleteInspection('@item.CaptureNo', '@item.BatchNo', '@itemCode')">حذف</button>
+                                                    <button class="btn btn-danger" onclick="deleteInspection('@item.CaptureNo', '@item.BatchNo', '@itemCode','@item.SeqDtl')">حذف</button>
                                                 </td>
                                             </tr>
                                         }
@@ -555,7 +555,7 @@
  *@
 
 <script type="text/javascript">
-    function deleteInspection(captureNo, batchNo, itemCode) {
+    function deleteInspection(captureNo, batchNo, itemCode , SeqDtl) {
         console.log("Deleting inspection:", captureNo, batchNo, itemCode);
         if (confirm('هل أنت متأكد من أنك تريد حذف هذا العنصر؟')) {
             $.ajax({
@@ -564,7 +564,8 @@
                 data: {
                     captureNo: captureNo,
                     batchNo: batchNo,
-                    itemCode: itemCode
+                    itemCode: itemCode,
+                    SeqDtl : SeqDtl
                 },
                 success: function (result) {
                     if (result.success) {

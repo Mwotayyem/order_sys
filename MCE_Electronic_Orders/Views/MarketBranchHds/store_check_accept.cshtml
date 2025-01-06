@@ -634,6 +634,7 @@
                                         <th>المعاينة</th>
                                         <th>المستودع</th>
                                         <th>نتيجة الفحص</th>
+
                                     </tr>
                                 </thead>
                                 <tbody id='myTable2'>
@@ -661,7 +662,9 @@
                                 <td class='item-qty'>${item.itemqty}</td>
                                 <td>${item.result}</td>
                                 <td>${item.note}</td>
-                                <td>${item.captureno}</td>`;
+                                    <td>${item.captureno}</td>
+                                        <td>${item.batchNo ? 'تمت معاينتها' : ''}</td>
+                                    `;
 
                         // باقي التحققات للأدوار المختلفة
                         if (Role === "div_head") {

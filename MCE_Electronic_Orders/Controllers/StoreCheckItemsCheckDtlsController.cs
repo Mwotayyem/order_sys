@@ -54,7 +54,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         [HttpPost]
-        public JsonResult DeleteInspection(string captureNo, string batchNo, string itemCode)
+        public JsonResult DeleteInspection(string captureNo, string batchNo, string itemCode , string SeqDtl)
         {
             try
             {
