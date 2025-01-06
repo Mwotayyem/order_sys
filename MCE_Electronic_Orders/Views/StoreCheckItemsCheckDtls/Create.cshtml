@@ -422,59 +422,53 @@
 
     });
 
-    $("[id$=BatchNo]").on('keypress', function (e) {
-        if (e.which == 13) {
-            var itm_no = $("#Txt_Barcode").val();
-            var BatchNo = $("#BatchNo").val();
-            var SeqDtl = $("#SeqDtl").val();
+     $("[id$=BatchNo]").on('blur', function () {
+        var itm_no = $("#Txt_Barcode").val();
+        var BatchNo = $("#BatchNo").val();
+        var SeqDtl = $("#SeqDtl").val();
 
-            if (itm_no.length >= 8 ) {
-                $.ajax({
-                    url: "/StoreCheckItemsCheckDtls/GetData",
-                    type: "POST",
-                    data: { "Barcode": itm_no, "BatchNo": BatchNo, "seqdtl": SeqDtl },
-                    success: function (response) {
-                        $(response).each(function () {
+        if (itm_no.length >= 8) {
+            $.ajax({
+                url: "/StoreCheckItemsCheckDtls/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no, "BatchNo": BatchNo, "seqdtl": SeqDtl },
+                success: function (response) {
+                    $(response).each(function () {
+                        $('#Txt_Barcode').val(this.barcode);
 
-                            $('#Txt_Barcode').val(this.barcode);
+                        $('#ItemNo').val(this.itemCode);
+                        $('#ItemNo').prop('readonly', true);
 
-                            $('#ItemNo').val(this.itemCode);
-                            $('#ItemNo').prop('readonly', true);
+                        $('#FullName').val(this.itemname);
+                        $('#FullName').prop('readonly', true);
 
-                            $('#FullName').val(this.itemname);
-                            $('#FullName').prop('readonly', true);
+                        $('#Weight').val(this.weight);
+                        $('#Weight').prop('readonly', true);
 
-                            $('#Weight').val(this.weight);
-                            $('#Weight').prop('readonly', true);
+                        $('#Brand').val(this.brand);
+                        $('#Brand').prop('readonly', true);
 
-                            $('#Brand').val(this.brand);
-                            $('#Brand').prop('readonly', true);
+                        $('#OriginCountry').val(this.originCountry);
+                        $('#OriginCountry').prop('readonly', true);
 
-                            $('#OriginCountry').val(this.originCountry);
-                            $('#OriginCountry').prop('readonly', true);
-
-                            if (this.tesT_RESULT == 2) {
-                                $('#submit_btn').css('display', 'none');
-                                $('#TESTRESULT').append('نتيجة الفحص ناجح');
-
-                            }
-                            else {
-                                $('#submit_btn').css('display', 'block');
-
-                            }
-
-                        })
-                    },
-                    error: function (request, status, error) {
-                        alert("هذه المادة ليست مطابقة للمادة المراد المعاينة عليها")
-                        $('#submit_btn').css('display', 'none');
-
-                        $('#Txt_Barcode').select();
-                    }
-                });
-            }
+                        if (this.tesT_RESULT == 2) {
+                            $('#submit_btn').css('display', 'none');
+                            $('#TESTRESULT').append('نتيجة الفحص ناجح');
+                        }
+                        else {
+                            $('#submit_btn').css('display', 'block');
+                        }
+                    });
+                },
+                error: function (request, status, error) {
+                    alert("هذه المادة ليست مطابقة للمادة المراد المعاينة عليها");
+                    $('#submit_btn').css('display', 'none');
+                    $('#Txt_Barcode').select();
+                }
+            });
         }
     });
+
     $(window).on('load', function () {
         $(".ignorForPdf").hide();
     });

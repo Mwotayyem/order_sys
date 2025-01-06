@@ -68,16 +68,35 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var db = _context)
                 {
                     // تنفيذ الحذف من StoreCheckItemsDtls
-                    var dtlItem = db.StoreCheckItemsDtls.FirstOrDefault(x => x.BatchNo == batchNo);
-                    if (dtlItem != null)
+                    if (long.TryParse(captureNo, out long parsedCaptureNoValue) && long.TryParse(SeqDtl, out long parsedSeqDtlValue))
                     {
-                        dtlItem.BatchNo = null; // حذف قيمة BATCH_NO
-                        Console.WriteLine($"Updated StoreCheckItemsDtls: BatchNo set to null for item with BatchNo {batchNo}");
+                        // البحث عن جميع السجلات المطابقة
+                        var dtlItems = db.StoreCheckItemsDtls.Where(x =>
+                            x.BatchNo == batchNo &&
+                            x.Captureno == parsedCaptureNoValue &&
+                            x.Seq == parsedSeqDtlValue).ToList();
+
+                        if (dtlItems.Any())
+                        {
+                            foreach (var dtlItem in dtlItems)
+                            {
+                                dtlItem.BatchNo = null; // حذف قيمة BatchNo
+                                Console.WriteLine($"Updated StoreCheckItemsDtls: BatchNo set to null for item with BatchNo {batchNo}, CaptureNo {captureNo}, Seq {SeqDtl}");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine($"No items found in StoreCheckItemsDtls with BatchNo {batchNo}, CaptureNo {captureNo}, Seq {SeqDtl}");
+                        }
                     }
                     else
                     {
-                        Console.WriteLine($"No item found in StoreCheckItemsDtls with BatchNo {batchNo}");
+                        Console.WriteLine($"Invalid CaptureNo or SeqDtl format: CaptureNo = {captureNo}, SeqDtl = {SeqDtl}");
                     }
+
+
+
+
 
                     // تنفيذ الحذف من StoreCheckItemsCheckDtls
                     var checkDtlItem = db.StoreCheckItemsCheckDtls.FirstOrDefault(x => x.CaptureNo == parsedCaptureNo && x.BatchNo == batchNo);
