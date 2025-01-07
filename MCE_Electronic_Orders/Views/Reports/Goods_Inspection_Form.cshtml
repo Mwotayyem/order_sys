@@ -131,7 +131,16 @@
                             </td>
                             <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                                 <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-                                    <span style="font-size:10.0pt;">@item.StoreId</span>
+                                    <span style="font-size:10.0pt;">
+                                        @if (item.StoreId == 1000)
+                                        {
+                                            <text>17</text>
+                                        }
+                                        else
+                                        {
+                                            @item.StoreId
+                                        }
+                                    </span>
                                 </p>
                             </td>
                             <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
