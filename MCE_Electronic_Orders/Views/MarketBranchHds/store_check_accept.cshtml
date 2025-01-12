@@ -817,7 +817,10 @@
     });
 
 
-
+    function triggerShowOrderDetails(captureNo) {
+    // البحث عن الزر المطابق لرقم الطلب والضغط عليه
+    jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+}
 
 
     // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب

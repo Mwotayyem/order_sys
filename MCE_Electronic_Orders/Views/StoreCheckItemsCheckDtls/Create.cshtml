@@ -265,7 +265,7 @@
                 <br />
 
                 <div class="form-group">
-                    <input id="submit_btn" type="submit" value="اضافة" class="btn btn-primary" style="display:none" onclick="handleSubmit()" />
+                  <button type="button" class="btn btn-primary" onclick="handleSubmit(event)">اضافة</button>
                 </div>
 
                 @*@{
@@ -375,99 +375,82 @@
 <script src="~/js/bootstrap3.3.4.min.js"></script>
 <script>
 
-    const form = document.getElementById('myForm');
-    form.addEventListener('keypress', function (e) {
-        if (e.keyCode === 13) {
-            e.preventDefault();
-        }
-    });
+  // منع إرسال النموذج عند الضغط على Enter
+const form = document.getElementById('myForm');
+form.addEventListener('keypress', function (e) {
+    if (e.keyCode === 13) {
+        e.preventDefault();
+    }
+});
 
-
-    $("[id$=Txt_Barcode]").on('keypress', function (e) {
-        if (e.which == 13) {
+// معالج حقل الباركود
+$("[id$=Txt_Barcode]").on('keypress', function (e) {
+    if (e.which == 13) {
+        e.preventDefault();
+        if ($(this).val().length >= 8) {
             $('#BatchNo').focus();
             alert('يرجى ادخال رقم التشغيلة');
-            //var itm_no = $("#Txt_Barcode").val();
-            //var BatchNo = $("#BatchNo").val();
-            //var SeqDtl = $("#SeqDtl").val();
-
-            //if (itm_no.length >= 12) {
-            //    $.ajax({
-            //        url: "/StoreCheckItemsCheckDtls/GetData2",
-            //        type: "POST",
-            //        data: { "Barcode": itm_no, "seqdtl": SeqDtl},
-            //        success: function (response) {
-            //            $(response).each(function () {
-            //                if (this.barcode == itm_no)
-            //                {
-            //                    $('#BatchNo').focus();
-            //                    alert('يرجى ادخال رقم التشغيلة');
-            //                }
-            //                else
-            //                {
-            //                    if (this.barcode==null) {
-            //                        alert("هذه المادة غير موجودة")
-            //                        $('#Txt_Barcode').select();
-            //                    }
-            //                }
-            //            })
-            //        },
-            //        error: function (request, status, error) {
-            //            alert("هذه المادة غير موجودة")
-            //            $('#Txt_Barcode').select();
-            //        }
-            //    });
-            //}
         }
+        // منع إرسال الطلب عند الضغط على Enter
+        return false;
+    }
+});
 
-    });
+// معالج حقل رقم التشغيلة
+$("[id$=BatchNo]").on('blur', function () {
+    const itm_no = $("#Txt_Barcode").val();
+    const BatchNo = $("#BatchNo").val();
+    const SeqDtl = $("#SeqDtl").val();
 
-     $("[id$=BatchNo]").on('blur', function () {
-        var itm_no = $("#Txt_Barcode").val();
-        var BatchNo = $("#BatchNo").val();
-        var SeqDtl = $("#SeqDtl").val();
+    // التحقق من طول الباركود ووجود رقم التشغيلة
+    if (!itm_no || itm_no.length < 8 || !BatchNo) {
+        return;
+    }
 
-        if (itm_no.length >= 8) {
-            $.ajax({
-                url: "/StoreCheckItemsCheckDtls/GetData",
-                type: "POST",
-                data: { "Barcode": itm_no, "BatchNo": BatchNo, "seqdtl": SeqDtl },
-                success: function (response) {
-                    $(response).each(function () {
-                        $('#Txt_Barcode').val(this.barcode);
+    // مسح النتائج السابقة
+    $('#submit_btn').css('display', 'none');
+    $('#TESTRESULT').empty();
 
-                        $('#ItemNo').val(this.itemCode);
-                        $('#ItemNo').prop('readonly', true);
+    $.ajax({
+        url: "/StoreCheckItemsCheckDtls/GetData",
+        type: "POST",
+        data: { "Barcode": itm_no, "BatchNo": BatchNo, "seqdtl": SeqDtl },
+        success: function (response) {
+            if (!response || response.length === 0) {
+                alert("هذه المادة ليست مطابقة للمادة المراد المعاينة عليها");
+                $('#Txt_Barcode').select();
+                return;
+            }
 
-                        $('#FullName').val(this.itemname);
-                        $('#FullName').prop('readonly', true);
+            $(response).each(function () {
+                $('#Txt_Barcode').val(this.barcode);
 
-                        $('#Weight').val(this.weight);
-                        $('#Weight').prop('readonly', true);
+                const fields = {
+                    'ItemNo': this.itemCode,
+                    'FullName': this.itemname,
+                    'Weight': this.weight,
+                    'Brand': this.brand,
+                    'OriginCountry': this.originCountry
+                };
 
-                        $('#Brand').val(this.brand);
-                        $('#Brand').prop('readonly', true);
+                Object.entries(fields).forEach(([field, value]) => {
+                    $(`#${field}`).val(value).prop('readonly', true);
+                });
 
-                        $('#OriginCountry').val(this.originCountry);
-                        $('#OriginCountry').prop('readonly', true);
-
-                        if (this.tesT_RESULT == 2) {
-                            $('#submit_btn').css('display', 'none');
-                            $('#TESTRESULT').append('نتيجة الفحص ناجح');
-                        }
-                        else {
-                            $('#submit_btn').css('display', 'block');
-                        }
-                    });
-                },
-                error: function (request, status, error) {
-                    alert("هذه المادة ليست مطابقة للمادة المراد المعاينة عليها");
+                if (this.tesT_RESULT === 2) {
                     $('#submit_btn').css('display', 'none');
-                    $('#Txt_Barcode').select();
+                    $('#TESTRESULT').text('نتيجة الفحص ناجح');
+                } else {
+                    $('#submit_btn').css('display', 'block');
                 }
             });
+        },
+        error: function () {
+            $('#submit_btn').css('display', 'none');
+            $('#Txt_Barcode').select();
         }
     });
+});
 
     $(window).on('load', function () {
         $(".ignorForPdf").hide();
@@ -484,69 +467,78 @@
 
 </script>
 <script>
-   $(function () {
-        var MSG = '@TempData["Message"]';
-        if (MSG != null && MSG != '') {
-            alert(MSG)
-        }
+  $(function () {
+    var MSG = '@TempData["Message"]';
+    if (MSG != null && MSG != '') {
+        alert(MSG);
+        // بعد عرض رسالة النجاح:
+        window.opener.triggerShowOrderDetails('@Model.CaptureNo'); // تمرير رقم الطلب
+        window.close();
+    }
+});
+</script>
+<script>
 
+// تعديل دالة handleSubmit لتتضمن تعطيل رسالة التأكيد
+function handleSubmit(e) {
+    if (e) {
+        e.preventDefault();
+    }
+
+    var formData = new FormData($('#myForm')[0]);
+
+    $.ajax({
+        url: $('#myForm').attr('action'),
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(response) {
+            if (response.success) {
+                showConfirmation = false; // تعطيل رسالة التأكيد عند نجاح الحفظ
+                alert(response.message);
+                var captureNo = $('#CaptureNo').val();
+
+                if (window.opener && !window.opener.closed) {
+                    window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+                    window.close();
+                }
+            } else {
+                alert(response.message);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('خطأ:', error);
+            alert('حدث خطأ في الاتصال: ' + error);
+        }
     });
-</script>
-@* <script>
-    function handleSubmit() {
-        const { message, canSubmit } = calculateProductAge();
+}
 
-        if (!canSubmit) {
-            alert(message);
-            return false; // Prevent form submission
-        }
-
-        // If we can submit, proceed with form submission
-        document.getElementById('submit_btn').form.submit();
-        return true;
+// دالة إغلاق النافذة والعودة
+function closeAndReloadParent() {
+    showConfirmation = false;
+    if (window.opener && !window.opener.closed) {
+        window.opener.location.reload();
     }
+    window.close();
+}
 
-    function calculateProductAge() {
-        const productionDate = new Date(document.getElementById('StartDate').value);
-        const expirationDate = new Date(document.getElementById('EndDate').value);
-        const inspectionDate = new Date(document.getElementById('enterdate').value);
+// إضافة مستمع أحداث عند تحميل الصفحة
+$(document).ready(function() {
+    // تعطيل التأكيد عند النقر على زر الرجوع
+    $('input[value="رجوع"]').click(function() {
+        showConfirmation = false;
+    });
 
-        const totalAge = (expirationDate - productionDate) / (1000 * 60 * 60 * 24); // in days
-        const totalMonths = totalAge / 30.44; // in months
-
-        const elapsedAge = (inspectionDate - productionDate) / (1000 * 60 * 60 * 24); // in days
-        const elapsedMonths = elapsedAge / 30.44; // in months
-
-        let message = '';
-        let canSubmit = true;
-        let totalPenaltyMonths = 0;
-
-        if (totalMonths < 24) { // Less than two years
-            if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths) {
-                totalPenaltyMonths = Math.floor(elapsedMonths - 0.4 * totalMonths);
-                message = `تجاوز تاريخ الإنتاج 40% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: ${totalPenaltyMonths}%.`;
-                canSubmit = false;
-            } else if (elapsedMonths > 0.5 * totalMonths) {
-                message = 'تجاوز تاريخ الإنتاج 50% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.';
-                canSubmit = false;
-            }
-        } else { // Two years or more
-            if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths) {
-                totalPenaltyMonths = Math.floor(elapsedMonths - 0.75 * totalMonths);
-                message = `تجاوز تاريخ الإنتاج 75% من عمر المنتج. سيتم تطبيق غرامة 1% عن كل شهر تجاوز. الغرامة الإجمالية: ${totalPenaltyMonths}%.`;
-                canSubmit = false;
-            } else if (elapsedMonths > 0.8 * totalMonths) {
-                message = 'تجاوز تاريخ الإنتاج 80% من عمر المنتج. يرجى مراجعة مدير عام المؤسسة.';
-                canSubmit = false;
-            }
+    // تعطيل إرسال النموذج عند الضغط على Enter
+    $('#myForm').on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            return false;
         }
-
-        return { message, canSubmit };
-    }
-
-
-</script>
- *@
+    });
+});
+    </script>
 
 <script type="text/javascript">
     function deleteInspection(captureNo, batchNo, itemCode , SeqDtl) {
@@ -564,6 +556,15 @@
                 success: function (result) {
                     if (result.success) {
                         alert('تم حذف العنصر بنجاح');
+                         var captureNo = $('#CaptureNo').val();
+
+                // أولاً نتأكد من وجود النافذة الأم
+                if (window.opener && !window.opener.closed) {
+                    // تفعيل زر عرض تفاصيل الطلب في النافذة الأم
+                    window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+                    // ثم إغلاق النافذة المنبثقة
+                    window.close();
+                }
                         window.close();
                     } else {
                         alert('حدث خطأ أثناء الحذف: ' + result.message);
@@ -579,28 +580,25 @@
 </script>
 
 <script>
-    // تعريف متغير للتحكم في عرض رسالة التأكيد
-    let showConfirmation = true;
+ let showConfirmation = true;
 
-    // إضافة مستمع حدث قبل إغلاق النافذة
-    window.addEventListener('beforeunload', function (e) {
-        // لا نريد عرض رسالة التأكيد إذا تم النقر على زر "رجوع"
-        if (showConfirmation) {
-            // النص الذي سيظهر في رسالة التأكيد
-            e.preventDefault();
-            e.returnValue = 'هل أنت متأكد من الخروج؟ لن يتم حفظ المعلومات!';
-            return e.returnValue;
-        }
-    });
+// إضافة مستمع حدث قبل إغلاق النافذة
+window.addEventListener('beforeunload', function (e) {
+    if (showConfirmation) {
+        e.preventDefault();
+        e.returnValue = 'هل أنت متأكد من الخروج؟ لن يتم حفظ المعلومات!';
+        return e.returnValue;
+    }
+});
 
     // تعديل دالة closeAndReloadParent لتتجاوز رسالة التأكيد
-    function closeAndReloadParent() {
-        showConfirmation = false; // تعطيل رسالة التأكيد عند النقر على زر "رجوع"
-        if (window.opener && !window.opener.closed) {
-            window.opener.location.reload();
-        }
-        window.close();
-    }
+    // function closeAndReloadParent() {
+    //     showConfirmation = false; // تعطيل رسالة التأكيد عند النقر على زر "رجوع"
+    //     if (window.opener && !window.opener.closed) {
+    //         window.opener.location.reload();
+    //     }
+    //     window.close();
+    // }
 
     // إضافة مستمع حدث عند تقديم النموذج
     document.getElementById('myForm').addEventListener('submit', function () {

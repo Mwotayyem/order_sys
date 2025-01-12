@@ -213,8 +213,7 @@ namespace MCE_Electronic_Orders.Controllers
             // Check if saving is allowed
             if (!canSubmit)
             {
-                TempData["Message"] = message;
-                return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), 0, 0));
+                return Json(new { success = false, message = message });
             }
 
             // تابع العملية كما هي إذا لم يكن هناك غرامة
@@ -276,19 +275,22 @@ namespace MCE_Electronic_Orders.Controllers
                     _context.Add(storeCheckItemsCheckDtl);
                     await _context.SaveChangesAsync();
 
-                    TempData["Message"] = "";
-                    return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result?.Result ?? "0"), long.Parse(total_qty.ToString())));
+                    return Json(new { success = true, message = "تم الحفظ بنجاح" });
                 }
+
             }
             else
             {
-                TempData["Message"] = "هذه المادة تمت عليها المعاينة مسبقاً";
-                return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(CheckIfExisit[0].Result.ToString()), long.Parse(total_qty.ToString())));
+                if (CheckIfExisit.Count > 0)
+                {
+                    return Json(new { success = false, message = "هذه المادة تمت عليها المعاينة مسبقاً" });
+                }
             }
 
-            TempData["Message"] = "هناك خطأ ما";
-            return View("create", Get_Collections_Sotres(storeCheckItemsCheckDtl.SeqDtl.ToString(), storeCheckItemsCheckDtl.CaptureNo.ToString(), int.Parse(result?.Result ?? "0"), long.Parse(total_qty.ToString())));
+            return Json(new { success = false, message = "هناك خطأ ما" });
+
         }
+
 
 
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
@@ -435,128 +437,45 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult GetData(string Barcode, string BatchNo, string seqdtl)
         {
-            if (Barcode != null && Barcode.Length >= 8)
+            try
             {
-                Int64 CompNo = 0;
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntNo);
-                if (CompNo == 0)
+                if (string.IsNullOrEmpty(Barcode) || Barcode.Length < 8 ||
+                    string.IsNullOrEmpty(seqdtl) || !long.TryParse(seqdtl, out long seqDtlNum))
                 {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode).Max(d => d.AgrmntCompCode);
-
+                    return Json(null);
                 }
 
-                var _commdiv = _context.CommdivViews.Select(o => new { o.ItemCode, o.Barcode, o.FullName, o.Country, o.VolumeCapicity, o.VolumeUnit, o.BrandName }).Where(m => m.Barcode == Barcode).ToList();
+                var query = from d in _context.StoreCheckItemsDtls
+                            join h in _context.CommdivViews on d.Itemno equals h.ItemCode
+                            join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
+                            from g in store_check_dtl.DefaultIfEmpty()
+                            where d.Barcode == Barcode && d.Seq == seqDtlNum
+                            select new
+                            {
+                                Itemno = h.ItemCode,
+                                BatchNo = d.BatchNo,
+                                Itemname = h.FullName,
+                                Barcode = d.Barcode,
+                                Brand = h.BrandName,
+                                Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
+                                OriginCountry = h.Country,
+                            };
 
-                //var _imag =_context.ItemImages.Select(o=> new { o.Barcode,o.ItemCode,o.ImageFile}).Where(m => m.Barcode == Barcode).ToList();
-
-                var _Item = (from d in _context.StoreCheckItemsDtls
-                             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                             from g in store_check_dtl.DefaultIfEmpty()
-                             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                             select new
-                             {
-                                 Itemno = h.ItemCode,
-                                 BatchNo = d.BatchNo,
-                                 Itemname = h.FullName,
-                                 Barcode = d.Barcode,
-                                 Brand = h.BrandName,
-                                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                                 OriginCountry = h.Country,
-
-
-                             }).Where(m => m.Barcode == Barcode && (m.BatchNo.ToString().ToLower().Trim() == BatchNo.ToString().ToLower().Trim() || m.BatchNo == null)).Distinct().ToList();
-
-
-                //var _Item = (from d in _context.StoreCheckItemsDtls
-                //             join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                //             join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                //             from g in store_check_dtl.DefaultIfEmpty()
-                //             where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                //             select new
-                //             {
-                //                 Itemno = h.ItemCode,
-                //                 BatchNo = d.BatchNo,
-                //                 Itemname = h.FullName,
-                //                 Barcode = d.Barcode,
-                //                 Brand = h.BrandName,
-                //                 Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                //                 TEST_RESULT = d.TEST_RESULT,
-                //             }).Where(m => m.Barcode == Barcode).Distinct().ToList();
-
-                // var _Item = (from d in _context.StoreCheckItemsDtls
-                //join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                //join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                //from g in store_check_dtl.DefaultIfEmpty()
-                //where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                //select new
-                //{
-                //    Itemno = h.ItemCode,
-                //    BatchNo = d.BatchNo,
-                //    Itemname = h.FullName,
-                //    Barcode = d.Barcode,
-                //    Brand = h.BrandName,
-                //    Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                //    TEST_RESULT = d.TEST_RESULT,
-                //    ItemImage = g.ImageFile != null ? Convert.ToBase64String(g.ImageFile) : null, // تحويل الصورة إلى Base64
-
-                //}).Where(m => m.Barcode == Barcode).Distinct().ToList();
-
-
-
-
-                //_Item[0].Weight = _commdiv[0].VolumeCapicity.ToString() + _commdiv[0].VolumeUnit.ToString();
-
-                if (_Item.Count() > 0)
+                // إضافة شرط BatchNo فقط إذا تم توفيره
+                if (!string.IsNullOrEmpty(BatchNo))
                 {
-                    //_Item = (from d in _context.StoreCheckItemsDtls
-                    //         join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                    //         join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                    //         from g in store_check_dtl.DefaultIfEmpty()
-                    //         where d.Barcode == Barcode && d.Seq == long.Parse(seqdtl)
-                    //         select new
-                    //         {
-                    //             Itemno = h.ItemCode,
-                    //             BatchNo = d.BatchNo,
-                    //             Itemname = h.FullName,
-                    //             Barcode = d.Barcode,
-                    //             Brand = h.BrandName,
-                    //             Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                    //             TEST_RESULT = d.TEST_RESULT,
-                    //             ItemImage = g.ImageFile != null ? Convert.ToBase64String(g.ImageFile) : null, // تحويل الصورة إلى Base64
-                    //         }).Where(m => m.Barcode == Barcode).Distinct().ToList();
-
-                    //_Item = (from d in _context.StoreCheckItemsDtls
-                    //         join h in _context.CommdivViews on d.Itemno equals h.ItemCode
-                    //         join a in _context.ItemImages on d.Itemno equals a.ItemCode into store_check_dtl
-                    //         from g in store_check_dtl.DefaultIfEmpty()
-                    //         where d.Barcode == Barcode && d.BatchNo == BatchNo
-                    //         select new
-                    //         {
-                    //             Itemno = h.ItemCode,
-                    //             BatchNo = d.BatchNo,
-                    //             Itemname = h.FullName,
-                    //             Barcode = d.Barcode,
-                    //             Brand = h.BrandName,
-                    //             Weight = h.VolumeCapicity.ToString() + h.VolumeUnit.ToString(),
-                    //             TEST_RESULT = d.TEST_RESULT,
-                    //             ItemImage = g.ImageFile,
-                    //         }).Where(m => m.Barcode == Barcode).Distinct().ToList();
-
-                    return new JsonResult(_Item.ToList());
+                    query = query.Where(m => m.BatchNo.ToString().ToLower().Trim() == BatchNo.ToLower().Trim() ||
+                                           m.BatchNo == null);
                 }
-                else
-                {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-                }
+                var result = query.Distinct().ToList();
+                return Json(result);
             }
-            else
+            catch (Exception ex)
             {
-                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
+                // يمكنك تسجيل الخطأ هنا إذا كنت ترغب
+                return Json(null);
             }
-
         }
 
 

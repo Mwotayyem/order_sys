@@ -314,10 +314,9 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-
         [HttpPost]
         public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
-     DateTime? startDate, DateTime? endDate, string agrmntNo)
+            DateTime? startDate, DateTime? endDate, string agrmntNo)
         {
             if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
             {
@@ -359,34 +358,23 @@ namespace MCE_Electronic_Orders.Controllers
                             using (OracleCommand command = new OracleCommand())
                             {
                                 command.Connection = connection;
-                                command.CommandText = "BEGIN :result := MARKETSDATA.GET_TAYYEM_DATA(:itemNo, :marketId, :startDate, :endDate); END;";
+                                command.CommandText = "BEGIN :result := MARKETSDATA.GET_SALES_DATA(:itemNo, :marketId, :startDate, :endDate); END;";
                                 command.CommandType = CommandType.Text;
                                 command.BindByName = true;
 
-                                // إضافة parameter للـ RefCursor
                                 OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
                                 resultParam.Direction = ParameterDirection.Output;
                                 command.Parameters.Add(resultParam);
 
-                                // إضافة باقي Parameters
                                 command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = item });
                                 command.Parameters.Add(new OracleParameter("marketId", OracleDbType.Varchar2) { Value = marketId });
+                                command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date)
+                                { Value = startDate ?? DateTime.MinValue });
+                                command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date)
+                                { Value = endDate ?? DateTime.MaxValue });
 
-                                // معالجة التواريخ
-                                if (startDate.HasValue)
-                                    command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate.Value });
-                                else
-                                    command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = DateTime.MinValue });
-
-                                if (endDate.HasValue)
-                                    command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate.Value });
-                                else
-                                    command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = DateTime.MaxValue });
-
-                                // تنفيذ الأمر
                                 command.ExecuteNonQuery();
 
-                                // قراءة النتائج من الـ RefCursor
                                 OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
 
                                 while (reader.Read())
@@ -398,11 +386,13 @@ namespace MCE_Electronic_Orders.Controllers
                                         CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
                                         ITEMNO = reader["ITEMNO"]?.ToString(),
                                         ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
-                                        ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEMQTY"]) : 0,
+                                        SaleQt = reader["SaleQt"] != DBNull.Value ? Convert.ToDecimal(reader["SaleQt"]) : 0,
+                                        ReturnQt = reader["ReturnQt"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnQt"]) : 0,
+                                        ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : 0,
                                         ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
                                         TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
                                         DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
-                                        CREATED_DATE = reader["CREATED_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["CREATED_DATE"]) : DateTime.MinValue
+                                        FINAL_DISCOUNT = reader["FINAL_DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["FINAL_DISCOUNT"]) : 0
                                     };
                                     data.Add(marketData);
                                 }
@@ -415,29 +405,15 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     Console.WriteLine($"Error executing function: {ex.Message}");
                     TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
-                    return RedirectToAction("SEARCH");
+
+
+
                 }
             }
-
-            var groupedData = data
-                .GroupBy(x => new { x.MARKET_ID, x.ITEMNO, x.ITEMPRICE })
-                .Select(g => new MarketDataModel
-                {
-                    MARKET_ID = g.Key.MARKET_ID,
-                    MARKET_NAME = g.First().MARKET_NAME,
-                    CURYEAR = g.First().CURYEAR,
-                    ITEMNO = g.Key.ITEMNO,
-                    ITEMSHORTNAME = g.First().ITEMSHORTNAME,
-                    ITEMQTY = g.Sum(x => x.ITEMQTY),
-                    ITEMPRICE = g.Key.ITEMPRICE,
-                    TOTAL_PRICE = g.Sum(x => x.TOTAL_PRICE),
-                    CREATED_DATE = g.First().CREATED_DATE
-                }).ToList();
-
             SEARCH();
-            return View(groupedData);
+            return View(data);
+           
         }
-
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
         [HttpGet]
             public IActionResult SEARCH()

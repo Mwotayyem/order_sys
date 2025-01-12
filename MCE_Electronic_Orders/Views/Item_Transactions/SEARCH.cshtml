@@ -274,10 +274,13 @@
                 <th class="sortable">السنة</th>
                 <th class="sortable">رقم المادة</th>
                 <th class="sortable">اسم المادة</th>
-                <th>الكمية</th>
+                <th>كمية المبيعات</th>
+                <th>كمية المرتجع</th>
+                <th>صافي الكمية</th>
                 <th>السعر</th>
                 <th>المجموع</th>
-                @*     <th>تاريخ الفاتوره</th> *@
+               @*  <th>الخصم</th> *@
+                <th>صافي الخصم</th>
             </tr>
         </thead>
         <tbody>
@@ -289,10 +292,13 @@
                     <td>@item.CURYEAR</td>
                     <td>@item.ITEMNO</td>
                     <td>@item.ITEMSHORTNAME</td>
-                    <td>@item.ITEMQTY</td>
+                    <td>@item.SaleQt.ToString("N2")</td>
+                    <td>@item.ReturnQt.ToString("N2")</td>
+                    <td>@item.ITEMQTY.ToString("N2")</td>
                     <td>@item.ITEMPRICE.ToString("N2")</td>
                     <td>@item.TOTAL_PRICE.ToString("N2")</td>
-                    @*   <td>@item.CREATED_DATE.ToString("dd/MM/yyyy")</td> *@
+                   @*  <td>@item.DISCOUNT.ToString("N2")</td> *@
+                    <td>@item.FINAL_DISCOUNT.ToString("N2")</td>
                 </tr>
             }
         </tbody>
@@ -779,29 +785,3 @@ else
     // إضافة معالج الحدث لزر التصدير
     $('#exportToExcel').on('click', exportTableToExcel);</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
-@* <script>
-        $(document).ready(function() {
-        $('#agrmntNo').on('change', function() {
-            var agrmntNo = $(this).val();
-            if (agrmntNo) {
-                $.ajax({
-                    url: '/Item_Transactions/GetDataByAgrmntNo',
-                    type: 'POST',
-                    data: {
-                        AgrmntNo: agrmntNo,
-                        CompNo: 0 // أو القيمة المناسبة
-                    },
-                    success: function(response) {
-                        // تخزين أرقام المواد في مصفوفة
-                        var itemCodes = response.map(item => item.itemCode);
-                        // تعيين القيمة في حقل رقم المادة
-                        $('#itemNo').val(itemCodes.join(','));
-                    },
-                    error: function(error) {
-                        console.error('Error:', error);
-                    }
-                });
-            }
-        });
-    });
-</script> *@

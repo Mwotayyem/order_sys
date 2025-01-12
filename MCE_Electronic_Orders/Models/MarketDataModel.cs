@@ -14,10 +14,15 @@ namespace MCE_Electronic_Orders.Models
         public string ITEMNO { get; set; }
         public string ITEMSHORTNAME { get; set; }
         public string ITMUNIT { get; set; }
-        public int ITEMQTY { get; set; }
+        // تغيير النوع من int إلى decimal
+        public decimal ITEMQTY { get; set; }
+        // إضافة الحقول الجديدة
+        public decimal SaleQt { get; set; }
+        public decimal ReturnQt { get; set; }
         public decimal ITEMPRICE { get; set; }
         public decimal TOTAL_PRICE { get; set; }
         public decimal DISCOUNT { get; set; }
+        public decimal FINAL_DISCOUNT { get; set; }
         public string POS_STATUS { get; set; }
         public DateTime CREATED_DATE { get; set; }
         public DateTime? MODIFIED_DATE { get; set; }
