@@ -125,7 +125,7 @@ public class ItemsController : Controller
                         decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
 
                         // تعيين السعر حسب نوعه
-                        if (itemPriceType == 1)
+                        if (itemPriceType != 8)
                         {
                             viewModel.ItemPrice = itemSalePrice;  // سعر الأسواق
                         }

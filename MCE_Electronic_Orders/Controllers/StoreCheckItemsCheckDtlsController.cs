@@ -428,12 +428,6 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-
-
-
-
-
-
         [HttpPost]
         public JsonResult GetData(string Barcode, string BatchNo, string seqdtl)
         {

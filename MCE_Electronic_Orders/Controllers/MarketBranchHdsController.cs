@@ -2435,7 +2435,7 @@ namespace MCE_Electronic_Orders.Controllers
 [FromForm] string agrmntNo)
         {
             try
-            {
+             {
                 // Validate required fields
                 if (result == null || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
                 {
@@ -2537,66 +2537,110 @@ namespace MCE_Electronic_Orders.Controllers
                         using (var checkCommand = connection.CreateCommand())
                         {
                             checkCommand.CommandText = @"
-                    SELECT MSS_STNO AS ItemNo, 
-                           MSS_STORE AS StoreId, 
-                           MSS_LINKNO AS OldAgreementNo,
-                           MSS_PRICE AS OldPrice
-                    FROM ARMYINV.MASTER_STORE
-                    WHERE MSS_STNO = :ItemCode
-                    AND MSS_STORE = :StoreId
-                    AND MSS_STOP IS NULL";
+    SELECT MSS_STNO AS ItemNo, 
+           MSS_STORE AS StoreId, 
+           MSS_LINKNO AS OldAgreementNo,
+           MSS_PRICE AS OldPrice
+    FROM ARMYINV.MASTER_STORE
+    WHERE MSS_STNO = :ItemCode
+    AND MSS_STORE = :StoreId
+    AND MSS_STOP IS NULL";
 
                             checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                             checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
 
+                            // تسجيل الاستعلام والمعاملات
+                            Console.WriteLine("Executing Query with Parameters:");
+                            Console.WriteLine(JsonConvert.SerializeObject(new
+                            {
+                                Query = checkCommand.CommandText,
+                                Parameters = new
+                                {
+                                    ItemCode = item.Itemno,
+                                    StoreId = convertedStoreId
+                                }
+                            }, Formatting.Indented));
+
                             using var reader = await checkCommand.ExecuteReaderAsync();
                             if (await reader.ReadAsync())
                             {
+                                // تسجيل نتيجة الاستعلام
+                                var queryResult = new
+                                {
+                                    ItemNo = reader["ItemNo"].ToString(),
+                                    StoreId = reader["StoreId"].ToString(),
+                                    OldAgreementNo = reader["OldAgreementNo"].ToString(),
+                                    OldPrice = reader["OldPrice"].ToString()
+                                };
+
+                                Console.WriteLine("Query Result:");
+                                Console.WriteLine(JsonConvert.SerializeObject(queryResult, Formatting.Indented));
+
                                 // Update existing item in MASTER_STORE
                                 using (var updateCommand = connection.CreateCommand())
                                 {
                                     updateCommand.CommandText = @"
-                                    UPDATE ARMYINV.MASTER_STORE
-                                    SET MSS_PRICE = :NewPrice,
-                                        MSS_ENTER_DATE = SYSDATE,
-                                        MSS_USERID = :MssUserId,
-                                        MSS_EXDATE = TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
-                                        MSS_STDATE = TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
-                                        MSS_ORDER = :CaptureNo,           -- رقم التوريدة
-                                        MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
-                                    WHERE MSS_STNO = :ItemCode 
-                                    AND MSS_STORE = :StoreId
-                                    AND MSS_STOP IS NULL";
+            UPDATE ARMYINV.MASTER_STORE
+            SET MSS_PRICE = :NewPrice,
+                MSS_ENTER_DATE = SYSDATE,
+                MSS_USERID = :MssUserId,
+                MSS_EXDATE = TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
+                MSS_STDATE = TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
+                MSS_ORDER = :CaptureNo,           -- رقم التوريدة
+                MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
+            WHERE MSS_STNO = :ItemCode 
+            AND MSS_STORE = :StoreId
+            AND MSS_STOP IS NULL";
 
                                     updateCommand.Parameters.Clear();
-                                    updateCommand.Parameters.Add("NewPrice", OracleDbType.Decimal).Value = item.CostPrice;         // سعر المنتج
+                                    updateCommand.Parameters.Add("NewPrice", OracleDbType.Decimal).Value = item.CostPrice;
                                     updateCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
                                     updateCommand.Parameters.Add("AgreementEndDate", OracleDbType.Varchar2).Value = agrmntEndDate;
                                     updateCommand.Parameters.Add("AgreementStartDate", OracleDbType.Varchar2).Value = agrmntStartDate;
-                                    updateCommand.Parameters.Add("CaptureNo", OracleDbType.Int32).Value = storeCheckItemsHd.Captureno;  // رقم التوريدة
-                                    updateCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;          // رقم الاتفاقية
+                                    updateCommand.Parameters.Add("CaptureNo", OracleDbType.Int32).Value = storeCheckItemsHd.Captureno;
+                                    updateCommand.Parameters.Add("AgreementNo", OracleDbType.Varchar2).Value = agrmntNo;
                                     updateCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                                     updateCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
 
+                                    // تسجيل عملية التحديث
+                                    Console.WriteLine("Executing Update with Parameters:");
+                                    Console.WriteLine(JsonConvert.SerializeObject(new
+                                    {
+                                        UpdateQuery = updateCommand.CommandText,
+                                        UpdateParameters = new
+                                        {
+                                            NewPrice = item.CostPrice,
+                                            MssUserId = User.Identity.Name,
+                                            AgreementEndDate = agrmntEndDate,
+                                            AgreementStartDate = agrmntStartDate,
+                                            CaptureNo = storeCheckItemsHd.Captureno,
+                                            AgreementNo = agrmntNo,
+                                            ItemCode = item.Itemno,
+                                            StoreId = convertedStoreId
+                                        }
+                                    }, Formatting.Indented));
 
                                     await updateCommand.ExecuteNonQueryAsync();
                                     updatedItems.Add($"{item.Itemno} (تم التحديث)");
+                                    Console.WriteLine($"Item updated successfully: {item.Itemno}");
                                 }
                             }
                             else
                             {
+                                Console.WriteLine($"No existing record found for ItemCode: {item.Itemno}, StoreId: {convertedStoreId}");
+
                                 // Insert new item into MASTER_STORE
                                 using (var insertCommand = connection.CreateCommand())
                                 {
                                     insertCommand.CommandText = @"
-                            INSERT INTO ARMYINV.MASTER_STORE
-                            (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
-                             MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
-                            VALUES
-                            (:ItemCode, :StoreId, :AgreementNo, 
-                             TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
-                             TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
-                             :CaptureNo, SYSDATE, :MssUserId, :Price)";
+            INSERT INTO ARMYINV.MASTER_STORE
+            (MSS_STNO, MSS_STORE, MSS_LINKNO, MSS_EXDATE, MSS_STDATE, 
+             MSS_ORDER, MSS_ENTER_DATE, MSS_USERID, MSS_PRICE)
+            VALUES
+            (:ItemCode, :StoreId, :AgreementNo, 
+             TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
+             TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
+             :CaptureNo, SYSDATE, :MssUserId, :Price)";
 
                                     insertCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                                     insertCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
@@ -2607,8 +2651,27 @@ namespace MCE_Electronic_Orders.Controllers
                                     insertCommand.Parameters.Add("MssUserId", OracleDbType.Varchar2).Value = User.Identity.Name;
                                     insertCommand.Parameters.Add("Price", OracleDbType.Decimal).Value = item.CostPrice;
 
+                                    // تسجيل عملية الإدراج
+                                    Console.WriteLine("Executing Insert with Parameters:");
+                                    Console.WriteLine(JsonConvert.SerializeObject(new
+                                    {
+                                        InsertQuery = insertCommand.CommandText,
+                                        InsertParameters = new
+                                        {
+                                            ItemCode = item.Itemno,
+                                            StoreId = convertedStoreId,
+                                            AgreementNo = agrmntNo,
+                                            AgreementEndDate = agrmntEndDate,
+                                            AgreementStartDate = agrmntStartDate,
+                                            CaptureNo = storeCheckItemsHd.Captureno,
+                                            MssUserId = User.Identity.Name,
+                                            Price = item.CostPrice
+                                        }
+                                    }, Formatting.Indented));
+
                                     await insertCommand.ExecuteNonQueryAsync();
                                     addedItems.Add($"{item.Itemno} (تمت الإضافة)");
+                                    Console.WriteLine($"Item inserted successfully: {item.Itemno}");
                                 }
                             }
                         }
@@ -2622,12 +2685,12 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Rollback the transaction in case of an error
                     await transaction.RollbackAsync();
-                    return Json(new { success = false, message = $"خطأ في العملية: {ex.Message}" });
+                    return Json(new { success = false, message = $"خطأ في العملية: {ex.InnerException.ToString()}" });
                 }
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = $"خطأ غير متوقع: {ex.Message}" });
+                return Json(new { success = false, message = $"خطأ غير متوقع: {ex.InnerException.ToString()}" });
             }
         }
 
