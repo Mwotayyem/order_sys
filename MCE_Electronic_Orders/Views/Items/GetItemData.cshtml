@@ -138,9 +138,37 @@
                         <td>باركود</td>
                         <td>@Model.ItemCode</td>
                     </tr>
+
                 </table>
             </div>
-
+            <div class="item-section">
+                <h3 style="text-align: center; background-color: dodgerblue;">جدول الصرف</h3>
+                @if (Model.MohData != null && Model.MohData.Any())
+                {
+                    <table>
+                        <tr>
+                            <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
+                            <th style="background-color: #e9f0f5;"> رقم التشغيلة</th>
+                        </tr>
+                        @{
+                            var distinctItems = Model.MohData
+                            .GroupBy(x => new { x.JLinlkno, x.JNnn })
+                            .Select(g => g.First());
+                        }
+                        @foreach (var mohItem in distinctItems)
+                        {
+                            <tr>
+                                <td>@mohItem.JLinlkno</td>
+                                <td>@mohItem.JNnn</td>
+                            </tr>
+                        }
+                    </table>
+                }
+                else
+                {
+                    <div class="alert">لا يوجد معلومات في جدول الصرف</div>
+                }
+            </div>
 
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">العروض</h3>

@@ -34,6 +34,9 @@ public class ItemsController : Controller
         return View();
     }
 
+
+
+
     [HttpGet("SearchItems")]
     public async Task<IActionResult> SearchItems(string searchTerm)
     {
@@ -134,7 +137,15 @@ public class ItemsController : Controller
                             viewModel.AqabaPrice = itemSalePrice;  // سعر العقبة
                         }
                     }
-
+                    if (foundItem)
+                    {
+                        // استدعاء الدوال الموجودة
+                        await FetchOffersData(connection, searchTerm, viewModel);
+                        await FetchAgreementsData(connection, searchTerm, viewModel);
+                        // إضافة استدعاء الدالة الجديدة
+                        await FetchMohData(connection, viewModel.ItemNo, viewModel);
+                        return View("GetItemData", viewModel);
+                    }
                     if (foundItem)
                     {
                         // استرجاع بيانات العروض والاتفاقيات
@@ -202,6 +213,35 @@ public class ItemsController : Controller
         }
     }
 
+
+    private async Task FetchMohData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
+    {
+        var mohCommand = new OracleCommand(@"
+        SELECT DISTINCT J_LINLKNO, J_NNN 
+        FROM JEHADJ.MOH 
+        WHERE SYS_MINOR = :itemCode", connection);
+
+        mohCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
+
+        using (var reader = await mohCommand.ExecuteReaderAsync())
+        {
+            var tempList = new List<MohDataViewModel>();
+            while (await reader.ReadAsync())
+            {
+                tempList.Add(new MohDataViewModel
+                {
+                    JLinlkno = reader["J_LINLKNO"]?.ToString(),
+                    JNnn = reader["J_NNN"]?.ToString()
+                });
+            }
+
+            // تجميع القيم الفريدة فقط
+            viewModel.MohData = tempList
+                .GroupBy(x => new { x.JLinlkno, x.JNnn })
+                .Select(g => g.First())
+                .ToList();
+        }
+    }
     [HttpGet("ExportToExcel")]
     public IActionResult ExportToExcel(string agreementNo)
     {

@@ -2564,13 +2564,34 @@ namespace MCE_Electronic_Orders.Controllers
                             using var reader = await checkCommand.ExecuteReaderAsync();
                             if (await reader.ReadAsync())
                             {
-                                // تسجيل نتيجة الاستعلام
+                                // تحقق من وجود قيم NULL
+                                var itemNo = reader["ItemNo"];
+                                var storeId1 = reader["StoreId"];
+                                var oldAgreementNo = reader["OldAgreementNo"];
+                                var oldPrice = reader["OldPrice"];
+
+                                if (itemNo == DBNull.Value || storeId1 == DBNull.Value || oldAgreementNo == DBNull.Value || oldPrice == DBNull.Value)
+                                {
+                                    var nullFields = new List<string>();
+                                    if (itemNo == DBNull.Value) nullFields.Add("ItemNo");
+                                    if (storeId1 == DBNull.Value) nullFields.Add("StoreId");
+                                    if (oldAgreementNo == DBNull.Value) nullFields.Add("OldAgreementNo");
+                                    if (oldPrice == DBNull.Value) nullFields.Add("OldPrice");
+
+                                    return Json(new
+                                    {
+                                        success = false,
+                                        message = $"القيم التالية تحتوي على NULL: {string.Join(", ", nullFields)}"
+                                    });
+                                }
+
+                                // تسجيل نتيجة الاستعلام إذا كانت كل القيم موجودة
                                 var queryResult = new
                                 {
-                                    ItemNo = reader["ItemNo"].ToString(),
-                                    StoreId = reader["StoreId"].ToString(),
-                                    OldAgreementNo = reader["OldAgreementNo"].ToString(),
-                                    OldPrice = reader["OldPrice"].ToString()
+                                    ItemNo = itemNo.ToString(),
+                                    StoreId = storeId.ToString(),
+                                    OldAgreementNo = oldAgreementNo.ToString(),
+                                    OldPrice = oldPrice.ToString()
                                 };
 
                                 Console.WriteLine("Query Result:");
@@ -2580,17 +2601,17 @@ namespace MCE_Electronic_Orders.Controllers
                                 using (var updateCommand = connection.CreateCommand())
                                 {
                                     updateCommand.CommandText = @"
-            UPDATE ARMYINV.MASTER_STORE
-            SET MSS_PRICE = :NewPrice,
-                MSS_ENTER_DATE = SYSDATE,
-                MSS_USERID = :MssUserId,
-                MSS_EXDATE = TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
-                MSS_STDATE = TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
-                MSS_ORDER = :CaptureNo,           -- رقم التوريدة
-                MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
-            WHERE MSS_STNO = :ItemCode 
-            AND MSS_STORE = :StoreId
-            AND MSS_STOP IS NULL";
+        UPDATE ARMYINV.MASTER_STORE
+        SET MSS_PRICE = :NewPrice,
+            MSS_ENTER_DATE = SYSDATE,
+            MSS_USERID = :MssUserId,
+            MSS_EXDATE = TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
+            MSS_STDATE = TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
+            MSS_ORDER = :CaptureNo,           -- رقم التوريدة
+            MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
+        WHERE MSS_STNO = :ItemCode 
+        AND MSS_STORE = :StoreId
+        AND MSS_STOP IS NULL";
 
                                     updateCommand.Parameters.Clear();
                                     updateCommand.Parameters.Add("NewPrice", OracleDbType.Decimal).Value = item.CostPrice;

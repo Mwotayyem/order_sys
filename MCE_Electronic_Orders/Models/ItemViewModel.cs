@@ -16,5 +16,6 @@ namespace MCE_Electronic_Orders.Models
         public string Message { get; set; }
         public decimal ITEMPRICETYPE { get; set; }
         public decimal AqabaPrice { get; set; }
+        public List<MohDataViewModel> MohData { get; set; } = new List<MohDataViewModel>();
     }
 }
