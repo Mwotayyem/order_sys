@@ -166,7 +166,16 @@ namespace MCE_Electronic_Orders.Controllers
             DateTime productionDate = storeCheckItemsCheckDtl.StartDate ?? DateTime.MinValue;
             DateTime expirationDate = storeCheckItemsCheckDtl.EndDate ?? DateTime.MinValue;
             DateTime inspectionDate = storeCheckItemsCheckDtl.enterdate ?? DateTime.MinValue;
+            DateTime currentDate = DateTime.Now;
+            if (productionDate > expirationDate)
+            {
+                return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء." });
+            }
 
+            if (productionDate >= currentDate)
+            {
+                return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون اكبر من تاريخ اليوم." });
+            }
             // Calculate total age of the product
             double totalAge = (expirationDate - productionDate).TotalDays;
             double totalMonths = totalAge / 30.44;
