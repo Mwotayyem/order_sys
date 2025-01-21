@@ -77,6 +77,7 @@ public class ItemsController : Controller
                             VolumeUnit = i.VolumeUnit,
                             VolumeCapacity = i.VolumeCapicity,
                             BrandName = i.BrandName
+
                         })
                         .ToList();
 
@@ -89,8 +90,9 @@ public class ItemsController : Controller
                         EndDate = agreementHeader.EndDate,
                         Items = items
                     };
-
+                  
                     return View("AgreementDetails", agreementData);
+
                 }
             }
 
@@ -144,6 +146,9 @@ public class ItemsController : Controller
                         await FetchAgreementsData(connection, searchTerm, viewModel);
                         // إضافة استدعاء الدالة الجديدة
                         await FetchMohData(connection, viewModel.ItemNo, viewModel);
+
+                       
+                        await FetchStoreData(connection, viewModel.ItemNo, viewModel); // إضافة هذا السطر
                         return View("GetItemData", viewModel);
                     }
                     if (foundItem)
@@ -242,6 +247,30 @@ public class ItemsController : Controller
                 .ToList();
         }
     }
+
+    private async Task FetchStoreData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
+    {
+        var storeCommand = new OracleCommand(@"
+        SELECT MSS_LINKNO, MSS_CQTY 
+ FROM ARMYINV.MASTER_STORE 
+ WHERE MSS_STNO = :itemCode", connection);
+
+        storeCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
+
+        using (var reader = await storeCommand.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                viewModel.StoreData.Add(new StoreViewModel
+                {
+                    MssLinkno = reader["MSS_LINKNO"]?.ToString(),
+                    MssCqty = Convert.ToDecimal(reader["MSS_CQTY"])
+                });
+            }
+        }
+    }
+
+
     [HttpGet("ExportToExcel")]
     public IActionResult ExportToExcel(string agreementNo)
     {

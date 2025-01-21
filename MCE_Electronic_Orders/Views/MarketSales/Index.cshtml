@@ -1,0 +1,465 @@
+﻿@{
+    ViewData["Title"] = "تقرير مبيعات السوق";
+}
+<style>
+    <style >
+    /* تنسيق عام للصفحة */
+    body {
+        font-family: 'Arial', sans-serif;
+        background-color: #f8f9fa;
+        color: #333;
+    }
+
+    .container {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+        color: #007bff;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+
+    /* تنسيق حقول الإدخال والأزرار */
+    .form-control {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+    }
+
+    .btn-primary {
+        background-color: #007bff;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+    /* تنسيق الجدول */
+    .table {
+        width: 100%;
+        margin-bottom: 1rem;
+        color: #212529;
+        border-collapse: collapse;
+        table-layout: auto; /* يجعل الجدول يتكيف مع حجم البيانات */
+    }
+
+        .table th,
+        .table td {
+            padding: 8px; /* تقليل المساحة الداخلية للخلايا */
+            text-align: center;
+            border: 1px solid #dee2e6;
+            font-weight: bold; /* جعل النص داخل الجدول bold */
+            white-space: nowrap; /* منع النص من الانتقال إلى سطر جديد */
+        }
+
+        .table th {
+            background-color: #28a745; /* لون أخضر فاتح لعناوين الأعمدة */
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px; /* تصغير حجم النص داخل <th> */
+        }
+
+        .table tbody tr:nth-child(odd) {
+            background-color: #f8f9fa;
+        }
+
+        .table tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+    /* تنسيق البطاقات */
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+
+    .card-body {
+        padding: 20px;
+        background-color: #e9ecef;
+    }
+
+    .card-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        color: #17a2b8; /* لون أزرق فاتح لعناوين البطاقات */
+    }
+
+    .card p {
+        margin-bottom: 10px;
+        font-weight: bold; /* جعل النص داخل البطاقات bold */
+    }
+
+    /* تنسيق Select2 */
+    .select2-container--default .select2-selection--single {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+        height: 38px;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+            font-weight: bold;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+    /* تنسيق التواريخ */
+    #dateInput {
+        width: 100%;
+    }
+
+    /* تنسيق الأرقام */
+    .formatted-number {
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: bold;
+        color: #28a745;
+    }
+
+    /* تنسيق اللودر */
+    #loader {
+        margin-top: 20px;
+    }
+
+    .spinner-border {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    /* تنسيق البطاقات33 */
+    #cardsContainer {
+        margin-top: 20px;
+    }
+
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .card-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        color: #17a2b8; /* لون أزرق فاتح */
+    }
+
+    .card p {
+        margin-bottom: 10px;
+        font-weight: bold;
+    }
+
+</style>
+<style media="print">
+    /* إظهار العناصر المهمة فقط */
+    body * {
+        visibility: hidden;
+        font-weight: bold !important;
+    }
+
+    #salesData, #salesData *,
+    #cardsContainer, #cardsContainer * {
+        visibility: visible;
+    }
+
+    #salesData {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    #cardsContainer {
+        position: absolute;
+        left: 0;
+        top: auto;
+        width: 90%;
+        margin-top: 20px;
+    }
+
+    /* تصغير حجم الخطوط */
+    .table th, .table td {
+        font-size: 10px !important; /* تصغير حجم الخط */
+        padding: 4px !important; /* تقليل المساحة الداخلية للخلايا */
+    }
+
+    /* تقليل عرض الأعمدة */
+    .table {
+        width: 90% !important;
+        max-width: 86% !important;
+        table-layout: auto !important; /* يجعل الجدول يتكيف مع العرض المتاح */
+    }
+
+        /* إضافة تدوير للنص إذا كان الجدول عريضًا */
+        .table th, .table td {
+            white-space: nowrap; /* منع النص من الانتقال إلى سطر جديد */
+        }
+
+    /* إخفاء الأزرار وعناصر غير ضرورية عند الطباعة */
+    .btn, #loader, .form-group {
+        display: none !important;
+    }
+
+    /* تنسيق البطاقات للطباعة */
+    .card {
+        border: 1px solid #ccc !important; /* حدود أقل سماكة */
+    }
+
+    .card-body {
+        padding: 10px !important;
+    }
+
+    .card-title {
+        font-size: 16px !important;
+        margin-bottom: 10px !important;
+    }
+
+    .card p {
+        margin-bottom: 5px !important;
+    }
+</style>
+<div class="container mt-4" dir="rtl">
+    <h2 class="text-center mb-4"> تصفيرات السوق</h2>
+    <div id="loader" class="text-center" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="sr-only">جاري التحميل...</span>
+        </div>
+        <p>جاري تحميل البيانات...</p>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="marketSelect">اختر السوق:</label>
+                <select id="marketSelect" class="form-control">
+                    <option value="">-- اختر السوق --</option>
+                    @foreach (var market in ViewBag.Markets)
+                    {
+                        <option value="@market.IpAddress" data-store-code="@market.StoreCode">@market.MarketName</option>
+                    }
+                </select>
+            </div>
+        </div>        <div class="col-md-6">
+            <div class="form-group">
+                <label for="dateInput">التاريخ:</label>
+                <input type="date" id="dateInput" class="form-control">
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button onclick="getSalesData()" class="btn btn-primary">عرض البيانات</button>
+        <button onclick="printSalesData()" class="btn btn-success">طباعة البيانات</button>
+    </div>
+
+    <div id="salesData" class="mt-4" style="display: none;">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="card-title">بيانات المبيعات</h4>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th><strong>تسلسل التصفيرة</strong></th>
+                            <th><strong>رقم النقطة</strong></th>
+                            <th><strong>رقم السوق</strong></th>
+                            <th><strong>اسم السوق</strong></th>
+                            <th><strong>سنة التصفير</strong></th>
+                            <th><strong>تاريخ التصفيرة</strong></th>
+                          @*   <th><strong>المبيعات</strong></th> *@
+                            <th><strong>مبيعات نقدية</strong></th>
+                            <th><strong>المرتجعات</strong></th>
+                            <th><strong>عدد حركات البيع</strong></th>
+                            <th><strong>عدد حركات المرتجعات</strong></th>
+                            <th><strong>المبلغ المدخل</strong></th>
+                            <th><strong>الفيزا</strong></th>
+                            <th><strong>مبيعات الذمم</strong></th>
+                            <th><strong>عدد حركات مبيعات طلبات</strong></th>
+                            <th><strong>مبيعات طلبات</strong></th>
+                            <th><strong>مرتجعات طلبات</strong></th>
+                            <th><strong>عدد مرتجعات طلبات</strong></th>
+                            <th><strong>قيمة الكوبونات</strong></th>
+                            <th><strong>عدد حركات الفيزا</strong></th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesTableBody">
+                        <!-- Data will be populated here dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="cardsContainer" style="display: none;">
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">صافي المبيعات</h5>
+                    <p>صافي المبيعات: <span id="netSales">0</span></p>
+                    <p>مجموع المرتجعات: <span id="totalReturns">0</span></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">مبيعات الطلبات</h5>
+                    <p>صافي مبيعات الطلبات: <span id="netTalbatSales">0</span></p>
+                    <p>مجموع مرتجعات الطلبات: <span id="totalTalbatReturns">0</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<!-- إضافة CSS لـ Select2 -->
+@* <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" /> *@
+
+<!-- إضافة JavaScript لـ Select2 -->
+@* <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script> *@
+
+<script src="~/js/searchable_ddl/old/select2.min.js"></script>
+<link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
+
+<script>
+    $(document).ready(function() {
+        $('#marketSelect').select2({
+            placeholder: "-- اختر السوق --",  // النص البديل عند عدم اختيار أي خيار
+            allowClear: true  // إضافة خيار المسح
+        });
+    });
+</script>
+
+<script>
+    function printSalesData() {
+        // التحقق من وجود بيانات
+        if ($('#salesData').is(':hidden')) {
+            alert('الرجاء عرض البيانات أولاً قبل الطباعة');
+            return;
+        }
+
+        // تهيئة عنوان الطباعة
+        var marketName = $('#marketSelect option:selected').text();
+        var date = new Date($('#dateInput').val()).toLocaleDateString('ar-JO');
+        var printTitle = document.createElement('div');
+        printTitle.innerHTML = `<h2 style="text-align: center;">تصفيرات  ${marketName} - ${date}</h2>`;
+
+        // إضافة العنوان مؤقتاً
+        $('#salesData').prepend(printTitle);
+
+        // طباعة المحتوى
+        window.print();
+
+        // إزالة العنوان بعد الطباعة
+        printTitle.remove();
+    }
+</script>
+@section Scripts {
+    <script>
+        function getSalesData() {
+            var marketIp = $('#marketSelect').val();
+            var marketName = $('#marketSelect option:selected').text();
+            var date = $('#dateInput').val();
+
+            if (!marketIp || !date) {
+                alert('الرجاء اختيار السوق والتاريخ');
+                return;
+            }
+
+            // إظهار اللودر
+            $('#loader').show();
+
+            // إخفاء البطاقات والجدول
+            $('#cardsContainer').hide();
+            $('#salesData').hide();
+
+            $.get('/MarketSales/GetSalesData', { ipAddress: marketIp, date: date })
+                .done(function(data) {
+                    // إخفاء اللودر بعد اكتمال جلب البيانات
+                    $('#loader').hide();
+
+                    // إظهار الجدول
+                    $('#salesData').show();
+
+                    // تعبئة الجدول بالبيانات
+                    var tbody = $('#salesTableBody');
+                    tbody.empty();
+
+                    let totalCashSales = 0;
+                    let totalReturnAmount = 0;
+                    let totalTalbatValue = 0;
+                    let totalTalbatReturn = 0;
+
+                    data.forEach(function(item) {
+                        var row = $('<tr>');
+                        row.append(`<td>${item.serial}</td>`);
+                        row.append(`<td>${item.posNo}</td>`);
+                        row.append(`<td>${item.branchNo}</td>`);
+                        row.append(`<td>${marketName}</td>`);
+                        row.append(`<td>${item.year}</td>`);
+                        row.append(`<td>${new Date(item.date).toLocaleDateString('ar-JO')}</td>`);
+                        // row.append(`<td>${formatNumber(item.salesAmount)}</td>`);
+                        row.append(`<td>${formatNumber(item.cashSales)}</td>`);
+                        row.append(`<td>${formatNumber(item.returnAmount)}</td>`);
+                        row.append(`<td>${item.salesCount}</td>`);
+                        row.append(`<td>${item.returnCount}</td>`);
+                        row.append(`<td>${formatNumber(item.inCashSales)}</td>`);
+                        row.append(`<td>${formatNumber(item.creditSales)}</td>`);
+                        row.append(`<td>${formatNumber(item.receivableValue)}</td>`);
+                        row.append(`<td>${item.talbatCount}</td>`);
+                        row.append(`<td>${formatNumber(item.talbatValue)}</td>`);
+                        row.append(`<td>${formatNumber(item.talbatReturn)}</td>`);
+                        row.append(`<td>${item.talbatReturnCount}</td>`);
+                        row.append(`<td>${formatNumber(item.couponSales)}</td>`);
+                        row.append(`<td>${item.visaCount}</td>`);
+                        tbody.append(row);
+
+                        // تجميع القيم
+                        totalCashSales += item.cashSales || 0;
+                        totalReturnAmount += item.returnAmount || 0;
+                        totalTalbatValue += item.talbatValue || 0;
+                        totalTalbatReturn += item.talbatReturn || 0;
+                    });
+
+                    // تحديث البطاقات
+                    const netSales = totalCashSales - totalReturnAmount;
+                    const netTalbatSales = totalTalbatValue - totalTalbatReturn;
+
+                    $('#netSales').text(formatNumber(netSales));
+                    $('#totalReturns').text(formatNumber(totalReturnAmount));
+                    $('#netTalbatSales').text(formatNumber(netTalbatSales));
+                    $('#totalTalbatReturns').text(formatNumber(totalTalbatReturn));
+
+                    // إظهار البطاقات بعد تحديث البيانات
+                    $('#cardsContainer').show();
+                })
+                .fail(function() {
+                    // إخفاء اللودر في حالة الخطأ
+                    $('#loader').hide();
+                    alert('حدث خطأ أثناء جلب البيانات');
+                });
+        }
+
+        function formatNumber(number) {
+            return number.toLocaleString('en-US', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3
+            });
+        }    </script>
+        
+    }

@@ -171,6 +171,29 @@
             </div>
 
             <div class="item-section">
+                <h3 style="text-align: center; background-color: dodgerblue;">جدول المستودعات</h3>
+                @if (Model.StoreData != null && Model.StoreData.Any())
+                {
+                    <table>
+                        <tr>
+                            <th style="background-color: #e9f0f5;">رقم المادة</th>
+                            <th style="background-color: #e9f0f5;">الكمية</th>
+                        </tr>
+                        @foreach (var storeItem in Model.StoreData)
+                        {
+                            <tr>
+                                <td>@storeItem.MssLinkno</td>
+                                <td>@storeItem.MssCqty</td>
+                            </tr>
+                        }
+                    </table>
+                }
+                else
+                {
+                    <div class="alert">لا يوجد معلومات في جدول المستودعات</div>
+                }
+            </div>
+            <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">العروض</h3>
                 <table>
                     <tr>
