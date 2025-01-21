@@ -57,6 +57,7 @@
             border: 1px solid #dee2e6;
             font-weight: bold; /* جعل النص داخل الجدول bold */
             white-space: nowrap; /* منع النص من الانتقال إلى سطر جديد */
+            table-layout: auto !important;
         }
 
         .table th {
@@ -68,6 +69,7 @@
 
         .table tbody tr:nth-child(odd) {
             background-color: #f8f9fa;
+            table-layout: auto !important;
         }
 
         .table tbody tr:hover {
@@ -158,6 +160,7 @@
         font-weight: bold;
         margin-bottom: 15px;
         color: #17a2b8; /* لون أزرق فاتح */
+
     }
 
     .card p {
@@ -201,8 +204,8 @@
 
     /* تقليل عرض الأعمدة */
     .table {
-        width: 90% !important;
-        max-width: 86% !important;
+        width: 80% !important;
+        max-width: 80% !important;
         table-layout: auto !important; /* يجعل الجدول يتكيف مع العرض المتاح */
     }
 
