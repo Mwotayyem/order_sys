@@ -138,45 +138,45 @@
                         <td>باركود</td>
                         <td>@Model.ItemCode</td>
                     </tr>
-
+                    @if (Model.MohData != null && Model.MohData.Any())
+                    {
+                       
+                         
+                            @foreach (var mohItem in Model.MohData)
+                            {
+                                <tr>
+                                    <td>حالة المعاينة</td>
+                                    <td>@mohItem.InspectionStatus</td>
+                                </tr>
+                            }
+                        
+                    }
+                    else
+                    {
+                        <div class="alert">لا يوجد معلومات في جدول الصرف</div>
+                    }
+                    <tr>
+                        <td>تاريخ آخر صرف</td>
+                        <td>
+                            @if (Model.LastTransactionDate.HasValue)
+                            {
+                                @Model.LastTransactionDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
+                            }
+                            else
+                            {
+                                <span>لا يوجد سجل في الجدول</span>
+                            }
+                        </td>
+                    </tr>
                 </table>
             </div>
-            <div class="item-section">
-                <h3 style="text-align: center; background-color: dodgerblue;">جدول الصرف</h3>
-                @if (Model.MohData != null && Model.MohData.Any())
-                {
-                    <table>
-                        <tr>
-                            <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
-                            <th style="background-color: #e9f0f5;"> رقم التشغيلة</th>
-                        </tr>
-                        @{
-                            var distinctItems = Model.MohData
-                            .GroupBy(x => new { x.JLinlkno, x.JNnn })
-                            .Select(g => g.First());
-                        }
-                        @foreach (var mohItem in distinctItems)
-                        {
-                            <tr>
-                                <td>@mohItem.JLinlkno</td>
-                                <td>@mohItem.JNnn</td>
-                            </tr>
-                        }
-                    </table>
-                }
-                else
-                {
-                    <div class="alert">لا يوجد معلومات في جدول الصرف</div>
-                }
-            </div>
-
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">جدول المستودعات</h3>
                 @if (Model.StoreData != null && Model.StoreData.Any())
                 {
                     <table>
                         <tr>
-                            <th style="background-color: #e9f0f5;">رقم المادة</th>
+                            <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
                             <th style="background-color: #e9f0f5;">الكمية</th>
                         </tr>
                         @foreach (var storeItem in Model.StoreData)

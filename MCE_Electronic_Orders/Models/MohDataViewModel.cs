@@ -4,5 +4,6 @@
     {
         public string JLinlkno { get; set; }
         public string JNnn { get; set; }
+        public string InspectionStatus { get; set; }
     }
 }

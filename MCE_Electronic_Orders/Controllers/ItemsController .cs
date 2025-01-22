@@ -145,17 +145,18 @@ public class ItemsController : Controller
                         await FetchOffersData(connection, searchTerm, viewModel);
                         await FetchAgreementsData(connection, searchTerm, viewModel);
                         // إضافة استدعاء الدالة الجديدة
-                        await FetchMohData(connection, viewModel.ItemNo, viewModel);
+                        await FetchMohData(connection, viewModel.ItemNo, viewModel);// ليظهر اذا كانت المادة معاين عليها في جدول jehadj
+                        await FetchLastTransactionDate(connection, viewModel.ItemNo, viewModel); // هذه الكود ليظهر تاريخ اخر صرف
 
-                       
-                        await FetchStoreData(connection, viewModel.ItemNo, viewModel); // إضافة هذا السطر
+                        await FetchStoreData(connection, viewModel.ItemNo, viewModel); // ليظهر الكمية للمادة في جدول الماستر ستور
                         return View("GetItemData", viewModel);
                     }
                     if (foundItem)
                     {
                         // استرجاع بيانات العروض والاتفاقيات
-                        await FetchOffersData(connection, searchTerm, viewModel);
-                        await FetchAgreementsData(connection, searchTerm, viewModel);
+                        await FetchOffersData(connection, searchTerm, viewModel);//ليظهر العروض الخاصة بالمادة
+                        await FetchAgreementsData(connection, searchTerm, viewModel); //ليظهر معلومات الاتفاقية
+                       
                         return View("GetItemData", viewModel);
                     }
                 }
@@ -221,33 +222,50 @@ public class ItemsController : Controller
 
     private async Task FetchMohData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
     {
+        // First get the agreement number from ItemAgreements if it exists
+        var agreementNo = viewModel.ItemAgreements.FirstOrDefault()?.AggAgrmntNo.ToString();
+
         var mohCommand = new OracleCommand(@"
         SELECT DISTINCT J_LINLKNO, J_NNN 
         FROM JEHADJ.MOH 
-        WHERE SYS_MINOR = :itemCode", connection);
+        WHERE SYS_MINOR = :itemCode 
+        AND J_LINLKNO = :agreementNo", connection);
 
         mohCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
+        mohCommand.Parameters.Add(new OracleParameter("agreementNo", agreementNo ?? ""));
 
         using (var reader = await mohCommand.ExecuteReaderAsync())
         {
             var tempList = new List<MohDataViewModel>();
+            bool hasInspectionData = false;
+
             while (await reader.ReadAsync())
             {
+                hasInspectionData = true;
                 tempList.Add(new MohDataViewModel
                 {
                     JLinlkno = reader["J_LINLKNO"]?.ToString(),
-                    JNnn = reader["J_NNN"]?.ToString()
+                    JNnn = reader["J_NNN"]?.ToString(),
+                    InspectionStatus = "تم المعاينة"
                 });
             }
 
-            // تجميع القيم الفريدة فقط
+            if (!hasInspectionData && !string.IsNullOrEmpty(agreementNo))
+            {
+                tempList.Add(new MohDataViewModel
+                {
+                    JLinlkno = agreementNo,
+                    JNnn = "",
+                    InspectionStatus = "لم يتم المعاينة"
+                });
+            }
+
             viewModel.MohData = tempList
                 .GroupBy(x => new { x.JLinlkno, x.JNnn })
                 .Select(g => g.First())
                 .ToList();
         }
     }
-
     private async Task FetchStoreData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
     {
         var storeCommand = new OracleCommand(@"
@@ -269,7 +287,28 @@ public class ItemsController : Controller
             }
         }
     }
+    private async Task FetchLastTransactionDate(OracleConnection connection, string itemCode, ItemViewModel viewModel)
+    {
+        var transactionCommand = new OracleCommand(@"
+        SELECT MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
+        FROM ARMYINV.HIST_TRAN
+        WHERE HIS_STNO = :itemCode 
+        AND HIS_DOCID IN ('G1G', 'G1A')", connection);
 
+        transactionCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
+
+        using (var reader = await transactionCommand.ExecuteReaderAsync())
+        {
+            if (await reader.ReadAsync())
+            {
+                var lastTransactionDate = reader["LAST_TRANSACTION_DATE"];
+                if (lastTransactionDate != DBNull.Value)
+                {
+                    viewModel.LastTransactionDate = Convert.ToDateTime(lastTransactionDate);
+                }
+            }
+        }
+    }
 
     [HttpGet("ExportToExcel")]
     public IActionResult ExportToExcel(string agreementNo)

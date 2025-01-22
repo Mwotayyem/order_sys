@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Models
 {
@@ -18,5 +19,6 @@ namespace MCE_Electronic_Orders.Models
         public decimal AqabaPrice { get; set; }
         public List<MohDataViewModel> MohData { get; set; } = new List<MohDataViewModel>();
         public List<StoreViewModel> StoreData { get; set; } = new List<StoreViewModel>();
+        public DateTime? LastTransactionDate { get; set; }
     }
 }
