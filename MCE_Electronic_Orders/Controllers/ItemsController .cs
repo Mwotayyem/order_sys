@@ -13,6 +13,7 @@ using OfficeOpenXml;
 using System.IO;
 using OfficeOpenXml.Style;
 using System.Drawing;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 [Route("Items")]
 public class ItemsController : Controller
@@ -35,8 +36,81 @@ public class ItemsController : Controller
     }
 
 
+    [Route("TransactionHistory")]
+    public IActionResult TransactionHistory()
+    {
+        // جلب الأسواق
+        List<SelectListItem> markets = new List<SelectListItem>();
+        using (OracleConnection conn = new OracleConnection(_connectionString))
+        {
+            conn.Open();
+            using (OracleCommand cmd = new OracleCommand(
+                "SELECT STORE_CODE, MARKET_NAME FROM COMMDIV.MARKETS", conn))
+            {
+                using (OracleDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        markets.Add(new SelectListItem
+                        {
+                            Value = reader["STORE_CODE"].ToString(),
+                            Text = reader["MARKET_NAME"].ToString()
+                        });
+                    }
+                }
+            }
+        }
+        ViewBag.Markets = markets;
+        return View();
+    }
+    [HttpPost]
+    public JsonResult GetTransactionDetails(string itemCode, DateTime fromDate, DateTime toDate, int marketCode)
+    {
+        object result = null;
 
-  
+        using (OracleConnection conn = new OracleConnection(_connectionString))
+        {
+            conn.Open();
+            using (OracleCommand cmd = new OracleCommand(@"
+            SELECT 
+                I.FULL_NAME AS ItemName,
+                H.HIS_STNO AS ItemCode,
+                SUM(DECODE(SUBSTR(H.HIS_DOCID,1,2),'G1',1,'F1',-1,0)*NVL(H.HIS_QTY,0)) AS NetQuantity,
+                AVG(H.HIS_PRICE) AS AveragePrice
+            FROM ARMYINV.HIST_TRAN H
+            JOIN COMMDIV.ITEMS I ON H.HIS_STNO = I.ITEM_CODE
+            WHERE H.HIS_STNO = :itemCode
+                AND H.HIS_ENTER_DATE BETWEEN :fromDate AND :toDate
+                AND (H.HIS_UNIT = :marketCode OR H.HIS_STORE = :marketCode)
+            GROUP BY I.FULL_NAME, H.HIS_STNO", conn))
+            {
+                cmd.Parameters.Add(":itemCode", OracleDbType.Varchar2).Value = itemCode;
+                cmd.Parameters.Add(":fromDate", OracleDbType.Date).Value = fromDate;
+                cmd.Parameters.Add(":toDate", OracleDbType.Date).Value = toDate;
+                cmd.Parameters.Add(":marketCode", OracleDbType.Int32).Value = marketCode;
+
+                using (OracleDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        result = new
+                        {
+                            ItemName = reader["ItemName"].ToString(),
+                            ItemCode = reader["ItemCode"].ToString(),
+                            NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
+                            AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                        };
+                    }
+                }
+            }
+        }
+
+        return Json(result);
+    }
+
+
+
+
     [HttpGet("SearchItems")]
     public async Task<IActionResult> SearchItems(string searchTerm)
     {
@@ -77,9 +151,20 @@ public class ItemsController : Controller
                             VolumeUnit = i.VolumeUnit,
                             VolumeCapacity = i.VolumeCapicity,
                             BrandName = i.BrandName
-
                         })
                         .ToList();
+
+                    // فتح الاتصال بقاعدة البيانات
+                    using (var connection = new OracleConnection(_connectionString))
+                    {
+                        await connection.OpenAsync();
+
+                        // استدعاء FetchLastTransactionDate لكل مادة
+                        foreach (var item in items)
+                        {
+                            await FetchLastTransactionDate(connection, item.ItemCode, item);
+                        }
+                    }
 
                     var agreementData = new AgreementViewModel
                     {
@@ -90,11 +175,11 @@ public class ItemsController : Controller
                         EndDate = agreementHeader.EndDate,
                         Items = items
                     };
-                  
-                    return View("AgreementDetails", agreementData);
 
+                    return View("AgreementDetails", agreementData);
                 }
             }
+
 
             // إذا كان المدخل رقم مادة أو باركود
             var viewModel = new ItemViewModel();
@@ -269,9 +354,9 @@ public class ItemsController : Controller
     private async Task FetchStoreData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
     {
         var storeCommand = new OracleCommand(@"
-        SELECT MSS_LINKNO, MSS_CQTY 
- FROM ARMYINV.MASTER_STORE 
- WHERE MSS_STNO = :itemCode", connection);
+        SELECT MSS_LINKNO, MSS_CQTY ,MSS_STORE,MSS_STOP
+FROM ARMYINV.MASTER_STORE 
+WHERE MSS_STNO = :itemCode", connection);
 
         storeCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
@@ -282,18 +367,21 @@ public class ItemsController : Controller
                 viewModel.StoreData.Add(new StoreViewModel
                 {
                     MssLinkno = reader["MSS_LINKNO"]?.ToString(),
-                    MssCqty = Convert.ToDecimal(reader["MSS_CQTY"])
+                    MssCqty = Convert.ToDecimal(reader["MSS_CQTY"]),
+                     store = Convert.ToDecimal(reader["MSS_STORE"]),
+                     MSS_STOP = Convert.ToDecimal(reader["MSS_STOP"])
+
                 });
             }
         }
     }
-    private async Task FetchLastTransactionDate(OracleConnection connection, string itemCode, ItemViewModel viewModel)
+    private async Task FetchLastTransactionDate(OracleConnection connection, string itemCode, dynamic viewModel)
     {
         var transactionCommand = new OracleCommand(@"
-        SELECT MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
-        FROM ARMYINV.HIST_TRAN
-        WHERE HIS_STNO = :itemCode 
-        AND HIS_DOCID IN ('G1G', 'G1A')", connection);
+    SELECT MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
+    FROM ARMYINV.HIST_TRAN
+    WHERE HIS_STNO = :itemCode 
+    AND HIS_DOCID IN ('G1G', 'G1A')", connection);
 
         transactionCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 

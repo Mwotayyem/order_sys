@@ -1731,9 +1731,7 @@ namespace MCE_Electronic_Orders.Models
                 .HasColumnName("QTY_P");
 
 
-                entity.Property(e => e.balance)
-                .HasColumnType("int")
-                .HasColumnName("BALANCE");
+             
             });
 
             modelBuilder.Entity<StoreCheckItemsReceivedDtl>(entity =>

@@ -1301,7 +1301,7 @@ namespace MCE_Electronic_Orders.Controllers
             var _SupplyType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 11 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag.SupplyType = new SelectList(_SupplyType, "Code", "Descertion");
 
-            var _sarfType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 17 && r.Code != 0).OrderBy(v => v.Code).Distinct();
+            var _sarfType = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 18 && r.Code != 0).OrderBy(v => v.Code).Distinct();
             ViewBag._sarfType = new SelectList(_sarfType, "Code", "Descertion");
 
             var _resulttype = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(r => r.Type == 12 && r.Code != 0).OrderBy(v => v.Code).Distinct();
@@ -2435,11 +2435,11 @@ namespace MCE_Electronic_Orders.Controllers
 [FromForm] string dtlList,
 [FromForm] string result,
 [FromForm] string storeId,
-[FromForm] string agrmntNo, string balance)
+[FromForm] string agrmntNo)
         {
             string exception1;
             // Validate required fields
-            if (result == null || balance == null || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
+            if (result == null  || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
             {
                 return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة" });
             }
@@ -2482,7 +2482,7 @@ namespace MCE_Electronic_Orders.Controllers
                 storeCheckItemsHd.Flag = 1;
                 storeCheckItemsHd.Enterdate = DateTime.Now;
                 storeCheckItemsHd.Createduser = User.Identity.Name;
-                storeCheckItemsHd.balance = balance;
+                //storeCheckItemsHd.balance = balance;
 
 
 

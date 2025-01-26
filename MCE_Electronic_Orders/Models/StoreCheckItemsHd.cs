@@ -38,8 +38,7 @@ namespace MCE_Electronic_Orders.Models
         public long Flag { get; set; }
         [NotMapped]
         public string Note { get; set; }
-        [Display(Name = "ترصيد مسبق؟ ")]
-        public string balance { get; set; }
+       
         public string SupplySubject { get; set; }
         [NotMapped]
         public string SupplySubject_Name { get; set; }

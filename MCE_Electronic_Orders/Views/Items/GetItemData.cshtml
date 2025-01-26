@@ -178,12 +178,16 @@
                         <tr>
                             <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
                             <th style="background-color: #e9f0f5;">الكمية</th>
+                            <th style="background-color: #e9f0f5;">المستودع</th>
+                            <th style="background-color: #e9f0f5;">حالة المادة</th>
                         </tr>
                         @foreach (var storeItem in Model.StoreData)
                         {
                             <tr>
                                 <td>@storeItem.MssLinkno</td>
                                 <td>@storeItem.MssCqty</td>
+                                <td>@storeItem.store</td>
+                                <td>@storeItem.MSS_STOP</td>
                             </tr>
                         }
                     </table>

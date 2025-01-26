@@ -123,6 +123,7 @@
                 <th>الماركة</th>
                 <th>الحجم</th>
                 <th>وحدة القياس</th>
+                <th>تاريخ آخر صرف</th>
             </tr>
             @foreach (var item in Model.Items)
             {
@@ -136,6 +137,7 @@
                     <td>@item.BrandName</td>
                     <td>@item.VolumeCapacity</td>
                     <td>@item.VolumeUnit</td>
+                    <td>@(item.LastTransactionDate.HasValue ? item.LastTransactionDate.Value.ToString("yyyy-MM-dd") : "غير متوفر")</td>
                 </tr>
             }
         </table>

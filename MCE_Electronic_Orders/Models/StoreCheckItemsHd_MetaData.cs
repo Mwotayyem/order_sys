@@ -44,8 +44,7 @@ namespace MCE_Electronic_Orders.Models
         [Required]
 
         public string Batchno { get; set; }
-        [Display(Name = "ترصيد مسبق؟ ")]
-        public string balance { get; set; }
+        
         [Display(Name = "تاريخ التوريد من")]
         [DisplayFormat(ApplyFormatInEditMode = true, DataFormatString = "{0:dd/MM/yyyy}")]
         [DataType(DataType.Date)]
