@@ -359,7 +359,7 @@ FROM ARMYINV.MASTER_STORE
 WHERE MSS_STNO = :itemCode", connection);
 
         storeCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
-
+         
         using (var reader = await storeCommand.ExecuteReaderAsync())
         {
             while (await reader.ReadAsync())
