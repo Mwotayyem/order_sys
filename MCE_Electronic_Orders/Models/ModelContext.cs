@@ -63,7 +63,7 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OfferMarket> OfferMarkets { get; set; }
         public virtual DbSet<MepsDetail> MepsDetails { get; set; }
         public virtual DbSet<MepsMaster> MepsMasters { get; set; }
-
+     
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -1726,10 +1726,14 @@ namespace MCE_Electronic_Orders.Models
                  .HasColumnName("SUPPLY_SUBJECT");
 
                 entity.Property(e => e.Qty_P)
-                .HasMaxLength(255)  
-                .IsUnicode(false)   
+                .HasMaxLength(255)
+                .IsUnicode(false)
                 .HasColumnName("QTY_P");
 
+
+                entity.Property(e => e.balance)
+                .HasColumnType("int")
+                .HasColumnName("BALANCE");
             });
 
             modelBuilder.Entity<StoreCheckItemsReceivedDtl>(entity =>

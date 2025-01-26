@@ -36,7 +36,7 @@ public class ItemsController : Controller
 
 
 
-
+  
     [HttpGet("SearchItems")]
     public async Task<IActionResult> SearchItems(string searchTerm)
     {
@@ -514,9 +514,6 @@ public class ItemsController : Controller
             return BadRequest("حدث خطأ أثناء تصدير البيانات");
         }
     }
-
-
-
 
 
     private async Task FetchOffersData(OracleConnection connection, string itemCode, ItemViewModel viewModel)

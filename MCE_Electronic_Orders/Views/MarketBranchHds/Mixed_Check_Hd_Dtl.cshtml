@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Create";
+
 }
 <h4>طلب توريد جديد</h4>
 <hr />
@@ -280,6 +281,19 @@
                             </td>
 
 
+                            <td style="text-align:center;">
+                                <div class="form-group">
+                                    <label asp-for="balance" class="control-label"></label>
+                                    <br />
+                                    <select id="balance" asp-for="balance" class="js-example-basic-single form-control" required asp-items="ViewBag._sarfType">
+                                        <option value="">--أختر--</option> <!-- تأكد من أن القيمة فارغة هنا -->
+                                    </select>
+
+                                    <span asp-validation-for="balance" class="text-danger"></span>
+                                </div>
+                            </td>
+
+
                                 @* <td style="text-align:center;">
                             <div class="form-group">
                             <label asp-for="CostPrice" class="control-label"></label>
@@ -346,6 +360,8 @@
             </form>
 
         </div>
+
+
     </div>
 </div>
 <br />
@@ -619,7 +635,8 @@
                             window.location = window.location.protocol + "//" + window.location.host + "/Reports/Action_Method?no=" + $("#captureNo1").val();
                         }
                     } else {
-                        alert(response.message);
+                        alert('Message: ' + response.message + '\nException: ' + response.exception1);
+
                     }
                 },
                 error: function (jqXHR, textStatus, errorThrown) {

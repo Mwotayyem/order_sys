@@ -97,6 +97,8 @@ namespace MCE_Electronic_Orders.Models
         public long? Itemqty { get; set; }
         [Display(Name = "الصرف قبل / بعد ")]
         public string Result { get; set; }
+        [Display(Name = "ترصيد مسبق؟ ")]
+        public string balance { get; set; }
         [Required]
         [Display(Name = "موضوع كتاب التوريد")]
         public string SupplySubject { get; set; }
