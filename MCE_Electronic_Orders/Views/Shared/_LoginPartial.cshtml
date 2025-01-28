@@ -3,7 +3,7 @@
 <style>
     .DDL {
     direction: rtl;
-    margin: 0 0 0 8%
+        margin: 0px 0% 0 2%;
     }
 </style>
 <div class="row">
@@ -270,8 +270,8 @@
                                             شاشات الاستعلام
                                         </a>
 
-                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown" >
-                                            @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("trade")|| User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
                                             {
 
                                                 <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
@@ -285,6 +285,7 @@
                                                 <a class="dropdown-item" asp-controller="Item_Transactions" asp-action="SEARCH">استعلام مبيعات الاسوق</a>
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
                                                 <a class="dropdown-item" asp-controller="MarketSales" asp-action="index">التصفيرات</a>
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="TransactionHistory">  الكميات المصروفة حسب المادة</a>
                                             }
 
 
@@ -328,3 +329,8 @@
 
 
 <script src="~/lib/jquery/dist/jquery.js"></script> 
+<style>
+    .dropdown-item {
+        display: flex;
+    }
+</style>

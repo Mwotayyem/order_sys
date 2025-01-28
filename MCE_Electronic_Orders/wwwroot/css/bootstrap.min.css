@@ -3649,7 +3649,7 @@ select[disabled] {
 
     .dropdown-toggle::after {
         display: inline-block;
-        margin-left: -2.745em;
+        /*margin-left: -2.745em;*/
         vertical-align: .255em;
         content: "";
         border-top: .3em solid;
