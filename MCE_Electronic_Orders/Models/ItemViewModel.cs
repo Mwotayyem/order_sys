@@ -8,12 +8,13 @@ namespace MCE_Electronic_Orders.Models
         public string ItemNo { get; set; }
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
-        public string ItemStop { get; set; }
+        public string? ItemStop { get; set; }
+
         public decimal ItemPrice { get; set; }
         public List<ItemOffer> ItemOffers { get; set; } = new List<ItemOffer>();
         public List<ItemAgreement> ItemAgreements { get; set; } = new List<ItemAgreement>();
         public string CompanyName { get; set; }
-        public int AggComCode { get; set; }
+        public Int64 AggComCode { get; set; }
         public string Message { get; set; }
         public decimal ITEMPRICETYPE { get; set; }
         public decimal AqabaPrice { get; set; }

@@ -271,20 +271,20 @@
                                         </a>
 
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown" >
-                                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk") )
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
                                             {
+
                                                 <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
+
+                                            }
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding")  || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk") )
+                                            {
+                                                
                                                 <a class="dropdown-item" asp-controller="Stocktaking" asp-action="Search">استعلام سجل الجرد</a>
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام  فواتير المبيعات</a>
                                                 <a class="dropdown-item" asp-controller="Item_Transactions" asp-action="SEARCH">استعلام مبيعات الاسوق</a>
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
                                                 <a class="dropdown-item" asp-controller="MarketSales" asp-action="index">التصفيرات</a>
-                                            }
-                                            @if (User.Identity.IsAuthenticated && User.IsInRole("examin_comm"))
-                                            {
-
-                                                <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
-
                                             }
 
 

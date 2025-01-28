@@ -36,7 +36,7 @@ public class ItemsController : Controller
     }
 
 
-    [Route("TransactionHistory")]
+    [HttpGet("TransactionHistory")]
     public IActionResult TransactionHistory()
     {
         // جلب الأسواق
@@ -71,23 +71,22 @@ public class ItemsController : Controller
         using (OracleConnection conn = new OracleConnection(_connectionString))
         {
             conn.Open();
-            using (OracleCommand cmd = new OracleCommand(@"
-            SELECT 
-                I.FULL_NAME AS ItemName,
-                H.HIS_STNO AS ItemCode,
-                SUM(DECODE(SUBSTR(H.HIS_DOCID,1,2),'G1',1,'F1',-1,0)*NVL(H.HIS_QTY,0)) AS NetQuantity,
-                AVG(H.HIS_PRICE) AS AveragePrice
-            FROM ARMYINV.HIST_TRAN H
-            JOIN COMMDIV.ITEMS I ON H.HIS_STNO = I.ITEM_CODE
-            WHERE H.HIS_STNO = :itemCode
-                AND H.HIS_ENTER_DATE BETWEEN :fromDate AND :toDate
-                AND (H.HIS_UNIT = :marketCode OR H.HIS_STORE = :marketCode)
-            GROUP BY I.FULL_NAME, H.HIS_STNO", conn))
+            using (OracleCommand cmd = new OracleCommand("GET_TRANSACTION_DETAILS", conn))
             {
-                cmd.Parameters.Add(":itemCode", OracleDbType.Varchar2).Value = itemCode;
-                cmd.Parameters.Add(":fromDate", OracleDbType.Date).Value = fromDate;
-                cmd.Parameters.Add(":toDate", OracleDbType.Date).Value = toDate;
-                cmd.Parameters.Add(":marketCode", OracleDbType.Int32).Value = marketCode;
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = itemCode;
+                cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = fromDate;
+                cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
+                cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = marketCode;
+
+                var refCursor = new OracleParameter
+                {
+                    ParameterName = "CUR",
+                    OracleDbType = OracleDbType.RefCursor,
+                    Direction = ParameterDirection.Output
+                };
+                cmd.Parameters.Add(refCursor);
 
                 using (OracleDataReader reader = cmd.ExecuteReader())
                 {
@@ -354,12 +353,12 @@ public class ItemsController : Controller
     private async Task FetchStoreData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
     {
         var storeCommand = new OracleCommand(@"
-        SELECT MSS_LINKNO, MSS_CQTY ,MSS_STORE,MSS_STOP
-FROM ARMYINV.MASTER_STORE 
-WHERE MSS_STNO = :itemCode", connection);
+        SELECT MSS_LINKNO, MSS_CQTY, MSS_STORE, MSS_STOP
+        FROM ARMYINV.MASTER_STORE 
+        WHERE MSS_STNO = :itemCode", connection);
 
         storeCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
-         
+
         using (var reader = await storeCommand.ExecuteReaderAsync())
         {
             while (await reader.ReadAsync())
@@ -367,14 +366,20 @@ WHERE MSS_STNO = :itemCode", connection);
                 viewModel.StoreData.Add(new StoreViewModel
                 {
                     MssLinkno = reader["MSS_LINKNO"]?.ToString(),
-                    MssCqty = Convert.ToDecimal(reader["MSS_CQTY"]),
-                     store = Convert.ToDecimal(reader["MSS_STORE"]),
-                     MSS_STOP = Convert.ToDecimal(reader["MSS_STOP"])
-
+                    MssCqty = reader["MSS_CQTY"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["MSS_CQTY"])
+                        : 0, 
+                    store = reader["MSS_STORE"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["MSS_STORE"])
+                        : 0,
+                    MSS_STOP = reader["MSS_STOP"] != DBNull.Value
+                    ? "موقوفة" 
+                    : "غير موقوفة"
                 });
             }
         }
     }
+
     private async Task FetchLastTransactionDate(OracleConnection connection, string itemCode, dynamic viewModel)
     {
         var transactionCommand = new OracleCommand(@"
