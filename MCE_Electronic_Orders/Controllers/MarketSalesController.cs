@@ -51,6 +51,7 @@ namespace MCE_Electronic_Orders.Controllers
             public int Serial { get; set; }
             public string PosNo { get; set; }
             public decimal TalbatValue { get; set; }
+            public decimal Voucher { get; set; }
         }
 
         public IActionResult Index()
@@ -120,7 +121,8 @@ namespace MCE_Electronic_Orders.Controllers
                     XZ_VISACOUNT,
                     XZ_SERIAL,
                     XZ_POSNO,
-                    XZ_TALBATVALUE
+                    XZ_TALBATVALUE,
+                    XZ_VOUCHER
                 FROM ORION.IN_POSXZ 
                 WHERE TRUNC(XZ_DATE) = TRUNC(:p_date)
                 ORDER BY XZ_SERIAL";
@@ -174,7 +176,9 @@ namespace MCE_Electronic_Orders.Controllers
                                         Convert.ToInt32(reader["XZ_SERIAL"]) : 0,
                                     PosNo = reader["XZ_POSNO"]?.ToString(),
                                     TalbatValue = reader["XZ_TALBATVALUE"] != DBNull.Value ?
-                                        Convert.ToDecimal(reader["XZ_TALBATVALUE"]) : 0
+                                        Convert.ToDecimal(reader["XZ_TALBATVALUE"]) : 0,
+                                          Voucher = reader["XZ_VOUCHER"] != DBNull.Value ?
+                                        Convert.ToDecimal(reader["XZ_VOUCHER"]) : 0,
                                 };
                                 salesDataList.Add(salesData);
                             }

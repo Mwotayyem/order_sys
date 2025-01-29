@@ -2,7 +2,19 @@
     ViewData["Title"] = "تقرير مبيعات السوق";
 }
 <style>
-    <style >
+    /* تمييز عمود صافي المبيعات */
+    .sales-total-column {
+        background-color: #c4dbeb !important; /* لون أصفر فاتح */
+        color: #000 !important; /* لون النص أسود */
+        font-weight: bold !important; /* جعل الخط عريض */
+        text-align: center; /* محاذاة النص للوسط */
+    }
+
+    .shortage-surplus-column {
+        text-align: center;
+        font-size: 14px;
+    }
+
     /* تنسيق عام للصفحة */
     body {
         font-family: 'Arial', sans-serif;
@@ -287,16 +299,19 @@
                             <th><strong>مبيعات نقدية</strong></th>
                             <th><strong>المرتجعات</strong></th>
                             <th><strong>عدد حركات البيع</strong></th>
-                            <th><strong>عدد حركات المرتجعات</strong></th>
+                            @* <th><strong>عدد حركات المرتجعات</strong></th> *@
                             <th><strong>المبلغ المدخل</strong></th>
                             <th><strong>الفيزا</strong></th>
                             <th><strong>مبيعات الذمم</strong></th>
                             <th><strong>عدد حركات مبيعات طلبات</strong></th>
                             <th><strong>مبيعات طلبات</strong></th>
                             <th><strong>مرتجعات طلبات</strong></th>
-                            <th><strong>عدد مرتجعات طلبات</strong></th>
+                         @*    <th><strong>عدد مرتجعات طلبات</strong></th> *@
                             <th><strong>قيمة الكوبونات</strong></th>
                             <th><strong>عدد حركات الفيزا</strong></th>
+                            <th><strong> رقم الوصل</strong></th>
+                            <th><strong> فائض / نقص</strong></th>
+                            <th><strong>صافي المبيعات</strong></th>
                         </tr>
                     </thead>
                     <tbody id="salesTableBody">
@@ -407,6 +422,8 @@
                     let totalReturnAmount = 0;
                     let totalTalbatValue = 0;
                     let totalTalbatReturn = 0;
+                     let totalcouponSales = 0;
+                     let totalcreditSales = 0;
 
                     data.forEach(function(item) {
                         var row = $('<tr>');
@@ -420,16 +437,40 @@
                         row.append(`<td>${formatNumber(item.cashSales)}</td>`);
                         row.append(`<td>${formatNumber(item.returnAmount)}</td>`);
                         row.append(`<td>${item.salesCount}</td>`);
-                        row.append(`<td>${item.returnCount}</td>`);
+                        // row.append(`<td>${item.returnCount}</td>`);
                         row.append(`<td>${formatNumber(item.inCashSales)}</td>`);
                         row.append(`<td>${formatNumber(item.creditSales)}</td>`);
                         row.append(`<td>${formatNumber(item.receivableValue)}</td>`);
                         row.append(`<td>${item.talbatCount}</td>`);
                         row.append(`<td>${formatNumber(item.talbatValue)}</td>`);
-                        row.append(`<td>${formatNumber(item.talbatReturn)}</td>`);
+                        // row.append(`<td>${formatNumber(item.talbatReturn)}</td>`);
                         row.append(`<td>${item.talbatReturnCount}</td>`);
                         row.append(`<td>${formatNumber(item.couponSales)}</td>`);
                         row.append(`<td>${item.visaCount}</td>`);
+                        row.append(`<td>${formatNumber(item.voucher)}</td>`);
+
+
+                                   // حساب الفرق
+        const x = item.cashSales - item.returnAmount;
+        const y = item.inCashSales - x;
+
+        let shortageOrSurplus;
+        if (y < 0) {
+            shortageOrSurplus = `<span style="color: red; font-weight: bold;">نقص ${formatNumber(Math.abs(y))}</span>`;
+        } else if (y > 0) {
+            shortageOrSurplus = `<span style="color: green; font-weight: bold;">فائض ${formatNumber(y)}</span>`;
+        } else {
+            shortageOrSurplus = `<span style="color: blue; font-weight: bold;">مطابق</span>`;
+        }
+
+        // إضافة العمود إلى الصف
+        row.append(`<td class="shortage-surplus-column">${shortageOrSurplus}</td>`);
+
+                            const rowNetTotal = item.cashSales + item.couponSales + item.creditSales - item.returnAmount;
+                           row.append(`<td class="sales-total-column">${formatNumber(rowNetTotal)}</td>`);
+
+
+
                         tbody.append(row);
 
                         // تجميع القيم
@@ -437,10 +478,12 @@
                         totalReturnAmount += item.returnAmount || 0;
                         totalTalbatValue += item.talbatValue || 0;
                         totalTalbatReturn += item.talbatReturn || 0;
+                         totalcouponSales += item.couponSales || 0;
+                         totalcreditSales += item.creditSales || 0;
                     });
 
                     // تحديث البطاقات
-                    const netSales = totalCashSales - totalReturnAmount;
+                    const netSales = totalCashSales + totalcouponSales + totalcreditSales - totalReturnAmount;
                     const netTalbatSales = totalTalbatValue - totalTalbatReturn;
 
                     $('#netSales').text(formatNumber(netSales));
