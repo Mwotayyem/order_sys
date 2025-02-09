@@ -2,11 +2,13 @@
 @{
     ViewData["Title"] = "نتائج البحث";
 }
+@Html.AntiForgeryToken()
 <!DOCTYPE html>
 <html lang="ar">
 <head>
     <meta charset="UTF-8">
     <title>@ViewData["Title"]</title>
+    @Html.AntiForgeryToken()
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -172,6 +174,7 @@
                         <th>سعر التكلفة</th> 
                         <th>السعر</th>
                         <th>الشركة </th>
+                        <th>تاريخ آخر صرف</th>
                         <th>العمليات</th>
                     </tr>
                 </thead>
@@ -190,6 +193,7 @@
                             <td>@item.CostPrice</td>
                             <td>@item.SalesPrice.ToString("N2")</td>
                             <td>@item.CompanyName</td>
+                            <td>@(item.LastTransactionDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>
                             <td>
                                 <form asp-action="SearchItems" method="get" style="display: inline;">
                                     <input type="hidden" name="searchTerm" value="@item.ItemCode" />
@@ -253,29 +257,52 @@
     </style>
 
     <script>
-function exportToExcel() {
-    // الحصول على قيمة الفلترة الحالية
-    const filterValue = document.getElementById("tableFilter").value;
+        function exportToExcel() {
+            // Get current filter value and visible items
+            const filterValue = document.getElementById("tableFilter").value;
+            const table = document.getElementById("resultsTable");
+            const visibleItems = [];
 
-    // جمع جميع الصفوف المرئية من الجدول
-    const table = document.getElementById("resultsTable");
-    const visibleItems = [];
+            // Collect visible items
+            const rows = table.getElementsByTagName("tr");
+            for (let i = 1; i < rows.length; i++) {
+                if (rows[i].style.display !== "none") {
+                    const itemCode = rows[i].cells[0].textContent;
+                    visibleItems.push(itemCode);
+                }
+            }
 
-    // تجميع البيانات من الصفوف المرئية فقط
-    const rows = table.getElementsByTagName("tr");
-    for (let i = 1; i < rows.length; i++) {
-        if (rows[i].style.display !== "none") {
-            const itemCode = rows[i].cells[0].textContent;
-            visibleItems.push(itemCode);
-        }
-    }
+            // Create form and submit
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/Items/ExportToExcel2';
 
-    // تحويل قائمة المواد المرئية إلى سلسلة نصية
-    const visibleItemsString = visibleItems.join(',');
+            // Add filter value
+            const filterInput = document.createElement('input');
+            filterInput.type = 'hidden';
+            filterInput.name = 'filterValue';
+            filterInput.value = filterValue;
+            form.appendChild(filterInput);
 
-    // إرسال البيانات إلى الكونترولر
-    window.location.href = `/Items/ExportToExcel2?filterValue=${encodeURIComponent(filterValue)}&visibleItems=${encodeURIComponent(visibleItemsString)}`;
-}
-    </script>
+            // Add visible items
+            const itemsInput = document.createElement('input');
+            itemsInput.type = 'hidden';
+            itemsInput.name = 'visibleItems';
+            itemsInput.value = visibleItems.join(',');
+            form.appendChild(itemsInput);
+
+            // Add antiforgery token
+            const tokenInput = document.createElement('input');
+            tokenInput.type = 'hidden';
+            tokenInput.name = '__RequestVerificationToken';
+            tokenInput.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            form.appendChild(tokenInput);
+
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+
+        }  
+        </script>
 </body>
 </html>

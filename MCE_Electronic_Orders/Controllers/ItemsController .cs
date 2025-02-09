@@ -288,6 +288,16 @@ public class ItemsController : Controller
            .Take(5000)
            .ToList();
 
+            // إضافة تاريخ آخر صرف لكل مادة
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+                foreach (var item in searchResults)
+                {
+                    await FetchLastTransactionDate(connection, item.ItemCode, item);
+                }
+            }
+
 
 
 
@@ -478,15 +488,17 @@ public class ItemsController : Controller
     }
 
 
-
-    [HttpGet("ExportToExcel2")]
-    public IActionResult ExportToExcel2(string filterValue, string visibleItems)
+    [HttpPost]
+    [Route("ExportToExcel2")] // إضافة تعريف المسار هنا
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExportToExcel2(string filterValue, string visibleItems)
     {
+
         try
         {
             var query = _context.CommdivViews.AsNoTracking();
 
-            // إذا كان هناك مواد مفلترة، نقوم بتصدير هذه المواد فقط
+            // If there are filtered items, only export those
             if (!string.IsNullOrEmpty(visibleItems))
             {
                 var itemCodes = visibleItems.Split(',');
@@ -532,12 +544,21 @@ public class ItemsController : Controller
                 .Take(5000)
                 .ToList();
 
+            // إضافة تاريخ آخر صرف لكل مادة
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+                foreach (var item in searchResults)
+                {
+                    await FetchLastTransactionDate(connection, item.ItemCode, item);
+                }
+            }
+
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
             using (var package = new ExcelPackage())
             {
                 var worksheet = package.Workbook.Worksheets.Add("نتائج البحث");
 
-                // باقي كود إنشاء ملف الإكسل يبقى كما هو...
                 string[] headers = new string[]
                 {
                 "رقم المادة",
@@ -549,7 +570,8 @@ public class ItemsController : Controller
                 "البلد",
                 "سعر التكلفة",
                 "السعر",
-                "الشركة"
+                "الشركة",
+                "تاريخ آخر صرف" // إضافة العمود الجديد
                 };
 
                 // كتابة العناوين
@@ -581,11 +603,13 @@ public class ItemsController : Controller
                     worksheet.Cells[row, 8].Value = item.CostPrice;
                     worksheet.Cells[row, 9].Value = item.SalesPrice;
                     worksheet.Cells[row, 10].Value = item.CompanyName;
+                    worksheet.Cells[row, 11].Value = item.LastTransactionDate; // إضافة تاريخ آخر صرف
                     row++;
                 }
 
                 // تنسيق التواريخ
                 worksheet.Cells[2, 5, row - 1, 6].Style.Numberformat.Format = "yyyy-mm-dd";
+                worksheet.Cells[2, 11, row - 1, 11].Style.Numberformat.Format = "yyyy-mm-dd"; // تنسيق تاريخ آخر صرف
 
                 // تنسيق الأرقام
                 worksheet.Cells[2, 8, row - 1, 9].Style.Numberformat.Format = "#,##0.00";
