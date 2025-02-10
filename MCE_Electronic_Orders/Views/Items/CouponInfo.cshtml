@@ -1,0 +1,155 @@
+﻿@{
+    ViewData["Title"] = "معلومات الكوبون";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="text-center mb-0">معلومات الكوبون</h4>
+                </div>
+                <div class="card-body">
+                    <div class="form-group text-center mb-4">
+                        <input type="text" id="barcodeInput" class="form-control form-control-lg text-center"
+                               placeholder="قم بتمرير الكوبون" dir="rtl" autofocus>
+                    </div>
+
+                    <div id="resultContainer" style="display: none;">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped">
+                                <thead class="table-primary">
+                                    <tr>
+                                        <th class="text-center">الشركة</th>
+                                        <th class="text-center">رقم الدفعة</th>
+                                        <th class="text-center">قيمة الكوبون</th>
+                                        <th class="text-center">حالة الكوبون</th>
+                                        <th class="text-center">حالة البيع</th>
+                                        <th class="text-center">السوق</th>
+                                        <th class="text-center">التاريخ</th>
+                                        <th class="text-center">رقم الفاتورة</th>
+                                        <th class="text-center">رقم النقطة</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="text-center" id="company"></td>
+                                        <td class="text-center" id="batchNo"></td>
+                                        <td class="text-center" id="amount"></td>
+                                        <td class="text-center" id="status"></td>
+                                        <td class="text-center" id="saleStatus"></td>
+                                        <td class="text-center" id="market"></td>
+                                        <td class="text-center" id="transactionDate"></td>
+                                        <td class="text-center" id="receiptNo"></td>
+                                        <td class="text-center" id="posNo"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="loadingSpinner" style="display: none;" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">جاري التحميل...</span>
+                        </div>
+                    </div>
+
+                    <div id="errorMessage" class="alert alert-danger" style="display: none;" role="alert">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let lastBarcode = '';
+            let timeoutId = null;
+            const barcodeInput = document.getElementById('barcodeInput');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const resultContainer = document.getElementById('resultContainer');
+            const errorMessage = document.getElementById('errorMessage');
+
+            // تعديل حدث الإدخال للتعامل مع الباركود
+            barcodeInput.addEventListener('input', function() {
+                const barcode = this.value.trim();
+
+                // إلغاء المؤقت السابق إذا وجد
+                if (timeoutId) {
+                    clearTimeout(timeoutId);
+                }
+
+                // تحديد مؤقت جديد (50 مللي ثانية بعد آخر حرف)
+                timeoutId = setTimeout(() => {
+                    if (barcode && barcode.length >= 20 && barcode !== lastBarcode) {
+                        lastBarcode = barcode;
+                        fetchCouponInfo(barcode);
+                    }
+                }, 50);
+            });
+
+            async function fetchCouponInfo(barcode) {
+                try {
+                    loadingSpinner.style.display = 'block';
+                    resultContainer.style.display = 'none';
+                    errorMessage.style.display = 'none';
+
+                    const response = await fetch(`/Items/GetCouponInfo/${barcode}`);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
+                    }
+
+                    displayCouponInfo(data);
+                } catch (error) {
+                    errorMessage.textContent = error.message;
+                    errorMessage.style.display = 'block';
+                } finally {
+                    loadingSpinner.style.display = 'none';
+                    barcodeInput.value = '';
+                    barcodeInput.focus();
+                }
+            }
+
+            function displayCouponInfo(data) {
+                document.getElementById('company').textContent = data.company || '-';
+                document.getElementById('batchNo').textContent = data.batchNo || '-';
+                document.getElementById('amount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
+                document.getElementById('status').textContent = data.status || '-';
+                document.getElementById('saleStatus').textContent = data.saleStatus || '-';
+                document.getElementById('market').textContent = data.market || '-';
+                document.getElementById('transactionDate').textContent = data.transactionDate || '-';
+                document.getElementById('receiptNo').textContent = data.receiptNo || '-';
+                document.getElementById('posNo').textContent = data.posNo || '-';
+
+                const statusElement = document.getElementById('status');
+                const saleStatusElement = document.getElementById('saleStatus');
+
+                // تطبيق ألوان مختلفة حسب الحالة
+                statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
+                saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+
+                resultContainer.style.display = 'block';
+            }
+        });
+    </script>
+
+    <style>
+        .table th {
+            background-color: #2464a5;
+            font-weight: bold;
+        }
+
+        .table td {
+            vertical-align: middle;
+        }
+
+        .table-responsive {
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+    </style>
+}

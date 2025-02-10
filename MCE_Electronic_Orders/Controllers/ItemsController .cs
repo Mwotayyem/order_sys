@@ -28,11 +28,78 @@ public class ItemsController : Controller
         _logger = logger;
         _context = context;
     }
+    [HttpGet("CouponInfo")]
+    public IActionResult CouponInfo()
+    {
+        return View("CouponInfo");  // أو فقط return View();
+    }
 
     [HttpGet("GetItemData")]
     public IActionResult GetItemData()
     {
         return View();
+    }
+
+
+
+    [HttpGet("GetCouponInfo/{barcode}")]
+    public async Task<IActionResult> GetCouponInfo(string barcode)
+    {
+        try
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = @"
+                        SELECT 
+                            MCECARD.GetComDesc(CH_COMPANY) AS Company,
+                            CH_BATCH_NO AS BatchNo,
+                            To_number(CH_AMOUNT) AS Amount,
+                            DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
+                            DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
+                            DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
+                            TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
+                            C.RECEIPTNO AS ReceiptNo,
+                            C.POSNO AS PosNo
+                        FROM MCECARD.CHARITY_CARDS A 
+                        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
+                        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+                        WHERE CH_BARCODE = :barcode";
+
+                    command.Parameters.Add(new OracleParameter("barcode", barcode));
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            var couponInfo = new
+                            {
+                                Company = reader["Company"].ToString(),
+                                BatchNo = reader["BatchNo"].ToString(),
+                                Amount = Convert.ToDecimal(reader["Amount"]),
+                                Status = reader["Status"].ToString(),
+                                SaleStatus = reader["SaleStatus"].ToString(),
+                                Market = reader["Market"].ToString(),
+                                TransactionDate = reader["TransactionDate"].ToString(),
+                                ReceiptNo = reader["ReceiptNo"].ToString(),
+                                PosNo = reader["PosNo"].ToString()
+                            };
+
+                            return Json(couponInfo);
+                        }
+                        return NotFound(new { message = "الكوبون غير موجود" });
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving coupon information for barcode: {Barcode}", barcode);
+            return StatusCode(500, new { message = "حدث خطأ أثناء جلب معلومات الكوبون" });
+        }
     }
 
 
@@ -158,11 +225,22 @@ public class ItemsController : Controller
                     {
                         await connection.OpenAsync();
 
-                        // استدعاء FetchLastTransactionDate لكل مادة
+                        // استخراج جميع الأكواد الموجودة في `items`
+                        var itemCodes = items.Select(i => i.ItemCode).Distinct().ToList();
+
+                        // جلب جميع تواريخ آخر صرف مرة واحدة
+                        var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+
+                        // ربط كل مادة بتاريخها
                         foreach (var item in items)
                         {
-                            await FetchLastTransactionDate(connection, item.ItemCode, item);
+                            if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
+                            {
+                                item.LastTransactionDate = lastDate;
+                            }
                         }
+
+
                     }
 
                     var agreementData = new AgreementViewModel
@@ -230,7 +308,12 @@ public class ItemsController : Controller
                         await FetchAgreementsData(connection, searchTerm, viewModel);
                         // إضافة استدعاء الدالة الجديدة
                         await FetchMohData(connection, viewModel.ItemNo, viewModel);// ليظهر اذا كانت المادة معاين عليها في جدول jehadj
-                        await FetchLastTransactionDate(connection, viewModel.ItemNo, viewModel); // هذه الكود ليظهر تاريخ اخر صرف
+                                                                                    // جلب تاريخ آخر صرف للمادة
+                        var lastTransactionDates = await FetchLastTransactionDates(connection, new List<string> { viewModel.ItemNo });
+                        if (lastTransactionDates.TryGetValue(viewModel.ItemNo, out DateTime lastDate))
+                        {
+                            viewModel.LastTransactionDate = lastDate;
+                        }
 
                         await FetchStoreData(connection, viewModel.ItemNo, viewModel); // ليظهر الكمية للمادة في جدول الماستر ستور
                         return View("GetItemData", viewModel);
@@ -292,17 +375,22 @@ public class ItemsController : Controller
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
+
+                // استخراج جميع الأكواد الموجودة في `searchResults`
+                var itemCodes = searchResults.Select(i => i.ItemCode).Distinct().ToList();
+
+                // جلب جميع تواريخ آخر صرف مرة واحدة
+                var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+
+                // ربط كل مادة بتاريخها
                 foreach (var item in searchResults)
                 {
-                    await FetchLastTransactionDate(connection, item.ItemCode, item);
+                    if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
+                    {
+                        item.LastTransactionDate = lastDate;
+                    }
                 }
             }
-
-
-
-
-
-
 
             return View("SearchResults", searchResults);
         }
@@ -390,27 +478,38 @@ public class ItemsController : Controller
         }
     }
 
-    private async Task FetchLastTransactionDate(OracleConnection connection, string itemCode, dynamic viewModel)
+    private async Task<Dictionary<string, DateTime>> FetchLastTransactionDates(OracleConnection connection, List<string> itemCodes)
     {
-        var transactionCommand = new OracleCommand(@"
-    SELECT MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
-    FROM ARMYINV.HIST_TRAN
-    WHERE HIS_STNO = :itemCode 
-    AND HIS_DOCID IN ('G1G', 'G1A')", connection);
+        var transactionDates = new Dictionary<string, DateTime>();
 
-        transactionCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
+        if (itemCodes == null || itemCodes.Count == 0)
+            return transactionDates;
 
-        using (var reader = await transactionCommand.ExecuteReaderAsync())
+        var itemCodesParam = string.Join(",", itemCodes.Select(code => $"'{code}'"));
+
+        var sql = $@"
+        SELECT HIS_STNO, MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
+        FROM ARMYINV.HIST_TRAN
+        WHERE HIS_STNO IN ({itemCodesParam}) 
+        AND HIS_DOCID IN ('G1G', 'G1A')
+        GROUP BY HIS_STNO";
+
+        using (var command = new OracleCommand(sql, connection))
         {
-            if (await reader.ReadAsync())
+            using (var reader = await command.ExecuteReaderAsync())
             {
-                var lastTransactionDate = reader["LAST_TRANSACTION_DATE"];
-                if (lastTransactionDate != DBNull.Value)
+                while (await reader.ReadAsync())
                 {
-                    viewModel.LastTransactionDate = Convert.ToDateTime(lastTransactionDate);
+                    var itemCode = reader["HIS_STNO"].ToString();
+                    if (reader["LAST_TRANSACTION_DATE"] != DBNull.Value)
+                    {
+                        transactionDates[itemCode] = Convert.ToDateTime(reader["LAST_TRANSACTION_DATE"]);
+                    }
                 }
             }
         }
+
+        return transactionDates;
     }
 
     [HttpGet("ExportToExcel")]
@@ -548,10 +647,21 @@ public class ItemsController : Controller
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
+                // استخراج جميع الأكواد الموجودة في `searchResults`
+                var itemCodes = searchResults.Select(i => i.ItemCode).Distinct().ToList();
+
+                // جلب جميع تواريخ آخر صرف مرة واحدة
+                var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+
+                // ربط كل مادة بتاريخها
                 foreach (var item in searchResults)
                 {
-                    await FetchLastTransactionDate(connection, item.ItemCode, item);
+                    if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
+                    {
+                        item.LastTransactionDate = lastDate;
+                    }
                 }
+
             }
 
             ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
