@@ -414,7 +414,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(data);
            
         }
-        // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة
+        // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة6565
         [HttpGet]
             public IActionResult SEARCH()
             {
