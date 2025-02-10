@@ -95,6 +95,8 @@
                 background-color: #f8f9fa;
                 z-index: 1;
                 box-shadow: 0 0 10px rgba(0,0,0,0.1);
+                text-decoration: underline !important;
+                color: #0056b3 !important;
             }
 
         th {
@@ -182,26 +184,24 @@
                     @foreach (var item in Model)
                     {
                         <tr>
-                            <td>@item.ItemCode</td>
+                            <td>
+                                <a href="@Url.Action("SearchItems", new { searchTerm = item.ItemCode })"
+                                   style="text-decoration: none; color: #007bff; cursor: pointer;">
+                                    @item.ItemCode
+                                </a>
+                            </td>
                             <td>@item.Barcode</td>
                             <td>@item.FullName</td>
                             <td>@item.AgrmntNo</td>
                             <td>@item.AgrmntStartDate?.ToString("yyyy-MM-dd")</td>
                             <td>@item.AgrmntEndDate?.ToString("yyyy-MM-dd")</td>
-
                             <td>@item.Country</td>
                             <td>@item.CostPrice</td>
                             <td>@item.SalesPrice.ToString("N2")</td>
                             <td>@item.CompanyName</td>
                             <td>@(item.LastTransactionDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>
-                            <td>
-                                <form asp-action="SearchItems" method="get" style="display: inline;">
-                                    <input type="hidden" name="searchTerm" value="@item.ItemCode" />
-                                    <button type="submit" class="details-button">التفاصيل</button>
-                                </form>
-                            </td>   
-                       
                         </tr>
+                       
                     }
                 </tbody>
             </table>
