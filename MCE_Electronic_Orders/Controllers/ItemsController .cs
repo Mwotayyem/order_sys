@@ -392,6 +392,7 @@ public class ItemsController : Controller
                 }
             }
 
+
             return View("SearchResults", searchResults);
         }
         catch (Exception ex)
