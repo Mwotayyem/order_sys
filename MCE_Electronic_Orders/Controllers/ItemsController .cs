@@ -485,17 +485,24 @@ public class ItemsController : Controller
         if (itemCodes == null || itemCodes.Count == 0)
             return transactionDates;
 
-        var itemCodesParam = string.Join(",", itemCodes.Select(code => $"'{code}'"));
+        var itemCodesParam = string.Join(",", itemCodes);
 
-        var sql = $@"
-        SELECT HIS_STNO, MAX(HIS_ENTER_DATE) as LAST_TRANSACTION_DATE
-        FROM ARMYINV.HIST_TRAN
-        WHERE HIS_STNO IN ({itemCodesParam}) 
-        AND HIS_DOCID IN ('G1G', 'G1A')
-        GROUP BY HIS_STNO";
-
-        using (var command = new OracleCommand(sql, connection))
+        using (var command = new OracleCommand("GetLastTransactionDates", connection))
         {
+            command.CommandType = CommandType.StoredProcedure;
+
+            // إضافة معلمة الإدخال
+            command.Parameters.Add(new OracleParameter("p_item_codes", OracleDbType.Varchar2)).Value = itemCodesParam;
+
+            // إضافة معلمة الإخراج (REF CURSOR)
+            var refCursor = new OracleParameter
+            {
+                ParameterName = "p_cursor",
+                OracleDbType = OracleDbType.RefCursor,
+                Direction = ParameterDirection.Output
+            };
+            command.Parameters.Add(refCursor);
+
             using (var reader = await command.ExecuteReaderAsync())
             {
                 while (await reader.ReadAsync())
@@ -511,7 +518,6 @@ public class ItemsController : Controller
 
         return transactionDates;
     }
-
     [HttpGet("ExportToExcel")]
     public IActionResult ExportToExcel(string agreementNo)
     {

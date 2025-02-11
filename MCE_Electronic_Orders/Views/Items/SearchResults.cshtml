@@ -10,6 +10,7 @@
     <title>@ViewData["Title"]</title>
     @Html.AntiForgeryToken()
     <style>
+
         body {
             font-family: Arial, sans-serif;
             background-color: #f0f0f0;
@@ -258,52 +259,81 @@
     </style>
 
     <script>
-        function exportToExcel() {
-            // Get current filter value and visible items
+               function exportToExcel() {
             const filterValue = document.getElementById("tableFilter").value;
             const table = document.getElementById("resultsTable");
             const visibleItems = [];
 
-            // Collect visible items
             const rows = table.getElementsByTagName("tr");
             for (let i = 1; i < rows.length; i++) {
                 if (rows[i].style.display !== "none") {
-                    const itemCode = rows[i].cells[0].textContent;
-                    visibleItems.push(itemCode);
+                    // تعديل طريقة استخراج رقم المادة
+                    const itemCodeCell = rows[i].cells[0];
+                    const itemCode = itemCodeCell.querySelector('a') ?
+                                    itemCodeCell.querySelector('a').textContent.trim() :
+                                    itemCodeCell.textContent.trim();
+                    if (itemCode) {
+                        visibleItems.push(itemCode);
+                    }
                 }
             }
 
-            // Create form and submit
+            if (visibleItems.length === 0) {
+                alert("لم يتم العثور على بيانات للتصدير");
+                return;
+            }
+
+            // إضافة مؤشر التحميل
+            const loader = document.getElementById('loader');
+            if (loader) loader.classList.remove('hidden');
+
             const form = document.createElement('form');
             form.method = 'POST';
             form.action = '/Items/ExportToExcel2';
 
-            // Add filter value
+            // إضافة قيمة الفلتر
             const filterInput = document.createElement('input');
             filterInput.type = 'hidden';
             filterInput.name = 'filterValue';
             filterInput.value = filterValue;
             form.appendChild(filterInput);
 
-            // Add visible items
+            // إضافة العناصر المرئية
             const itemsInput = document.createElement('input');
             itemsInput.type = 'hidden';
             itemsInput.name = 'visibleItems';
             itemsInput.value = visibleItems.join(',');
             form.appendChild(itemsInput);
 
-            // Add antiforgery token
-            const tokenInput = document.createElement('input');
-            tokenInput.type = 'hidden';
-            tokenInput.name = '__RequestVerificationToken';
-            tokenInput.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
-            form.appendChild(tokenInput);
+            // إضافة توكن CSRF
+            const tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+            if (tokenElement) {
+                const tokenInput = document.createElement('input');
+                tokenInput.type = 'hidden';
+                tokenInput.name = '__RequestVerificationToken';
+                tokenInput.value = tokenElement.value;
+                form.appendChild(tokenInput);
+            }
+
+            // إضافة معالجة الخطأ
+            form.onsubmit = function() {
+                setTimeout(() => {
+                    if (loader) loader.classList.add('hidden');
+                }, 5000); // إخفاء اللودر بعد 5 ثواني في حالة الخطأ
+            };
 
             document.body.appendChild(form);
-            form.submit();
-            document.body.removeChild(form);
 
-        }  
+            try {
+                form.submit();
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                if (loader) loader.classList.add('hidden');
+                alert('حدث خطأ أثناء تصدير البيانات');
+            }
+
+            document.body.removeChild(form);
+        }
         </script>
 </body>
 </html>

@@ -13,6 +13,7 @@
             font-family: Arial, sans-serif;
             background-color: #f0f0f0;
             padding: 20px;
+            margin: 0; /* إزالة الهوامش الافتراضية */
         }
 
         form {
@@ -80,25 +81,47 @@
             color: #333;
             text-align: center; /* توسيط النص داخل الحاوية */
         }
+
+        .loader1 {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: fit-content;
+            text-align: center;
+        }
+
+            .loader1 img {
+                width: 200px;
+                height: 200px;
+                display: block;
+                margin: 0 auto;
+            }
     </style>
 </head>
 <body>
 
     
+
     <h1>معاينة المواد</h1>
     <div class="search-section">
-        <form asp-action="SearchItems" method="get">
+        <form asp-action="SearchItems" method="get" onsubmit="showLoader()">
             <div class="search-box">
                 <div>
                     <label for="searchInput"></label>
                     <input type="text"
-                        style="width:600PX"
+                           style="width:600PX"
                            id="searchInput"
                            name="searchTerm"
                            placeholder="البحث عن طريق رقم مادة أو اتفاقية أو الاسم" />
                     <button type="submit">بحث</button>
                 </div>
-
             </div>
         </form>
     </div>
@@ -140,16 +163,13 @@
                     </tr>
                     @if (Model.MohData != null && Model.MohData.Any())
                     {
-                       
-                         
-                            @foreach (var mohItem in Model.MohData)
-                            {
-                                <tr>
-                                    <td>حالة المعاينة</td>
-                                    <td>@mohItem.InspectionStatus</td>
-                                </tr>
-                            }
-                        
+                        @foreach (var mohItem in Model.MohData)
+                        {
+                            <tr>
+                                <td>حالة المعاينة</td>
+                                <td>@mohItem.InspectionStatus</td>
+                            </tr>
+                        }
                     }
                     else
                     {
@@ -253,6 +273,19 @@
             }
         }
     }
+    <!-- صورة اللودر -->
+    <div class="loader1" id="loader1">
+        <img src="~/img/555.gif" alt="Loading..." />
+    </div>
+    <script>
+        function showLoader() {
+            document.getElementById('loader1').style.display = 'block';
+        }
 
+        // إخفاء اللودر بعد تحميل البيانات
+        window.onload = function() {
+            document.getElementById('loader1').style.display = 'none';
+        };
+    </script>
 </body>
 </html>
