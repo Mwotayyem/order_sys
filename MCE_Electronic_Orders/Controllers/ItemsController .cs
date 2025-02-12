@@ -145,7 +145,8 @@ public class ItemsController : Controller
                 cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = itemCode;
                 cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = fromDate;
                 cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
-                cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = marketCode;
+                cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = (marketCode == 0 ? (int?)null : marketCode);
+                ;
 
                 var refCursor = new OracleParameter
                 {
