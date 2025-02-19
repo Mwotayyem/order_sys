@@ -359,10 +359,15 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Update existing row
                     upsertQuery = @"UPDATE JEHADJ.MOH 
-                            SET J_SDATE = :J_SDATE, 
+                            SET 
+                                J_LINLKNO = :J_LINLKNO,
+                                SYS_MINOR = :SYS_MINOR,
+                                J_NNN = :J_NNN,
+                                J_SDATE = :J_SDATE, 
                                 J_EXDATE = :J_EXDATE, 
                                 ENTER_DATEE = :ENTER_DATEE, 
-                                SYS_DESC = :SYS_DESC
+                                SYS_DESC = :SYS_DESC,
+                                JEHAD_NO = :JEHAD_NO
                             WHERE J_LINLKNO = :J_LINLKNO 
                             AND NVL(J_NNN, ' ') = NVL(:J_NNN, ' ')
                             AND SYS_MINOR = :SYS_MINOR 
@@ -397,8 +402,15 @@ namespace MCE_Electronic_Orders.Controllers
                     command.Parameters.Add(":ENTER_DATEE", OracleDbType.Varchar2, 20).Value = formattedDate;
                     command.Parameters.Add(":SYS_DESC", OracleDbType.Varchar2).Value = itemName;
                     command.Parameters.Add(":JEHAD_NO", OracleDbType.Int64).Value = dtl.Captureno;
-
+                    try
+                    {
                     command.ExecuteNonQuery();
+
+                    }
+                    catch (Exception ex)
+                    {
+                                              
+                    }
                 }
             }
         }
