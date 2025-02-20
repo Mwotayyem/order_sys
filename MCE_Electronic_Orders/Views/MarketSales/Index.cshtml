@@ -131,7 +131,7 @@
 
     /* تنسيق التواريخ */
     #dateInput {
-        width: 100%;
+        width: 50%;
     }
 
     /* تنسيق الأرقام */
@@ -258,6 +258,7 @@
         <p>جاري تحميل البيانات...</p>
     </div>
     <div class="row">
+        <!-- اختر السوق -->
         <div class="col-md-6">
             <div class="form-group">
                 <label for="marketSelect">اختر السوق:</label>
@@ -269,13 +270,26 @@
                     }
                 </select>
             </div>
-        </div>        <div class="col-md-6">
+        </div>
+
+        <!-- من تاريخ -->
+        <div class="col-md-3">
             <div class="form-group">
-                <label for="dateInput">التاريخ:</label>
-                <input type="date" id="dateInput" class="form-control">
+                <label for="startDateInput">من تاريخ:</label>
+                <input type="date" id="startDateInput" class="form-control">
+            </div>
+        </div>
+
+        <!-- إلى تاريخ -->
+        <div class="col-md-3">
+            <div class="form-group">
+                <label for="endDateInput">إلى تاريخ:</label>
+                <input type="date" id="endDateInput" class="form-control">
             </div>
         </div>
     </div>
+
+
 
     <div class="mt-4">
         <button onclick="getSalesData()" class="btn btn-primary">عرض البيانات</button>
@@ -293,6 +307,8 @@
                             <th><strong>رقم النقطة</strong></th>
                             <th><strong>رقم السوق</strong></th>
                             <th><strong>اسم السوق</strong></th>
+                            <th><strong>اسم الكاشير</strong></th>
+
                             <th><strong>سنة التصفير</strong></th>
                             <th><strong>تاريخ التصفيرة</strong></th>
                           @*   <th><strong>المبيعات</strong></th> *@
@@ -365,48 +381,52 @@
 
 <script>
     function printSalesData() {
-        // التحقق من وجود بيانات
-        if ($('#salesData').is(':hidden')) {
-            alert('الرجاء عرض البيانات أولاً قبل الطباعة');
-            return;
-        }
+         if ($('#salesData').is(':hidden')) {
+             alert('الرجاء عرض البيانات أولاً قبل الطباعة');
+             return;
+         }
 
-        // تهيئة عنوان الطباعة
-        var marketName = $('#marketSelect option:selected').text();
-        var date = new Date($('#dateInput').val()).toLocaleDateString('ar-JO');
-        var printTitle = document.createElement('div');
-        printTitle.innerHTML = `<h2 style="text-align: center;">تصفيرات  ${marketName} - ${date}</h2>`;
+         var marketName = $('#marketSelect option:selected').text();
+         var startDate = new Date($('#startDateInput').val()).toLocaleDateString('ar-JO');
+         var endDate = new Date($('#endDateInput').val()).toLocaleDateString('ar-JO');
+         var printTitle = document.createElement('div');
+         printTitle.innerHTML = `<h2 style="text-align: center;">تصفيرات ${marketName} - من ${startDate} إلى ${endDate}</h2>`;
 
-        // إضافة العنوان مؤقتاً
-        $('#salesData').prepend(printTitle);
-
-        // طباعة المحتوى
-        window.print();
-
-        // إزالة العنوان بعد الطباعة
-        printTitle.remove();
-    }
+         $('#salesData').prepend(printTitle);
+         window.print();
+         printTitle.remove();
+     }
 </script>
 @section Scripts {
     <script>
-        function getSalesData() {
-            var marketIp = $('#marketSelect').val();
-            var marketName = $('#marketSelect option:selected').text();
-            var date = $('#dateInput').val();
+           function getSalesData() {
+        var marketIp = $('#marketSelect').val();
+        var marketName = $('#marketSelect option:selected').text();
+        var startDate = $('#startDateInput').val();
+        var endDate = $('#endDateInput').val();
 
-            if (!marketIp || !date) {
-                alert('الرجاء اختيار السوق والتاريخ');
-                return;
-            }
+        if (!marketIp || !startDate || !endDate) {
+            alert('الرجاء اختيار السوق وتاريخ البداية والنهاية');
+            return;
+        }
 
-            // إظهار اللودر
-            $('#loader').show();
+        if (new Date(startDate) > new Date(endDate)) {
+            alert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');
+            return;
+        }
 
-            // إخفاء البطاقات والجدول
-            $('#cardsContainer').hide();
-            $('#salesData').hide();
+        // إظهار اللودر
+        $('#loader').show();
 
-            $.get('/MarketSales/GetSalesData', { ipAddress: marketIp, date: date })
+        // إخفاء البطاقات والجدول
+        $('#cardsContainer').hide();
+        $('#salesData').hide();
+
+        $.get('/MarketSales/GetSalesData', {
+            ipAddress: marketIp,
+            startDate: startDate,
+            endDate: endDate
+        })
                 .done(function(data) {
                     // إخفاء اللودر بعد اكتمال جلب البيانات
                     $('#loader').hide();
@@ -431,6 +451,7 @@
                         row.append(`<td>${item.posNo}</td>`);
                         row.append(`<td>${item.branchNo}</td>`);
                         row.append(`<td>${marketName}</td>`);
+                        row.append(`<td>${item.userName || 'غير متوفر'}</td>`);
                         row.append(`<td>${item.year}</td>`);
                         row.append(`<td>${new Date(item.date).toLocaleDateString('ar-JO')}</td>`);
                         // row.append(`<td>${formatNumber(item.salesAmount)}</td>`);
@@ -447,7 +468,9 @@
                         row.append(`<td>${item.talbatReturnCount}</td>`);
                         row.append(`<td>${formatNumber(item.couponSales)}</td>`);
                         row.append(`<td>${item.visaCount}</td>`);
-                        row.append(`<td>${formatNumber(item.voucher)}</td>`);
+        row.append(`<td>${item.voucher.toFixed(0)}</td>`);
+
+
 
 
                                    // حساب الفرق
@@ -506,6 +529,7 @@
                 minimumFractionDigits: 3,
                 maximumFractionDigits: 3
             });
-        }    </script>
+        }  
+        </script>
         
     }

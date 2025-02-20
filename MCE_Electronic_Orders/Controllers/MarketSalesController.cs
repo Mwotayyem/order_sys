@@ -21,6 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
         public MarketSalesController(IConfiguration configuration)
         {
             _configuration = configuration;
+
         }
 
         public class Market
@@ -52,6 +53,7 @@ namespace MCE_Electronic_Orders.Controllers
             public string PosNo { get; set; }
             public decimal TalbatValue { get; set; }
             public decimal Voucher { get; set; }
+            public string UserName { get; set; }
         }
 
         public IActionResult Index()
@@ -91,7 +93,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpGet]
-        public JsonResult GetSalesData(string ipAddress, DateTime date)
+        public JsonResult GetSalesData(string ipAddress, DateTime startDate, DateTime endDate)
         {
             var connection = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=ORION;Password=ORION;";
             var salesDataList = new List<SalesData>();
@@ -102,36 +104,47 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = @"
-                SELECT 
-                    XZ_BRANCHNO,
-                    XZ_YEAR,
-                    XZ_DATE,
-                    XZ_SALESAMOUNT,
-                    XZ_CASHSALES,
-                    XZ_RETURNAMOUNT,
-                    XZ_SALESCOUNT,
-                    XZ_RETURNCOUNT,
-                    XZ_INCASHSALES,
-                    XZ_CREDITSALES,
-                    XZ_RECEIVABLEVALUE,
-                    XZ_TALBATCOUNT,
-                    XZ_TALBATRETURN,
-                    XZ_TALBATRETURNCOUNT,
-                    XZ_COUPONSALES,
-                    XZ_VISACOUNT,
-                    XZ_SERIAL,
-                    XZ_POSNO,
-                    XZ_TALBATVALUE,
-                    XZ_VOUCHER
-                FROM ORION.IN_POSXZ 
-                WHERE TRUNC(XZ_DATE) = TRUNC(:p_date)
-                ORDER BY XZ_SERIAL";
+SELECT  
+    XZ_BRANCHNO,
+    XZ_YEAR,
+    XZ_DATE,
+    XZ_SALESAMOUNT,
+    XZ_CASHSALES,
+    XZ_RETURNAMOUNT,
+    XZ_SALESCOUNT,
+    XZ_RETURNCOUNT,
+    XZ_INCASHSALES,
+    XZ_CREDITSALES,
+    XZ_RECEIVABLEVALUE,
+    XZ_TALBATCOUNT,
+    XZ_TALBATRETURN,
+    XZ_TALBATRETURNCOUNT,
+    XZ_COUPONSALES,
+    XZ_VISACOUNT,
+    XZ_SERIAL,
+    XZ_POSNO,
+    XZ_TALBATVALUE,
+    XZ_VOUCHER,
+    USR_NAME
+FROM ORION.V_POSXZ 
+WHERE TRUNC(XZ_DATE) BETWEEN TRUNC(:p_start_date) AND TRUNC(:p_end_date)
+ORDER BY XZ_DATE, XZ_SERIAL ";
+
+
+
 
                     cmd.Parameters.Add(new OracleParameter
                     {
-                        ParameterName = "p_date",
+                        ParameterName = "p_start_date",
                         OracleDbType = OracleDbType.Date,
-                        Value = date.Date
+                        Value = startDate.Date
+                    });
+
+                    cmd.Parameters.Add(new OracleParameter
+                    {
+                        ParameterName = "p_end_date",
+                        OracleDbType = OracleDbType.Date,
+                        Value = endDate.Date
                     });
 
                     using (var reader = cmd.ExecuteReader())
@@ -177,9 +190,11 @@ namespace MCE_Electronic_Orders.Controllers
                                     PosNo = reader["XZ_POSNO"]?.ToString(),
                                     TalbatValue = reader["XZ_TALBATVALUE"] != DBNull.Value ?
                                         Convert.ToDecimal(reader["XZ_TALBATVALUE"]) : 0,
-                                          Voucher = reader["XZ_VOUCHER"] != DBNull.Value ?
+                                    Voucher = reader["XZ_VOUCHER"] != DBNull.Value ?
                                         Convert.ToDecimal(reader["XZ_VOUCHER"]) : 0,
+                                    UserName = reader["USR_NAME"]?.ToString()
                                 };
+
                                 salesDataList.Add(salesData);
                             }
                             catch (Exception ex)
@@ -194,4 +209,4 @@ namespace MCE_Electronic_Orders.Controllers
             return Json(salesDataList);
         }
     }
-}
+    }

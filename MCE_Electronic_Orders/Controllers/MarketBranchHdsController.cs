@@ -1875,17 +1875,11 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         if (reader.Read())
                         {
-                            //agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0).Date;
-                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1).Date;
-
-                            string agrmntId = reader["AGRMNT_START_DATE"].ToString();
-                            DateTime agrmntStartDate1 = DateTime.Parse(agrmntId);
-
-                            // تحويل إلى نص بصيغة التاريخ القصير
-                            string shortDate = agrmntStartDate1.ToShortDateString();
-                            agrmntEndDate = DateTime.Parse(agrmntId);
-
+                            // التحقق من القيم إذا كانت `null` قبل تعيينها
+                            agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0);
+                            agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1);
                         }
+
                     }
                 }
 
@@ -1927,9 +1921,10 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Insert new row
                     upsertQuery = @"INSERT INTO JEHADJ.MOH 
-+                            (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
-+                            VALUES 
-+                            (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
+                (J_LINLKNO, SYS_MINOR, J_NNN, J_SDATE, J_EXDATE, ENTER_DATEE, SYS_DESC, JEHAD_NO) 
+                VALUES 
+                (:J_LINLKNO, :SYS_MINOR, :J_NNN, :J_SDATE, :J_EXDATE, :ENTER_DATEE, :SYS_DESC, :JEHAD_NO)";
+
                 }
                 try
                 {

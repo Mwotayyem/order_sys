@@ -2,53 +2,118 @@
     ViewData["Title"] = "سجل المعاملات";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
+<style>
+    /* ضبط حجم المودال ليكون متوسط الحجم */
+    .modal-lg {
+        max-width: 80%;
+    }
 
+    /* جعل المودال قابلًا للتمرير عند الحاجة */
+    .modal-body {
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+
+    /* جعل الجدول قابلاً للتمرير أفقيًا عند الحاجة */
+    .table-responsive {
+        overflow-x: auto;
+    }
+</style>
 <div class="container">
     <h2>استعلام عن مصروف المادة</h2>
 
-    <div class="row">
-        <div class="col-md-4">
-            <div class="form-group">
-                <label for="itemCode">رقم المادة</label>
-                <input type="text" id="itemCode" class="form-control" />
-            </div>
+    <!-- السطر الأول: رقم المادة، رقم الاتفاقية، زر عرض المواد، من تاريخ، إلى تاريخ -->
+    <div class="d-flex flex-wrap align-items-end">
+        <div class="form-group mr-2" style="flex: 1;">
+            <label for="itemCode">رقم المادة</label>
+            <input type="text" id="itemCode" class="form-control" />
         </div>
-        <div class="col-md-4">
-            <div class="form-group">
-                <label for="fromDate">من تاريخ</label>
-                <input type="date" id="fromDate" class="form-control" />
+
+        <div class="form-group d-flex align-items-end mr-2" style="flex: 1;">
+            <div style="flex: 1;">
+                <label for="Txt_AgrmntNo">رقم الاتفاقية</label>
+                <input type="text" id="Txt_AgrmntNo" class="form-control" />
             </div>
+            <button type="button" class="btn btn-primary ml-2" data-toggle="modal" data-target="#itemsModal" id="openModalBtn">
+                عرض المواد
+            </button>
         </div>
-        <div class="col-md-4">
-            <div class="form-group">
-                <label for="toDate">إلى تاريخ</label>
-                <input type="date" id="toDate" class="form-control" />
-            </div>
+
+        <div class="form-group mr-2">
+            <label for="fromDate">من تاريخ</label>
+            <input type="date" id="fromDate" class="form-control" />
+        </div>
+
+        <div class="form-group">
+            <label for="toDate">إلى تاريخ</label>
+            <input type="date" id="toDate" class="form-control" />
         </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col-md-6">
-            <div class="form-group">
-                <label for="marketCode">السوق</label>
-                <select id="marketCode" class="form-control">
-                    <option value="" disabled selected>اختر السوق</option>
-                    @foreach (var market in ViewBag.Markets)
-                    {
-                        <option value="@market.Value">@market.Text</option>
-                    }
-                </select>
-            </div>
-
-
+    <!-- السطر الثاني: اختيار السوق -->
+    <div class="d-flex align-items-end mt-3">
+        <div class="form-group" style="flex: 1;">
+            <label for="marketCode">السوق</label>
+            <select id="marketCode" class="form-control">
+                <option value="" disabled selected>اختر السوق</option>
+                @foreach (var market in ViewBag.Markets)
+                {
+                    <option value="@market.Value">@market.Text</option>
+                }
+            </select>
         </div>
-        <div class="col-md-6">
-            <button id="searchBtn" class="btn btn-primary mt-4">بحث</button>
-        </div>
+        <button id="searchBtn" class="btn btn-primary ml-2">بحث</button>
     </div>
+</div>
+
 
     <div id="transactionDetailsContainer" class="mt-4">
         <div id="transactionDetails"></div>
+    </div>
+
+<div class="modal fade" id="itemsModal" tabindex="-1" role="dialog" aria-labelledby="itemsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="itemsModalLabel">المواد المرتبطة بالاتفاقية</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="checkbox" id="selectAll" /> اختيار الكل
+                <input type="text" id="searchInput" class="form-control mb-3" placeholder="ابحث ..." />
+                <button id="addSelectedItems" class="btn btn-primary mb-2">إضافة المواد المحددة</button>
+
+                <div class="table-responsive">
+                    <table id="itemsTable" class="table table-striped table-bordered">
+                        <thead>
+                            <tr>
+                                <th>اختيار</th>
+                                <th>اسم المادة</th>
+                                <th>رقم المادة</th>
+                                <th>باركود المادة</th>
+                                <th>السعر</th>
+                                <th>رقم الاتفاقية</th>
+                                <th>اسم الشركة</th>
+                                <th>رقم الشركة</th>
+                                <th>الاسم القصير</th>
+                                <th>السعة والحجم</th>
+                                <th>البلد</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- سيتم إضافة الصفوف هنا بواسطة JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <button id="addSelectedItems2" class="btn btn-primary mt-2" data-dismiss="modal">إضافة المواد المحددة</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
     </div>
 </div>
 <link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
@@ -71,53 +136,231 @@
 @section Scripts {
     <script>
         $(document).ready(function() {
+               let previouslySelectedItems = new Set();
+
+            // إعداد Select2
+            $('#marketCode').select2({
+                placeholder: "اختر السوق",
+                allowClear: true,
+                width: '100%'
+            });
+
+            // معالج فتح النافذة المنبثقة
+             $("#openModalBtn").on('click', function() {
+        console.log("Clicked openModalBtn");
+
+        var agrmntNo = $("#Txt_AgrmntNo").val().trim();
+        console.log("Agreement Number Before Sending:", agrmntNo);
+
+        if (!agrmntNo || isNaN(agrmntNo)) {
+            alert("يرجى إدخال رقم اتفاقية صالح.");
+            return;
+        }
+        previouslySelectedItems = new Set(
+            $("#itemCode").val()
+                .split(",")
+                .map(item => item.trim())
+                .filter(item => item) // إزالة القيم الفارغة
+        );
+
+        var dataToSend = JSON.stringify({
+            AgrmntNo: parseInt(agrmntNo, 10),
+            CompNo: 0
+        });
+
+                console.log("Data being sent:", dataToSend);
+                previouslySelectedItems = new Set($("#itemCode").val().split(",").filter(item => item.trim()));
+                      $.ajax({
+                url: '@Url.Action("GetDataByAgrmntNo", "Items")',
+                type: "POST",
+                contentType: "application/json",
+                data: dataToSend,
+                success: function(response) {
+                    console.log("API Response:", response);
+                    var $tbody = $('#itemsTable tbody');
+                    $tbody.empty();
+
+                    if (response && response.length > 0) {
+                        // تصفية المواد لإظهار فقط المواد التي لم يتم اختيارها بعد
+                        const filteredItems = response.filter(item =>
+                            !previouslySelectedItems.has(item.itemCode.toString())
+                        );
+
+                        if (filteredItems.length === 0) {
+                            alert("جميع المواد في هذه الاتفاقية تم اختيارها مسبقاً.");
+                            return;
+                        }
+
+                        $.each(filteredItems, function(index, item) {
+                            console.log("Processing item:", item);
+                            $tbody.append(`
+                                <tr>
+                                    <td><input type="checkbox" class="item-checkbox" data-item-code="${item.itemCode}" /></td>
+                                    <td>${item.fullName || ''}</td>
+                                    <td>${item.itemCode || ''}</td>
+                                    <td>${item.barcode || ''}</td>
+                                    <td>${item.itemSalesPrice || ''}</td>
+                                    <td>${item.agrmntNo || ''}</td>
+                                    <td>${item.compName || ''}</td>
+                                    <td>${item.agrmntCompCode || ''}</td>
+                                    <td>${item.brandName || ''}</td>
+                                    <td>${(item.volumeCapicity || '') + ' ' + (item.volumeUnit || '')}</td>
+                                    <td>${item.country || ''}</td>
+                                </tr>
+                            `);
+                        });
+
+                        $('#itemsModal').modal('show');
+                    } else {
+                        alert("لا توجد مواد مرتبطة بهذه الاتفاقية.");
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error("AJAX Error:", {
+                        status: status,
+                        error: error,
+                        response: xhr.responseText
+                    });
+                    alert("حدث خطأ أثناء البحث عن المواد.");
+                }
+            });
+        });
+
+            // معالج إضافة المواد المحددة
+         $("#addSelectedItems, #addSelectedItems2").on("click", function() {
+        let newlySelectedItems = [];
+
+            $(".item-checkbox:checked").each(function() {
+            let itemCode = $(this).data("item-code");
+            if (itemCode) {
+                newlySelectedItems.push(itemCode.toString());
+            }
+        });
+
+        if (newlySelectedItems.length === 0) {
+            alert("يرجى اختيار مواد لإضافتها.");
+            return;
+        }
+            const existingItems = Array.from(previouslySelectedItems);
+
+            // دمج المواد السابقة مع المواد الجديدة
+            const allItems = [...new Set([...existingItems, ...newlySelectedItems])];
+
+            // تحديث حقل المواد والمجموعة المحفوظة
+            $("#itemCode").val(allItems.join(","));
+            previouslySelectedItems = new Set(allItems);
+
+            // إغلاق النافذة المنبثقة
+            $('#itemsModal').modal('hide');
+        });
+
+            // دوال حساب المجاميع
+            function calculateAveragePrice(items) {
+                if (!items || items.length === 0) return 0;
+                return items.reduce((sum, item) => sum + item.averagePrice, 0) / items.length;
+            }
+
+            function calculateTotalQuantity(items) {
+                if (!items || items.length === 0) return 0;
+                return items.reduce((sum, item) => sum + item.netQuantity, 0);
+            }
+
+            // معالج البحث
             $('#searchBtn').on('click', function() {
-                var itemCode = $('#itemCode').val();
+                console.log("Search button clicked");
+
+                var itemCode = $('#itemCode').val().trim();
                 var fromDate = $('#fromDate').val();
                 var toDate = $('#toDate').val();
-                var marketCode = $('#marketCode').val();
+                var marketCode = parseInt($('#marketCode').val()) || 0;
+
+                if (!itemCode && !marketCode) {
+                    alert("يرجى إدخال رقم مادة أو اختيار سوق.");
+                    return;
+                }
+
+                var requestData = {
+                    itemCode: itemCode,
+                    fromDate: fromDate ? new Date(fromDate) : null,
+                    toDate: toDate ? new Date(toDate) : null,
+                    marketCode: marketCode
+                };
+
+                console.log("🚀 البيانات المرسلة إلى الكنترولر:", requestData);
 
                 $.ajax({
                     url: '@Url.Action("GetTransactionDetails", "Items")',
-                    type: 'POST',
-                    data: {
-                        itemCode: itemCode,
-                        fromDate: fromDate,
-                        toDate: toDate,
-                        marketCode: marketCode
-                    },
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(requestData),
                     success: function(result) {
-                        if (result) {
+                        console.log("✅ الرد من السيرفر:", result);
+                        if (result && result.length > 0) {
                             var tableHtml = `
                                 <table class="table table-bordered table-striped">
                                     <thead>
                                         <tr>
                                             <th>اسم المادة</th>
                                             <th>رقم المادة</th>
-                                            <th> السعر</th>
+                                            <th>السعر</th>
                                             <th>الكمية الصافية</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>${result.itemName}</td>
-                                            <td>${result.itemCode}</td>
-                                            <td>${result.averagePrice}</td>
-                                            <td>${result.netQuantity}</td>
-                                        </tr>
+                                    <tbody>`;
+
+                            result.forEach(function(item) {
+                                const formattedPrice = item.averagePrice.toFixed(2);
+                                const formattedQuantity = item.netQuantity.toFixed(0);
+
+                                tableHtml += `
+                                    <tr>
+                                        <td>${item.itemName || ''}</td>
+                                        <td>${item.itemCode || ''}</td>
+                                        <td>${formattedPrice}</td>
+                                        <td>${formattedQuantity}</td>
+                                    </tr>`;
+                            });
+
+                            tableHtml += `
                                     </tbody>
-                                </table>
-                            `;
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="2"><strong>المجموع</strong></td>
+                                            <td><strong>${calculateAveragePrice(result).toFixed(2)}</strong></td>
+                                            <td><strong>${calculateTotalQuantity(result).toFixed(0)}</strong></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>`;
+
                             $('#transactionDetails').html(tableHtml);
+                            $('#transactionDetails').hide().fadeIn();
                         } else {
                             $('#transactionDetails').html('<div class="alert alert-warning">لا توجد نتائج</div>');
                         }
                     },
-                    error: function() {
-                        $('#transactionDetails').html('<div class="alert alert-danger">خطأ في جلب تفاصيل المعاملات</div>');
+                    error: function(xhr, status, error) {
+                        console.error("❌ خطأ في الطلب:", {
+                            status: status,
+                            error: error,
+                            response: xhr.responseText
+                        });
+                        $('#transactionDetails').html('<div class="alert alert-danger">خطأ في جلب البيانات</div>');
                     }
                 });
             });
+
+            // البحث في جدول المواد
+                $("#searchInput").on("keyup", function() {
+            var value = $(this).val().toLowerCase();
+            $("#itemsTable tbody tr").filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
         });
-    </script>
+
+            // معالج تحديد كل العناصر
+                    $("#selectAll").on("click", function() {
+                $(".item-checkbox").prop('checked', $(this).prop('checked'));
+            });
+        });
+        </script>
 }

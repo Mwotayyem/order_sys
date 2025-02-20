@@ -131,50 +131,113 @@ public class ItemsController : Controller
         return View();
     }
     [HttpPost]
-    public JsonResult GetTransactionDetails(string itemCode, DateTime fromDate, DateTime toDate, int marketCode)
+    public JsonResult GetTransactionDetails([FromBody] TransactionRequest request)
     {
-        object result = null;
-
-        using (OracleConnection conn = new OracleConnection(_connectionString))
+        // Add input validation
+        if (request == null || string.IsNullOrEmpty(request.itemCode))
         {
-            conn.Open();
-            using (OracleCommand cmd = new OracleCommand("GET_TRANSACTION_DETAILS", conn))
+            return Json(new { error = "Invalid input parameters" });
+        }
+
+        List<object> results = new List<object>();
+        string[] itemCodes = request.itemCode.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        try
+        {
+            using (OracleConnection conn = new OracleConnection(_connectionString))
             {
-                cmd.CommandType = CommandType.StoredProcedure;
-
-                cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = itemCode;
-                cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = fromDate;
-                cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
-                cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = (marketCode == 0 ? (int?)null : marketCode);
-                ;
-
-                var refCursor = new OracleParameter
+                conn.Open();
+                foreach (var code in itemCodes)
                 {
-                    ParameterName = "CUR",
-                    OracleDbType = OracleDbType.RefCursor,
-                    Direction = ParameterDirection.Output
-                };
-                cmd.Parameters.Add(refCursor);
-
-                using (OracleDataReader reader = cmd.ExecuteReader())
-                {
-                    if (reader.Read())
+                    using (OracleCommand cmd = new OracleCommand("GET_TRANSACTION_DETAILS", conn))
                     {
-                        result = new
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = code.Trim();
+                        cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = request.fromDate;
+                        cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = request.toDate;
+                        cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value =
+                            (request.marketCode == 0 ? (int?)null : request.marketCode);
+
+                        var refCursor = new OracleParameter
                         {
-                            ItemName = reader["ItemName"].ToString(),
-                            ItemCode = reader["ItemCode"].ToString(),
-                            NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
-                            AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                            ParameterName = "CUR",
+                            OracleDbType = OracleDbType.RefCursor,
+                            Direction = ParameterDirection.Output
                         };
+                        cmd.Parameters.Add(refCursor);
+
+                        using (OracleDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                results.Add(new
+                                {
+                                    ItemName = reader["ItemName"].ToString(),
+                                    ItemCode = reader["ItemCode"].ToString(),
+                                    NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
+                                    AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                                });
+                            }
+                        }
                     }
                 }
             }
+            return Json(results);
         }
-
-        return Json(result);
+        catch (Exception ex)
+        {
+            return Json(new { error = ex.Message });
+        }
     }
 
+    // Add this class to match the incoming JSON structure
+    public class TransactionRequest
+    {
+        public string itemCode { get; set; }
+        public DateTime fromDate { get; set; }
+        public DateTime toDate { get; set; }
+        public int marketCode { get; set; }
+    }
+    public class AgreementRequest
+    {
+        public int AgrmntNo { get; set; }
+        public long CompNo { get; set; }
+    }
+
+    [HttpPost("GetDataByAgrmntNo")]
+    public JsonResult GetDataByAgrmntNo([FromBody] AgreementRequest request)
+    {
+        try
+        {
+            Console.WriteLine($"Received AgrmntNo: {request.AgrmntNo}, CompNo: {request.CompNo}");
+
+            var items = _context.CommdivViews
+                .Where(m => m.AgrmntNo == request.AgrmntNo.ToString() &&
+                            (m.AgrmntCompCode == request.CompNo || request.CompNo == 0))
+                .Select(o => new
+                {
+                    o.FullName,
+                    o.ItemCode,
+                    o.ItemSalesPrice,
+                    o.Barcode,
+                    o.AgrmntNo,
+                    o.AgrmntCompCode,
+                    o.CompName,
+                    o.BrandName,
+                    o.VolumeCapicity,
+                    o.VolumeUnit,
+                    o.Country,
+                    o.COST_PRICE
+                })
+                .ToList();
+
+            return Json(items.Count > 0 ? items : null);
+        }
+        catch (Exception ex)
+        {
+            return Json(new { error = ex.InnerException?.ToString() ?? ex.Message });
+        }
+    }
 
 
 
