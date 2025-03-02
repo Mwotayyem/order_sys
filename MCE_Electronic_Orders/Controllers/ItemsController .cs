@@ -925,7 +925,7 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                         OffEnDate = Convert.ToDateTime(offerReader["OFFER_END_DATE"]),
                         OffIsActive = (DateTime.Now >= Convert.ToDateTime(offerReader["OFFER_START_DATE"]) &&
                                      DateTime.Now <= Convert.ToDateTime(offerReader["OFFER_END_DATE"])) ? "فعالة" : "غير فعالة",
-                                       
+
                         OffPrintDate = offerReader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(offerReader["PRINT_DATE"])
                     });
                 }

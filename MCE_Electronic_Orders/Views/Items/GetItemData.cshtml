@@ -227,7 +227,7 @@
                         <th style="background-color: #e9f0f5;">تاريخ بداية العرض</th>
                         <th style="background-color: #e9f0f5;">تاريخ نهاية العرض</th>
                         <th style="background-color: #e9f0f5;">حالة العرض</th>
-                        <th style="background-color: #e9f0f5;">تاريخ الطباعة</th>
+                        <th style="background-color: #e9f0f5;">تاريخ و وقت بداية العرض</th>
 
                     </tr>
                     @foreach (var offer in Model.ItemOffers)
@@ -239,8 +239,19 @@
                             <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
                             <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
                             <td>@offer.OffIsActive</td>
-                            <td>@(offer.OffPrintDate.HasValue ? offer.OffPrintDate.Value.ToString("dd/MM/yyyy") : "—")</td>
-
+                            <td>
+                                @if (offer.OffPrintDate.HasValue)
+                                {
+                                    var date = offer.OffPrintDate.Value.ToString("dd/MM/yyyy");
+                                    var time = offer.OffPrintDate.Value.ToString("hh:mm:ss");
+                                    var period = offer.OffPrintDate.Value.Hour >= 12 ? "مساءً" : "صباحاً";
+                                    @($"{date} {time} {period}")
+                                }
+                                else
+                                {
+                                    @("—")
+                                }
+                            </td>
                         </tr>
                     }
                 </table>
