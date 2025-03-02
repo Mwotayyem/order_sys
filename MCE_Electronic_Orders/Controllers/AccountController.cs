@@ -1,5 +1,6 @@
 ﻿using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
@@ -66,7 +67,12 @@ namespace MCE_Electronic_Orders.Controllers
             }
             return View(login);
         }
-
+        [HttpPost]
+        public IActionResult ResetTimeout()
+        {
+            HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
+            return Json(new { timeout = 480 });
+        }
         public async Task<IActionResult> Logout()
         {
             await signInManager.SignOutAsync();

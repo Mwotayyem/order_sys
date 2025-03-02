@@ -92,7 +92,12 @@ namespace MCE_Electronic_Orders
                     policy.AddRequirements(new AllowPrivatePolicy());
                 });
             });
-
+            services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromMinutes(5); // ãÏÉ ÇäÊåÇÁ ÇáÌáÓÉ
+                options.Cookie.HttpOnly = true;
+                options.Cookie.IsEssential = true;
+            });
             services.AddAuthentication().AddGoogle(opts =>
             {
                 opts.ClientId = "717469225962-3vk00r8tglnbts1cgc4j1afqb358o8nj.apps.googleusercontent.com";
@@ -146,6 +151,7 @@ namespace MCE_Electronic_Orders
             }
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseSession();
 
             app.UseRouting();
 

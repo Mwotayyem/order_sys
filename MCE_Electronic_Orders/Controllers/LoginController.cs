@@ -22,5 +22,6 @@ namespace MCE_Electronic_Orders.Controllers
             string message = "Hello " + user.UserName;
             return View((object)message);
         }
+
     }
 }
