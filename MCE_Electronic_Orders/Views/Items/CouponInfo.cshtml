@@ -61,7 +61,61 @@
         </div>
     </div>
 </div>
+<div style="text-align: center; margin-bottom: 10px;">
+    <div class="search-container" style="margin: 20px 0; padding: 15px; background-color: #f8f9fa; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <h4 style="margin-bottom: 15px; color: #2464a5;">بحث عن الكوبون بالرقم التسلسلي ورقم الدفعة</h4>
+        <div class="form-row row">
+            <div class="form-group col-md-4">
+                <label for="serialInput">الرقم التسلسلي:</label>
+                <input type="text" id="serialInput" class="form-control" dir="rtl" />
+            </div>
+            <div class="form-group col-md-4">
+                <label for="batchNoInput">رقم الدفعة:</label>
+                <input type="text" id="batchNoInput" class="form-control" dir="rtl" />
+            </div>
+            <div class="form-group col-md-4 d-flex align-items-end">
+                <button id="searchButton" class="btn btn-primary" style="width: 100%;">بحث</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+<div id="serialSearchResult" style="display: none;">
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-primary">
+                <tr>
+                    <th class="text-center">الشركة</th>
+                    <th class="text-center">رقم الدفعة</th>
+                    <th class="text-center">الرقم التسلسلي</th>
+                    <th class="text-center">قيمة الكوبون</th>
+                    <th class="text-center">حالة الكوبون</th>
+                    <th class="text-center">حالة البيع</th>
+                    <th class="text-center">السوق</th>
+                    <th class="text-center">التاريخ</th>
+                    <th class="text-center">رقم الفاتورة</th>
+                    <th class="text-center">رقم النقطة</th>
+                    <th class="text-center">الباركود</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center" id="serialCompany"></td>
+                    <td class="text-center" id="serialBatchNo"></td>
+                    <td class="text-center" id="serialSerial"></td>
+                    <td class="text-center" id="serialAmount"></td>
+                    <td class="text-center" id="serialStatus"></td>
+                    <td class="text-center" id="serialSaleStatus"></td>
+                    <td class="text-center" id="serialMarket"></td>
+                    <td class="text-center" id="serialTransactionDate"></td>
+                    <td class="text-center" id="serialReceiptNo"></td>
+                    <td class="text-center" id="serialPosNo"></td>
+                    <td class="text-center" id="serialBarcode"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -135,6 +189,68 @@
                 resultContainer.style.display = 'block';
             }
         });
+
+                // إضافة في قسم Scripts
+        document.getElementById('searchButton').addEventListener('click', function() {
+            searchCouponBySerial();
+        });
+
+        async function searchCouponBySerial() {
+            const serial = document.getElementById('serialInput').value.trim();
+            const batchNo = document.getElementById('batchNoInput').value.trim();
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const errorMessage = document.getElementById('errorMessage');
+            const serialSearchResult = document.getElementById('serialSearchResult');
+
+            if (!serial || !batchNo) {
+                errorMessage.textContent = 'الرجاء إدخال الرقم التسلسلي ورقم الدفعة';
+                errorMessage.style.display = 'block';
+                return;
+            }
+
+            try {
+                loadingSpinner.style.display = 'block';
+                serialSearchResult.style.display = 'none';
+                errorMessage.style.display = 'none';
+
+                const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
+                }
+
+                displaySerialSearchResults(data);
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                loadingSpinner.style.display = 'none';
+            }
+        }
+
+        function displaySerialSearchResults(data) {
+            document.getElementById('serialCompany').textContent = data.company || '-';
+            document.getElementById('serialBatchNo').textContent = data.batchNo || '-';
+            document.getElementById('serialSerial').textContent = data.serial || '-';
+            document.getElementById('serialAmount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
+            document.getElementById('serialStatus').textContent = data.status || '-';
+            document.getElementById('serialSaleStatus').textContent = data.saleStatus || '-';
+            document.getElementById('serialMarket').textContent = data.market || '-';
+            document.getElementById('serialTransactionDate').textContent = data.transactionDate || '-';
+            document.getElementById('serialReceiptNo').textContent = data.receiptNo || '-';
+            document.getElementById('serialPosNo').textContent = data.posNo || '-';
+            document.getElementById('serialBarcode').textContent = data.barcode || '-';
+
+            const statusElement = document.getElementById('serialStatus');
+            const saleStatusElement = document.getElementById('serialSaleStatus');
+
+            // تطبيق ألوان مختلفة حسب الحالة
+            statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
+            saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+
+            document.getElementById('serialSearchResult').style.display = 'block';
+        }
     </script>
 
     <style>

@@ -227,6 +227,8 @@
                         <th style="background-color: #e9f0f5;">تاريخ بداية العرض</th>
                         <th style="background-color: #e9f0f5;">تاريخ نهاية العرض</th>
                         <th style="background-color: #e9f0f5;">حالة العرض</th>
+                        <th style="background-color: #e9f0f5;">تاريخ الطباعة</th>
+
                     </tr>
                     @foreach (var offer in Model.ItemOffers)
                     {
@@ -237,6 +239,8 @@
                             <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
                             <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
                             <td>@offer.OffIsActive</td>
+                            <td>@(offer.OffPrintDate.HasValue ? offer.OffPrintDate.Value.ToString("dd/MM/yyyy") : "—")</td>
+
                         </tr>
                     }
                 </table>
@@ -252,6 +256,9 @@
                         <th style="background-color: #e9f0f5;">حالة الاتفاقية</th>
                         <th style="background-color: #e9f0f5;">رقم الشركة</th>
                         <th style="background-color: #e9f0f5;">اسم الشركة</th>
+                        <th style="background-color: #e9f0f5;">حالة الأمانات</th>
+                        <th style="background-color: #e9f0f5;">حالة 90000</th>
+
                     </tr>
                     @foreach (var agreement in Model.ItemAgreements)
                     {
@@ -262,6 +269,9 @@
                             <td>@agreement.AggStatus</td>
                             <td>@agreement.AggComCode</td>
                             <td>@agreement.CompanyName</td>
+                            <td>@agreement.AmanatStatus</td>
+                            <td>@agreement.AgrServicesStatus</td>
+
                         </tr>
                     }
                 </table>

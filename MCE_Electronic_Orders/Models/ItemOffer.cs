@@ -12,5 +12,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime OffStDate { get; set; }
         public DateTime OffEnDate { get; set; }
         public string OffIsActive { get; set; }
+        public DateTime? OffPrintDate { get; set; }
+
     }
 }

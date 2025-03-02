@@ -103,6 +103,77 @@ public class ItemsController : Controller
     }
 
 
+    [HttpGet("GetCouponInfoBySerial")]
+    public async Task<IActionResult> GetCouponInfoBySerial(string serial, string batchNo)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(serial) || string.IsNullOrEmpty(batchNo))
+            {
+                return BadRequest(new { message = "الرجاء إدخال الرقم التسلسلي ورقم الدفعة" });
+            }
+
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = @"
+                    SELECT 
+                        MCECARD.GetComDesc(CH_COMPANY) AS Company,
+                        CH_BATCH_NO AS BatchNo,
+                        CH_SERIAL AS Serial,
+                        To_number(CH_AMOUNT) AS Amount,
+                        DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
+                        DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
+                        DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
+                        TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
+                        C.RECEIPTNO AS ReceiptNo,
+                        C.POSNO AS PosNo,
+                        CH_BARCODE AS Barcode
+                    FROM MCECARD.CHARITY_CARDS A 
+                    INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
+                    LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+                    WHERE CH_SERIAL = :serial AND CH_BATCH_NO = :batchNo";
+
+                    command.Parameters.Add(new OracleParameter("serial", serial));
+                    command.Parameters.Add(new OracleParameter("batchNo", batchNo));
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            var couponInfo = new
+                            {
+                                Company = reader["Company"].ToString(),
+                                BatchNo = reader["BatchNo"].ToString(),
+                                Serial = reader["Serial"].ToString(),
+                                Amount = Convert.ToDecimal(reader["Amount"]),
+                                Status = reader["Status"].ToString(),
+                                SaleStatus = reader["SaleStatus"].ToString(),
+                                Market = reader["Market"].ToString(),
+                                TransactionDate = reader["TransactionDate"].ToString(),
+                                ReceiptNo = reader["ReceiptNo"].ToString(),
+                                PosNo = reader["PosNo"].ToString(),
+                                Barcode = reader["Barcode"].ToString()
+                            };
+
+                            return Json(couponInfo);
+                        }
+                        return NotFound(new { message = "الكوبون غير موجود" });
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving coupon information for serial: {Serial} and batchNo: {BatchNo}", serial, batchNo);
+            return StatusCode(500, new { message = "حدث خطأ أثناء جلب معلومات الكوبون" });
+        }
+    }
+
+
     [HttpGet("TransactionHistory")]
     public IActionResult TransactionHistory()
     {
@@ -815,26 +886,28 @@ public class ItemsController : Controller
 
 
     private async Task FetchOffersData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
-    {
+        {
         try
         {
             var offerCommand = new OracleCommand(@"
-            SELECT 
-                a.OFFER_NO, 
-                b.ITEM_BARCODE, 
-                a.OFFER_START_DATE, 
-                a.OFFER_END_DATE, 
-                b.ITEM_CODE, 
-                b.ITEM_OFFER_PRICE, 
-                b.ITEM_CURR_PRICE
-            FROM COMMDIV.OFFERS a 
-            INNER JOIN COMMDIV.OFFER_ITEMS b 
-            ON a.OFFER_NO = b.OFFER_NO 
-            AND a.OFFER_YEAR = b.OFFER_YEAR  
-            WHERE a.OFFER_YEAR = TO_CHAR(SYSDATE, 'YYYY')
-            AND (b.ITEM_CODE = :itemCode OR b.ITEM_BARCODE = :itemCode)
-            AND TO_DATE(SYSDATE, 'dd/MM/yyyy') BETWEEN TO_DATE(a.OFFER_START_DATE, 'dd/MM/yyyy') 
-            AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
+SELECT 
+    a.OFFER_NO, 
+    b.ITEM_BARCODE, 
+    a.OFFER_START_DATE, 
+    a.OFFER_END_DATE, 
+    b.ITEM_CODE, 
+    b.ITEM_OFFER_PRICE, 
+    b.ITEM_CURR_PRICE,
+    a.PRINT_DATE
+FROM COMMDIV.OFFERS a 
+INNER JOIN COMMDIV.OFFER_ITEMS b 
+ON a.OFFER_NO = b.OFFER_NO 
+AND a.OFFER_YEAR = b.OFFER_YEAR  
+WHERE a.OFFER_YEAR = TO_CHAR(SYSDATE, 'YYYY')
+AND (b.ITEM_CODE = :itemCode OR b.ITEM_BARCODE = :itemCode)
+AND TO_DATE(SYSDATE, 'dd/MM/yyyy') BETWEEN TO_DATE(a.OFFER_START_DATE, 'dd/MM/yyyy') 
+AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
+
             offerCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
             using (var offerReader = await offerCommand.ExecuteReaderAsync())
@@ -851,7 +924,9 @@ public class ItemsController : Controller
                         OffStDate = Convert.ToDateTime(offerReader["OFFER_START_DATE"]),
                         OffEnDate = Convert.ToDateTime(offerReader["OFFER_END_DATE"]),
                         OffIsActive = (DateTime.Now >= Convert.ToDateTime(offerReader["OFFER_START_DATE"]) &&
-                                     DateTime.Now <= Convert.ToDateTime(offerReader["OFFER_END_DATE"])) ? "فعالة" : "غير فعالة"
+                                     DateTime.Now <= Convert.ToDateTime(offerReader["OFFER_END_DATE"])) ? "فعالة" : "غير فعالة",
+                                       
+                        OffPrintDate = offerReader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(offerReader["PRINT_DATE"])
                     });
                 }
             }
@@ -868,15 +943,17 @@ public class ItemsController : Controller
         try
         {
             var agreementCommand = new OracleCommand(@"
-            SELECT AGRMNT_NO, AGRMNT_COMP_CODE, AGRMNT_START_DATE, AGRMNT_END_DATE, STATUS,
-                   (SELECT COMP_NAME FROM COMPANIES N WHERE N.COMP_CODE = AGRMNT_COMP_CODE) AS COMP_NAME 
-            FROM COMMDIV.AGREEMENTS 
-            WHERE AGRMNT_NO IN (
-                SELECT MAX(AGRMNT_NO) 
-                FROM AGREEMENT_ITEMS
-                WHERE ITEM_CODE = :itemCode
-                OR ITEM_CODE IN (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode)
-            ) AND STATUS = 1", connection);
+SELECT AGRMNT_NO, AGRMNT_COMP_CODE, AGRMNT_START_DATE, AGRMNT_END_DATE, STATUS, 
+       AMANAT_FLAG, AGR_SERVICES,
+       (SELECT COMP_NAME FROM COMPANIES N WHERE N.COMP_CODE = AGRMNT_COMP_CODE) AS COMP_NAME 
+FROM COMMDIV.AGREEMENTS 
+WHERE AGRMNT_NO IN (
+    SELECT MAX(AGRMNT_NO) 
+    FROM AGREEMENT_ITEMS
+    WHERE ITEM_CODE = :itemCode
+    OR ITEM_CODE IN (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode)
+) AND STATUS = 1", connection);
+
             agreementCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
             using (var agreementReader = await agreementCommand.ExecuteReaderAsync())
@@ -890,8 +967,17 @@ public class ItemsController : Controller
                         AggEnDate = Convert.ToDateTime(agreementReader["AGRMNT_END_DATE"]),
                         AggStatus = Convert.ToInt32(agreementReader["STATUS"]) == 1 ? "فعالة" : "غير فعالة",
                         CompanyName = agreementReader["COMP_NAME"].ToString(),
-                        AggComCode = (int)Convert.ToInt64(agreementReader["AGRMNT_COMP_CODE"])
+                        AggComCode = (int)Convert.ToInt64(agreementReader["AGRMNT_COMP_CODE"]),
+
+                        AmanatStatus = agreementReader["AMANAT_FLAG"] == DBNull.Value || Convert.ToInt32(agreementReader["AMANAT_FLAG"]) == 2
+          ? "لا يصرف أمانات"
+          : "يصرف أمانات",
+
+                        AgrServicesStatus = agreementReader["AGR_SERVICES"] != DBNull.Value && Convert.ToInt32(agreementReader["AGR_SERVICES"]) == 1
+          ? "يصرف 90000"
+          : "لا يصرف 90000"
                     });
+
                 }
             }
         }

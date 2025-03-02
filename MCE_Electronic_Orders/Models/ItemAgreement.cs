@@ -11,6 +11,9 @@ namespace MCE_Electronic_Orders.Models
         public string AggStatus { get; set; }
         public string CompanyName { get; set; }
         public int AggComCode { get; set; }
-        
+        public string AmanatStatus { get; set; }
+        public string AgrServicesStatus { get; set; }
+
+
     }
 }
