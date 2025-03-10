@@ -634,6 +634,42 @@ namespace MCE_Electronic_Orders.Controllers
             return new JsonResult(new { data = stList });
 
         }
+        public IActionResult Spend_Income_Orders(string no, Mixed sm)
+        {
+            var header = _context.MarketBranchHds.Where(d => d.OrderNo == int.Parse(no) && d.Status == 2).ToList();
+            if (header.Count > 0)
+            {
+
+                var details = _context.MarketBranchDtls.Where(d => d.OrderNo == int.Parse(no)).ToList();
+                var Price = _context.CommdivViews.ToList();
+                var itm_status = _context.OrdersLookupTables.Where(a => a.Type == 1 && a.Code == details[0].ItemStatus).ToList();
+                var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).Where(v => v.StoreCode == header[0].BranchNo).Distinct().SingleOrDefault();
+                header[0].StatusName = itm_status[0].Descertion;
+                header[0].MarketName = _market1.MarketName;
+
+                var tables = new Mixed
+                {
+                    MarketBranchDtls = details,
+
+                    MarketBranchHds = header,
+
+                    OrdersMarket = _context.OrdersMarkets.ToList(),
+
+                    OrdersLookupTable = _context.OrdersLookupTables.ToList(),
+                    CommdivViews = Price
+
+                };
+
+
+                return View(tables);
+            }
+            else
+            {
+                return View();
+
+            }
+
+        }
 
     }
 
