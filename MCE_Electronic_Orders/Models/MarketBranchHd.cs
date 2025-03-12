@@ -12,7 +12,8 @@ namespace MCE_Electronic_Orders.Models
         {
             MarketBranchDtls = new HashSet<MarketBranchDtl>();
         }
-
+        [NotMapped]
+        public decimal OrdersReqNo { get; set; }
         public Int64 OrderNo { get; set; }
         public Int64? CompNo { get; set; }
         public string CompName { get; set; }

@@ -214,23 +214,23 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
-                using (constr)
-                {
-                    OracleCommand cmd = new OracleCommand();
-                    constr.Open();
-                    cmd.Connection = constr;
-                    cmd.CommandText = "ORDERS_MARKET_BRANCH";
+//                OracleConnection constr = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+//                using (constr)
+//                {
+//                    OracleCommand cmd = new OracleCommand();
+//                    constr.Open();
+//                    cmd.Connection = constr;
+//                    cmd.CommandText = "ORDERS_MARKET_BRANCH";
 
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("BRANCH_ORDER_NO", OracleDbType.Int64).Value = OrderNo;
+//                    cmd.CommandType = CommandType.StoredProcedure;
+//cmd.Parameters.Add("BRANCH_ORDER_NO", OracleDbType.Int64).Value = Convert.ToInt64(OrderNo);
 
-                    cmd.ExecuteNonQuery();
-                    constr.Close();
+//                    cmd.ExecuteNonQuery();
+//                    constr.Close();
                     _context.SaveChanges();
                     return Json(new { success = true, message = "تم إنهاء الطلب بنجاح." });
 
-                }
+                
             }
             catch (Exception ex)
             {

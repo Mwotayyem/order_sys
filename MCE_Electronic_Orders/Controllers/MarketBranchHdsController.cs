@@ -350,7 +350,7 @@ namespace MCE_Electronic_Orders.Controllers
                 long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit.Contains(GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
                 if (receipt_ser.ToString().Length > 0)
                 {
-                    return new JsonResult(receipt_ser);
+                    return new JsonResult(receipt_ser+1);
                 }
                 else
                 {
@@ -366,66 +366,66 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        //[HttpPost]
-        //public JsonResult GetData(string Barcode, Int64 CompNo)
-        //{
-        //    if (Barcode != null && Barcode.Length >= 8)
-        //    {
+        [HttpPost]
+        public JsonResult GetData(string Barcode, Int64 CompNo)
+        {
+            if (Barcode != null && Barcode.Length >= 8)
+            {
 
-        //        var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
-        //        if (CompNo == 0)
-        //        {
-        //            CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
+                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
+                if (CompNo == 0)
+                {
+                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
 
-        //        }
-        //        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
+                }
+                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
 
-        //        var _itemData = (from c in _context.CommdivViews
-        //                         join d in _context.Items on c.ItemCode equals d.ItemCode
+                var _itemData = (from c in _context.CommdivViews
+                                 join d in _context.Items on c.ItemCode equals d.ItemCode
 
-        //                         // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
-        //                         where c.ItemCode == Barcode || c.Barcode == Barcode && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
-        //                         select new
-        //                         {
-        //                             c.FullName,
-        //                             c.ItemCode,
-        //                             c.ItemSalesPrice,
-        //                             c.Barcode,
-        //                             //c.AgrmntCompCode,
-        //                             //c.CompName,
-        //                             AgrmntNo = c.AgrmntNo,
-        //                             AgrmntCompCode = c.AgrmntCompCode,
-        //                             CompName = c.CompName,
-        //                             //COST_PRICE = h.COST_PRICE,
-        //                             BrandName = c.BrandName,
-        //                             //Storeid = d.Storeid,
-        //                             VolumeCapicity = c.VolumeCapicity,
-        //                             VolumeUnit = c.VolumeUnit,
-        //                             Country = c.Country,
-        //                             //ItemNo = d.ItemNo
-        //                             /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
-        //                         }).ToList();
-
-
-
-        //        if (_Item.Count() > 0)
-        //        {
-        //            return new JsonResult(_itemData.ToList());
-        //        }
-        //        else
-        //        {
-        //            return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+                                 // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
+                                 where c.ItemCode == Barcode || c.Barcode == Barcode && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
+                                 select new
+                                 {
+                                     c.FullName,
+                                     c.ItemCode,
+                                     c.ItemSalesPrice,
+                                     c.Barcode,
+                                     //c.AgrmntCompCode,
+                                     //c.CompName,
+                                     AgrmntNo = c.AgrmntNo,
+                                     AgrmntCompCode = c.AgrmntCompCode,
+                                     CompName = c.CompName,
+                                     //COST_PRICE = h.COST_PRICE,
+                                     BrandName = c.BrandName,
+                                     //Storeid = d.Storeid,
+                                     VolumeCapicity = c.VolumeCapicity,
+                                     VolumeUnit = c.VolumeUnit,
+                                     Country = c.Country,
+                                     //ItemNo = d.ItemNo
+                                     /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
+                                 }).ToList();
 
 
-        //        }
-        //    }
-        //    else
-        //    {
-        //        return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-        //    }
+                if (_Item.Count() > 0)
+                {
+                    return new JsonResult(_itemData.ToList());
+                }
+                else
+                {
+                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
 
-        //}
+
+                }
+            }
+            else
+            {
+                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
+
+            }
+
+        }
 
 
         [HttpPost]

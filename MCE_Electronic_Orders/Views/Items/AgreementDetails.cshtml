@@ -128,7 +128,12 @@
             @foreach (var item in Model.Items)
             {
                 <tr class="item-row">
-                    <td>@item.ItemCode</td>
+                    <td>
+                    <a href="@Url.Action("SearchItems", new { searchTerm = item.ItemCode })"
+                       style="text-decoration: none; color: #007bff; cursor: pointer;">
+                        @item.ItemCode
+                    </a>
+                    </td>
                     <td>@item.Barcode</td>
                     <td>@item.FullName</td>
                     <td>@item.SalesPrice.ToString("N2")</td>

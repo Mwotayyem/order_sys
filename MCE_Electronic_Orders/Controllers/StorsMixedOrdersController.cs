@@ -30,7 +30,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-        [Authorize(Roles = "comp,admin,supply_inv")]
+        //[Authorize(Roles = "comp,admin,supply_inv")]
         public ActionResult Index()
         {
             GetUserBranch();
