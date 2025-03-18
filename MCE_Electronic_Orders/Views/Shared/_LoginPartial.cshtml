@@ -375,4 +375,18 @@
         // Store the interval reference
         countdownInterval = setInterval(updateCountdown, 1000);
     }
+    @section Scripts {
+        <script>
+            // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
+            setInterval(function() {
+                fetch('/api/heartbeat')
+                    .then(response => {
+                        if (response.ok) {
+                            console.log("جلسة نشطة");
+                        }
+                    })
+                    .catch(error => console.error("خطأ في طلب الخفقان:", error));
+            }, 5 * 60 * 1000); // 5 دقائق بالمللي ثانية
+    </script>
+    }
 </script>

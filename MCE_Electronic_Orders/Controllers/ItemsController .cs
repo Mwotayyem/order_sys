@@ -40,8 +40,67 @@ public class ItemsController : Controller
         return View();
     }
 
+    [HttpGet("/Items/Offers")]
+    public IActionResult Offers()
+    {
+        return View();
+    }
+    [HttpPost("/Items/Offers")]
+    public async Task<IActionResult> Offers(int offerYear, string fromDate, string toDate)
+    {
+        List<dynamic> results = new List<dynamic>();
+        string query = @"SELECT DISTINCT OFFRESID, ITEMNO, ITEMSHORTNAME, ITEM_CURR_PRICE, ITEM_OFFER_PRICE, ITEM_MCE_COST, ITEM_COMPANY_COST, SUM(ITEMQTY) AS TotalQty,
+                            (SUM(ITEMQTY) * ITEM_COMPANY_COST) AS CompanyCost,
+                            (SUM(ITEMQTY) * ITEM_MCE_COST) AS MCECost
+                        FROM ALL_MCE.TBL_IN_POSRECEIPTDTL
+                        INNER JOIN COMMDIV.OFFER_ITEMS@LIVE_MCE B ON B.OFFER_NO = TBL_IN_POSRECEIPTDTL.OFFRESID
+                            AND B.ITEM_CODE = TBL_IN_POSRECEIPTDTL.ITEMNO
+                            AND B.OFFER_YEAR = :offerYear
+                        WHERE CREATED_DATE BETWEEN TO_DATE(:fromDate, 'DD/MM/YYYY HH24:MI:SS') AND TO_DATE(:toDate, 'DD/MM/YYYY HH24:MI:SS')
+                            AND OFFRESID <> 0
+                        GROUP BY OFFRESID, ITEMNO, ITEMSHORTNAME, ITEM_CURR_PRICE, ITEM_OFFER_PRICE, ITEM_MCE_COST, ITEM_COMPANY_COST
+                        ORDER BY OFFRESID";
 
+        using (OracleConnection conn = new OracleConnection(_connectionString))
+        using (OracleCommand cmd = new OracleCommand(query, conn))
+        {
+            cmd.Parameters.Add(new OracleParameter("offerYear", offerYear));
+            cmd.Parameters.Add(new OracleParameter("fromDate", fromDate));
+            cmd.Parameters.Add(new OracleParameter("toDate", toDate));
 
+            try
+            {
+                await conn.OpenAsync();
+                using (var reader = await cmd.ExecuteReaderAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        results.Add(new
+                        {
+                            OFFRESID = reader["OFFRESID"].ToString(),
+                            ITEMNO = reader["ITEMNO"].ToString(),
+                            ITEMSHORTNAME = reader["ITEMSHORTNAME"].ToString(),
+                            ITEM_CURR_PRICE = reader["ITEM_CURR_PRICE"].ToString(),
+                            ITEM_OFFER_PRICE = reader["ITEM_OFFER_PRICE"].ToString(),
+                            ITEM_MCE_COST = reader["ITEM_MCE_COST"].ToString(),
+                            ITEM_COMPANY_COST = reader["ITEM_COMPANY_COST"].ToString(),
+                            TotalQty = reader["TotalQty"].ToString(),
+                            CompanyCost = reader["CompanyCost"].ToString(),
+                            MCECost = reader["MCECost"].ToString()
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error executing SQL query.");
+                ViewBag.Error = "حدث خطأ أثناء جلب البيانات.";
+                return View();
+            }
+        }
+
+        return View(results);
+    }
     [HttpGet("GetCouponInfo/{barcode}")]
     public async Task<IActionResult> GetCouponInfo(string barcode)
     {
@@ -104,15 +163,15 @@ public class ItemsController : Controller
 
 
     [HttpGet("GetCouponInfoBySerial")]
-    public async Task<IActionResult> GetCouponInfoBySerial(string serial, string batchNo)
+    public async Task<IActionResult> GetCouponInfoBySerial(string serial, string batchNo, string company)
     {
+        if (string.IsNullOrEmpty(serial) || string.IsNullOrEmpty(company))
+        {
+            return BadRequest(new { message = "الرجاء إدخال الرقم التسلسلي ورقم الشركة" });
+        }
+
         try
         {
-            if (string.IsNullOrEmpty(serial) || string.IsNullOrEmpty(batchNo))
-            {
-                return BadRequest(new { message = "الرجاء إدخال الرقم التسلسلي ورقم الدفعة" });
-            }
-
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
@@ -120,25 +179,29 @@ public class ItemsController : Controller
                 using (var command = connection.CreateCommand())
                 {
                     command.CommandText = @"
-                    SELECT 
-                        MCECARD.GetComDesc(CH_COMPANY) AS Company,
-                        CH_BATCH_NO AS BatchNo,
-                        CH_SERIAL AS Serial,
-                        To_number(CH_AMOUNT) AS Amount,
-                        DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
-                        DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
-                        DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
-                        TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
-                        C.RECEIPTNO AS ReceiptNo,
-                        C.POSNO AS PosNo,
-                        CH_BARCODE AS Barcode
-                    FROM MCECARD.CHARITY_CARDS A 
-                    INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
-                    LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
-                    WHERE CH_SERIAL = :serial AND CH_BATCH_NO = :batchNo";
+                SELECT 
+                    MCECARD.GetComDesc(CH_COMPANY) AS Company,
+                    CH_BATCH_NO AS BatchNo,
+                    CH_SERIAL AS Serial,
+                    To_number(CH_AMOUNT) AS Amount,
+                    DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
+                    DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
+                    DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
+                    TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
+                    C.RECEIPTNO AS ReceiptNo,
+                    C.POSNO AS PosNo,
+                    CH_BARCODE AS Barcode
+                FROM MCECARD.CHARITY_CARDS A 
+                INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
+                LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+                WHERE CH_SERIAL = :serial 
+                  AND CH_COMPANY = :company
+                  AND (CH_BATCH_NO = :batchNo OR :batchNo IS NULL)";
 
+                    // إضافة المعاملات
                     command.Parameters.Add(new OracleParameter("serial", serial));
-                    command.Parameters.Add(new OracleParameter("batchNo", batchNo));
+                    command.Parameters.Add(new OracleParameter("company", company));
+                    command.Parameters.Add(new OracleParameter("batchNo", string.IsNullOrEmpty(batchNo) ? (object)DBNull.Value : batchNo));
 
                     using (var reader = await command.ExecuteReaderAsync())
                     {
@@ -168,10 +231,12 @@ public class ItemsController : Controller
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error retrieving coupon information for serial: {Serial} and batchNo: {BatchNo}", serial, batchNo);
+            _logger.LogError(ex, "Error retrieving coupon information. Serial: {Serial}, BatchNo: {BatchNo}, Company: {Company}", serial, batchNo, company);
             return StatusCode(500, new { message = "حدث خطأ أثناء جلب معلومات الكوبون" });
         }
     }
+
+
 
 
     [HttpGet("TransactionHistory")]

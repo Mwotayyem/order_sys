@@ -1,0 +1,63 @@
+﻿@model List<dynamic>
+@{
+    ViewBag.Title = "عرض العروض";
+}
+
+<h2>عرض العروض</h2>
+
+<form method="post" action="/Items/Offers">
+    <label for="offerYear">سنة العرض:</label>
+    <input type="number" id="offerYear" name="offerYear" required placeholder="مثال: 2025" />
+    <br />
+
+    <label for="fromDate">من تاريخ:</label>
+    <input type="text" id="fromDate" name="fromDate" required placeholder="dd/MM/yyyy HH:mm:ss" />
+    <br />
+
+    <label for="toDate">إلى تاريخ:</label>
+    <input type="text" id="toDate" name="toDate" required placeholder="dd/MM/yyyy HH:mm:ss" />
+    <br />
+
+    <button type="submit">عرض البيانات</button>
+</form>
+
+@if (Model != null && Model.Count > 0)
+{
+    <table border="1">
+        <thead>
+            <tr>
+                <th>رقم العرض</th>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>سعر الحالي</th>
+                <th>سعر العرض</th>
+                <th>تكلفة MCE</th>
+                <th>تكلفة الشركة</th>
+                <th>الكمية الإجمالية</th>
+                <th>تكلفة الشركة الإجمالية</th>
+                <th>تكلفة MCE الإجمالية</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.OFFRESID</td>
+                    <td>@item.ITEMNO</td>
+                    <td>@item.ITEMSHORTNAME</td>
+                    <td>@item.ITEM_CURR_PRICE</td>
+                    <td>@item.ITEM_OFFER_PRICE</td>
+                    <td>@item.ITEM_MCE_COST</td>
+                    <td>@item.ITEM_COMPANY_COST</td>
+                    <td>@item.TotalQty</td>
+                    <td>@item.CompanyCost</td>
+                    <td>@item.MCECost</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Model != null)
+{
+    <p>لا توجد بيانات لعرضها.</p>
+}

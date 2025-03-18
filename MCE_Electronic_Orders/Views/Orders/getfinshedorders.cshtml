@@ -102,7 +102,7 @@
                                             foreach (var item in Model.MarketBranchHds)
                                             {
                                                 status = int.Parse(item.Status.ToString());
-                                                if (item.Status == 2 || item.Status == 1)
+                                                if (item.Status == 2 || item.Status == 1 || item.Status == 3)
                                                 {
                                                     <tr class="table-light" data-order-no="@item.OrderNo">
                                                         <th>@item.OrderNo</th>
@@ -117,15 +117,21 @@
 
                                                         }
                                                         <td>@item.RequsetDate</td>
-
                                                         <td style="text-align: center;">
                                                             <a class="btn btn-warning show-order-details" data-order-no="@item.OrderNo">عرض الطلبات</a>
-                                                            @if (status == 2)
+
+                                                            @{
+                                                                var currentStatus = item.Status;
+                                                            }
+
+                                                            @if (currentStatus == 2)
                                                             {
                                                                 <a asp-controller="Reports" asp-action="Spend_Income_Orders_RPT" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
-                                                                <a asp-controller="Reports" asp-action="Spend_Income_Orders" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة</a>
                                                             }
-                                                            @*<a class="btn btn-warning show-market-orders" data-order-no="@item.OrderNo">عرض الطلبات</a>*@
+                                                            else if (currentStatus == 3)
+                                                            {
+                                                                <a asp-controller="Reports" asp-action="Spend_Income_Orders" class="btn btn-outline-success" asp-route-no="@item.OrderNo">طباعة فاتورة</a>
+                                                            }
                                                         </td>
 
                                                     </tr>

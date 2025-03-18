@@ -551,62 +551,67 @@
 <script>
 
 
-    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        $("[id$=Txt_Barcode]").on('keypress', function (e) {
         if (e.which == 13) {
-            var itm_no = $("#Txt_Barcode").val();
+            var barcode = $("#Txt_Barcode").val();
             var Comp_No = $("#CompNo").val();
 
-            if (itm_no.length >= 8) {
-                $.ajax({
-                    url: "/MarketBranchHds/GetData",
-                    type: "POST",
-                    data: { "Barcode": itm_no, CompNo: Comp_No },
-                    success: function (response) {
-                        $(response).each(function () {
-
-                            $('#Txt_Barcode').val(this.barcode);
-
-                            $('#ItemPrice').val(this.itemSalesPrice);
-                            $('#ItemPrice').prop('readonly', true);
-
-                            $('#ItemNo').val(this.itemCode);
-                            $('#ItemNo').prop('readonly', true);
-
-                            $('#ItemName').val(this.fullName);
-                            $('#ItemName').prop('readonly', true);
-
-                            $('#CompNo').val(this.agrmntCompCode);
-                            $('#CompNo').prop('readonly', true);
-
-
-                            $('#CompName').val(this.compName);
-                            $('#CompName').prop('readonly', true);
-
-                            $('#Itemqty').val(this.netQty);
-                            $('#Itemqty').prop('readonly', true);
-
-                           
-                            $('#ItemQty').focus();
-
-
-                        })
-                    },
-                    error: function (request, status, error) {
-                        alert("هذه المادة ليست موجودة ضمن مواد هذه الشركة")
+            $.ajax({
+                url: "/MarketBranchHds/GetData",
+                type: "POST",
+                data: { "Barcode": barcode, CompNo: Comp_No },
+                success: function (response) {
+                    // Check if there's an error message
+                    if (response.error) {
+                        alert(response.error);
                         $('#Txt_Barcode').select();
+                        return;
                     }
-                });
-            }
+
+                    // If response is an array, take the first item
+                    var item = Array.isArray(response) ? response[0] : response;
+
+                    $('#Txt_Barcode').val(item.barcode);
+                    $('#ItemPrice').val(item.itemSalesPrice);
+                    $('#ItemPrice').prop('readonly', true);
+                    $('#ItemNo').val(item.itemCode);
+                    $('#ItemNo').prop('readonly', true);
+                    $('#ItemName').val(item.fullName);
+                    $('#ItemName').prop('readonly', true);
+                    $('#CompNo').val(item.agrmntCompCode);
+                    $('#CompNo').prop('readonly', true);
+                    $('#CompName').val(item.compName);
+                    $('#CompName').prop('readonly', true);
+
+                    // Store available quantity
+                    $('#EnteredQty').val(item.availableQty);
+                    $('#EnteredQty').prop('readonly', true);
+
+                    $('#ItemQty').focus();
+                },
+                error: function (request, status, error) {
+                    alert("حدث خطأ أثناء البحث عن المادة");
+                    $('#Txt_Barcode').select();
+                }
+            });
         }
     });
 
-    $("[id$=ItemQty]").on('change', function () {
-        var ItemQty = $("#ItemQty").val();
-        var ItemPrice = $("#ItemPrice").val();
-        $('#ItemTotalPrice').val(ItemQty * ItemPrice);
+       $("[id$=ItemQty]").on('change', function () {
+        var itemQty = $("#ItemQty").val();
+        var itemPrice = $("#ItemPrice").val();
+        var availableQty = $("#EnteredQty").val(); // This will store the available quantity
+
+        // Check if entered quantity exceeds available stock
+        if (parseFloat(itemQty) > parseFloat(availableQty)) {
+            alert("لا يوجد رصيد كافي. الكمية المتاحة: " + availableQty);
+            $("#ItemQty").val("");
+            $("#ItemQty").focus();
+            return;
+        }
+
+        $('#ItemTotalPrice').val(itemQty * itemPrice);
         $('#ItemTotalPrice').prop('readonly', true);
-
-
     });
 
 

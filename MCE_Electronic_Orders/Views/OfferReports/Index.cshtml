@@ -1,0 +1,169 @@
+﻿@model MCE_Electronic_Orders.Models.OfferReportViewModel
+@{
+    ViewData["Title"] = "تقرير العروض";
+}
+
+<div class="container-fluid">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4>تقرير العروض</h4>
+        </div>
+        <div class="card-body">
+            <form asp-action="Index" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="FromDate" class="control-label"></label>
+                            <input asp-for="FromDate" class="form-control" type="date" />
+                            <span asp-validation-for="FromDate" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="ToDate" class="control-label"></label>
+                            <input asp-for="ToDate" class="form-control" type="date" />
+                            <span asp-validation-for="ToDate" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label asp-for="Year" class="control-label"></label>
+                            <input asp-for="Year" class="form-control" />
+                            <span asp-validation-for="Year" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> عرض التقرير
+                        </button>
+                        @if (ViewBag.Offers != null && ((List<MCE_Electronic_Orders.Models.OfferDetailsModel>)ViewBag.Offers).Any())
+                        {
+                            <a asp-action="ExportToExcel" asp-route-fromDate="@Model.FromDate" asp-route-toDate="@Model.ToDate" asp-route-year="@Model.Year" class="btn btn-success">
+                                <i class="fas fa-file-excel"></i> تصدير إلى Excel
+                            </a>
+                        }
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Offers != null)
+    {
+        var offers = (List<MCE_Electronic_Orders.Models.OfferDetailsModel>)ViewBag.Offers;
+        if (offers.Any())
+        {
+            <div class="card mt-4">
+                <div class="card-header bg-success text-white">
+                    <h5>نتائج البحث - عدد العروض: @offers.Select(o => o.OfferId).Distinct().Count()</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped table-hover">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th>رقم العرض</th>
+                                    <th>رقم الصنف</th>
+                                    <th>اسم الصنف</th>
+                                    <th>السعر الحالي</th>
+                                    <th>سعر العرض</th>
+                                    <th>تكلفة MCE</th>
+                                    <th>تكلفة الشركة</th>
+                                    <th>الكمية</th>
+                                    <th>إجمالي تكلفة الشركة</th>
+                                    <th>إجمالي تكلفة MCE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in offers)
+                                {
+                                    <tr>
+                                        <td>@item.OfferId</td>
+                                        <td>@item.ItemNo</td>
+                                        <td>@item.ItemShortName</td>
+                                        <td>@item.ItemCurrentPrice.ToString("N2")</td>
+                                        <td>@item.ItemOfferPrice.ToString("N2")</td>
+                                        <td>@item.ItemMceCost.ToString("N2")</td>
+                                        <td>@item.ItemCompanyCost.ToString("N2")</td>
+                                        <td>@item.ItemQuantity</td>
+                                        <td>@item.TotalCompanyCost.ToString("N2")</td>
+                                        <td>@item.TotalMceCost.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-light font-weight-bold">
+                                    <td colspan="7">الإجمالي</td>
+                                    <td>@offers.Sum(o => o.ItemQuantity)</td>
+                                    <td>@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
+                                    <td>@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5>ملخص العروض</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>رقم العرض</th>
+                                    <th>عدد الأصناف</th>
+                                    <th>إجمالي الكمية</th>
+                                    <th>إجمالي تكلفة الشركة</th>
+                                    <th>إجمالي تكلفة MCE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var offerGroup in offers.GroupBy(o => o.OfferId))
+                                {
+                                    <tr>
+                                        <td>@offerGroup.Key</td>
+                                        <td>@offerGroup.Count()</td>
+                                        <td>@offerGroup.Sum(o => o.ItemQuantity)</td>
+                                        <td>@offerGroup.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
+                                        <td>@offerGroup.Sum(o => o.TotalMceCost).ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning mt-4">
+                <i class="fas fa-exclamation-triangle"></i>
+                لا توجد نتائج مطابقة للبحث. يرجى تغيير معايير البحث والمحاولة مرة أخرى.
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // إضافة كود للحفاظ على الجلسة نشطة
+        setInterval(function() {
+            fetch('/api/heartbeat')
+                .then(response => {
+                    if (response.ok) {
+                        console.log("جلسة نشطة");
+                    }
+                })
+                .catch(error => console.error("خطأ في طلب الخفقان:", error));
+        }, 5 * 60 * 1000); // كل 5 دقائق
+    </script>
+}

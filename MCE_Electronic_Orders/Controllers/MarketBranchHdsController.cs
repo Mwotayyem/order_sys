@@ -369,62 +369,192 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult GetData(string Barcode, Int64 CompNo)
         {
-            if (Barcode != null && Barcode.Length >= 8)
+            if (string.IsNullOrEmpty(Barcode))
             {
+                return Json(new { error = "رقم المادة/الباركود غير صحيح" });
+            }
 
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntNo);
-                if (CompNo == 0)
+            // First check if input is barcode or item code
+            var item = _context.CommdivViews
+                .Where(m => m.Barcode == Barcode || m.ItemCode == Barcode)
+                .FirstOrDefault();
+
+            if (item == null)
+            {
+                return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
+            }
+
+            // Get item code regardless of what was entered
+            string itemCode = item.ItemCode;
+
+            // Get maximum agreement number for the item
+            var _AggNo = _context.CommdivViews
+                .Where(m => m.ItemCode == itemCode)
+                .Max(d => d.AgrmntNo);
+
+            if (CompNo == 0)
+            {
+                CompNo = _context.CommdivViews
+                    .Where(m => m.ItemCode == itemCode)
+                    .Max(d => d.AgrmntCompCode);
+            }
+
+            // Check agreement status in COMMDIV.AGREEMENTS
+            string checkAgreementQuery = @"
+SELECT 
+    AGRMNT_END_DATE,
+    AMANAT_FLAG
+FROM 
+    COMMDIV.AGREEMENTS
+WHERE 
+    AGRMNT_NO = :aggNo";
+
+            Oracle.ManagedDataAccess.Client.OracleParameter[] agreementParams = {
+        new Oracle.ManagedDataAccess.Client.OracleParameter("aggNo", _AggNo)
+    };
+
+            DateTime agreementEndDate = DateTime.MinValue;
+            int amanatFlag = 0;
+            bool agreementExists = false;
+
+            using (var connection = new Oracle.ManagedDataAccess.Client.OracleConnection(_context.Database.GetConnectionString()))
+            {
+                connection.Open();
+                using (var command = new Oracle.ManagedDataAccess.Client.OracleCommand(checkAgreementQuery, connection))
                 {
-                    CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode, o.ItemCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode).Max(d => d.AgrmntCompCode);
-
+                    command.Parameters.AddRange(agreementParams);
+                    using (var reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            agreementExists = true;
+                            agreementEndDate = reader["AGRMNT_END_DATE"] != DBNull.Value ?
+                                Convert.ToDateTime(reader["AGRMNT_END_DATE"]) : DateTime.MinValue;
+                            amanatFlag = reader["AMANAT_FLAG"] != DBNull.Value ?
+                                Convert.ToInt32(reader["AMANAT_FLAG"]) : 0;
+                        }
+                    }
                 }
-                var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode, o.CompName }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode && m.AgrmntNo == _AggNo && m.AgrmntCompCode == CompNo);
+            }
 
-                var _itemData = (from c in _context.CommdivViews
-                                 join d in _context.Items on c.ItemCode equals d.ItemCode
+            // If agreement doesn't exist
+            if (!agreementExists)
+            {
+                return Json(new { error = "الاتفاقية غير موجودة" });
+            }
 
-                                 // أو انضمام بناءً على رقم المادة: s.ITEMNO equals c.ITEM_CODE
-                                 where c.ItemCode == Barcode || c.Barcode == Barcode && c.AgrmntNo == _AggNo// أو حيث يتطابق رقم المادة: s.ITEMNO == Barcode
-                                 select new
-                                 {
-                                     c.FullName,
-                                     c.ItemCode,
-                                     c.ItemSalesPrice,
-                                     c.Barcode,
-                                     //c.AgrmntCompCode,
-                                     //c.CompName,
-                                     AgrmntNo = c.AgrmntNo,
-                                     AgrmntCompCode = c.AgrmntCompCode,
-                                     CompName = c.CompName,
-                                     //COST_PRICE = h.COST_PRICE,
-                                     BrandName = c.BrandName,
-                                     //Storeid = d.Storeid,
-                                     VolumeCapicity = c.VolumeCapicity,
-                                     VolumeUnit = c.VolumeUnit,
-                                     Country = c.Country,
-                                     //ItemNo = d.ItemNo
-                                     /* d.NetQty*/ // الحصول على قيمة ITEMQTY من STORE_CHECK_ITEMS_DTL
-                                 }).ToList();
+            // Check if agreement is expired
+            if (agreementEndDate < DateTime.Today)
+            {
+                return Json(new { error = "اتفاقية منتهية" });
+            }
 
+            // Check AMANAT_FLAG
+            if (amanatFlag != 1)
+            {
+                return Json(new { error = "لا يصرف أمانات" });
+            }
 
+            // Check if item is stopped in MASTER_STORE
+            string checkItemStatusQuery = @"
+SELECT MSS_STOP, MSS_QTY 
+FROM ARMYINV.MASTER_STORE 
+WHERE MSS_STNO = :itemCode 
+AND MSS_LINKNO = :aggNo";
 
-                if (_Item.Count() > 0)
+            Oracle.ManagedDataAccess.Client.OracleParameter[] itemStatusParams = {
+        new Oracle.ManagedDataAccess.Client.OracleParameter("itemCode", itemCode),
+        new Oracle.ManagedDataAccess.Client.OracleParameter("aggNo", _AggNo)
+    };
+
+            string itemStatus = null;
+            decimal stockQuantity = 0;
+
+            using (var connection = new Oracle.ManagedDataAccess.Client.OracleConnection(_context.Database.GetConnectionString()))
+            {
+                connection.Open();
+                using (var command = new Oracle.ManagedDataAccess.Client.OracleCommand(checkItemStatusQuery, connection))
                 {
-                    return new JsonResult(_itemData.ToList());
+                    command.Parameters.AddRange(itemStatusParams);
+                    using (var reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            itemStatus = reader["MSS_STOP"] != DBNull.Value ? reader["MSS_STOP"].ToString() : null;
+                            stockQuantity = reader["MSS_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["MSS_QTY"]) : 0;
+                        }
+                    }
                 }
-                else
+            }
+
+            // Check if item is stopped
+            if (!string.IsNullOrEmpty(itemStatus) && itemStatus.Contains("S"))
+            {
+                return Json(new { error = "هذه المادة موقوفة عن البيع" });
+            }
+
+            // Check inspection status
+            string checkInspectionQuery = @"
+SELECT COUNT(*) 
+FROM JEHADJ.MOH 
+WHERE SYS_MINOR = :itemCode 
+AND J_LINLKNO = :aggNo 
+AND J_NNN IS NOT NULL";
+
+            Oracle.ManagedDataAccess.Client.OracleParameter[] parameters = {
+        new Oracle.ManagedDataAccess.Client.OracleParameter("itemCode", itemCode),
+        new Oracle.ManagedDataAccess.Client.OracleParameter("aggNo", _AggNo)
+    };
+
+            int inspectionCount = 0;
+            using (var connection = new Oracle.ManagedDataAccess.Client.OracleConnection(_context.Database.GetConnectionString()))
+            {
+                connection.Open();
+                using (var command = new Oracle.ManagedDataAccess.Client.OracleCommand(checkInspectionQuery, connection))
                 {
-                    return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
-
+                    command.Parameters.AddRange(parameters);
+                    inspectionCount = Convert.ToInt32(command.ExecuteScalar());
                 }
+            }
+
+            // If item is not inspected, return error message
+            if (inspectionCount == 0)
+            {
+                return Json(new { error = "هذه المادة غير معاينة" });
+            }
+
+            // Query for item details with company restriction
+            var _itemData = (from c in _context.CommdivViews
+                             join d in _context.Items on c.ItemCode equals d.ItemCode
+                             where c.ItemCode == itemCode &&
+                                   c.AgrmntNo == _AggNo &&
+                                   c.AgrmntCompCode == CompNo
+                             select new
+                             {
+                                 c.FullName,
+                                 c.ItemCode,
+                                 c.ItemSalesPrice,
+                                 c.Barcode,
+                                 AgrmntNo = c.AgrmntNo,
+                                 AgrmntCompCode = c.AgrmntCompCode,
+                                 CompName = c.CompName,
+                                 BrandName = c.BrandName,
+                                 VolumeCapicity = c.VolumeCapicity,
+                                 VolumeUnit = c.VolumeUnit,
+                                 Country = c.Country,
+                                 IsInspected = (inspectionCount > 0),
+                                 AvailableQty = stockQuantity,
+                                 AgreementEndDate = agreementEndDate
+                             }).ToList();
+
+            if (_itemData.Any())
+            {
+                return new JsonResult(_itemData);
             }
             else
             {
-                return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
+                return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
             }
-
         }
 
 

@@ -70,6 +70,11 @@
                 <input type="text" id="serialInput" class="form-control" dir="rtl" />
             </div>
             <div class="form-group col-md-4">
+                <label for="companyInput">رقم الشركة:</label>
+                <input type="text" id="companyInput" class="form-control" dir="rtl" />
+            </div>
+
+            <div class="form-group col-md-4">
                 <label for="batchNoInput">رقم الدفعة:</label>
                 <input type="text" id="batchNoInput" class="form-control" dir="rtl" />
             </div>
@@ -195,25 +200,27 @@
             searchCouponBySerial();
         });
 
-        async function searchCouponBySerial() {
+             async function searchCouponBySerial() {
             const serial = document.getElementById('serialInput').value.trim();
             const batchNo = document.getElementById('batchNoInput').value.trim();
+            const company = document.getElementById('companyInput').value.trim(); // رقم الشركة
             const loadingSpinner = document.getElementById('loadingSpinner');
             const errorMessage = document.getElementById('errorMessage');
             const serialSearchResult = document.getElementById('serialSearchResult');
 
-            if (!serial || !batchNo) {
-                errorMessage.textContent = 'الرجاء إدخال الرقم التسلسلي ورقم الدفعة';
-                errorMessage.style.display = 'block';
-                return;
-            }
+                    if (!serial || !company) {
+            errorMessage.textContent = 'الرجاء إدخال الرقم التسلسلي ورقم الشركة';
+            errorMessage.style.display = 'block';
+            return;
+        }
+
 
             try {
                 loadingSpinner.style.display = 'block';
                 serialSearchResult.style.display = 'none';
                 errorMessage.style.display = 'none';
 
-                const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}`);
+                const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}&company=${encodeURIComponent(company)}`);
                 const data = await response.json();
 
                 if (!response.ok) {
@@ -228,6 +235,7 @@
                 loadingSpinner.style.display = 'none';
             }
         }
+
 
         function displaySerialSearchResults(data) {
             document.getElementById('serialCompany').textContent = data.company || '-';

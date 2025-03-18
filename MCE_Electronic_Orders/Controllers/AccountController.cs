@@ -124,7 +124,18 @@ namespace MCE_Electronic_Orders.Controllers
                 return AccessDenied();
             }
         }
-
+        [Route("api/[controller]")]
+        [ApiController]
+        [Authorize]
+        public class HeartbeatController : ControllerBase
+        {
+            [HttpGet]
+            public IActionResult Get()
+            {
+                // يمكن إضافة أي منطق إضافي هنا مثل تسجيل آخر نشاط للمستخدم
+                return Ok(new { status = "alive" });
+            }
+        }
         [AllowAnonymous]
         public async Task<IActionResult>   LoginTwoStep(string email, string returnUrl)
         {
