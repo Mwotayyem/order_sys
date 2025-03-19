@@ -183,6 +183,8 @@
                             <th style="text-align: left;">اضافة مادة</th>
                             <th></th>
                             <th></th>
+                            <th></th>
+
                         </tr>
                     </thead>
                     <tbody>
@@ -224,11 +226,12 @@
 
                             <td style="text-align: center;">
                                 <div class="form-group">
-                                    <label asp-for="EnteredQty" class="control-label"></label>
-                                    <input asp-for="EnteredQty" class="form-control" autocomplete="off" readonly  />
+                                    <label asp-for="EnteredQty" class="control-label" style="display: none;"></label>
+                                    <input asp-for="EnteredQty" type="hidden" />
                                     <span asp-validation-for="EnteredQty" class="text-danger"></span>
                                 </div>
                             </td>
+
 
                             <td style="text-align: center;">
                                 <div class="form-group">
@@ -280,7 +283,12 @@
 </div>
 <br />
 <br />
-
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
 <h2>معلومات الطلب</h2>
 <table class="table table-hover" style="text-align: center;">
     <thead>
@@ -597,23 +605,14 @@
         }
     });
 
-       $("[id$=ItemQty]").on('change', function () {
+         $("[id$=ItemQty]").on('change', function () {
         var itemQty = $("#ItemQty").val();
         var itemPrice = $("#ItemPrice").val();
-        var availableQty = $("#EnteredQty").val(); // This will store the available quantity
 
-        // Check if entered quantity exceeds available stock
-        if (parseFloat(itemQty) > parseFloat(availableQty)) {
-            alert("لا يوجد رصيد كافي. الكمية المتاحة: " + availableQty);
-            $("#ItemQty").val("");
-            $("#ItemQty").focus();
-            return;
-        }
-
+        // نقوم فقط بحساب السعر الإجمالي بدون فحص الكمية المتاحة
         $('#ItemTotalPrice').val(itemQty * itemPrice);
         $('#ItemTotalPrice').prop('readonly', true);
     });
-
 
 </script>
 

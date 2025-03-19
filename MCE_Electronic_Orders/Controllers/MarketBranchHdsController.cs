@@ -98,18 +98,65 @@ namespace MCE_Electronic_Orders.Controllers
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
 
+
+
+
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(MarketBranchHd marketBranchHd, Mixed_Header_Details MHD)
         {
             try
             {
-
                 if (ModelState.IsValid)
                 {
                     var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntNo);
                     var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntCompCode);
 
+                    // فحص الكمية المتاحة في جدول MASTER_STORE
+                    // استدعاء الfunction من قاعدة البيانات لفحص الكمية المتاحة
+                    string itemCode = MHD.ItemNo.ToString();
+                    string agreementNo = _AggNo.ToString();
+                    decimal requestedQty = Convert.ToDecimal(MHD.ItemQty);
+
+                    decimal availableQty = 0;
+                    var sql = "SELECT GET_AVAILABLE_QTY(:itemCode, :agreementNo) FROM DUAL";
+
+                    var parameters = new[]
+                    {
+    new OracleParameter("itemCode", OracleDbType.Varchar2) { Value = itemCode },
+    new OracleParameter("agreementNo", OracleDbType.Varchar2) { Value = agreementNo }
+};
+
+                    using (var command = _context.Database.GetDbConnection().CreateCommand())
+                    {
+                        command.CommandText = sql;
+                        foreach (var parameter in parameters)
+                        {
+                            var dbParameter = command.CreateParameter();
+                            dbParameter.ParameterName = parameter.ParameterName;
+                            dbParameter.Value = parameter.Value;
+                            command.Parameters.Add(dbParameter);
+                        }
+
+                        _context.Database.OpenConnection();
+
+                        using (var reader = await command.ExecuteReaderAsync())
+                        {
+                            if (await reader.ReadAsync())
+                            {
+                                availableQty = reader.IsDBNull(0) ? 0 : Convert.ToDecimal(reader[0]);
+                            }
+                        }
+                    }
+
+                    // التحقق من الكمية المطلوبة مقابل الكمية المتاحة
+                    if (requestedQty > availableQty)
+                    {
+                        TempData["ErrorMessage"] = "الكمية المطلوبة غير متوفرة في المخزون. الكمية المتاحة هي: " + availableQty;
+                        return View(Get_Header_Details(MHD));
+                    }
+                    // إذا كانت الكمية متاحة، نتابع بعملية الحفظ
                     var _Item = (from d in _context.CommdivViews
                                  join h in _context.ItemsTotalTransactions on d.ItemCode equals h.ItemNo
                                  where d.Barcode == MHD.Barcode && d.AgrmntNo == _AggNo.ToString() && d.AgrmntCompCode == _CompNo
@@ -140,7 +187,6 @@ namespace MCE_Electronic_Orders.Controllers
                         if (orderNo == 0)
                         {
                             orderNo = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo + 1).ToString());
-
                         }
                         var cc = _context.MarketBranchHds.Select(o => new { o.Flag, o.OrderNo, o.BranchNo }).Where(m => m.BranchNo == GetUserBranch() && m.OrderNo == orderNo).SingleOrDefault();
                         if (cc is null)
@@ -150,23 +196,15 @@ namespace MCE_Electronic_Orders.Controllers
                         else
                         {
                             _Flag = long.Parse(cc.Flag.ToString());
-
                         }
-
                     }
                     catch (Exception)
                     {
-
                         _Flag = -1;
                     }
 
-
-
-
                     if (int.Parse(_Flag.ToString()) == -1)
                     {
-
-
                         marketBranchHd.CreatedDate = DateTime.Now;
                         marketBranchHd.RequsetDate = DateTime.Now;
                         marketBranchHd.CreatedUser = HttpContext.User.Identity.Name;
@@ -195,25 +233,16 @@ namespace MCE_Electronic_Orders.Controllers
                             ItemTotalPrice = MHD.ItemTotalPrice,
                             Barcode = MHD.Barcode,
                             Storeid = int.Parse(StoreId)
-
                         };
 
-
                         _context.MarketBranchDtls.Add(marketBranchDtl);
-
                         await _context.SaveChangesAsync();
 
-
                         return View(Get_Header_Details(MHD));
-                        //return RedirectToAction(nameof(Create));
-                        //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
                     else
                     {
                         MHD.CreatedUser2 = HttpContext.User.Identity.Name;
-                        MHD.CreatedDate2 = DateTime.Now;
-
-
                         MHD.CreatedDate2 = DateTime.Now;
 
                         long orderNo2 = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
@@ -237,13 +266,9 @@ namespace MCE_Electronic_Orders.Controllers
                         };
 
                         _context.MarketBranchDtls.Add(marketBranchDtl);
-
                         await _context.SaveChangesAsync();
                         return View(Get_Header_Details(MHD));
-                        //return RedirectToAction(nameof(Create));
-                        //return RedirectToAction("Create", Get_Header_Details(MHD));
                     }
-
                 }
                 else
                 {
@@ -256,6 +281,9 @@ namespace MCE_Electronic_Orders.Controllers
                 //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
+
+
+
 
         // GET: MarketBranchHds/Delete/5
         public async Task<IActionResult> Delete(Int64? id)
