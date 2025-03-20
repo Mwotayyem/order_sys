@@ -18,11 +18,19 @@
     .table-responsive {
         overflow-x: auto;
     }
+
+    #loader {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1000;
+    }
 </style>
 <div class="container">
     <h2>استعلام عن مصروف المادة</h2>
-
-    <!-- السطر الأول: رقم المادة، رقم الاتفاقية، زر عرض المواد، من تاريخ، إلى تاريخ -->
+    <b></b>
+    <h5 style="text-align: center; color: red;">بيانات الاستعلام عن مصروف المادة تعتبر من تاريخ 01/01/2024</h5>    <!-- السطر الأول: رقم المادة، رقم الاتفاقية، زر عرض المواد، من تاريخ، إلى تاريخ -->
     <div class="d-flex flex-wrap align-items-end">
         <div class="form-group mr-2" style="flex: 1;">
             <label for="itemCode">رقم المادة</label>
@@ -116,6 +124,13 @@
         </div>
     </div>
 </div>
+<div id="loader" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="sr-only">جار التحميل...</span>
+    </div>
+    <p>جار تحميل البيانات...</p>
+</div>
+
 <link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
 <script src="~/js/searchable_ddl/old/select2.min.js"></script>
 @* 
@@ -266,88 +281,100 @@
             }
 
             // معالج البحث
-            $('#searchBtn').on('click', function() {
-                console.log("Search button clicked");
+              $('#searchBtn').on('click', function() {
+        console.log("Search button clicked");
 
-                var itemCode = $('#itemCode').val().trim();
-                var fromDate = $('#fromDate').val();
-                var toDate = $('#toDate').val();
-                var marketCode = parseInt($('#marketCode').val()) || 0;
+        // إظهار الـ Loader
+        $('#loader').show();
 
-                if (!itemCode && !marketCode) {
-                    alert("يرجى إدخال رقم مادة أو اختيار سوق.");
-                    return;
-                }
+        var itemCode = $('#itemCode').val().trim();
+        var fromDate = $('#fromDate').val();
+        var toDate = $('#toDate').val();
+        var marketCode = parseInt($('#marketCode').val()) || 0;
 
-                var requestData = {
-                    itemCode: itemCode,
-                    fromDate: fromDate ? new Date(fromDate) : null,
-                    toDate: toDate ? new Date(toDate) : null,
-                    marketCode: marketCode
-                };
+        if (!itemCode && !marketCode) {
+            alert("يرجى إدخال رقم مادة أو اختيار سوق.");
+            $('#loader').hide(); // إخفاء الـ Loader في حالة وجود خطأ
+            return;
+        }
 
-                console.log("🚀 البيانات المرسلة إلى الكنترولر:", requestData);
 
-                $.ajax({
-                    url: '@Url.Action("GetTransactionDetails", "Items")',
-                    type: "POST",
-                    contentType: "application/json",
-                    data: JSON.stringify(requestData),
-                    success: function(result) {
-                        console.log("✅ الرد من السيرفر:", result);
-                        if (result && result.length > 0) {
-                            var tableHtml = `
-                                <table class="table table-bordered table-striped">
-                                    <thead>
-                                        <tr>
-                                            <th>اسم المادة</th>
-                                            <th>رقم المادة</th>
-                                            <th>السعر</th>
-                                            <th>الكمية الصافية</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>`;
+                    var requestData = {
+            itemCode: itemCode,
+            fromDate: fromDate ? new Date(fromDate) : null,
+            toDate: toDate ? new Date(toDate) : null,
+            marketCode: marketCode
+        };
+                  console.log("🚀 البيانات المرسلة إلى الكنترولر:", requestData);
 
-                            result.forEach(function(item) {
-                                const formattedPrice = item.averagePrice.toFixed(2);
-                                const formattedQuantity = item.netQuantity.toFixed(0);
+            $.ajax({
+                url: '@Url.Action("GetTransactionDetails", "Items")',
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify(requestData),
+                success: function(result) {
+                    console.log("✅ الرد من السيرفر:", result);
 
-                                tableHtml += `
+                    // إخفاء الـ Loader بعد اكتمال الطلب
+                    $('#loader').hide();
+
+                    if (result && result.length > 0) {
+                        var tableHtml = `
+                            <table class="table table-bordered table-striped">
+                                <thead>
                                     <tr>
-                                        <td>${item.itemName || ''}</td>
-                                        <td>${item.itemCode || ''}</td>
-                                        <td>${formattedPrice}</td>
-                                        <td>${formattedQuantity}</td>
-                                    </tr>`;
-                            });
+                                        <th>اسم المادة</th>
+                                        <th>رقم المادة</th>
+                                        <th>السعر</th>
+                                        <th>الكمية الصافية</th>
+                                    </tr>
+                                </thead>
+                                <tbody>`;
+
+                        result.forEach(function(item) {
+                            const formattedPrice = item.averagePrice.toFixed(2);
+                            const formattedQuantity = item.netQuantity.toFixed(0);
 
                             tableHtml += `
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <td colspan="2"><strong>المجموع</strong></td>
-                                            <td><strong>${calculateAveragePrice(result).toFixed(2)}</strong></td>
-                                            <td><strong>${calculateTotalQuantity(result).toFixed(0)}</strong></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>`;
-
-                            $('#transactionDetails').html(tableHtml);
-                            $('#transactionDetails').hide().fadeIn();
-                        } else {
-                            $('#transactionDetails').html('<div class="alert alert-warning">لا توجد نتائج</div>');
-                        }
-                    },
-                    error: function(xhr, status, error) {
-                        console.error("❌ خطأ في الطلب:", {
-                            status: status,
-                            error: error,
-                            response: xhr.responseText
+                                <tr>
+                                    <td>${item.itemName || ''}</td>
+                                    <td>${item.itemCode || ''}</td>
+                                    <td>${formattedPrice}</td>
+                                    <td>${formattedQuantity}</td>
+                                </tr>`;
                         });
-                        $('#transactionDetails').html('<div class="alert alert-danger">خطأ في جلب البيانات</div>');
+
+                        tableHtml += `
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="2"><strong>المجموع</strong></td>
+                                        <td><strong>${calculateAveragePrice(result).toFixed(2)}</strong></td>
+                                        <td><strong>${calculateTotalQuantity(result).toFixed(0)}</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>`;
+
+                        $('#transactionDetails').html(tableHtml);
+                        $('#transactionDetails').hide().fadeIn();
+                    } else {
+                        $('#transactionDetails').html('<div class="alert alert-warning">لا توجد نتائج</div>');
                     }
-                });
+                },
+                error: function(xhr, status, error) {
+                    console.error("❌ خطأ في الطلب:", {
+                        status: status,
+                        error: error,
+                        response: xhr.responseText
+                    });
+
+                    // إخفاء الـ Loader في حالة حدوث خطأ
+                    $('#loader').hide();
+
+                    $('#transactionDetails').html('<div class="alert alert-danger">خطأ في جلب البيانات</div>');
+                }
             });
+        });
 
             // البحث في جدول المواد
                 $("#searchInput").on("keyup", function() {
