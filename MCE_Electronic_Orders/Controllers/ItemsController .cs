@@ -29,9 +29,49 @@ public class ItemsController : Controller
         _context = context;
     }
     [HttpGet("CouponInfo")]
-    public IActionResult CouponInfo()
+    public async Task<IActionResult> CouponInfo()
     {
-        return View("CouponInfo");  // أو فقط return View();
+        // Fetch company list for dropdown
+        List<SelectListItem> companyList = await GetCompanyList();
+        ViewBag.CompanyList = companyList;
+
+        return View("CouponInfo");
+    }
+
+    private async Task<List<SelectListItem>> GetCompanyList()
+    {
+        List<SelectListItem> companyList = new List<SelectListItem>();
+
+        try
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = "SELECT CH_COM_ID, CH_COM_DESC FROM MCECARD.CHARITY_COMPANY ORDER BY CH_COM_DESC";
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            companyList.Add(new SelectListItem
+                            {
+                                Value = reader["CH_COM_ID"].ToString(),
+                                Text = reader["CH_COM_DESC"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving company list");
+        }
+
+        return companyList;
     }
 
     [HttpGet("GetItemData")]
@@ -165,9 +205,10 @@ public class ItemsController : Controller
     [HttpGet("GetCouponInfoBySerial")]
     public async Task<IActionResult> GetCouponInfoBySerial(string serial, string batchNo, string company)
     {
-        if (string.IsNullOrEmpty(serial) || string.IsNullOrEmpty(company))
+        // Modified to handle either serial or just company
+        if (string.IsNullOrEmpty(company))
         {
-            return BadRequest(new { message = "الرجاء إدخال الرقم التسلسلي ورقم الشركة" });
+            return BadRequest(new { message = "الرجاء اختيار الشركة" });
         }
 
         try
@@ -178,28 +219,55 @@ public class ItemsController : Controller
 
                 using (var command = connection.CreateCommand())
                 {
-                    command.CommandText = @"
-                SELECT 
-                    MCECARD.GetComDesc(CH_COMPANY) AS Company,
-                    CH_BATCH_NO AS BatchNo,
-                    CH_SERIAL AS Serial,
-                    To_number(CH_AMOUNT) AS Amount,
-                    DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
-                    DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
-                    DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
-                    TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
-                    C.RECEIPTNO AS ReceiptNo,
-                    C.POSNO AS PosNo,
-                    CH_BARCODE AS Barcode
-                FROM MCECARD.CHARITY_CARDS A 
-                INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
-                LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
-                WHERE CH_SERIAL = :serial 
-                  AND CH_COMPANY = :company
-                  AND (CH_BATCH_NO = :batchNo OR :batchNo IS NULL)";
+                    // Adjust query based on whether serial is provided or not
+                    if (!string.IsNullOrEmpty(serial))
+                    {
+                        command.CommandText = @"
+                        SELECT 
+                            MCECARD.GetComDesc(CH_COMPANY) AS Company,
+                            CH_BATCH_NO AS BatchNo,
+                            CH_SERIAL AS Serial,
+                            To_number(CH_AMOUNT) AS Amount,
+                            DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
+                            DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
+                            DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
+                            TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
+                            C.RECEIPTNO AS ReceiptNo,
+                            C.POSNO AS PosNo,
+                            CH_BARCODE AS Barcode
+                        FROM MCECARD.CHARITY_CARDS A 
+                        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
+                        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+                        WHERE CH_SERIAL = :serial 
+                          AND CH_COMPANY = :company
+                          AND (CH_BATCH_NO = :batchNo OR :batchNo IS NULL)";
 
-                    // إضافة المعاملات
-                    command.Parameters.Add(new OracleParameter("serial", serial));
+                        command.Parameters.Add(new OracleParameter("serial", serial));
+                    }
+                    else
+                    {
+                        // Query to get all coupons for the selected company
+                        command.CommandText = @"
+                        SELECT 
+                            MCECARD.GetComDesc(CH_COMPANY) AS Company,
+                            CH_BATCH_NO AS BatchNo,
+                            CH_SERIAL AS Serial,
+                            To_number(CH_AMOUNT) AS Amount,
+                            DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS Status,
+                            DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS SaleStatus,
+                            DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS Market,
+                            TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS TransactionDate,
+                            C.RECEIPTNO AS ReceiptNo,
+                            C.POSNO AS PosNo,
+                            CH_BARCODE AS Barcode
+                        FROM MCECARD.CHARITY_CARDS A 
+                        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
+                        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+                        WHERE CH_COMPANY = :company
+                          AND (CH_BATCH_NO = :batchNo OR :batchNo IS NULL)";
+                    }
+
+                    // Common parameters
                     command.Parameters.Add(new OracleParameter("company", company));
                     command.Parameters.Add(new OracleParameter("batchNo", string.IsNullOrEmpty(batchNo) ? (object)DBNull.Value : batchNo));
 
@@ -207,24 +275,38 @@ public class ItemsController : Controller
                     {
                         if (await reader.ReadAsync())
                         {
-                            var couponInfo = new
-                            {
-                                Company = reader["Company"].ToString(),
-                                BatchNo = reader["BatchNo"].ToString(),
-                                Serial = reader["Serial"].ToString(),
-                                Amount = Convert.ToDecimal(reader["Amount"]),
-                                Status = reader["Status"].ToString(),
-                                SaleStatus = reader["SaleStatus"].ToString(),
-                                Market = reader["Market"].ToString(),
-                                TransactionDate = reader["TransactionDate"].ToString(),
-                                ReceiptNo = reader["ReceiptNo"].ToString(),
-                                PosNo = reader["PosNo"].ToString(),
-                                Barcode = reader["Barcode"].ToString()
-                            };
+                            var results = new List<object>();
 
-                            return Json(couponInfo);
+                            do
+                            {
+                                var couponInfo = new
+                                {
+                                    Company = reader["Company"].ToString(),
+                                    BatchNo = reader["BatchNo"].ToString(),
+                                    Serial = reader["Serial"].ToString(),
+                                    Amount = Convert.ToDecimal(reader["Amount"]),
+                                    Status = reader["Status"].ToString(),
+                                    SaleStatus = reader["SaleStatus"].ToString(),
+                                    Market = reader["Market"].ToString(),
+                                    TransactionDate = reader["TransactionDate"].ToString(),
+                                    ReceiptNo = reader["ReceiptNo"].ToString(),
+                                    PosNo = reader["PosNo"].ToString(),
+                                    Barcode = reader["Barcode"].ToString()
+                                };
+
+                                results.Add(couponInfo);
+                            } while (await reader.ReadAsync());
+
+                            // If we're searching by serial, return the single result
+                            if (!string.IsNullOrEmpty(serial))
+                            {
+                                return Json(results[0]);
+                            }
+
+                            // Otherwise, return all results
+                            return Json(results);
                         }
-                        return NotFound(new { message = "الكوبون غير موجود" });
+                        return NotFound(new { message = "لا توجد نتائج للبحث" });
                     }
                 }
             }

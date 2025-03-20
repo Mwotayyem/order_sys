@@ -116,16 +116,14 @@ namespace MCE_Electronic_Orders.Controllers
                     // فحص الكمية المتاحة في جدول MASTER_STORE
                     // استدعاء الfunction من قاعدة البيانات لفحص الكمية المتاحة
                     string itemCode = MHD.ItemNo.ToString();
-                    string agreementNo = _AggNo.ToString();
                     decimal requestedQty = Convert.ToDecimal(MHD.ItemQty);
 
                     decimal availableQty = 0;
-                    var sql = "SELECT GET_AVAILABLE_QTY(:itemCode, :agreementNo) FROM DUAL";
+                    var sql = "SELECT GET_AVAILABLE_QTY(:itemCode) FROM DUAL";
 
                     var parameters = new[]
                     {
-    new OracleParameter("itemCode", OracleDbType.Varchar2) { Value = itemCode },
-    new OracleParameter("agreementNo", OracleDbType.Varchar2) { Value = agreementNo }
+    new OracleParameter("itemCode", OracleDbType.Varchar2) { Value = itemCode }
 };
 
                     using (var command = _context.Database.GetDbConnection().CreateCommand())
@@ -149,6 +147,7 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                         }
                     }
+
 
                     // التحقق من الكمية المطلوبة مقابل الكمية المتاحة
                     if (requestedQty > availableQty)

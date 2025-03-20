@@ -69,9 +69,26 @@
                 <label for="serialInput">الرقم التسلسلي:</label>
                 <input type="text" id="serialInput" class="form-control" dir="rtl" />
             </div>
+
+            <!-- قائمة الشركات المنسدلة مع ميزة البحث -->
             <div class="form-group col-md-4">
-                <label for="companyInput">رقم الشركة:</label>
-                <input type="text" id="companyInput" class="form-control" dir="rtl" />
+                <label for="companySelect">الشركة:</label>
+                <div class="dropdown">
+                    <input type="text" id="companySearchInput" class="form-control" dir="rtl" placeholder="ابحث أو اختر الشركة" autocomplete="off" />
+                    <input type="hidden" id="companySelect" />
+                    <div class="dropdown-menu w-100" id="companyDropdown">
+                        <div class="px-3 py-2">
+                            <input type="text" id="companyFilterInput" class="form-control mb-2" dir="rtl" placeholder="ابحث في قائمة الشركات" />
+                        </div>
+                        <div id="companyDropdownItems" style="max-height: 300px; overflow-y: auto;">
+                            <a class="dropdown-item" href="#" data-value="">-- اختر الشركة --</a>
+                            @foreach (var company in ViewBag.CompanyList)
+                            {
+                                <a class="dropdown-item" href="#" data-value="@company.Value">@company.Text</a>
+                            }
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="form-group col-md-4">
@@ -86,8 +103,11 @@
 </div>
 
 <div id="serialSearchResult" style="display: none;">
+    <div class="mb-3">
+        <input type="text" id="tableSearchInput" class="form-control" placeholder="ابحث في نتائج الجدول..." dir="rtl" />
+    </div>
     <div class="table-responsive">
-        <table class="table table-bordered table-striped">
+        <table class="table table-bordered table-striped" id="searchResultsTable">
             <thead class="table-primary">
                 <tr>
                     <th class="text-center">الشركة</th>
@@ -103,22 +123,13 @@
                     <th class="text-center">الباركود</th>
                 </tr>
             </thead>
-            <tbody>
-                <tr>
-                    <td class="text-center" id="serialCompany"></td>
-                    <td class="text-center" id="serialBatchNo"></td>
-                    <td class="text-center" id="serialSerial"></td>
-                    <td class="text-center" id="serialAmount"></td>
-                    <td class="text-center" id="serialStatus"></td>
-                    <td class="text-center" id="serialSaleStatus"></td>
-                    <td class="text-center" id="serialMarket"></td>
-                    <td class="text-center" id="serialTransactionDate"></td>
-                    <td class="text-center" id="serialReceiptNo"></td>
-                    <td class="text-center" id="serialPosNo"></td>
-                    <td class="text-center" id="serialBarcode"></td>
-                </tr>
+            <tbody id="searchResultsBody">
+                <!-- سيتم ملء النتائج هنا ديناميكياً -->
             </tbody>
         </table>
+    </div>
+    <div id="noSearchResults" class="alert alert-info text-center" style="display: none;">
+        لا توجد نتائج مطابقة للبحث
     </div>
 </div>
 @section Scripts {
@@ -130,6 +141,7 @@
             const loadingSpinner = document.getElementById('loadingSpinner');
             const resultContainer = document.getElementById('resultContainer');
             const errorMessage = document.getElementById('errorMessage');
+            let allSearchResults = []; // لتخزين جميع النتائج الأصلية
 
             // تعديل حدث الإدخال للتعامل مع الباركود
             barcodeInput.addEventListener('input', function() {
@@ -148,6 +160,107 @@
                     }
                 }, 50);
             });
+
+            // إعداد البحث في قائمة الشركات المنسدلة
+            const companySearchInput = document.getElementById('companySearchInput');
+            const companyDropdown = document.getElementById('companyDropdown');
+            const companyFilterInput = document.getElementById('companyFilterInput');
+            const companySelect = document.getElementById('companySelect');
+            const companyDropdownItems = document.getElementById('companyDropdownItems');
+
+            // فتح القائمة المنسدلة عند النقر على حقل البحث
+            companySearchInput.addEventListener('click', function() {
+                companyDropdown.classList.add('show');
+                companyFilterInput.focus();
+            });
+
+            // إغلاق القائمة المنسدلة عند النقر خارج الحقل
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.dropdown') && companyDropdown.classList.contains('show')) {
+                    companyDropdown.classList.remove('show');
+                }
+            });
+
+            // تصفية قائمة الشركات أثناء الكتابة
+            companyFilterInput.addEventListener('input', function() {
+                const filterText = this.value.trim().toLowerCase();
+                const items = companyDropdownItems.querySelectorAll('.dropdown-item');
+
+                items.forEach(item => {
+                    if (item.getAttribute('data-value') === "") {
+                        // دائماً عرض الخيار "اختر الشركة"
+                        item.style.display = '';
+                    } else {
+                        const text = item.textContent.toLowerCase();
+                        if (text.includes(filterText)) {
+                            item.style.display = '';
+                        } else {
+                            item.style.display = 'none';
+                        }
+                    }
+                });
+            });
+
+            // التعامل مع اختيار عنصر من القائمة المنسدلة
+            companyDropdownItems.addEventListener('click', function(event) {
+                if (event.target.classList.contains('dropdown-item')) {
+                    event.preventDefault();
+                    const value = event.target.getAttribute('data-value');
+                    const text = event.target.textContent;
+                    companySelect.value = value;
+                    companySearchInput.value = text;
+                    companyDropdown.classList.remove('show');
+                }
+            });
+
+            // إعداد البحث في جدول النتائج
+            const tableSearchInput = document.getElementById('tableSearchInput');
+            tableSearchInput.addEventListener('input', function() {
+                filterTableResults(this.value.trim().toLowerCase());
+            });
+
+            function filterTableResults(searchText) {
+                const noSearchResults = document.getElementById('noSearchResults');
+                const tableBody = document.getElementById('searchResultsBody');
+                let visibleRows = 0;
+
+                if (!allSearchResults.length) {
+                    noSearchResults.style.display = 'block';
+                    return;
+                }
+
+                // إعادة إنشاء الجدول مع تطبيق الفلتر
+                tableBody.innerHTML = '';
+
+                allSearchResults.forEach(item => {
+                    // البحث في جميع الحقول
+                    const searchableText = [
+                        item.company,
+                        item.batchNo,
+                        item.serial,
+                        item.amount.toString(),
+                        item.status,
+                        item.saleStatus,
+                        item.market,
+                        item.transactionDate,
+                        item.receiptNo,
+                        item.posNo,
+                        item.barcode
+                    ].join(' ').toLowerCase();
+
+                    if (searchText === '' || searchableText.includes(searchText)) {
+                        addRowToResultsTable(item);
+                        visibleRows++;
+                    }
+                });
+
+                // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
+                if (visibleRows === 0) {
+                    noSearchResults.style.display = 'block';
+                } else {
+                    noSearchResults.style.display = 'none';
+                }
+            }
 
             async function fetchCouponInfo(barcode) {
                 try {
@@ -195,30 +308,31 @@
             }
         });
 
-                // إضافة في قسم Scripts
+        // إضافة في قسم Scripts
         document.getElementById('searchButton').addEventListener('click', function() {
             searchCouponBySerial();
         });
 
-             async function searchCouponBySerial() {
+        async function searchCouponBySerial() {
             const serial = document.getElementById('serialInput').value.trim();
             const batchNo = document.getElementById('batchNoInput').value.trim();
-            const company = document.getElementById('companyInput').value.trim(); // رقم الشركة
+            const company = document.getElementById('companySelect').value; // حقل مخفي يحتوي على قيمة الشركة المختارة
             const loadingSpinner = document.getElementById('loadingSpinner');
             const errorMessage = document.getElementById('errorMessage');
             const serialSearchResult = document.getElementById('serialSearchResult');
+            const noSearchResults = document.getElementById('noSearchResults');
 
-                    if (!serial || !company) {
-            errorMessage.textContent = 'الرجاء إدخال الرقم التسلسلي ورقم الشركة';
-            errorMessage.style.display = 'block';
-            return;
-        }
-
+            if (!company) {
+                errorMessage.textContent = 'الرجاء اختيار الشركة';
+                errorMessage.style.display = 'block';
+                return;
+            }
 
             try {
                 loadingSpinner.style.display = 'block';
                 serialSearchResult.style.display = 'none';
                 errorMessage.style.display = 'none';
+                noSearchResults.style.display = 'none';
 
                 const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}&company=${encodeURIComponent(company)}`);
                 const data = await response.json();
@@ -236,35 +350,104 @@
             }
         }
 
-
         function displaySerialSearchResults(data) {
-            document.getElementById('serialCompany').textContent = data.company || '-';
-            document.getElementById('serialBatchNo').textContent = data.batchNo || '-';
-            document.getElementById('serialSerial').textContent = data.serial || '-';
-            document.getElementById('serialAmount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
-            document.getElementById('serialStatus').textContent = data.status || '-';
-            document.getElementById('serialSaleStatus').textContent = data.saleStatus || '-';
-            document.getElementById('serialMarket').textContent = data.market || '-';
-            document.getElementById('serialTransactionDate').textContent = data.transactionDate || '-';
-            document.getElementById('serialReceiptNo').textContent = data.receiptNo || '-';
-            document.getElementById('serialPosNo').textContent = data.posNo || '-';
-            document.getElementById('serialBarcode').textContent = data.barcode || '-';
+            const searchResultsBody = document.getElementById('searchResultsBody');
+            searchResultsBody.innerHTML = ''; // مسح النتائج السابقة
+            const tableSearchInput = document.getElementById('tableSearchInput');
+            tableSearchInput.value = ''; // إعادة ضبط حقل البحث في الجدول
 
-            const statusElement = document.getElementById('serialStatus');
-            const saleStatusElement = document.getElementById('serialSaleStatus');
+            // تخزين جميع النتائج للبحث فيها لاحقاً
+            window.allSearchResults = Array.isArray(data) ? data : [data];
 
-            // تطبيق ألوان مختلفة حسب الحالة
-            statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
-            saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+            // تحقق مما إذا كانت البيانات عبارة عن مصفوفة (عند البحث بالشركة فقط) أو كائن واحد (عند البحث برقم تسلسلي)
+            if (Array.isArray(data)) {
+                // عرض جميع النتائج
+                data.forEach(item => {
+                    addRowToResultsTable(item);
+                });
+            } else {
+                // عرض نتيجة واحدة
+                addRowToResultsTable(data);
+            }
 
             document.getElementById('serialSearchResult').style.display = 'block';
         }
+
+        function addRowToResultsTable(item) {
+            const searchResultsBody = document.getElementById('searchResultsBody');
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+                <td class="text-center">${item.company || '-'}</td>
+                <td class="text-center">${item.batchNo || '-'}</td>
+                <td class="text-center">${item.serial || '-'}</td>
+                <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
+                <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
+                <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
+                <td class="text-center">${item.market || '-'}</td>
+                <td class="text-center">${item.transactionDate || '-'}</td>
+                <td class="text-center">${item.receiptNo || '-'}</td>
+                <td class="text-center">${item.posNo || '-'}</td>
+                <td class="text-center">${item.barcode || '-'}</td>
+            `;
+
+            searchResultsBody.appendChild(row);
+        }
+
+        // تطبيق البحث في نتائج الجدول
+        function filterTableResults(searchText) {
+            const noSearchResults = document.getElementById('noSearchResults');
+            const tableBody = document.getElementById('searchResultsBody');
+            let visibleRows = 0;
+
+            if (!window.allSearchResults || !window.allSearchResults.length) {
+                noSearchResults.style.display = 'block';
+                return;
+            }
+
+            // إعادة إنشاء الجدول مع تطبيق الفلتر
+            tableBody.innerHTML = '';
+
+            window.allSearchResults.forEach(item => {
+                // البحث في جميع الحقول
+                const searchableText = [
+                    item.company,
+                    item.batchNo,
+                    item.serial,
+                    item.amount.toString(),
+                    item.status,
+                    item.saleStatus,
+                    item.market,
+                    item.transactionDate,
+                    item.receiptNo,
+                    item.posNo,
+                    item.barcode
+                ].join(' ').toLowerCase();
+
+                if (searchText === '' || searchableText.includes(searchText)) {
+                    addRowToResultsTable(item);
+                    visibleRows++;
+                }
+            });
+
+            // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
+            if (visibleRows === 0) {
+                noSearchResults.style.display = 'block';
+            } else {
+                noSearchResults.style.display = 'none';
+            }
+        }
+
+        document.getElementById('tableSearchInput').addEventListener('input', function() {
+            filterTableResults(this.value.trim().toLowerCase());
+        });
     </script>
 
     <style>
         .table th {
             background-color: #2464a5;
             font-weight: bold;
+            color: white;
         }
 
         .table td {
@@ -275,5 +458,24 @@
             border-radius: 5px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
         }
+
+        /* تنسيق قائمة الشركات المنسدلة */
+        .dropdown-menu {
+            padding: 10px 0;
+        }
+
+        #companyDropdownItems {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .dropdown-item {
+            padding: 8px 20px;
+            cursor: pointer;
+        }
+
+            .dropdown-item:hover {
+                background-color: #f1f1f1;
+            }
     </style>
 }
