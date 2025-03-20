@@ -101,7 +101,11 @@
         </div>
     </div>
 </div>
-
+<div class="text-center export-btn">
+    <button id="exportToExcel" class="btn btn-excel" onclick="exportTableToExcel()" disabled>
+        <i class="fas fa-file-excel"></i> تصدير إلى Excel
+    </button>
+</div>
 <div id="serialSearchResult" style="display: none;">
     <div class="mb-3">
         <input type="text" id="tableSearchInput" class="form-control" placeholder="ابحث في نتائج الجدول..." dir="rtl" />
@@ -131,6 +135,7 @@
     <div id="noSearchResults" class="alert alert-info text-center" style="display: none;">
         لا توجد نتائج مطابقة للبحث
     </div>
+   
 </div>
 @section Scripts {
     <script>
@@ -260,6 +265,12 @@
                 } else {
                     noSearchResults.style.display = 'none';
                 }
+
+                // تحديث حالة زر التصدير حسب وجود نتائج
+                const exportButton = document.getElementById('exportToExcel');
+                if (exportButton) {
+                    exportButton.disabled = visibleRows === 0;
+                }
             }
 
             async function fetchCouponInfo(barcode) {
@@ -371,6 +382,12 @@
             }
 
             document.getElementById('serialSearchResult').style.display = 'block';
+
+            // تمكين زر التصدير بعد ظهور النتائج
+            const exportButton = document.getElementById('exportToExcel');
+            if (exportButton) {
+                exportButton.disabled = false;
+            }
         }
 
         function addRowToResultsTable(item) {
@@ -433,15 +450,82 @@
             // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
             if (visibleRows === 0) {
                 noSearchResults.style.display = 'block';
+                document.getElementById('exportToExcel').disabled = true;
             } else {
                 noSearchResults.style.display = 'none';
+                document.getElementById('exportToExcel').disabled = false;
             }
         }
 
         document.getElementById('tableSearchInput').addEventListener('input', function() {
             filterTableResults(this.value.trim().toLowerCase());
         });
+
+        // إضافة وظيفة تصدير إلى Excel
+        function exportTableToExcel() {
+            // التحقق من وجود نتائج للتصدير
+            const table = document.getElementById('searchResultsTable');
+            if (!table || table.rows.length <= 1) {
+                alert('لا توجد بيانات للتصدير');
+                return;
+            }
+
+            // إنشاء مصفوفة لتخزين البيانات
+            const rows = [];
+
+            // إضافة رؤوس الأعمدة
+            const headerRow = [];
+            const headers = table.querySelectorAll('thead th');
+            headers.forEach(header => {
+                headerRow.push(header.textContent.trim());
+            });
+            rows.push(headerRow);
+
+            // إضافة صفوف البيانات (فقط الصفوف المرئية)
+            const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(row => row.style.display !== 'none');
+            visibleRows.forEach(row => {
+                const rowData = [];
+                row.querySelectorAll('td').forEach(cell => {
+                    // استخراج النص فقط بدون التنسيق
+                    rowData.push(cell.textContent.trim());
+                });
+                rows.push(rowData);
+            });
+
+            // إنشاء ورقة عمل Excel
+            const worksheet = XLSX.utils.aoa_to_sheet(rows);
+
+            // تعديل عرض الأعمدة ليناسب المحتوى
+            const columnWidths = [];
+            rows.forEach(row => {
+                row.forEach((cell, i) => {
+                    const length = cell ? cell.toString().length : 0;
+                    columnWidths[i] = Math.max(columnWidths[i] || 0, length);
+                });
+            });
+
+            worksheet['!cols'] = columnWidths.map(width => ({ width: Math.min(width + 2, 30) }));
+
+            // تطبيق اتجاه النص من اليمين إلى اليسار
+            worksheet['!dir'] = 'rtl';
+
+            // إنشاء مصنف عمل
+            const workbook = XLSX.utils.book_new();
+
+            // الحصول على تاريخ اليوم لاستخدامه في اسم الملف
+            const today = new Date();
+            const dateString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+
+            // إضافة ورقة العمل إلى المصنف
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
+
+            // تصدير المصنف كملف Excel
+            XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
+        }
     </script>
+
+    <!-- إضافة مكتبة SheetJS (XLSX) لدعم تصدير Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
         .table th {
@@ -476,6 +560,35 @@
 
             .dropdown-item:hover {
                 background-color: #f1f1f1;
+            }
+
+        /* تنسيق زر التصدير إلى Excel */
+        .export-btn {
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+
+        .btn-excel {
+            background-color: #1D6F42;
+            color: white;
+            border: none;
+            transition: all 0.3s;
+        }
+
+            .btn-excel:hover:not(:disabled) {
+                background-color: #144d2e;
+                color: white;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+
+            .btn-excel:disabled {
+                background-color: #77ad8c;
+                cursor: not-allowed;
+            }
+
+            .btn-excel i {
+                margin-left: 5px;
             }
     </style>
 }
