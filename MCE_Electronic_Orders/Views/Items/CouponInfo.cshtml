@@ -101,11 +101,14 @@
         </div>
     </div>
 </div>
-<div class="text-center export-btn">
-    <button id="exportToExcel" class="btn btn-excel" onclick="exportTableToExcel()" disabled>
+
+<!-- زر التصدير إلى Excel - مخفي افتراضياً -->
+<div id="exportButtonContainer" class="text-center export-btn" style="display: none;">
+    <button id="exportToExcel" class="btn btn-excel">
         <i class="fas fa-file-excel"></i> تصدير إلى Excel
     </button>
 </div>
+
 <div id="serialSearchResult" style="display: none;">
     <div class="mb-3">
         <input type="text" id="tableSearchInput" class="form-control" placeholder="ابحث في نتائج الجدول..." dir="rtl" />
@@ -132,11 +135,37 @@
             </tbody>
         </table>
     </div>
+
+    <!-- أزرار التنقل بين الصفحات -->
+    <div class="pagination-container">
+        <div id="pagination" class="mt-4" style="display: none;">
+            <nav aria-label="تنقل بين الصفحات">
+                <ul class="pagination">
+                    <li class="page-item" id="prevPage">
+                        <a class="page-link" href="#" aria-label="السابق">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    <div id="paginationNumbers" class="d-flex">
+                        <!-- سيتم إضافة أرقام الصفحات هنا ديناميكياً -->
+                    </div>
+                    <li class="page-item" id="nextPage">
+                        <a class="page-link" href="#" aria-label="التالي">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        <div id="pagination-info" class="text-center mt-2" style="display: none;">
+            <small class="text-muted">عرض <span id="currentRange">1-10</span> من <span id="totalItems">0</span> نتيجة</small>
+        </div>
+    </div>
     <div id="noSearchResults" class="alert alert-info text-center" style="display: none;">
         لا توجد نتائج مطابقة للبحث
     </div>
-   
 </div>
+
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -147,6 +176,11 @@
             const resultContainer = document.getElementById('resultContainer');
             const errorMessage = document.getElementById('errorMessage');
             let allSearchResults = []; // لتخزين جميع النتائج الأصلية
+
+            // متغيرات للتحكم في الصفحات
+            let currentPage = 1;
+            const rowsPerPage = 10; // عدد الصفوف في كل صفحة
+            let totalPages = 0;
 
             // تعديل حدث الإدخال للتعامل مع الباركود
             barcodeInput.addEventListener('input', function() {
@@ -226,24 +260,23 @@
 
             function filterTableResults(searchText) {
                 const noSearchResults = document.getElementById('noSearchResults');
-                const tableBody = document.getElementById('searchResultsBody');
-                let visibleRows = 0;
+                const filteredResults = [];
 
                 if (!allSearchResults.length) {
                     noSearchResults.style.display = 'block';
+                    document.getElementById('exportButtonContainer').style.display = 'none';
+                    document.getElementById('pagination').style.display = 'none';
                     return;
                 }
 
-                // إعادة إنشاء الجدول مع تطبيق الفلتر
-                tableBody.innerHTML = '';
-
+                // تصفية النتائج حسب النص المدخل
                 allSearchResults.forEach(item => {
                     // البحث في جميع الحقول
                     const searchableText = [
                         item.company,
                         item.batchNo,
                         item.serial,
-                        item.amount.toString(),
+                        item.amount ? item.amount.toString() : '',
                         item.status,
                         item.saleStatus,
                         item.market,
@@ -254,22 +287,24 @@
                     ].join(' ').toLowerCase();
 
                     if (searchText === '' || searchableText.includes(searchText)) {
-                        addRowToResultsTable(item);
-                        visibleRows++;
+                        filteredResults.push(item);
                     }
                 });
 
+                // تحديث تقسيم الصفحات وعرض النتائج
+                currentPage = 1; // إعادة البدء من الصفحة الأولى عند تطبيق فلتر جديد
+                updatePagination(filteredResults);
+                renderPage(filteredResults);
+
                 // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
-                if (visibleRows === 0) {
+                if (filteredResults.length === 0) {
                     noSearchResults.style.display = 'block';
+                    document.getElementById('exportButtonContainer').style.display = 'none';
+                    document.getElementById('pagination').style.display = 'none';
                 } else {
                     noSearchResults.style.display = 'none';
-                }
-
-                // تحديث حالة زر التصدير حسب وجود نتائج
-                const exportButton = document.getElementById('exportToExcel');
-                if (exportButton) {
-                    exportButton.disabled = visibleRows === 0;
+                    document.getElementById('exportButtonContainer').style.display = 'block';
+                    document.getElementById('pagination').style.display = filteredResults.length > rowsPerPage ? 'flex' : 'none';
                 }
             }
 
@@ -317,213 +352,330 @@
 
                 resultContainer.style.display = 'block';
             }
-        });
 
-        // إضافة في قسم Scripts
-        document.getElementById('searchButton').addEventListener('click', function() {
-            searchCouponBySerial();
-        });
+            // إضافة المستمع لزر البحث
+            document.getElementById('searchButton').addEventListener('click', function() {
+                searchCouponBySerial();
+            });
 
-        async function searchCouponBySerial() {
-            const serial = document.getElementById('serialInput').value.trim();
-            const batchNo = document.getElementById('batchNoInput').value.trim();
-            const company = document.getElementById('companySelect').value; // حقل مخفي يحتوي على قيمة الشركة المختارة
-            const loadingSpinner = document.getElementById('loadingSpinner');
-            const errorMessage = document.getElementById('errorMessage');
-            const serialSearchResult = document.getElementById('serialSearchResult');
-            const noSearchResults = document.getElementById('noSearchResults');
+            // زر التصدير إلى Excel
+            document.getElementById('exportToExcel').addEventListener('click', function() {
+                exportTableToExcel();
+            });
 
-            if (!company) {
-                errorMessage.textContent = 'الرجاء اختيار الشركة';
-                errorMessage.style.display = 'block';
-                return;
-            }
-
-            try {
-                loadingSpinner.style.display = 'block';
-                serialSearchResult.style.display = 'none';
-                errorMessage.style.display = 'none';
-                noSearchResults.style.display = 'none';
-
-                const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}&company=${encodeURIComponent(company)}`);
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
-                }
-
-                displaySerialSearchResults(data);
-            } catch (error) {
-                errorMessage.textContent = error.message;
-                errorMessage.style.display = 'block';
-            } finally {
-                loadingSpinner.style.display = 'none';
-            }
-        }
-
-        function displaySerialSearchResults(data) {
-            const searchResultsBody = document.getElementById('searchResultsBody');
-            searchResultsBody.innerHTML = ''; // مسح النتائج السابقة
-            const tableSearchInput = document.getElementById('tableSearchInput');
-            tableSearchInput.value = ''; // إعادة ضبط حقل البحث في الجدول
-
-            // تخزين جميع النتائج للبحث فيها لاحقاً
-            window.allSearchResults = Array.isArray(data) ? data : [data];
-
-            // تحقق مما إذا كانت البيانات عبارة عن مصفوفة (عند البحث بالشركة فقط) أو كائن واحد (عند البحث برقم تسلسلي)
-            if (Array.isArray(data)) {
-                // عرض جميع النتائج
-                data.forEach(item => {
-                    addRowToResultsTable(item);
-                });
-            } else {
-                // عرض نتيجة واحدة
-                addRowToResultsTable(data);
-            }
-
-            document.getElementById('serialSearchResult').style.display = 'block';
-
-            // تمكين زر التصدير بعد ظهور النتائج
-            const exportButton = document.getElementById('exportToExcel');
-            if (exportButton) {
-                exportButton.disabled = false;
-            }
-        }
-
-        function addRowToResultsTable(item) {
-            const searchResultsBody = document.getElementById('searchResultsBody');
-            const row = document.createElement('tr');
-
-            row.innerHTML = `
-                <td class="text-center">${item.company || '-'}</td>
-                <td class="text-center">${item.batchNo || '-'}</td>
-                <td class="text-center">${item.serial || '-'}</td>
-                <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
-                <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
-                <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
-                <td class="text-center">${item.market || '-'}</td>
-                <td class="text-center">${item.transactionDate || '-'}</td>
-                <td class="text-center">${item.receiptNo || '-'}</td>
-                <td class="text-center">${item.posNo || '-'}</td>
-                <td class="text-center">${item.barcode || '-'}</td>
-            `;
-
-            searchResultsBody.appendChild(row);
-        }
-
-        // تطبيق البحث في نتائج الجدول
-        function filterTableResults(searchText) {
-            const noSearchResults = document.getElementById('noSearchResults');
-            const tableBody = document.getElementById('searchResultsBody');
-            let visibleRows = 0;
-
-            if (!window.allSearchResults || !window.allSearchResults.length) {
-                noSearchResults.style.display = 'block';
-                return;
-            }
-
-            // إعادة إنشاء الجدول مع تطبيق الفلتر
-            tableBody.innerHTML = '';
-
-            window.allSearchResults.forEach(item => {
-                // البحث في جميع الحقول
-                const searchableText = [
-                    item.company,
-                    item.batchNo,
-                    item.serial,
-                    item.amount.toString(),
-                    item.status,
-                    item.saleStatus,
-                    item.market,
-                    item.transactionDate,
-                    item.receiptNo,
-                    item.posNo,
-                    item.barcode
-                ].join(' ').toLowerCase();
-
-                if (searchText === '' || searchableText.includes(searchText)) {
-                    addRowToResultsTable(item);
-                    visibleRows++;
+            // أزرار التنقل
+            document.getElementById('prevPage').addEventListener('click', function(e) {
+                e.preventDefault();
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage();
                 }
             });
 
-            // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
-            if (visibleRows === 0) {
-                noSearchResults.style.display = 'block';
-                document.getElementById('exportToExcel').disabled = true;
-            } else {
-                noSearchResults.style.display = 'none';
-                document.getElementById('exportToExcel').disabled = false;
-            }
-        }
+            document.getElementById('nextPage').addEventListener('click', function(e) {
+                e.preventDefault();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderPage();
+                }
+            });
 
-        document.getElementById('tableSearchInput').addEventListener('input', function() {
-            filterTableResults(this.value.trim().toLowerCase());
+            async function searchCouponBySerial() {
+                const serial = document.getElementById('serialInput').value.trim();
+                const batchNo = document.getElementById('batchNoInput').value.trim();
+                const company = document.getElementById('companySelect').value; // حقل مخفي يحتوي على قيمة الشركة المختارة
+                const loadingSpinner = document.getElementById('loadingSpinner');
+                const errorMessage = document.getElementById('errorMessage');
+                const serialSearchResult = document.getElementById('serialSearchResult');
+                const noSearchResults = document.getElementById('noSearchResults');
+                const exportButtonContainer = document.getElementById('exportButtonContainer');
+
+                if (!company) {
+                    errorMessage.textContent = 'الرجاء اختيار الشركة';
+                    errorMessage.style.display = 'block';
+                    return;
+                }
+
+                try {
+                    loadingSpinner.style.display = 'block';
+                    serialSearchResult.style.display = 'none';
+                    errorMessage.style.display = 'none';
+                    noSearchResults.style.display = 'none';
+                    exportButtonContainer.style.display = 'none';
+                    document.getElementById('pagination').style.display = 'none';
+
+                    const response = await fetch(`/Items/GetCouponInfoBySerial?serial=${encodeURIComponent(serial)}&batchNo=${encodeURIComponent(batchNo)}&company=${encodeURIComponent(company)}`);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
+                    }
+
+                    // تحديث البيانات وعرضها
+                    displaySerialSearchResults(data);
+                } catch (error) {
+                    errorMessage.textContent = error.message;
+                    errorMessage.style.display = 'block';
+                } finally {
+                    loadingSpinner.style.display = 'none';
+                }
+            }
+
+            function displaySerialSearchResults(data) {
+                const searchResultsBody = document.getElementById('searchResultsBody');
+                searchResultsBody.innerHTML = ''; // مسح النتائج السابقة
+                const tableSearchInput = document.getElementById('tableSearchInput');
+                tableSearchInput.value = ''; // إعادة ضبط حقل البحث في الجدول
+
+                // تخزين البيانات للاستخدام في البحث والترقيم
+                allSearchResults = Array.isArray(data) ? data : [data];
+
+                // إعادة تعيين رقم الصفحة الحالية
+                currentPage = 1;
+
+                // تحديث أزرار التنقل
+                updatePagination(allSearchResults);
+
+                // عرض الصفحة الأولى
+                renderPage(allSearchResults);
+
+                // إظهار نتائج البحث وزر التصدير
+                document.getElementById('serialSearchResult').style.display = 'block';
+
+                // إظهار زر التصدير فقط إذا كانت هناك نتائج
+                if (allSearchResults.length > 0) {
+                    document.getElementById('exportButtonContainer').style.display = 'block';
+                    document.getElementById('pagination').style.display = allSearchResults.length > rowsPerPage ? 'flex' : 'none';
+                } else {
+                    document.getElementById('noSearchResults').style.display = 'block';
+                }
+            }
+
+            // عرض صفحة معينة من النتائج
+            function renderPage(filteredData = null) {
+                const data = filteredData || allSearchResults;
+                const searchResultsBody = document.getElementById('searchResultsBody');
+                searchResultsBody.innerHTML = '';
+
+                if (data.length === 0) {
+                    document.getElementById('noSearchResults').style.display = 'block';
+                    return;
+                }
+
+                // حساب نطاق البيانات للصفحة الحالية
+                const startIndex = (currentPage - 1) * rowsPerPage;
+                const endIndex = Math.min(startIndex + rowsPerPage, data.length);
+
+                // عرض البيانات للصفحة الحالية فقط
+                for (let i = startIndex; i < endIndex; i++) {
+                    addRowToResultsTable(data[i]);
+                }
+
+                // تحديث مؤشر الصفحة في أزرار التنقل
+                updatePaginationIndicator();
+
+                // تمكين/تعطيل أزرار التالي/السابق
+                document.getElementById('prevPage').classList.toggle('disabled', currentPage === 1);
+                document.getElementById('nextPage').classList.toggle('disabled', currentPage === totalPages || totalPages === 0);
+            }
+
+            // تحديث أزرار تقسيم الصفحات
+            function updatePagination(data) {
+                totalPages = Math.ceil(data.length / rowsPerPage);
+                const paginationNumbers = document.getElementById('paginationNumbers');
+                paginationNumbers.innerHTML = '';
+
+                // الحد الأقصى لعدد أزرار الصفحات المعروضة
+                const maxVisiblePages = 5;
+
+                // حساب نطاق الصفحات المعروضة
+                let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+                let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+                // تعديل نطاق الصفحات إذا كان عدد الصفحات أقل من الحد الأقصى
+                if (endPage - startPage + 1 < maxVisiblePages) {
+                    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+                }
+
+                // إضافة زر للصفحة الأولى دائماً
+                if (startPage > 1) {
+                    const firstPageItem = document.createElement('li');
+                    firstPageItem.className = 'page-item';
+                    firstPageItem.innerHTML = '<a class="page-link" href="#">1</a>';
+                    firstPageItem.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        currentPage = 1;
+                        renderPage(data);
+                    });
+                    paginationNumbers.appendChild(firstPageItem);
+
+                    // إضافة علامة توقف إذا كانت هناك صفحات غير معروضة
+                    if (startPage > 2) {
+                        const ellipsisItem = document.createElement('li');
+                        ellipsisItem.className = 'page-item disabled';
+                        ellipsisItem.innerHTML = '<a class="page-link" href="#">...</a>';
+                        paginationNumbers.appendChild(ellipsisItem);
+                    }
+                }
+
+                // إضافة أزرار الصفحات المرئية
+                for (let i = startPage; i <= endPage; i++) {
+                    const pageItem = document.createElement('li');
+                    pageItem.className = 'page-item' + (i === currentPage ? ' active' : '');
+                    pageItem.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+                    pageItem.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        currentPage = i;
+                        renderPage(data);
+                    });
+                    paginationNumbers.appendChild(pageItem);
+                }
+
+                // إضافة زر للصفحة الأخيرة دائماً
+                if (endPage < totalPages) {
+                    // إضافة علامة توقف إذا كانت هناك صفحات غير معروضة
+                    if (endPage < totalPages - 1) {
+                        const ellipsisItem = document.createElement('li');
+                        ellipsisItem.className = 'page-item disabled';
+                        ellipsisItem.innerHTML = '<a class="page-link" href="#">...</a>';
+                        paginationNumbers.appendChild(ellipsisItem);
+                    }
+
+                    const lastPageItem = document.createElement('li');
+                    lastPageItem.className = 'page-item';
+                    lastPageItem.innerHTML = `<a class="page-link" href="#">${totalPages}</a>`;
+                    lastPageItem.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        currentPage = totalPages;
+                        renderPage(data);
+                    });
+                    paginationNumbers.appendChild(lastPageItem);
+                }
+            }
+
+            // تحديث مؤشر الصفحة النشطة
+            function updatePaginationIndicator() {
+                const pageItems = document.querySelectorAll('#paginationNumbers .page-item');
+                pageItems.forEach(item => {
+                    item.classList.remove('active');
+                    const pageNumber = parseInt(item.querySelector('.page-link').textContent);
+                    if (pageNumber === currentPage) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+
+            function addRowToResultsTable(item) {
+                const searchResultsBody = document.getElementById('searchResultsBody');
+                const row = document.createElement('tr');
+
+                row.innerHTML = `
+                    <td class="text-center">${item.company || '-'}</td>
+                    <td class="text-center">${item.batchNo || '-'}</td>
+                    <td class="text-center">${item.serial || '-'}</td>
+                    <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
+                    <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
+                    <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
+                    <td class="text-center">${item.market || '-'}</td>
+                    <td class="text-center">${item.transactionDate || '-'}</td>
+                    <td class="text-center">${item.receiptNo || '-'}</td>
+                    <td class="text-center">${item.posNo || '-'}</td>
+                    <td class="text-center">${item.barcode || '-'}</td>
+                `;
+
+                searchResultsBody.appendChild(row);
+            }
+
+            // وظيفة تصدير إلى Excel
+            function exportTableToExcel() {
+                // التحقق من وجود نتائج للتصدير
+                if (!allSearchResults || allSearchResults.length === 0) {
+                    alert('لا توجد بيانات للتصدير');
+                    return;
+                }
+
+                // إنشاء مصفوفة لتخزين البيانات
+                const rows = [];
+
+                // إضافة رؤوس الأعمدة
+                const headerRow = [];
+                const headers = document.querySelectorAll('#searchResultsTable thead th');
+                headers.forEach(header => {
+                    headerRow.push(header.textContent.trim());
+                });
+                rows.push(headerRow);
+
+                // إضافة جميع البيانات المصفاة (وليس فقط الصفحة الحالية)
+                let filteredResults = allSearchResults;
+                const searchText = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+
+                if (searchText) {
+                    filteredResults = allSearchResults.filter(item => {
+                        const searchableText = [
+                            item.company,
+                            item.batchNo,
+                            item.serial,
+                            item.amount ? item.amount.toString() : '',
+                            item.status,
+                            item.saleStatus,
+                            item.market,
+                            item.transactionDate,
+                            item.receiptNo,
+                            item.posNo,
+                            item.barcode
+                        ].join(' ').toLowerCase();
+
+                        return searchableText.includes(searchText);
+                    });
+                }
+
+                filteredResults.forEach(item => {
+                    rows.push([
+                            item.company ||item.batchNo || '-',
+                            item.serial || '-',
+                            item.amount ? item.amount.toFixed(2) + ' دينار' : '-',
+                            item.status || '-',
+                            item.saleStatus || '-',
+                            item.market || '-',
+                            item.transactionDate || '-',
+                            item.receiptNo || '-',
+                            item.posNo || '-',
+                            item.barcode || '-'
+                            ]);
+                            });
+                                            // إنشاء ورقة عمل Excel
+                const worksheet = XLSX.utils.aoa_to_sheet(rows);
+
+                // تعديل عرض الأعمدة ليناسب المحتوى
+                const columnWidths = [];
+                rows.forEach(row => {
+                    row.forEach((cell, i) => {
+                        const length = cell ? cell.toString().length : 0;
+                        columnWidths[i] = Math.max(columnWidths[i] || 0, length);
+                    });
+                });
+
+                worksheet['!cols'] = columnWidths.map(width => ({ width: Math.min(width + 2, 30) }));
+
+                // تطبيق اتجاه النص من اليمين إلى اليسار
+                worksheet['!dir'] = 'rtl';
+
+                // إنشاء مصنف عمل
+                const workbook = XLSX.utils.book_new();
+
+                // الحصول على تاريخ اليوم لاستخدامه في اسم الملف
+                const today = new Date();
+                const dateString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+
+                // إضافة ورقة العمل إلى المصنف
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
+
+                // تصدير المصنف كملف Excel
+                XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
+            }
         });
-
-        // إضافة وظيفة تصدير إلى Excel
-        function exportTableToExcel() {
-            // التحقق من وجود نتائج للتصدير
-            const table = document.getElementById('searchResultsTable');
-            if (!table || table.rows.length <= 1) {
-                alert('لا توجد بيانات للتصدير');
-                return;
-            }
-
-            // إنشاء مصفوفة لتخزين البيانات
-            const rows = [];
-
-            // إضافة رؤوس الأعمدة
-            const headerRow = [];
-            const headers = table.querySelectorAll('thead th');
-            headers.forEach(header => {
-                headerRow.push(header.textContent.trim());
-            });
-            rows.push(headerRow);
-
-            // إضافة صفوف البيانات (فقط الصفوف المرئية)
-            const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(row => row.style.display !== 'none');
-            visibleRows.forEach(row => {
-                const rowData = [];
-                row.querySelectorAll('td').forEach(cell => {
-                    // استخراج النص فقط بدون التنسيق
-                    rowData.push(cell.textContent.trim());
-                });
-                rows.push(rowData);
-            });
-
-            // إنشاء ورقة عمل Excel
-            const worksheet = XLSX.utils.aoa_to_sheet(rows);
-
-            // تعديل عرض الأعمدة ليناسب المحتوى
-            const columnWidths = [];
-            rows.forEach(row => {
-                row.forEach((cell, i) => {
-                    const length = cell ? cell.toString().length : 0;
-                    columnWidths[i] = Math.max(columnWidths[i] || 0, length);
-                });
-            });
-
-            worksheet['!cols'] = columnWidths.map(width => ({ width: Math.min(width + 2, 30) }));
-
-            // تطبيق اتجاه النص من اليمين إلى اليسار
-            worksheet['!dir'] = 'rtl';
-
-            // إنشاء مصنف عمل
-            const workbook = XLSX.utils.book_new();
-
-            // الحصول على تاريخ اليوم لاستخدامه في اسم الملف
-            const today = new Date();
-            const dateString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
-
-            // إضافة ورقة العمل إلى المصنف
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
-
-            // تصدير المصنف كملف Excel
-            XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
-        }
     </script>
-
+    
     <!-- إضافة مكتبة SheetJS (XLSX) لدعم تصدير Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -590,5 +742,79 @@
             .btn-excel i {
                 margin-left: 5px;
             }
-    </style>
+
+        /* تنسيق أزرار التقسيم */
+      /* تنسيق محسن لأزرار التقسيم */
+.pagination {
+    display: flex;
+    justify-content: center;
+    margin: 25px 0;
+    direction: ltr; /* لضمان عرض الأزرار بشكل صحيح */
 }
+
+.page-item {
+    margin: 0 2px;
+}
+
+.page-link {
+    color: #2464a5;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+    transition: all 0.2s ease-in-out;
+    padding: 8px 14px;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.page-item.active .page-link {
+    background-color: #2464a5;
+    border-color: #2464a5;
+    color: white;
+    box-shadow: 0 2px 5px rgba(36, 100, 165, 0.3);
+}
+
+.page-item.disabled .page-link {
+    color: #adb5bd;
+    background-color: #f8f9fa;
+    pointer-events: none;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.page-link:hover:not(.disabled) {
+    background-color: #e9f0f7;
+    color: #2464a5;
+    border-color: #2464a5;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+}
+
+/* تنسيق زر السابق والتالي */
+#prevPage .page-link, #nextPage .page-link {
+    padding: 8px 12px;
+    background-color: #f8f9fa;
+}
+
+/* تنسيق إطار أزرار التقسيم */
+#pagination {
+    padding: 10px;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    display: inline-flex !important;
+    margin: 0 auto;
+}
+
+/* تغيير حجم الخط في الأزرار عند تصغير الشاشة */
+@@media (max-width: 576px) {
+    .page-link {
+        padding: 6px 10px;
+        font-size: 0.9rem;
+    }
+    
+    .pagination {
+        flex-wrap: wrap;
+    }
+}
+    </style>
+    }
