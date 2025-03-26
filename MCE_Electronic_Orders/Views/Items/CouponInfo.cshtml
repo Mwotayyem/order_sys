@@ -201,56 +201,87 @@
             });
 
             // إعداد البحث في قائمة الشركات المنسدلة
-            const companySearchInput = document.getElementById('companySearchInput');
-            const companyDropdown = document.getElementById('companyDropdown');
-            const companyFilterInput = document.getElementById('companyFilterInput');
-            const companySelect = document.getElementById('companySelect');
-            const companyDropdownItems = document.getElementById('companyDropdownItems');
+                   const companySearchInput = document.getElementById('companySearchInput');
+        const companyDropdown = document.getElementById('companyDropdown');
+        const companyFilterInput = document.getElementById('companyFilterInput');
+        const companySelect = document.getElementById('companySelect');
+        const companyDropdownItems = document.getElementById('companyDropdownItems');
 
-            // فتح القائمة المنسدلة عند النقر على حقل البحث
-            companySearchInput.addEventListener('click', function() {
-                companyDropdown.classList.add('show');
-                companyFilterInput.focus();
-            });
+        // فتح القائمة المنسدلة عند النقر على حقل البحث
+        companySearchInput.addEventListener('click', function () {
+            companyDropdown.classList.add('show');
+            companyFilterInput.focus();
+        });
 
-            // إغلاق القائمة المنسدلة عند النقر خارج الحقل
-            document.addEventListener('click', function(event) {
-                if (!event.target.closest('.dropdown') && companyDropdown.classList.contains('show')) {
+        // إغلاق القائمة المنسدلة عند النقر خارج الحقل (مع تأخير بسيط لمنع الإغلاق المفاجئ)
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.dropdown') && companyDropdown.classList.contains('show')) {
+                setTimeout(() => {
                     companyDropdown.classList.remove('show');
+                }, 200);
+            }
+        });
+
+        // تصفية القائمة أثناء الكتابة في مربع البحث داخل القائمة
+        companyFilterInput.addEventListener('input', function () {
+            const filterText = this.value.trim().toLowerCase();
+            const items = companyDropdownItems.querySelectorAll('.dropdown-item');
+
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                const value = item.getAttribute('data-value').toLowerCase();
+
+                if (text.includes(filterText) || value.includes(filterText)) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
                 }
             });
+        });
 
-            // تصفية قائمة الشركات أثناء الكتابة
-            companyFilterInput.addEventListener('input', function() {
-                const filterText = this.value.trim().toLowerCase();
-                const items = companyDropdownItems.querySelectorAll('.dropdown-item');
+        // البحث في القائمة عن طريق الرقم أو الاسم أثناء الكتابة
+        companySearchInput.addEventListener('input', function () {
+            const searchText = this.value.trim().toLowerCase();
+            const items = companyDropdownItems.querySelectorAll('.dropdown-item');
 
-                items.forEach(item => {
-                    if (item.getAttribute('data-value') === "") {
-                        // دائماً عرض الخيار "اختر الشركة"
-                        item.style.display = '';
-                    } else {
-                        const text = item.textContent.toLowerCase();
-                        if (text.includes(filterText)) {
-                            item.style.display = '';
-                        } else {
-                            item.style.display = 'none';
-                        }
+            let found = false;
+            companyDropdown.classList.add('show'); // فتح القائمة عند البحث
+
+            items.forEach(item => {
+                const value = item.getAttribute('data-value').toLowerCase();
+                const text = item.textContent.toLowerCase();
+
+                if (text.includes(searchText) || value.includes(searchText)) {
+                    item.style.display = '';
+                    if (value === searchText) {
+                        companySelect.value = value;
+                        companySearchInput.value = item.textContent;
+                        found = true;
+                        companyDropdown.classList.remove('show'); // إغلاق القائمة بعد اختيار صحيح
                     }
-                });
-            });
-
-            // التعامل مع اختيار عنصر من القائمة المنسدلة
-            companyDropdownItems.addEventListener('click', function(event) {
-                if (event.target.classList.contains('dropdown-item')) {
-                    event.preventDefault();
-                    const value = event.target.getAttribute('data-value');
-                    const text = event.target.textContent;
-                    companySelect.value = value;
-                    companySearchInput.value = text;
-                    companyDropdown.classList.remove('show');
+                } else {
+                    item.style.display = 'none';
                 }
             });
+
+            // إذا لم يتم العثور على تطابق، نترك المستخدم يكتب الرقم أو الاسم دون تحديد شركة
+            if (!found) {
+                companySelect.value = '';
+            }
+        });
+
+        // التعامل مع اختيار عنصر من القائمة المنسدلة
+        companyDropdownItems.addEventListener('click', function (event) {
+            if (event.target.classList.contains('dropdown-item')) {
+                event.preventDefault();
+                const value = event.target.getAttribute('data-value');
+                const text = event.target.textContent;
+                companySelect.value = value;
+                companySearchInput.value = text;
+                companyDropdown.classList.remove('show');
+            }
+        });
+
 
             // إعداد البحث في جدول النتائج
             const tableSearchInput = document.getElementById('tableSearchInput');
