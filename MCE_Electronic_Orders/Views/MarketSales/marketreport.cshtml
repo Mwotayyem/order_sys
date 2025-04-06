@@ -1,0 +1,415 @@
+﻿@{
+    ViewData["Title"] = "تقارير موجود الاسواق";
+}
+<style>
+    /* تمييز عمود صافي المبيعات */
+    .sales-total-column {
+        background-color: #c4dbeb !important; /* لون أصفر فاتح */
+        color: #000 !important; /* لون النص أسود */
+        font-weight: bold !important; /* جعل الخط عريض */
+        text-align: center; /* محاذاة النص للوسط */
+    }
+
+    .shortage-surplus-column {
+        text-align: center;
+        font-size: 14px;
+    }
+
+    /* تنسيق عام للصفحة */
+    body {
+        font-family: 'Arial', sans-serif;
+        background-color: #f8f9fa;
+        color: #333;
+    }
+
+    .container {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+        color: #007bff;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+
+    /* تنسيق حقول الإدخال والأزرار */
+    .form-control {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+    }
+
+    .btn-primary {
+        background-color: #007bff;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+        .btn-primary:hover {
+            background-color: #0056b3;
+        }
+    /* تنسيق الجدول */
+    .table {
+        width: 100%;
+        margin-bottom: 1rem;
+        color: #212529;
+        border-collapse: collapse;
+        table-layout: auto; /* يجعل الجدول يتكيف مع حجم البيانات */
+    }
+
+        .table th,
+        .table td {
+            padding: 8px; /* تقليل المساحة الداخلية للخلايا */
+            text-align: center;
+            border: 1px solid #dee2e6;
+            font-weight: bold; /* جعل النص داخل الجدول bold */
+            white-space: nowrap; /* منع النص من الانتقال إلى سطر جديد */
+            table-layout: auto !important;
+        }
+
+        .table th {
+            background-color: #28a745; /* لون أخضر فاتح لعناوين الأعمدة */
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px; /* تصغير حجم النص داخل <th> */
+        }
+
+        .table tbody tr:nth-child(odd) {
+            background-color: #f8f9fa;
+            table-layout: auto !important;
+        }
+
+        .table tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+    /* تنسيق البطاقات */
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+
+    .card-body {
+        padding: 20px;
+        background-color: #e9ecef;
+    }
+
+    .card-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        color: #17a2b8; /* لون أزرق فاتح لعناوين البطاقات */
+    }
+
+    .card p {
+        margin-bottom: 10px;
+        font-weight: bold; /* جعل النص داخل البطاقات bold */
+    }
+
+    /* تنسيق Select2 */
+    .select2-container--default .select2-selection--single {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+        height: 38px;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px;
+            font-weight: bold;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+    /* تنسيق التواريخ */
+    #dateInput {
+        width: 50%;
+    }
+
+    /* تنسيق الأرقام */
+    .formatted-number {
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: bold;
+        color: #28a745;
+    }
+
+    /* تنسيق اللودر */
+    #loader {
+        margin-top: 20px;
+    }
+
+    .spinner-border {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    /* تنسيق البطاقات33 */
+    #cardsContainer {
+        margin-top: 20px;
+    }
+
+    .card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .card-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        color: #17a2b8; /* لون أزرق فاتح */
+
+    }
+
+    .card p {
+        margin-bottom: 10px;
+        font-weight: bold;
+    }
+
+</style>
+<style media="print">
+    /* إظهار العناصر المهمة فقط */
+    body * {
+        visibility: hidden;
+        font-weight: bold !important;
+    }
+
+    #salesData, #salesData *,
+    #cardsContainer, #cardsContainer * {
+        visibility: visible;
+    }
+
+    #salesData {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    #cardsContainer {
+        position: absolute;
+        left: 0;
+        top: auto;
+        width: 90%;
+        margin-top: 20px;
+    }
+
+    /* تصغير حجم الخطوط */
+    .table th, .table td {
+        font-size: 10px !important; /* تصغير حجم الخط */
+        padding: 4px !important; /* تقليل المساحة الداخلية للخلايا */
+    }
+
+    /* تقليل عرض الأعمدة */
+    .table {
+        width: 80% !important;
+        max-width: 80% !important;
+        table-layout: auto !important; /* يجعل الجدول يتكيف مع العرض المتاح */
+    }
+
+        /* إضافة تدوير للنص إذا كان الجدول عريضًا */
+        .table th, .table td {
+            white-space: nowrap; /* منع النص من الانتقال إلى سطر جديد */
+        }
+
+    /* إخفاء الأزرار وعناصر غير ضرورية عند الطباعة */
+    .btn, #loader, .form-group {
+        display: none !important;
+    }
+
+    /* تنسيق البطاقات للطباعة */
+    .card {
+        border: 1px solid #ccc !important; /* حدود أقل سماكة */
+    }
+
+    .card-body {
+        padding: 10px !important;
+    }
+
+    .card-title {
+        font-size: 16px !important;
+        margin-bottom: 10px !important;
+    }
+
+    .card p {
+        margin-bottom: 5px !important;
+    }
+</style>
+<div>
+<div class="container mt-4" dir="rtl">
+    <h2 class="text-center mb-4"> تقرير موجود الاسواق</h2>
+    <div id="loader" class="text-center" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="sr-only">جاري التحميل...</span>
+        </div>
+        <p>جاري تحميل البيانات...</p>
+    </div>
+        <div class="row">
+            <!-- اختر السوق -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="marketSelect">اختر السوق:</label>
+                    <select id="marketSelect" class="form-control">
+                        <option value="">-- اختر السوق --</option>
+                        @foreach (var market in ViewBag.Markets)
+                        {
+                            <option value="@market.IpAddress" data-store-code="@market.StoreCode">@market.MarketName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <!-- اختر مجموعة المنتجات -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="itemGroupSelect">اختر مجموعة المنتجات:</label>
+                    <select id="itemGroupSelect" class="form-control">
+                        <option value="">-- اختر مجموعة المنتجات --</option>
+                        @foreach (var group in ViewBag.ItemGroups)
+                        {
+                            <option value="@group.GROUP_1">@group.GROUP_DESC</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+        <!-- إضافة حاوية لعرض التقرير -->
+        <div id="reportContainer" class="mt-4">
+            <!-- سيتم إضافة الجدول هنا بواسطة JavaScript -->
+        </div>
+    </div>
+</div>
+        <script src="~/js/searchable_ddl/old/select2.min.js"></script>
+        <link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
+
+<script>
+    $(document).ready(function() {
+        // تهيئة القوائم المنسدلة
+        $('#marketSelect').select2({
+            placeholder: "-- اختر السوق --",
+            allowClear: true
+        });
+
+        $('#itemGroupSelect').select2({
+            placeholder: "-- اختر مجموعة المنتجات --",
+            allowClear: true
+        });
+
+        // إضافة زر لتنفيذ البحث
+        $('#reportContainer').append('<button id="searchBtn" class="btn btn-primary mt-3">عرض التقرير</button>');
+
+        // استدعاء API عند النقر على زر البحث
+        $('#searchBtn').click(function() {
+            var marketId = $('#marketSelect').val();
+            var storeCode = $('#marketSelect option:selected').data('store-code');
+            var foodNonfood = $('#itemGroupSelect').val();
+
+            if (!marketId || !foodNonfood) {
+                alert('الرجاء تحديد السوق ومجموعة المنتجات');
+                return;
+            }
+
+            // إظهار مؤشر التحميل
+            $('#loader').show();
+
+            // استدعاء API للحصول على البيانات
+            $.ajax({
+                url: '/MarketSales/GetEoqData',
+                type: 'GET',
+                data: {
+                    marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
+                    foodNonfood: foodNonfood
+                },
+                success: function(response) {
+                    // إخفاء مؤشر التحميل
+                    $('#loader').hide();
+
+                    if (response.success) {
+                        // عرض البيانات في جدول
+                        displayData(response.data);
+                    } else {
+                        alert('حدث خطأ: ' + response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    // إخفاء مؤشر التحميل
+                    $('#loader').hide();
+                    alert('حدث خطأ في الاتصال: ' + error);
+                }
+            });
+        });
+
+        // دالة لعرض البيانات في جدول
+        function displayData(data) {
+            // إزالة أي جدول سابق
+            $('#dataTable').remove();
+
+            // إنشاء جدول جديد
+            var table = $('<table id="dataTable" class="table table-striped table-bordered"></table>');
+
+            // إضافة رأس الجدول
+            var thead = $('<thead></thead>');
+            var headerRow = $('<tr></tr>');
+            headerRow.append('<th>كود الصنف</th>');
+            headerRow.append('<th>اسم الصنف</th>');
+            headerRow.append('<th>المجموعة</th>');
+            headerRow.append('<th>رقم الاتفاقية</th>');
+            headerRow.append('<th>رقم المورد</th>');
+            headerRow.append('<th>سعر البيع</th>');
+            headerRow.append('<th>مبيعات 7 أيام</th>');
+            headerRow.append('<th>مبيعات العام السابق</th>');
+            headerRow.append('<th>EOQ</th>');
+            headerRow.append('<th>جرد</th>');
+            headerRow.append('<th>إضافات</th>');
+            headerRow.append('<th>فواتير</th>');
+            headerRow.append('<th>مبيعات</th>');
+            headerRow.append('<th class="sales-total-column">المخزون الحالي</th>');
+            thead.append(headerRow);
+            table.append(thead);
+
+            // إضافة بيانات الجدول
+            var tbody = $('<tbody></tbody>');
+            $.each(data, function(index, item) {
+                var row = $('<tr></tr>');
+                row.append('<td>' + item.itemCode + '</td>');
+                row.append('<td>' + item.shortName + '</td>');
+                row.append('<td>' + item.group1 + '</td>');
+                row.append('<td>' + item.agrmntNo + '</td>');
+                row.append('<td>' + item.compNo + '</td>');
+                row.append('<td>' + item.salePrice.toFixed(2) + '</td>');
+                row.append('<td>' + item.sevenDaysSalesQty.toFixed(2) + '</td>');
+                row.append('<td>' + item.lastYearSales.toFixed(2) + '</td>');
+                row.append('<td>' + item.eoq.toFixed(2) + '</td>');
+                row.append('<td>' + item.jardQty.toFixed(2) + '</td>');
+                row.append('<td>' + item.plus.toFixed(2) + '</td>');
+                row.append('<td>' + item.voucher.toFixed(2) + '</td>');
+                row.append('<td>' + item.sales.toFixed(2) + '</td>');
+
+                // تطبيق لون خاص للمخزون
+                var stockCell = $('<td class="sales-total-column">' + item.stock.toFixed(2) + '</td>');
+                row.append(stockCell);
+
+                tbody.append(row);
+            });
+            table.append(tbody);
+
+            // إضافة الجدول إلى الصفحة
+            $('#reportContainer').append(table);
+        }
+    });
+</script>
+

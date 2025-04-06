@@ -62,7 +62,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var command = new OracleCommand
                 {
                     Connection = connection,
-                    CommandText = "all_mce.GET_OFFER_REPORT_DATA",
+                    CommandText = "COMMDIV.GET_OFFER_REPORT_DATA",
                     CommandType = CommandType.StoredProcedure
                 };
 
