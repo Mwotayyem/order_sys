@@ -152,59 +152,57 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 connection.Open();
 
-                // استدعاء البروسيجر من خلال باكج
+                // تصحيح: استدعاء صحيح للإجراء المخزن مع جميع المعاملات
                 using (OracleCommand command = new OracleCommand())
                 {
                     command.Connection = connection;
-                    command.CommandText = "BEGIN Get_eoq3_Data(:p_food_nonfood, :p_MarketID); END;";
-                    command.CommandType = CommandType.Text;
+                    command.CommandText = "Get_eoq3_Data";
+                    command.CommandType = CommandType.StoredProcedure;
 
                     // إضافة المعاملات
                     command.Parameters.Add("p_food_nonfood", OracleDbType.Varchar2).Value = foodNonfood;
                     command.Parameters.Add("p_MarketID", OracleDbType.Int32).Value = marketId;
 
-                    // إنشاء كائن لتخزين نتائج البروسيجر
+                    // مهم: إضافة معامل مؤشر الإخراج
                     OracleParameter outputCursor = new OracleParameter();
                     outputCursor.ParameterName = "p_result_cursor";
                     outputCursor.OracleDbType = OracleDbType.RefCursor;
                     outputCursor.Direction = ParameterDirection.Output;
                     command.Parameters.Add(outputCursor);
 
-                    // تنفيذ البروسيجر
-                    command.ExecuteNonQuery();
-
-                    // قراءة النتائج من الكيرسور
-                    OracleDataAdapter adapter = new OracleDataAdapter(command);
-                    System.Data.DataTable dataTable = new System.Data.DataTable();
-                    adapter.Fill(dataTable);
-
-                    // تحويل البيانات إلى كائنات EoqData
-                    foreach (DataRow row in dataTable.Rows)
+                    // تنفيذ الإجراء وقراءة النتائج
+                    using (OracleDataAdapter adapter = new OracleDataAdapter(command))
                     {
-                        result.Add(new EoqData
+                        System.Data.DataTable dataTable = new System.Data.DataTable();
+                        adapter.Fill(dataTable);
+
+                        // تحويل البيانات إلى كائنات EoqData
+                        foreach (DataRow row in dataTable.Rows)
                         {
-                            ItemCode = row["ITEM_CODE"].ToString(),
-                            ShortName = row["SHORT_NAME"].ToString(),
-                            Group1 = row["GROUP_1"].ToString(),
-                            AgrmntNo = row["AGRMNTNO"].ToString(),
-                            CompNo = row["COPMNO"].ToString(),
-                            SalePrice = Convert.ToDecimal(row["SALEPRICE"]),
-                            SevenDaysSalesQty = Convert.ToDecimal(row["7days_sales_QTY"]),
-                            LastYearSales = Convert.ToDecimal(row["last_year_sales"]),
-                            Eoq = Convert.ToDecimal(row["EOQ"]),
-                            JardQty = row["JARDQTY"] != DBNull.Value ? Convert.ToDecimal(row["JARDQTY"]) : 0,
-                            Plus = row["PLUS"] != DBNull.Value ? Convert.ToDecimal(row["PLUS"]) : 0,
-                            Voucher = row["VOUCHER"] != DBNull.Value ? Convert.ToDecimal(row["VOUCHER"]) : 0,
-                            Sales = row["SALES"] != DBNull.Value ? Convert.ToDecimal(row["SALES"]) : 0,
-                            Stock = Convert.ToDecimal(row["stock"])
-                        });
+                            result.Add(new EoqData
+                            {
+                                ItemCode = row["ITEM_CODE"].ToString(),
+                                ShortName = row["SHORT_NAME"].ToString(),
+                                Group1 = row["GROUP_1"].ToString(),
+                                AgrmntNo = row["AGRMNTNO"].ToString(),
+                                CompNo = row["COPMNO"].ToString(),
+                                SalePrice = Convert.ToDecimal(row["SALEPRICE"]),
+                                SevenDaysSalesQty = row["7days_sales_QTY"] != DBNull.Value ? Convert.ToDecimal(row["7days_sales_QTY"]) : 0,
+                                LastYearSales = row["last_year_sales"] != DBNull.Value ? Convert.ToDecimal(row["last_year_sales"]) : 0,
+                                Eoq = row["EOQ"] != DBNull.Value ? Convert.ToDecimal(row["EOQ"]) : 0,
+                                JardQty = row["JARDQTY"] != DBNull.Value ? Convert.ToDecimal(row["JARDQTY"]) : 0,
+                                Plus = row["PLUS"] != DBNull.Value ? Convert.ToDecimal(row["PLUS"]) : 0,
+                                Voucher = row["VOUCHER"] != DBNull.Value ? Convert.ToDecimal(row["VOUCHER"]) : 0,
+                                Sales = row["SALES"] != DBNull.Value ? Convert.ToDecimal(row["SALES"]) : 0,
+                                Stock = row["stock"] != DBNull.Value ? Convert.ToDecimal(row["stock"]) : 0
+                            });
+                        }
                     }
                 }
             }
 
             return result;
         }
-
         // نموذج بيانات لتخزين نتائج البروسيجر
         public class EoqData
         {

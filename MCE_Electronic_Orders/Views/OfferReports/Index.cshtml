@@ -9,7 +9,7 @@
             <h4>تقرير العروض</h4>
         </div>
         <div class="card-body">
-            <form asp-action="Index" method="post">
+            <form asp-action="Index" method="post" id="searchForm">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <div class="row">
                     <div class="col-md-4">
@@ -36,12 +36,13 @@
                 </div>
                 <div class="row mt-3">
                     <div class="col-12">
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary" id="searchButton">
                             <i class="fas fa-search"></i> عرض التقرير
+                            <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner" role="status" aria-hidden="true"></span>
                         </button>
                         @if (ViewBag.Offers != null && ((List<MCE_Electronic_Orders.Models.OfferDetailsModel>)ViewBag.Offers).Any())
                         {
-                            <a asp-action="ExportToExcel" asp-route-fromDate="@Model.FromDate" asp-route-toDate="@Model.ToDate" asp-route-year="@Model.Year" class="btn btn-success">
+                            <a href="javascript:void(0);" onclick="exportToExcel()" class="btn btn-success">
                                 <i class="fas fa-file-excel"></i> تصدير إلى Excel
                             </a>
                         }
@@ -50,19 +51,45 @@
             </form>
         </div>
     </div>
-
     @if (ViewBag.Offers != null)
     {
         var offers = (List<MCE_Electronic_Orders.Models.OfferDetailsModel>)ViewBag.Offers;
         if (offers.Any())
         {
+            var totalQuantity = offers.Sum(o => o.ItemQuantity);
+            var totalCompanyCost = offers.Sum(o => o.TotalCompanyCost);
+            var totalMceCost = offers.Sum(o => o.TotalMceCost);
+
             <div class="card mt-4">
                 <div class="card-header bg-success text-white">
-                    <h5>نتائج البحث - عدد العروض: @offers.Select(o => o.OfferId).Distinct().Count()</h5>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5>
+                            نتائج البحث - عدد العروض: @offers.Select(o => o.OfferId).Distinct().Count() |
+                            إجمالي تكلفة الشركة: @totalCompanyCost.ToString("N2") |
+                            إجمالي تكلفة MCE: @totalMceCost.ToString("N2")
+                        </h5>
+                    </div>
                 </div>
                 <div class="card-body">
+                    <!-- إضافة حقل البحث في النتائج -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <input type="text" id="searchResults" class="form-control" placeholder="بحث في النتائج..." aria-label="بحث في النتائج">
+                                <div class="input-group-append">
+                                    <button class="btn btn-outline-secondary" type="button" id="searchResultsBtn">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <small class="text-muted">يمكنك البحث في أي حقل من حقول النتائج (رقم العرض، اسم الصنف، الكمية...)</small>
+                        </div>
+                    </div>
+
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped table-hover">
+                        <table class="table table-bordered table-striped table-hover" id="offersTable">
                             <thead class="thead-dark">
                                 <tr>
                                     <th>رقم العرض</th>
@@ -77,8 +104,15 @@
                                     <th>إجمالي تكلفة MCE</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach (var item in offers)
+                            <tbody id="offersTableBody">
+                                @{
+                                    var pageSize = 20;
+                                    var pageCount = (int)Math.Ceiling(offers.Count / (double)pageSize);
+                                    var currentPage = 1;
+                                    var itemsToShow = offers.Skip((currentPage - 1) * pageSize).Take(pageSize);
+                                }
+
+                                @foreach (var item in itemsToShow)
                                 {
                                     <tr>
                                         <td>@item.OfferId</td>
@@ -97,45 +131,49 @@
                             <tfoot>
                                 <tr class="bg-light font-weight-bold">
                                     <td colspan="7">الإجمالي</td>
-                                    <td>@offers.Sum(o => o.ItemQuantity)</td>
-                                    <td>@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
-                                    <td>@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
+                                    <td id="totalQuantity">@offers.Sum(o => o.ItemQuantity)</td>
+                                    <td id="totalCompanyCost">@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
+                                    <td id="totalMceCost">@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
-                </div>
-            </div>
 
-            <div class="card mt-4">
-                <div class="card-header bg-info text-white">
-                    <h5>ملخص العروض</h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>رقم العرض</th>
-                                    <th>عدد الأصناف</th>
-                                    <th>إجمالي الكمية</th>
-                                    <th>إجمالي تكلفة الشركة</th>
-                                    <th>إجمالي تكلفة MCE</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var offerGroup in offers.GroupBy(o => o.OfferId))
-                                {
-                                    <tr>
-                                        <td>@offerGroup.Key</td>
-                                        <td>@offerGroup.Count()</td>
-                                        <td>@offerGroup.Sum(o => o.ItemQuantity)</td>
-                                        <td>@offerGroup.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
-                                        <td>@offerGroup.Sum(o => o.TotalMceCost).ToString("N2")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div>
+                            <span id="resultCount">عرض <span id="shownResults">@Math.Min(pageSize, offers.Count)</span> من <span id="totalResults">@offers.Count</span> نتيجة</span>
+                        </div>
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination" id="pagination">
+                                <li class="page-item" id="firstPage">
+                                    <a class="page-link" href="javascript:void(0);" onclick="loadPage(1)" aria-label="الصفحة الأولى">
+                                        <span aria-hidden="true">&laquo;&laquo;</span>
+                                        <span class="sr-only">الصفحة الأولى</span>
+                                    </a>
+                                </li>
+                                <li class="page-item" id="prevPage">
+                                    <a class="page-link" href="javascript:void(0);" onclick="prevPage()" aria-label="السابق">
+                                        <span aria-hidden="true">&laquo;</span>
+                                        <span class="sr-only">السابق</span>
+                                    </a>
+                                </li>
+                                <li class="page-item active">
+                                    <span class="page-link" id="currentPageText">صفحة 1 من @pageCount</span>
+                                </li>
+                                <li class="page-item" id="nextPage">
+                                    <a class="page-link" href="javascript:void(0);" onclick="nextPage()" aria-label="التالي">
+                                        <span aria-hidden="true">&raquo;</span>
+                                        <span class="sr-only">التالي</span>
+                                    </a>
+                                </li>
+                                <li class="page-item" id="lastPage">
+                                    <a class="page-link" href="javascript:void(0);" onclick="loadPage(@pageCount)" aria-label="الصفحة الأخيرة">
+                                        <span aria-hidden="true">&raquo;&raquo;</span>
+                                        <span class="sr-only">الصفحة الأخيرة</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
             </div>
@@ -148,6 +186,16 @@
             </div>
         }
     }
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner-container">
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only"></span>
+            </div>
+            <div class="mt-2">جاري تحميل البيانات...</div>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
@@ -155,6 +203,181 @@
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
     <script>
+        // متغيرات عامة
+        var allOffers = [];
+        var filteredOffers = [];
+        var pageSize = 20;
+        var currentPage = 1;
+        var pageCount = 1;
+
+        $(document).ready(function() {
+            // تهيئة البيانات إذا كانت متوفرة
+        @if (ViewBag.Offers != null)
+        {
+            <text>
+                        allOffers = @Html.Raw(Json.Serialize(ViewBag.Offers));
+                        filteredOffers = [...allOffers]; // نسخ البيانات
+                        pageCount = Math.ceil(filteredOffers.length / pageSize);
+                        updatePaginationState();
+            </text>
+        }
+
+            // معالجة إرسال النموذج مع مؤشر التحميل
+            $("#searchForm").on("submit", function() {
+                $("#loadingSpinner").removeClass("d-none");
+                $("#searchButton").attr("disabled", true);
+                showLoadingOverlay();
+                return true;
+            });
+
+            // إضافة وظيفة البحث في النتائج
+            $("#searchResults").on("keyup", function() {
+                searchInResults();
+            });
+
+            $("#searchResultsBtn").on("click", function() {
+                searchInResults();
+            });
+        });
+
+        // وظيفة البحث في النتائج
+        function searchInResults() {
+            var searchText = $("#searchResults").val().toLowerCase();
+
+            if (searchText.trim() === "") {
+                // إذا كان البحث فارغاً، أعد جميع البيانات
+                filteredOffers = [...allOffers];
+            } else {
+                // تصفية البيانات بناءً على النص المبحوث عنه
+                filteredOffers = allOffers.filter(function(offer) {
+                    return (
+                        offer.offerId.toString().toLowerCase().includes(searchText) ||
+                        offer.itemNo.toString().toLowerCase().includes(searchText) ||
+                        offer.itemShortName.toLowerCase().includes(searchText) ||
+                        offer.itemQuantity.toString().includes(searchText) ||
+                        offer.itemCurrentPrice.toString().includes(searchText) ||
+                        offer.itemOfferPrice.toString().includes(searchText) ||
+                        offer.itemMceCost.toString().includes(searchText) ||
+                        offer.itemCompanyCost.toString().includes(searchText) ||
+                        offer.totalCompanyCost.toString().includes(searchText) ||
+                        offer.totalMceCost.toString().includes(searchText)
+                    );
+                });
+            }
+
+            // تحديث عدد الصفحات وإعادة تحميل البيانات
+            pageCount = Math.ceil(filteredOffers.length / pageSize) || 1; // ضمان أن الحد الأدنى هو 1
+            currentPage = 1; // العودة للصفحة الأولى
+            loadPage(1);
+
+            // تحديث إحصائيات النتائج
+            updateResultStats();
+        }
+
+        // تحديث إحصائيات النتائج
+        function updateResultStats() {
+            $("#totalResults").text(filteredOffers.length);
+            $("#shownResults").text(Math.min(pageSize, filteredOffers.length));
+
+            // تحديث الإجماليات
+            var totalQuantity = 0;
+            var totalCompanyCost = 0;
+            var totalMceCost = 0;
+
+            filteredOffers.forEach(function(offer) {
+                totalQuantity += offer.itemQuantity;
+                totalCompanyCost += offer.totalCompanyCost;
+                totalMceCost += offer.totalMceCost;
+            });
+
+            $("#totalQuantity").text(totalQuantity);
+            $("#totalCompanyCost").text(totalCompanyCost.toFixed(2));
+            $("#totalMceCost").text(totalMceCost.toFixed(2));
+        }
+
+        function loadPage(pageNumber) {
+            currentPage = pageNumber;
+
+            // حساب مؤشرات البداية والنهاية
+            var start = (currentPage - 1) * pageSize;
+            var end = start + pageSize;
+            var itemsToShow = filteredOffers.slice(start, end);
+
+            // تفريغ محتوى الجدول الحالي
+            $("#offersTableBody").empty();
+
+            // إضافة صفوف جديدة
+            $.each(itemsToShow, function(index, item) {
+                var row = `<tr>
+                    <td>${item.offerId}</td>
+                    <td>${item.itemNo}</td>
+                    <td>${item.itemShortName}</td>
+                    <td>${item.itemCurrentPrice.toFixed(2)}</td>
+                    <td>${item.itemOfferPrice.toFixed(2)}</td>
+                    <td>${item.itemMceCost.toFixed(2)}</td>
+                    <td>${item.itemCompanyCost.toFixed(2)}</td>
+                    <td>${item.itemQuantity}</td>
+                    <td>${item.totalCompanyCost.toFixed(2)}</td>
+                    <td>${item.totalMceCost.toFixed(2)}</td>
+                </tr>`;
+                $("#offersTableBody").append(row);
+            });
+
+            // تحديث عدد النتائج المعروضة
+            var startItem = (currentPage - 1) * pageSize + 1;
+            var endItem = Math.min(startItem + itemsToShow.length - 1, filteredOffers.length);
+            $("#shownResults").text(startItem + "-" + endItem);
+
+            // تحديث حالة أزرار التنقل
+            updatePaginationState();
+        }
+
+        function nextPage() {
+            if (currentPage < pageCount) {
+                loadPage(currentPage + 1);
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                loadPage(currentPage - 1);
+            }
+        }
+
+        function updatePaginationState() {
+            // تحديث نص الصفحة الحالية
+            $("#currentPageText").text("صفحة " + currentPage + " من " + pageCount);
+
+            // تعطيل/تفعيل أزرار التنقل حسب الحالة
+            $("#firstPage, #prevPage").toggleClass("disabled", currentPage === 1);
+            $("#lastPage, #nextPage").toggleClass("disabled", currentPage === pageCount);
+        }
+
+        function exportToExcel() {
+            showLoadingOverlay();
+            var fromDate = $("#FromDate").val();
+            var toDate = $("#ToDate").val();
+            var year = $("#Year").val();
+
+            window.location.href = '@Url.Action("ExportToExcel")' +
+                '?fromDate=' + fromDate +
+                '&toDate=' + toDate +
+                '&year=' + year;
+
+            // إخفاء شاشة التحميل بعد فترة قصيرة
+            setTimeout(function() {
+                hideLoadingOverlay();
+            }, 2000);
+        }
+
+        function showLoadingOverlay() {
+            $("#loadingOverlay").show();
+        }
+
+        function hideLoadingOverlay() {
+            $("#loadingOverlay").hide();
+        }
+
         // إضافة كود للحفاظ على الجلسة نشطة
         setInterval(function() {
             fetch('/api/heartbeat')
@@ -166,4 +389,39 @@
                 .catch(error => console.error("خطأ في طلب الخفقان:", error));
         }, 5 * 60 * 1000); // كل 5 دقائق
     </script>
+
+    <style>
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+        }
+
+        .spinner-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            color: #6c757d;
+            pointer-events: none;
+            cursor: not-allowed;
+            background-color: #fff;
+            border-color: #dee2e6;
+        }
+
+        /* تنسيق لتمييز نتائج البحث */
+        #offersTable tr.highlight {
+            background-color: #fff3cd !important;
+        }
+    </style>
 }

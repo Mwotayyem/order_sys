@@ -60,6 +60,9 @@
 	  <PackageReference Include="Nancy" Version="2.0.0" />
 	  <PackageReference Include="Oracle.EntityFrameworkCore" Version="5.21.90" />
 	  <PackageReference Include="system.linq.dynamic.core" Version="1.4.0" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="6.0.0" />
+ 
+		
   </ItemGroup>
 
 
