@@ -343,263 +343,292 @@
 <link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
 
 <script>
-    $(document).ready(function() {
-        // متغيرات لتخزين البيانات وحالة الصفحات
-        var allData = []; // لتخزين جميع البيانات
-        var currentPage = 1;
-        var rowsPerPage = 20;
-        var totalPages = 0;
+  $(document).ready(function() {
+    // متغيرات لتخزين البيانات وحالة الصفحات
+    var allData = []; // لتخزين جميع البيانات
+    var currentPage = 1;
+    var rowsPerPage = 20;
+    var totalPages = 0;
+    var searchText = ""; // لتخزين نص البحث
 
-        // تهيئة القوائم المنسدلة
-        $('#marketSelect').select2({
-            placeholder: "-- اختر السوق --",
-            allowClear: true
+    // تهيئة القوائم المنسدلة
+    $('#marketSelect').select2({
+        placeholder: "-- اختر السوق --",
+        allowClear: true
+    });
+
+    $('#itemGroupSelect').select2({
+        placeholder: "-- اختر مجموعة المنتجات --",
+        allowClear: true
+    });
+
+    // إضافة زر لتنفيذ البحث
+    $('#reportContainer').append('<button id="searchBtn" class="btn btn-primary mt-3">عرض التقرير</button>');
+
+    // إنشاء عناصر واجهة المستخدم مرة واحدة فقط
+    createUIElements();
+
+    // إنشاء عناصر واجهة المستخدم (يتم استدعاؤها مرة واحدة)
+    function createUIElements() {
+        // إضافة حقل البحث
+        var searchContainer = $('<div class="search-container"></div>');
+        searchContainer.append('<input type="text" id="searchBox" placeholder="بحث في النتائج..." class="form-control">');
+        $('#reportContainer').append(searchContainer);
+
+        // إخفاء حقل البحث في البداية (سيظهر بعد تحميل البيانات)
+        $('.search-container').hide();
+
+        // إضافة أزرار التحكم بالجدول
+        var tableControls = $('<div class="table-controls"></div>');
+        tableControls.append('<button id="exportExcelBtn" class="btn btn-success"><i class="fas fa-file-excel"></i> تصدير إلى Excel</button>');
+        $('#reportContainer').append(tableControls);
+        $('.table-controls').hide();
+
+        // إضافة حاوية للجدول
+        $('#reportContainer').append('<div id="tableContainer"></div>');
+
+        // إضافة حاوية للترقيم
+        $('#reportContainer').append('<div id="paginationContainer"></div>');
+
+        // تفعيل وظيفة البحث
+        $('#searchBox').on('keyup', function() {
+            searchText = $(this).val().toLowerCase();
+            currentPage = 1; // عند البحث، نعود للصفحة الأولى
+            updateTableData();
         });
 
-        $('#itemGroupSelect').select2({
-            placeholder: "-- اختر مجموعة المنتجات --",
-            allowClear: true
+        // تفعيل وظيفة التصدير إلى Excel
+        $('#exportExcelBtn').click(function() {
+            exportToExcel();
         });
+    }
 
-        // إضافة زر لتنفيذ البحث
-        $('#reportContainer').append('<button id="searchBtn" class="btn btn-primary mt-3">عرض التقرير</button>');
+    // استدعاء API عند النقر على زر البحث
+    $('#searchBtn').click(function() {
+        var marketId = $('#marketSelect').val();
+        var storeCode = $('#marketSelect option:selected').data('store-code');
+        var foodNonfood = $('#itemGroupSelect').val();
 
-        // استدعاء API عند النقر على زر البحث
-        $('#searchBtn').click(function() {
-            var marketId = $('#marketSelect').val();
-            var storeCode = $('#marketSelect option:selected').data('store-code');
-            var foodNonfood = $('#itemGroupSelect').val();
+        if (!marketId || !foodNonfood) {
+            alert('الرجاء تحديد السوق ومجموعة المنتجات');
+            return;
+        }
 
-            if (!marketId || !foodNonfood) {
-                alert('الرجاء تحديد السوق ومجموعة المنتجات');
-                return;
-            }
+        // إظهار مؤشر التحميل
+        $('#loader').show();
 
-            // إظهار مؤشر التحميل
-            $('#loader').show();
+        // استدعاء API للحصول على البيانات
+        $.ajax({
+            url: '/MarketSales/GetEoqData',
+            type: 'GET',
+            data: {
+                marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
+                foodNonfood: foodNonfood
+            },
+            success: function(response) {
+                // إخفاء مؤشر التحميل
+                $('#loader').hide();
 
-            // استدعاء API للحصول على البيانات
-            $.ajax({
-                url: '/MarketSales/GetEoqData',
-                type: 'GET',
-                data: {
-                    marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
-                    foodNonfood: foodNonfood
-                },
-                success: function(response) {
-                    // إخفاء مؤشر التحميل
-                    $('#loader').hide();
+                if (response.success) {
+                    // تخزين البيانات
+                    allData = response.data;
+                    currentPage = 1;
+                    searchText = ""; // إعادة تعيين نص البحث
+                    $('#searchBox').val(""); // مسح حقل البحث
 
-                    if (response.success) {
-                        // تخزين البيانات
-                        allData = response.data;
-                        currentPage = 1;
+                    // إظهار عناصر البحث والتحكم
+                    $('.search-container, .table-controls').show();
 
-                        // عرض البيانات في جدول
-                        displayData();
-                    } else {
-                        alert('حدث خطأ: ' + response.message);
-                    }
-                },
-                error: function(xhr, status, error) {
-                    // إخفاء مؤشر التحميل
-                    $('#loader').hide();
-                    alert('حدث خطأ في الاتصال: ' + error);
-                }
-            });
-        });
-
-        // دالة لعرض البيانات في جدول مع تقسيم الصفحات
-        function displayData(filteredData) {
-            // استخدام البيانات المفلترة إذا توفرت، وإلا استخدام جميع البيانات
-            var dataToShow = filteredData || allData;
-
-            // حساب عدد الصفحات
-            totalPages = Math.ceil(dataToShow.length / rowsPerPage);
-
-            // التأكد من أن الصفحة الحالية في النطاق الصحيح
-            if (currentPage > totalPages) {
-                currentPage = totalPages > 0 ? totalPages : 1;
-            }
-
-            // حساب نطاق السجلات للصفحة الحالية
-            var startIndex = (currentPage - 1) * rowsPerPage;
-            var endIndex = Math.min(startIndex + rowsPerPage, dataToShow.length);
-
-            // الحصول على البيانات للصفحة الحالية
-            var pageData = dataToShow.slice(startIndex, endIndex);
-
-            // إزالة أي جدول سابق وعناصر التحكم
-            $('#dataTable, .search-container, .table-controls, .pagination').remove();
-
-            // إضافة حقل البحث
-            var searchContainer = $('<div class="search-container"></div>');
-            searchContainer.append('<input type="text" id="searchBox" placeholder="بحث في النتائج..." class="form-control">');
-            $('#reportContainer').append(searchContainer);
-
-            // إضافة أزرار التحكم بالجدول (تصدير Excel)
-            var tableControls = $('<div class="table-controls"></div>');
-            tableControls.append('<button id="exportExcelBtn" class="btn btn-success"><i class="fas fa-file-excel"></i> تصدير إلى Excel</button>');
-            $('#reportContainer').append(tableControls);
-
-            // إنشاء جدول جديد
-            var table = $('<table id="dataTable" class="table table-striped table-bordered"></table>');
-
-            // إضافة رأس الجدول
-            var thead = $('<thead></thead>');
-            var headerRow = $('<tr></tr>');
-            headerRow.append('<th>كود الصنف</th>');
-            headerRow.append('<th>اسم الصنف</th>');
-            headerRow.append('<th>المجموعة</th>');
-            headerRow.append('<th>رقم الاتفاقية</th>');
-            headerRow.append('<th>رقم المورد</th>');
-            headerRow.append('<th>سعر البيع</th>');
-            headerRow.append('<th>مبيعات 7 أيام</th>');
-            headerRow.append('<th>مبيعات العام السابق</th>');
-            headerRow.append('<th>EOQ</th>');
-            headerRow.append('<th>جرد</th>');
-            headerRow.append('<th>إضافات</th>');
-            headerRow.append('<th>فواتير</th>');
-            headerRow.append('<th>مبيعات</th>');
-            headerRow.append('<th class="sales-total-column">المخزون الحالي</th>');
-            thead.append(headerRow);
-            table.append(thead);
-
-            // إضافة بيانات الجدول للصفحة الحالية
-            var tbody = $('<tbody></tbody>');
-            $.each(pageData, function(index, item) {
-                var row = $('<tr></tr>');
-                row.append('<td>' + item.itemCode + '</td>');
-                row.append('<td>' + item.shortName + '</td>');
-                row.append('<td>' + item.group1 + '</td>');
-                row.append('<td>' + item.agrmntNo + '</td>');
-                row.append('<td>' + item.compNo + '</td>');
-                row.append('<td>' + item.salePrice.toFixed(2) + '</td>');
-                row.append('<td>' + item.sevenDaysSalesQty.toFixed(2) + '</td>');
-                row.append('<td>' + item.lastYearSales.toFixed(2) + '</td>');
-                row.append('<td>' + item.eoq.toFixed(2) + '</td>');
-                row.append('<td>' + item.jardQty.toFixed(2) + '</td>');
-                row.append('<td>' + item.plus.toFixed(2) + '</td>');
-                row.append('<td>' + item.voucher.toFixed(2) + '</td>');
-                row.append('<td>' + item.sales.toFixed(2) + '</td>');
-
-                // تطبيق لون خاص للمخزون
-                var stockCell = $('<td class="sales-total-column">' + item.stock.toFixed(2) + '</td>');
-                row.append(stockCell);
-
-                tbody.append(row);
-            });
-            table.append(tbody);
-
-            // إضافة الجدول إلى الصفحة
-            $('#reportContainer').append(table);
-
-            // إضافة صفحات الترقيم (Pagination)
-            createPagination(totalPages);
-
-            // تفعيل وظيفة البحث
-            $('#searchBox').on('keyup', function() {
-                var searchText = $(this).val().toLowerCase();
-                if (searchText.trim() === '') {
-                    // إذا كان حقل البحث فارغًا، عرض جميع البيانات
-                    displayData();
+                    // عرض البيانات في جدول
+                    updateTableData();
                 } else {
-                    // تصفية البيانات حسب النص المدخل
-                    var filtered = allData.filter(function(item) {
-                        return item.itemCode.toLowerCase().includes(searchText) ||
-                               item.shortName.toLowerCase().includes(searchText) ||
-                               item.group1.toLowerCase().includes(searchText) ||
-                               item.agrmntNo.toLowerCase().includes(searchText) ||
-                               item.compNo.toLowerCase().includes(searchText);
-                    });
-                    displayData(filtered);
+                    alert('حدث خطأ: ' + response.message);
                 }
-            });
+            },
+            error: function(xhr, status, error) {
+                // إخفاء مؤشر التحميل
+                $('#loader').hide();
+                alert('حدث خطأ في الاتصال: ' + error);
+            }
+        });
+    });
 
-            // تفعيل وظيفة التصدير إلى Excel
-            $('#exportExcelBtn').click(function() {
-                exportToExcel();
+    // دالة لتصفية البيانات وتحديث الجدول
+    function updateTableData() {
+        // تصفية البيانات حسب نص البحث
+        var filteredData = allData;
+        if (searchText.trim() !== '') {
+            filteredData = allData.filter(function(item) {
+                return item.itemCode.toLowerCase().includes(searchText) ||
+                       item.shortName.toLowerCase().includes(searchText) ||
+                       item.group1.toLowerCase().includes(searchText) ||
+                       item.agrmntNo.toLowerCase().includes(searchText) ||
+                       item.compNo.toLowerCase().includes(searchText);
             });
         }
 
-        // دالة لإنشاء صفحات الترقيم
-        function createPagination(totalPages) {
-            if (totalPages <= 1) return; // لا داعي للصفحات إذا كان هناك صفحة واحدة فقط
+        // حساب عدد الصفحات
+        totalPages = Math.ceil(filteredData.length / rowsPerPage);
 
-            var pagination = $('<div class="pagination"></div>');
-
-            // زر السابق
-            pagination.append('<a href="#" id="prevPage">&laquo; السابق</a>');
-
-            // أرقام الصفحات
-            var maxVisiblePages = 5; // عدد أرقام الصفحات المرئية
-            var startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-            var endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-
-            // ضبط نقطة البداية إذا كنا في نهاية النطاق
-            if (endPage - startPage + 1 < maxVisiblePages && startPage > 1) {
-                startPage = Math.max(1, endPage - maxVisiblePages + 1);
-            }
-
-            // إذا كان هناك صفحات كثيرة، إضافة "..."
-            if (startPage > 1) {
-                pagination.append('<a href="#" class="page-link" data-page="1">1</a>');
-                if (startPage > 2) {
-                    pagination.append('<span>...</span>');
-                }
-            }
-
-            // إضافة أرقام الصفحات
-            for (var i = startPage; i <= endPage; i++) {
-                var pageLink = $('<a href="#" class="page-link" data-page="' + i + '">' + i + '</a>');
-                if (i === currentPage) {
-                    pageLink.addClass('active');
-                }
-                pagination.append(pageLink);
-            }
-
-            // إذا كان هناك صفحات أخرى بعد النطاق المرئي
-            if (endPage < totalPages) {
-                if (endPage < totalPages - 1) {
-                    pagination.append('<span>...</span>');
-                }
-                pagination.append('<a href="#" class="page-link" data-page="' + totalPages + '">' + totalPages + '</a>');
-            }
-
-            // زر التالي
-            pagination.append('<a href="#" id="nextPage">التالي &raquo;</a>');
-
-            // إضافة الصفحات إلى الصفحة
-            $('#reportContainer').append(pagination);
-
-            // تفعيل أحداث النقر على أزرار الصفحات
-            $('.page-link').click(function(e) {
-                e.preventDefault();
-                currentPage = parseInt($(this).data('page'));
-                displayData();
-            });
-
-            // تفعيل زر السابق
-            $('#prevPage').click(function(e) {
-                e.preventDefault();
-                if (currentPage > 1) {
-                    currentPage--;
-                    displayData();
-                }
-            });
-
-            // تفعيل زر التالي
-            $('#nextPage').click(function(e) {
-                e.preventDefault();
-                if (currentPage < totalPages) {
-                    currentPage++;
-                    displayData();
-                }
-            });
+        // التأكد من أن الصفحة الحالية في النطاق الصحيح
+        if (currentPage > totalPages) {
+            currentPage = totalPages > 0 ? totalPages : 1;
         }
 
-        // دالة للتصدير إلى Excel
-        function exportToExcel() {
+        // حساب نطاق السجلات للصفحة الحالية
+        var startIndex = (currentPage - 1) * rowsPerPage;
+        var endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
+
+        // الحصول على البيانات للصفحة الحالية
+        var pageData = filteredData.slice(startIndex, endIndex);
+
+        // تحديث الجدول
+        updateTable(pageData);
+
+        // تحديث صفحات الترقيم
+        updatePagination(totalPages);
+    }
+
+    // دالة لتحديث بيانات الجدول فقط
+    function updateTable(pageData) {
+        // إزالة الجدول القديم إن وجد
+        $('#dataTable').remove();
+
+        // إنشاء جدول جديد
+        var table = $('<table id="dataTable" class="table table-striped table-bordered"></table>');
+
+        // إضافة رأس الجدول
+        var thead = $('<thead></thead>');
+        var headerRow = $('<tr></tr>');
+        headerRow.append('<th>كود الصنف</th>');
+        headerRow.append('<th>اسم الصنف</th>');
+        headerRow.append('<th>المجموعة</th>');
+        headerRow.append('<th>رقم الاتفاقية</th>');
+        headerRow.append('<th>رقم المورد</th>');
+        headerRow.append('<th>سعر البيع</th>');
+        headerRow.append('<th>مبيعات 7 أيام</th>');
+        headerRow.append('<th>مبيعات العام السابق</th>');
+        headerRow.append('<th>EOQ</th>');
+        headerRow.append('<th>جرد</th>');
+        headerRow.append('<th>إضافات</th>');
+        headerRow.append('<th>فواتير</th>');
+        headerRow.append('<th>مبيعات</th>');
+        headerRow.append('<th class="sales-total-column">المخزون الحالي</th>');
+        thead.append(headerRow);
+        table.append(thead);
+
+        // إضافة بيانات الجدول للصفحة الحالية
+        var tbody = $('<tbody></tbody>');
+        $.each(pageData, function(index, item) {
+            var row = $('<tr></tr>');
+            row.append('<td>' + item.itemCode + '</td>');
+            row.append('<td>' + item.shortName + '</td>');
+            row.append('<td>' + item.group1 + '</td>');
+            row.append('<td>' + item.agrmntNo + '</td>');
+            row.append('<td>' + item.compNo + '</td>');
+            row.append('<td>' + item.salePrice.toFixed(2) + '</td>');
+            row.append('<td>' + item.sevenDaysSalesQty.toFixed(2) + '</td>');
+            row.append('<td>' + item.lastYearSales.toFixed(2) + '</td>');
+            row.append('<td>' + item.eoq.toFixed(2) + '</td>');
+            row.append('<td>' + item.jardQty.toFixed(2) + '</td>');
+            row.append('<td>' + item.plus.toFixed(2) + '</td>');
+            row.append('<td>' + item.voucher.toFixed(2) + '</td>');
+            row.append('<td>' + item.sales.toFixed(2) + '</td>');
+
+            // تطبيق لون خاص للمخزون
+            var stockCell = $('<td class="sales-total-column">' + item.stock.toFixed(2) + '</td>');
+            row.append(stockCell);
+
+            tbody.append(row);
+        });
+        table.append(tbody);
+
+        // إضافة الجدول إلى الحاوية
+        $('#tableContainer').html(table);
+    }
+
+    // دالة لتحديث صفحات الترقيم
+    function updatePagination(totalPages) {
+        // إزالة صفحات الترقيم القديمة
+        $('#paginationContainer').empty();
+
+        if (totalPages <= 1) return; // لا داعي للصفحات إذا كان هناك صفحة واحدة فقط
+
+        var pagination = $('<div class="pagination"></div>');
+
+        // زر السابق
+        pagination.append('<a href="#" id="prevPage">&laquo; السابق</a>');
+
+        // أرقام الصفحات
+        var maxVisiblePages = 5; // عدد أرقام الصفحات المرئية
+        var startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        var endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+        // ضبط نقطة البداية إذا كنا في نهاية النطاق
+        if (endPage - startPage + 1 < maxVisiblePages && startPage > 1) {
+            startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+
+        // إذا كان هناك صفحات كثيرة، إضافة "..."
+        if (startPage > 1) {
+            pagination.append('<a href="#" class="page-link" data-page="1">1</a>');
+            if (startPage > 2) {
+                pagination.append('<span>...</span>');
+            }
+        }
+
+        // إضافة أرقام الصفحات
+        for (var i = startPage; i <= endPage; i++) {
+            var pageLink = $('<a href="#" class="page-link" data-page="' + i + '">' + i + '</a>');
+            if (i === currentPage) {
+                pageLink.addClass('active');
+            }
+            pagination.append(pageLink);
+        }
+
+        // إذا كان هناك صفحات أخرى بعد النطاق المرئي
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                pagination.append('<span>...</span>');
+            }
+            pagination.append('<a href="#" class="page-link" data-page="' + totalPages + '">' + totalPages + '</a>');
+        }
+
+        // زر التالي
+        pagination.append('<a href="#" id="nextPage">التالي &raquo;</a>');
+
+        // إضافة الصفحات إلى الحاوية
+        $('#paginationContainer').html(pagination);
+
+        // تفعيل أحداث النقر على أزرار الصفحات
+        $('.page-link').click(function(e) {
+            e.preventDefault();
+            currentPage = parseInt($(this).data('page'));
+            updateTableData();
+        });
+
+        // تفعيل زر السابق
+        $('#prevPage').click(function(e) {
+            e.preventDefault();
+            if (currentPage > 1) {
+                currentPage--;
+                updateTableData();
+            }
+        });
+
+        // تفعيل زر التالي
+        $('#nextPage').click(function(e) {
+            e.preventDefault();
+            if (currentPage < totalPages) {
+                currentPage++;
+                updateTableData();
+            }
+        });
+    }
+
+    // دالة للتصدير إلى Excel 
+    function exportToExcel() {
+
             var marketName = $('#marketSelect option:selected').text();
             var groupName = $('#itemGroupSelect option:selected').text();
 

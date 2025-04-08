@@ -391,6 +391,7 @@ public class ItemsController : Controller
                                 results.Add(new
                                 {
                                     ItemName = reader["ItemName"].ToString(),
+                                    MarketName = reader["MARKET_NAME"].ToString(), // Add this new field
                                     ItemCode = reader["ItemCode"].ToString(),
                                     NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
                                     AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
@@ -405,6 +406,143 @@ public class ItemsController : Controller
         catch (Exception ex)
         {
             return Json(new { error = ex.Message });
+        }
+    }
+
+
+    [HttpGet]
+    public IActionResult ExportTransactionToExcel(string itemCode, DateTime? fromDate, DateTime? toDate, int marketCode = 0)
+    {
+        if (string.IsNullOrEmpty(itemCode) && marketCode == 0)
+        {
+            return BadRequest("Invalid request parameters");
+        }
+
+        List<object> results = new List<object>();
+        string[] itemCodes = itemCode.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        try
+        {
+            using (OracleConnection conn = new OracleConnection(_connectionString))
+            {
+                conn.Open();
+                foreach (var code in itemCodes)
+                {
+                    using (OracleCommand cmd = new OracleCommand("GET_TRANSACTION_DETAILS", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = code.Trim();
+                        cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = fromDate;
+                        cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
+                        cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value =
+                            (marketCode == 0 ? (int?)null : marketCode);
+
+                        var refCursor = new OracleParameter
+                        {
+                            ParameterName = "CUR",
+                            OracleDbType = OracleDbType.RefCursor,
+                            Direction = ParameterDirection.Output
+                        };
+                        cmd.Parameters.Add(refCursor);
+
+                        using (OracleDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                results.Add(new
+                                {
+                                    ItemName = reader["ItemName"].ToString(),
+                                    MarketName = reader["MARKET_NAME"].ToString(),
+                                    ItemCode = reader["ItemCode"].ToString(),
+                                    NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
+                                    AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+
+            // إنشاء حزمة إكسل (Excel Package)
+            using (var package = new ExcelPackage())
+            {
+                var worksheet = package.Workbook.Worksheets.Add("سجل المعاملات");
+
+                // إضافة الرؤوس
+                worksheet.Cells[1, 1].Value = "اسم المادة";
+                worksheet.Cells[1, 2].Value = "رقم المادة";
+                worksheet.Cells[1, 3].Value = "اسم السوق";
+                worksheet.Cells[1, 4].Value = "السعر";
+                worksheet.Cells[1, 5].Value = "الكمية الصافية";
+
+                // تنسيق الرؤوس
+                using (var range = worksheet.Cells[1, 1, 1, 5])
+                {
+                    range.Style.Font.Bold = true;
+                    range.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    range.Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.LightGray);
+                    range.Style.Border.BorderAround(OfficeOpenXml.Style.ExcelBorderStyle.Thin);
+                }
+
+                // إضافة البيانات
+                int row = 2;
+                decimal totalQuantity = 0;
+                decimal totalPrice = 0;
+
+                foreach (dynamic item in results)
+                {
+                    worksheet.Cells[row, 1].Value = item.ItemName;
+                    worksheet.Cells[row, 2].Value = item.ItemCode;
+                    worksheet.Cells[row, 3].Value = item.MarketName;
+                    worksheet.Cells[row, 4].Value = item.AveragePrice;
+                    worksheet.Cells[row, 5].Value = item.NetQuantity;
+
+                    // تنسيق الخلايا الرقمية
+                    worksheet.Cells[row, 4].Style.Numberformat.Format = "#,##0.00";
+                    worksheet.Cells[row, 5].Style.Numberformat.Format = "#,##0";
+
+                    totalQuantity += item.NetQuantity;
+                    totalPrice += item.AveragePrice;
+
+                    row++;
+                }
+
+                // إضافة الإجماليات
+                worksheet.Cells[row, 1].Value = "المجموع";
+                worksheet.Cells[row, 4].Value = results.Count > 0 ? totalPrice / results.Count : 0; // متوسط السعر
+                worksheet.Cells[row, 5].Value = totalQuantity;
+
+                // تنسيق الإجماليات
+                using (var range = worksheet.Cells[row, 1, row, 5])
+                {
+                    range.Style.Font.Bold = true;
+                    range.Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
+                    range.Style.Border.Bottom.Style = OfficeOpenXml.Style.ExcelBorderStyle.Double;
+                }
+
+                // تنسيق الأرقام في الإجماليات
+                worksheet.Cells[row, 4].Style.Numberformat.Format = "#,##0.00";
+                worksheet.Cells[row, 5].Style.Numberformat.Format = "#,##0";
+
+                // أوتوفيت لجميع الأعمدة
+                worksheet.Cells.AutoFitColumns();
+
+                // RTL دعم (للنص العربي)
+                worksheet.View.RightToLeft = true;
+
+                // تحويل الحزمة إلى مصفوفة بايت
+                var content = package.GetAsByteArray();
+
+                // إعداد اسم الملف
+                string fileName = $"سجل_المعاملات_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+
+                // إرجاع الملف
+                return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+            }
+        }
+        catch (Exception ex)
+        {
+            return BadRequest("Error: " + ex.Message);
         }
     }
 
