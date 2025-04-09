@@ -403,11 +403,34 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error executing function: {ex.Message}");
-                    TempData["ErrorMessage"] = "حدث خطأ أثناء تنفيذ البحث";
+                    // تسجيل معلومات الخطأ المفصلة
+                    var detailedError = $"خطأ: {ex.Message}\n" +
+                                        $"نوع الخطأ: {ex.GetType().Name}\n" +
+                                        $"مكان الخطأ: {ex.StackTrace}";
 
+                    // يمكن إضافة معلومات أكثر تفصيلاً للأخطاء المتعلقة بأوراكل
+                    if (ex is OracleException oracleEx)
+                    {
+                        detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\n" +
+                                          $"مصدر الخطأ: {oracleEx.Source}\n" +
+                                          $"خطأ قاعدة البيانات: {oracleEx.Message}";
+                    }
 
+                    // إذا كان هناك استثناء داخلي
+                    if (ex.InnerException != null)
+                    {
+                        detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\n" +
+                                          $"تفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
+                    }
 
+                    // تسجيل الخطأ في وحدة التحكم
+                    Console.WriteLine(detailedError);
+
+                    // عرض الخطأ المفصل للمستخدم (في بيئة التطوير) أو تخزينه في ملف سجل
+                    TempData["ErrorMessage"] = detailedError;
+
+                    // يمكنك أيضًا إضافة تسجيل للخطأ في ملف خاص أو نظام تسجيل
+                    // Logger.LogError(detailedError);
                 }
             }
             SEARCH();
