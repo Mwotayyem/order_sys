@@ -458,7 +458,39 @@
             }
         }
     });
+        // أضف هذا النص البرمجي للتعامل مع تقديم النموذج بشكل أفضل
+    $("#myForm").submit(function(e) {
+        // إظهار اللودر
+        loader();
 
+        // التحقق من الحقول المطلوبة
+        var isValid = true;
+        $(this).find('[required]').each(function() {
+            if ($(this).val() === '') {
+                isValid = false;
+                $(this).addClass('is-invalid');
+            } else {
+                $(this).removeClass('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            $(".loader").fadeOut();
+            alert("يرجى ملء جميع الحقول المطلوبة");
+            return false;
+        }
+
+        // التحقق من اختيار الأسواق
+        if ($("#lstMarkets").val() == null || $("#lstMarkets").val().length === 0) {
+            e.preventDefault();
+            $(".loader").fadeOut();
+            alert("يرجى اختيار سوق واحد على الأقل");
+            return false;
+        }
+
+        return true;
+    });
 
     //$("[id$=insert]") .on('click', function () {
     //    var itm_noo = $("#Txt_Barcode2").val();
@@ -543,46 +575,61 @@
         data: {},
         success: function (response) {
             $(response).each(function () {
-
-
-
                 $('#DstpMarketId').val(this.StoreCode);
                 $('#DstpMarketId').prop('readonly', true);
 
                 $('#DstpMarketName').val(this.MarketName);
                 $('#DstpMarketName').prop('readonly', true);
-            })
-
-
-
-            $("[#capNo1]").on('click', function () {
-                var cap_no = $("#DstpSrl").val();
-                alert(cap_no)
-                $.ajax({
-                    url: "/ElDstpOrderHds/Edit_check_flag",
-                    type: "POST",
-                    data: { "cap": cap_no },
-                    success: function (response) {
-                        $(response).each(function () {
-
-                            $('#DstpSrl').val(this.captureNo1);
-
-                        })
-                    },
-
-                });
-
             });
+        },
+        error: function(xhr, status, error) {
+            console.error("خطأ في OnPostSubmit: " + error);
+        }
+    });
 
-
-
+    $("#capNo1").on('click', function () {
+        var cap_no = $("#DstpSrl").val();
+        alert(cap_no);
+        $.ajax({
+            url: "/ElDstpOrderHds/Edit_check_flag",
+            type: "POST",
+            data: { "cap": cap_no },
+            success: function (response) {
+                $(response).each(function () {
+                    $('#DstpSrl').val(this.captureNo1);
+                });
+            },
+            error: function(xhr, status, error) {
+                console.error("خطأ في Edit_check_flag: " + error);
+            }
+        });
+    });
 </script>
 
-
 <script>
+       // استبدل النص البرمجي الحالي للودر بهذا
     function loader() {
-        //$('.uloader').css('display', 'block');
-        //alert("hi");
-        $(".loader").fadeOut(2000);
+        // إظهار اللودر
+        $(".loader").show();
+
+        // تعيين مهلة لإخفاء اللودر إذا ظل مرئيًا لفترة طويلة
+        setTimeout(function() {
+            if ($(".loader").is(":visible")) {
+                $(".loader").fadeOut();
+                alert("عملية التحميل استغرقت وقتاً طويلاً. يرجى التحقق من البيانات والمحاولة مرة أخرى.");
+            }
+        }, 30000); // مهلة 30 ثانية
+
+        return true;
     }
+
+    // أضف هذا لإخفاء اللودر عند تحميل المستند
+    $(document).ready(function() {
+        $(".loader").fadeOut();
+    });
+
+    // أضف هذا لإخفاء اللودر في حالة أخطاء AJAX
+    $(document).ajaxError(function() {
+        $(".loader").fadeOut();
+    });
 </script>
