@@ -438,6 +438,70 @@ namespace MCE_Electronic_Orders.Controllers
            
         }
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة6565
+
+        [HttpGet]
+        public IActionResult GetDateLimits()
+        {
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            DateTime? minDate = null;
+            DateTime? maxDate = null;
+
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                try
+                {
+                    connection.Open();
+
+                    // استدعاء البروسيجر للحصول على الحد الأدنى للتاريخ
+                    using (OracleCommand command = new OracleCommand())
+                    {
+                        command.Connection = connection;
+                        command.CommandText = "BEGIN :result := GET_MAX_OF_MIN_DATE(); END;";
+                        command.CommandType = CommandType.Text;
+                        command.BindByName = true;
+
+                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.Date);
+                        resultParam.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(resultParam);
+
+                        command.ExecuteNonQuery();
+
+                        if (resultParam.Value != DBNull.Value)
+                        {
+                            minDate = Convert.ToDateTime(resultParam.Value);
+                        }
+                    }
+
+                    // استدعاء البروسيجر للحصول على الحد الأقصى للتاريخ
+                    using (OracleCommand command = new OracleCommand())
+                    {
+                        command.Connection = connection;
+                        command.CommandText = "BEGIN :result := GET_MIN_OF_MAX_DATE(); END;";
+                        command.CommandType = CommandType.Text;
+                        command.BindByName = true;
+
+                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.Date);
+                        resultParam.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(resultParam);
+
+                        command.ExecuteNonQuery();
+
+                        if (resultParam.Value != DBNull.Value)
+                        {
+                            maxDate = Convert.ToDateTime(resultParam.Value);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // تسجيل الخطأ
+                    Console.WriteLine(ex.Message);
+                }
+            }
+
+            return Json(new { minDate = minDate?.ToString("yyyy-MM-dd"), maxDate = maxDate?.ToString("yyyy-MM-dd") });
+        }
+
         [HttpGet]
             public IActionResult SEARCH()
             {

@@ -25,7 +25,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
             var viewModel = new OfferReportViewModel
             {
@@ -33,6 +33,11 @@ namespace MCE_Electronic_Orders.Controllers
                 ToDate = DateTime.Now,
                 Year = DateTime.Now.Year
             };
+
+            // الحصول على قيم التاريخ من قاعدة البيانات
+            ViewBag.MaxOfMinDate = await GetMaxOfMinDate();
+            ViewBag.MinOfMaxDate = await GetMinOfMaxDate();
+
             return View(viewModel);
         }
 
@@ -40,6 +45,25 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(OfferReportViewModel model)
         {
+            // الحصول على قيم التاريخ من قاعدة البيانات
+            DateTime? maxOfMinDate = await GetMaxOfMinDate();
+            DateTime? minOfMaxDate = await GetMinOfMaxDate();
+
+            // التحقق من صحة التواريخ المدخلة
+            if (maxOfMinDate.HasValue && model.FromDate < maxOfMinDate.Value.Date)
+            {
+                ModelState.AddModelError("FromDate", $"تاريخ البداية يجب أن يكون أكبر من أو يساوي {maxOfMinDate.Value.ToString("dd/MM/yyyy")}");
+            }
+
+            if (minOfMaxDate.HasValue && model.ToDate > minOfMaxDate.Value.Date)
+            {
+                ModelState.AddModelError("ToDate", $"تاريخ النهاية يجب أن يكون أقل من أو يساوي {minOfMaxDate.Value.ToString("dd/MM/yyyy")}");
+            }
+
+            // نقوم بتمرير قيم التاريخ للعرض لاستخدامها في التحقق من جانب العميل
+            ViewBag.MaxOfMinDate = maxOfMinDate;
+            ViewBag.MinOfMaxDate = minOfMaxDate;
+
             if (ModelState.IsValid)
             {
                 var offers = await GetOfferReportData(model.FromDate, model.ToDate, model.Year);
@@ -103,6 +127,57 @@ namespace MCE_Electronic_Orders.Controllers
             return offers;
         }
 
+        private async Task<DateTime?> GetMaxOfMinDate()
+        {
+            DateTime? maxOfMinDate = null;
+            var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (var connection = new OracleConnection(connectionString))
+            {
+                var command = new OracleCommand
+                {
+                    Connection = connection,
+                    CommandText = "SELECT GET_MAX_OF_MIN_DATE() FROM DUAL",
+                    CommandType = CommandType.Text
+                };
+
+                await connection.OpenAsync();
+                var result = await command.ExecuteScalarAsync();
+
+                if (result != null && result != DBNull.Value)
+                {
+                    maxOfMinDate = Convert.ToDateTime(result);
+                }
+            }
+
+            return maxOfMinDate;
+        }
+
+        private async Task<DateTime?> GetMinOfMaxDate()
+        {
+            DateTime? minOfMaxDate = null;
+            var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (var connection = new OracleConnection(connectionString))
+            {
+                var command = new OracleCommand
+                {
+                    Connection = connection,
+                    CommandText = "SELECT GET_MIN_OF_MAX_DATE() FROM DUAL",
+                    CommandType = CommandType.Text
+                };
+
+                await connection.OpenAsync();
+                var result = await command.ExecuteScalarAsync();
+
+                if (result != null && result != DBNull.Value)
+                {
+                    minOfMaxDate = Convert.ToDateTime(result);
+                }
+            }
+
+            return minOfMaxDate;
+        }
         public async Task<IActionResult> ExportToExcel(DateTime fromDate, DateTime toDate, int year)
         {
             var offers = await GetOfferReportData(fromDate, toDate, year);

@@ -15,17 +15,19 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="FromDate" class="control-label"></label>
-                            <input asp-for="FromDate" class="form-control" type="date" />
+                            <input asp-for="FromDate" class="form-control" type="date"
+                                   min="@(ViewBag.MaxOfMinDate?.ToString("yyyy-MM-dd"))" />
                             <span asp-validation-for="FromDate" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="ToDate" class="control-label"></label>
-                            <input asp-for="ToDate" class="form-control" type="date" />
+                            <input asp-for="ToDate" class="form-control" type="date"
+                                   max="@(ViewBag.MinOfMaxDate?.ToString("yyyy-MM-dd"))" />
                             <span asp-validation-for="ToDate" class="text-danger"></span>
                         </div>
-                    </div>
+                    </div>                  
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="Year" class="control-label"></label>
@@ -209,8 +211,13 @@
         var pageSize = 20;
         var currentPage = 1;
         var pageCount = 1;
+        var maxOfMinDate = '@(ViewBag.MaxOfMinDate?.ToString("yyyy-MM-dd"))';
+        var minOfMaxDate = '@(ViewBag.MinOfMaxDate?.ToString("yyyy-MM-dd"))';
 
         $(document).ready(function() {
+            // تهيئة حقول التاريخ والتحقق منها
+            initDateFields();
+
             // تهيئة البيانات إذا كانت متوفرة
         @if (ViewBag.Offers != null)
         {
@@ -224,6 +231,11 @@
 
             // معالجة إرسال النموذج مع مؤشر التحميل
             $("#searchForm").on("submit", function() {
+                // التحقق من صحة التواريخ قبل إرسال النموذج
+                if (!validateDateRange()) {
+                    return false;
+                }
+
                 $("#loadingSpinner").removeClass("d-none");
                 $("#searchButton").attr("disabled", true);
                 showLoadingOverlay();
@@ -239,6 +251,75 @@
                 searchInResults();
             });
         });
+
+        // وظيفة تهيئة حقول التاريخ
+        function initDateFields() {
+            // تعيين القيم الافتراضية وإضافة القيود
+            if (maxOfMinDate) {
+                $("#FromDate").attr("min", maxOfMinDate);
+
+                // إضافة رسالة تحذيرية إذا كانت القيمة المعينة مسبقاً أقل من الحد الأدنى
+                if (new Date($("#FromDate").val()) < new Date(maxOfMinDate)) {
+                    $("#FromDate").val(maxOfMinDate);
+                }
+            }
+
+            if (minOfMaxDate) {
+                $("#ToDate").attr("max", minOfMaxDate);
+
+                // إضافة رسالة تحذيرية إذا كانت القيمة المعينة مسبقاً أكبر من الحد الأقصى
+                if (new Date($("#ToDate").val()) > new Date(minOfMaxDate)) {
+                    $("#ToDate").val(minOfMaxDate);
+                }
+            }
+
+            // إضافة مستمع لحدث تغيير التاريخ للتحقق من العلاقة بين التاريخين
+            $("#FromDate, #ToDate").on("change", function() {
+                validateDateRange();
+            });
+        }
+
+        // وظيفة التحقق من صحة نطاق التواريخ
+        function validateDateRange() {
+            var fromDate = new Date($("#FromDate").val());
+            var toDate = new Date($("#ToDate").val());
+
+            // التحقق من أن التواريخ صالحة
+            if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+                alert("الرجاء إدخال تواريخ صالحة");
+                return false;
+            }
+
+            // التحقق من أن تاريخ البداية ليس أكبر من تاريخ النهاية
+            if (fromDate > toDate) {
+                alert("تاريخ البداية يجب أن يكون أقل من أو يساوي تاريخ النهاية");
+                $("#FromDate").val($("#ToDate").val());
+                return false;
+            }
+
+            // التحقق من القيود المفروضة من قاعدة البيانات
+            if (maxOfMinDate && fromDate < new Date(maxOfMinDate)) {
+                alert("تاريخ البداية يجب أن يكون أكبر من أو يساوي " + formatDate(new Date(maxOfMinDate)));
+                $("#FromDate").val(maxOfMinDate);
+                return false;
+            }
+
+            if (minOfMaxDate && toDate > new Date(minOfMaxDate)) {
+                alert("تاريخ النهاية يجب أن يكون أقل من أو يساوي " + formatDate(new Date(minOfMaxDate)));
+                $("#ToDate").val(minOfMaxDate);
+                return false;
+            }
+
+            return true;
+        }
+
+        // تنسيق التاريخ بالصيغة العربية
+        function formatDate(date) {
+            var day = date.getDate().toString().padStart(2, '0');
+            var month = (date.getMonth() + 1).toString().padStart(2, '0');
+            var year = date.getFullYear();
+            return day + "/" + month + "/" + year;
+        }
 
         // وظيفة البحث في النتائج
         function searchInResults() {
@@ -324,9 +405,14 @@
             });
 
             // تحديث عدد النتائج المعروضة
-            var startItem = (currentPage - 1) * pageSize + 1;
+            var startItem = filteredOffers.length > 0 ? (currentPage - 1) * pageSize + 1 : 0;
             var endItem = Math.min(startItem + itemsToShow.length - 1, filteredOffers.length);
-            $("#shownResults").text(startItem + "-" + endItem);
+
+            if (filteredOffers.length > 0) {
+                $("#shownResults").text(startItem + "-" + endItem);
+            } else {
+                $("#shownResults").text("0");
+            }
 
             // تحديث حالة أزرار التنقل
             updatePaginationState();
@@ -354,6 +440,11 @@
         }
 
         function exportToExcel() {
+            // التحقق من صحة التواريخ قبل التصدير
+            if (!validateDateRange()) {
+                return false;
+            }
+
             showLoadingOverlay();
             var fromDate = $("#FromDate").val();
             var toDate = $("#ToDate").val();

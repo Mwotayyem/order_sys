@@ -784,4 +784,83 @@ else
 
     // إضافة معالج الحدث لزر التصدير
     $('#exportToExcel').on('click', exportTableToExcel);</script>
+<script>
+    $(document).ready(function() {
+        // استدعاء الطريقة للحصول على التواريخ من الخادم
+        $.ajax({
+            url: '@Url.Action("GetDateLimits", "Item_Transactions")', // استبدل ControllerName باسم الكونترولر الخاص بك
+            type: 'GET',
+            dataType: 'json',
+            success: function(data) {
+                if (data.minDate) {
+                    // تحديد الحد الأدنى لحقل "من تاريخ"
+                    $('#startDate').attr('min', data.minDate);
+                    // تعيين القيمة الافتراضية لحقل "من تاريخ"
+                    $('#startDate').val(data.minDate);
+                }
+
+                if (data.maxDate) {
+                    // تحديد الحد الأقصى لحقل "إلى تاريخ"
+                    $('#endDate').attr('max', data.maxDate);
+                    // تعيين القيمة الافتراضية لحقل "إلى تاريخ"
+                    $('#endDate').val(data.maxDate);
+                }
+
+                // التحقق من صحة التواريخ عند تغييرها
+                setupDateValidation(data.minDate, data.maxDate);
+            },
+            error: function(error) {
+                console.error('فشل في الحصول على قيود التاريخ:', error);
+            }
+        });
+
+        function setupDateValidation(minDate, maxDate) {
+            // التحقق من صحة تاريخ البداية
+            $('#startDate').on('change', function() {
+                var startDate = $(this).val();
+
+                // التحقق من أن التاريخ ليس أقل من الحد الأدنى
+                if (startDate && minDate && startDate < minDate) {
+                    alert('لا يمكن اختيار تاريخ أقل من ' + formatDate(minDate));
+                    $(this).val(minDate);
+                }
+
+                // تحديث الحد الأدنى لتاريخ النهاية
+                if (startDate) {
+                    $('#endDate').attr('min', startDate);
+                    // إذا كان تاريخ النهاية أقل من تاريخ البداية، قم بتحديثه
+                    if ($('#endDate').val() && $('#endDate').val() < startDate) {
+                        $('#endDate').val(startDate);
+                    }
+                }
+            });
+
+            // التحقق من صحة تاريخ النهاية
+            $('#endDate').on('change', function() {
+                var endDate = $(this).val();
+
+                // التحقق من أن التاريخ ليس أكبر من الحد الأقصى
+                if (endDate && maxDate && endDate > maxDate) {
+                    alert('لا يمكن اختيار تاريخ أكبر من ' + formatDate(maxDate));
+                    $(this).val(maxDate);
+                }
+
+                // تحديث الحد الأقصى لتاريخ البداية
+                if (endDate) {
+                    $('#startDate').attr('max', endDate);
+                    // إذا كان تاريخ البداية أكبر من تاريخ النهاية، قم بتحديثه
+                    if ($('#startDate').val() && $('#startDate').val() > endDate) {
+                        $('#startDate').val(endDate);
+                    }
+                }
+            });
+        }
+
+        // تنسيق التاريخ للعرض في رسائل التنبيه
+        function formatDate(dateString) {
+            var date = new Date(dateString);
+            return date.toLocaleDateString('ar-SA');
+        }
+    });
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>

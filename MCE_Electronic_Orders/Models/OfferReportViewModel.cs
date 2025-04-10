@@ -13,13 +13,37 @@ namespace MCE_Electronic_Orders.Models
         [Required(ErrorMessage = "تاريخ النهاية مطلوب")]
         [Display(Name = "إلى تاريخ")]
         [DataType(DataType.Date)]
+        [DateGreaterThan("FromDate", ErrorMessage = "تاريخ النهاية يجب أن يكون أكبر من أو يساوي تاريخ البداية")]
         public DateTime ToDate { get; set; }
 
         [Required(ErrorMessage = "السنة مطلوبة")]
         [Display(Name = "السنة")]
         public int Year { get; set; }
     }
+    public class DateGreaterThanAttribute : ValidationAttribute
+    {
+        private readonly string _comparisonProperty;
 
+        public DateGreaterThanAttribute(string comparisonProperty)
+        {
+            _comparisonProperty = comparisonProperty;
+        }
+
+        protected override ValidationResult IsValid(object value, ValidationContext validationContext)
+        {
+            var property = validationContext.ObjectType.GetProperty(_comparisonProperty);
+            if (property == null)
+                return new ValidationResult($"خطأ في التحقق: الخاصية {_comparisonProperty} غير موجودة");
+
+            var comparisonValue = property.GetValue(validationContext.ObjectInstance) as DateTime?;
+            var currentValue = value as DateTime?;
+
+            if (currentValue.HasValue && comparisonValue.HasValue && currentValue.Value < comparisonValue.Value)
+                return new ValidationResult(ErrorMessage);
+
+            return ValidationResult.Success;
+        }
+    }
     public class OfferDetailsModel
     {
         public int OfferId { get; set; }
