@@ -41,7 +41,7 @@ namespace MCE_Electronic_Orders
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
-            // ÅÖÇÝÉ ÎÏãÉ ÇáÊÍÞÞ ãä ÇáÕÍÉ
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
             services.AddHealthChecks()
                 .AddCheck("database", new DatabaseHealthCheck(Configuration.GetConnectionString("DefaultConnection")));
 
@@ -92,7 +92,7 @@ namespace MCE_Electronic_Orders
             });
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromHours(8); // ãÏÉ ÇäÊåÇÁ ÇáÌáÓÉ Åáì 8 ÓÇÚÇÊ
+                options.IdleTimeout = TimeSpan.FromHours(8); // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ 8 ï¿½ï¿½ï¿½ï¿½ï¿½
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
@@ -141,7 +141,7 @@ namespace MCE_Electronic_Orders
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
-            app.UseHttpsRedirection();
+           // app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseSession();
 
@@ -158,14 +158,14 @@ namespace MCE_Electronic_Orders
 
             app.UseEndpoints(endpoints =>
             {
-                // ÅÖÇÝÉ äåÇíÉ ááÊÍÞÞ ãä ÇáÕÍÉ ãÚ Êßæíä áÅÙåÇÑ ÑãÒ ÇáÍÇáÉ ÇáãäÇÓÈ
+                // ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 endpoints.MapHealthChecks("/api/healthcheck", new HealthCheckOptions
                 {
                     ResponseWriter = async (context, report) =>
                     {
                         context.Response.ContentType = "application/json";
 
-                        // ÊÍÏíÏ ÑãÒ ÇáÍÇáÉ ÈäÇÁð Úáì äÊíÌÉ ÝÍÕ ÇáÕÍÉ
+                        // ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
                         context.Response.StatusCode = report.Status switch
                         {
                             HealthStatus.Healthy => StatusCodes.Status200OK,
