@@ -156,39 +156,7 @@ namespace MCE_Electronic_Orders
             app.UseEndpoints(endpoints =>
             {
                 // إضافة نهاية للتحقق من الصحة مع تكوين لإظهار رمز الحالة المناسب
-                endpoints.MapHealthChecks("/api/healthcheck", new HealthCheckOptions
-                {
-                    ResponseWriter = async (context, report) =>
-                    {
-                        context.Response.ContentType = "application/json";
-
-                        // تحديد رمز الحالة بناءً على نتيجة فحص الصحة
-                        context.Response.StatusCode = report.Status switch
-                        {
-                            HealthStatus.Healthy => StatusCodes.Status200OK,
-                            HealthStatus.Degraded => StatusCodes.Status503ServiceUnavailable,
-                            HealthStatus.Unhealthy => StatusCodes.Status500InternalServerError,
-                            _ => StatusCodes.Status500InternalServerError
-                        };
-
-                        var response = new
-                        {
-                            status = report.Status.ToString(),
-                            statusCode = context.Response.StatusCode,
-                            checks = report.Entries.Select(e => new
-                            {
-                                component = e.Key,
-                                status = e.Value.Status.ToString(),
-                                description = e.Value.Description,
-                                error = e.Value.Exception?.Message
-                            })
-                        };
-
-                        await context.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(response,
-                            new JsonSerializerOptions { PropertyNamingPolicy = null }));
-                    }
-                }).WithMetadata(new AllowAnonymousAttribute());
-
+              
                 endpoints.MapControllers().RequireAuthorization();
 
                 endpoints.MapRazorPages();

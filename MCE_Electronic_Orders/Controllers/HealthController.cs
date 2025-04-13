@@ -24,10 +24,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var result = await _connectionChecker.CheckDatabaseConnection();
 
-            // تعيين رمز الحالة HTTP للاستجابة
             Response.StatusCode = result.StatusCode;
 
-            // إرجاع النتيجة كعرض JSON
             return Json(result);
         }
     }
