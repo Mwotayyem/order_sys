@@ -452,7 +452,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
 
-                    // استدعاء البروسيجر للحصول على الحد الأدنى للتاريخ
+                    // استدعاء البروسيجر للحصول على الحد الأدنى للتاريخ (أقدم تاريخ)
                     using (OracleCommand command = new OracleCommand())
                     {
                         command.Connection = connection;
@@ -472,7 +472,7 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
 
-                    // استدعاء البروسيجر للحصول على الحد الأقصى للتاريخ
+                    // استدعاء البروسيجر للحصول على الحد الأقصى للتاريخ (أحدث تاريخ)
                     using (OracleCommand command = new OracleCommand())
                     {
                         command.Connection = connection;

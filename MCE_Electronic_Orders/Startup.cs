@@ -1,23 +1,20 @@
+using MCE_Electronic_Orders.Controllers;
 using MCE_Electronic_Orders.CustomPolicy;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Unicode;
 using System.Threading.Tasks;
 
@@ -35,15 +32,15 @@ namespace MCE_Electronic_Orders
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
+            services.AddScoped<DatabaseConnectionChecker>();
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
             services.AddDbContext<AppIdentityDbContext>(options =>
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
-            // ÅÖÇÝÉ ÎÏãÉ ÇáÊÍÞÞ ãä ÇáÕÍÉ
-            services.AddHealthChecks()
-                .AddCheck("database", new DatabaseHealthCheck(Configuration.GetConnectionString("DefaultConnection")));
+            
+          
 
             services.AddControllersWithViews()
                 .AddNewtonsoftJson(options =>
@@ -158,39 +155,6 @@ namespace MCE_Electronic_Orders
 
             app.UseEndpoints(endpoints =>
             {
-                // ÅÖÇÝÉ äåÇíÉ ááÊÍÞÞ ãä ÇáÕÍÉ ãÚ Êßæíä áÅÙåÇÑ ÑãÒ ÇáÍÇáÉ ÇáãäÇÓÈ
-                endpoints.MapHealthChecks("/api/healthcheck", new HealthCheckOptions
-                {
-                    ResponseWriter = async (context, report) =>
-                    {
-                        context.Response.ContentType = "application/json";
-
-                        // ÊÍÏíÏ ÑãÒ ÇáÍÇáÉ ÈäÇÁð Úáì äÊíÌÉ ÝÍÕ ÇáÕÍÉ
-                        context.Response.StatusCode = report.Status switch
-                        {
-                            HealthStatus.Healthy => StatusCodes.Status200OK,
-                            HealthStatus.Degraded => StatusCodes.Status503ServiceUnavailable,
-                            HealthStatus.Unhealthy => StatusCodes.Status500InternalServerError,
-                            _ => StatusCodes.Status500InternalServerError
-                        };
-
-                        var response = new
-                        {
-                            status = report.Status.ToString(),
-                            statusCode = context.Response.StatusCode,
-                            checks = report.Entries.Select(e => new
-                            {
-                                component = e.Key,
-                                status = e.Value.Status.ToString(),
-                                description = e.Value.Description,
-                                error = e.Value.Exception?.Message
-                            })
-                        };
-
-                        await context.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(response,
-                            new JsonSerializerOptions { PropertyNamingPolicy = null }));
-                    }
-                }).WithMetadata(new AllowAnonymousAttribute());
 
                 endpoints.MapControllers().RequireAuthorization();
 

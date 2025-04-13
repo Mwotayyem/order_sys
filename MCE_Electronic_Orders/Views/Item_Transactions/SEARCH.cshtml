@@ -785,32 +785,34 @@ else
     // إضافة معالج الحدث لزر التصدير
     $('#exportToExcel').on('click', exportTableToExcel);</script>
 <script>
-    $(document).ready(function() {
+     $(document).ready(function() {
         // استدعاء الطريقة للحصول على التواريخ من الخادم
         $.ajax({
-            url: '@Url.Action("GetDateLimits", "Item_Transactions")', // استبدل ControllerName باسم الكونترولر الخاص بك
+            url: '/Item_Transactions/GetDateLimits', // تأكد من استبدال هذا باسم الكنترولر الصحيح
             type: 'GET',
             dataType: 'json',
             success: function(data) {
+                console.log("تم استلام بيانات التواريخ:", data);
+
                 if (data.minDate) {
-                    // تحديد الحد الأدنى لحقل "من تاريخ"
+                    // تعيين الحد الأدنى لحقل "من تاريخ"
                     $('#startDate').attr('min', data.minDate);
                     // تعيين القيمة الافتراضية لحقل "من تاريخ"
                     $('#startDate').val(data.minDate);
                 }
 
                 if (data.maxDate) {
-                    // تحديد الحد الأقصى لحقل "إلى تاريخ"
+                    // تعيين الحد الأقصى لحقل "إلى تاريخ"
                     $('#endDate').attr('max', data.maxDate);
                     // تعيين القيمة الافتراضية لحقل "إلى تاريخ"
                     $('#endDate').val(data.maxDate);
                 }
 
-                // التحقق من صحة التواريخ عند تغييرها
+                // ربط وظائف للتحقق من صلاحية التواريخ عند تغييرها
                 setupDateValidation(data.minDate, data.maxDate);
             },
             error: function(error) {
-                console.error('فشل في الحصول على قيود التاريخ:', error);
+                console.error('فشل في الحصول على بيانات التواريخ:', error);
             }
         });
 
@@ -820,18 +822,16 @@ else
                 var startDate = $(this).val();
 
                 // التحقق من أن التاريخ ليس أقل من الحد الأدنى
-                if (startDate && minDate && startDate < minDate) {
-                    alert('لا يمكن اختيار تاريخ أقل من ' + formatDate(minDate));
+                if (startDate && minDate && new Date(startDate) < new Date(minDate)) {
+                    alert('لا يمكن اختيار تاريخ أقدم من ' + formatDate(minDate));
                     $(this).val(minDate);
                 }
 
-                // تحديث الحد الأدنى لتاريخ النهاية
-                if (startDate) {
-                    $('#endDate').attr('min', startDate);
-                    // إذا كان تاريخ النهاية أقل من تاريخ البداية، قم بتحديثه
-                    if ($('#endDate').val() && $('#endDate').val() < startDate) {
-                        $('#endDate').val(startDate);
-                    }
+                // تحديد الحد الأقصى لتاريخ البداية ليكون تاريخ النهاية
+                var endDate = $('#endDate').val();
+                if (endDate && new Date(startDate) > new Date(endDate)) {
+                    alert('يجب أن يكون تاريخ البداية قبل تاريخ النهاية');
+                    $(this).val(endDate);
                 }
             });
 
@@ -840,18 +840,16 @@ else
                 var endDate = $(this).val();
 
                 // التحقق من أن التاريخ ليس أكبر من الحد الأقصى
-                if (endDate && maxDate && endDate > maxDate) {
-                    alert('لا يمكن اختيار تاريخ أكبر من ' + formatDate(maxDate));
+                if (endDate && maxDate && new Date(endDate) > new Date(maxDate)) {
+                    alert('لا يمكن اختيار تاريخ أحدث من ' + formatDate(maxDate));
                     $(this).val(maxDate);
                 }
 
-                // تحديث الحد الأقصى لتاريخ البداية
-                if (endDate) {
-                    $('#startDate').attr('max', endDate);
-                    // إذا كان تاريخ البداية أكبر من تاريخ النهاية، قم بتحديثه
-                    if ($('#startDate').val() && $('#startDate').val() > endDate) {
-                        $('#startDate').val(endDate);
-                    }
+                // تحديد الحد الأدنى لتاريخ النهاية ليكون تاريخ البداية
+                var startDate = $('#startDate').val();
+                if (startDate && new Date(endDate) < new Date(startDate)) {
+                    alert('يجب أن يكون تاريخ النهاية بعد تاريخ البداية');
+                    $(this).val(startDate);
                 }
             });
         }
