@@ -72,7 +72,43 @@
         height: 400px;
     }
 </style>
+<style>
+    .notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        padding: 15px 20px;
+        border-radius: 5px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        max-width: 350px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        direction: rtl;
+    }
 
+    .notification-warning {
+        background-color: #fff3cd;
+        border-left: 5px solid #ffc107;
+        color: #856404;
+    }
+
+    .notification-danger {
+        background-color: #f8d7da;
+        border-left: 5px solid #dc3545;
+        color: #721c24;
+    }
+
+    .notification-close {
+        background: none;
+        border: none;
+        font-size: 18px;
+        margin-left: 10px;
+        cursor: pointer;
+    }
+</style>
 <h4>معاينـــــة المـــــــواد</h4>
 <hr />
 
@@ -197,7 +233,7 @@
 
         </div>*@
 
-
+                <div id="notifications-container"></div>
                 <br />
 
                 <div id="image-slider">
@@ -480,39 +516,73 @@ $("[id$=BatchNo]").on('blur', function () {
 <script>
 
 // تعديل دالة handleSubmit لتتضمن تعطيل رسالة التأكيد
-function handleSubmit(e) {
-    if (e) {
-        e.preventDefault();
+    // إضافة في بداية قسم Scripts
+    // دالة لعرض الإشعارات
+    function showNotification(message, type) {
+        const container = document.getElementById('notifications-container');
+        const notification = document.createElement('div');
+
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <span>${message}</span>
+            <button class="notification-close" onclick="this.parentElement.remove()">×</button>
+        `;
+
+        container.appendChild(notification);
+
+        // إزالة الإشعار تلقائيًا بعد 10 ثوانٍ
+        setTimeout(() => {
+            if (notification.parentElement) {
+                notification.remove();
+            }
+        }, 10000);
     }
 
-    var formData = new FormData($('#myForm')[0]);
-
-    $.ajax({
-        url: $('#myForm').attr('action'),
-        type: 'POST',
-        data: formData,
-        processData: false,
-        contentType: false,
-        success: function(response) {
-            if (response.success) {
-                showConfirmation = false; // تعطيل رسالة التأكيد عند نجاح الحفظ
-                alert(response.message);
-                var captureNo = $('#CaptureNo').val();
-
-                if (window.opener && !window.opener.closed) {
-                    window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
-                    window.close();
-                }
-            } else {
-                alert(response.message);
-            }
-        },
-        error: function(xhr, status, error) {
-            console.error('خطأ:', error);
-            alert('حدث خطأ في الاتصال: ' + error);
+    // تعديل دالة handleSubmit لعرض الإشعارات
+    function handleSubmit(e) {
+        if (e) {
+            e.preventDefault();
         }
-    });
-}
+
+        var formData = new FormData($('#myForm')[0]);
+
+        $.ajax({
+            url: $('#myForm').attr('action'),
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    showConfirmation = false;
+
+                    // نعرض رسالة النجاح
+                    showNotification(response.message, 'success');
+
+                    // إذا كان هناك تحذير، نعرضه أيضًا
+                    if (response.warning) {
+                        setTimeout(() => {
+                            showNotification(response.warning, response.warningType || 'warning');
+                        }, 300);
+                    }
+
+                    var captureNo = $('#CaptureNo').val();
+
+                    if (window.opener && !window.opener.closed) {
+                        window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+                        window.close();
+                    }
+                } else {
+                    // نعرض رسالة الخطأ
+                    showNotification(response.message, response.warningType || 'danger');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('خطأ:', error);
+                showNotification('حدث خطأ في الاتصال: ' + error, 'danger');
+            }
+        });
+    }
 
 // دالة إغلاق النافذة والعودة
 function closeAndReloadParent() {
@@ -604,4 +674,48 @@ window.addEventListener('beforeunload', function (e) {
     document.getElementById('myForm').addEventListener('submit', function () {
         showConfirmation = false; // تعطيل رسالة التأكيد عند حفظ البيانات
     });
+</script>
+<script>
+            function handleSubmit(e) {
+        if (e) {
+            e.preventDefault();
+        }
+
+        var formData = new FormData($('#myForm')[0]);
+
+        $.ajax({
+            url: $('#myForm').attr('action'),
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    showConfirmation = false;
+
+                    // عرض رسالة النجاح
+                    alert(response.message);
+
+                    // إذا كان هناك تحذير، نعرضه قبل إغلاق النافذة
+                    if (response.warning) {
+                        alert(response.warning);
+                    }
+
+                    // بعد عرض جميع الرسائل، نغلق النافذة
+                    var captureNo = $('#CaptureNo').val();
+                    if (window.opener && !window.opener.closed) {
+                        window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+                        window.close();
+                    }
+                } else {
+                    // عرض رسالة الخطأ
+                    alert(response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('خطأ:', error);
+                alert('حدث خطأ في الاتصال: ' + error);
+            }
+        });
+    }
 </script>

@@ -159,7 +159,6 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-
         public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
             // Calculate dates
@@ -167,6 +166,7 @@ namespace MCE_Electronic_Orders.Controllers
             DateTime expirationDate = storeCheckItemsCheckDtl.EndDate ?? DateTime.MinValue;
             DateTime inspectionDate = storeCheckItemsCheckDtl.enterdate ?? DateTime.MinValue;
             DateTime currentDate = DateTime.Now;
+
             if (productionDate > expirationDate)
             {
                 return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء." });
@@ -176,6 +176,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون اكبر من تاريخ اليوم." });
             }
+
             // Calculate total age of the product
             double totalAge = (expirationDate - productionDate).TotalDays;
             double totalMonths = totalAge / 30.44;
@@ -186,6 +187,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             string message = string.Empty;
             bool canSubmit = true;
+            string warningType = string.Empty;
             int totalPenaltyMonths = 0;
 
             // Penalty logic
@@ -194,14 +196,16 @@ namespace MCE_Electronic_Orders.Controllers
                 if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
-                    message = $"تجاوز تاريخ الإنتاج 40% من عمر المنتج : {totalPenaltyMonths}%.";
-                    canSubmit = true; // Prevent saving
+                    message = $"تنبيه: تجاوز تاريخ الإنتاج 40% من عمر المنتج.";
+                    warningType = "warning";
+                    canSubmit = true; // يسمح بالحفظ مع تنبيه
                 }
                 else if (elapsedMonths > 0.5 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.5 * totalMonths);
-                    message = "تجاوز تاريخ الإنتاج 50% من عمر المنتج .";
-                    canSubmit = false; // Prevent saving
+                    message = "تحذير: تجاوز تاريخ الإنتاج 50% من عمر المنتج.";
+                    warningType = "danger";
+                    canSubmit = false; // منع الحفظ
                 }
             }
             else // Two years or more
@@ -209,23 +213,28 @@ namespace MCE_Electronic_Orders.Controllers
                 if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths)
                 {
                     totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
-                    message = $"تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
-                    canSubmit = true; // Prevent saving
+                    message = $"تنبيه: تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
+                    warningType = "warning";
+                    canSubmit = true; // يسمح بالحفظ مع تنبيه
                 }
                 else if (elapsedMonths > 0.8 * totalMonths)
                 {
-                    message = "تجاوز تاريخ الإنتاج 80% من عمر المنتج ";
-                    canSubmit = false; // Prevent saving
+                    message = "تحذير: تجاوز تاريخ الإنتاج 80% من عمر المنتج.";
+                    warningType = "danger";
+                    canSubmit = false; // منع الحفظ
                 }
             }
 
             // Check if saving is allowed
             if (!canSubmit)
             {
-                return Json(new { success = false, message = message });
+                return Json(new { success = false, message = message, warningType = warningType });
             }
 
-            // تابع العملية كما هي إذا لم يكن هناك غرامة
+            // إذا كان هناك تحذير ولكن يسمح بالحفظ، نحفظ معلومات التحذير للرد النهائي
+            bool hasWarning = !string.IsNullOrEmpty(message);
+
+            // تابع العملية كما هي
             var total_qty = _context.StoreCheckItemsDtls
                 .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
                 .Sum(c => c.Itemqty);
@@ -242,7 +251,7 @@ namespace MCE_Electronic_Orders.Controllers
             var CheckIfExisit = (from d in _context.StoreCheckItemsDtls
                                  join h in _context.StoreCheckItemsCheckDtls on d.Seq equals h.SeqDtl
                                  where d.BatchNo.ToString().ToLower().Trim() == storeCheckItemsCheckDtl.BatchNo.ToLower().Trim()
-                                       && d.Barcode == storeCheckItemsCheckDtl.Barcode
+                                     && d.Barcode == storeCheckItemsCheckDtl.Barcode
                                  select new
                                  {
                                      d.Barcode,
@@ -284,9 +293,16 @@ namespace MCE_Electronic_Orders.Controllers
                     _context.Add(storeCheckItemsCheckDtl);
                     await _context.SaveChangesAsync();
 
-                    return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                    // إذا كان هناك تحذير، نرسله مع رسالة النجاح
+                    if (hasWarning)
+                    {
+                        return Json(new { success = true, message = "تم الحفظ بنجاح", warning = message, warningType = warningType });
+                    }
+                    else
+                    {
+                        return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                    }
                 }
-
             }
             else
             {
@@ -297,9 +313,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return Json(new { success = false, message = "هناك خطأ ما" });
-
         }
-
 
 
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
