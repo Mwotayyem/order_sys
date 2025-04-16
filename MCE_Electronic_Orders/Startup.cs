@@ -89,7 +89,7 @@ namespace MCE_Electronic_Orders
             });
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromHours(8); // ��� ������ ������ ��� 8 �����
+                options.IdleTimeout = TimeSpan.FromHours(8); // ���33 ������ ������ ��� 8 �����
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
