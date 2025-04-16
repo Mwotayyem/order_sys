@@ -398,7 +398,7 @@ namespace MCE_Electronic_Orders.Controllers
                             data.Add(marketData);
                         }
                         reader.Close();
-                    }
+                    } 
                 }
                 catch (Exception ex)
                 {
