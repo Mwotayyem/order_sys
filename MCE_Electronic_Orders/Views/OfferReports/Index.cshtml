@@ -89,8 +89,60 @@
                             <small class="text-muted">يمكنك البحث في أي حقل من حقول النتائج (رقم العرض، اسم الصنف، الكمية...)</small>
                         </div>
                     </div>
-
                     <div class="table-responsive">
+                        <table class="table table-bordered table-striped table-hover" id="offersTable">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th onclick="sortTable(0)">رقم العرض</th>
+                                    <th onclick="sortTable(1)">رقم الصنف</th>
+                                    <th onclick="sortTable(2)">اسم الصنف</th>
+                                    <th onclick="sortTable(3)">السعر الحالي</th>
+                                    <th onclick="sortTable(4)">سعر العرض</th>
+                                    <th onclick="sortTable(5)">تكلفة MCE</th>
+                                    <th onclick="sortTable(6)">تكلفة الشركة</th>
+                                    <th onclick="sortTable(7)">الكمية</th>
+                                    <th onclick="sortTable(8)">إجمالي تكلفة الشركة</th>
+                                    <th onclick="sortTable(9)">إجمالي تكلفة MCE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="offersTableBody">
+                                @{
+                                    var pageSize = 20;
+                                    var pageCount = (int)Math.Ceiling(offers.Count / (double)pageSize);
+                                    var currentPage = 1;
+                                    var itemsToShow = offers.Skip((currentPage - 1) * pageSize).Take(pageSize);
+                                }
+
+                                @foreach (var item in itemsToShow)
+                                {
+                                    <tr>
+                                        <td>@item.OfferId</td>
+                                        <td>@item.ItemNo</td>
+                                        <td>@item.ItemShortName</td>
+                                        <td>@item.ItemCurrentPrice.ToString("N2")</td>
+                                        <td>@item.ItemOfferPrice.ToString("N2")</td>
+                                        <td>@item.ItemMceCost.ToString("N2")</td>
+                                        <td>@item.ItemCompanyCost.ToString("N2")</td>
+                                        <td>@item.ItemQuantity</td>
+                                        <td>@item.TotalCompanyCost.ToString("N2")</td>
+                                        <td>@item.TotalMceCost.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-light font-weight-bold">
+                                    <td colspan="7">الإجمالي</td>
+                                    <td id="totalQuantity">@offers.Sum(o => o.ItemQuantity)</td>
+                                    <td id="totalCompanyCost">@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
+                                    <td id="totalMceCost">@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                  
+
+                   @*  <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover" id="offersTable">
                             <thead class="thead-dark">
                                 <tr>
@@ -139,7 +191,7 @@
                                 </tr>
                             </tfoot>
                         </table>
-                    </div>
+                    </div> *@
 
                     <div class="d-flex justify-content-between align-items-center mt-3">
                         <div>
@@ -480,7 +532,31 @@
                 .catch(error => console.error("خطأ في طلب الخفقان:", error));
         }, 5 * 60 * 1000); // كل 5 دقائق
     </script>
+    <script>
+        let sortDirection = {};
 
+        function sortTable(colIndex) {
+            const table = document.getElementById("offersTable");
+            const tbody = table.querySelector("tbody");
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            const asc = !sortDirection[colIndex];
+            sortDirection[colIndex] = asc;
+
+            rows.sort((a, b) => {
+                let aText = a.children[colIndex].innerText.trim();
+                let bText = b.children[colIndex].innerText.trim();
+
+                let aVal = parseFloat(aText.replace(/,/g, '')) || aText;
+                let bVal = parseFloat(bText.replace(/,/g, '')) || bText;
+
+                return asc
+                    ? (aVal > bVal ? 1 : -1)
+                    : (aVal < bVal ? 1 : -1);
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+        }
+    </script>
     <style>
         .loading-overlay {
             display: none;

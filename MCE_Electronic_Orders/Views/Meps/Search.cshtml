@@ -115,6 +115,37 @@
                     <table class="table table-bordered table-striped table-hover" id="resultsTable">
                         <thead class="thead-dark">
                             <tr>
+                                <th onclick="sortTable2(0)">السنة</th>
+                                <th onclick="sortTable2(1)">رقم السوق</th>
+                                <th onclick="sortTable2(2)">اسم السوق</th>
+                                <th onclick="sortTable2(3)">رقم نقطة البيع</th>
+                                <th onclick="sortTable2(4)">رقم الإيصال</th>
+                                <th onclick="sortTable2(5)">رقم العميل</th>
+                                <th onclick="sortTable2(6)">المجموع</th>
+                                <th onclick="sortTable2(7)">قيمة الخصم</th>
+                                <th onclick="sortTable2(8)">نسبة الخصم %</th>
+                                <th onclick="sortTable2(9)">القيمة الصافية</th>
+                                <th onclick="sortTable2(10)">تاريخ الإنشاء</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td colspan="6" class="total-label text-end">المجموع الكلي:</td>
+                                <td id="totalSum" class="total-value"></td>
+                                <td id="discountSum" class="total-value"></td>
+                                <td class="total-value">-</td>
+                                <td id="netSum" class="total-value"></td>
+                                <td class="total-value">-</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+@*                 <div class="card-body table-responsive">
+                    <table class="table table-bordered table-striped table-hover" id="resultsTable">
+                        <thead class="thead-dark">
+                            <tr>
                                 <th>السنة</th>
                                 <th>رقم السوق</th>
                                 <th>اسم السوق</th>
@@ -141,7 +172,7 @@
 </tfoot>
                     </table>
                 </div>
-            </div>
+ *@            </div>
         </div>
 
         <!-- رسالة عدم وجود نتائج -->
@@ -323,6 +354,32 @@ function filterTable(searchValue) {
                 XLSX.writeFile(wb, "نتائج_البحث.xlsx");
             });
         });
+    </script>
+    <script>
+        let sortDirection2 = {};
+
+        function sortTable2(colIndex) {
+            const table = document.getElementById("resultsTable");
+            const tbody = table.querySelector("tbody");
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            const asc = !sortDirection2[colIndex];
+            sortDirection2[colIndex] = asc;
+
+            rows.sort((a, b) => {
+                let aText = a.children[colIndex].innerText.trim();
+                let bText = b.children[colIndex].innerText.trim();
+
+                // محاولة تحويل القيمة لرقم إن أمكن، وإلا يبقى نص
+                let aVal = parseFloat(aText.replace(/,/g, '')) || aText;
+                let bVal = parseFloat(bText.replace(/,/g, '')) || bText;
+
+                return asc
+                    ? (aVal > bVal ? 1 : -1)
+                    : (aVal < bVal ? 1 : -1);
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+        }
     </script>
 </body>
 </html>

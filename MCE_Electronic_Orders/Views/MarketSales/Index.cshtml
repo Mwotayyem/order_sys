@@ -249,6 +249,34 @@
         margin-bottom: 5px !important;
     }
 </style>
+<style>
+    /* نمط أيقونات الترتيب */
+    .sortable {
+        cursor: pointer;
+        position: relative;
+    }
+
+        .sortable:after {
+            content: '\25B2'; /* سهم لأعلى */
+            position: absolute;
+            right: 5px;
+            color: #ccc;
+            font-size: 12px;
+            opacity: 0.5;
+        }
+
+        .sortable.asc:after {
+            content: '\25B2'; /* سهم لأعلى */
+            opacity: 1;
+            color: white;
+        }
+
+        .sortable.desc:after {
+            content: '\25BC'; /* سهم لأسفل */
+            opacity: 1;
+            color: white;
+        }
+</style>
 <div class="container mt-4" dir="rtl">
     <h2 class="text-center mb-4"> تصفيرات السوق</h2>
     <div id="loader" class="text-center" style="display: none;">
@@ -531,5 +559,61 @@
             });
         }  
         </script>
-        
+    <script>
+        $(document).ready(function() {
+            // تطبيق فئة CSS على رؤوس الأعمدة القابلة للترتيب
+            $('.table thead th').addClass('sortable');
+
+            // إضافة معالج الحدث للنقر على رؤوس الأعمدة
+            $('.table thead th').click(function() {
+                sortTable($(this).index());
+            });
+        });
+
+        // دالة لترتيب الجدول
+        function sortTable(columnIndex) {
+            var table = document.querySelector('.table');
+            var tbody = table.querySelector('tbody');
+            var rows = Array.from(tbody.querySelectorAll('tr'));
+            var headerCells = table.querySelectorAll('th');
+            var headerCell = headerCells[columnIndex];
+
+            // تحديد اتجاه الترتيب (تصاعدي أو تنازلي)
+            var isAscending = !headerCell.classList.contains('asc');
+
+            // إزالة فئات الترتيب من جميع رؤوس الأعمدة
+            for (var i = 0; i < headerCells.length; i++) {
+                headerCells[i].classList.remove('asc', 'desc');
+            }
+
+            // إضافة فئة الترتيب الحالي
+            headerCell.classList.add(isAscending ? 'asc' : 'desc');
+
+            // ترتيب الصفوف
+            rows.sort(function(rowA, rowB) {
+                // الحصول على النص من الخلايا المراد مقارنتها
+                var cellA = rowA.cells[columnIndex].textContent.trim();
+                var cellB = rowB.cells[columnIndex].textContent.trim();
+
+                // محاولة التحويل إلى أرقام إذا كانت قيم رقمية
+                var numA = parseFloat(cellA.replace(/[^\d.-]/g, ''));
+                var numB = parseFloat(cellB.replace(/[^\d.-]/g, ''));
+
+                if (!isNaN(numA) && !isNaN(numB)) {
+                    // مقارنة كأرقام
+                    return isAscending ? numA - numB : numB - numA;
+                } else {
+                    // مقارنة كنصوص
+                    return isAscending ?
+                        cellA.localeCompare(cellB, 'ar') :
+                        cellB.localeCompare(cellA, 'ar');
+                }
+            });
+
+            // إعادة ترتيب الصفوف في الجدول
+            rows.forEach(function(row) {
+                tbody.appendChild(row);
+            });
+        }
+    </script>
     }

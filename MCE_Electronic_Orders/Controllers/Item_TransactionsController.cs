@@ -313,10 +313,9 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
 
-
         [HttpPost]
         public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
-            DateTime? startDate, DateTime? endDate, string agrmntNo)
+    DateTime? startDate, DateTime? endDate, string agrmntNo)
         {
             if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
             {
@@ -327,6 +326,7 @@ namespace MCE_Electronic_Orders.Controllers
             List<MarketDataModel> data = new List<MarketDataModel>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
+            // معالجة رقم الاتفاقية للحصول على أرقام المواد
             if (!string.IsNullOrEmpty(agrmntNo))
             {
                 var items = _context.CommdivViews
@@ -345,60 +345,59 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
 
+            // تعيين التواريخ الافتراضية إذا لم يتم توفيرها
+            startDate = startDate ?? DateTime.MinValue;
+            endDate = endDate ?? DateTime.MaxValue;
+
+            // تحويل مصفوفة الأسواق إلى سلسلة مفصولة بفواصل
+            string marketsString = string.Join(",", selectedMarkets);
+
             using (OracleConnection connection = new OracleConnection(connectionString))
             {
                 try
                 {
                     connection.Open();
 
-                    foreach (var marketId in selectedMarkets)
+                    using (OracleCommand command = new OracleCommand())
                     {
-                        foreach (var item in itemNo.Split(','))
+                        command.Connection = connection;
+                        command.CommandText = "BEGIN :result := MARKETSDATA.GET_SALES_DATA_BATCH(:itemNo, :marketList, :startDate, :endDate); END;";
+                        command.CommandType = CommandType.Text;
+                        command.BindByName = true;
+
+                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
+                        resultParam.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(resultParam);
+
+                        command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = itemNo });
+                        command.Parameters.Add(new OracleParameter("marketList", OracleDbType.Varchar2) { Value = marketsString });
+                        command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate ?? DateTime.MinValue });
+                        command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate ?? DateTime.MaxValue });
+
+                        command.ExecuteNonQuery();
+
+                        OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
+
+                        while (reader.Read())
                         {
-                            using (OracleCommand command = new OracleCommand())
+                            var marketData = new MarketDataModel
                             {
-                                command.Connection = connection;
-                                command.CommandText = "BEGIN :result := MARKETSDATA.GET_SALES_DATA(:itemNo, :marketId, :startDate, :endDate); END;";
-                                command.CommandType = CommandType.Text;
-                                command.BindByName = true;
-
-                                OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
-                                resultParam.Direction = ParameterDirection.Output;
-                                command.Parameters.Add(resultParam);
-
-                                command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = item });
-                                command.Parameters.Add(new OracleParameter("marketId", OracleDbType.Varchar2) { Value = marketId });
-                                command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date)
-                                { Value = startDate ?? DateTime.MinValue });
-                                command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date)
-                                { Value = endDate ?? DateTime.MaxValue });
-
-                                command.ExecuteNonQuery();
-
-                                OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
-
-                                while (reader.Read())
-                                {
-                                    var marketData = new MarketDataModel
-                                    {
-                                        MARKET_ID = reader["MARKET_ID"]?.ToString(),
-                                        MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
-                                        CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
-                                        ITEMNO = reader["ITEMNO"]?.ToString(),
-                                        ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
-                                        SaleQt = reader["SaleQt"] != DBNull.Value ? Convert.ToDecimal(reader["SaleQt"]) : 0,
-                                        ReturnQt = reader["ReturnQt"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnQt"]) : 0,
-                                        ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : 0,
-                                        ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
-                                        TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
-                                        DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
-                                        FINAL_DISCOUNT = reader["FINAL_DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["FINAL_DISCOUNT"]) : 0
-                                    };
-                                    data.Add(marketData);
-                                }
-                                reader.Close();
-                            }
+                                MARKET_ID = reader["MARKET_ID"]?.ToString(),
+                                MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
+                                CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
+                                ITEMNO = reader["ITEMNO"]?.ToString(),
+                                ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
+                                SaleQt = reader["SaleQt"] != DBNull.Value ? Convert.ToDecimal(reader["SaleQt"]) : 0,
+                                ReturnQt = reader["ReturnQt"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnQt"]) : 0,
+                                ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : 0,
+                                ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
+                                TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
+                                DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
+                                FINAL_DISCOUNT = reader["FINAL_DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["FINAL_DISCOUNT"]) : 0
+                            };
+                            data.Add(marketData);
                         }
+                        reader.Close();
                     }
                 }
                 catch (Exception ex)
@@ -408,7 +407,6 @@ namespace MCE_Electronic_Orders.Controllers
                                         $"نوع الخطأ: {ex.GetType().Name}\n" +
                                         $"مكان الخطأ: {ex.StackTrace}";
 
-                    // يمكن إضافة معلومات أكثر تفصيلاً للأخطاء المتعلقة بأوراكل
                     if (ex is OracleException oracleEx)
                     {
                         detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\n" +
@@ -416,27 +414,142 @@ namespace MCE_Electronic_Orders.Controllers
                                           $"خطأ قاعدة البيانات: {oracleEx.Message}";
                     }
 
-                    // إذا كان هناك استثناء داخلي
                     if (ex.InnerException != null)
                     {
                         detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\n" +
                                           $"تفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
                     }
 
-                    // تسجيل الخطأ في وحدة التحكم
                     Console.WriteLine(detailedError);
-
-                    // عرض الخطأ المفصل للمستخدم (في بيئة التطوير) أو تخزينه في ملف سجل
                     TempData["ErrorMessage"] = detailedError;
-
-                    // يمكنك أيضًا إضافة تسجيل للخطأ في ملف خاص أو نظام تسجيل
-                    // Logger.LogError(detailedError);
                 }
             }
-            SEARCH();
+
             return View(data);
-           
         }
+        //[HttpPost]
+        //public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
+        //    DateTime? startDate, DateTime? endDate, string agrmntNo)
+        //{
+        //    if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
+        //    {
+        //        TempData["ErrorMessage"] = "الرجاء إدخال رقم المادة أو رقم الاتفاقية";
+        //        return View("Search");
+        //    }
+
+        //    List<MarketDataModel> data = new List<MarketDataModel>();
+        //    string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+        //    if (!string.IsNullOrEmpty(agrmntNo))
+        //    {
+        //        var items = _context.CommdivViews
+        //            .Where(m => m.AgrmntNo == agrmntNo)
+        //            .Select(o => o.ItemCode)
+        //            .ToList();
+
+        //        if (items.Any())
+        //        {
+        //            itemNo = string.Join(",", items);
+        //        }
+        //        else
+        //        {
+        //            TempData["ErrorMessage"] = "لم يتم العثور على مواد لهذه الاتفاقية";
+        //            return RedirectToAction("SEARCH");
+        //        }
+        //    }
+
+        //    using (OracleConnection connection = new OracleConnection(connectionString))
+        //    {
+        //        try
+        //        {
+        //            connection.Open();
+
+        //            foreach (var marketId in selectedMarkets)
+        //            {
+        //                foreach (var item in itemNo.Split(','))
+        //                {
+        //                    using (OracleCommand command = new OracleCommand())
+        //                    {
+        //                        command.Connection = connection;
+        //                        command.CommandText = "BEGIN :result := MARKETSDATA.GET_SALES_DATA(:itemNo, :marketId, :startDate, :endDate); END;";
+        //                        command.CommandType = CommandType.Text;
+        //                        command.BindByName = true;
+
+        //                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
+        //                        resultParam.Direction = ParameterDirection.Output;
+        //                        command.Parameters.Add(resultParam);
+
+        //                        command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = item });
+        //                        command.Parameters.Add(new OracleParameter("marketId", OracleDbType.Varchar2) { Value = marketId });
+        //                        command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date)
+        //                        { Value = startDate ?? DateTime.MinValue });
+        //                        command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date)
+        //                        { Value = endDate ?? DateTime.MaxValue });
+
+        //                        command.ExecuteNonQuery();
+
+        //                        OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
+
+        //                        while (reader.Read())
+        //                        {
+        //                            var marketData = new MarketDataModel
+        //                            {
+        //                                MARKET_ID = reader["MARKET_ID"]?.ToString(),
+        //                                MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
+        //                                CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
+        //                                ITEMNO = reader["ITEMNO"]?.ToString(),
+        //                                ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
+        //                                SaleQt = reader["SaleQt"] != DBNull.Value ? Convert.ToDecimal(reader["SaleQt"]) : 0,
+        //                                ReturnQt = reader["ReturnQt"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnQt"]) : 0,
+        //                                ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : 0,
+        //                                ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
+        //                                TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
+        //                                DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
+        //                                FINAL_DISCOUNT = reader["FINAL_DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["FINAL_DISCOUNT"]) : 0
+        //                            };
+        //                            data.Add(marketData);
+        //                        }
+        //                        reader.Close();
+        //                    }
+        //                }
+        //            }
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // تسجيل معلومات الخطأ المفصلة
+        //            var detailedError = $"خطأ: {ex.Message}\n" +
+        //                                $"نوع الخطأ: {ex.GetType().Name}\n" +
+        //                                $"مكان الخطأ: {ex.StackTrace}";
+
+        //            // يمكن إضافة معلومات أكثر تفصيلاً للأخطاء المتعلقة بأوراكل
+        //            if (ex is OracleException oracleEx)
+        //            {
+        //                detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\n" +
+        //                                  $"مصدر الخطأ: {oracleEx.Source}\n" +
+        //                                  $"خطأ قاعدة البيانات: {oracleEx.Message}";
+        //            }
+
+        //            // إذا كان هناك استثناء داخلي
+        //            if (ex.InnerException != null)
+        //            {
+        //                detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\n" +
+        //                                  $"تفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
+        //            }
+
+        //            // تسجيل الخطأ في وحدة التحكم
+        //            Console.WriteLine(detailedError);
+
+        //            // عرض الخطأ المفصل للمستخدم (في بيئة التطوير) أو تخزينه في ملف سجل
+        //            TempData["ErrorMessage"] = detailedError;
+
+        //            // يمكنك أيضًا إضافة تسجيل للخطأ في ملف خاص أو نظام تسجيل
+        //            // Logger.LogError(detailedError);
+        //        }
+        //    }
+        //    SEARCH();
+        //    return View(data);
+
+        //}
         // إضافة نسخة GET للطريقة للتعامل مع التحميل الأولي للصفحة6565
 
         [HttpGet]
