@@ -1,5 +1,15 @@
 ﻿@model IEnumerable<MCE_Electronic_Orders.Models.MarketDataModel>
 
+@{
+    ViewData["Title"] = "استعلامات بيانات المبيعات";
+    var totalPages = ViewBag.TotalPages ?? 1;
+    var currentPage = ViewBag.CurrentPage ?? 1;
+    var pageSize = ViewBag.PageSize ?? 500;
+    var totalRecords = ViewBag.TotalRecords ?? 0;
+    var startRecord = totalRecords > 0 ? ((currentPage - 1) * pageSize + 1) : 0;
+    var endRecord = Math.Min(currentPage * pageSize, totalRecords);
+}
+
 <head>
     <title>استعلامات بيانات المبيعات</title>
     <style>
@@ -56,8 +66,8 @@
         .market-checkbox {
             margin-right: 8px;
         }
-
-        <style >
+    </style>
+    <style>
         .loading-overlay {
             display: none;
             position: fixed;
@@ -195,13 +205,17 @@
 <h2>استعلام بيانات المبيعات</h2>
 
 <form id="searchForm" asp-action="SEARCH" method="post">
+    <!-- إضافة حقول التصفيح المخفية -->
+    <input type="hidden" id="pageSize" name="pageSize" value="@pageSize" />
+    <input type="hidden" id="pageNumber" name="pageNumber" value="1" />
+
     <table>
         <tr>
             <td>
                 <div class="form-group">
                     <label for="itemNo">رقم المادة</label>
                     <input type="text" class="form-control" id="itemNo" name="itemNo"
-                           placeholder="أدخل رقم المادة" />
+                           placeholder="أدخل رقم المادة" value="@ViewBag.ItemNo" />
                 </div>
             </td>
 
@@ -209,7 +223,7 @@
                 <div class="form-group">
                     <label for="agrmntNo">رقم الاتفاقية</label>
                     <input type="text" class="form-control" id="agrmntNo" name="agrmntNo"
-                           placeholder="أدخل رقم الاتفاقية" />
+                           placeholder="أدخل رقم الاتفاقية" value="@ViewBag.AgrmntNo" />
                 </div>
             </td>
             <td>
@@ -218,38 +232,40 @@
                     <select id="lstMarkets" name="selectedMarkets" multiple multiselect-search="true"
                             multiselect-select-all="true" asp-items="ViewBag.CompName"
                             class="form-control">
+                        @if (ViewBag.SelectedMarkets != null)
+                        {
+                            @foreach (var market in ViewBag.SelectedMarkets)
+                            {
+                                <option value="@market" selected>@market</option>
+                            }
+                        }
                     </select>
-
                 </div>
             </td>
-            @* <td>
-            <div class="form-group">
-            <label for="year">السنة </label>
-            <input type="number" class="form-control" id="year" name="year" placeholder="أدخل السنة" />
-            </div>
-            </td> *@
             <td>
                 <div class="form-group">
                     <label for="startDate">من تاريخ</label>
-                    <input type="date" class="form-control" id="startDate" name="startDate" />
+                    <input type="date" class="form-control" id="startDate" name="startDate"
+                           value="@(ViewBag.StartDate?.ToString("yyyy-MM-dd"))" />
                 </div>
             </td>
             <td>
                 <div class="form-group">
                     <label for="endDate">إلى تاريخ</label>
-                    <input type="date" class="form-control" id="endDate" name="endDate" />
+                    <input type="date" class="form-control" id="endDate" name="endDate"
+                           value="@(ViewBag.EndDate?.ToString("yyyy-MM-dd"))" />
                 </div>
             </td>
             <td>
-                <button type="submit" class="btn btn-primary">بحث</button>
-
+                <button type="submit" class="btn btn-primary search-button">بحث</button>
             </td>
-            <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
-                <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
-            </div>
         </tr>
     </table>
 </form>
+
+<div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
+    <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
+</div>
 
 @if (TempData["ErrorMessage"] != null)
 {
@@ -257,82 +273,204 @@
         @TempData["ErrorMessage"]
     </div>
 }
+
 @if (Model != null && Model.Any())
 {
-    <h3>نتائج البحث</h3>
+    <h3>نتائج البحث - إجمالي السجلات: @totalRecords</h3>
+
     <div class="search-container">
         <input type="text" id="searchBox" placeholder="ابحث هنا..." class="search-box form-control">
     </div>
-    <td>
+
+    <div class="mb-3">
         <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
-    </td>
-    <table class="table table-bordered" id="transactionsTable">
-        <thead>
-            <tr>
-                <th class="sortable">رقم السوق</th>
-                <th class="sortable">اسم السوق</th>
-                <th class="sortable">السنة</th>
-                <th class="sortable">رقم المادة</th>
-                <th class="sortable">اسم المادة</th>
-                <th>كمية المبيعات</th>
-                <th>كمية المرتجع</th>
-                <th>صافي الكمية</th>
-                <th>السعر</th>
-                <th>المجموع</th>
-               @*  <th>الخصم</th> *@
-                <th>صافي الخصم</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.MARKET_ID</td>
-                    <td>@item.MARKET_NAME</td>
-                    <td>@item.CURYEAR</td>
-                    <td>@item.ITEMNO</td>
-                    <td>@item.ITEMSHORTNAME</td>
-                    <td>@item.SaleQt.ToString("N2")</td>
-                    <td>@item.ReturnQt.ToString("N2")</td>
-                    <td>@item.ITEMQTY.ToString("N2")</td>
-                    <td>@item.ITEMPRICE.ToString("N2")</td>
-                    <td>@item.TOTAL_PRICE.ToString("N2")</td>
-                   @*  <td>@item.DISCOUNT.ToString("N2")</td> *@
-                    <td>@item.FINAL_DISCOUNT.ToString("N2")</td>
-                </tr>
-            }
-        </tbody>
-        <div class="pagination-container mt-4">
-        </div>
-    </table>
-    <td>
-        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
-    </td>
-    <div class="d-flex justify-content-between align-items-center">
-        <div class="pagination-info">
-            عرض <span id="startRecord">0</span> إلى <span id="endRecord">0</span> من <span id="totalRecords">0</span> سجل
-        </div>
-        <ul class="pagination"></ul>
     </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered" id="transactionsTable">
+            <thead>
+                <tr>
+                    <th class="sortable">رقم السوق</th>
+                    <th class="sortable">اسم السوق</th>
+                    <th class="sortable">السنة</th>
+                    <th class="sortable">رقم المادة</th>
+                    <th class="sortable">اسم المادة</th>
+                    <th>كمية المبيعات</th>
+                    <th>كمية المرتجع</th>
+                    <th>صافي الكمية</th>
+                    <th>السعر</th>
+                    <th>المجموع</th>
+                    <th>صافي الخصم</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.MARKET_ID</td>
+                        <td>@item.MARKET_NAME</td>
+                        <td>@item.CURYEAR</td>
+                        <td>@item.ITEMNO</td>
+                        <td>@item.ITEMSHORTNAME</td>
+                        <td>@item.SaleQt.ToString("N2")</td>
+                        <td>@item.ReturnQt.ToString("N2")</td>
+                        <td>@item.ITEMQTY.ToString("N2")</td>
+                        <td>@item.ITEMPRICE.ToString("N2")</td>
+                        <td>@item.TOTAL_PRICE.ToString("N2")</td>
+                        <td>@item.FINAL_DISCOUNT.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mb-3">
+        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
+    </div>
+
+    <!-- قسم التصفيح -->
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="pagination-info">
+            عرض <span id="startRecord">@startRecord</span> إلى <span id="endRecord">@endRecord</span> من <span id="totalRecords">@totalRecords</span> سجل
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <ul class="pagination" id="paginationContainer">
+                @if (currentPage > 1)
+                {
+                    <li class="page-item">
+                        <a class="page-link page-nav" data-page="1" href="javascript:void(0);">الصفحة الأولى</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link page-nav" data-page="@(currentPage - 1)" href="javascript:void(0);">السابق</a>
+                    </li>
+                }
+
+                @{
+                    var startPage = Math.Max(1, currentPage - 2);
+                    var endPage = Math.Min(totalPages, currentPage + 2);
+
+                    for (var i = startPage; i <= endPage; i++)
+                    {
+                        if (i == currentPage)
+                        {
+                            <li class="page-item active">
+                                <a class="page-link" href="javascript:void(0);">@i</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="page-item">
+                                <a class="page-link page-nav" data-page="@i" href="javascript:void(0);">@i</a>
+                            </li>
+                        }
+                    }
+                }
+
+                @if (currentPage < totalPages)
+                {
+                    <li class="page-item">
+                        <a class="page-link page-nav" data-page="@(currentPage + 1)" href="javascript:void(0);">التالي</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link page-nav" data-page="@totalPages" href="javascript:void(0);">الصفحة الأخيرة</a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <!-- ملخص البيانات -->
     <div class="summary-section mt-4 d-flex" style="gap: 20px;">
         <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>إجمالي الكمية</h5>
-            <p><strong>@Model.Sum(m => m.ITEMQTY)</strong></p>
+            <h5>إجمالي الكمية (للصفحة الحالية)</h5>
+            <p><strong>@Model.Sum(m => m.ITEMQTY).ToString("N2")</strong></p>
         </div>
         <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>إجمالي المبلغ</h5>
+            <h5>إجمالي المبلغ (للصفحة الحالية)</h5>
             <p><strong>@Model.Sum(m => m.TOTAL_PRICE).ToString("N2")</strong></p>
         </div>
-       @*  <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>إجمالي الخصم</h5>
-            <p><strong>@Model.Sum(m => m.DISCOUNT).ToString("N2")</strong></p>
-        </div> *@
+        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
+            <h5>صافي الخصم (للصفحة الحالية)</h5>
+            <p><strong>@Model.Sum(m => m.FINAL_DISCOUNT).ToString("N2")</strong></p>
+        </div>
     </div>
 }
 else
 {
     <p>لا توجد بيانات للعرض.</p>
- }
+}
+@section Scripts 
+{
+    <script>
+        $(document).ready(function() {
+            // التعامل مع أحداث النقر على روابط التصفيح
+            $(document).on('click', '.page-nav', function() {
+                var pageNumber = $(this).data('page');
+                $('#pageNumber').val(pageNumber);
+                $('#searchForm').submit();
+
+                // إظهار صورة التحميل
+                $('#loading-spinner').show();
+            });
+
+            // التعامل مع تقديم نموذج البحث
+            $('#searchForm').on('submit', function() {
+                // استعادة رقم الصفحة إلى 1 عند تغيير معايير البحث
+                if (!$(this).hasClass('pagination-submit')) {
+                    $('#pageNumber').val(1);
+                }
+
+                // إظهار صورة التحميل
+                $('#loading-spinner').show();
+            });
+
+            // البحث في الجدول
+            $("#searchBox").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $("#transactionsTable tbody tr").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                });
+            });
+
+            // ترتيب الجدول عند النقر على رأس العمود
+            $("th.sortable").click(function() {
+                var table = $(this).parents("table").eq(0);
+                var rows = table.find("tr:gt(0)").toArray().sort(comparer($(this).index()));
+                this.asc = !this.asc;
+                if (!this.asc) {
+                    rows = rows.reverse();
+                }
+                for (var i = 0; i < rows.length; i++) {
+                    table.append(rows[i]);
+                }
+
+                // إضافة رمز السهم للإشارة إلى اتجاه الترتيب
+                $("th.sortable").removeClass("sorted-asc sorted-desc");
+                $(this).addClass(this.asc ? "sorted-asc" : "sorted-desc");
+            });
+
+            function comparer(index) {
+                return function(a, b) {
+                    var valA = getCellValue(a, index);
+                    var valB = getCellValue(b, index);
+                    return $.isNumeric(valA) && $.isNumeric(valB) ? valA - valB : valA.toString().localeCompare(valB);
+                };
+            }
+
+            function getCellValue(row, index) {
+                return $(row).children("td").eq(index).text();
+            }
+
+            // تصدير البيانات إلى ملف Excel
+            $("#exportToExcel").click(function() {
+                var table = document.getElementById("transactionsTable");
+                var wb = XLSX.utils.table_to_book(table, {sheet: "بيانات المبيعات"});
+                XLSX.writeFile(wb, "بيانات_المبيعات.xlsx");
+            });
+        });
+    </script>
 <script>
     $(document).ready(function () {
         const rowsPerPage = 10;
@@ -861,4 +999,5 @@ else
         }
     });
 </script>
+}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
