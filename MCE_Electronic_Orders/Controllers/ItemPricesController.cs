@@ -10,6 +10,9 @@ using System.IO;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
 using DocumentFormat.OpenXml.Office.Word;
+using Oracle.ManagedDataAccess.Client;
+using System.Data;
+using Microsoft.Extensions.Configuration;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -18,10 +21,12 @@ namespace MCE_Electronic_Orders.Controllers
     public class ItemPricesController : Controller
     {
         private readonly ModelContext _context;
+        private readonly IConfiguration _configuration;
 
-        public ItemPricesController(ModelContext context)
+        public ItemPricesController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         // GET: ItemPrices
@@ -179,5 +184,133 @@ namespace MCE_Electronic_Orders.Controllers
     {
         return _context.ItemPrices.Any(e => e.ItemCode == id);
     }
-}
+        [HttpGet]
+        public IActionResult Performance()
+        {
+            LoadMarkets();
+            return View();
+        }
+
+        [HttpPost]
+        public IActionResult Performance([FromForm] string[] selectedMarket, [FromForm] DateTime startDate, [FromForm] DateTime endDate)
+        {
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+            List<SalesResult> salesResults = new List<SalesResult>();
+
+            try
+            {
+                if ((endDate - startDate).TotalDays > 7)
+                {
+                    ViewBag.ErrorMessage = "لا يمكن اختيار فترة أكثر من 7 أيام.";
+                    LoadMarkets();
+                    return View();
+                }
+
+                if (selectedMarket == null || selectedMarket.Length != 1)
+                {
+                    ViewBag.ErrorMessage = "يرجى اختيار سوق واحد فقط.";
+                    LoadMarkets();
+                    return View();
+                }
+
+                using (var connection = new OracleConnection(connectionString))
+                {
+                    connection.Open();
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandText = @"
+                    SELECT 
+                        BRANCHNO,
+                        TRUNC(CURDATETIME) AS RECEIPT_DATE,
+                        SUM(TOTAL) AS TOTAL_PER_DAY
+                    FROM 
+                        ALL_MCE.TBL_IN_POSRECEIPT
+                    WHERE 
+                        TRUNC(CURDATETIME) BETWEEN TO_DATE(:startDate, 'DD/MM/RRRR')
+                        AND TO_DATE(:endDate, 'DD/MM/RRRR')
+                        AND BRANCHNO = :branchno
+                    GROUP BY 
+                        TRUNC(CURDATETIME), BRANCHNO
+                    ORDER BY 
+                        TRUNC(CURDATETIME)
+                ";
+
+                        command.Parameters.Add(":startDate", OracleDbType.Varchar2).Value = startDate.ToString("dd/MM/yyyy");
+                        command.Parameters.Add(":endDate", OracleDbType.Varchar2).Value = endDate.ToString("dd/MM/yyyy");
+                        command.Parameters.Add(":branchno", OracleDbType.Int32).Value = Convert.ToInt32(selectedMarket[0]);
+
+                        using (var reader = command.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                salesResults.Add(new SalesResult
+                                {
+                                    SaleDate = reader.GetDateTime(reader.GetOrdinal("RECEIPT_DATE")),
+                                    TotalSales = reader.GetDecimal(reader.GetOrdinal("TOTAL_PER_DAY"))
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (!salesResults.Any())
+                {
+                    ViewBag.NoDataMessage = "لا توجد بيانات مبيعات للفترة المحددة.";
+                }
+
+                string storeName = _context.OrdersMarkets
+                    .Where(m => m.StoreCode.ToString() == selectedMarket[0])
+                    .Select(m => m.MarketName)
+                    .FirstOrDefault() ?? "غير معروف";
+
+                var viewModel = new PerformanceViewModel
+                {
+                    SalesResults = salesResults,
+                    StartDate = startDate,
+                    EndDate = endDate,
+                    SelectedMarkets = selectedMarket,
+                    MarketName = storeName,
+                    TotalSales = salesResults.Sum(s => s.TotalSales)
+                };
+
+                LoadMarkets();
+                return View(viewModel);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.ErrorMessage = "حدث خطأ: " + ex.Message;
+                LoadMarkets();
+                return View();
+            }
+        }
+
+        private void LoadMarkets()
+        {
+            var markets = (from OrdersMarkets in _context.OrdersMarkets
+                           select new SelectListItem
+                           {
+                               Text = OrdersMarkets.MarketName,
+                               Value = OrdersMarkets.StoreCode.ToString()
+                           }).ToList();
+
+            markets = markets.OrderBy(v => v.Text).Distinct().ToList();
+            ViewBag.CompName = new MultiSelectList(markets, "Value", "Text");
+        }
+
+        public class SalesResult
+        {
+            public DateTime SaleDate { get; set; }
+            public decimal TotalSales { get; set; }
+        }
+
+        public class PerformanceViewModel
+        {
+            public List<SalesResult> SalesResults { get; set; } = new List<SalesResult>();
+            public DateTime StartDate { get; set; }
+            public DateTime EndDate { get; set; }
+            public string[] SelectedMarkets { get; set; } = Array.Empty<string>();
+            public string MarketName { get; set; } = string.Empty;
+            public decimal TotalSales { get; set; }
+        }
+    }
 }

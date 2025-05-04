@@ -1,0 +1,239 @@
+﻿@model MCE_Electronic_Orders.Controllers.ItemPricesController.PerformanceViewModel
+@using MCE_Electronic_Orders.Controllers
+@{
+    ViewData["Title"] = "تقرير الأداء";
+}
+
+<div class="container">
+    <h2 class="text-center mb-4">تقرير المبيعات اليومي</h2>
+
+    <!-- فورم البحث -->
+    <form asp-action="Performance" method="post" class="card p-4 mb-4 bg-primary rounded shadow">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="lstMarkets" class="text-white">اختر السوق</label>
+                <select id="lstMarkets" name="selectedMarket" class="form-control text-dark" asp-items="ViewBag.CompName">
+                    <option value="">-- اختر السوق --</option>
+                </select>
+                <small class="form-text text-white">يرجى اختيار سوق واحد فقط</small>
+            </div>
+
+
+            <div class="col-md-4">
+                <label for="startDate" class="text-white">من تاريخ</label>
+                <input type="date" class="form-control" id="startDate" name="startDate" value="@(Model?.StartDate.ToString("yyyy-MM-dd"))" required />
+            </div>
+
+            <div class="col-md-4">
+                <label for="endDate" class="text-white">إلى تاريخ</label>
+                <input type="date" class="form-control" id="endDate" name="endDate" value="@(Model?.EndDate.ToString("yyyy-MM-dd"))" required />
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <button type="submit" class="btn btn-light px-5">بحث</button>
+        </div>
+    </form>
+
+    <!-- رسائل -->
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-danger mt-3">
+            @ViewBag.ErrorMessage
+        </div>
+    }
+
+    @if (ViewBag.NoDataMessage != null)
+    {
+        <div class="alert alert-warning mt-3">
+            @ViewBag.NoDataMessage
+        </div>
+    }
+
+    <!-- عرض الرسم البياني والجدول -->
+    @if (Model?.SalesResults != null && Model.SalesResults.Any())
+    {
+        <div class="card mt-4">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">تقرير المبيعات - @Model.MarketName</h4>
+                <small>من @Model.StartDate.ToString("yyyy-MM-dd") إلى @Model.EndDate.ToString("yyyy-MM-dd")</small>
+            </div>
+
+            <div class="card-body">
+                <!-- أزرار التبديل بين الجدول والرسم البياني -->
+                <div class="mb-4 text-center">
+                    <div class="btn-group" role="group" aria-label="طريقة العرض">
+                        <button type="button" class="btn btn-primary px-4" id="showChartBtn">الرسم البياني</button>
+                        <button type="button" class="btn btn-outline-primary px-4" id="showTableBtn">الجدول</button>
+                    </div>
+                </div>
+
+                <!-- منطقة الرسم البياني -->
+                <div id="chartView">
+                    <!-- إعدادات الرسم البياني -->
+                    <div class="mb-3 text-center">
+                        <label for="chartTypeSelect" class="form-label d-inline-block m-0 me-2">نوع الرسم البياني:</label>
+                        <select id="chartTypeSelect" class="form-select w-auto d-inline-block">
+                            <option value="bar">عمودي (Bar)</option>
+                            <option value="line">خطّي (Line)</option>
+                            <option value="pie">دائري (Pie)</option>
+                        </select>
+                    </div>
+
+                    <!-- الرسم البياني - في المنتصف -->
+                    <div class="d-flex justify-content-center align-items-center">
+                        <div class="chart-container mb-4" style="position: relative; height:60vh; width:85%; max-width:800px; margin:0 auto;">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- منطقة الجدول - مخفية في البداية -->
+                <div id="tableView" style="display: none;">
+                    <div class="d-flex justify-content-center">
+                        <table class="table table-bordered table-striped text-center" style="max-width: 800px;">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>إجمالي المبيعات (دينار)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.SalesResults)
+                                {
+                                    <tr>
+                                        <td>@item.SaleDate.ToString("yyyy-MM-dd")</td>
+                                        <td>@item.TotalSales.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- سكربتات -->
+<script src="~/js/multiselect-dropdown.js"></script>
+<!-- CSS -->
+<script src="~/js/chart.js"></script>
+@section Scripts {
+    <script type="text/javascript">
+        $(document).ready(function () {
+            // تمت إزالة تهيئة multiselect لأننا نستخدم قائمة منسدلة عادية
+
+            if (!$('#startDate').val()) {
+                $('#startDate').val(new Date().toISOString().split('T')[0]);
+            }
+            if (!$('#endDate').val()) {
+                $('#endDate').val(new Date().toISOString().split('T')[0]);
+            }
+        });
+
+        @if (Model?.SalesResults != null && Model.SalesResults.Any())
+        {
+            <text>
+                    var salesChart;
+                    document.addEventListener('DOMContentLoaded', function () {
+                                var ctx = document.getElementById('salesChart').getContext('2d');
+
+                    var chartData = {
+                        labels: [@Html.Raw(string.Join(",", Model.SalesResults.Select(s => $"'{s.SaleDate:yyyy-MM-dd}'")))],
+                    datasets: [{
+                        label: 'المبيعات اليومية (دينار)',
+                    data: [@string.Join(",", Model.SalesResults.Select(s => s.TotalSales))],
+                    backgroundColor: [
+                    'rgba(54, 162, 235, 0.2)',
+                    'rgba(255, 206, 86, 0.2)',
+                    'rgba(75, 192, 192, 0.2)'
+                    ],
+                    borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1
+                                    }]
+                                };
+
+                    function renderChart(type) {
+                                    if (salesChart) salesChart.destroy();
+                    salesChart = new Chart(ctx, {
+                        type: type,
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        title: {
+                        display: true,
+                    text: 'تقرير المبيعات اليومية - @Model.MarketName'
+                                                }
+                                            },
+                    scales: type === 'pie' ? { } : {
+                        y: {
+                        beginAtZero: true
+                                                }
+                                            }
+                                        }
+                                    });
+                                }
+
+                    renderChart('bar');
+
+                    document.getElementById('chartTypeSelect').addEventListener('change', function () {
+                        renderChart(this.value);
+                                });
+
+                    // إدارة التبديل بين الرسم البياني والجدول
+                    const chartView = document.getElementById('chartView');
+                    const tableView = document.getElementById('tableView');
+                    const showChartBtn = document.getElementById('showChartBtn');
+                    const showTableBtn = document.getElementById('showTableBtn');
+
+                    // تحديد الحالة النشطة للأزرار
+                    function setActiveButton(isChartActive) {
+                                    if (isChartActive) {
+                        showChartBtn.classList.remove('btn-outline-primary');
+                    showChartBtn.classList.add('btn-primary');
+                    showTableBtn.classList.remove('btn-primary');
+                    showTableBtn.classList.add('btn-outline-primary');
+                                    } else {
+                        showTableBtn.classList.remove('btn-outline-primary');
+                    showTableBtn.classList.add('btn-primary');
+                    showChartBtn.classList.remove('btn-primary');
+                    showChartBtn.classList.add('btn-outline-primary');
+                                    }
+                                }
+
+                    // عرض الرسم البياني
+                    showChartBtn.addEventListener('click', function () {
+                        tableView.style.display = 'none';
+                    chartView.style.display = 'block';
+                    setActiveButton(true);
+                                });
+
+                    // عرض الجدول
+                    showTableBtn.addEventListener('click', function () {
+                        chartView.style.display = 'none';
+                    tableView.style.display = 'block';
+                    setActiveButton(false);
+                                });
+                            });
+            </text>
+        }
+    </script>
+    <script>
+        $(document).ready(function () {
+            $('#lstMarkets').select2({
+                placeholder: "اختر السوق",
+                allowClear: true,
+                width: '100%',
+                dir: "rtl"
+            });
+        });
+    </script>
+
+}
