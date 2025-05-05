@@ -1,0 +1,171 @@
+﻿@model List<MCE_Electronic_Orders.Models.CompanyViewModel>
+
+@{
+    var year = ViewBag.Year;
+    var fromDate = ViewBag.QueryFromDate;
+    var toDate = ViewBag.QueryToDate;
+    var todayDate = ViewBag.TodayDate;
+}
+
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white text-center">
+            <h4>تقرير الشركات للفترة من @fromDate إلى @toDate (السنة: @year)</h4>
+            <h6>تاريخ إنشاء التقرير: @todayDate</h6>
+        </div>
+        <div class="card-body">
+            @if (Model != null && Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="companiesTable">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>اسم الشركة</th>
+                                <th>عدد العروض</th>
+                                <th>إجمالي الفروقات</th>
+                                <th>نصيب الشركة</th>
+                                <th>نصيب المؤسسة</th>
+                                @* <th>مرتجعات</th> *@
+                                <th>تفاصيل</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var company in Model)
+                            {
+                                <tr>
+                                    <td>@company.CompanyCode</td>
+                                    <td>@company.CompanyName</td>
+                                    <td>@company.OffersCount</td>
+                                    <td>@company.TotalDifference.ToString("N2")</td>
+                                    <td>@company.TotalCompanyShare.ToString("N2")</td>
+                                    <td>@company.TotalMCEShare.ToString("N2")</td>
+                                    @* <td>@company.TotalReturnedItems</td> *@
+                                    <td>
+                                        <button class="btn btn-info btn-sm toggle-details" data-company="@company.CompanyCode">
+                                            <i class="fa fa-plus"></i> عرض التفاصيل
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr class="details-row" id="details-@company.CompanyCode" style="display: none;">
+                                    <td colspan="8">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h5>عروض  @company.CompanyName</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <table class="table table-sm table-bordered">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>رقم العرض</th>
+                                                            <th>وصف العرض</th>
+                                                            <th>فترة العرض</th>
+                                                            <th>الحالة</th>
+                                                            <th>الفرق</th>
+                                                            <th>ح.الشركة</th>
+                                                            <th>ح.المؤسسة</th>
+                                                            @* <th>مرتجعات</th> *@
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach (var offer in company.OfferData)
+                                                        {
+                                                            <tr>
+                                                                <td>@offer.OfferNo</td>
+                                                                <td>@offer.OfferDesc</td>
+                                                                <td>
+                                                                    @if (offer.OfferStartDate.HasValue && offer.OfferEndDate.HasValue)
+                                                                    {
+                                                                        @($"{offer.OfferStartDate.Value.ToString("dd/MM/yyyy")} - {offer.OfferEndDate.Value.ToString("dd/MM/yyyy")}")
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span>غير محدد</span>
+                                                                    }
+                                                                </td>
+                                                                <td>
+                                                                    @{
+                                                                        string statusClass = "";
+                                                                        string statusText = "";
+
+                                                                        switch (offer.OfferStatus)
+                                                                        {
+                                                                            case MCE_Electronic_Orders.Models.OfferStatus.Active:
+                                                                                statusClass = "badge badge-success";
+                                                                                statusText = "نشط";
+                                                                                break;
+                                                                            case MCE_Electronic_Orders.Models.OfferStatus.Ended:
+                                                                                statusClass = "badge badge-danger";
+                                                                                statusText = "منتهي";
+                                                                                break;
+                                                                            case MCE_Electronic_Orders.Models.OfferStatus.NotStarted:
+                                                                                statusClass = "badge badge-warning";
+                                                                                statusText = "لم يبدأ بعد";
+                                                                                break;
+                                                                        }
+                                                                    }
+                                                                    <span class="@statusClass">@statusText</span>
+                                                                </td>
+                                                                <td>@offer.Difference.ToString("N2")</td>
+                                                                <td>@offer.CompanyShare.ToString("N2")</td>
+                                                                <td>@offer.MCEShare.ToString("N2")</td>
+                                                               @*  <td>@offer.ReturnedItems</td> *@
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr class="bg-light">
+                                                            <th colspan="4">المجموع</th>
+                                                            <th>@company.TotalDifference.ToString("N2")</th>
+                                                            <th>@company.TotalCompanyShare.ToString("N2")</th>
+                                                            <th>@company.TotalMCEShare.ToString("N2")</th>
+                                                           @*  <th>@company.TotalReturnedItems</th> *@
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-secondary text-white">
+                                <th colspan="3">المجموع الكلي</th>
+                                <th>@Model.Sum(c => c.TotalDifference).ToString("N2")</th>
+                                <th>@Model.Sum(c => c.TotalCompanyShare).ToString("N2")</th>
+                                <th>@Model.Sum(c => c.TotalMCEShare).ToString("N2")</th>
+                                @* <th>@Model.Sum(c => c.TotalReturnedItems)</th> *@
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <script>
+                    $(function() {
+                        // تبديل ظهور تفاصيل الشركة
+                        $(".toggle-details").on("click", function() {
+                            var companyId = $(this).data("company");
+                            var detailsRow = $("#details-" + companyId);
+
+                            if (detailsRow.is(":visible")) {
+                                detailsRow.hide();
+                                $(this).html('<i class="fa fa-plus"></i> عرض التفاصيل');
+                            } else {
+                                detailsRow.show();
+                                $(this).html('<i class="fa fa-minus"></i> إخفاء التفاصيل');
+                            }
+                        });
+                    });
+                </script>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    لا توجد بيانات للشركات حسب معايير البحث المحددة.
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,455 @@
+﻿@model List<MCE_Electronic_Orders.Models.OfferRepoData>
+@{
+            // إضافة مراجع لمكتبات JavaScript اللازمة
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js"></script>
+}
+
+@if (Model != null && Model.Any())
+{
+    // تجميع البيانات حسب السوق
+    var marketGroups = Model.GroupBy(item => item.BRANCHNO).ToList();
+    var totalAllMarkets = Model.Sum(x => x.Total);
+    var totalOffersCount = Model.Select(x => x.OFFER_NO).Distinct().Count();
+
+    // تحديد العروض غير المنتهية (التي تم بيعها بعد تاريخ انتهاء العرض)
+    var nonEndedOffers = Model.Where(x => x.IsNonEndedOffer())
+                              .OrderBy(x => x.OFFER_NO)
+                              .ToList();
+
+    // الحصول على تواريخ الاستعلام
+    var queryFromDate = ViewBag.QueryFromDate;
+    var queryToDate = ViewBag.QueryToDate;
+    var todayDate = ViewBag.TodayDate;
+
+    // تجميع العروض حسب حالتها الحالية (بناءً على تاريخ اليوم)
+    var currentActiveOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.Active).ToList();
+    var currentEndedOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.Ended).ToList();
+    var currentNotStartedOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.NotStarted).ToList();
+
+    <!-- إضافة حقل البحث -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">خيارات البحث والتصفية</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-2">
+                    <label for="searchOfferNo" class="form-label">رقم العرض</label>
+                    <input type="text" id="searchOfferNo" class="form-control" placeholder="أدخل رقم العرض">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label for="searchOfferDesc" class="form-label">وصف العرض</label>
+                    <input type="text" id="searchOfferDesc" class="form-control" placeholder="أدخل وصف العرض">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label for="searchMarket" class="form-label">السوق</label>
+                    <select id="searchMarket" class="form-select">
+                        <option value="">جميع الأسواق</option>
+                        @foreach (var market in Model.Select(x => new { x.BRANCHNO, x.MARKET_NAME }).Distinct())
+                        {
+                            <option value="@market.BRANCHNO">@market.MARKET_NAME (@market.BRANCHNO)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button id="resetFilters" class="btn btn-outline-secondary">إعادة تعيين</button>
+            </div>
+        </div>
+    </div>
+
+    // عرض ملخص حالة العروض (حسب تاريخ اليوم)
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">ملخص حالة العروض (حسب التاريخ الحالي: @todayDate)</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="alert alert-success text-center">
+                        <h4>@currentActiveOffers.Count</h4>
+                        <p>عروض نشطة حالياً</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-secondary text-center">
+                        <h4>@currentNotStartedOffers.Count</h4>
+                        <p>عروض لم تبدأ بعد</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-warning text-center">
+                        <h4>@currentEndedOffers.Count</h4>
+                        <p>عروض منتهية</p>
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-light">
+                <p class="mb-0"><strong>فترة الاستعلام:</strong> من @queryFromDate إلى @queryToDate</p>
+                <p class="mb-0 text-info"><i class="fas fa-info-circle"></i> ملاحظة: قد تختلف فترة الاستعلام عن فترة سريان العروض</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="market-tables-container">
+        @foreach (var marketGroup in marketGroups)
+        {
+            var marketData = marketGroup.ToList();
+            var marketName = marketData.First().MARKET_NAME;
+            var marketCode = marketData.First().BRANCHNO;
+            var totalOffers = marketData.Count;
+            var totalItemsSum = marketData.Sum(x => x.Total);
+
+            <div class="market-section" data-market="@marketCode">
+                <div class="table-responsive mb-4">
+                    <table class="table table-striped table-bordered table-hover offers-table">
+                        <!-- عنوان السوق -->
+                        <thead class="thead-dark">
+                            <tr>
+                                <th colspan="7" class="text-center table-dark">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; direction: rtl;">
+                                        <span>السوق: @marketCode</span>
+                                        <span>@marketName</span>
+                                        <span>السنة: @ViewBag.Year</span>
+                                    </div>
+                                </th>
+                            </tr>
+                            <!-- عناوين الأعمدة -->
+                            <tr>
+                                <th class="text-center sortable" data-column="offer-no">
+                                    رقم العرض <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center">وصف العرض</th>
+                                <th class="text-center sortable" data-column="total">
+                                    الفروقات <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center sortable" data-column="offer-start">
+                                    فترة العرض <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center sortable" data-column="sales-start">
+                                    فترة المبيعات <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center">حالة العرض حالياً</th>
+                                <th class="text-center">حالة المبيعات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in marketData.OrderBy(x => x.OFFER_NO))
+                            {
+                                <tr class="offer-row">
+                                    <td class="text-center" data-offer-no="@item.OFFER_NO">@item.OFFER_NO</td>
+                                    <td data-offer-desc="@item.OFFER_DESC">@item.OFFER_DESC</td>
+                                    <td class="text-center" data-total="@item.Total">@item.Total.ToString("N3")</td>
+                                    <td class="text-center"
+                                        data-offer-start="@(item.OFFER_START_DATE?.ToString("yyyyMMdd") ?? "00000000")"
+                                        data-offer-end="@(item.OFFER_END_DATE?.ToString("yyyyMMdd") ?? "00000000")">
+                                        @(item.OFFER_START_DATE?.ToString("dd/MM/yyyy") ?? "-")
+                                        إلى
+                                        @(item.OFFER_END_DATE?.ToString("dd/MM/yyyy") ?? "-")
+                                    </td>
+                                    <td class="text-center"
+                                        data-sales-start="@(item.FIRST_SALE_DATE?.ToString("yyyyMMdd") ?? "00000000")"
+                                        data-sales-end="@(item.LAST_SALE_DATE?.ToString("yyyyMMdd") ?? "00000000")">
+                                        @(item.FIRST_SALE_DATE?.ToString("dd/MM/yyyy") ?? "-")
+                                        إلى
+                                        @(item.LAST_SALE_DATE?.ToString("dd/MM/yyyy") ?? "-")
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge @GetStatusBadgeClass(item.CurrentStatus)">@item.GetCurrentStatusText()</span>
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.IsNonEndedOffer())
+                                        {
+                                            <span class="badge bg-danger">بيع بعد انتهاء العرض</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-dark">طبيعي</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <!-- المجاميع لكل سوق -->
+                        <tfoot>
+                            <tr class="bg-light">
+                                <td colspan="2" class="text-center"><strong>المجموع</strong></td>
+                                <td class="text-center"><strong>@totalItemsSum.ToString("N3")</strong></td>
+                                <td colspan="4"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- جدول العروض غير المنتهية (التي تم بيعها بعد تاريخ انتهاء العرض) -->
+    @if (nonEndedOffers.Any())
+    {
+        <div class="card mb-4" id="nonEndedOffersSection">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">تحذير: العروض التي تم بيعها بعد تاريخ انتهائها</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered table-hover" id="nonEndedOffersTable">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th class="text-center sortable" data-column="offer-no">
+                                    رقم العرض <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center">وصف العرض</th>
+                                <th class="text-center sortable" data-column="market">
+                                    السوق <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center sortable" data-column="end-date">
+                                    تاريخ نهاية العرض <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center sortable" data-column="last-sale">
+                                    تاريخ آخر بيع <i class="fas fa-sort"></i>
+                                </th>
+                                <th class="text-center sortable" data-column="days-after">
+                                    عدد الأيام بعد النهاية <i class="fas fa-sort"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in nonEndedOffers)
+                            {
+                                var daysAfterEnd = (item.LAST_SALE_DATE.Value - item.OFFER_END_DATE.Value).Days;
+                                <tr class="non-ended-row">
+                                    <td class="text-center" data-offer-no="@item.OFFER_NO">@item.OFFER_NO</td>
+                                    <td data-offer-desc="@item.OFFER_DESC">@item.OFFER_DESC</td>
+                                    <td class="text-center" data-market="@item.BRANCHNO">@item.MARKET_NAME</td>
+                                    <td class="text-center" data-end-date="@(item.OFFER_END_DATE?.ToString("yyyyMMdd") ?? "00000000")">
+                                        @item.OFFER_END_DATE?.ToString("dd/MM/yyyy")
+                                    </td>
+                                    <td class="text-center" data-last-sale="@(item.LAST_SALE_DATE?.ToString("yyyyMMdd") ?? "00000000")">
+                                        @item.LAST_SALE_DATE?.ToString("dd/MM/yyyy")
+                                    </td>
+                                    <td class="text-center text-danger" data-days-after="@daysAfterEnd">
+                                        <strong>@daysAfterEnd يوم</strong>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- إجمالي كل الأسواق -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">إجمالي كل الأسواق</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="alert alert-light text-center">
+                        <h4>@marketGroups.Count</h4>
+                        <p>عدد الأسواق</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-light text-center">
+                        <h4>@totalOffersCount</h4>
+                        <p>عدد العروض</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="alert alert-light text-center">
+                        <h4>@totalAllMarkets.ToString("N3")</h4>
+                        <p>إجمالي الفروقات</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // -------------- وظائف البحث --------------
+
+            // تنفيذ البحث عند تغيير أي من حقول البحث
+            $("#searchOfferNo, #searchOfferDesc").on("keyup", function() {
+                applyFilters();
+            });
+
+            $("#searchMarket").on("change", function() {
+                applyFilters();
+            });
+
+            // زر إعادة تعيين البحث
+            $("#resetFilters").on("click", function() {
+                $("#searchOfferNo").val("");
+                $("#searchOfferDesc").val("");
+                $("#searchMarket").val("");
+                applyFilters();
+            });
+
+            // وظيفة تطبيق البحث
+            function applyFilters() {
+                var offerNo = $("#searchOfferNo").val().toLowerCase();
+                var offerDesc = $("#searchOfferDesc").val().toLowerCase();
+                var market = $("#searchMarket").val();
+
+                // تصفية جداول الأسواق
+                if (market) {
+                    $(".market-section").hide();
+                    $(".market-section[data-market='" + market + "']").show();
+                } else {
+                    $(".market-section").show();
+                }
+
+                // تصفية صفوف داخل الجداول المرئية
+                $(".offer-row").each(function() {
+                    var row = $(this);
+                    var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
+                    var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
+
+                    var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
+                    var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
+
+                    if (matchOfferNo && matchOfferDesc) {
+                        row.show();
+                    } else {
+                        row.hide();
+                    }
+                });
+
+                // تصفية جدول العروض غير المنتهية
+                if ($("#nonEndedOffersSection").length) {
+                    $("#nonEndedOffersTable .non-ended-row").each(function() {
+                        var row = $(this);
+                        var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
+                        var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
+                        var rowMarket = row.find("[data-market]").attr("data-market");
+
+                        var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
+                        var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
+                        var matchMarket = !market || rowMarket === market;
+
+                        if (matchOfferNo && matchOfferDesc && matchMarket) {
+                            row.show();
+                        } else {
+                            row.hide();
+                        }
+                    });
+                }
+            }
+
+            // -------------- وظائف الترتيب --------------
+
+            // ترتيب عند النقر على رأس العمود
+            $(".sortable").on("click", function() {
+                var column = $(this).data("column");
+                var table = $(this).closest("table");
+                var rows = table.find("tbody tr").toArray();
+                var isAsc = $(this).hasClass("asc");
+
+                // تغيير اتجاه الترتيب
+                $(".sortable").removeClass("asc desc");
+                $(".sortable i").attr("class", "fas fa-sort");
+
+                if (isAsc) {
+                    $(this).removeClass("asc").addClass("desc");
+                    $(this).find("i").attr("class", "fas fa-sort-down");
+                } else {
+                    $(this).removeClass("desc").addClass("asc");
+                    $(this).find("i").attr("class", "fas fa-sort-up");
+                }
+
+                // ترتيب الصفوف
+                rows.sort(function(a, b) {
+                    var aValue, bValue;
+
+                    switch(column) {
+                        case "offer-no":
+                            aValue = parseInt($(a).find("[data-offer-no]").attr("data-offer-no"));
+                            bValue = parseInt($(b).find("[data-offer-no]").attr("data-offer-no"));
+                            break;
+                        case "total":
+                            aValue = parseFloat($(a).find("[data-total]").attr("data-total"));
+                            bValue = parseFloat($(b).find("[data-total]").attr("data-total"));
+                            break;
+                        case "offer-start":
+                            aValue = $(a).find("[data-offer-start]").attr("data-offer-start");
+                            bValue = $(b).find("[data-offer-start]").attr("data-offer-start");
+                            break;
+                        case "sales-start":
+                            aValue = $(a).find("[data-sales-start]").attr("data-sales-start");
+                            bValue = $(b).find("[data-sales-start]").attr("data-sales-start");
+                            break;
+                        case "end-date":
+                            aValue = $(a).find("[data-end-date]").attr("data-end-date");
+                            bValue = $(b).find("[data-end-date]").attr("data-end-date");
+                            break;
+                        case "last-sale":
+                            aValue = $(a).find("[data-last-sale]").attr("data-last-sale");
+                            bValue = $(b).find("[data-last-sale]").attr("data-last-sale");
+                            break;
+                        case "days-after":
+                            aValue = parseInt($(a).find("[data-days-after]").attr("data-days-after"));
+                            bValue = parseInt($(b).find("[data-days-after]").attr("data-days-after"));
+                            break;
+                        case "market":
+                            aValue = $(a).find("[data-market]").attr("data-market");
+                            bValue = $(b).find("[data-market]").attr("data-market");
+                            break;
+                        default:
+                            return 0;
+                    }
+
+                    var result = 0;
+                    if (aValue < bValue) result = -1;
+                    if (aValue > bValue) result = 1;
+
+                    return isAsc ? -result : result;
+                });
+
+                // إعادة إضافة الصفوف المرتبة
+                $.each(rows, function(index, row) {
+                    table.find("tbody").append(row);
+                });
+            });
+
+            // تطبيق CSS إضافي للترتيب
+            $("<style>")
+                .prop("type", "text/css")
+                .html(`
+                    .sortable { cursor: pointer; }
+                    .sortable:hover { background-color: #f8f9fa; }
+                    .asc .fas.fa-sort-up, .desc .fas.fa-sort-down {
+                        color: #007bff;
+                        visibility: visible;
+                    }
+                `)
+                .appendTo("head");
+        });
+    </script>
+}
+else
+{
+    <div class="alert alert-info">لا توجد بيانات متاحة للعرض حسب معايير البحث المحددة</div>
+}
+
+@functions {
+    string GetStatusBadgeClass(OfferStatus status)
+    {
+        switch (status)
+        {
+            case OfferStatus.Active:
+                return "bg-success";
+            case OfferStatus.NotStarted:
+                return "bg-secondary";
+            case OfferStatus.Ended:
+                return "bg-warning text-dark";
+            default:
+                return "bg-light text-dark";
+        }
+    }
+}

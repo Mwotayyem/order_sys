@@ -1,0 +1,337 @@
+﻿@model MCE_Electronic_Orders.Models.OfferRepoViewModel
+
+@{
+    ViewData["Title"] = "تقرير العروض";
+}
+
+<div class="container mt-5">
+    <h1 class="text-center mb-4">تقرير العروض</h1>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <form asp-controller="OfferRepo" asp-action="Index" method="post" class="mb-4" id="offerReportForm">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="form-group">
+                    <label asp-for="Offer" class="control-label">رقم العرض (اختياري)</label>
+                    <input asp-for="Offer" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="form-group">
+                    <label asp-for="V_Year" class="control-label">السنة</label>
+                    <select asp-for="V_Year" class="form-control">
+                        @for (int year = DateTime.Now.Year; year >= DateTime.Now.Year - 5; year--)
+                        {
+                            <option value="@year">@year</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3">
+                <div class="form-group">
+                    <label asp-for="BranchNos" class="control-label">الأسواق</label>
+                    <div class="market-selector">
+                        <div class="input-group mb-2">
+                            <input type="text" id="marketSearchInput" class="form-control" placeholder="البحث في الأسواق...">
+                            <div class="input-group-append">
+                                <button class="btn btn-outline-secondary" type="button" id="clearSearch">مسح</button>
+                            </div>
+                        </div>
+                        <div class="select-all-container mb-2">
+                            <div class="form-check">
+                                <input type="checkbox" id="selectAllMarkets" class="form-check-input">
+                                <label class="form-check-label" for="selectAllMarkets">تحديد الكل</label>
+                            </div>
+                        </div>
+                        <div class="market-list" style="max-height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; direction: rtl;">
+                            @foreach (var market in Model.Markets)
+                            {
+                                <div class="form-check market-item">
+                                    <input type="checkbox" class="form-check-input market-checkbox" name="BranchNos" id="market_@market.STORE_CODE" value="@market.STORE_CODE"
+                                    @(Model.BranchNos.Contains(market.STORE_CODE) ? "checked" : "")>
+                                    <label class="form-check-label" for="market_@market.STORE_CODE">@market.MARKET_NAME (@market.STORE_CODE)</label>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-2">
+                            <span id="selectedMarketsCount">0</span> سوق محدد
+                        </div>
+                        <span class="text-danger field-validation-valid" data-valmsg-for="BranchNos" data-valmsg-replace="true"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="form-group">
+                    <label asp-for="FromDate" class="control-label">من تاريخ</label>
+                    <input asp-for="FromDate" class="form-control datepicker" type="text" placeholder="dd/MM/yyyy" value="@Model.FromDate" />
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="form-group">
+                    <label asp-for="ToDate" class="control-label">إلى تاريخ</label>
+                    <input asp-for="ToDate" class="form-control datepicker" type="text" placeholder="dd/MM/yyyy" value="@Model.ToDate" />
+                </div>
+            </div>
+            <div class="col-md-12 mt-3">
+                <button type="button" class="btn btn-primary" id="searchButton">اسواق</button>
+                <button type="button" class="btn btn-success" id="companyReportButton">الشركات</button>
+                <span id="loadingIndicator" style="display:none; margin-right: 10px;">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    جاري تحميل البيانات...
+                </span>
+            </div>
+        </div>
+    </form>
+
+    <div id="resultsContainer">
+        @if (Model.Data != null && Model.Data.Any())
+        {
+            @await Html.PartialAsync("_OfferDataPartial", Model.Data)
+        }
+        else if (Model.BranchNos.Any())
+        {
+            <div class="alert alert-info">لا توجد بيانات متاحة للعرض حسب معايير البحث المحددة</div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function() {
+            console.log("Document ready function executing");
+
+            // تهيئة منتقي التاريخ مع التعريب
+            try {
+                $.datepicker.regional['ar'] = {
+                    closeText: "إغلاق",
+                    prevText: "&#x3C;السابق",
+                    nextText: "التالي&#x3E;",
+                    currentText: "اليوم",
+                    monthNames: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    monthNamesShort: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    dayNames: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+                    dayNamesShort: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
+                    dayNamesMin: ["ح", "ن", "ث", "ر", "خ", "ج", "س"],
+                    weekHeader: "أسبوع",
+                    dateFormat: "dd/mm/yy",
+                    firstDay: 6,
+                    isRTL: true,
+                    showMonthAfterYear: false,
+                    yearSuffix: ""
+                };
+                $.datepicker.setDefaults($.datepicker.regional['ar']);
+                console.log("Datepicker regional settings applied");
+            } catch (e) {
+                console.error("Error setting datepicker regional settings:", e);
+            }
+
+            // تطبيق منتقي التاريخ على حقول التاريخ
+            try {
+                $(".datepicker").datepicker({
+                    changeMonth: true,
+                    changeYear: true,
+                    dateFormat: 'dd/mm/yy'
+                });
+                console.log("Datepicker initialized on date fields");
+            } catch (e) {
+                console.error("Error initializing datepicker:", e);
+            }
+
+            // تحديث عدد الأسواق المحددة
+            function updateSelectedMarketsCount() {
+                var count = $(".market-checkbox:checked").length;
+                $("#selectedMarketsCount").text(count);
+            }
+
+            // تحديث عدد الأسواق المحددة عند تحميل الصفحة
+            updateSelectedMarketsCount();
+
+            // معالج تغيير الاختيار لخانات الاختيار
+            $(".market-checkbox").on("change", function() {
+                updateSelectedMarketsCount();
+            });
+
+            // البحث في الأسواق
+            $("#marketSearchInput").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $(".market-item").filter(function() {
+                    var text = $(this).text().toLowerCase();
+                    var matches = text.indexOf(value) > -1;
+                    $(this).toggle(matches);
+                });
+            });
+
+            // مسح البحث
+            $("#clearSearch").on("click", function() {
+                $("#marketSearchInput").val("");
+                $(".market-item").show();
+            });
+
+            // تحديد الكل / إلغاء تحديد الكل
+            $("#selectAllMarkets").on("change", function() {
+                var isChecked = $(this).prop("checked");
+                $(".market-checkbox:visible").prop("checked", isChecked);
+                updateSelectedMarketsCount();
+            });
+
+            // دالة للتحقق من صيغة التاريخ (dd/MM/yyyy)
+            function isValidDateFormat(dateStr) {
+                if (!dateStr) return false;
+
+                // التحقق من الصيغة dd/MM/yyyy باستخدام regex
+                var regex = /^\d{2}\/\d{2}\/\d{4}$/;
+                if (!regex.test(dateStr)) return false;
+
+                // التحقق مما إذا كان تاريخًا صالحًا
+                var parts = dateStr.split('/');
+                var day = parseInt(parts[0], 10);
+                var month = parseInt(parts[1], 10) - 1; // الشهر في JS يبدأ من 0
+                var year = parseInt(parts[2], 10);
+
+                var date = new Date(year, month, day);
+                return (
+                    date.getFullYear() === year &&
+                    date.getMonth() === month &&
+                    date.getDate() === day
+                );
+            }
+
+            // دالة للتحقق من مدخلات النموذج
+            function validateForm() {
+                // التحقق من اختيار سوق واحد على الأقل
+                if ($(".market-checkbox:checked").length === 0) {
+                    alert("الرجاء اختيار سوق واحد على الأقل");
+                    console.log("Search prevented: No markets selected");
+                    return false;
+                }
+
+                // التحقق من صيغة التواريخ
+                var fromDateStr = $("#FromDate").val();
+                var toDateStr = $("#ToDate").val();
+
+                console.log("Validating dates:", fromDateStr, toDateStr);
+
+                if (!isValidDateFormat(fromDateStr)) {
+                    alert("الرجاء إدخال تاريخ البداية بالصيغة الصحيحة (dd/MM/yyyy)");
+                    console.log("Search prevented: Invalid from date format");
+                    return false;
+                }
+
+                if (!isValidDateFormat(toDateStr)) {
+                    alert("الرجاء إدخال تاريخ النهاية بالصيغة الصحيحة (dd/MM/yyyy)");
+                    console.log("Search prevented: Invalid to date format");
+                    return false;
+                }
+
+                return true;
+            }
+
+            // دالة لإعداد بيانات البحث
+            function prepareSearchData() {
+                var selectedBranches = [];
+                $(".market-checkbox:checked").each(function() {
+                    selectedBranches.push(parseInt($(this).val()));
+                });
+
+                return {
+                    offer: $("#Offer").val() ? parseInt($("#Offer").val()) : null,
+                    v_year: parseInt($("#V_Year").val()),
+                    branch_nos: selectedBranches,
+                    from_date: $("#FromDate").val(),
+                    to_date: $("#ToDate").val()
+                };
+            }
+
+            // معالج الضغط على زر البحث
+            $("#searchButton").on("click", function() {
+                console.log("Search button clicked");
+
+                if (!validateForm()) {
+                    return;
+                }
+
+                // إظهار مؤشر التحميل
+                $("#searchButton").prop("disabled", true);
+                $("#companyReportButton").prop("disabled", true);
+                $("#loadingIndicator").show();
+
+                // جمع البيانات من النموذج
+                var searchData = prepareSearchData();
+
+                console.log("Search data:", searchData);
+
+                // إرسال البيانات باستخدام Ajax
+                $.ajax({
+                    url: '@Url.Action("GetOfferData", "OfferRepo")',
+                    type: 'POST',
+                    data: JSON.stringify(searchData),
+                    contentType: 'application/json',
+                    success: function(result) {
+                        console.log("Search results received");
+                        // تحديث منطقة النتائج
+                        $("#resultsContainer").html(result);
+                    },
+                    error: function(error) {
+                        console.error("Error in search request", error);
+                        alert("حدث خطأ أثناء البحث: " + (error.responseText || "خطأ غير معروف"));
+                    },
+                    complete: function() {
+                        // إعادة تفعيل زر البحث وإخفاء مؤشر التحميل
+                        $("#searchButton").prop("disabled", false);
+                        $("#companyReportButton").prop("disabled", false);
+                        $("#loadingIndicator").hide();
+                    }
+                });
+            });
+
+            // معالج الضغط على زر تقرير الشركات
+            $("#companyReportButton").on("click", function() {
+                console.log("Company report button clicked");
+
+                if (!validateForm()) {
+                    return;
+                }
+
+                // إظهار مؤشر التحميل
+                $("#searchButton").prop("disabled", true);
+                $("#companyReportButton").prop("disabled", true);
+                $("#loadingIndicator").show();
+
+                // جمع البيانات من النموذج
+                var searchData = prepareSearchData();
+
+                console.log("Company report data:", searchData);
+
+                // إرسال البيانات باستخدام Ajax
+                $.ajax({
+                    url: '@Url.Action("GetCompanyData", "OfferRepo")',
+                    type: 'POST',
+                    data: JSON.stringify(searchData),
+                    contentType: 'application/json',
+                    success: function(result) {
+                        console.log("Company results received");
+                        // تحديث منطقة النتائج
+                        $("#resultsContainer").html(result);
+                    },
+                    error: function(error) {
+                        console.error("Error in company report request", error);
+                        alert("حدث خطأ أثناء تحميل تقرير الشركات: " + (error.responseText || "خطأ غير معروف"));
+                    },
+                    complete: function() {
+                        // إعادة تفعيل زر البحث وإخفاء مؤشر التحميل
+                        $("#searchButton").prop("disabled", false);
+                        $("#companyReportButton").prop("disabled", false);
+                        $("#loadingIndicator").hide();
+                    }
+                });
+            });
+        });
+
+    </script>
+}
