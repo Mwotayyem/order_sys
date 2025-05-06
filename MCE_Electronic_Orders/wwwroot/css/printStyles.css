@@ -1,0 +1,132 @@
+﻿/* أنماط خاصة بالطباعة */
+@media print {
+    /* إخفاء العناصر غير المطلوبة عند الطباعة */
+    .no-print,
+    header,
+    footer,
+    nav,
+    .navbar,
+    .toggle-details,
+    .print-details,
+    #printMainReport,
+    .btn,
+    button {
+        display: none !important;
+    }
+
+    /* تحسين مظهر العناصر المطبوعة */
+    body {
+        font-family: 'Arial', 'Tahoma', sans-serif !important;
+        font-size: 12pt !important;
+        line-height: 1.4 !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    /* إزالة الظلال والحدود غير الضرورية */
+    .card {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card-header {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+        border-bottom: 2px solid #007bff !important;
+        padding: 10px !important;
+        margin-bottom: 15px !important;
+        text-align: center !important;
+    }
+
+        .card-header h4, .card-header h6 {
+            margin: 5px 0 !important;
+        }
+
+    /* تنسيق الجداول للطباعة */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 20px !important;
+        page-break-inside: avoid !important;
+    }
+
+    th, td {
+        border: 1px solid #000 !important;
+        padding: 6px !important;
+        text-align: center !important;
+    }
+
+    th {
+        background-color: #eaeaea !important;
+        color: #000 !important;
+        font-weight: bold !important;
+    }
+
+    /* إضافة فواصل صفحات */
+    .details-row {
+        page-break-before: always !important;
+        display: block !important;
+    }
+
+        .details-row:first-of-type {
+            page-break-before: auto !important;
+        }
+
+    /* تنسيق الشارات */
+    .badge {
+        border: 1px solid #000 !important;
+        padding: 2px 5px !important;
+        color: #000 !important;
+        background-color: #fff !important;
+    }
+
+    .badge-success {
+        border-color: #28a745 !important;
+    }
+
+    .badge-danger {
+        border-color: #dc3545 !important;
+    }
+
+    .badge-warning {
+        border-color: #ffc107 !important;
+    }
+
+    /* تنظيم المسافات والهوامش */
+    .card-body {
+        padding: 0 !important;
+    }
+
+    h5 {
+        border-bottom: 1px solid #ddd !important;
+        padding-bottom: 5px !important;
+        margin: 20px 0 10px 0 !important;
+    }
+
+    /* ضبط الصفحة */
+    @page {
+        size: A4 landscape;
+        margin: 1.5cm 1cm;
+    }
+
+    /* عنوان خاص للملخص وعناوين التفاصيل */
+    .details-section h3 {
+        color: #007bff !important;
+        font-size: 16pt !important;
+        margin-top: 0 !important;
+        page-break-after: avoid !important;
+    }
+
+    /* تحسين عرض جدول التفاصيل */
+    .details-row .table {
+        font-size: 10pt !important;
+    }
+
+    /* تحسين المظهر العام للتقرير */
+    tfoot tr {
+        background-color: #eaeaea !important;
+        font-weight: bold !important;
+    }
+}
