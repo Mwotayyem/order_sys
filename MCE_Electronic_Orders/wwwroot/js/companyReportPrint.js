@@ -1,18 +1,48 @@
-﻿// إضافة زر الطباعة الشاملة
+﻿/// <reference path="xlsx.full.min.js" />
+/// <reference path="xlsx.full.min.js" />
+/// <reference path="xlsx.full.min.js" />
+/// <reference path="xlsx.full.min.js" />
+/// <reference path="xlsx.full.min.js" />
+// إضافة زر الطباعة الشاملة
 $(function () {
     // تحقق من عدم وجود الأزرار بالفعل قبل إضافتها
     if ($("#companiesTable").length > 0 && $("#printFullReport").length === 0) {
         // إضافة الأزرار
         $("#companiesTable").before(`
-            <div class="mb-3 text-left">
-                <button id="printFullReport" class="btn btn-primary">
-                    <i class="fa fa-print"></i> طباعة التقرير الشامل
-                </button>
-                <button id="printMainReportOnly" class="btn btn-outline-secondary mr-2">
-                    <i class="fa fa-file-alt"></i> طباعة الملخص فقط
-                </button>
-            </div>
-        `);
+    <div class="mb-3 text-left">
+        <button id="printFullReport" class="btn btn-primary">
+            <i class="fa fa-print"></i> طباعة التقرير الشامل
+        </button>
+        <button id="printMainReportOnly" class="btn btn-outline-secondary mr-2">
+            <i class="fa fa-file-alt"></i> طباعة الملخص فقط
+        </button>
+        <button id="exportToExcel" class="btn btn-success mr-2">
+            <i class="fa fa-file-excel"></i> تصدير إلى Excel
+        </button>
+    </div>
+`);
+        $("#exportToExcel").on("click", function () {
+            exportToExcel();
+        });
+
+        function exportToExcel() {
+            // انسخ الجدول الرئيسي بدون أعمدة التفاصيل والأزرار
+            var table = $("#companiesTable").clone();
+
+            table.find("th:last-child, td:last-child").remove(); // إزالة عمود التفاصيل أو الأزرار
+            table.find(".details-row").remove(); // إزالة صفوف التفاصيل
+
+            // أنشئ ورقة Excel
+            var wb = XLSX.utils.book_new();
+            var ws = XLSX.utils.table_to_sheet(table[0]);
+
+            // أضف الورقة إلى الملف
+            XLSX.utils.book_append_sheet(wb, ws, "تقرير الشركات");
+
+            // احفظ الملف
+            XLSX.writeFile(wb, "تقرير_الشركات.xlsx");
+        }
+
 
         // معالج حدث النقر على زر طباعة التقرير الشامل
         $("#printFullReport").on("click", function () {
@@ -36,6 +66,8 @@ $(function () {
                 }
             });
         }
+        
+
 
         function hideAllDetails() {
             $(".toggle-details").each(function () {
