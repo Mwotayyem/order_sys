@@ -13,6 +13,10 @@
             <h4>تقرير الشركات للفترة من @fromDate إلى @toDate (السنة: @year)</h4>
             <h6>تاريخ إنشاء التقرير: @todayDate</h6>
         </div>
+        <div class="mb-3">
+            <input type="text" id="searchBox" class="form-control" placeholder="ابحث عن اسم الشركة..." />
+        </div>
+
         <div class="card-body">
             @if (Model != null && Model.Any())
             {
@@ -21,12 +25,12 @@
                     <table class="table table-striped table-bordered table-hover" id="companiesTable">
                         <thead class="thead-dark">
                             <tr>
-                                <th>#</th>
+                                <th>رقم الشركة</th>
                                 <th>اسم الشركة</th>
                                 <th>عدد العروض</th>
                                 <th>إجمالي الفروقات</th>
-                                <th>نصيب الشركة</th>
-                                <th>نصيب المؤسسة</th>
+                                <th>ح.الشركة</th>
+                                <th>ح.المؤسسة</th>
                                 @* <th>مرتجعات</th> *@
                                 <th>تفاصيل</th>
                             </tr>
@@ -162,6 +166,26 @@
                                 detailsRow.show();
                                 $(this).html('<i class="fa fa-minus"></i> إخفاء التفاصيل');
                             }
+                        });
+                    });
+                </script>
+                <script>
+                    $(document).ready(function () {
+                        $("#searchBox").on("keyup", function () {
+                            var value = $(this).val().toLowerCase();
+                            $("#companiesTable tbody tr").filter(function () {
+                                // فقط الصفوف التي لا تحتوي على تفاصيل العروض
+                                return !$(this).hasClass("details-row");
+                            }).each(function () {
+                                var companyName = $(this).find("td:eq(1)").text().toLowerCase(); // اسم الشركة بالعمود الثاني
+                                $(this).toggle(companyName.indexOf(value) > -1);
+
+                                // إخفاء تفاصيل العروض إذا الشركة اختفت
+                                if (!$(this).is(":visible")) {
+                                    var companyId = $(this).find("td:eq(0)").text().trim();
+                                    $("#details-" + companyId).hide();
+                                }
+                            });
                         });
                     });
                 </script>

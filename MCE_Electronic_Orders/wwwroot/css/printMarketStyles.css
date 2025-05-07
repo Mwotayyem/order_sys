@@ -1,0 +1,131 @@
+﻿/* تنسيقات الطباعة */
+@media print {
+    /* إعداد صفحة الطباعة */
+    @page {
+        size: landscape;
+        margin: 15mm;
+    }
+
+    /* إخفاء كل العناصر غير المرغوب فيها للطباعة */
+    body * {
+        visibility: hidden;
+    }
+
+    #print-report, #print-report * {
+        visibility: visible;
+    }
+
+    #print-report {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        direction: rtl;
+    }
+
+    /* تنسيق جداول الطباعة */
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: Arial, sans-serif;
+        margin-bottom: 15px;
+        page-break-inside: avoid;
+    }
+
+        .print-table th, .print-table td {
+            border: 1px solid #000;
+            padding: 4px;
+            text-align: center;
+            font-size: 12pt;
+        }
+
+        .print-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .print-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+    .print-summary-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        page-break-inside: avoid;
+    }
+
+        .print-summary-table td {
+            border: 1px solid #000;
+            padding: 4px;
+            font-size: 12pt;
+        }
+
+    .text-left {
+        text-align: right;
+        padding-right: 10px;
+    }
+
+    .print-market-section {
+        page-break-inside: avoid;
+        margin-bottom: 20px;
+    }
+
+    /* إخفاء عناصر الشاشة فقط */
+    .screen-only {
+        display: none;
+    }
+
+    .print-only {
+        display: block;
+    }
+}
+
+/* تنسيقات الشاشة */
+.print-only {
+    display: none;
+}
+
+/* تنسيق للجداول في وضع الشاشة */
+.offers-table {
+    width: 100%;
+    border-collapse: collapse;
+    direction: rtl;
+}
+
+    .offers-table th, .offers-table td {
+        border: 1px solid #dee2e6;
+        padding: 8px;
+        text-align: center;
+    }
+
+    .offers-table th {
+        background-color: #343a40;
+        color: white;
+    }
+
+    .offers-table tr:nth-child(odd) {
+        background-color: #f8f9fa;
+    }
+
+/* تنسيقات خاصة للشكل الجديد */
+.print-table thead tr:first-child th:first-child,
+.print-table thead tr:first-child th:last-child {
+    width: 10%;
+}
+
+.print-table thead tr:first-child th {
+    background-color: #d8d8d8;
+}
+
+.print-table tfoot tr td {
+    font-weight: bold;
+}
+
+.print-summary-table {
+    width: 100%;
+}
+
+    .print-summary-table td {
+        font-weight: bold;
+    }

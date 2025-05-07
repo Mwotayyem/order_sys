@@ -1,7 +1,8 @@
 ﻿// إضافة زر الطباعة الشاملة
 $(function () {
-    // إضافة زر طباعة شامل فوق الجدول
-    if ($("#companiesTable").length > 0) {
+    // تحقق من عدم وجود الأزرار بالفعل قبل إضافتها
+    if ($("#companiesTable").length > 0 && $("#printFullReport").length === 0) {
+        // إضافة الأزرار
         $("#companiesTable").before(`
             <div class="mb-3 text-left">
                 <button id="printFullReport" class="btn btn-primary">

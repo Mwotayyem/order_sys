@@ -216,68 +216,23 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var data = new List<OfferRepoData>();
 
-            _logger.LogInformation($"Executing offer report query with: Offer: {offer}, Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}");
+            _logger.LogInformation($"Executing offer report stored procedure with: Offer: {offer}, Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}");
 
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
-                // استعلام واحد مع شرط شرطي لرقم العرض
-                string sql = @"
-            SELECT 
-                Decode(B.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, B.BRANCHNO) AS BRANCHNO,
-                (SELECT MARKET_NAME FROM ALL_MCE.TBL_MARKETS WHERE STORE_CODE = B.BRANCHNO AND ROWNUM = 1) AS MARKET_NAME,
-                C.OFF_SERIAL AS OFFER_NO,
-                (SELECT OFFER_DESC FROM ALL_MCE.TBL_OFFER 
-                 WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_DESC,
-                SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0)) AS NetQty,
-                SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0) * 
-                    (NVL(C.OFF_ITEMOLDPRICE, 0) - NVL(C.OFF_ITEMNEWPRICE, 0))) AS Total,
-                SUM(CASE WHEN B.RECEIPTTYPE = 2 THEN NVL(A.ITEMQTY, 0) ELSE 0 END) AS ReturnQty,
-                SUM(CASE WHEN B.RECEIPTTYPE = 2 THEN 
-                    NVL(A.ITEMQTY, 0) * (NVL(C.OFF_ITEMOLDPRICE, 0) - NVL(C.OFF_ITEMNEWPRICE, 0)) 
-                    ELSE 0 END) AS ReturnAmount,
-                (SELECT OFFER_START_DATE FROM ALL_MCE.TBL_OFFER 
-                 WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_START_DATE,
-                (SELECT OFFER_END_DATE FROM ALL_MCE.TBL_OFFER 
-                 WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_END_DATE,
-                TRUNC(MIN(A.CREATED_DATE)) AS FIRST_SALE_DATE,
-                TRUNC(MAX(A.CREATED_DATE)) AS LAST_SALE_DATE
-            FROM 
-                ALL_MCE.TBL_IN_POSRECEIPTDTL A 
-                INNER JOIN ALL_MCE.TBL_IN_POSRECEIPT B 
-                    ON B.CURYEAR = A.CURYEAR 
-                    AND B.BRANCHNO = A.BRANCHNO 
-                    AND B.POSNO = A.POSNO
-                    AND B.RECEIPTNO = A.RECEIPTNO 
-                INNER JOIN all_mce.V_OFFERS C 
-                    ON C.OFF_ITEMNO = A.ITEMNO 
-                    AND C.OFF_SERIAL = A.OFFRESID 
-            WHERE 
-                B.POS_STATUS IN (1, 2) 
-                AND Length(A.ITEMNO) >= 6
-                AND A.ITEMPRICE = C.OFF_ITEMNEWPRICE
-                AND C.OFF_YEAR = :p_v_year
-                AND A.BRANCHNO = :p_branch_no
-                AND TRUNC(A.CREATED_DATE) BETWEEN TO_DATE(:p_from_date, 'DD/MM/YYYY') 
-                                            AND TO_DATE(:p_to_date, 'DD/MM/YYYY')
-                AND (:p_offer IS NULL OR A.OFFRESID = :p_offer)
-            GROUP BY 
-                Decode(B.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, B.BRANCHNO),
-                B.BRANCHNO,
-                C.OFF_SERIAL,
-                C.OFF_YEAR
-            ORDER BY 
-                BRANCHNO, OFFER_NO";
-
-                using (var command = new OracleCommand(sql, connection))
+                using (var command = new OracleCommand("ALL_MCE.GET_OFFER_REPORT_DATA", connection))
                 {
+                    command.CommandType = CommandType.StoredProcedure;
+
+                    // إضافة المعاملات الواردة إلى الإجراء المخزن
                     command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
                     command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
                     command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
                     command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
 
-                    // إضافة معامل رقم العرض كمعامل اختياري
+                    // إضافة معامل رقم العرض
                     if (offer.HasValue)
                     {
                         command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = offer.Value });
@@ -287,10 +242,9 @@ namespace MCE_Electronic_Orders.Controllers
                         command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = DBNull.Value });
                     }
 
-                    // تسجيل الاستعلام للتشخيص
-                    _logger.LogInformation($"SQL Query: {command.CommandText}");
-                    _logger.LogInformation($"Parameters: v_year={v_year}, branch_no={branch_no}, from_date={from_date}, to_date={to_date}");
-                    if (offer.HasValue) _logger.LogInformation($"offer={offer.Value}");
+                    // إضافة معامل الخرج (REF CURSOR)
+                    var resultParam = new OracleParameter("p_result", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                    command.Parameters.Add(resultParam);
 
                     try
                     {
@@ -320,8 +274,8 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     catch (OracleException ex)
                     {
-                        _logger.LogError(ex, $"Oracle exception during query execution: {ex.Message}, Error Code: {ex.ErrorCode}");
-                        throw; // إعادة رمي الاستثناء للمعالجة في المستوى الأعلى
+                        _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}");
+                        throw;
                     }
                 }
             }

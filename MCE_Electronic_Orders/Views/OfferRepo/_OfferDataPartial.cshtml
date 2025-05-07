@@ -1,10 +1,111 @@
 ﻿@model List<MCE_Electronic_Orders.Models.OfferRepoData>
 @{
-            // إضافة مراجع لمكتبات JavaScript اللازمة
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js"></script>
+    // إضافة مراجع لمكتبات JavaScript اللازمة
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
 }
+<style>
+    .market-report {
+        page-break-inside: avoid;
+        margin-bottom: 30px;
+    }
 
+    .report-market-header {
+        margin-bottom: 10px;
+        border-radius: 5px 5px 0 0;
+    }
+
+    .table {
+        width: 100%;
+        margin-bottom: 0;
+    }
+
+    .table-bordered {
+        border: 1px solid #dee2e6;
+        border-collapse: collapse;
+    }
+
+        .table-bordered th, .table-bordered td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+        }
+
+    .table thead th {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+
+    /* إضافة نمط للعناوين والتنسيق */
+    .report-title {
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    .report-subtitle {
+        font-size: 16px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .report-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+    }
+
+    .market-summary {
+        margin-top: 30px;
+    }
+
+    .market-info {
+        text-align: center;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    @@media print {
+        body {
+            direction: rtl;
+            font-size: 10pt;
+        }
+
+        .market-report {
+            margin-bottom: 20pt;
+        }
+
+        .table-bordered th, .table-bordered td {
+            padding: 4pt;
+        }
+
+        .report-market-header {
+            background-color: #000 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .report-title {
+            font-size: 18pt;
+        }
+
+        .report-subtitle {
+            font-size: 12pt;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+    }
+</style>
 @if (Model != null && Model.Any())
 {
     // تجميع البيانات حسب السوق
@@ -28,7 +129,7 @@
     var currentNotStartedOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.NotStarted).ToList();
 
     <!-- إضافة حقل البحث -->
-    <div class="card mb-4">
+    <div class="card mb-4 no-print">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">خيارات البحث والتصفية</h5>
         </div>
@@ -60,7 +161,7 @@
     </div>
 
     // عرض ملخص حالة العروض (حسب تاريخ اليوم)
-    <div class="card mb-4">
+    <div class="card mb-4 no-print">
         <div class="card-header bg-info text-white">
             <h5 class="mb-0">ملخص حالة العروض (حسب التاريخ الحالي: @todayDate)</h5>
         </div>
@@ -176,7 +277,9 @@
                             <tr class="bg-light">
                                 <td colspan="2" class="text-center"><strong>المجموع</strong></td>
                                 <td class="text-center"><strong>@totalItemsSum.ToString("N3")</strong></td>
-                                <td colspan="4"></td>
+                                <td colspan="4" class="text-center market-info">
+                                    <strong>@marketName (@marketCode) - عدد العروض: @totalOffers</strong>
+                                </td>
                             </tr>
                         </tfoot>
                     </table>
@@ -241,8 +344,51 @@
         </div>
     }
 
+    <!-- جدول ملخص الأسواق -->
+    <div class="card mb-4 market-summary">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">ملخص الأسواق</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="marketSummaryTable" class="table table-striped table-bordered">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th class="text-center">السوق</th>
+                            <th class="text-center">عدد العروض</th>
+                            <th class="text-center">إجمالي الفروقات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var marketGroup in marketGroups)
+                        {
+                            var marketData = marketGroup.ToList();
+                            var marketName = marketData.First().MARKET_NAME;
+                            var marketCode = marketData.First().BRANCHNO;
+                            var distinctOffers = marketData.Select(x => x.OFFER_NO).Distinct().Count();
+                            var totalMarketSum = marketData.Sum(x => x.Total);
+
+                            <tr data-market="@marketCode">
+                                <td class="text-center">@marketName (@marketCode)</td>
+                                <td class="text-center">@distinctOffers</td>
+                                <td class="text-center">@totalMarketSum.ToString("N3")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-light">
+                            <td class="text-center"><strong>الإجمالي</strong></td>
+                            <td class="text-center"><strong>@totalOffersCount</strong></td>
+                            <td class="text-center"><strong>@totalAllMarkets.ToString("N3")</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <!-- إجمالي كل الأسواق -->
-    <div class="card mb-4">
+    <div class="card mb-4 no-print">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">إجمالي كل الأسواق</h5>
         </div>
@@ -269,167 +415,527 @@
             </div>
         </div>
     </div>
+    <!-- أزرار التصدير والطباعة -->
+    <div class="card mb-4 no-print">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">خيارات التصدير والطباعة</h5>
+        </div>
+        <div class="card-body">
+            <button id="exportExcel" class="btn btn-success">
+                <i class="fas fa-file-excel"></i> تصدير إلى Excel
+            </button>
+            <button id="printReport" class="btn btn-primary">
+                <i class="fas fa-print"></i> طباعة التقرير
+            </button>
+        </div>
+    </div>
 
+    <!-- نموذج التقرير المخفي للطباعة والتصدير -->
+    <div id="reportTemplate" style="display:none;">
+        <div id="marketReportsContainer">
+            <!-- سيتم ملؤها بواسطة JavaScript -->
+        </div>
+    </div>
     <script>
-        $(document).ready(function() {
-            // -------------- وظائف البحث --------------
+       // تحديث كود JavaScript لإصلاح مشكلة طباعة التقرير
+$(document).ready(function() {
+    // -------------- وظائف البحث --------------
 
-            // تنفيذ البحث عند تغيير أي من حقول البحث
-            $("#searchOfferNo, #searchOfferDesc").on("keyup", function() {
-                applyFilters();
-            });
+    // تنفيذ البحث عند تغيير أي من حقول البحث
+    $("#searchOfferNo, #searchOfferDesc").on("keyup", function() {
+        applyFilters();
+    });
 
-            $("#searchMarket").on("change", function() {
-                applyFilters();
-            });
+    $("#searchMarket").on("change", function() {
+        applyFilters();
+    });
 
-            // زر إعادة تعيين البحث
-            $("#resetFilters").on("click", function() {
-                $("#searchOfferNo").val("");
-                $("#searchOfferDesc").val("");
-                $("#searchMarket").val("");
-                applyFilters();
-            });
+    // زر إعادة تعيين البحث
+    $("#resetFilters").on("click", function() {
+        $("#searchOfferNo").val("");
+        $("#searchOfferDesc").val("");
+        $("#searchMarket").val("");
+        applyFilters();
+    });
 
-            // وظيفة تطبيق البحث
-            function applyFilters() {
-                var offerNo = $("#searchOfferNo").val().toLowerCase();
-                var offerDesc = $("#searchOfferDesc").val().toLowerCase();
-                var market = $("#searchMarket").val();
+    // وظيفة تطبيق البحث
+    function applyFilters() {
+        var offerNo = $("#searchOfferNo").val().toLowerCase();
+        var offerDesc = $("#searchOfferDesc").val().toLowerCase();
+        var market = $("#searchMarket").val();
 
-                // تصفية جداول الأسواق
-                if (market) {
-                    $(".market-section").hide();
-                    $(".market-section[data-market='" + market + "']").show();
+        // تصفية جداول الأسواق
+        if (market) {
+            $(".market-section").hide();
+            $(".market-section[data-market='" + market + "']").show();
+            
+            // تحديث جدول ملخص الأسواق
+            $("#marketSummaryTable tbody tr").hide();
+            $("#marketSummaryTable tbody tr[data-market='" + market + "']").show();
+        } else {
+            $(".market-section").show();
+            $("#marketSummaryTable tbody tr").show();
+        }
+
+        // تصفية صفوف داخل الجداول المرئية
+        $(".offer-row").each(function() {
+            var row = $(this);
+            var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
+            var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
+
+            var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
+            var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
+
+            if (matchOfferNo && matchOfferDesc) {
+                row.show();
+            } else {
+                row.hide();
+            }
+        });
+
+        // تصفية جدول العروض غير المنتهية
+        if ($("#nonEndedOffersSection").length) {
+            $("#nonEndedOffersTable .non-ended-row").each(function() {
+                var row = $(this);
+                var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
+                var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
+                var rowMarket = row.find("[data-market]").attr("data-market");
+
+                var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
+                var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
+                var matchMarket = !market || rowMarket === market;
+
+                if (matchOfferNo && matchOfferDesc && matchMarket) {
+                    row.show();
                 } else {
-                    $(".market-section").show();
+                    row.hide();
+                }
+            });
+        }
+    }
+    
+    // -------------- وظائف التصدير والطباعة --------------
+    
+    // استخلاص القيم الإجمالية من الصفحة
+    function getReportTotals() {
+        var totals = {
+            totalOffersCount: 0,
+            totalAllMarkets: 0
+        };
+        
+        // الحصول على إجمالي العروض من الجدول الملخص
+        var footerCells = $("#marketSummaryTable tfoot td");
+        if (footerCells.length >= 3) {
+            totals.totalOffersCount = parseInt($(footerCells[1]).text().trim()) || 0;
+            var totalStr = $(footerCells[2]).text().trim().replace(/,/g, '');
+            totals.totalAllMarkets = parseFloat(totalStr) || 0;
+        }
+        
+        return totals;
+    }
+    
+    // تصدير إلى Excel
+    $("#exportExcel").on("click", function() {
+        prepareReportData();
+
+        // إنشاء ملف Excel من محتوى marketReportsContainer
+        var wb = XLSX.utils.table_to_book(document.getElementById('marketReportsContainer'), {
+            sheet: "تقرير العروض",
+            raw: true
+        });
+
+        // تعديل أوراق العمل لضبط العرض
+        wb.Sheets["تقرير العروض"]["!cols"] = [
+            {wch: 10}, {wch: 30}, {wch: 12},
+            {wch: 20}, {wch: 20}, {wch: 15}, {wch: 15}
+        ];
+
+        // إضافة ورقة ملخص الأسواق
+        var summaryData = [];
+        
+        // عنوان الأعمدة
+        summaryData.push(["السوق", "عدد العروض", "إجمالي الفروقات"]);
+        
+        // بيانات الأسواق
+        $("#marketSummaryTable tbody tr").each(function() {
+            var cells = $(this).find("td");
+            summaryData.push([
+                $(cells[0]).text(),
+                parseInt($(cells[1]).text()),
+                parseFloat($(cells[2]).text().replace(/,/g, ''))
+            ]);
+        });
+        
+        // الإجمالي
+        var totals = getReportTotals();
+        summaryData.push([
+            "الإجمالي",
+            totals.totalOffersCount,
+            totals.totalAllMarkets
+        ]);
+        
+        // إضافة ورقة الملخص
+        var wsSum = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, wsSum, "ملخص الأسواق");
+        
+        // تعديل عرض أعمدة ورقة الملخص
+        wb.Sheets["ملخص الأسواق"]["!cols"] = [
+            {wch: 30}, {wch: 15}, {wch: 20}
+        ];
+
+        XLSX.writeFile(wb, "تقرير_العروض.xlsx");
+    });
+
+    // تخزين حالة الطباعة
+    var isPrinting = false;
+    
+    // طباعة التقرير
+    $("#printReport").on("click", function() {
+        // منع الضغط المتكرر على زر الطباعة
+        if (isPrinting) return;
+        isPrinting = true;
+        
+        prepareReportData();
+        
+        var printWindow = window.open('', '_blank');
+        printWindow.document.write(constructPrintTemplate());
+        printWindow.document.close();
+
+        // عند انتهاء الطباعة
+        printWindow.onafterprint = function() {
+            isPrinting = false;
+            setTimeout(function() {
+                printWindow.close();
+            }, 500);
+        };
+        
+        // في حالة تعطل الطباعة، نعيد تعيين الحالة بعد فترة
+        setTimeout(function() {
+            isPrinting = false;
+        }, 5000);
+        
+        printWindow.onload = function() {
+            setTimeout(function() {
+                printWindow.print();
+            }, 500);
+        };
+    });
+
+    // تحضير نموذج الطباعة
+    function constructPrintTemplate() {
+        // تاريخ التقرير الحالي
+        var currentDate = new Date().toLocaleDateString('ar-EG');
+        // فترة الاستعلام
+        var queryPeriod = $(".alert-light p:first-child").text();
+        // الحصول على الإجماليات
+        var totals = getReportTotals();
+        
+        return `
+            <!DOCTYPE html>
+            <html dir="rtl">
+            <head>
+                <meta charset="UTF-8">
+                <title>تقرير العروض</title>
+                <style>
+                    @@page {
+                        size: A4;
+                        margin: 1cm;
+                    }
+                    body {
+                        font-family: Arial, sans-serif;
+                        direction: rtl;
+                        margin: 0;
+                        padding: 10px;
+                    }
+                    .report-header {
+                        text-align: center;
+                        margin-bottom: 20px;
+                        padding: 10px;
+                        border-bottom: 2px solid #000;
+                    }
+                    .report-title {
+                        font-size: 24px;
+                        font-weight: bold;
+                        margin-bottom: 5px;
+                    }
+                    .report-subtitle {
+                        font-size: 16px;
+                        margin-bottom: 10px;
+                    }
+                    .report-meta {
+                        text-align: left;
+                        font-size: 14px;
+                        margin-bottom: 10px;
+                    }
+                    .market-report {
+                        page-break-inside: avoid;
+                        margin-bottom: 30px;
+                    }
+                    .market-header {
+                        background-color: #343a40;
+                        color: white;
+                        padding: 10px;
+                        text-align: center;
+                        border-radius: 5px 5px 0 0;
+                        margin-bottom: 0;
+                        font-weight: bold;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-bottom: 15px;
+                    }
+                    th, td {
+                        border: 1px solid #ddd;
+                        padding: 8px;
+                        text-align: center;
+                    }
+                    th {
+                        background-color: #f2f2f2;
+                        font-weight: bold;
+                    }
+                    .table-footer {
+                        background-color: #f8f9fa;
+                        font-weight: bold;
+                    }
+                    .summary-table {
+                        margin-top: 30px;
+                        width: 80%;
+                        margin-left: auto;
+                        margin-right: auto;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="report-header">
+                    <div class="report-title">تقرير العروض</div>
+                    <div class="report-subtitle">${currentDate}</div>
+                    <div class="report-meta">${queryPeriod}</div>
+                </div>
+                ${document.getElementById('marketReportsContainer').innerHTML}
+
+                <!-- ملخص الأسواق -->
+                <table class="summary-table" border="1" cellpadding="8">
+                    <thead>
+                        <tr>
+                            <th colspan="3" style="background-color: #343a40; color: white; -webkit-print-color-adjust: exact; print-color-adjust: exact;">ملخص الأسواق</th>
+                        </tr>
+                        <tr>
+                            <th>السوق</th>
+                            <th>عدد العروض</th>
+                            <th>إجمالي الفروقات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${generateMarketSummaryRows()}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-footer">
+                            <td><strong>الإجمالي</strong></td>
+                            <td><strong>${totals.totalOffersCount}</strong></td>
+                            <td><strong>${totals.totalAllMarkets.toFixed(3)}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </body>
+            </html>
+        `;
+    }
+
+    // إنشاء صفوف ملخص الأسواق للطباعة
+    function generateMarketSummaryRows() {
+        var rows = '';
+        $("#marketSummaryTable tbody tr:visible").each(function() {
+            var cells = $(this).find("td");
+            rows += `
+                <tr>
+                    <td>${$(cells[0]).text()}</td>
+                    <td>${$(cells[1]).text()}</td>
+                    <td>${$(cells[2]).text()}</td>
+                </tr>
+            `;
+        });
+        return rows;
+    }
+
+    // تحضير بيانات التقرير للطباعة والتصدير
+                 function prepareReportData() {
+            var container = $('#marketReportsContainer');
+            container.empty();
+
+            var marketData = {};
+            $('.offer-row:visible').each(function () {
+                var marketCode = $(this).closest('.market-section').data('market');
+                var marketName = $(this).closest('table').find('.table-dark span:nth-child(2)').text();
+                var year = $(this).closest('table').find('.table-dark span:nth-child(3)').text().replace('السنة: ', '');
+
+                if (!marketData[marketCode]) {
+                    marketData[marketCode] = {
+                        name: marketName,
+                        year: year,
+                        offers: [],
+                        total: 0,
+                        count: 0
+                    };
                 }
 
-                // تصفية صفوف داخل الجداول المرئية
-                $(".offer-row").each(function() {
-                    var row = $(this);
-                    var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
-                    var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
+                var offerNo = $(this).find('[data-offer-no]').attr('data-offer-no');
+                var differences = parseFloat($(this).find('[data-total]').attr('data-total'));
 
-                    var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
-                    var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
+                marketData[marketCode].offers.push({
+                    no: offerNo,
+                    differences: differences
+                });
 
-                    if (matchOfferNo && matchOfferDesc) {
-                        row.show();
-                    } else {
-                        row.hide();
+                marketData[marketCode].total += differences;
+                marketData[marketCode].count++;
+            });
+
+            $.each(marketData, function (marketCode, data) {
+                var marketDiv = $('<div class="market-report">');
+
+                var header = $('<div class="market-header">');
+                header.text(`${data.name} - رمز السوق: ${marketCode} - السنة: ${data.year}`);
+                marketDiv.append(header);
+
+                var table = $('<table border="1" cellpadding="5">').css('width', '100%');
+                var thead = $('<thead>');
+                var tbody = $('<tbody>');
+
+                var columnsPerRow = 3; // يعني 3 عروض بالصف = 6 أعمدة
+                var headerRow = $('<tr>');
+                for (let i = 0; i < columnsPerRow; i++) {
+                    headerRow.append('<th>رقم العرض</th>');
+                    headerRow.append('<th>الفروقات</th>');
+                }
+                thead.append(headerRow);
+                table.append(thead);
+
+                var row = $('<tr>');
+                $.each(data.offers, function (i, offer) {
+                    row.append(`<td>${offer.no}</td>`);
+                    row.append(`<td>${offer.differences.toFixed(3)}</td>`);
+
+                    if ((i + 1) % columnsPerRow === 0) {
+                        tbody.append(row);
+                        row = $('<tr>');
                     }
                 });
 
-                // تصفية جدول العروض غير المنتهية
-                if ($("#nonEndedOffersSection").length) {
-                    $("#nonEndedOffersTable .non-ended-row").each(function() {
-                        var row = $(this);
-                        var rowOfferNo = row.find("[data-offer-no]").attr("data-offer-no").toLowerCase();
-                        var rowOfferDesc = row.find("[data-offer-desc]").attr("data-offer-desc").toLowerCase();
-                        var rowMarket = row.find("[data-market]").attr("data-market");
-
-                        var matchOfferNo = !offerNo || rowOfferNo.indexOf(offerNo) !== -1;
-                        var matchOfferDesc = !offerDesc || rowOfferDesc.indexOf(offerDesc) !== -1;
-                        var matchMarket = !market || rowMarket === market;
-
-                        if (matchOfferNo && matchOfferDesc && matchMarket) {
-                            row.show();
-                        } else {
-                            row.hide();
-                        }
-                    });
+                if (row.children().length > 0) {
+                    tbody.append(row);
                 }
+
+                // صف الإحصائيات
+                var footerRow = $(`
+                    <tr class="table-footer">
+                        <td colspan="${columnsPerRow * 2}" style="text-align: center;">
+                            <strong>عدد العروض: ${data.count}</strong> |
+                            <strong>المجموع: ${data.total.toFixed(3)}</strong> |
+                            <strong>${data.name}</strong>
+                        </td>
+                    </tr>
+                `);
+                tbody.append(footerRow);
+
+                table.append(tbody);
+                marketDiv.append(table);
+                container.append(marketDiv);
+            });
+        }
+
+
+
+    // -------------- وظائف الترتيب --------------
+
+    // ترتيب عند النقر على رأس العمود
+    $(".sortable").on("click", function() {
+        var column = $(this).data("column");
+        var table = $(this).closest("table");
+        var rows = table.find("tbody tr").toArray();
+        var isAsc = $(this).hasClass("asc");
+
+        // تغيير اتجاه الترتيب
+        $(".sortable").removeClass("asc desc");
+        $(".sortable i").attr("class", "fas fa-sort");
+
+        if (isAsc) {
+            $(this).removeClass("asc").addClass("desc");
+            $(this).find("i").attr("class", "fas fa-sort-down");
+        } else {
+            $(this).removeClass("desc").addClass("asc");
+            $(this).find("i").attr("class", "fas fa-sort-up");
+        }
+
+        // ترتيب الصفوف
+        rows.sort(function(a, b) {
+            var aValue, bValue;
+
+            switch(column) {
+                case "offer-no":
+                    aValue = parseInt($(a).find("[data-offer-no]").attr("data-offer-no"));
+                    bValue = parseInt($(b).find("[data-offer-no]").attr("data-offer-no"));
+                    break;
+                case "total":
+                    aValue = parseFloat($(a).find("[data-total]").attr("data-total"));
+                    bValue = parseFloat($(b).find("[data-total]").attr("data-total"));
+                    break;
+                case "offer-start":
+                    aValue = $(a).find("[data-offer-start]").attr("data-offer-start");
+                    bValue = $(b).find("[data-offer-start]").attr("data-offer-start");
+                    break;
+                case "sales-start":
+                    aValue = $(a).find("[data-sales-start]").attr("data-sales-start");
+                    bValue = $(b).find("[data-sales-start]").attr("data-sales-start");
+                    break;
+                case "end-date":
+                    aValue = $(a).find("[data-end-date]").attr("data-end-date");
+                    bValue = $(b).find("[data-end-date]").attr("data-end-date");
+                    break;
+                case "last-sale":
+                    aValue = $(a).find("[data-last-sale]").attr("data-last-sale");
+                    bValue = $(b).find("[data-last-sale]").attr("data-last-sale");
+                    break;
+                case "days-after":
+                    aValue = parseInt($(a).find("[data-days-after]").attr("data-days-after"));
+                    bValue = parseInt($(b).find("[data-days-after]").attr("data-days-after"));
+                    break;
+                case "market":
+                    aValue = $(a).find("[data-market]").attr("data-market");
+                    bValue = $(b).find("[data-market]").attr("data-market");
+                    break;
+                default:
+                    return 0;
             }
 
-            // -------------- وظائف الترتيب --------------
+            var result = 0;
+            if (aValue < bValue) result = -1;
+            if (aValue > bValue) result = 1;
 
-            // ترتيب عند النقر على رأس العمود
-            $(".sortable").on("click", function() {
-                var column = $(this).data("column");
-                var table = $(this).closest("table");
-                var rows = table.find("tbody tr").toArray();
-                var isAsc = $(this).hasClass("asc");
-
-                // تغيير اتجاه الترتيب
-                $(".sortable").removeClass("asc desc");
-                $(".sortable i").attr("class", "fas fa-sort");
-
-                if (isAsc) {
-                    $(this).removeClass("asc").addClass("desc");
-                    $(this).find("i").attr("class", "fas fa-sort-down");
-                } else {
-                    $(this).removeClass("desc").addClass("asc");
-                    $(this).find("i").attr("class", "fas fa-sort-up");
-                }
-
-                // ترتيب الصفوف
-                rows.sort(function(a, b) {
-                    var aValue, bValue;
-
-                    switch(column) {
-                        case "offer-no":
-                            aValue = parseInt($(a).find("[data-offer-no]").attr("data-offer-no"));
-                            bValue = parseInt($(b).find("[data-offer-no]").attr("data-offer-no"));
-                            break;
-                        case "total":
-                            aValue = parseFloat($(a).find("[data-total]").attr("data-total"));
-                            bValue = parseFloat($(b).find("[data-total]").attr("data-total"));
-                            break;
-                        case "offer-start":
-                            aValue = $(a).find("[data-offer-start]").attr("data-offer-start");
-                            bValue = $(b).find("[data-offer-start]").attr("data-offer-start");
-                            break;
-                        case "sales-start":
-                            aValue = $(a).find("[data-sales-start]").attr("data-sales-start");
-                            bValue = $(b).find("[data-sales-start]").attr("data-sales-start");
-                            break;
-                        case "end-date":
-                            aValue = $(a).find("[data-end-date]").attr("data-end-date");
-                            bValue = $(b).find("[data-end-date]").attr("data-end-date");
-                            break;
-                        case "last-sale":
-                            aValue = $(a).find("[data-last-sale]").attr("data-last-sale");
-                            bValue = $(b).find("[data-last-sale]").attr("data-last-sale");
-                            break;
-                        case "days-after":
-                            aValue = parseInt($(a).find("[data-days-after]").attr("data-days-after"));
-                            bValue = parseInt($(b).find("[data-days-after]").attr("data-days-after"));
-                            break;
-                        case "market":
-                            aValue = $(a).find("[data-market]").attr("data-market");
-                            bValue = $(b).find("[data-market]").attr("data-market");
-                            break;
-                        default:
-                            return 0;
-                    }
-
-                    var result = 0;
-                    if (aValue < bValue) result = -1;
-                    if (aValue > bValue) result = 1;
-
-                    return isAsc ? -result : result;
-                });
-
-                // إعادة إضافة الصفوف المرتبة
-                $.each(rows, function(index, row) {
-                    table.find("tbody").append(row);
-                });
-            });
-
-            // تطبيق CSS إضافي للترتيب
-            $("<style>")
-                .prop("type", "text/css")
-                .html(`
-                    .sortable { cursor: pointer; }
-                    .sortable:hover { background-color: #f8f9fa; }
-                    .asc .fas.fa-sort-up, .desc .fas.fa-sort-down {
-                        color: #007bff;
-                        visibility: visible;
-                    }
-                `)
-                .appendTo("head");
+            return isAsc ? -result : result;
         });
+
+        // إعادة إضافة الصفوف المرتبة
+        $.each(rows, function(index, row) {
+            table.find("tbody").append(row);
+        });
+    });
+
+    // تطبيق CSS إضافي للترتيب
+    $("<style>")
+        .prop("type", "text/css")
+        .html(`
+            .sortable { cursor: pointer; }
+            .sortable:hover { background-color: #f8f9fa; }
+            .asc .fas.fa-sort-up, .desc .fas.fa-sort-down {
+                color: #007bff;
+                visibility: visible;
+            }
+        `)
+        .appendTo("head");
+});
     </script>
 }
 else
