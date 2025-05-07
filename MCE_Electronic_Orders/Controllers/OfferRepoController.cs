@@ -350,7 +350,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return data;
-        }
+        } 
         [HttpPost]
         public async Task<IActionResult> GetCompanyData([FromBody] OfferSearchModel searchModel)
         {
