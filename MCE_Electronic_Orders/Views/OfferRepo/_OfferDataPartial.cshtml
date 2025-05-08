@@ -223,7 +223,7 @@
                                 </th>
                                 <th class="text-center">وصف العرض</th>
                                 <th class="text-center sortable" data-column="total">
-                                    الفروقات <i class="fas fa-sort"></i>
+                                    المرتجعات <i class="fas fa-sort"></i>
                                 </th>
                                 <th class="text-center sortable" data-column="offer-start">
                                     فترة العرض <i class="fas fa-sort"></i>
@@ -356,7 +356,7 @@
                         <tr>
                             <th class="text-center">السوق</th>
                             <th class="text-center">عدد العروض</th>
-                            <th class="text-center">إجمالي الفروقات</th>
+                            <th class="text-center">إجمالي المرتجعات</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -409,7 +409,7 @@
                 <div class="col-md-4">
                     <div class="alert alert-light text-center">
                         <h4>@totalAllMarkets.ToString("N3")</h4>
-                        <p>إجمالي الفروقات</p>
+                        <p>إجمالي المرتجعات</p>
                     </div>
                 </div>
             </div>
@@ -554,7 +554,7 @@ $(document).ready(function() {
         var summaryData = [];
         
         // عنوان الأعمدة
-        summaryData.push(["السوق", "عدد العروض", "إجمالي الفروقات"]);
+        summaryData.push(["السوق", "عدد العروض", "إجمالي المرتجعات"]);
         
         // بيانات الأسواق
         $("#marketSummaryTable tbody tr").each(function() {
@@ -725,7 +725,7 @@ $(document).ready(function() {
                         <tr>
                             <th>السوق</th>
                             <th>عدد العروض</th>
-                            <th>إجمالي الفروقات</th>
+                            <th>إجمالي المرتجعات</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -808,7 +808,7 @@ $(document).ready(function() {
                 var headerRow = $('<tr>');
                 for (let i = 0; i < columnsPerRow; i++) {
                     headerRow.append('<th>رقم العرض</th>');
-                    headerRow.append('<th>الفروقات</th>');
+                    headerRow.append('<th>المرتجعات</th>');
                 }
                 thead.append(headerRow);
                 table.append(thead);

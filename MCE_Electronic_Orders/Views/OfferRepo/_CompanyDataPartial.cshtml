@@ -1,5 +1,12 @@
 ﻿@model List<MCE_Electronic_Orders.Models.CompanyViewModel>
+<style>
+    .custom-header {
+        background-color: #343a40; /* رمادي غامق */
+        color: white;
+        font-weight: bold;
+    }
 
+</style>
 @{
     var year = ViewBag.Year;
     var fromDate = ViewBag.QueryFromDate;
@@ -28,7 +35,7 @@
                                 <th>رقم الشركة</th>
                                 <th>اسم الشركة</th>
                                 <th>عدد العروض</th>
-                                <th>إجمالي الفروقات</th>
+                                <th>إجمالي المرتجعات</th>
                                 <th>ح.الشركة</th>
                                 <th>ح.المؤسسة</th>
                                 @* <th>مرتجعات</th> *@
@@ -55,13 +62,13 @@
                                 <tr class="details-row" id="details-@company.CompanyCode" style="display: none;">
                                     <td colspan="8">
                                         <div class="card">
-                                            <div class="card-header bg-light">
+                                            <div class="custom-header">
                                                 <h5>عروض @company.CompanyName</h5>
                                                 <!-- زر الطباعة للتفاصيل سيضاف هنا عبر جافاسكريبت -->
                                             </div>
                                             <div class="card-body">
                                                 <table class="table table-sm table-bordered">
-                                                    <thead>
+                                                    <thead class="custom-header">
                                                         <tr>
                                                             <th>رقم العرض</th>
                                                             <th>وصف العرض</th>
@@ -70,9 +77,10 @@
                                                             <th>الفرق</th>
                                                             <th>ح.الشركة</th>
                                                             <th>ح.المؤسسة</th>
-                                                            @* <th>مرتجعات</th> *@
                                                         </tr>
                                                     </thead>
+
+
                                                     <tbody>
                                                         @foreach (var offer in company.OfferData)
                                                         {
