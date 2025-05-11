@@ -622,106 +622,137 @@ $(document).ready(function() {
     });
 
     // تحضير نموذج الطباعة
-    function constructPrintTemplate() {
-        // تاريخ التقرير الحالي
-        var currentDate = new Date().toLocaleDateString('ar-EG');
-        // فترة الاستعلام
-        var queryPeriod = $(".alert-light p:first-child").text();
-        // الحصول على الإجماليات
-        var totals = getReportTotals();
-        
-        return `
-            <!DOCTYPE html>
-            <html dir="rtl">
-            <head>
-                <meta charset="UTF-8">
-                <title>تقرير العروض</title>
-                <style>
-                    @@page {
-                        size: A4;
-                        margin: 1cm;
-                    }
-                    body {
-                        font-family: Arial, sans-serif;
-                        direction: rtl;
-                        margin: 0;
-                        padding: 10px;
-                    }
-                    .report-header {
-                        text-align: center;
-                        margin-bottom: 20px;
-                        padding: 10px;
-                        border-bottom: 2px solid #000;
-                    }
-                    .report-title {
-                        font-size: 24px;
-                        font-weight: bold;
-                        margin-bottom: 5px;
-                    }
-                    .report-subtitle {
-                        font-size: 16px;
-                        margin-bottom: 10px;
-                    }
-                    .report-meta {
-                        text-align: left;
-                        font-size: 14px;
-                        margin-bottom: 10px;
-                    }
-                    .market-report {
-                        page-break-inside: avoid;
-                        margin-bottom: 30px;
-                    }
-                    .market-header {
-                        background-color: #343a40;
-                        color: white;
-                        padding: 10px;
-                        text-align: center;
-                        border-radius: 5px 5px 0 0;
-                        margin-bottom: 0;
-                        font-weight: bold;
-                        -webkit-print-color-adjust: exact;
-                        print-color-adjust: exact;
-                    }
-                    table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        margin-bottom: 15px;
-                    }
-                    th, td {
-                        border: 1px solid #ddd;
-                        padding: 8px;
-                        text-align: center;
-                    }
-                    th {
-                        background-color: #f2f2f2;
-                        font-weight: bold;
-                    }
-                    .table-footer {
-                        background-color: #f8f9fa;
-                        font-weight: bold;
-                    }
-                    .summary-table {
-                        margin-top: 30px;
-                        width: 80%;
-                        margin-left: auto;
-                        margin-right: auto;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="report-header">
-                    <div class="report-title">تقرير العروض</div>
-                    <div class="report-subtitle">${currentDate}</div>
-                    <div class="report-meta">${queryPeriod}</div>
-                </div>
-                ${document.getElementById('marketReportsContainer').innerHTML}
+  // تعديل وظيفة constructPrintTemplate لإضافة جدول العروض التي تم بيعها بعد تاريخ انتهائها
 
-                <!-- ملخص الأسواق -->
-                <table class="summary-table" border="1" cellpadding="8">
+function constructPrintTemplate() {
+    // تاريخ التقرير الحالي
+    var currentDate = new Date().toLocaleDateString('ar-EG');
+    // فترة الاستعلام
+    var queryPeriod = $(".alert-light p:first-child").text();
+    // الحصول على الإجماليات
+    var totals = getReportTotals();
+    
+    // إضافة قسم العروض التي تم بيعها بعد تاريخ انتهائها
+    var nonEndedOffersSection = '';
+    if ($("#nonEndedOffersSection").length) {
+        nonEndedOffersSection = `
+            <!-- جدول العروض التي تم بيعها بعد تاريخ انتهائها -->
+            <div class="market-report" style="margin-top: 30px;">
+                <div class="market-header" style="background-color: #dc3545; color: white; padding: 10px; text-align: center; border-radius: 5px 5px 0 0; margin-bottom: 0; font-weight: bold;">
+                    تحذير: العروض التي تم بيعها بعد تاريخ انتهائها
+                </div>
+                <table border="1" cellpadding="5" style="width: 100%;">
                     <thead>
                         <tr>
-                            <th colspan="3" style="background-color: #343a40; color: white; -webkit-print-color-adjust: exact; print-color-adjust: exact;">ملخص الأسواق</th>
+                            <th>رقم العرض</th>
+                            <th>وصف العرض</th>
+                            <th>السوق</th>
+                            <th>تاريخ نهاية العرض</th>
+                            <th>تاريخ آخر بيع</th>
+                            <th>عدد الأيام بعد النهاية</th>
                         </tr>
+                    </thead>
+                    <tbody>
+                        ${generateNonEndedOffersRows()}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+    
+    return `
+        <!DOCTYPE html>
+        <html dir="rtl">
+        <head>
+            <meta charset="UTF-8">
+            <title>تقرير العروض</title>
+            <style>
+                @@page {
+                    size: A4;
+                    margin: 1cm;
+                }
+                body {
+                    font-family: Arial, sans-serif;
+                    direction: rtl;
+                    margin: 0;
+                    padding: 10px;
+                }
+                .report-header {
+                    text-align: center;
+                    margin-bottom: 20px;
+                    padding: 10px;
+                    border-bottom: 2px solid #000;
+                }
+                .report-title {
+                    font-size: 24px;
+                    font-weight: bold;
+                    margin-bottom: 5px;
+                }
+                .report-subtitle {
+                    font-size: 16px;
+                    margin-bottom: 10px;
+                }
+                .report-meta {
+                    text-align: left;
+                    font-size: 14px;
+                    margin-bottom: 10px;
+                }
+                .market-report {
+                    page-break-inside: avoid;
+                    margin-bottom: 30px;
+                }
+                .market-header {
+                    background-color: #343a40;
+                    color: white;
+                    padding: 10px;
+                    text-align: center;
+                    border-radius: 5px 5px 0 0;
+                    margin-bottom: 0;
+                    font-weight: bold;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-bottom: 15px;
+                }
+                th, td {
+                    border: 1px solid #ddd;
+                    padding: 8px;
+                    text-align: center;
+                }
+                th {
+                    background-color: #f2f2f2;
+                    font-weight: bold;
+                }
+                .table-footer {
+                    background-color: #f8f9fa;
+                    font-weight: bold;
+                }
+                .market-report {
+                    margin-top: 30px;
+                    margin-bottom: 30px;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="report-header">
+                <div class="report-title">تقرير العروض</div>
+                <div class="report-subtitle">${currentDate}</div>
+                <div class="report-meta">${queryPeriod}</div>
+            </div>
+            ${document.getElementById('marketReportsContainer').innerHTML}
+
+            ${nonEndedOffersSection}
+
+            <!-- ملخص الأسواق -->
+            <div class="market-report" style="margin-top: 30px;">
+                <div class="market-header" style="background-color: #007bff; color: white; padding: 10px; text-align: center; border-radius: 5px 5px 0 0; margin-bottom: 0; font-weight: bold;">
+                    ملخص الأسواق
+                </div>
+                <table border="1" cellpadding="8" style="width: 100%;">
+                    <thead>
                         <tr>
                             <th>السوق</th>
                             <th>عدد العروض</th>
@@ -739,11 +770,43 @@ $(document).ready(function() {
                         </tr>
                     </tfoot>
                 </table>
-            </body>
-            </html>
-        `;
-    }
+            </div>
+        </body>
+        </html>
+    `;
+}
 
+// إضافة وظيفة جديدة لتوليد صفوف جدول العروض التي تم بيعها بعد تاريخ انتهائها
+        function generateNonEndedOffersRows() {
+            var rows = '';
+            $("#nonEndedOffersTable tbody tr:visible").each(function() {
+                var offerNo = $(this).find("[data-offer-no]").text();
+                var offerDesc = $(this).find("[data-offer-desc]").text();
+                var market = $(this).find("[data-market]").text();
+                // استخراج التواريخ مباشرة من محتوى الخلية وليس من الخلية الأم بأكملها
+                var endDate = $(this).find("td[data-end-date]").text().trim();
+                var lastSale = $(this).find("td[data-last-sale]").text().trim();
+                var daysAfter = $(this).find("[data-days-after]").text().trim();
+
+                rows += `
+                    <tr>
+                        <td>${offerNo}</td>
+                        <td>${offerDesc}</td>
+                        <td>${market}</td>
+                        <td>${endDate}</td>
+                        <td>${lastSale}</td>
+                        <td style="color: red; font-weight: bold;">${daysAfter}</td>
+                    </tr>
+                `;
+            });
+
+            // إذا لم يتم العثور على أي صفوف، أضف صف رسالة فارغة
+            if (rows === '') {
+                rows = '<tr><td colspan="6" style="text-align: center;">لا توجد عروض تم بيعها بعد تاريخ انتهائها</td></tr>';
+            }
+
+            return rows;
+        }
     // إنشاء صفوف ملخص الأسواق للطباعة
     function generateMarketSummaryRows() {
         var rows = '';

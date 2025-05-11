@@ -18,7 +18,7 @@ $(document).ready(function () {
         var data = [];
 
         // إضافة عنوان التقرير
-        data.push(["تقرير العروض التجارية - تاريخ التقرير: " + new Date().toLocaleDateString('ar-SA')]);
+        data.push(["تقرير العروض     - تاريخ التقرير: " + new Date().toLocaleDateString('ar-SA')]);
         data.push([]); // سطر فارغ
 
         // تجميع البيانات من جداول الطباعة
