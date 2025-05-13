@@ -153,17 +153,18 @@
                     <tbody>
                         <tr class="table-primary">
                             <td style="text-align: center;">
-    <div class="form-group" style="text-align: center;">
-        <label asp-for="CompName" class="control-label">الشركة</label>
-        <select id="companyDropdown" asp-for="CompName" class="form-control" onchange="getCompanyAgreements(this.value)">
-            <option value="">اختر شركة</option>
-            @foreach (var company in ViewBag.Companies)
-            {
-                <option value="@company.Value">@company.Text</option>
-            }
-        </select>
-        <span asp-validation-for="CompName" class="text-danger"></span>
-    </div>
+                                <div class="form-group" style="text-align: center;">
+                                    <label asp-for="CompName" class="control-label">الشركة</label>
+                                    <select id="companyDropdown" asp-for="CompName" class="form-control" onchange="getCompanyAgreements(this.value)">
+                                        <option value="">اختر شركة</option>
+                                        @foreach (var company in ViewBag.Companies)
+                                        {
+                                            <option value="@company.Value">@company.Text</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="CompName" class="text-danger"></span>
+                                </div>
+
 </td>
 
                            <td style="text-align: center;">
@@ -201,14 +202,14 @@
                     <tbody>
                         <tr id="primaryRow" class="table-primary">
                        <td style="text-align: center;">
-    <div class="form-group" id="barcodeStatus">
-        <label asp-for="Barcode" class="control-label">الباركود</label>
-        <select id="Txt_Barcode" asp-for="Barcode" class="form-control">
-            <option value="">اختر مادة</option>
-            <!-- سيتم ملء المواد هنا بواسطة JavaScript -->
-        </select>
-        <span asp-validation-for="Barcode" class="text-danger"></span>
-    </div>
+                                <div class="form-group" id="barcodeStatus">
+                                    <label asp-for="Barcode" class="control-label">المادة</label>
+                                    <select id="Txt_Barcode" asp-for="Barcode" class="form-control">
+                                        <option value="">اختر مادة</option>
+                                    </select>
+                                    <span asp-validation-for="Barcode" class="text-danger"></span>
+                                </div>
+
 </td>
 
                             <td style="text-align: center;">
@@ -575,7 +576,7 @@
     // Function to subtract ItemOfferPrice from ItemSalePrice and set the result to ItemMceCost
 
 
-    $("[id$=Txt_Barcode]").on('keypress', function (e) {
+        $("[id$=Txt_Barcode]").on('keypress', function (e) {
         if (e.which == 13) {
             var itm_no = $("#Txt_Barcode").val();
             var Comp_No = $("#CompNo").val();
@@ -930,23 +931,26 @@ function saveItems() {
     }
 </script>
 <script>
-    function getItemsByAgreement(agreementNumber) {
+      function getItemsByAgreement(agreementNumber) {
         if (agreementNumber) {
             $.ajax({
                 url: '@Url.Action("GetItemsByAgreementAndOffer", "OffersAdd")',
                 type: 'GET',
-                data: { agrmntNo: agreementNumber, offerCode: $('#OfferCode').val() }, // تأكد من تضمين الـ offerCode إذا كان مطلوبًا
+                data: { agrmntNo: agreementNumber },
                 success: function (response) {
                     if (response.success) {
                         var barcodeDropdown = $('#Txt_Barcode');
-                        barcodeDropdown.empty();
-                        barcodeDropdown.append('<option value="">اختر مادة</option>');
+                        barcodeDropdown.empty().append('<option value="">اختر مادة</option>');
+
                         $.each(response.items, function (i, item) {
                             barcodeDropdown.append($('<option>', {
                                 value: item.itemCode,
-                                text: item.itemName + ' - ' + item.itemSalePrice
+                                text: item.itemCode
                             }));
                         });
+
+                        // أعد تهيئة select2 بعد ما تعبي العناصر
+                        barcodeDropdown.trigger('change');
                     } else {
                         alert(response.message);
                     }
@@ -957,8 +961,8 @@ function saveItems() {
             });
         }
     }
-    
-    // Attach change event handler to the agreement dropdown
+
+
     $('#Txt_Barcodee').change(function () {
         var selectedAgreement = $(this).val();
         getItemsByAgreement(selectedAgreement);
@@ -966,3 +970,16 @@ function saveItems() {
 </script>
 
 
+<script>
+    $(document).ready(function () {
+        $('#companyDropdown').select2({
+            placeholder: "اختر شركة",
+            allowClear: true
+        });
+
+        $('#Txt_Barcode').select2({
+            placeholder: "اختر مادة",
+            allowClear: true
+        });
+    });
+</script>

@@ -53,6 +53,33 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+
+        public JsonResult GetItemsByAgreementAndOffer(string agrmntNo)
+        {
+            var items = _context.CommdivViews
+                                .Where(m => m.AgrmntNo == agrmntNo)
+                                .Select(d => new
+                                {
+                                    itemCode = d.ItemCode,
+                                    itemName = d.FullName,
+                                    itemSalePrice = d.ItemSalesPrice,
+                                    barcode = d.Barcode
+                                })
+                                .Distinct()
+                                .ToList();
+
+            if (items != null && items.Any())
+            {
+                return Json(new { success = true, items = items });
+            }
+            else
+            {
+                return Json(new { success = false, message = "لا توجد مواد مرتبطة بهذه الاتفاقية." });
+            }
+        }
+
+
+
         [HttpGet]
         public IActionResult SEARCH(string itemNo, string marketId, int? year, DateTime? startDate, DateTime? endDate)
         {
@@ -449,10 +476,11 @@ namespace MCE_Electronic_Orders.Controllers
                                      .Select(d => d.AgrmntNo)
                                      .FirstOrDefault();
 
-                if (agrmntNo != null && agrmntNo != _AggNo.ToString())
-                {
-                    _AggNo = null;
-                }
+                //if (!string.IsNullOrEmpty(agrmntNo) && !string.Equals(agrmntNo.Trim(), _AggNo?.Trim(), StringComparison.OrdinalIgnoreCase))
+                //{
+                //    _AggNo = null;
+                //}
+
 
                 // الحصول على رقم الاتفاقية المتعلق بالشركة
                 if (CompNo == 0)
