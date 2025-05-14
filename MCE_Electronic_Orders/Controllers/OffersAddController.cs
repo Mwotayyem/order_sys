@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
+using Microsoft.TeamFoundation.Common;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -182,124 +183,290 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-
         [HttpPost]
-        public IActionResult SaveAllData([FromBody] OfferDataWrapper data, Offer Offerss, offers_mixed offer_mixed, int type, int code, int status)
+        public IActionResult SaveAllData([FromBody] OfferDataWrapper data)
         {
-            long _Status;
-            long orderNo = 0;
+            if (data == null)
+            {
+                return Json(new { success = false, message = "البيانات غير صالحة" });
+            }
 
+            long orderNo = 0;
 
             try
             {
-
+                // التحقق من صحة البيانات
                 if (ModelState.IsValid)
                 {
                     try
                     {
+                        // استخراج رقم العرض التالي
+                        try
                         {
+                            int status = 1;
 
-                            orderNo = long.Parse(_context.Offers.Where(m => m.Status == status).Max(o => o.OfferNo).ToString());
-                            if (orderNo != 0)
+                            var maxOfferNo = _context.Offers
+                                .Where(m => m.Status == status)
+                                .Max(o => (long?)o.OfferNo);
+
+                            if (maxOfferNo.HasValue && maxOfferNo.Value != 0)
                             {
-                                orderNo = long.Parse(_context.Offers.Max(o => o.OfferNo + 1).ToString());
-                            }
-                            var cc = _context.Offers.Select(o => new { o.Status, o.OfferNo }).Where(m => m.OfferNo == orderNo).SingleOrDefault();
-                            if (cc is null)
-                            {
-                                _Status = -1;
+                                orderNo = _context.Offers.Max(o => (long?)o.OfferNo).GetValueOrDefault() + 1;
                             }
                             else
                             {
-                                _Status = long.Parse(cc.Status.ToString());
+                                orderNo = 1;
                             }
+                        }
+                        catch (Exception ex)
+                        {
+                            // إذا لم تكن هناك عروض، ابدأ من 1
+                            orderNo = 1;
+                            System.Diagnostics.Debug.WriteLine("خطأ في استخراج رقم العرض: " + ex.Message);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        return Json(new { success = false, message = "خطأ في الحصول على رقم العرض: " + ex.Message + (ex.InnerException != null ? ", تفاصيل: " + ex.InnerException.Message : "") });
+                    }
+                }
+
+                // طباعة نوع البيانات للتأكد من الصحة
+                System.Diagnostics.Debug.WriteLine("نوع البيانات المستلمة: " + data.GetType().Name);
+                System.Diagnostics.Debug.WriteLine("عدد العناصر: " + (data.Items?.Count.ToString() ?? "0"));
+
+                // حفظ بيانات العرض
+                var offer = new Offer
+                {
+                    OfferNo = orderNo,
+                    OfferDesc = data.Offerss?.OfferDesc ?? string.Empty,
+                    OfferCode = data.Offerss?.OfferCode ?? 0,
+                    OfferTYPE = data.Offerss?.OfferTYPE ?? 0,
+                    OfferStartDate = data.Offerss?.OfferStartDate ?? DateTime.Now,
+                    OfferEndDate = data.Offerss?.OfferEndDate ?? DateTime.Now.AddMonths(1),
+                    Status = 1,
+                    OfferYear = 2024,
+                    OfferCompany = data.Offerss?.OfferCompany ?? 0,
+
+                    OfferSpecialNote = 1
+                };
+
+                // طباعة معلومات العرض قبل الحفظ
+                System.Diagnostics.Debug.WriteLine("معلومات العرض قبل الحفظ:");
+                System.Diagnostics.Debug.WriteLine($"OfferNo: {offer.OfferNo}");
+                System.Diagnostics.Debug.WriteLine($"OfferDesc: {offer.OfferDesc}");
+                System.Diagnostics.Debug.WriteLine($"OfferCode: {offer.OfferCode}");
+
+                _context.Offers.Add(offer);
+
+                try
+                {
+                    _context.SaveChanges();
+                    System.Diagnostics.Debug.WriteLine("تم حفظ العرض بنجاح");
+                }
+                catch (Exception ex)
+                {
+                    return Json(new { success = false, message = "حدث خطأ أثناء حفظ العرض: " + ex.Message + (ex.InnerException != null ? ", تفاصيل: " + ex.InnerException.Message : "") });
+                }
+
+                // حفظ بيانات العناصر
+                if (data.Items != null && data.Items.Any())
+                {
+                    foreach (var item in data.Items)
+                    {
+                        try
+                        {
+                            var offerItem = new OfferItem
+                            {
+                                OfferNo = orderNo,
+                                ItemBarcode = item.Barcode ?? string.Empty,
+                                ItemName = item.ItemName ?? string.Empty,
+                                ItemCurrPrice = item.ItemSalePrice.GetValueOrDefault(),
+                                ItemOfferPrice = item.ItemOfferPrice.GetValueOrDefault(),
+                                ItemMceCost = item.ItemMceCost.GetValueOrDefault(),
+                                ItemCompanyCost = item.ItemCompanyCost.GetValueOrDefault(),
+                                Status = 1,
+                                OfferYear = 2024,
+                                AgrmntNo = item.AgrmntNo ?? string.Empty,
+                                ItemCode = item.ItemNo.ToString(),
+                                OfferQty = item.OfferQty,
+                                OfferFreeQty = item.OfferFreeQty.GetValueOrDefault(),
+                                OfferFreeItems = item.OfferFreeItems ?? string.Empty,
+                                OfferFreePrice = item.OfferFreePrice.GetValueOrDefault(),
+                                OfferType = data.Offerss?.OfferTYPE ?? 0
+                            };
+                            _context.OfferItems.Add(offerItem);
+                            System.Diagnostics.Debug.WriteLine($"تمت إضافة العنصر: {item.ItemName}");
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"خطأ في إضافة العنصر: {ex.Message}");
                         }
                     }
 
-                    catch (Exception)
+                    try
                     {
-                        _Status = -1;
+                        _context.SaveChanges();
+                        System.Diagnostics.Debug.WriteLine("تم حفظ العناصر بنجاح");
+                    }
+                    catch (Exception ex)
+                    {
+                        return Json(new { success = false, message = "حدث خطأ أثناء حفظ العناصر: " + ex.Message + (ex.InnerException != null ? ", تفاصيل: " + ex.InnerException.Message : "") });
                     }
                 }
-                // حفظ بيانات العرض
-                var offer = new Offer
 
-
-                {
-                    OfferNo = orderNo,
-                    OfferDesc = data.Offerss.OfferDesc,
-                    OfferCode = data.Offerss.OfferCode,
-                    OfferTYPE = data.Offerss.OfferTYPE,
-                    OfferStartDate = data.Offerss.OfferStartDate,
-                    OfferEndDate = data.Offerss.OfferEndDate,
-                    Status = 1,
-                    OfferYear = 2024,
-                    OfferCompany = data.Offerss.AgrmntCompCode,
-                    OfferSpecialNote = 1
-
-                };
-                _context.Offers.Add(offer);
-                _context.SaveChanges();
-
-                // حفظ بيانات العناصر
-                foreach (var item in data.Items)
-                {
-                    var offerItem = new OfferItem
-                    {
-                        OfferNo = orderNo,
-                        ItemBarcode = item.Barcode,
-                        ItemName = item.ItemName,
-                        ItemCurrPrice = item.ItemSalePrice,
-                        ItemOfferPrice = item.ItemOfferPrice,
-                        ItemMceCost = item.ItemMceCost,
-                        ItemCompanyCost = item.ItemCompanyCost,
-                        Status = 1,
-                        OfferYear = 2024,
-                        AgrmntNo = item.AgrmntNo,
-                        ItemCode = item.ItemNo.ToString(),
-                        OfferQty = item.OfferQty,
-                        OfferFreeQty = item.OfferFreeQty,
-                        OfferFreeItems = item.OfferFreeItems,
-                        OfferFreePrice = item.OfferFreePrice,
-                        OfferType = data.Offerss.OfferTYPE
-                    };
-                    _context.OfferItems.Add(offerItem);
-                }
-                _context.SaveChanges();
-
-
-
-
-                if (data.MarketIds != null)
+                // حفظ بيانات الأسواق
+                if (data.MarketIds != null && data.MarketIds.Count > 0)
                 {
                     foreach (var id in data.MarketIds)
                     {
-                        var market = _context.OrdersMarkets.FirstOrDefault(x => x.StoreCode.ToString() == id);
-                        if (market != null)
+                        try
                         {
                             var offerMarket = new OfferMarket
                             {
                                 OfferNo = offer.OfferNo,
                                 MarketNo = long.Parse(id),
-                                Status = 0,
+                                Status = 1,
                                 OfferYear = 2024
                             };
                             _context.OfferMarkets.Add(offerMarket);
+                            System.Diagnostics.Debug.WriteLine($"تمت إضافة السوق: {id}");
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"خطأ في إضافة السوق: {ex.Message}");
                         }
                     }
-                    _context.SaveChanges();
+
+                    try
+                    {
+                        _context.SaveChanges();
+                        System.Diagnostics.Debug.WriteLine("تم حفظ الأسواق بنجاح");
+                    }
+                    catch (Exception ex)
+                    {
+                        return Json(new { success = false, message = "حدث خطأ أثناء حفظ الأسواق: " + ex.Message + (ex.InnerException != null ? ", تفاصيل: " + ex.InnerException.Message : "") });
+                    }
                 }
 
-                return Json(new { success = true, message = "تم حفظ البيانات بنجاح." });
+                return Json(new { success = true, message = "تم حفظ البيانات بنجاح.", offerNo = orderNo });
             }
-
-
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, ex);
+                // سجّل الخطأ في السجلات وأعد كل المعلومات للمتصفح
+                System.Diagnostics.Debug.WriteLine("خطأ: " + ex.ToString());
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ أثناء حفظ البيانات: " + ex.Message,
+                    details = ex.InnerException?.Message ?? "لا توجد تفاصيل إضافية",
+                    stack = ex.StackTrace
+                });
+            }
+        }
+        [HttpGet]
+        public IActionResult TestDatabaseConnection()
+        {
+            try
+            {
+                // اختبار بسيط للاتصال بقاعدة البيانات
+                bool isConnected = _context.Database.CanConnect();
+
+                if (isConnected)
+                {
+                    // محاولة إجراء استعلام بسيط
+                    var testResult = _context.Offers.Take(1).ToList();
+                    return Json(new { success = true, message = "اتصال قاعدة البيانات يعمل بشكل صحيح" });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "فشل الاتصال بقاعدة البيانات" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "خطأ في الاتصال بقاعدة البيانات: " + ex.Message, details = ex.InnerException?.Message });
             }
         }
 
+            [HttpPost]
+            public IActionResult TestModel([FromBody] OfferDataWrapper data)
+            {
+                try
+                {
+                    if (data == null)
+                    {
+                        return Json(new { success = false, message = "البيانات غير صالحة (null)" });
+                    }
+
+                    // تجميع معلومات النموذج للتشخيص
+                    var modelInfo = new
+                    {
+                        HasOfferss = data.Offerss != null,
+                        OffersType = data.Offerss?.GetType().FullName ?? "null",
+                        ItemsCount = data.Items?.Count ?? 0,
+                        HasItems = data.Items != null && data.Items.Any(),
+                        ItemsType = data.Items?.GetType().FullName ?? "null",
+                        HasMarketIds = data.MarketIds != null && data.MarketIds.Count > 0,
+                        MarketIdsCount = data.MarketIds?.Count ?? 0
+                    };
+
+                    // فحص صحة النموذج
+                    if (!ModelState.IsValid)
+                    {
+                        var errors = ModelState
+                            .Where(x => x.Value.Errors.Count > 0)
+                            .Select(x => new { x.Key, Errors = x.Value.Errors.Select(e => e.ErrorMessage).ToList() })
+                            .ToList();
+
+                        return Json(new { success = false, message = "النموذج غير صالح", details = errors, modelInfo });
+                    }
+
+                    // فحص بنية نموذج العرض
+                    var offerData = data.Offerss != null ? new
+                    {
+                        HasOfferDesc = !string.IsNullOrEmpty(data.Offerss.OfferDesc),
+                        HasOfferCode = data.Offerss.OfferCode,
+                        HasOfferTYPE = data.Offerss.OfferTYPE,
+                        HasStartDate = data.Offerss.OfferStartDate,
+                        HasEndDate = data.Offerss.OfferEndDate,
+                        HasOfferCompany = data.Offerss.OfferCompany.HasValue
+
+            } : null;
+
+                    // فحص بنية العنصر الأول في نموذج العناصر (إذا وجد)
+                    var firstItemData = data.Items != null && data.Items.Any() ? new
+                    {
+                        HasBarcode = !string.IsNullOrEmpty(data.Items[0].Barcode),
+                        HasItemName = !string.IsNullOrEmpty(data.Items[0].ItemName),
+                        HasItemSalePrice = data.Items[0].ItemSalePrice,
+                        HasItemOfferPrice = data.Items[0].ItemOfferPrice,
+                        HasItemMceCost = data.Items[0].ItemMceCost,
+                        HasItemCompanyCost = data.Items[0].ItemCompanyCost,
+                        HasAgrmntNo = !string.IsNullOrEmpty(data.Items[0].AgrmntNo),
+                        HasItemNo = data.Items[0].ItemNo
+                    } : null;
+
+                    return Json(new
+                    {
+                        success = true,
+                        message = "نموذج البيانات صالح",
+                        modelInfo,
+                        offerData,
+                        firstItemData
+                    });
+                }
+                catch (Exception ex)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "حدث خطأ أثناء اختبار النموذج: " + ex.Message,
+                        details = ex.InnerException?.Message,
+                        stack = ex.StackTrace
+                    });
+                }
+            }
 
         [HttpPost]
         public ActionResult CheckItemStatus(string barcode, DateTime? offerStartDate, DateTime? offerEndDate, decimal OffYear)

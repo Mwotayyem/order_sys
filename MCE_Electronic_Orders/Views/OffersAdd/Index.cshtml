@@ -7,10 +7,108 @@
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
-<script src="~/js/jquery3.3.1.js"></script>
-<script src="~/js/multiselect-dropdown.js"></script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+@* <script src="~/js/jquery3.3.1.js"></script>
+ *@<script src="~/js/multiselect-dropdown.js"></script>
+@* <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+ *@
+<style>
+    /* تنسيقات لقوائم البحث المنسدلة */
+    .select2-container {
+        width: 100% !important;
+    }
 
+    /* توجيه النص من اليمين إلى اليسار */
+    .rtl-select2 {
+        direction: rtl;
+        text-align: right;
+    }
+
+    /* تنسيق زر المسح */
+    .select2-selection__clear {
+        margin-left: 10px;
+        color: #000000;
+        cursor: pointer;
+    }
+
+    /* تنسيق مربع البحث */
+    .select2-search__field {
+        direction: rtl;
+        padding: 8px !important;
+        border-radius: 4px;
+        border: 1px solid #000000 !important;
+        width: 100% !important;
+    }
+
+    /* تحسين مظهر العناصر في القائمة */
+    .select2-results__option {
+        padding: 8px 12px;
+        font-size: 14px;
+        color: black; /* أضف هذا السطر */
+        background-color: white; /* ولو حبيت تكون الخلفية أوضح */
+    }
+
+
+    /* تلوين عنصر المؤشر عليه */
+    .select2-results__option--highlighted {
+        background-color: #007bff !important;
+        color: black !important;
+    }
+
+    /* تنسيق القائمة نفسها */
+    .select2-dropdown {
+        border: 1px solid #000000;
+        border-radius: 4px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    /* تنسيق رسالة عدم وجود نتائج */
+    .select2-results__message {
+        padding: 10px;
+        color: #000000;
+    }
+
+    /* تنسيق مظهر التحديد */
+    .select2-selection {
+        border: 1px solid #000000 !important;
+        border-radius: 4px !important;
+        height: 38px !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    /* نص العنصر المختار */
+    .select2-selection__rendered {
+        line-height: 36px !important;
+        padding-right: 12px !important;
+        padding-left: 12px !important;
+        color: #333 !important;
+    }
+
+    /* السهم المنسدل */
+    .select2-selection__arrow {
+        height: 36px !important;
+    }
+
+    /* إظهار مربع البحث بشكل واضح */
+    .select2-search--dropdown {
+        padding: 10px;
+    }
+
+    /* مؤشر التحميل */
+    .select2-searching {
+        padding: 8px;
+        color: #666;
+    }
+
+    /* تنسيق "اختيار الكل" */
+    .select2-container--classic .select2-selection--multiple .select2-selection__choice {
+        background-color: #000000;
+        border: 1px solid #000000;
+        border-radius: 4px;
+        padding: 3px 8px;
+        margin: 5px 0 5px 5px;
+    }
+</style>
 <style>
     #lstMarkets option {
         color: black;
@@ -204,9 +302,10 @@
                        <td style="text-align: center;">
                                 <div class="form-group" id="barcodeStatus">
                                     <label asp-for="Barcode" class="control-label">المادة</label>
-                                    <select id="Txt_Barcode" asp-for="Barcode" class="form-control">
+                                    <select id="Txt_Barcode" name="Barcode" class="form-control">
                                         <option value="">اختر مادة</option>
                                     </select>
+                                    <input type="hidden" asp-for="Barcode" id="Barcode" />
                                     <span asp-validation-for="Barcode" class="text-danger"></span>
                                 </div>
 
@@ -353,7 +452,51 @@
 <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
+@* <div class="row mt-4">
+    <div class="col-12">
+        <h5>أدوات التشخيص</h5>
+        <button type="button" class="btn btn-info mr-2" onclick="checkDatabaseConnection()">
+            اختبار الاتصال بقاعدة البيانات
+        </button>
+        <button type="button" class="btn btn-info mr-2" onclick="testDataModel()">
+            اختبار نموذج البيانات
+        </button>
+        <button type="button" class="btn btn-info mr-2" onclick="logFormData()">
+            عرض بيانات النموذج
+        </button>
+    </div>
+</div>
+ *@
+<script>
+    // دالة لعرض بيانات النموذج في وحدة التحكم
+    function logFormData() {
+        console.log("==== بيانات النموذج ====");
+        console.log("OfferYear:", $('#OfferYear').val());
+        console.log("OfferNo:", $('#OfferNo').val());
+        console.log("OfferDesc:", $('#OfferDescField').val());
+        console.log("OfferCode:", $('#OfferCode').val());
+        console.log("OfferTYPE:", $('#OfferTYPE').val());
+        console.log("OfferStartDate:", $('#OfferStartDate').val());
+        console.log("OfferEndDate:", $('#OfferEndDate').val());
+        console.log("AgrmntCompCode:", $('#AgrmntCompCode').val());
 
+        // عرض بيانات العناصر
+        console.log("==== بيانات العناصر ====");
+        $('#itemsTable tbody tr').each(function(index) {
+            console.log("العنصر #" + (index + 1));
+            var row = $(this);
+            for (var i = 0; i < row.find('td').length; i++) {
+                console.log("  العمود " + i + ": " + row.find('td').eq(i).text());
+            }
+        });
+
+        // عرض معرفات الأسواق
+        console.log("==== معرفات الأسواق ====");
+        console.log("lstMarkets:", $('#lstMarkets').val());
+
+        alert("تم عرض بيانات النموذج في وحدة تحكم المتصفح");
+    }
+</script>
 <script>
     $(document).ready(function () {
         $('#OfferTYPE').change(function () {
@@ -460,8 +603,8 @@
 <script>
     $('#addButton').click(function () {
         var itmno = $('#ItemNo1').val();
-        var offerStartDate = $('#OfferStartDate').val();
-        var offerEndDate = $('#OfferEndDate').val();
+    var offerStartDate = $('#OfferStartDate').val().trim();
+            var offerEndDate = $('#OfferEndDate').val();
         var OffYear1 = $('#OfferYear').val();
 
         $.ajax({
@@ -496,131 +639,253 @@
 </script>
 <script>
     function saveAllData() {
-        // جمع بيانات العناصر من الجدول
-        var items = [];
-        $('#itemsTable tbody tr').each(function () {
-            var row = $(this);
-            var item = {
-                Barcode: row.find('td').eq(1).text(),
-                ItemName: row.find('td').eq(2).text(),
-                ItemSalePrice: row.find('td').eq(3).text() ? row.find('td').eq(3).text() : 0,
-                ItemOfferPrice: row.find('td').eq(4).text() ? row.find('td').eq(4).text() : 0,
-                ItemMceCost: row.find('td').eq(5).text() ? row.find('td').eq(5).text() : 0,
-                ItemCompanyCost: row.find('td').eq(6).text() ? row.find('td').eq(6).text() : 0,
-                AgrmntNo: row.find('td').eq(7).text(),
-                ItemNo: row.find('td').eq(8).text(),
-                AgrmntCompCode: row.find('td').eq(9).text(),
-                OfferQty: row.find('td').eq(10).text() ? row.find('td').eq(10).text() : 0,
-                OfferFreeQty: row.find('td').eq(11).text() ? row.find('td').eq(11).text() : 0,
-                OfferFreeItems: row.find('td').eq(12).text() ? row.find('td').eq(12).text() : 0,
-                OfferFreePrice: row.find('td').eq(13).text() ? row.find('td').eq(13).text() : 0,
+        try {
+            // جمع بيانات العناصر من الجدول
+            var items = [];
+            $('#itemsTable tbody tr').each(function () {
+                var row = $(this);
+                var item = {
+                    OfferNo: parseFloat(row.find('td').eq(0).text()) || 0,
+                    Barcode: row.find('td').eq(1).text(),
+                    ItemName: row.find('td').eq(2).text(),
+                    ItemSalePrice: parseFloat(row.find('td').eq(3).text()) || 0,
+                    ItemOfferPrice: parseFloat(row.find('td').eq(4).text()) || 0,
+                    ItemMceCost: parseFloat(row.find('td').eq(5).text()) || 0,
+                    ItemCompanyCost: parseFloat(row.find('td').eq(6).text()) || 0,
+                    AgrmntNo: row.find('td').eq(7).text(),
+                    ItemNo: parseInt(row.find('td').eq(8).text()) || 0,
+                    OfferQty: parseInt(row.find('td').eq(10).text()) || 0,
+                    OfferFreeQty: parseFloat(row.find('td').eq(11).text()) || 0,
+                    OfferFreeItems: row.find('td').eq(12).text() || "",
+                    OfferFreePrice: parseFloat(row.find('td').eq(13).text()) || 0
+                };
+                items.push(item);
+            });
+
+            if (items.length === 0) {
+                alert('لا توجد عناصر لحفظها.');
+                return;
+            }
+
+            // جمع بيانات العرض - مع التأكد من أن جميع الخصائص موجودة
+            var offerss = {
+                OfferNo: parseInt($('#OfferNo').val()) || 0,
+                OfferDesc: $('#OfferDescField').val() || "",
+                OfferCode: parseInt($('#OfferCode').val()) || 0,
+                OfferTYPE: parseInt($('#OfferTYPE').val()) || 0,
+                OfferStartDate: $('#OfferStartDate').val() || new Date().toISOString().split('T')[0],
+                OfferEndDate: $('#OfferEndDate').val() || new Date().toISOString().split('T')[0],
+                OfferCompany: $('#AgrmntCompCode').val() || "",
+                Status: 1,
+                OfferYear: 2024,
+                OfferSpecialNote: 1
             };
-            items.push(item);
-        });
 
-        if (items.length === 0) {
-            alert('لا توجد عناصر لحفظها.');
-            return;
+            // جمع معرفات الأسواق
+            var marketIds = $('#lstMarkets').val() || [];
+
+            // طباعة معلومات القيم
+            console.log("معلومات العرض:", {
+                OfferNo: $('#OfferNo').val(),
+                OfferDesc: $('#OfferDescField').val(),
+                OfferCode: $('#OfferCode').val(),
+                OfferTYPE: $('#OfferTYPE').val(),
+                OfferStartDate: $('#OfferStartDate').val(),
+                OfferEndDate: $('#OfferEndDate').val(),
+                AgrmntCompCode: $('#AgrmntCompCode').val()
+            });
+
+            // إنشاء كائن البيانات المطلوب للإرسال
+            var data = {
+                Offerss: offerss,
+                Items: items,
+                MarketIds: marketIds,
+                AgrmntCompCode: parseInt($('#AgrmntCompCode').val()) || 0,
+                OfferQty: parseInt($('#OfferQty').val()) || 0
+            };
+
+            // طباعة البيانات للتحقق منها قبل الإرسال
+            console.log("Data to be sent:", JSON.stringify(data));
+
+            // إرسال البيانات إلى الخادم
+            $.ajax({
+                url: "/OffersAdd/SaveAllData",
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function (response) {
+                    if (response.success) {
+                        alert(response.message);
+                        // يمكن عرض رقم العرض إذا تم إرجاعه
+                        if (response.offerNo) {
+                            $('#OfferNo').val(response.offerNo);
+                        }
+                    } else {
+                        alert('حدث خطأ أثناء حفظ البيانات: ' + response.message);
+                        if (response.details) {
+                            console.error('تفاصيل الخطأ:', response.details);
+                        }
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error details:', xhr.responseText);
+                    alert('حدث خطأ أثناء حفظ البيانات: ' + error);
+                    try {
+                        var errorResponse = JSON.parse(xhr.responseText);
+                        console.error('Server error details:', errorResponse);
+                    } catch (e) {
+                        console.error('Cannot parse error response:', xhr.responseText);
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("خطأ في دالة saveAllData:", e);
+            alert("حدث خطأ أثناء إعداد البيانات: " + e.message);
         }
-
-        // جمع بيانات العرض
-        var offerss = {
-            OfferYear: $('#OfferYear').val(),
-            OfferNo: $('#OfferNo').val(),
-            OfferDesc: $('#OfferDescField').val(),
-            OfferCode: $('#OfferCode').val(),
-            OfferTYPE: $('#OfferTYPE').val(),
-            OfferStartDate: $('#OfferStartDate').val(),
-            OfferEndDate: $('#OfferEndDate').val(),
-            AgrmntCompCode: $('#AgrmntCompCode').val(),
-            OfferQty: $('#OfferQty').val() ? $('#OfferQty').val() : 0,
-            OfferFreeQty: $('#OfferFreeQty').val() ? $('#OfferFreeQty').val() : 0,
-            OfferFreeItems: $('#OfferFreeItems').val() ? $('#OfferFreeItems').val() : 0,
-            OfferFreePrice: $('#OfferFreePrice').val() ? $('#OfferFreePrice').val() : 0,
-        };
-
-        // جمع البيانات المختلطة
-        var offer_mixed = {
-            CompName: $('#CompName').val(),
-            AgrmntNo: $('#Txt_Barcodee').val(),
-            AgrmntCompCode: $('#AgrmntCompCode').val()
-        };
-
-        // تعيين القيم الإضافية
-        var type = 'someType'; // استبدل 'someType' بالقيمة المناسبة
-        var code = 'someCode'; // استبدل 'someCode' بالقيمة المناسبة
-        var status = 'someStatus'; // استبدل 'someStatus' بالقيمة المناسبة
-        var marketIds = $('#lstMarkets').val();
-
-        // إرسال البيانات إلى الخادم
+    }
+    </script>
+    <script>
+            function checkDatabaseConnection() {
+        // هذه الدالة تستخدم لاختبار الاتصال بقاعدة البيانات
         $.ajax({
-            url: "/OffersAdd/SaveAllData",
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({ items: items, offerss: offerss, offer_mixed: offer_mixed, type: type, code: code, status: status, marketIds: marketIds }),
-            success: function (response) {
+            url: "/OffersAdd/TestDatabaseConnection",
+            type: "GET",
+            success: function(response) {
                 if (response.success) {
-                    alert(response.message);
+                    console.log("اتصال قاعدة البيانات يعمل بشكل صحيح");
+                    alert("اتصال قاعدة البيانات يعمل بشكل صحيح");
                 } else {
-                    alert('حدث خطأ أثناء حفظ البيانات: ' + response.message);
+                    console.error("مشكلة في الاتصال بقاعدة البيانات:", response.message);
+                    alert("مشكلة في الاتصال بقاعدة البيانات: " + response.message);
                 }
             },
-            error: function () {
-                alert('حدث خطأ أثناء حفظ البيانات.');
+            error: function(xhr, status, error) {
+                console.error("خطأ في اختبار الاتصال بقاعدة البيانات:", error);
+                alert("خطأ في اختبار الاتصال بقاعدة البيانات: " + error);
             }
         });
     }
-</script>
 
+    // دالة لاختبار نموذج البيانات
+    function testDataModel() {
+        // جمع عينة من البيانات من الجدول
+        var items = [];
+        if ($('#itemsTable tbody tr').length > 0) {
+            var row = $('#itemsTable tbody tr:first');
+            var item = {
+                OfferNo: parseFloat(row.find('td').eq(0).text()) || 0,
+                Barcode: row.find('td').eq(1).text(),
+                ItemName: row.find('td').eq(2).text(),
+                ItemSalePrice: parseFloat(row.find('td').eq(3).text()) || 0,
+                ItemOfferPrice: parseFloat(row.find('td').eq(4).text()) || 0,
+                ItemMceCost: parseFloat(row.find('td').eq(5).text()) || 0,
+                ItemCompanyCost: parseFloat(row.find('td').eq(6).text()) || 0,
+                AgrmntNo: row.find('td').eq(7).text(),
+                ItemNo: parseInt(row.find('td').eq(8).text()) || 0,
+                OfferQty: parseInt(row.find('td').eq(10).text()) || 0,
+                OfferFreeQty: parseFloat(row.find('td').eq(11).text()) || 0,
+                OfferFreeItems: row.find('td').eq(12).text() || "",
+                OfferFreePrice: parseFloat(row.find('td').eq(13).text()) || 0
+            };
+            items.push(item);
+        } else {
+            // إنشاء عنصر اختبار إذا لم يكن هناك عناصر
+            items.push({
+                OfferNo: 0,
+                Barcode: "TEST_BARCODE",
+                ItemName: "TEST_ITEM",
+                ItemSalePrice: 100,
+                ItemOfferPrice: 90,
+                ItemMceCost: 80,
+                ItemCompanyCost: 70,
+                AgrmntNo: "TEST_AGRMNT",
+                ItemNo: 123,
+                OfferQty: 1,
+                OfferFreeQty: 0,
+                OfferFreeItems: "",
+                OfferFreePrice: 0
+            });
+        }
+
+        // جمع بيانات العرض للاختبار
+        var offerss = {
+            OfferNo: 0,
+            OfferDesc: "عرض اختبار",
+            OfferCode: 1,
+            OfferTYPE: 1,
+            OfferStartDate: new Date().toISOString().split('T')[0],
+            OfferEndDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+            OfferCompany: "TEST_COMPANY",
+            Status: 1,
+            OfferYear: 2024,
+            OfferSpecialNote: 1
+        };
+
+        // إرسال بيانات الاختبار إلى الخادم
+        $.ajax({
+            url: "/OffersAdd/TestModel",
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                Offerss: offerss,
+                Items: items,
+                MarketIds: ["1", "2"],
+                AgrmntCompCode: 123,
+                OfferQty: 1
+            }),
+            success: function (response) {
+                if (response.success) {
+                    alert("اختبار النموذج ناجح: " + response.message);
+                } else {
+                    alert("فشل اختبار النموذج: " + response.message);
+                    console.error("تفاصيل فشل النموذج:", response.details);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('خطأ في اختبار النموذج:', xhr.responseText);
+                alert('خطأ في اختبار النموذج: ' + error);
+            }
+        });
+    }
+    </script>
 <script>
     // Function to subtract ItemOfferPrice from ItemSalePrice and set the result to ItemMceCost
 
 
-        $("[id$=Txt_Barcode]").on('keypress', function (e) {
-        if (e.which == 13) {
-            var itm_no = $("#Txt_Barcode").val();
-            var Comp_No = $("#CompNo").val();
-            var agrmntNo = $("#Txt_Barcodee").val(); // الحصول على رقم الاتفاقية من الصفحة
+           $('#Txt_Barcode').on('select2:select', function (e) {
+        var itm_no = $(this).val();
+        var Comp_No = $("#CompNo").val();
+        var agrmntNo = $("#Txt_Barcodee").val();
 
-            if (itm_no.length >= 8) {
-                $.ajax({
-                    url: "/OffersAdd/GetData",
-                    type: "POST",
-                    data: { "Barcode": itm_no, "CompNo": Comp_No, "AgrmntNo": agrmntNo }, // إرسال رقم الاتفاقية إلى الخادم
-                    success: function (response) {
-                        if (response.success) {
-                            $(response.data).each(function () {
-                                $('#Txt_Barcode').val(this.barcode);
-                                $('#Txt_Barcode1').val(this.barcode);
-                                $('#ItemSalePrice').val(this.itemSalesPrice);
-                                $('#ItemSalePrice').prop('readonly', true);
-                                $('#ItemNo').val(this.itemCode);
-                                $('#ItemNo1').val(this.itemCode);
-                                $('#ItemNo').prop('readonly', true);
-                                $('#ItemName').val(this.fullName);
-                                $('#ItemName').prop('readonly', true);
-
-                                $('#CompName').val(this.compName);
-                                $('#CompName').prop('readonly', true);
-                                $('#AgrmntCompCode').val(this.agrmntCompCode);
-                                $('#AgrmntCompCode').prop('readonly', true);
-                                $('#Txt_Barcodee').val(this.agrmntNo);
-                                $('#Txt_Barcodee').prop('readonly', true);
-
-                            });
-                        } else {
-                            alert(response.message);
-                            $('#Txt_Barcode').select();
-                        }
-                    },
-                    error: function (request, status, error) {
-                        alert("حدث خطأ أثناء استرجاع البيانات.");
-                        $('#Txt_Barcode').select();
+        if (itm_no.length >= 8) {
+            $.ajax({
+                url: "/OffersAdd/GetData",
+                type: "POST",
+                data: { "Barcode": itm_no, "CompNo": Comp_No, "AgrmntNo": agrmntNo },
+                success: function (response) {
+                    if (response.success) {
+                        $(response.data).each(function () {
+                            $('#Txt_Barcode').val(this.barcode).trigger('change');
+                            $('#Txt_Barcode1').val(this.barcode);
+                            $('#ItemSalePrice').val(this.itemSalesPrice).prop('readonly', true);
+                            $('#ItemNo').val(this.itemCode);
+                            $('#ItemNo1').val(this.itemCode).prop('readonly', true);
+                            $('#ItemName').val(this.fullName).prop('readonly', true);
+                            $('#CompName').val(this.compName).prop('readonly', true);
+                            $('#AgrmntCompCode').val(this.agrmntCompCode).prop('readonly', true);
+                            $('#Txt_Barcodee').val(this.agrmntNo).prop('readonly', true);
+                        });
+                    } else {
+                        alert(response.message);
                     }
-                });
-            }
+                },
+                error: function () {
+                    alert("حدث خطأ أثناء استرجاع البيانات.");
+                }
+            });
         }
     });
+
 
 
 
@@ -705,72 +970,78 @@
     let firstAgrmntCompCode = null;
     let firstAgrmntCompCodeItems = [];
 
-    function addItem() {
-        if (!validateItemOfferPrice()) {
-            return; // منع إضافة العنصر إذا كان الفحص غير صحيح
-        }
+              function addItem() {
+        // حذف شرط التحقق من المادة المختارة من القائمة
 
-        var offerNo = $('#OfferNo').val();
-        var itemBarcode = $('#Txt_Barcode').val();
-        var itemName = $('#ItemName').val();
-        var itemCurrPrice = $('#ItemSalePrice').val();
-        var itemOfferPrice = $('#ItemOfferPrice').val();
-        var itemMceCost = $('#ItemMceCost').val();
-        var itemCompanyCost = $('#ItemCompanyCost').val();
-        var agrmntNo = $('#Txt_Barcodee').val();
-        var itemNo = $('#ItemNo').val();
-        var tayyem = $('#AgrmntCompCode').val();
-        var Qty = $('#OfferQty').val();
-        var freeQty = $('#OfferFreeQty').val();
-        var OfferFreeItems = $('#OfferFreeItems').val();
-        var OfferFreePrice = $('#OfferFreePrice').val();
+        console.log('OfferNo value:', $('#OfferNo').val());
+        console.log('Txt_Barcode value:', $('#Txt_Barcode').val());
 
-        // تحقق مما إذا كانت المادة موجودة بالفعل في الجدول
+        var offerNo = ($('#OfferNo').val() || '').trim();
+        var itemBarcode = ($('#ItemNo').val() || '').trim();
+        var itemName = ($('#ItemName').val() || '').trim();
+        var itemCurrPrice = ($('#ItemSalePrice').val() || '').trim();
+        var itemOfferPrice = ($('#ItemOfferPrice').val() || '').trim();
+        var itemMceCost = ($('#ItemMceCost').val() || '').trim();
+        var itemCompanyCost = ($('#ItemCompanyCost').val() || '').trim();
+        var agrmntNo = ($('#Txt_Barcodee').val() || '').trim();
+            var itemNo = ($('#ItemNo').val() || '').trim();
+        var tayyem = ($('#AgrmntCompCode').val() || '').trim();
+        var Qty = ($('#OfferQty').val() || '').trim();
+        var freeQty = ($('#OfferFreeQty').val() || '').trim();
+        var OfferFreeItems = ($('#OfferFreeItems').val() || '').trim();
+        var OfferFreePrice = ($('#OfferFreePrice').val() || '').trim();
+
+        // اطبع القيم لتسهيل التصحيح
+        console.log({
+            itemBarcode, itemName, itemCurrPrice, itemOfferPrice,
+            itemMceCost, itemCompanyCost, agrmntNo, itemNo, tayyem
+        });
+
+        // تحقق إذا كانت المادة موجودة مسبقاً
         var itemExists = false;
-
         $('#itemsTable tbody tr').each(function () {
-            var existingItemBarcode = $(this).find('td').eq(1).text().trim(); // بافتراض أن رقم المادة في العمود الثاني
+            var existingItemBarcode = $(this).find('td').eq(1).text().trim();
             if (existingItemBarcode === itemBarcode) {
                 itemExists = true;
-                return false; // الخروج من الحلقة
+                return false; // الخروج من اللوب
             }
         });
 
         if (itemExists) {
             alert("هذه المادة موجودة بالفعل في الجدول.");
-            clearInputFields(); // تفريغ الحقول بعد التأكد من أن المادة موجودة بالفعل
-            return; // منع إضافة العنصر إذا كان موجودًا بالفعل
+            clearInputFields();
+            return;
         }
 
-        // تحقق مما إذا كانت جميع الحقول المطلوبة ممتلئة
-        if (itemBarcode && itemName && itemCurrPrice && itemOfferPrice && itemMceCost && itemCompanyCost && agrmntNo && itemNo && tayyem) {
+        // تحقق من تعبئة جميع الحقول المطلوبة
+            if (itemNo && itemName && itemCurrPrice && itemOfferPrice && itemMceCost && itemCompanyCost && agrmntNo && itemNo && tayyem) {
+
             var newRow = `<tr>
-            <td>${offerNo}</td>
-            <td>${itemBarcode}</td>
-            <td>${itemName}</td>
-            <td>${itemCurrPrice}</td>
-            <td>${itemOfferPrice}</td>
-            <td>${itemMceCost}</td>
-            <td>${itemCompanyCost}</td>
-            <td>${agrmntNo}</td>
-            <td>${itemNo}</td>
-            <td>${tayyem}</td>
-            <td>${Qty}</td>
-            <td>${freeQty}</td>
-            <td>${OfferFreeItems}</td>
-            <td>${OfferFreePrice}</td>
-            <td><button type="button" class="btn btn-danger" onclick="deleteRow(this)">حذف</button></td>
-        </tr>`;
+                <td>${offerNo}</td>
+                <td>${itemBarcode}</td>
+                <td>${itemName}</td>
+                <td>${itemCurrPrice}</td>
+                <td>${itemOfferPrice}</td>
+                <td>${itemMceCost}</td>
+                <td>${itemCompanyCost}</td>
+                <td>${agrmntNo}</td>
+                <td>${itemNo}</td>
+                <td>${tayyem}</td>
+                <td>${Qty}</td>
+                <td>${freeQty}</td>
+                <td>${OfferFreeItems}</td>
+                <td>${OfferFreePrice}</td>
+                <td><button type="button" class="btn btn-danger" onclick="deleteRow(this)">حذف</button></td>
+            </tr>`;
 
             $('#itemsTable tbody').append(newRow);
-            clearInputFields(); // تفريغ الحقول بعد إضافة العنصر
-        }
-        else {
-            alert("يرجى ملء جميع الحقول المطلوبة.");
+            clearInputFields();
+
+        } else {
+           
         }
     }
 
-    // دالة لتفريغ حقول الإدخال
     function clearInputFields() {
         $('#OfferNo').val('');
         $('#Txt_Barcode').val('');
@@ -787,6 +1058,7 @@
         $('#OfferFreeItems').val('');
         $('#OfferFreePrice').val('');
     }
+
     function clearLastRow() {
         $('#itemsTable tbody tr:last').remove();
     }
@@ -899,42 +1171,11 @@ function saveItems() {
             });
         }
     }
-
-    function getItemsByAgreementAndOffer() {
-        var agrmntNo = $('#Txt_Barcodee').val();
-        var offerCode = $('#OfferCode').val();
-
-        if (agrmntNo && offerCode) {
-            $.ajax({
-                url: '@Url.Action("GetItemsByAgreementAndOffer", "OffersAdd")',
-                type: 'GET',
-                data: { agrmntNo: agrmntNo, offerCode: offerCode },
-                success: function (response) {
-                    if (response.success) {
-                        var itemsTableBody = $('#itemsTable tbody');
-                        itemsTableBody.empty();
-                        $.each(response.items, function (i, item) {
-                            itemsTableBody.append('<tr>' +
-                                '<td>' + item.ItemCode + '</td>' +
-                                '<td>' + item.ItemName + '</td>' +
-                                '<td>' + item.ItemSalePrice + '</td>' +
-                                // Add other columns here if needed
-                                '</tr>'
-                            );
-                        });
-                    } else {
-                        alert(response.message);
-                    }
-                }
-            });
-        }
-    }
-</script>
-<script>
-      function getItemsByAgreement(agreementNumber) {
+    //بثص
+    function getItemsByAgreement(agreementNumber) {
         if (agreementNumber) {
             $.ajax({
-                url: '@Url.Action("GetItemsByAgreementAndOffer", "OffersAdd")',
+                url: '/OffersAdd/GetItemsByAgreementAndOffer',
                 type: 'GET',
                 data: { agrmntNo: agreementNumber },
                 success: function (response) {
@@ -943,15 +1184,50 @@ function saveItems() {
                         barcodeDropdown.empty().append('<option value="">اختر مادة</option>');
 
                         $.each(response.items, function (i, item) {
+                            // تأكد من استخدام item.barcode بدلاً من item.itemCode
+                            barcodeDropdown.append($('<option>', {
+                                value: item.barcode || item.itemCode, // استخدام كلا الحقلين كاحتياطي
+                                text: item.itemCode + ' - ' + item.itemName,
+                                'data-item-price': item.itemSalePrice || '',
+                                'data-item-name': item.itemName || '',
+                                'data-item-code': item.ItemNo || ''
+                            }));
+                        });
+                    }
+                }
+            });
+        }
+    }
+        </script>
+<script>
+         function getItemsByAgreement(agreementNumber) {
+        if (agreementNumber) {
+            $.ajax({
+                url: '/OffersAdd/GetItemsByAgreementAndOffer',
+                type: 'GET',
+                data: { agrmntNo: agreementNumber },
+                success: function (response) {
+                    if (response.success) {
+                        var barcodeDropdown = $('#Txt_Barcode');
+                        barcodeDropdown.empty().append('<option value="">اختر مادة</option>');
+
+                        $.each(response.items, function (i, item) {
+                            // إضافة نص وصفي أكثر للمادة (الكود + الاسم) لتحسين البحث
+                            var displayText = item.itemCode;
+                            
+
                             barcodeDropdown.append($('<option>', {
                                 value: item.itemCode,
-                                text: item.itemCode
+                                text: displayText,
+                                // يمكن إضافة بيانات إضافية لاستخدامها لاحقاً
+                                'data-item-price': item.itemSalePrice || ''
                             }));
                         });
 
                         // أعد تهيئة select2 بعد ما تعبي العناصر
                         barcodeDropdown.trigger('change');
                     } else {
+                        console.error('خطأ في استرجاع المواد:', response.message);
                         alert(response.message);
                     }
                 },
@@ -962,6 +1238,20 @@ function saveItems() {
         }
     }
 
+    // في حالة اختيار مادة، قم بتعبئة بياناتها تلقائياً
+       $('#Txt_Barcode').on('select2:select', function (e) {
+        var selectedData = e.params.data;
+
+        // تعبئة الحقول تلقائياً
+        if (selectedData) {
+            $('#ItemNo').val(selectedData['data-item-code'] || '');
+            $('#ItemNo1').val(selectedData['data-item-code'] || '');
+            $('#ItemName').val(selectedData['data-item-name'] || '');
+            $('#ItemSalePrice').val(selectedData['data-item-price'] || '');
+            $('#Barcode').val(selectedData.id || ''); // هذا هو الحقل المهم
+        }
+    });
+
 
     $('#Txt_Barcodee').change(function () {
         var selectedAgreement = $(this).val();
@@ -971,15 +1261,42 @@ function saveItems() {
 
 
 <script>
-    $(document).ready(function () {
-        $('#companyDropdown').select2({
-            placeholder: "اختر شركة",
-            allowClear: true
-        });
+    $('#companyDropdown').select2({
+        placeholder: "اختر شركة",
+        allowClear: true,
+        width: '100%',
+        dir: "rtl",
+        language: "ar",
+        theme: "classic",
+        dropdownParent: $('#companyDropdown').parent(),
+        dropdownCssClass: "rtl-select2",
+        minimumResultsForSearch: 0
+    });
 
-        $('#Txt_Barcode').select2({
-            placeholder: "اختر مادة",
-            allowClear: true
-        });
+
+     // إعداد قائمة المواد
+      $('#Txt_Barcode').select2({
+        placeholder: "اختر مادة",
+        allowClear: true,
+        width: '100%',
+        dir: "rtl",
+        language: "ar",
+        theme: "classic",
+        dropdownParent: $('#Txt_Barcode').parent(),
+        dropdownCssClass: "rtl-select2",
+        minimumResultsForSearch: 0 // ← هذا يخلي شريط البحث يظهر مباشرةً
+    });
+
+     // تحسين تجربة المستخدم عند فتح القائمة
+     $('#companyDropdown, #Txt_Barcode').on('select2:open', function () {
+         // التركيز التلقائي على مربع البحث عند فتح القائمة
+         setTimeout(function() {
+             $('.select2-search__field').focus();
+         }, 100);
+     });
+         $(document).ready(function() {
+        console.log('OfferNo element exists:', $('#OfferNo').length > 0);
+        console.log('Txt_Barcode element exists:', $('#Txt_Barcode').length > 0);
+        // ... تأكد من العناصر الأخرى
     });
 </script>

@@ -13,7 +13,6 @@ namespace MCE_Electronic_Orders.Models
             OfferItems = new HashSet<OfferItem>();
             OfferMarkets = new HashSet<OfferMarket>();
         }
-
         public decimal? OfferNo { get; set; }
         public string OfferDesc { get; set; }
         public decimal? OfferCode { get; set; }
