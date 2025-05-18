@@ -5,6 +5,62 @@
 }
 <link href="~/css/SliderBootstrap.css" rel="stylesheet" />
 <style>
+    .date-dropdowns {
+        position: relative;
+    }
+
+    .date-select-group {
+        display: flex;
+        gap: 5px;
+        justify-content: space-between;
+        direction: rtl;
+    }
+
+    /* تعديل حجم وشكل القوائم المنسدلة */
+    .date-day-select,
+    .date-month-select,
+    .date-year-select {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        padding: 4px 2px;
+        font-size: 13px;
+        height: 30px;
+    }
+
+    /* تخصيص عرض كل قائمة منسدلة */
+    .date-day-select {
+        flex: 0.8;
+    }
+
+    .date-month-select {
+        flex: 0.8;
+    }
+
+    .date-year-select {
+        flex: 1.2;
+    }
+
+    /* تخصيص أسلوب القوائم المنسدلة */
+    .date-select-group select {
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background-color: #f9f9f9;
+    }
+
+        /* تأثير التحويم */
+        .date-select-group select:hover {
+            border-color: #999;
+        }
+
+        /* تأثير التركيز */
+        .date-select-group select:focus {
+            outline: none;
+            border-color: #66afe9;
+            box-shadow: 0 0 5px rgba(102, 175, 233, 0.5);
+        }
+</style>
+<style>
     body {
         background-image: radial-gradient(#c0d7e1, #939d9a);
     }
@@ -158,12 +214,78 @@
                 </div>
                 <div class="grid-item">
                     <label asp-for="StartDate" class="control-label">تاريخ الإنتاج</label>
-                    <input asp-for="StartDate" type="date" class="form-control" required />
+                    <div class="date-dropdowns">
+                        <div class="date-select-group">
+                            <!-- القائمة المنسدلة للأيام -->
+                            <select id="StartDate_Day" class="form-control date-day-select">
+                                <option value="">يوم</option>
+                            </select>
+
+                            <!-- القائمة المنسدلة للشهور (بالأرقام) -->
+                            <select id="StartDate_Month" class="form-control date-month-select">
+                                <option value="">شهر</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="11">11</option>
+                                <option value="12">12</option>
+                            </select>
+
+                            <!-- القائمة المنسدلة للسنوات -->
+                            <select id="StartDate_Year" class="form-control date-year-select">
+                                <option value="">سنة</option>
+                            </select>
+                        </div>
+
+                        <!-- الحقل الأصلي مخفي للاحتفاظ بالقيمة -->
+                        <input asp-for="StartDate" type="hidden" id="StartDate_Hidden" class="form-control" required />
+                    </div>
                     <span asp-validation-for="StartDate" class="text-danger"></span>
                 </div>
+
+                <!-- تاريخ الانتهاء - مع الشهور كأرقام والحجم المصغر -->
                 <div class="grid-item">
                     <label asp-for="EndDate" class="control-label">تاريخ الانتهاء</label>
-                    <input asp-for="EndDate" type="date" class="form-control" required />
+                    <div class="date-dropdowns">
+                        <div class="date-select-group">
+                            <!-- القائمة المنسدلة للأيام -->
+                            <select id="EndDate_Day" class="form-control date-day-select">
+                                <option value="">يوم</option>
+                            </select>
+
+                            <!-- القائمة المنسدلة للشهور (بالأرقام) -->
+                            <select id="EndDate_Month" class="form-control date-month-select">
+                                <option value="">شهر</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9">9</option>
+                                <option value="10">10</option>
+                                <option value="11">11</option>
+                                <option value="12">12</option>
+                            </select>
+
+                            <!-- القائمة المنسدلة للسنوات -->
+                            <select id="EndDate_Year" class="form-control date-year-select">
+                                <option value="">سنة</option>
+                            </select>
+                        </div>
+
+                        <!-- الحقل الأصلي مخفي للاحتفاظ بالقيمة -->
+                        <input asp-for="EndDate" type="hidden" id="EndDate_Hidden" class="form-control" required />
+                    </div>
                     <span asp-validation-for="EndDate" class="text-danger"></span>
                 </div>
                 @*<div class="grid-item">
@@ -718,4 +840,304 @@ window.addEventListener('beforeunload', function (e) {
             }
         });
     }
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // تهيئة القوائم المنسدلة للتاريخ
+        initializeDateDropdowns();
+
+        // إنشاء وتهيئة القوائم المنسدلة للتاريخ
+        function initializeDateDropdowns() {
+            // تهيئة قوائم الأيام
+            populateDays("StartDate_Day");
+            populateDays("EndDate_Day");
+
+            // تهيئة قوائم السنوات
+            populateYears("StartDate_Year");
+            populateYears("EndDate_Year");
+
+            // تعيين القيم الأولية إذا كانت موجودة
+            setInitialValues("StartDate");
+            setInitialValues("EndDate");
+
+            // إضافة مستمعي الأحداث للقوائم المنسدلة
+            setupEventListeners("StartDate");
+            setupEventListeners("EndDate");
+        }
+
+        // إنشاء قائمة الأيام (1-31)
+        function populateDays(selectId) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            // إضافة خيار افتراضي
+            const defaultOption = select.querySelector('option[value=""]');
+            select.innerHTML = '';
+            if (defaultOption) {
+                select.appendChild(defaultOption);
+            }
+
+            // إضافة خيارات الأيام (1-31)
+            for (let i = 1; i <= 31; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                select.appendChild(option);
+            }
+        }
+
+        // إنشاء قائمة السنوات (السنة الحالية - 10 سنوات، السنة الحالية + 10)
+        function populateYears(selectId) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+
+            // إضافة خيار افتراضي
+            const defaultOption = select.querySelector('option[value=""]');
+            select.innerHTML = '';
+            if (defaultOption) {
+                select.appendChild(defaultOption);
+            }
+
+            // الحصول على السنة الحالية
+            const currentYear = new Date().getFullYear();
+
+            // إضافة السنوات (السنة الحالية - 10 حتى السنة الحالية + 10)
+            for (let i = currentYear - 10; i <= currentYear + 10; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                select.appendChild(option);
+            }
+        }
+
+        // ضبط عدد الأيام حسب الشهر والسنة المختارة
+        function updateDaysInMonth(datePrefix) {
+            const yearSelect = document.getElementById(`${datePrefix}_Year`);
+            const monthSelect = document.getElementById(`${datePrefix}_Month`);
+            const daySelect = document.getElementById(`${datePrefix}_Day`);
+
+            if (!yearSelect || !monthSelect || !daySelect) return;
+
+            const year = parseInt(yearSelect.value, 10);
+            const month = parseInt(monthSelect.value, 10);
+
+            if (isNaN(year) || isNaN(month)) return;
+
+            // الحصول على عدد أيام الشهر المحدد
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            // الحصول على القيمة المحددة حالياً
+            const selectedDay = parseInt(daySelect.value, 10);
+
+            // الاحتفاظ بالخيار الافتراضي
+            const defaultOption = daySelect.querySelector('option[value=""]');
+            daySelect.innerHTML = '';
+            if (defaultOption) {
+                daySelect.appendChild(defaultOption);
+            }
+
+            // إعادة إنشاء قائمة الأيام بناءً على الشهر
+            for (let i = 1; i <= daysInMonth; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                daySelect.appendChild(option);
+            }
+
+            // إعادة تحديد اليوم إذا كان ضمن النطاق المسموح
+            if (selectedDay && selectedDay <= daysInMonth) {
+                daySelect.value = selectedDay;
+            }
+
+            // تحديث قيمة الحقل المخفي
+            updateHiddenField(datePrefix);
+        }
+
+        // تحديث قيمة الحقل المخفي عند تغيير أي من القوائم المنسدلة
+        function updateHiddenField(datePrefix) {
+            const yearSelect = document.getElementById(`${datePrefix}_Year`);
+            const monthSelect = document.getElementById(`${datePrefix}_Month`);
+            const daySelect = document.getElementById(`${datePrefix}_Day`);
+            const hiddenField = document.getElementById(`${datePrefix}_Hidden`);
+
+            if (!yearSelect || !monthSelect || !daySelect || !hiddenField) return;
+
+            const year = yearSelect.value;
+            const month = monthSelect.value;
+            const day = daySelect.value;
+
+            // التحقق من أن جميع القيم موجودة
+            if (year && month && day) {
+                // تنسيق التاريخ بصيغة yyyy-MM-dd لحقل الإدخال المخفي
+                const monthStr = month.toString().padStart(2, '0');
+                const dayStr = day.toString().padStart(2, '0');
+                hiddenField.value = `${year}-${monthStr}-${dayStr}`;
+            } else {
+                hiddenField.value = '';
+            }
+        }
+
+        // تعيين القيم الأولية للقوائم المنسدلة بناءً على قيمة الحقل المخفي
+        function setInitialValues(datePrefix) {
+            const hiddenField = document.getElementById(`${datePrefix}_Hidden`);
+            if (!hiddenField || !hiddenField.value) return;
+
+            const date = new Date(hiddenField.value);
+            if (isNaN(date.getTime())) return;
+
+            const day = date.getDate();
+            const month = date.getMonth() + 1; // getMonth() يبدأ من 0
+            const year = date.getFullYear();
+
+            const daySelect = document.getElementById(`${datePrefix}_Day`);
+            const monthSelect = document.getElementById(`${datePrefix}_Month`);
+            const yearSelect = document.getElementById(`${datePrefix}_Year`);
+
+            if (daySelect && !isNaN(day)) {
+                daySelect.value = day;
+            }
+
+            if (monthSelect && !isNaN(month)) {
+                monthSelect.value = month;
+            }
+
+            if (yearSelect && !isNaN(year)) {
+                yearSelect.value = year;
+            }
+        }
+
+        // إعداد مستمعي الأحداث للقوائم المنسدلة
+        function setupEventListeners(datePrefix) {
+            const yearSelect = document.getElementById(`${datePrefix}_Year`);
+            const monthSelect = document.getElementById(`${datePrefix}_Month`);
+            const daySelect = document.getElementById(`${datePrefix}_Day`);
+
+            if (yearSelect) {
+                yearSelect.addEventListener('change', function() {
+                    updateDaysInMonth(datePrefix);
+                });
+            }
+
+            if (monthSelect) {
+                monthSelect.addEventListener('change', function() {
+                    updateDaysInMonth(datePrefix);
+                });
+            }
+
+            if (daySelect) {
+                daySelect.addEventListener('change', function() {
+                    updateHiddenField(datePrefix);
+                });
+            }
+        }
+
+        // التحقق من صحة التواريخ قبل إرسال النموذج
+        const originalHandleSubmit = window.handleSubmit;
+        window.handleSubmit = function(e) {
+            if (e) {
+                e.preventDefault();
+            }
+
+            // تحديث قيمة الحقول المخفية
+            updateHiddenField('StartDate');
+            updateHiddenField('EndDate');
+
+            const startDateInput = document.getElementById('StartDate_Hidden');
+            const endDateInput = document.getElementById('EndDate_Hidden');
+
+            if (startDateInput && endDateInput && startDateInput.value && endDateInput.value) {
+                const startDate = new Date(startDateInput.value);
+                const endDate = new Date(endDateInput.value);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (startDate > endDate) {
+                    if (typeof showNotification === 'function') {
+                        showNotification("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء.", "danger");
+                    } else {
+                        alert("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء.");
+                    }
+                    return false;
+                }
+
+                if (startDate > today) {
+                    if (typeof showNotification === 'function') {
+                        showNotification("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.", "danger");
+                    } else {
+                        alert("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.");
+                    }
+                    return false;
+                }
+            } else {
+                if (typeof showNotification === 'function') {
+                    showNotification("الرجاء إدخال تاريخ الإنتاج وتاريخ الانتهاء.", "danger");
+                } else {
+                    alert("الرجاء إدخال تاريخ الإنتاج وتاريخ الانتهاء.");
+                }
+                return false;
+            }
+
+            // استدعاء الدالة الأصلية إذا مرت كل الفحوصات
+            if (typeof originalHandleSubmit === 'function') {
+                originalHandleSubmit(e);
+            } else {
+                // في حال لم يتم تعريف الدالة الأصلية، نقوم بإرسال النموذج
+                submitForm();
+            }
+        };
+
+        // دالة إضافية لإرسال النموذج في حال لم تكن الدالة الأصلية متاحة
+        function submitForm() {
+            var formData = new FormData($('#myForm')[0]);
+
+            $.ajax({
+                url: $('#myForm').attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        showConfirmation = false;
+
+                        if (typeof showNotification === 'function') {
+                            showNotification(response.message, 'success');
+
+                            if (response.warning) {
+                                setTimeout(() => {
+                                    showNotification(response.warning, response.warningType || 'warning');
+                                }, 300);
+                            }
+                        } else {
+                            alert(response.message);
+
+                            if (response.warning) {
+                                alert(response.warning);
+                            }
+                        }
+
+                        var captureNo = $('#CaptureNo').val();
+                        if (window.opener && !window.opener.closed) {
+                            window.opener.jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+                            window.close();
+                        }
+                    } else {
+                        if (typeof showNotification === 'function') {
+                            showNotification(response.message, response.warningType || 'danger');
+                        } else {
+                            alert(response.message);
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('خطأ:', error);
+                    if (typeof showNotification === 'function') {
+                        showNotification('حدث خطأ في الاتصال: ' + error, 'danger');
+                    } else {
+                        alert('حدث خطأ في الاتصال: ' + error);
+                    }
+                }
+            });
+        }
+    });
 </script>
