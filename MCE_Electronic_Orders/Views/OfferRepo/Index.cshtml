@@ -37,35 +37,49 @@
                 <div class="form-group">
                     <label asp-for="BranchNos" class="control-label">الأسواق</label>
                     <div class="market-selector">
-                        <div class="input-group mb-2">
-                            <input type="text" id="marketSearchInput" class="form-control" placeholder="البحث في الأسواق...">
-                            <div class="input-group-append">
-                                <button class="btn btn-outline-secondary" type="button" id="clearSearch">مسح</button>
-                            </div>
-                        </div>
-                        <div class="select-all-container mb-2">
-                            <div class="form-check">
-                                <input type="checkbox" id="selectAllMarkets" class="form-check-input">
-                                <label class="form-check-label" for="selectAllMarkets">تحديد الكل</label>
-                            </div>
-                        </div>
-                        <div class="market-list" style="max-height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; direction: rtl;">
-                            @foreach (var market in Model.Markets)
-                            {
-                                <div class="form-check market-item">
-                                    <input type="checkbox" class="form-check-input market-checkbox" name="BranchNos" id="market_@market.STORE_CODE" value="@market.STORE_CODE"
-                                    @(Model.BranchNos.Contains(market.STORE_CODE) ? "checked" : "")>
-                                    <label class="form-check-label" for="market_@market.STORE_CODE">@market.MARKET_NAME (@market.STORE_CODE)</label>
+                        <!-- زر لفتح/إغلاق القائمة المنسدلة -->
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary dropdown-toggle w-100 text-right d-flex justify-content-between align-items-center" type="button" id="marketDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                اختر الأسواق
+                                <span class="badge badge-primary ml-2" id="selectedMarketsCountBadge">0</span>
+                            </button>
+                            <div class="dropdown-menu w-100 p-3" aria-labelledby="marketDropdown">
+                                <!-- حقل البحث داخل القائمة المنسدلة -->
+                                <div class="input-group mb-2">
+                                    <input type="text" id="marketSearchInput" class="form-control" placeholder="البحث في الأسواق...">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-outline-secondary" type="button" id="clearSearch">مسح</button>
+                                    </div>
                                 </div>
-                            } 
-                        </div>
-                        <div class="mt-2">
-                            <span id="selectedMarketsCount">0</span> سوق محدد
+                                <!-- زر تحديد/إلغاء تحديد الكل -->
+                                <div class="select-all-container mb-2">
+                                    <div class="form-check">
+                                        <input type="checkbox" id="selectAllMarkets" class="form-check-input">
+                                        <label class="form-check-label" for="selectAllMarkets">تحديد الكل</label>
+                                    </div>
+                                </div>
+                                <!-- قائمة الأسواق مع scrollbar -->
+                                <div class="market-list" style="max-height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; direction: rtl;">
+                                    @foreach (var market in Model.Markets)
+                                    {
+                                        <div class="form-check market-item">
+                                            <input type="checkbox" class="form-check-input market-checkbox" name="BranchNos" id="market_@market.STORE_CODE" value="@market.STORE_CODE"
+                                            @(Model.BranchNos.Contains(market.STORE_CODE) ? "checked" : "")>
+                                            <label class="form-check-label" for="market_@market.STORE_CODE">@market.MARKET_NAME (@market.STORE_CODE)</label>
+                                        </div>
+                                    }
+                                </div>
+                                <!-- إظهار عدد الأسواق المحددة (بدون زر تأكيد) -->
+                                <div class="mt-2 d-flex justify-content-end">
+                                    <span class="mr-2"><span id="selectedMarketsCount">0</span> سوق محدد</span>
+                                </div>
+                            </div>
                         </div>
                         <span class="text-danger field-validation-valid" data-valmsg-for="BranchNos" data-valmsg-replace="true"></span>
                     </div>
                 </div>
             </div>
+
             <div class="col-md-3 mb-3">
                 <div class="form-group">
                     <label asp-for="FromDate" class="control-label">من تاريخ</label>
@@ -102,6 +116,7 @@
 </div>
 
 @section Scripts {
+
     <script>
         $(function() {
             console.log("Document ready function executing");
@@ -143,43 +158,56 @@
                 console.error("Error initializing datepicker:", e);
             }
 
+                    // اضف هذا الكود للملف JavaScript الخاص بك
+        $(function() {
             // تحديث عدد الأسواق المحددة
             function updateSelectedMarketsCount() {
                 var count = $(".market-checkbox:checked").length;
                 $("#selectedMarketsCount").text(count);
+                $("#selectedMarketsCountBadge").text(count);
             }
 
             // تحديث عدد الأسواق المحددة عند تحميل الصفحة
             updateSelectedMarketsCount();
 
-            // معالج تغيير الاختيار لخانات الاختيار
-            $(".market-checkbox").on("change", function() {
+            // معالج تغيير الاختيار لخانات الاختيار - يعمل فورًا عند الاختيار
+            $(document).on("change", ".market-checkbox", function() {
                 updateSelectedMarketsCount();
             });
+
 
             // البحث في الأسواق
-            $("#marketSearchInput").on("keyup", function() {
-                var value = $(this).val().toLowerCase();
-                $(".market-item").filter(function() {
-                    var text = $(this).text().toLowerCase();
-                    var matches = text.indexOf(value) > -1;
-                    $(this).toggle(matches);
-                });
+                $("#marketSearchInput").on("keyup", function() {
+            var value = $(this).val().toLowerCase();
+            $(".market-item").filter(function() {
+                var text = $(this).text().toLowerCase();
+                var matches = text.indexOf(value) > -1;
+                $(this).toggle(matches);
             });
+        });
 
-            // مسح البحث
-            $("#clearSearch").on("click", function() {
-                $("#marketSearchInput").val("");
-                $(".market-item").show();
-            });
+                // مسح البحث
+             $("#clearSearch").on("click", function(e) {
+            // منع انتشار الحدث لمنع إغلاق القائمة المنسدلة
+            e.stopPropagation();
+            $("#marketSearchInput").val("");
+            $(".market-item").show();
+        });
 
             // تحديد الكل / إلغاء تحديد الكل
-            $("#selectAllMarkets").on("change", function() {
-                var isChecked = $(this).prop("checked");
-                $(".market-checkbox:visible").prop("checked", isChecked);
-                updateSelectedMarketsCount();
+                   $("#selectAllMarkets").on("change", function() {
+            var isChecked = $(this).prop("checked");
+            $(".market-checkbox:visible").prop("checked", isChecked);
+            updateSelectedMarketsCount();
+        });
+                $(document).on('click', function(e) {
+                if (!$(e.target).closest('.dropdown').length) {
+                    if ($('.dropdown-menu').hasClass('show')) {
+                        $('#marketDropdown').dropdown('toggle');
+                    }
+                }
             });
-
+        });
             // دالة للتحقق من صيغة التاريخ (dd/MM/yyyy)
             function isValidDateFormat(dateStr) {
                 if (!dateStr) return false;

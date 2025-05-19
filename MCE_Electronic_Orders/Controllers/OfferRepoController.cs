@@ -179,44 +179,38 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-private async Task<List<Markets>> GetMarkets()
-{
-    var markets = new List<Markets>();
-
-    try
-    {
-        using (var connection = new OracleConnection(_connectionString))
+        private async Task<List<Markets>> GetMarkets()
         {
-            await connection.OpenAsync();
+            var markets = new List<Markets>();
 
-            using (var command = new OracleCommand("GET_ALL_MARKETS", connection))
+            try
             {
-                command.CommandType = CommandType.StoredProcedure;
-
-                // إعداد الباراميتر الخارج (REF CURSOR)
-                command.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
-
-                using (var reader = await command.ExecuteReaderAsync())
+                using (var connection = new OracleConnection(_connectionString))
                 {
-                    while (await reader.ReadAsync())
+                    await connection.OpenAsync();
+                    using (var command = new OracleCommand("SELECT STORE_CODE, MARKET_NAME FROM ALL_MCE.TBL_MARKETS ORDER BY MARKET_NAME", connection))
                     {
-                        markets.Add(new Markets
+                        using (var reader = await command.ExecuteReaderAsync())
                         {
-                            STORE_CODE = reader.GetInt32(0),
-                            MARKET_NAME = reader.GetString(1)
-                        });
+                            while (await reader.ReadAsync())
+                            {
+                                markets.Add(new Markets
+                                {
+                                    STORE_CODE = reader.GetInt32(0),
+                                    MARKET_NAME = reader.GetString(1)
+                                });
+                            }
+                        }
                     }
                 }
             }
-        }
-    }
-    catch (Exception ex)
-    {
-        _logger.LogError(ex, "Error retrieving markets from stored procedure");
-    }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving markets");
+            }
 
-    return markets;
-}
+            return markets;
+        }
 
         private async Task<List<OfferRepoData>> GetOfferRepoData(int? offer, int v_year, int branch_no, string from_date, string to_date)
         {
