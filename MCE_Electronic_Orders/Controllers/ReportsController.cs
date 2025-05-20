@@ -250,7 +250,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
-        // التعديل في Controller
+        // التعديل في Controller  
             [HttpPost]
             public IActionResult Goods_Inspection_Form(
                 [FromForm] string[] itemNos,
