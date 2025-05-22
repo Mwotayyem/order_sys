@@ -91,7 +91,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
              
             try
-            {
+            { 
                 using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
                     await connection.OpenAsync();
