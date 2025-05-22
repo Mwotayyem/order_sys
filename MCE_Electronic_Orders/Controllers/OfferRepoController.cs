@@ -184,7 +184,7 @@ namespace MCE_Electronic_Orders.Controllers
             var markets = new List<Markets>();
 
             try
-            {
+            { 
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     await connection.OpenAsync();
