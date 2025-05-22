@@ -224,7 +224,7 @@ namespace MCE_Electronic_Orders.Controllers
                         TRUNC(CURDATETIME) AS RECEIPT_DATE,
                         SUM(TOTAL) AS TOTAL_PER_DAY
                     FROM 
-                        ALL_MCE.TBL_IN_POSRECEIPT
+                        ALL_MCE.TBL_IN_POSRECEIPT@warehouse
                     WHERE 
                         TRUNC(CURDATETIME) BETWEEN TO_DATE(:startDate, 'DD/MM/RRRR')
                         AND TO_DATE(:endDate, 'DD/MM/RRRR')
