@@ -234,7 +234,7 @@ namespace MCE_Electronic_Orders.Controllers
                         await connection.OpenAsync();
                         _logger.LogInformation("Database connection opened successfully");
 
-                        using (var command = new OracleCommand("ALL_MCE.GET_OFFER_REPORT_DATA", connection))
+                        using (var command = new OracleCommand("GET_OFFER_REPORT_DATA", connection))
                         {
                             command.CommandType = CommandType.StoredProcedure;
 
