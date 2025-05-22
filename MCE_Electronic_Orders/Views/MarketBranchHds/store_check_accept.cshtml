@@ -730,41 +730,46 @@
             jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
         }
 
-        jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
-            var selectedItems = [];
-            jQuery_3_1_0('.item-checkbox:checked').each(function () {
-                selectedItems.push({
-                    itemNo: jQuery_3_1_0(this).data('item-no'),
-                    batchNo: jQuery_3_1_0(this).data('batch-no')
-                });
+         jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
+        var selectedItems = [];
+        jQuery_3_1_0('.item-checkbox:checked').each(function () {
+            selectedItems.push({
+                itemNo: jQuery_3_1_0(this).data('item-no'),
+                batchNo: jQuery_3_1_0(this).data('batch-no'),
+                captureNo: jQuery_3_1_0(this).data('capture-no') // تم التصحيح هنا
+            });
+        });
+
+        if (selectedItems.length > 0) {
+            var form = jQuery_3_1_0('<form>', {
+                'method': 'POST',
+                'action': '/Reports/Goods_Inspection_Form'
             });
 
-            if (selectedItems.length > 0) {
-                // إنشاء نموذج مؤقت
-                var form = jQuery_3_1_0('<form>', {
-                    'method': 'POST',
-                    'action': '/Reports/Goods_Inspection_Form',
-                  
-                });
+            // إضافة الحقول المخفية
+            selectedItems.forEach(function (item, index) {
+                form.append(jQuery_3_1_0('<input>', {
+                    'type': 'hidden',
+                    'name': 'itemNos[' + index + ']',
+                    'value': item.itemNo
+                }));
+                form.append(jQuery_3_1_0('<input>', {
+                    'type': 'hidden',
+                    'name': 'batchNos[' + index + ']',
+                    'value': item.batchNo
+                }));
+            });
 
-                // إضافة المتغيرات كحقول مخفية
-                selectedItems.forEach(function (item, index) {
-                    form.append(jQuery_3_1_0('<input>', {
-                        'type': 'hidden',
-                        'name': 'itemNos[' + index + ']',
-                        'value': item.itemNo
-                    }));
-                    form.append(jQuery_3_1_0('<input>', {
-                        'type': 'hidden',
-                        'name': 'batchNos[' + index + ']',
-                        'value': item.batchNo
-                    }));
-                });
+            // إضافة حقل captureNo
+            form.append(jQuery_3_1_0('<input>', {
+                'type': 'hidden',
+                'name': 'captureNo',
+                'value': selectedItems[0].captureNo // نستخدم captureNo من العنصر الأول
+            }));
 
-                // إضافة النموذج للصفحة وإرساله ثم إزالته
-                form.appendTo('body').submit().remove();
-            }
-        });
+            form.appendTo('body').submit().remove();
+        }
+    });
 
 
         // نفس التعديل لزر طباعة كتاب المختبرات

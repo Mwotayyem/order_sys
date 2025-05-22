@@ -251,91 +251,92 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         // التعديل في Controller  
-            [HttpPost]
-            public IActionResult Goods_Inspection_Form(
-                [FromForm] string[] itemNos,
-                [FromForm] string[] batchNos,
-                [FromForm] decimal? captureNo = null,
-                [FromForm] string batchNo = null)
+        [HttpPost]
+        public IActionResult Goods_Inspection_Form(
+[FromForm] string[] itemNos,
+[FromForm] string[] batchNos,
+[FromForm] decimal? captureNo)
+        {
+            try
             {
-                try
+                List<VStoreCheckItem> header = new List<VStoreCheckItem>();
+
+                if (itemNos?.Length > 0 && batchNos?.Length > 0)
                 {
-                    List<VStoreCheckItem> header = new List<VStoreCheckItem>();
-
-                    if (itemNos?.Length > 0 && batchNos?.Length > 0 && itemNos.Length == batchNos.Length)
+                    for (int i = 0; i < itemNos.Length; i++)
                     {
-                        var maxEndDate = _context.VStoreCheckItems
-        .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH))
-        .Max(d => d.AgrmntEndDate);
+                        string itemNo = itemNos[i];
+                        string batchNo = batchNos[i];
 
-                         header = _context.VStoreCheckItems
-                            .Where(d => itemNos.Contains(d.Itemno) && batchNos.Contains(d.BatchNoH) && d.AgrmntEndDate == maxEndDate)
-                            .AsEnumerable()  // Convert to IEnumerable to use custom comparer
-        .Distinct(new VStoreCheckItemComparer())  // Use the comparer here
-        .ToList();
-
-                    }
-                    else if (captureNo.HasValue)
-                    {
-                        var query = _context.VStoreCheckItems
-                            .Where(d => d.CapturenoH == captureNo.Value);
-                        if (!string.IsNullOrEmpty(batchNo))
-                        {
-                            query = query.Where(d => d.Itemno == batchNo);
-                        }
-                        header = query
-                            .AsEnumerable()
-                            .Distinct(new VStoreCheckItemComparer())
+                        // البحث عن كل عنصر باستخدام itemNo + batchNo + captureNo
+                        var result = _context.VStoreCheckItems
+                            .Where(d =>
+                                d.Itemno == itemNo &&
+                                d.BatchNoH == batchNo &&
+                                d.CapturenoH == captureNo)
                             .ToList();
+
+                        header.AddRange(result);
                     }
 
-                    if (header.Any())
-                    {
-                        foreach (var item in header)
-                        { 
-                            // استعلام للحصول على CheckNotes
-                            var notes = _context.StoreCheckItemsCheckDtls
-                                .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
-                                .Select(d => d.CheckNotes)
-                                .ToList();
-                            item.CheckNotes = string.Join(", ", notes);
-
-                        // استعلام للحصول على تواريخ EndDate و StartDate
-                        var dates = _context.StoreCheckItemsCheckDtls
- .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
- .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })  // أضف CaretedDate هنا
- .ToList();
-
-                        // تعيين القيم للتواريخ
-                        item.StartDateCd = dates.Select(d => d.StartDate).FirstOrDefault();
-                        item.EndDateCd = dates.Select(d => d.EndDate).FirstOrDefault();
-                        item.CaretedDateCd = dates.Select(d => d.CaretedDate).FirstOrDefault(); // أضف الحقل الجديد هنا
-                        item.CheckQty = _context.StoreCheckItemsCheckDtls
-                   .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
-                   .Select(d => d.CheckQty)
-                   .FirstOrDefault();
-                    }
-
-                    return View(new VStoreCheckItem
-                        {
-                            View_Collection = header
-                        });
-                    }
-
-                    return View(new VStoreCheckItem
-                    {
-                        View_Collection = Enumerable.Empty<VStoreCheckItem>()
-                    });
+                    // إزالة التكرار باستخدام المقارن المخصص
+                    header = header
+                        .AsEnumerable()
+                        .Distinct(new VStoreCheckItemComparer())
+                        .ToList();
                 }
-                catch (Exception ex)
+
+                // جلب التفاصيل الإضافية
+                if (header.Any())
                 {
-                    // تسجيل الخطأ
+                    foreach (var item in header)
+                    {
+                        var notes = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+                            .Select(d => d.CheckNotes)
+                            .ToList();
+
+                        item.CheckNotes = string.Join(", ", notes);
+
+                        var dates = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+                            .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })
+                            .FirstOrDefault();
+
+                        if (dates != null)
+                        {
+                            item.StartDateCd = dates.StartDate;
+                            item.EndDateCd = dates.EndDate;
+                            item.CaretedDateCd = dates.CaretedDate;
+                        }
+
+                        item.CheckQty = _context.StoreCheckItemsCheckDtls
+                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+                            .Select(d => d.CheckQty)
+                            .FirstOrDefault();
+                    }
+
                     return View(new VStoreCheckItem
                     {
-                        View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                        View_Collection = header
                     });
                 }
+
+                return View(new VStoreCheckItem
+                {
+                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                });
             }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                return View(new VStoreCheckItem
+                {
+                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+                });
+            }
+        }
+
 
 
         public class VStoreCheckItemComparer : IEqualityComparer<VStoreCheckItem>
