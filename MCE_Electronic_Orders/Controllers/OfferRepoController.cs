@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using MCE_Electronic_Orders.Models;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
+using Oracle.ManagedDataAccess.Types;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -357,7 +358,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return data;
-        } 
+        }
         [HttpPost]
         public async Task<IActionResult> GetCompanyData([FromBody] OfferSearchModel searchModel)
         {
@@ -447,84 +448,72 @@ namespace MCE_Electronic_Orders.Controllers
             var companies = new List<CompanyViewModel>();
             var companyDict = new Dictionary<int, CompanyViewModel>();
 
-            _logger.LogInformation($"Executing company report query with: Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}, Offer: {offer}");
+            _logger.LogInformation($"Executing company report stored procedure with: Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}, Offer: {offer}");
 
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
 
-                string sql = @"
-        SELECT
-            (SELECT OFFER_COMPANY FROM ALL_MCE.TBL_OFFER 
-             WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS COMPANY_CODE,
-            (SELECT COMP_NAME FROM ALL_MCE.TBL_AGRMNT 
-             WHERE COMP_CODE = (SELECT OFFER_COMPANY FROM ALL_MCE.TBL_OFFER 
-                                 WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1)
-             AND ROWNUM = 1) AS COMPANY_NAME,
-            C.OFF_SERIAL AS OFFER_NO,
-            (SELECT OFFER_DESC FROM ALL_MCE.TBL_OFFER 
-             WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_DESC,
-            SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0)) AS NET_QTY,
-            SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0) * 
-                (NVL(C.OFF_ITEMOLDPRICE, 0) - NVL(C.OFF_ITEMNEWPRICE, 0))) AS TOTAL_DIFFERENCE,
-            SUM(CASE WHEN B.RECEIPTTYPE = 2 THEN NVL(A.ITEMQTY, 0) ELSE 0 END) AS RETURN_QTY,
-            SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0) * 
-                (SELECT NVL(ITEM_COMPANY_COST, 0) FROM ALL_MCE.TBL_OFFER 
-                 WHERE OFFER_NO = C.OFF_SERIAL AND ITEM_CODE = A.ITEMNO 
-                 AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1)) AS COMPANY_SHARE,
-            SUM(DECODE(B.RECEIPTTYPE, 1, 1, 2, -1) * NVL(A.ITEMQTY, 0) * 
-                (SELECT NVL(ITEM_MCE_COST, 0) FROM ALL_MCE.TBL_OFFER 
-                 WHERE OFFER_NO = C.OFF_SERIAL AND ITEM_CODE = A.ITEMNO 
-                 AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1)) AS MCE_SHARE,
-            (SELECT OFFER_START_DATE FROM ALL_MCE.TBL_OFFER 
-             WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_START_DATE,
-            (SELECT OFFER_END_DATE FROM ALL_MCE.TBL_OFFER 
-             WHERE OFFER_NO = C.OFF_SERIAL AND OFFER_YEAR = C.OFF_YEAR AND ROWNUM = 1) AS OFFER_END_DATE
-        FROM 
-            ALL_MCE.TBL_IN_POSRECEIPTDTL A 
-            INNER JOIN ALL_MCE.TBL_IN_POSRECEIPT B 
-                ON B.CURYEAR = A.CURYEAR 
-                AND B.BRANCHNO = A.BRANCHNO 
-                AND B.POSNO = A.POSNO
-                AND B.RECEIPTNO = A.RECEIPTNO 
-            INNER JOIN all_mce.V_OFFERS C 
-                ON C.OFF_ITEMNO = A.ITEMNO 
-                AND C.OFF_SERIAL = A.OFFRESID 
-        WHERE 
-            B.POS_STATUS IN (1, 2) 
-            AND Length(A.ITEMNO) >= 6
-            AND A.ITEMPRICE = C.OFF_ITEMNEWPRICE
-            AND C.OFF_YEAR = :p_v_year
-            AND A.BRANCHNO = :p_branch_no
-            AND TRUNC(A.CREATED_DATE) BETWEEN TO_DATE(:p_from_date, 'DD/MM/YYYY') 
-                                        AND TO_DATE(:p_to_date, 'DD/MM/YYYY')
-            AND (:p_offer IS NULL OR A.OFFRESID = :p_offer)
-        GROUP BY 
-            C.OFF_SERIAL,
-            C.OFF_YEAR
-        ORDER BY 
-            COMPANY_NAME, OFFER_NO";
-
-                using (var command = new OracleCommand(sql, connection))
+                using (var command = new OracleCommand("GET_COMPANY_REPORT_DATA", connection))
                 {
-                    command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
-                    command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
-                    command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
-                    command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
+                    command.CommandType = CommandType.StoredProcedure;
+
+                    // إضافة المعاملات بأسماء Oracle الصحيحة
+                    command.Parameters.Add(new OracleParameter("P_V_YEAR", OracleDbType.Int32)
+                    {
+                        Value = v_year,
+                        Direction = ParameterDirection.Input
+                    });
+
+                    command.Parameters.Add(new OracleParameter("P_BRANCH_NO", OracleDbType.Int32)
+                    {
+                        Value = branch_no,
+                        Direction = ParameterDirection.Input
+                    });
+
+                    command.Parameters.Add(new OracleParameter("P_FROM_DATE", OracleDbType.Varchar2)
+                    {
+                        Value = from_date,
+                        Direction = ParameterDirection.Input
+                    });
+
+                    command.Parameters.Add(new OracleParameter("P_TO_DATE", OracleDbType.Varchar2)
+                    {
+                        Value = to_date,
+                        Direction = ParameterDirection.Input
+                    });
 
                     // إضافة معامل رقم العرض كمعامل اختياري
                     if (offer.HasValue)
                     {
-                        command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = offer.Value });
+                        command.Parameters.Add(new OracleParameter("P_OFFER", OracleDbType.Int32)
+                        {
+                            Value = offer.Value,
+                            Direction = ParameterDirection.Input
+                        });
                     }
                     else
                     {
-                        command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = DBNull.Value });
+                        command.Parameters.Add(new OracleParameter("P_OFFER", OracleDbType.Int32)
+                        {
+                            Value = DBNull.Value,
+                            Direction = ParameterDirection.Input
+                        });
                     }
+
+                    // معامل الإخراج (RefCursor)
+                    var cursorParameter = new OracleParameter("P_CURSOR", OracleDbType.RefCursor)
+                    {
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(cursorParameter);
 
                     try
                     {
-                        using (var reader = await command.ExecuteReaderAsync())
+                        await command.ExecuteNonQueryAsync();
+
+                        // قراءة البيانات من RefCursor
+                        using (var reader = ((OracleRefCursor)cursorParameter.Value).GetDataReader())
                         {
                             while (await reader.ReadAsync())
                             {
@@ -595,7 +584,7 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     catch (OracleException ex)
                     {
-                        _logger.LogError(ex, $"Oracle exception during company query execution: {ex.Message}, Error Code: {ex.ErrorCode}");
+                        _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}");
                         throw;
                     }
                 }
