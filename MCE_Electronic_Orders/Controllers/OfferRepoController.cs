@@ -239,38 +239,36 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             command.CommandType = CommandType.StoredProcedure;
 
-                            // تسجيل اسم الإجراء المخزن
-                            _logger.LogInformation($"Executing stored procedure: {command.CommandText}");
-
-                            // إضافة المعاملات الواردة إلى الإجراء المخزن
+                            // إضافة المعاملات
+                            command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32)
+                            {
+                                Value = offer.HasValue ? (object)offer.Value : DBNull.Value
+                            });
                             command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
                             command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
                             command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
                             command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
 
-                            // إضافة معامل رقم العرض
-                            if (offer.HasValue)
-                            {
-                                command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = offer.Value });
-                            }
-                            else
-                            {
-                                command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32) { Value = DBNull.Value });
-                            }
+                            // إضافة معامل الخرج (Cursor)
+                            var cursorParam = new OracleParameter("p_cursor", OracleDbType.RefCursor);
+                            cursorParam.Direction = ParameterDirection.Output;
+                            command.Parameters.Add(cursorParam);
 
                             // تسجيل جميع المعاملات للتشخيص
                             foreach (OracleParameter param in command.Parameters)
                             {
-                                _logger.LogInformation($"Parameter: {param.ParameterName} = {param.Value}");
+                                if (param.Direction != ParameterDirection.Output)
+                                {
+                                    _logger.LogInformation($"Parameter: {param.ParameterName} = {param.Value}");
+                                }
                             }
-
-                            // إضافة معامل الخرج (REF CURSOR)
-                            var resultParam = new OracleParameter("p_result", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
-                            command.Parameters.Add(resultParam);
 
                             try
                             {
-                                using (var reader = await command.ExecuteReaderAsync())
+                                await command.ExecuteNonQueryAsync();
+
+                                // الحصول على البيانات من Cursor
+                                using (var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader())
                                 {
                                     _logger.LogInformation("Stored procedure executed successfully, processing results");
 
@@ -282,27 +280,25 @@ namespace MCE_Electronic_Orders.Controllers
                                             rowCount++;
                                             var item = new OfferRepoData
                                             {
-                                                BRANCHNO = reader.GetInt32(0),
-                                                MARKET_NAME = !reader.IsDBNull(1) ? reader.GetString(1) : null,
-                                                OFFER_NO = reader.GetInt32(2),
-                                                OFFER_DESC = !reader.IsDBNull(3) ? reader.GetString(3) : null,
-                                                NetQty = reader.GetDecimal(4),
-                                                Total = reader.GetDecimal(5),
-                                                ReturnQty = reader.GetDecimal(6),
-                                                ReturnAmount = reader.GetDecimal(7),
-                                                OFFER_START_DATE = !reader.IsDBNull(8) ? reader.GetDateTime(8) : (DateTime?)null,
-                                                OFFER_END_DATE = !reader.IsDBNull(9) ? reader.GetDateTime(9) : (DateTime?)null,
-                                                FIRST_SALE_DATE = !reader.IsDBNull(10) ? reader.GetDateTime(10) : (DateTime?)null,
-                                                LAST_SALE_DATE = !reader.IsDBNull(11) ? reader.GetDateTime(11) : (DateTime?)null
+                                                BRANCHNO = reader.GetInt32("BRANCHNO"),
+                                                MARKET_NAME = !reader.IsDBNull("MARKET_NAME") ? reader.GetString("MARKET_NAME") : null,
+                                                OFFER_NO = reader.GetInt32("OFFER_NO"),
+                                                OFFER_DESC = !reader.IsDBNull("OFFER_DESC") ? reader.GetString("OFFER_DESC") : null,
+                                                NetQty = reader.GetDecimal("NetQty"),
+                                                Total = reader.GetDecimal("Total"),
+                                                ReturnQty = reader.GetDecimal("ReturnQty"),
+                                                ReturnAmount = reader.GetDecimal("ReturnAmount"),
+                                                OFFER_START_DATE = !reader.IsDBNull("OFFER_START_DATE") ? reader.GetDateTime("OFFER_START_DATE") : (DateTime?)null,
+                                                OFFER_END_DATE = !reader.IsDBNull("OFFER_END_DATE") ? reader.GetDateTime("OFFER_END_DATE") : (DateTime?)null,
+                                                FIRST_SALE_DATE = !reader.IsDBNull("FIRST_SALE_DATE") ? reader.GetDateTime("FIRST_SALE_DATE") : (DateTime?)null,
+                                                LAST_SALE_DATE = !reader.IsDBNull("LAST_SALE_DATE") ? reader.GetDateTime("LAST_SALE_DATE") : (DateTime?)null
                                             };
 
                                             data.Add(item);
                                         }
                                         catch (Exception ex)
                                         {
-                                            // تسجيل خطأ في معالجة صف محدد مع ذكر رقم الصف
                                             _logger.LogError(ex, $"Error processing row {rowCount}: {ex.Message}");
-                                            // استمر في معالجة الصفوف الأخرى
                                             continue;
                                         }
                                     }
@@ -312,39 +308,33 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                             catch (OracleException ex)
                             {
-                                // تفاصيل مفصلة عن أخطاء Oracle
-                                _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}, Source: {ex.Source}, StackTrace: {ex.StackTrace}");
+                                _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}");
 
-                                // فحص إذا كان الخطأ متعلق بالإجراء المخزن نفسه
-                                if (ex.ErrorCode == 6550 || ex.Message.Contains("PLS-"))
+                                if (ex.ErrorCode == 6550 || ex.Message.Contains("ORA-"))
                                 {
-                                    _logger.LogError($"This appears to be an error in the stored procedure: {ex.Message}");
+                                    _logger.LogError($"Oracle SQL error: {ex.Message}");
                                 }
-                                // فحص إذا كان الخطأ متعلق بالاتصال
                                 else if (ex.ErrorCode == 3113 || ex.ErrorCode == 3114 || ex.ErrorCode == 12541)
                                 {
                                     _logger.LogError("Database connection error - please check if the database is accessible");
                                 }
 
-                                throw new Exception($"خطأ في تنفيذ الإجراء المخزن: {ex.Message}, رمز الخطأ: {ex.ErrorCode}", ex);
+                                throw new Exception($"خطأ في تنفيذ البروسيجر: {ex.Message}, رمز الخطأ: {ex.ErrorCode}", ex);
                             }
                             catch (Exception ex)
                             {
-                                // تفاصيل مفصلة عن أخطاء عامة أثناء تنفيذ الإجراء
-                                _logger.LogError(ex, $"General exception during stored procedure execution: {ex.Message}, StackTrace: {ex.StackTrace}");
-                                throw new Exception($"خطأ غير متوقع أثناء تنفيذ الإجراء المخزن: {ex.Message}", ex);
+                                _logger.LogError(ex, $"General exception during stored procedure execution: {ex.Message}");
+                                throw new Exception($"خطأ غير متوقع أثناء تنفيذ البروسيجر: {ex.Message}", ex);
                             }
                         }
                     }
                     catch (OracleException ex)
                     {
-                        // تفاصيل مفصلة عن أخطاء Oracle عند فتح الاتصال
-                        _logger.LogError(ex, $"Oracle connection error: {ex.Message}, Error Code: {ex.ErrorCode}, Source: {ex.Source}");
+                        _logger.LogError(ex, $"Oracle connection error: {ex.Message}, Error Code: {ex.ErrorCode}");
                         throw new Exception($"خطأ في الاتصال بقاعدة البيانات: {ex.Message}, رمز الخطأ: {ex.ErrorCode}", ex);
                     }
                     catch (Exception ex)
                     {
-                        // تفاصيل مفصلة عن أخطاء عامة عند فتح الاتصال
                         _logger.LogError(ex, $"General connection error: {ex.Message}");
                         throw new Exception($"خطأ غير متوقع أثناء الاتصال بقاعدة البيانات: {ex.Message}", ex);
                     }
@@ -352,7 +342,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ النهائي وإعادة إرساله للمستوى الأعلى
                 _logger.LogError(ex, $"Final error in GetOfferRepoData: {ex.Message}");
                 throw;
             }
