@@ -1,35 +1,40 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace MCE_Electronic_Orders.Models
 {
     public class MepsSearchViewModel
     {
-        public List<int> SelectedMarketIds { get; set; }
+        public List<string> SelectedMarketIds { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
-        public List<SearchResult> Results { get; set; }
         public decimal? NetValueFilter { get; set; }
+
+        // التقارير المطلوبة فقط
+        public List<MarketSummaryResult> MarketSummary { get; set; }
+        public List<CompanyPercentageResult> CompanyPercentages { get; set; }
+
         public MepsSearchViewModel()
         {
-            SelectedMarketIds = new List<int>();
-            Results = new List<SearchResult>();
-
+            MarketSummary = new List<MarketSummaryResult>();
+            CompanyPercentages = new List<CompanyPercentageResult>();
+            SelectedMarketIds = new List<string>();
         }
     }
-    public class SearchResult
+
+    // كلاس لتقرير ملخص الأسواق
+    public class MarketSummaryResult
     {
-        public int CurYear { get; set; }
-        public int MarketId { get; set; }
         public string MarketName { get; set; }
-        public string PosNo { get; set; }
-        public string ReceiptNo { get; set; }
-        public string CustNo { get; set; }
-        public decimal Total { get; set; }
-        public decimal DiscountValue { get; set; }
-        public decimal DiscountPercent { get; set; }
-        public decimal NetValue { get; set; }
-        public DateTime CreatedDate { get; set; }
-      
+        public int InvoiceCount { get; set; }
+        public decimal TotalNetValue { get; set; }
+    }
+
+    // كلاس لتقرير نسب الشركات - مبسط ليحتوي على الاسم والنسبة فقط
+    public class CompanyPercentageResult
+    {
+        public string CompanyName { get; set; }
+        public decimal Percentage { get; set; }
     }
 }

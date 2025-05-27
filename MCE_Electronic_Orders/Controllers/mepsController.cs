@@ -24,11 +24,10 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-
         [HttpGet]
         public async Task<IActionResult> Search()
         {
-            // تعديل استرجاع الأسواق لتكون كقائمة SelectListItem
+            // جلب قائمة الأسواق
             var markets = await _context.OrdersMarkets
                 .Where(m => m.ActiveFlag == 1)
                 .OrderBy(m => m.MarketName)
@@ -39,16 +38,13 @@ namespace MCE_Electronic_Orders.Controllers
                 })
                 .ToListAsync();
 
-            // تخزين قائمة الأسواق في ViewBag
             ViewBag.Markets = markets;
 
-            var viewModel = new MepsSearchViewModel
-            {
-                Results = new List<SearchResult>()
-            };
+            var viewModel = new MepsSearchViewModel();
 
             return View(viewModel);
         }
+
 
         private async Task<List<SelectListItem>> GetMarketsListAsync()
         {
@@ -89,35 +85,29 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return Json(new { success = false, message = "البيانات غير صحيحة" });
             }
-             
+
             try
-            { 
+            {
+                var marketSummary = new List<MarketSummaryResult>();
+                var companyPercentages = new List<CompanyPercentageResult>();
+
                 using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
                     await connection.OpenAsync();
+
                     using (var command = connection.CreateCommand())
                     {
                         command.CommandType = CommandType.StoredProcedure;
-                        command.CommandText = "SP_SEARCH_MARKETS_POS_DATA_WITH_TOTALS";
+                        command.CommandText = "COMMDIV.SP_GET_MARKET_SALES_AND_COMPANY_PERCENTAGE";
 
-                        // تحضير معرفات الأسواق
-                        string marketIds = null;
+                        // إعداد قائمة الأسواق كنص مفصول بفاصلة
+                        string branchNos = null;
                         if (model.SelectedMarketIds != null && model.SelectedMarketIds.Any())
                         {
-                            marketIds = string.Join(",", model.SelectedMarketIds);
+                            branchNos = string.Join(",", model.SelectedMarketIds);
                         }
 
                         // إضافة معاملات الدخل
-                        command.Parameters.Add(new OracleParameter("p_market_ids", OracleDbType.Varchar2)
-                        {
-                            Value = (object)marketIds ?? DBNull.Value
-                        });
-
-                        command.Parameters.Add(new OracleParameter("p_net_value_filter", OracleDbType.Decimal)
-                        {
-                            Value = model.NetValueFilter.HasValue ? (object)model.NetValueFilter.Value : DBNull.Value
-                        });
-
                         command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Date)
                         {
                             Value = model.FromDate.HasValue ? (object)model.FromDate.Value : DBNull.Value
@@ -128,112 +118,81 @@ namespace MCE_Electronic_Orders.Controllers
                             Value = model.ToDate.HasValue ? (object)model.ToDate.Value.AddDays(1).AddSeconds(-1) : DBNull.Value
                         });
 
-                        // معاملات الإخراج
-                        var cursorParameter = new OracleParameter("p_data_cursor", OracleDbType.RefCursor)
+                        command.Parameters.Add(new OracleParameter("p_branch_nos", OracleDbType.Varchar2)
                         {
-                            Direction = ParameterDirection.Output
-                        };
-                        command.Parameters.Add(cursorParameter);
+                            Value = string.IsNullOrEmpty(branchNos) ? DBNull.Value : (object)branchNos
+                        });
 
-                        var totalSumParameter = new OracleParameter("p_total_sum", OracleDbType.Decimal)
+                        command.Parameters.Add(new OracleParameter("p_min_net_value", OracleDbType.Decimal)
                         {
-                            Direction = ParameterDirection.Output
-                        };
-                        command.Parameters.Add(totalSumParameter);
+                            Value = model.NetValueFilter.HasValue ? (object)model.NetValueFilter.Value : DBNull.Value
+                        });
 
-                        var discountSumParameter = new OracleParameter("p_discount_sum", OracleDbType.Decimal)
+                        // معاملات الإخراج للتقريرين
+                        var marketCursorParameter = new OracleParameter("p_market_cursor", OracleDbType.RefCursor)
                         {
                             Direction = ParameterDirection.Output
                         };
-                        command.Parameters.Add(discountSumParameter);
+                        command.Parameters.Add(marketCursorParameter);
 
-                        var netSumParameter = new OracleParameter("p_net_sum", OracleDbType.Decimal)
+                        var companyCursorParameter = new OracleParameter("p_company_cursor", OracleDbType.RefCursor)
                         {
                             Direction = ParameterDirection.Output
                         };
-                        command.Parameters.Add(netSumParameter);
+                        command.Parameters.Add(companyCursorParameter);
 
-                        var recordCountParameter = new OracleParameter("p_record_count", OracleDbType.Decimal)
+                        // إضافة كيرسر البيانات التفصيلية (مطلوب للبروسيجر لكن لن نستخدمه)
+                        var detailsCursorParameter = new OracleParameter("p_details_cursor", OracleDbType.RefCursor)
                         {
                             Direction = ParameterDirection.Output
                         };
-                        command.Parameters.Add(recordCountParameter);
+                        command.Parameters.Add(detailsCursorParameter);
 
                         // تنفيذ البروسيجر
                         await command.ExecuteNonQueryAsync();
 
-                        var results = new List<SearchResult>();
-
-                        // قراءة النتائج من الـ Cursor
-                        using (var reader = ((OracleRefCursor)cursorParameter.Value).GetDataReader())
+                        // قراءة تقرير ملخص الأسواق
+                        using (var reader = ((OracleRefCursor)marketCursorParameter.Value).GetDataReader())
                         {
                             while (await reader.ReadAsync())
                             {
-                                results.Add(new SearchResult
+                                marketSummary.Add(new MarketSummaryResult
                                 {
-                                    CurYear = Convert.ToInt32(reader["CURYEAR"]),
-                                    MarketId = Convert.ToInt32(reader["MARKET_ID"]),
                                     MarketName = reader["MARKET_NAME"]?.ToString() ?? "",
-                                    PosNo = reader["POSNO"]?.ToString() ?? "",
-                                    ReceiptNo = reader["RECEIPTNO"]?.ToString() ?? "",
-                                    CustNo = reader["CUSTNO"]?.ToString() ?? "",
-                                    Total = Convert.ToDecimal(reader["TOTAL"]),
-                                    DiscountValue = Convert.ToDecimal(reader["DISCOUNTVALUE"]),
-                                    DiscountPercent = Convert.ToDecimal(reader["DISCOUNTPERCENT"]),
-                                    NetValue = Convert.ToDecimal(reader["NETVALUE"]),
-                                    CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"])
+                                    InvoiceCount = Convert.ToInt32(reader["INVOICE_COUNT"]),
+                                    TotalNetValue = Convert.ToDecimal(reader["TOTAL_NETVALUE"])
                                 });
                             }
                         }
 
-                        // دالة مساعدة لتحويل OracleDecimal إلى decimal
-                        decimal GetDecimalValue(object oracleValue)
+                        // قراءة تقرير نسب الشركات
+                        using (var reader = ((OracleRefCursor)companyCursorParameter.Value).GetDataReader())
                         {
-                            if (oracleValue == DBNull.Value)
-                                return 0;
-
-                            if (oracleValue is OracleDecimal oracleDecimal)
-                                return oracleDecimal.IsNull ? 0 : oracleDecimal.Value;
-
-                            return Convert.ToDecimal(oracleValue);
+                            while (await reader.ReadAsync())
+                            {
+                                companyPercentages.Add(new CompanyPercentageResult
+                                {
+                                    CompanyName = reader["COMP_NAME"]?.ToString() ?? "",
+                                    Percentage = Convert.ToDecimal(reader["PERCENTAGE"])
+                                });
+                            }
                         }
 
-                        int GetIntValue(object oracleValue)
-                        {
-                            if (oracleValue == DBNull.Value)
-                                return 0;
-
-                            if (oracleValue is OracleDecimal oracleDecimal)
-                                return oracleDecimal.IsNull ? 0 : (int)oracleDecimal.Value;
-
-                            return Convert.ToInt32(oracleValue);
-                        }
-
-                        // استخراج المجاميع من معاملات الإخراج
-                        var totals = new
-                        {
-                            TotalSum = GetDecimalValue(totalSumParameter.Value),
-                            DiscountSum = GetDecimalValue(discountSumParameter.Value),
-                            NetSum = GetDecimalValue(netSumParameter.Value)
-                        };
-
-                        var recordCount = GetIntValue(recordCountParameter.Value);
-
-                        return Json(new
-                        {
-                            success = true,
-                            data = results,
-                            totals = totals,
-                            count = recordCount
-                        });
+                        // لا نحتاج لقراءة البيانات التفصيلية في هذا التقرير
                     }
                 }
+
+                return Json(new
+                {
+                    success = true,
+                    marketSummary = marketSummary,
+                    companyPercentages = companyPercentages,
+                    marketCount = marketSummary.Count,
+                    companyCount = companyPercentages.Count
+                });
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ
-                // _logger.LogError(ex, "خطأ في البحث عن بيانات الأسواق");
-
                 return Json(new
                 {
                     success = false,
@@ -241,6 +200,93 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
+
+        //private async Task<List<SearchResult>> GetDetailedResults(OracleConnection connection, MepsSearchViewModel model)
+        //{
+        //    var results = new List<SearchResult>();
+
+        //    using (var command = connection.CreateCommand())
+        //    {
+        //        var sql = @"
+        //            SELECT 
+        //                R.CURYEAR,
+        //                R.BRANCHNO AS MARKET_ID,
+        //                M.MARKET_NAME,
+        //                R.POSNO,
+        //                R.RECEIPTNO,
+        //                R.CUSTNO,
+        //                R.TOTAL,
+        //                R.DISCOUNTVALUE,
+        //                CASE 
+        //                    WHEN R.TOTAL > 0 THEN ROUND((R.DISCOUNTVALUE / R.TOTAL) * 100, 2)
+        //                    ELSE 0 
+        //                END AS DISCOUNT_PERCENT,
+        //                R.NETVALUE,
+        //                R.CURDATETIME
+        //            FROM ALL_MCE.TBL_IN_POSRECEIPT R
+        //            JOIN ALL_MCE.TBL_MARKETS M ON R.BRANCHNO = M.STORE_CODE
+        //            WHERE R.RECEIPTTYPE = 1";
+
+        //        var parameters = new List<OracleParameter>();
+
+        //        if (model.FromDate.HasValue)
+        //        {
+        //            sql += " AND R.CURDATETIME >= :fromDate";
+        //            parameters.Add(new OracleParameter("fromDate", model.FromDate.Value));
+        //        }
+
+        //        if (model.ToDate.HasValue)
+        //        {
+        //            sql += " AND R.CURDATETIME <= :toDate";
+        //            parameters.Add(new OracleParameter("toDate", model.ToDate.Value.AddDays(1).AddSeconds(-1)));
+        //        }
+
+        //        if (model.SelectedMarketIds != null && model.SelectedMarketIds.Any())
+        //        {
+        //            var inClause = string.Join(",", model.SelectedMarketIds.Select((_, i) => $":market{i}"));
+        //            sql += $" AND R.BRANCHNO IN ({inClause})";
+
+        //            for (int i = 0; i < model.SelectedMarketIds.Count; i++)
+        //            {
+        //                parameters.Add(new OracleParameter($"market{i}", model.SelectedMarketIds[i]));
+        //            }
+        //        }
+
+        //        if (model.NetValueFilter.HasValue)
+        //        {
+        //            sql += " AND R.NETVALUE >= :netValue";
+        //            parameters.Add(new OracleParameter("netValue", model.NetValueFilter.Value));
+        //        }
+
+        //        sql += " ORDER BY R.CURDATETIME DESC";
+
+        //        command.CommandText = sql;
+        //        command.Parameters.AddRange(parameters.ToArray());
+
+        //        using (var reader = await command.ExecuteReaderAsync())
+        //        {
+        //            while (await reader.ReadAsync())
+        //            {
+        //                results.Add(new SearchResult
+        //                {
+        //                    CurYear = Convert.ToInt32(reader["CURYEAR"]),
+        //                    MarketId = Convert.ToInt32(reader["MARKET_ID"]),
+        //                    MarketName = reader["MARKET_NAME"]?.ToString() ?? "",
+        //                    PosNo = reader["POSNO"]?.ToString() ?? "",
+        //                    ReceiptNo = reader["RECEIPTNO"]?.ToString() ?? "",
+        //                    CustNo = reader["CUSTNO"]?.ToString() ?? "",
+        //                    Total = Convert.ToDecimal(reader["TOTAL"]),
+        //                    DiscountValue = Convert.ToDecimal(reader["DISCOUNTVALUE"]),
+        //                    DiscountPercent = Convert.ToDecimal(reader["DISCOUNT_PERCENT"]),
+        //                    NetValue = Convert.ToDecimal(reader["NETVALUE"]),
+        //                    CreatedDate = Convert.ToDateTime(reader["CURDATETIME"])
+        //                });
+        //            }
+        //        }
+        //    }
+
+        //    return results;
+        //}
         // GET: Meps
         public IActionResult Index()
         {
