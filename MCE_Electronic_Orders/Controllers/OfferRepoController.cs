@@ -25,7 +25,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         public async Task<IActionResult> Index(int? offer = null, int v_year = 0, List<int> branchNos = null,
-      string from_date = null, string to_date = null)
+              string from_date = null, string to_date = null)
         {
             _logger.LogInformation($"Index method called with parameters: offer={offer}, v_year={v_year}, branchNos={string.Join(",", branchNos ?? new List<int>())}, from_date={from_date}, to_date={to_date}");
 
@@ -91,8 +91,6 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 item.OfferStatus = OfferStatus.Active;
                             }
-
-                            // CurrentStatus is automatically calculated by the property in the model
                         }
                     }
 
@@ -108,7 +106,6 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(model);
         }
-
         [HttpPost]
         public async Task<IActionResult> GetOfferData([FromBody] OfferSearchModel searchModel)
         {
@@ -160,8 +157,6 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             item.OfferStatus = OfferStatus.Active;
                         }
-
-                        // CurrentStatus is automatically calculated by the property in the model
                     }
                 }
 
@@ -179,6 +174,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(500, $"خطأ في استرجاع البيانات: {ex.Message}");
             }
         }
+
 
         private async Task<List<Markets>> GetMarkets()
         {
@@ -217,6 +213,42 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return markets;
+        }
+
+        // إضافة دالة جديدة لجلب آخر تاريخ إيصال
+        private async Task<DateTime?> GetLastReceiptDate(int branchNo)
+        {
+            DateTime? lastReceiptDate = null;
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    string sql = @"
+                        SELECT MAX(CREATED_DATE) 
+                        FROM ALL_MCE.TBL_IN_POSRECEIPTDTL 
+                        WHERE BRANCHNO = :branchNo";
+
+                    using (var command = new OracleCommand(sql, connection))
+                    {
+                        command.Parameters.Add(new OracleParameter("branchNo", OracleDbType.Int32) { Value = branchNo });
+
+                        var result = await command.ExecuteScalarAsync();
+                        if (result != null && result != DBNull.Value)
+                        {
+                            lastReceiptDate = (DateTime)result;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error retrieving last receipt date for branch {branchNo}");
+            }
+
+            return lastReceiptDate;
         }
 
 
@@ -304,6 +336,13 @@ namespace MCE_Electronic_Orders.Controllers
                                     }
 
                                     _logger.LogInformation($"Retrieved {data.Count} records successfully");
+
+                                    // جلب آخر تاريخ إيصال لكل عنصر في البيانات
+                                    var lastReceiptDate = await GetLastReceiptDate(branch_no);
+                                    foreach (var item in data)
+                                    {
+                                        item.LAST_RECEIPT_DATE = lastReceiptDate;
+                                    }
                                 }
                             }
                             catch (OracleException ex)

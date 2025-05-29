@@ -262,11 +262,12 @@
                                     <td class="text-center">
                                         @if (item.IsNonEndedOffer())
                                         {
-                                            <span class="badge bg-danger">بيع بعد انتهاء العرض</span>
+                                            <span class="badge bg-danger fs-5">بيع بعد انتهاء العرض</span>
+
                                         }
                                         else
                                         {
-                                            <span class="badge bg-light text-dark">طبيعي</span>
+                                            <span class="badge bg-light text-white fs-5">طــبيعي</span>
                                         }
                                     </td>
                                 </tr>
@@ -357,6 +358,7 @@
                             <th class="text-center">السوق</th>
                             <th class="text-center">عدد العروض</th>
                             <th class="text-center">إجمالي المرتجعات</th>
+                            <th class="text-center">محدثة لغاية</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -367,26 +369,37 @@
                             var marketCode = marketData.First().BRANCHNO;
                             var distinctOffers = marketData.Select(x => x.OFFER_NO).Distinct().Count();
                             var totalMarketSum = marketData.Sum(x => x.Total);
+                            var lastReceiptDate = marketData.First().LAST_RECEIPT_DATE;
 
-                            <tr data-market="@marketCode">
-                                <td class="text-center">@marketName (@marketCode)</td>
+                            <tr>
+                                <td>@marketName (@marketCode)</td>
                                 <td class="text-center">@distinctOffers</td>
                                 <td class="text-center">@totalMarketSum.ToString("N3")</td>
+                                <td class="text-center">
+                                    @if (lastReceiptDate.HasValue)
+                                    {
+                                        @lastReceiptDate.Value.ToString("dd/MM/yyyy")
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">لا يوجد</span>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
                     <tfoot>
-                        <tr class="bg-light">
+                        <tr class="table-dark">
                             <td class="text-center"><strong>الإجمالي</strong></td>
                             <td class="text-center"><strong>@totalOffersCount</strong></td>
                             <td class="text-center"><strong>@totalAllMarkets.ToString("N3")</strong></td>
+                            <td class="text-center"><strong>-</strong></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
     </div>
-
     <!-- إجمالي كل الأسواق -->
     <div class="card mb-4 no-print">
         <div class="card-header bg-primary text-white">
@@ -1016,7 +1029,8 @@ else
             case OfferStatus.NotStarted:
                 return "bg-secondary";
             case OfferStatus.Ended:
-                return "bg-warning text-dark";
+                return "bg-warning text-white fs-5";
+
             default:
                 return "bg-light text-dark";
         }

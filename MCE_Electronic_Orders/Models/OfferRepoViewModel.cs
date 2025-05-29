@@ -59,6 +59,10 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? OFFER_END_DATE { get; set; }
         public DateTime? FIRST_SALE_DATE { get; set; }
         public DateTime? LAST_SALE_DATE { get; set; }
+
+        // إضافة العمود الجديد لآخر تاريخ إيصال
+        public DateTime? LAST_RECEIPT_DATE { get; set; }
+
         public OfferStatus OfferStatus { get; set; }
 
         // إضافة خاصية لمقارنة تاريخ العرض مع اليوم الحالي
@@ -86,7 +90,7 @@ namespace MCE_Electronic_Orders.Models
                 case OfferStatus.Active:
                     return "نشط";
                 case OfferStatus.Ended:
-                    return "منتهي";
+                    return "مـنتهي";
                 default:
                     return "غير معروف";
             }
@@ -102,7 +106,7 @@ namespace MCE_Electronic_Orders.Models
                 case OfferStatus.Active:
                     return "نشط";
                 case OfferStatus.Ended:
-                    return "منتهي";
+                    return "مــنتهي";
                 default:
                     return "غير معروف";
             }
