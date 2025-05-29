@@ -98,7 +98,7 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var command = connection.CreateCommand())
                     {
                         command.CommandType = CommandType.StoredProcedure;
-                        command.CommandText = "COMMDIV.SP_GET_MARKET_SALES_AND_COMPANY_PERCENTAGE";
+                        command.CommandText = "COMMDIV.SP_GET_PERCENTAGE";
 
                         // إعداد قائمة الأسواق كنص مفصول بفاصلة
                         string branchNos = null;
