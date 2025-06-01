@@ -78,6 +78,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+
         [HttpPost]
         public async Task<JsonResult> SearchResults(MepsSearchViewModel model)
         {
@@ -95,6 +96,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await connection.OpenAsync();
 
+                    // أولاً: تنفيذ البروسيجر الموجود كما هو
                     using (var command = connection.CreateCommand())
                     {
                         command.CommandType = CommandType.StoredProcedure;
@@ -141,7 +143,6 @@ namespace MCE_Electronic_Orders.Controllers
                         };
                         command.Parameters.Add(companyCursorParameter);
 
-                        // إضافة كيرسر البيانات التفصيلية (مطلوب للبروسيجر لكن لن نستخدمه)
                         var detailsCursorParameter = new OracleParameter("p_details_cursor", OracleDbType.RefCursor)
                         {
                             Direction = ParameterDirection.Output
@@ -177,8 +178,64 @@ namespace MCE_Electronic_Orders.Controllers
                                 });
                             }
                         }
+                    }
 
-                        // لا نحتاج لقراءة البيانات التفصيلية في هذا التقرير
+                    // ثانياً: الحصول على تاريخ آخر تحديث للأسواق الموجودة في النتائج فقط
+                    if (marketSummary.Any())
+                    {
+                        // إنشاء dictionary لربط اسم السوق بـ StoreCode للأسواق الموجودة في النتائج فقط
+                        var marketNames = marketSummary.Select(m => m.MarketName).ToList();
+
+                        var marketStoreCodeMap = await _context.OrdersMarkets
+                            .Where(m => m.ActiveFlag == 1 && marketNames.Contains(m.MarketName))
+                            .ToDictionaryAsync(m => m.MarketName, m => m.StoreCode.ToString());
+
+                        // جلب تواريخ آخر تحديث للأسواق الموجودة في النتائج فقط في استعلام واحد
+                        if (marketStoreCodeMap.Any())
+                        {
+                            var storeCodes = marketStoreCodeMap.Values.ToList();
+                            var storeCodesParam = string.Join(",", storeCodes.Select(sc => $"'{sc}'"));
+
+                            using (var lastUpdateCommand = connection.CreateCommand())
+                            {
+                                lastUpdateCommand.CommandText = $@"
+                                    SELECT 
+                                        BRANCHNO,
+                                        MAX(CREATED_DATE) AS LAST_UPDATE
+                                    FROM ALL_MCE.TBL_IN_POSRECEIPTDTL@warehouse 
+                                    WHERE BRANCHNO IN ({storeCodesParam})
+                                    GROUP BY BRANCHNO";
+
+                                var lastUpdateDates = new Dictionary<string, DateTime>();
+
+                                using (var reader = await lastUpdateCommand.ExecuteReaderAsync())
+                                {
+                                    while (await reader.ReadAsync())
+                                    {
+                                        var branchNo = reader["BRANCHNO"]?.ToString();
+                                        var lastUpdate = reader["LAST_UPDATE"];
+
+                                        if (!string.IsNullOrEmpty(branchNo) && lastUpdate != null && lastUpdate != DBNull.Value)
+                                        {
+                                            lastUpdateDates[branchNo] = Convert.ToDateTime(lastUpdate);
+                                        }
+                                    }
+                                }
+
+                                // ربط التواريخ بالأسواق
+                                foreach (var market in marketSummary)
+                                {
+                                    if (marketStoreCodeMap.ContainsKey(market.MarketName))
+                                    {
+                                        var storeCode = marketStoreCodeMap[market.MarketName];
+                                        if (lastUpdateDates.ContainsKey(storeCode))
+                                        {
+                                            market.LastUpdateDate = lastUpdateDates[storeCode];
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -200,6 +257,7 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
+
 
         //private async Task<List<SearchResult>> GetDetailedResults(OracleConnection connection, MepsSearchViewModel model)
         //{

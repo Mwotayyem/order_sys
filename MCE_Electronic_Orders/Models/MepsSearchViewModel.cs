@@ -29,6 +29,7 @@ namespace MCE_Electronic_Orders.Models
         public string MarketName { get; set; }
         public int InvoiceCount { get; set; }
         public decimal TotalNetValue { get; set; }
+        public DateTime? LastUpdateDate { get; set; } // إضافة تاريخ آخر تحديث
     }
 
     // كلاس لتقرير نسب الشركات - مبسط ليحتوي على الاسم والنسبة فقط
