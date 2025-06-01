@@ -228,7 +228,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     string sql = @"
                         SELECT MAX(CREATED_DATE) 
-                        FROM ALL_MCE.TBL_IN_POSRECEIPTDTL 
+                        FROM ALL_MCE.TBL_IN_POSRECEIPTDTL@warehouse 
                         WHERE BRANCHNO = :branchNo";
 
                     using (var command = new OracleCommand(sql, connection))
