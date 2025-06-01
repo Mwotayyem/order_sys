@@ -362,7 +362,7 @@ namespace MCE_Electronic_Orders.Controllers
                     using (OracleCommand command = new OracleCommand())
                     {
                         command.Connection = connection;
-                        command.CommandText = "BEGIN MARKETSDATA.GET_SALES_DATA_BATCH_PROC(:itemNo, :marketList, :startDate, :endDate, :pageSize, :pageNumber, :totalRecords, :result); END;";
+                        command.CommandText = "BEGIN COMMDIV.GET_SALES_DATA_BATCH_PROC(:itemNo, :marketList, :startDate, :endDate, :pageSize, :pageNumber, :totalRecords, :result); END;";
                         command.CommandType = CommandType.Text;
                         command.BindByName = true;
 
