@@ -315,7 +315,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
-    DateTime? startDate, DateTime? endDate, string agrmntNo, int pageSize = 500, int pageNumber = 1)
+      DateTime? startDate, DateTime? endDate, string agrmntNo, int page = 1)
         {
             if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
             {
@@ -327,7 +327,6 @@ namespace MCE_Electronic_Orders.Controllers
             int totalRecords = 0;
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
-            // معالجة رقم الاتفاقية للحصول على أرقام المواد
             if (!string.IsNullOrEmpty(agrmntNo))
             {
                 var items = _context.CommdivViews
@@ -346,11 +345,8 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
 
-            // تعيين التواريخ الافتراضية إذا لم يتم توفيرها
-            startDate = startDate ?? DateTime.MinValue;
-            endDate = endDate ?? DateTime.MaxValue;
-
-            // تحويل مصفوفة الأسواق إلى سلسلة مفصولة بفواصل
+            startDate ??= DateTime.MinValue;
+            endDate ??= DateTime.MaxValue;
             string marketsString = string.Join(",", selectedMarkets);
 
             using (OracleConnection connection = new OracleConnection(connectionString))
@@ -362,33 +358,31 @@ namespace MCE_Electronic_Orders.Controllers
                     using (OracleCommand command = new OracleCommand())
                     {
                         command.Connection = connection;
-                        command.CommandText = "BEGIN COMMDIV.GET_SALES_DATA_BATCH_PROC(:itemNo, :marketList, :startDate, :endDate, :pageSize, :pageNumber, :totalRecords, :result); END;";
+                        command.CommandText = "BEGIN COMMDIV.GET_SALES_DATA_BATCH_PROC(:itemNo, :marketList, :startDate, :endDate, :totalRecords, :result); END;";
                         command.CommandType = CommandType.Text;
                         command.BindByName = true;
-
-                        // إضافة مدة انتظار أطول لتنفيذ الاستعلام
-                        command.CommandTimeout = 180; // 3 دقائق
-
-                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor);
-                        resultParam.Direction = ParameterDirection.Output;
-                        command.Parameters.Add(resultParam);
-
-                        OracleParameter totalParam = new OracleParameter("totalRecords", OracleDbType.Int32);
-                        totalParam.Direction = ParameterDirection.Output;
-                        command.Parameters.Add(totalParam);
+                        command.CommandTimeout = 180;
 
                         command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = itemNo });
                         command.Parameters.Add(new OracleParameter("marketList", OracleDbType.Varchar2) { Value = marketsString });
-                        command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate ?? DateTime.MinValue });
-                        command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate ?? DateTime.MaxValue });
-                        command.Parameters.Add(new OracleParameter("pageSize", OracleDbType.Int32) { Value = pageSize });
-                        command.Parameters.Add(new OracleParameter("pageNumber", OracleDbType.Int32) { Value = pageNumber });
+                        command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate.Value });
+                        command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate.Value });
+
+                        OracleParameter totalParam = new OracleParameter("totalRecords", OracleDbType.Int32)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(totalParam);
+
+                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(resultParam);
 
                         command.ExecuteNonQuery();
 
-                        // الحصول على إجمالي عدد السجلات
                         totalRecords = Convert.ToInt32(totalParam.Value.ToString());
-
                         OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
 
                         while (reader.Read())
@@ -410,50 +404,42 @@ namespace MCE_Electronic_Orders.Controllers
                             };
                             data.Add(marketData);
                         }
+
                         reader.Close();
-
-                        // إعداد بيانات التصفيح لعرضها في الواجهة
-                        ViewBag.TotalRecords = totalRecords;
-                        ViewBag.PageSize = pageSize;
-                        ViewBag.CurrentPage = pageNumber;
-                        ViewBag.TotalPages = (int)Math.Ceiling((double)totalRecords / pageSize);
-
-                        // حفظ معايير البحث للتنقل بين الصفحات
-                        ViewBag.SelectedMarkets = selectedMarkets;
-                        ViewBag.ItemNo = itemNo;
-                        ViewBag.Year = year;
-                        ViewBag.StartDate = startDate;
-                        ViewBag.EndDate = endDate;
-                        ViewBag.AgrmntNo = agrmntNo;
                     }
                 }
                 catch (Exception ex)
                 {
-                    // تسجيل معلومات الخطأ المفصلة
-                    var detailedError = $"خطأ: {ex.Message}\n" +
-                                        $"نوع الخطأ: {ex.GetType().Name}\n" +
-                                        $"مكان الخطأ: {ex.StackTrace}";
-
+                    var detailedError = $"خطأ: {ex.Message}\nنوع الخطأ: {ex.GetType().Name}\nمكان الخطأ: {ex.StackTrace}";
                     if (ex is OracleException oracleEx)
                     {
-                        detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\n" +
-                                          $"مصدر الخطأ: {oracleEx.Source}\n" +
-                                          $"خطأ قاعدة البيانات: {oracleEx.Message}";
+                        detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\nمصدر الخطأ: {oracleEx.Source}\nخطأ قاعدة البيانات: {oracleEx.Message}";
                     }
-
                     if (ex.InnerException != null)
                     {
-                        detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\n" +
-                                          $"تفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
+                        detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\nتفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
                     }
-
                     Console.WriteLine(detailedError);
                     TempData["ErrorMessage"] = detailedError;
                 }
             }
 
-            return View(data);
+            int pageSize = 15;
+            var pagedData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            ViewBag.TotalPages = (int)Math.Ceiling((double)data.Count / pageSize);
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalRecords = totalRecords;
+            ViewBag.SelectedMarkets = selectedMarkets;
+            ViewBag.ItemNo = itemNo;
+            ViewBag.Year = year;
+            ViewBag.StartDate = startDate;
+            ViewBag.EndDate = endDate;
+            ViewBag.AgrmntNo = agrmntNo;
+
+            return View(pagedData);
         }
+
+
 
         //        [HttpPost]
         //        public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,

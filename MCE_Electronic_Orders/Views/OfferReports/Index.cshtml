@@ -15,19 +15,17 @@
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="FromDate" class="control-label"></label>
-                            <input asp-for="FromDate" class="form-control" type="date"
-                                   min="@(ViewBag.MaxOfMinDate?.ToString("yyyy-MM-dd"))" />
+                            <input asp-for="FromDate" class="form-control" type="date" />
                             <span asp-validation-for="FromDate" class="text-danger"></span>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="ToDate" class="control-label"></label>
-                            <input asp-for="ToDate" class="form-control" type="date"
-                                   max="@(ViewBag.MinOfMaxDate?.ToString("yyyy-MM-dd"))" />
+                            <input asp-for="ToDate" class="form-control" type="date" />
                             <span asp-validation-for="ToDate" class="text-danger"></span>
                         </div>
-                    </div>                  
+                    </div>
                     <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="Year" class="control-label"></label>
@@ -44,9 +42,9 @@
                         </button>
                         @if (ViewBag.Offers != null && ((List<MCE_Electronic_Orders.Models.OfferDetailsModel>)ViewBag.Offers).Any())
                         {
-                            <a href="javascript:void(0);" onclick="exportToExcel()" class="btn btn-success">
+                            <button type="button" onclick="exportToExcel()" class="btn btn-success">
                                 <i class="fas fa-file-excel"></i> تصدير إلى Excel
-                            </a>
+                            </button>
                         }
                     </div>
                 </div>
@@ -140,59 +138,6 @@
                         </table>
                     </div>
 
-                  
-
-                   @*  <div class="table-responsive">
-                        <table class="table table-bordered table-striped table-hover" id="offersTable">
-                            <thead class="thead-dark">
-                                <tr>
-                                    <th>رقم العرض</th>
-                                    <th>رقم الصنف</th>
-                                    <th>اسم الصنف</th>
-                                    <th>السعر الحالي</th>
-                                    <th>سعر العرض</th>
-                                    <th>تكلفة MCE</th>
-                                    <th>تكلفة الشركة</th>
-                                    <th>الكمية</th>
-                                    <th>إجمالي تكلفة الشركة</th>
-                                    <th>إجمالي تكلفة MCE</th>
-                                </tr>
-                            </thead>
-                            <tbody id="offersTableBody">
-                                @{
-                                    var pageSize = 20;
-                                    var pageCount = (int)Math.Ceiling(offers.Count / (double)pageSize);
-                                    var currentPage = 1;
-                                    var itemsToShow = offers.Skip((currentPage - 1) * pageSize).Take(pageSize);
-                                }
-
-                                @foreach (var item in itemsToShow)
-                                {
-                                    <tr>
-                                        <td>@item.OfferId</td>
-                                        <td>@item.ItemNo</td>
-                                        <td>@item.ItemShortName</td>
-                                        <td>@item.ItemCurrentPrice.ToString("N2")</td>
-                                        <td>@item.ItemOfferPrice.ToString("N2")</td>
-                                        <td>@item.ItemMceCost.ToString("N2")</td>
-                                        <td>@item.ItemCompanyCost.ToString("N2")</td>
-                                        <td>@item.ItemQuantity</td>
-                                        <td>@item.TotalCompanyCost.ToString("N2")</td>
-                                        <td>@item.TotalMceCost.ToString("N2")</td>
-                                    </tr>
-                                }
-                            </tbody>
-                            <tfoot>
-                                <tr class="bg-light font-weight-bold">
-                                    <td colspan="7">الإجمالي</td>
-                                    <td id="totalQuantity">@offers.Sum(o => o.ItemQuantity)</td>
-                                    <td id="totalCompanyCost">@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
-                                    <td id="totalMceCost">@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div> *@
-
                     <div class="d-flex justify-content-between align-items-center mt-3">
                         <div>
                             <span id="resultCount">عرض <span id="shownResults">@Math.Min(pageSize, offers.Count)</span> من <span id="totalResults">@offers.Count</span> نتيجة</span>
@@ -263,31 +208,21 @@
         var pageSize = 20;
         var currentPage = 1;
         var pageCount = 1;
-        var maxOfMinDate = '@(ViewBag.MaxOfMinDate?.ToString("yyyy-MM-dd"))';
-        var minOfMaxDate = '@(ViewBag.MinOfMaxDate?.ToString("yyyy-MM-dd"))';
 
         $(document).ready(function() {
-            // تهيئة حقول التاريخ والتحقق منها
-            initDateFields();
-
             // تهيئة البيانات إذا كانت متوفرة
         @if (ViewBag.Offers != null)
         {
             <text>
-                        allOffers = @Html.Raw(Json.Serialize(ViewBag.Offers));
-                        filteredOffers = [...allOffers]; // نسخ البيانات
-                        pageCount = Math.ceil(filteredOffers.length / pageSize);
-                        updatePaginationState();
+                            allOffers = @Html.Raw(Json.Serialize(ViewBag.Offers));
+                            filteredOffers = [...allOffers]; // نسخ البيانات
+                            pageCount = Math.ceil(filteredOffers.length / pageSize);
+                            updatePaginationState();
             </text>
         }
 
             // معالجة إرسال النموذج مع مؤشر التحميل
             $("#searchForm").on("submit", function() {
-                // التحقق من صحة التواريخ قبل إرسال النموذج
-                if (!validateDateRange()) {
-                    return false;
-                }
-
                 $("#loadingSpinner").removeClass("d-none");
                 $("#searchButton").attr("disabled", true);
                 showLoadingOverlay();
@@ -303,75 +238,6 @@
                 searchInResults();
             });
         });
-
-        // وظيفة تهيئة حقول التاريخ
-        function initDateFields() {
-            // تعيين القيم الافتراضية وإضافة القيود
-            if (maxOfMinDate) {
-                $("#FromDate").attr("min", maxOfMinDate);
-
-                // إضافة رسالة تحذيرية إذا كانت القيمة المعينة مسبقاً أقل من الحد الأدنى
-                if (new Date($("#FromDate").val()) < new Date(maxOfMinDate)) {
-                    $("#FromDate").val(maxOfMinDate);
-                }
-            }
-
-            if (minOfMaxDate) {
-                $("#ToDate").attr("max", minOfMaxDate);
-
-                // إضافة رسالة تحذيرية إذا كانت القيمة المعينة مسبقاً أكبر من الحد الأقصى
-                if (new Date($("#ToDate").val()) > new Date(minOfMaxDate)) {
-                    $("#ToDate").val(minOfMaxDate);
-                }
-            }
-
-            // إضافة مستمع لحدث تغيير التاريخ للتحقق من العلاقة بين التاريخين
-            $("#FromDate, #ToDate").on("change", function() {
-                validateDateRange();
-            });
-        }
-
-        // وظيفة التحقق من صحة نطاق التواريخ
-        function validateDateRange() {
-            var fromDate = new Date($("#FromDate").val());
-            var toDate = new Date($("#ToDate").val());
-
-            // التحقق من أن التواريخ صالحة
-            if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
-                alert("الرجاء إدخال تواريخ صالحة");
-                return false;
-            }
-
-            // التحقق من أن تاريخ البداية ليس أكبر من تاريخ النهاية
-            if (fromDate > toDate) {
-                alert("تاريخ البداية يجب أن يكون أقل من أو يساوي تاريخ النهاية");
-                $("#FromDate").val($("#ToDate").val());
-                return false;
-            }
-
-            // التحقق من القيود المفروضة من قاعدة البيانات
-            if (maxOfMinDate && fromDate < new Date(maxOfMinDate)) {
-                alert("تاريخ البداية يجب أن يكون أكبر من أو يساوي " + formatDate(new Date(maxOfMinDate)));
-                $("#FromDate").val(maxOfMinDate);
-                return false;
-            }
-
-            if (minOfMaxDate && toDate > new Date(minOfMaxDate)) {
-                alert("تاريخ النهاية يجب أن يكون أقل من أو يساوي " + formatDate(new Date(minOfMaxDate)));
-                $("#ToDate").val(minOfMaxDate);
-                return false;
-            }
-
-            return true;
-        }
-
-        // تنسيق التاريخ بالصيغة العربية
-        function formatDate(date) {
-            var day = date.getDate().toString().padStart(2, '0');
-            var month = (date.getMonth() + 1).toString().padStart(2, '0');
-            var year = date.getFullYear();
-            return day + "/" + month + "/" + year;
-        }
 
         // وظيفة البحث في النتائج
         function searchInResults() {
@@ -492,24 +358,23 @@
         }
 
         function exportToExcel() {
-            // التحقق من صحة التواريخ قبل التصدير
-            if (!validateDateRange()) {
-                return false;
-            }
-
             showLoadingOverlay();
             var fromDate = $("#FromDate").val();
             var toDate = $("#ToDate").val();
             var year = $("#Year").val();
 
-            window.location.href = '@Url.Action("ExportToExcel")' +
-                '?fromDate=' + fromDate +
-                '&toDate=' + toDate +
-                '&year=' + year;
+            // استخدام form لإرسال البيانات
+            var form = $('<form method="get" action="@Url.Action("ExportToExcel")">');
+            form.append('<input type="hidden" name="fromDate" value="' + fromDate + '">');
+            form.append('<input type="hidden" name="toDate" value="' + toDate + '">');
+            form.append('<input type="hidden" name="year" value="' + year + '">');
+            $('body').append(form);
+            form.submit();
 
             // إخفاء شاشة التحميل بعد فترة قصيرة
             setTimeout(function() {
                 hideLoadingOverlay();
+                form.remove();
             }, 2000);
         }
 

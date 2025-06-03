@@ -209,11 +209,12 @@
                         <thead class="thead-dark">
                             <tr>
                                 <th colspan="7" class="text-center table-dark">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; direction: rtl;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; direction: rtl; color: black;">
                                         <span>السوق: @marketCode</span>
                                         <span>@marketName</span>
                                         <span>السنة: @ViewBag.Year</span>
                                     </div>
+
                                 </th>
                             </tr>
                             <!-- عناوين الأعمدة -->
@@ -449,6 +450,7 @@
             <!-- سيتم ملؤها بواسطة JavaScript -->
         </div>
     </div>
+
     <script>
        // تحديث كود JavaScript لإصلاح مشكلة طباعة التقرير
 $(document).ready(function() {
@@ -546,58 +548,113 @@ $(document).ready(function() {
         
         return totals;
     }
-    
-    // تصدير إلى Excel
-    $("#exportExcel").on("click", function() {
-        prepareReportData();
 
-        // إنشاء ملف Excel من محتوى marketReportsContainer
-        var wb = XLSX.utils.table_to_book(document.getElementById('marketReportsContainer'), {
-            sheet: "تقرير العروض",
-            raw: true
+        $("#exportExcel").on("click", function() {
+            console.log("تم الضغط على زر التصدير"); // للتتبع
+
+            try {
+                // تحقق من وجود مكتبة XLSX
+                if (typeof XLSX === 'undefined') {
+                    alert("مكتبة Excel غير محملة. تأكد من تضمين مكتبة XLSX.");
+                    return;
+                }
+
+                prepareReportData();
+
+                // إنشاء ملف Excel من محتوى marketReportsContainer
+                var container = document.getElementById('marketReportsContainer');
+                if (!container || container.children.length === 0) {
+                    alert("لا توجد بيانات للتصدير");
+                    return;
+                }
+
+                var wb = XLSX.utils.table_to_book(container, {
+                    sheet: "تقرير العروض",
+                    raw: false
+                });
+
+                // تعديل أوراق العمل لضبط العرض
+                if (wb.Sheets["تقرير العروض"]) {
+                    wb.Sheets["تقرير العروض"]["!cols"] = [
+                        {wch: 10}, {wch: 30}, {wch: 12},
+                        {wch: 20}, {wch: 20}, {wch: 15}, {wch: 15}
+                    ];
+                    wb.Sheets["تقرير العروض"]["!rtl"] = true;
+                }
+
+                // إضافة ورقة ملخص الأسواق
+                var summaryData = [];
+
+                // عنوان الأعمدة
+                summaryData.push(["السوق", "عدد العروض", "إجمالي المرتجعات", "محدثة لغاية"]);
+
+                // بيانات الأسواق
+                $("#marketSummaryTable tbody tr").each(function() {
+                    var cells = $(this).find("td");
+                    if (cells.length >= 3) {
+                        summaryData.push([
+                            $(cells[0]).text().trim(),
+                            parseInt($(cells[1]).text().trim()) || 0,
+                            parseFloat($(cells[2]).text().replace(/,/g, '').trim()) || 0,
+                            $(cells[3]).text().trim()
+                        ]);
+                    }
+                });
+
+                // الإجمالي
+                var totals = getReportTotals();
+                summaryData.push([
+                    "الإجمالي",
+                    totals.totalOffersCount,
+                    totals.totalAllMarkets,
+                    "-"
+                ]);
+
+                // إضافة ورقة الملخص
+                var wsSum = XLSX.utils.aoa_to_sheet(summaryData);
+                wsSum["!cols"] = [{wch: 30}, {wch: 15}, {wch: 20}, {wch: 15}];
+                wsSum["!rtl"] = true;
+                XLSX.utils.book_append_sheet(wb, wsSum, "ملخص الأسواق");
+
+                // إضافة ورقة العروض غير المنتهية إذا وجدت
+                if ($("#nonEndedOffersSection").length > 0) {
+                    var nonEndedData = [];
+                    nonEndedData.push(["رقم العرض", "وصف العرض", "السوق", "تاريخ نهاية العرض", "تاريخ آخر بيع", "عدد الأيام بعد النهاية"]);
+
+                    $("#nonEndedOffersTable tbody tr").each(function() {
+                        var cells = $(this).find("td");
+                        if (cells.length >= 6) {
+                            nonEndedData.push([
+                                $(cells[0]).text().trim(),
+                                $(cells[1]).text().trim(),
+                                $(cells[2]).text().trim(),
+                                $(cells[3]).text().trim(),
+                                $(cells[4]).text().trim(),
+                                $(cells[5]).text().trim()
+                            ]);
+                        }
+                    });
+
+                    var wsNonEnded = XLSX.utils.aoa_to_sheet(nonEndedData);
+                    wsNonEnded["!cols"] = [
+                        {wch: 12}, {wch: 30}, {wch: 20},
+                        {wch: 15}, {wch: 15}, {wch: 15}
+                    ];
+                    wsNonEnded["!rtl"] = true;
+                    XLSX.utils.book_append_sheet(wb, wsNonEnded, "العروض غير المنتهية");
+                }
+
+                // حفظ الملف
+                var fileName = "تقرير_العروض_" + new Date().toISOString().slice(0,10) + ".xlsx";
+                XLSX.writeFile(wb, fileName);
+
+                console.log("تم التصدير بنجاح!");
+
+            } catch (error) {
+                console.error("خطأ في التصدير:", error);
+                alert("حدث خطأ أثناء التصدير: " + error.message);
+            }
         });
-
-        // تعديل أوراق العمل لضبط العرض
-        wb.Sheets["تقرير العروض"]["!cols"] = [
-            {wch: 10}, {wch: 30}, {wch: 12},
-            {wch: 20}, {wch: 20}, {wch: 15}, {wch: 15}
-        ];
-
-        // إضافة ورقة ملخص الأسواق
-        var summaryData = [];
-        
-        // عنوان الأعمدة
-        summaryData.push(["السوق", "عدد العروض", "إجمالي المرتجعات"]);
-        
-        // بيانات الأسواق
-        $("#marketSummaryTable tbody tr").each(function() {
-            var cells = $(this).find("td");
-            summaryData.push([
-                $(cells[0]).text(),
-                parseInt($(cells[1]).text()),
-                parseFloat($(cells[2]).text().replace(/,/g, ''))
-            ]);
-        });
-        
-        // الإجمالي
-        var totals = getReportTotals();
-        summaryData.push([
-            "الإجمالي",
-            totals.totalOffersCount,
-            totals.totalAllMarkets
-        ]);
-        
-        // إضافة ورقة الملخص
-        var wsSum = XLSX.utils.aoa_to_sheet(summaryData);
-        XLSX.utils.book_append_sheet(wb, wsSum, "ملخص الأسواق");
-        
-        // تعديل عرض أعمدة ورقة الملخص
-        wb.Sheets["ملخص الأسواق"]["!cols"] = [
-            {wch: 30}, {wch: 15}, {wch: 20}
-        ];
-
-        XLSX.writeFile(wb, "تقرير_العروض.xlsx");
-    });
 
     // تخزين حالة الطباعة
     var isPrinting = false;

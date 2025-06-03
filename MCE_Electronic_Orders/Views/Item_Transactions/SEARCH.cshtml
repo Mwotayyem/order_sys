@@ -334,51 +334,56 @@
             عرض <span id="startRecord">@startRecord</span> إلى <span id="endRecord">@endRecord</span> من <span id="totalRecords">@totalRecords</span> سجل
         </div>
 
-        @if (totalPages > 1)
-        {
-            <ul class="pagination" id="paginationContainer">
-                @if (currentPage > 1)
-                {
-                    <li class="page-item">
-                        <a class="page-link page-nav" data-page="1" href="javascript:void(0);">الصفحة الأولى</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link page-nav" data-page="@(currentPage - 1)" href="javascript:void(0);">السابق</a>
-                    </li>
-                }
-
-                @{
-                    var startPage = Math.Max(1, currentPage - 2);
-                    var endPage = Math.Min(totalPages, currentPage + 2);
-
-                    for (var i = startPage; i <= endPage; i++)
-                    {
-                        if (i == currentPage)
-                        {
-                            <li class="page-item active">
-                                <a class="page-link" href="javascript:void(0);">@i</a>
-                            </li>
-                        }
-                        else
+        <div class="pagination text-center mt-4">
+            @if (ViewBag.TotalPages > 1)
+            {
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        @if (ViewBag.CurrentPage > 1)
                         {
                             <li class="page-item">
-                                <a class="page-link page-nav" data-page="@i" href="javascript:void(0);">@i</a>
+                                <form method="post">
+                                    <input type="hidden" name="page" value="1" />
+                                    <button type="submit" class="page-link">الأولى</button>
+                                </form>
+                            </li>
+                            <li class="page-item">
+                                <form method="post">
+                                    <input type="hidden" name="page" value="@(ViewBag.CurrentPage - 1)" />
+                                    <button type="submit" class="page-link">السابق</button>
+                                </form>
                             </li>
                         }
-                    }
-                }
 
-                @if (currentPage < totalPages)
-                {
-                    <li class="page-item">
-                        <a class="page-link page-nav" data-page="@(currentPage + 1)" href="javascript:void(0);">التالي</a>
-                    </li>
-                    <li class="page-item">
-                        <a class="page-link page-nav" data-page="@totalPages" href="javascript:void(0);">الصفحة الأخيرة</a>
-                    </li>
-                }
-            </ul>
-        }
+                        @for (int i = 1; i <= (int)ViewBag.TotalPages; i++)
+                        {
+                            <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
+                                <form method="post">
+                                    <input type="hidden" name="page" value="@i" />
+                                    <button type="submit" class="page-link">@i</button>
+                                </form>
+                            </li>
+                        }
+
+                        @if (ViewBag.CurrentPage < ViewBag.TotalPages)
+                        {
+                            <li class="page-item">
+                                <form method="post">
+                                    <input type="hidden" name="page" value="@(ViewBag.CurrentPage + 1)" />
+                                    <button type="submit" class="page-link">التالي</button>
+                                </form>
+                            </li>
+                            <li class="page-item">
+                                <form method="post">
+                                    <input type="hidden" name="page" value="@ViewBag.TotalPages" />
+                                    <button type="submit" class="page-link">الأخيرة</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
     </div>
 
     <!-- ملخص البيانات -->
