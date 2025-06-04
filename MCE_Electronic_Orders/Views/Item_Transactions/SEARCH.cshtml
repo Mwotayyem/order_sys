@@ -406,7 +406,7 @@ else
 {
     <p>لا توجد بيانات للعرض.</p>
 }
-@section Scripts 
+@section Scripts
 {
     <script>
         $(document).ready(function() {
@@ -476,533 +476,454 @@ else
             });
         });
     </script>
-<script>
-    $(document).ready(function () {
-        const rowsPerPage = 10;
-        const table = $('#transactionsTable');
-        const tbody = table.find('tbody');
-        let allRows = tbody.find('tr').toArray();
-        let filteredRows = allRows;
-        let currentPage = 1;
-        const visiblePages = 5;
+    <script>
+        $(document).ready(function () {
+            const rowsPerPage = 10;
+            const table = $('#transactionsTable');
+            const tbody = table.find('tbody');
+            let allRows = tbody.find('tr').toArray();
+            let filteredRows = allRows;
+            let currentPage = 1;
+            const visiblePages = 5;
 
-        function updatePaginationInfo() {
-            const totalRecords = filteredRows.length;
-            const start = (currentPage - 1) * rowsPerPage + 1;
-            const end = Math.min(start + rowsPerPage - 1, totalRecords);
+            function updatePaginationInfo() {
+                const totalRecords = filteredRows.length;
+                const start = (currentPage - 1) * rowsPerPage + 1;
+                const end = Math.min(start + rowsPerPage - 1, totalRecords);
 
-            $('#startRecord').text(totalRecords === 0 ? 0 : start);
-            $('#endRecord').text(end);
-            $('#totalRecords').text(totalRecords);
-        }
-
-        function renderPagination() {
-            const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
-            const $pagination = $('.pagination');
-            $pagination.empty();
-
-            // زر السابق
-            $pagination.append(`
-                    <li class="${currentPage === 1 ? 'disabled' : ''}">
-                        <span class="page-link" data-page="${currentPage - 1}">السابق</span>
-                    </li>
-                `);
-
-            // حساب الصفحات المرئية
-            let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
-            let endPage = Math.min(pageCount, startPage + visiblePages - 1);
-
-            // تعديل نطاق الصفحات إذا كان ضرورياً
-            if (endPage - startPage + 1 < visiblePages) {
-                startPage = Math.max(1, endPage - visiblePages + 1);
+                $('#startRecord').text(totalRecords === 0 ? 0 : start);
+                $('#endRecord').text(end);
+                $('#totalRecords').text(totalRecords);
             }
 
-            // إضافة أرقام الصفحات
-            for (let i = startPage; i <= endPage; i++) {
+            function renderPagination() {
+                const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
+                const $pagination = $('.pagination');
+                $pagination.empty();
+
+                // زر السابق
                 $pagination.append(`
-                        <li class="${i === currentPage ? 'active' : ''}">
-                            <span class="page-link" data-page="${i}">${i}</span>
+                        <li class="${currentPage === 1 ? 'disabled' : ''}">
+                            <span class="page-link" data-page="${currentPage - 1}">السابق</span>
+                        </li>
+                    `);
+
+                // حساب الصفحات المرئية
+                let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
+                let endPage = Math.min(pageCount, startPage + visiblePages - 1);
+
+                // تعديل نطاق الصفحات إذا كان ضرورياً
+                if (endPage - startPage + 1 < visiblePages) {
+                    startPage = Math.max(1, endPage - visiblePages + 1);
+                }
+
+                // إضافة أرقام الصفحات
+                for (let i = startPage; i <= endPage; i++) {
+                    $pagination.append(`
+                            <li class="${i === currentPage ? 'active' : ''}">
+                                <span class="page-link" data-page="${i}">${i}</span>
+                            </li>
+                        `);
+                }
+
+                // زر التالي
+                $pagination.append(`
+                        <li class="${currentPage === pageCount ? 'disabled' : ''}">
+                            <span class="page-link" data-page="${currentPage + 1}">التالي</span>
                         </li>
                     `);
             }
 
-            // زر التالي
-            $pagination.append(`
-                    <li class="${currentPage === pageCount ? 'disabled' : ''}">
-                        <span class="page-link" data-page="${currentPage + 1}">التالي</span>
-                    </li>
-                `);
-        }
+            function showPage(page) {
+                const startIndex = (page - 1) * rowsPerPage;
+                const endIndex = startIndex + rowsPerPage;
 
-        function showPage(page) {
-            const startIndex = (page - 1) * rowsPerPage;
-            const endIndex = startIndex + rowsPerPage;
+                // إخفاء جميع الصفوف
+                $(allRows).hide();
 
-            // إخفاء جميع الصفوف
-            $(allRows).hide();
+                // عرض الصفوف المطلوبة فقط
+                $(filteredRows.slice(startIndex, endIndex)).show();
 
-            // عرض الصفوف المطلوبة فقط
-            $(filteredRows.slice(startIndex, endIndex)).show();
-
-            currentPage = page;
-            renderPagination();
-            updatePaginationInfo();
-        }
-
-        function filterRows() {
-            const searchTerm = $('#searchBox').val().toLowerCase();
-
-            filteredRows = allRows.filter(function (row) {
-                return $(row).text().toLowerCase().includes(searchTerm);
-            });
-
-            currentPage = 1;
-            showPage(1);
-        }
-
-        // معالج البحث
-        $('#searchBox').on('input', filterRows);
-
-        // معالج النقر على أزرار الترقيم
-        $(document).on('click', '.pagination .page-link', function (e) {
-            e.preventDefault();
-            const page = parseInt($(this).data('page'));
-            if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
-                showPage(page);
-            }
-        });
-
-        // معالج الفرز
-        let sortOrder = {};
-        $('th.sortable').on('click', function () {
-            const index = $(this).index();
-            sortOrder[index] = !sortOrder[index];
-
-            filteredRows.sort(function (a, b) {
-                const aText = $(a).find('td').eq(index).text();
-                const bText = $(b).find('td').eq(index).text();
-
-                // التعامل مع التواريخ
-                if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
-                    return sortOrder[index] ?
-                        new Date(aText) - new Date(bText) :
-                        new Date(bText) - new Date(aText);
-                }
-
-                // التعامل مع الأرقام
-                if (!isNaN(aText) && !isNaN(bText)) {
-                    return sortOrder[index] ?
-                        parseFloat(aText) - parseFloat(bText) :
-                        parseFloat(bText) - parseFloat(aText);
-                }
-
-                // الفرز النصي
-                return sortOrder[index] ?
-                    aText.localeCompare(bText) :
-                    bText.localeCompare(aText);
-            });
-
-            showPage(currentPage);
-        });
-
-        // تهيئة الجدول
-        showPage(1);
-    });
-</script>‌
-
-<script>
-    $(document).ready(function () {
-        // تنسيق التاريخ في الجدول
-        function formatDate(date) {
-            if (!date) return '';
-            const d = new Date(date);
-            return d.toLocaleDateString('ar-SA', {
-                year: 'numeric',
-                month: '2-digit',
-                day: '2-digit'
-            });
-        }
-
-        // تحديث الكود الحالي ليشمل تنسيق التاريخ عند الفرز
-        function sortTable(index, asc) {
-            rows = rows.sort(function (a, b) {
-                const aText = $(a).find('td').eq(index).text();
-                const bText = $(b).find('td').eq(index).text();
-
-                // إذا كان العمود هو تاريخ
-                if (index === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
-                    const aDate = new Date(aText);
-                    const bDate = new Date(bText);
-                    return asc ? aDate - bDate : bDate - aDate;
-                }
-
-                return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
-            });
-            tbody.append(rows);
-            showPage(1);
-        }
-
-        // تحديث الصفوف عند البحث
-        function filterRows() {
-            const searchTerm = $('#searchBox').val().toLowerCase();
-            rows = allRows.filter(function () {
-                let found = false;
-                $(this).find('td').each(function () {
-                    let cellText = $(this).text().toLowerCase();
-                    // تنسيق التاريخ للبحث
-                    if ($(this).index() === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
-                        cellText = formatDate(cellText);
-                    }
-                    if (cellText.includes(searchTerm)) {
-                        found = true;
-                        return false;
-                    }
-                });
-                return found;
-            });
-            allRows.hide();
-            pageCount = Math.ceil(rows.length / rowsPerPage);
-            showPage(1);
-        }
-    });
-</script>
-
-<script>
-    $(document).ready(function () {
-        const searchBox = $('#searchBox');
-        const searchResults = $('#searchResults');
-        const table = $('#transactionsTable');
-        const tbody = table.find('tbody');
-
-        // دالة لتمييز النص المطابق
-        function highlightText(text, searchTerm) {
-            if (!searchTerm) return text;
-            const regex = new RegExp(`(${searchTerm})`, 'gi');
-            return text.replace(regex, '<span class="highlight">$1</span>');
-        }
-
-        searchBox.on('input', function () {
-            const searchTerm = $(this).val().trim();
-
-            if (searchTerm.length < 1) {
-                searchResults.hide();
-                tbody.find('tr').show();
-                return;
+                currentPage = page;
+                renderPagination();
+                updatePaginationInfo();
             }
 
-            const results = [];
-            tbody.find('tr').each(function () {
-                const row = $(this);
-                let matchFound = false;
-                let resultText = '';
+            function filterRows() {
+                const searchTerm = $('#searchBox').val().toLowerCase();
 
-                row.find('td').each(function () {
-                    const cell = $(this);
-                    const cellText = cell.text().trim();
+                filteredRows = allRows.filter(function (row) {
+                    return $(row).text().toLowerCase().includes(searchTerm);
+                });
 
-                    if (cellText.toLowerCase().includes(searchTerm.toLowerCase())) {
-                        matchFound = true;
-                        resultText += `${cell.closest('table').find('th').eq(cell.index()).text()}: ${cellText} | `;
+                currentPage = 1;
+                showPage(1);
+            }
+
+            // معالج البحث
+            $('#searchBox').on('input', filterRows);
+
+            // معالج النقر على أزرار الترقيم
+            $(document).on('click', '.pagination .page-link', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
+                    showPage(page);
+                }
+            });
+
+            // معالج الفرز
+            let sortOrder = {};
+            $('th.sortable').on('click', function () {
+                const index = $(this).index();
+                sortOrder[index] = !sortOrder[index];
+
+                filteredRows.sort(function (a, b) {
+                    const aText = $(a).find('td').eq(index).text();
+                    const bText = $(b).find('td').eq(index).text();
+
+                    // التعامل مع التواريخ
+                    if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
+                        return sortOrder[index] ?
+                            new Date(aText) - new Date(bText) :
+                            new Date(bText) - new Date(aText);
+                    }
+
+                    // التعامل مع الأرقام
+                    if (!isNaN(aText) && !isNaN(bText)) {
+                        return sortOrder[index] ?
+                            parseFloat(aText) - parseFloat(bText) :
+                            parseFloat(bText) - parseFloat(aText);
+                    }
+
+                    // الفرز النصي
+                    return sortOrder[index] ?
+                        aText.localeCompare(bText) :
+                        bText.localeCompare(aText);
+                });
+
+                showPage(currentPage);
+            });
+
+            // تهيئة الجدول
+            showPage(1);
+        });
+    </script>‌
+
+    <script>
+        $(document).ready(function () {
+            // تنسيق التاريخ في الجدول
+            function formatDate(date) {
+                if (!date) return '';
+                const d = new Date(date);
+                return d.toLocaleDateString('ar-SA', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                });
+            }
+
+            // تحديث الكود الحالي ليشمل تنسيق التاريخ عند الفرز
+            function sortTable(index, asc) {
+                rows = rows.sort(function (a, b) {
+                    const aText = $(a).find('td').eq(index).text();
+                    const bText = $(b).find('td').eq(index).text();
+
+                    // إذا كان العمود هو تاريخ
+                    if (index === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
+                        const aDate = new Date(aText);
+                        const bDate = new Date(bText);
+                        return asc ? aDate - bDate : bDate - aDate;
+                    }
+
+                    return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
+                });
+                tbody.append(rows);
+                showPage(1);
+            }
+
+            // تحديث الصفوف عند البحث
+            function filterRows() {
+                const searchTerm = $('#searchBox').val().toLowerCase();
+                rows = allRows.filter(function () {
+                    let found = false;
+                    $(this).find('td').each(function () {
+                        let cellText = $(this).text().toLowerCase();
+                        // تنسيق التاريخ للبحث
+                        if ($(this).index() === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
+                            cellText = formatDate(cellText);
+                        }
+                        if (cellText.includes(searchTerm)) {
+                            found = true;
+                            return false;
+                        }
+                    });
+                    return found;
+                });
+                allRows.hide();
+                pageCount = Math.ceil(rows.length / rowsPerPage);
+                showPage(1);
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            const searchBox = $('#searchBox');
+            const searchResults = $('#searchResults');
+            const table = $('#transactionsTable');
+            const tbody = table.find('tbody');
+
+            // دالة لتمييز النص المطابق
+            function highlightText(text, searchTerm) {
+                if (!searchTerm) return text;
+                const regex = new RegExp(`(${searchTerm})`, 'gi');
+                return text.replace(regex, '<span class="highlight">$1</span>');
+            }
+
+            searchBox.on('input', function () {
+                const searchTerm = $(this).val().trim();
+
+                if (searchTerm.length < 1) {
+                    searchResults.hide();
+                    tbody.find('tr').show();
+                    return;
+                }
+
+                const results = [];
+                tbody.find('tr').each(function () {
+                    const row = $(this);
+                    let matchFound = false;
+                    let resultText = '';
+
+                    row.find('td').each(function () {
+                        const cell = $(this);
+                        const cellText = cell.text().trim();
+
+                        if (cellText.toLowerCase().includes(searchTerm.toLowerCase())) {
+                            matchFound = true;
+                            resultText += `${cell.closest('table').find('th').eq(cell.index()).text()}: ${cellText} | `;
+                        }
+                    });
+
+                    if (matchFound) {
+                        results.push({
+                            element: row,
+                            text: resultText.slice(0, -3)
+                        });
                     }
                 });
 
-                if (matchFound) {
-                    results.push({
-                        element: row,
-                        text: resultText.slice(0, -3)
+                if (results.length > 0) {
+                    searchResults.empty();
+                    results.forEach(result => {
+                        const div = $('<div>')
+                            .addClass('search-result-item')
+                            .html(highlightText(result.text, searchTerm))
+                            .on('click', function () {
+                                tbody.find('tr').hide();
+                                result.element.show();
+                                searchResults.hide();
+                                // التمرير إلى الصف المحدد
+                                $('html, body').animate({
+                                    scrollTop: result.element.offset().top - 100
+                                }, 500);
+                            });
+                        searchResults.append(div);
+                    });
+                    searchResults.show();
+                } else {
+                    searchResults.hide();
+                }
+            });
+
+            // إخفاء نتائج البحث عند النقر خارج منطقة البحث
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('.search-container').length) {
+                    searchResults.hide();
+                }
+            });
+
+            // منع إرسال النموذج عند الضغط على Enter
+            searchBox.on('keypress', function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+    <script>
+        $(document).ready(function () {
+            const form = $('#searchForm');
+            const spinner = $('#loading-spinner');
+            const overlay = $('#loading-overlay');
+            const submitButton = form.find('button[type="submit"]');
+
+            form.on('submit', function (e) {
+                // عرض اللودر والأوفرلاي
+                spinner.show();
+                overlay.show();
+                $('body').addClass('loading-active');
+
+                // تعطيل زر البحث
+                submitButton.prop('disabled', true);
+
+                // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
+                $(window).on('error', function () {
+                    hideLoader();
+                });
+
+                // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
+                $(window).on('load', function () {
+                    hideLoader();
+                });
+
+                // إخفاء اللودر بعد اكتمال تحميل ajax
+                $(document).ajaxComplete(function () {
+                    hideLoader();
+                });
+
+                // إخفاء اللودر بعد 30 ثانية كحد أقصى
+                setTimeout(hideLoader, 30000);
+            });
+
+            function hideLoader() {
+                spinner.hide();
+                overlay.hide();
+                $('body').removeClass('loading-active');
+                submitButton.prop('disabled', false);
+
+                // إزالة event listeners
+                $(window).off('error');
+                $(window).off('load');
+                $(document).off('ajaxComplete');
+            }
+
+            // إخفاء اللودر عند الضغط على ESC
+            $(document).on('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    hideLoader();‌
+                }
+            });
+        });
+
+        $("[id$=lstMarkets]").on('change', function () {
+            var SelectedMarkets = $("#lstMarkets").val();
+            if (SelectedMarkets != null) {
+                $('#insert').css('display', 'block');
+            }
+            else {
+                $('#insert').css('display', 'none');
+            }
+        });
+    </script>
+    <script>
+        window.addEventListener("keydown", function (event) {
+            if (event.key === "F5") {
+                event.preventDefault(); // منع السلوك الافتراضي (إعادة تحميل الصفحة)
+
+                // تفريغ جميع الصفوف في الجدول ما عدا رأس الجدول
+                const tableBody = document.querySelector('#transactionsTable tbody');
+                if (tableBody) {
+                    tableBody.innerHTML = ''; // مسح جميع الصفوف
+                }
+
+                // تفريغ محتويات الـ summary section
+                const summaryElements = document.querySelectorAll('.summary-section .summary-card p strong');
+                summaryElements.forEach(function (element) {
+                    element.textContent = '0'; // تعيين القيم إلى 0
+                });
+
+                // يمكن هنا إضافة المزيد من الكود إذا أردت تفريغ أي عناصر أخرى في الصفحة
+            }
+        });
+    </script>
+    <script src="~/js/multiselect-dropdown.js"></script>
+    <script>
+        $(document).ready(function() {
+            // وظيفة مساعدة للتحقق من الحقول وتحديث حالة readonly
+            function updateFieldsStatus() {
+                const itemNo = $('#itemNo').val().trim();
+                const agrmntNo = $('#agrmntNo').val().trim();
+
+                if (itemNo) {
+                    $('#agrmntNo').prop('readonly', true);
+                } else {
+                    $('#agrmntNo').prop('readonly', false);
+                }
+
+                if (agrmntNo) {
+                    $('#itemNo').prop('readonly', true);
+                } else {
+                    $('#itemNo').prop('readonly', false);
+                }
+            }
+
+            // معالجة تغيير رقم المادة
+            $('#itemNo').on('input', function() {
+                updateFieldsStatus();
+            });
+
+            // معالجة تغيير رقم الاتفاقية
+            $('#agrmntNo').on('change input', function() {
+                var agrmntNo = $(this).val();
+                updateFieldsStatus();
+
+                if (agrmntNo) {
+                    $.ajax({
+                        url: '/Item_Transactions/GetDataByAgrmntNo',
+                        type: 'POST',
+                        data: {
+                            AgrmntNo: agrmntNo,
+                            CompNo: 0
+                        },
+                        success: function(response) {
+                            var itemCodes = response.map(item => item.itemCode);
+                            $('#itemNo').val(itemCodes.join(','));
+                            updateFieldsStatus(); // تحديث بعد استجابة Ajax
+                        },
+                        error: function(error) {
+                            console.error('Error:', error);
+                        }
                     });
                 }
             });
 
-            if (results.length > 0) {
-                searchResults.empty();
-                results.forEach(result => {
-                    const div = $('<div>')
-                        .addClass('search-result-item')
-                        .html(highlightText(result.text, searchTerm))
-                        .on('click', function () {
-                            tbody.find('tr').hide();
-                            result.element.show();
-                            searchResults.hide();
-                            // التمرير إلى الصف المحدد
-                            $('html, body').animate({
-                                scrollTop: result.element.offset().top - 100
-                            }, 500);
-                        });
-                    searchResults.append(div);
-                });
-                searchResults.show();
-            } else {
-                searchResults.hide();
-            }
-        });
-
-        // إخفاء نتائج البحث عند النقر خارج منطقة البحث
-        $(document).on('click', function (e) {
-            if (!$(e.target).closest('.search-container').length) {
-                searchResults.hide();
-            }
-        });
-
-        // منع إرسال النموذج عند الضغط على Enter
-        searchBox.on('keypress', function (e) {
-            if (e.which === 13) {
+            // معالجة تقديم النموذج
+            $('#searchForm').on('submit', function(e) {
                 e.preventDefault();
-            }
-        });
-    });
-</script>
-<script>
-    $(document).ready(function () {
-        const form = $('#searchForm');
-        const spinner = $('#loading-spinner');
-        const overlay = $('#loading-overlay');
-        const submitButton = form.find('button[type="submit"]');
+                const itemNo = $('#itemNo').val().trim();
+                const agrmntNo = $('#agrmntNo').val().trim();
+                const selectedMarkets = $('#lstMarkets').val();
+                const year = $('#year').val();
+                const startDate = $('#startDate').val();
+                const endDate = $('#endDate').val();
 
-        form.on('submit', function (e) {
-            // عرض اللودر والأوفرلاي
-            spinner.show();
-            overlay.show();
-            $('body').addClass('loading-active');
+                // التحقق من أن أحد الحقلين معبأ
+                if (!itemNo && !agrmntNo) {
+                    alert('الرجاء إدخال رقم المادة أو رقم الاتفاقية');
+                    return false;
+                }
 
-            // تعطيل زر البحث
-            submitButton.prop('disabled', true);
-
-            // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
-            $(window).on('error', function () {
-                hideLoader();
+                // إظهار مؤشر التحميل وإرسال النموذج
+                $('#loading-spinner').show();
+                this.submit();
             });
 
-            // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
-            $(window).on('load', function () {
-                hideLoader();
-            });
-
-            // إخفاء اللودر بعد اكتمال تحميل ajax
-            $(document).ajaxComplete(function () {
-                hideLoader();
-            });
-
-            // إخفاء اللودر بعد 30 ثانية كحد أقصى
-            setTimeout(hideLoader, 30000);
-        });
-
-        function hideLoader() {
-            spinner.hide();
-            overlay.hide();
-            $('body').removeClass('loading-active');
-            submitButton.prop('disabled', false);
-
-            // إزالة event listeners
-            $(window).off('error');
-            $(window).off('load');
-            $(document).off('ajaxComplete');
-        }
-
-        // إخفاء اللودر عند الضغط على ESC
-        $(document).on('keydown', function (e) {
-            if (e.key === 'Escape') {
-                hideLoader();‌
-            }
-        });
-    });
-
-    $("[id$=lstMarkets]").on('change', function () {
-        var SelectedMarkets = $("#lstMarkets").val();
-        if (SelectedMarkets != null) {
-            $('#insert').css('display', 'block');
-        }
-        else {
-            $('#insert').css('display', 'none');
-        }
-
-
-    });
-
-</script>
-<script>
-    window.addEventListener("keydown", function (event) {
-        if (event.key === "F5") {
-            event.preventDefault(); // منع السلوك الافتراضي (إعادة تحميل الصفحة)
-
-            // تفريغ جميع الصفوف في الجدول ما عدا رأس الجدول
-            const tableBody = document.querySelector('#transactionsTable tbody');
-            if (tableBody) {
-                tableBody.innerHTML = ''; // مسح جميع الصفوف
-            }
-
-            // تفريغ محتويات الـ summary section
-            const summaryElements = document.querySelectorAll('.summary-section .summary-card p strong');
-            summaryElements.forEach(function (element) {
-                element.textContent = '0'; // تعيين القيم إلى 0
-            });
-
-            // يمكن هنا إضافة المزيد من الكود إذا أردت تفريغ أي عناصر أخرى في الصفحة
-        }
-    });
-</script>
-<script src="~/js/multiselect-dropdown.js"></script>
-<script>
-           $(document).ready(function() {
-        // وظيفة مساعدة للتحقق من الحقول وتحديث حالة readonly
-        function updateFieldsStatus() {
-            const itemNo = $('#itemNo').val().trim();
-            const agrmntNo = $('#agrmntNo').val().trim();
-
-            if (itemNo) {
-                $('#agrmntNo').prop('readonly', true);
-            } else {
-                $('#agrmntNo').prop('readonly', false);
-            }
-
-            if (agrmntNo) {
-                $('#itemNo').prop('readonly', true);
-            } else {
-                $('#itemNo').prop('readonly', false);
-            }
-        }
-
-        // معالجة تغيير رقم المادة
-        $('#itemNo').on('input', function() {
+            // تشغيل الفحص الأولي عند تحميل الصفحة
             updateFieldsStatus();
         });
-
-        // معالجة تغيير رقم الاتفاقية
-        $('#agrmntNo').on('change input', function() {
-            var agrmntNo = $(this).val();
-            updateFieldsStatus();
-
-            if (agrmntNo) {
-                $.ajax({
-                    url: '/Item_Transactions/GetDataByAgrmntNo',
-                    type: 'POST',
-                    data: {
-                        AgrmntNo: agrmntNo,
-                        CompNo: 0
-                    },
-                    success: function(response) {
-                        var itemCodes = response.map(item => item.itemCode);
-                        $('#itemNo').val(itemCodes.join(','));
-                        updateFieldsStatus(); // تحديث بعد استجابة Ajax
-                    },
-                    error: function(error) {
-                        console.error('Error:', error);
-                    }
-                });
-            }
-        });
-
-        // معالجة تقديم النموذج
-        $('#searchForm').on('submit', function(e) {
-            e.preventDefault();
-            const itemNo = $('#itemNo').val().trim();
-            const agrmntNo = $('#agrmntNo').val().trim();
-            const selectedMarkets = $('#lstMarkets').val();
-            const year = $('#year').val();
-            const startDate = $('#startDate').val();
-            const endDate = $('#endDate').val();
-
-            // التحقق من أن أحد الحقلين معبأ
-            if (!itemNo && !agrmntNo) {
-                alert('الرجاء إدخال رقم المادة أو رقم الاتفاقية');
-                return false;
-            }
-
-            // إظهار مؤشر التحميل وإرسال النموذج
-            $('#loading-spinner').show();
-            this.submit();
-        });
-
-        // تشغيل الفحص الأولي عند تحميل الصفحة
-        updateFieldsStatus();
-    });
-</script>
-<script>
-    // دالة تصدير إلى Excel
-    function exportTableToExcel() {
-        const table = document.getElementById('transactionsTable');
-        const wb = XLSX.utils.table_to_book(table);
-        XLSX.writeFile(wb, 'بيانات_المعاملات.xlsx');
-    }
-
-    // إضافة معالج الحدث لزر التصدير
-    $('#exportToExcel').on('click', exportTableToExcel);</script>
-<script>
-     $(document).ready(function() {
-        // استدعاء الطريقة للحصول على التواريخ من الخادم
-        $.ajax({
-            url: '/Item_Transactions/GetDateLimits', // تأكد من استبدال هذا باسم الكنترولر الصحيح
-            type: 'GET',
-            dataType: 'json',
-            success: function(data) {
-                console.log("تم استلام بيانات التواريخ:", data);
-
-                if (data.minDate) {
-                    // تعيين الحد الأدنى لحقل "من تاريخ"
-                    $('#startDate').attr('min', data.minDate);
-                    // تعيين القيمة الافتراضية لحقل "من تاريخ"
-                    $('#startDate').val(data.minDate);
-                }
-
-                if (data.maxDate) {
-                    // تعيين الحد الأقصى لحقل "إلى تاريخ"
-                    $('#endDate').attr('max', data.maxDate);
-                    // تعيين القيمة الافتراضية لحقل "إلى تاريخ"
-                    $('#endDate').val(data.maxDate);
-                }
-
-                // ربط وظائف للتحقق من صلاحية التواريخ عند تغييرها
-                setupDateValidation(data.minDate, data.maxDate);
-            },
-            error: function(error) {
-                console.error('فشل في الحصول على بيانات التواريخ:', error);
-            }
-        });
-
-        function setupDateValidation(minDate, maxDate) {
-            // التحقق من صحة تاريخ البداية
-            $('#startDate').on('change', function() {
-                var startDate = $(this).val();
-
-                // التحقق من أن التاريخ ليس أقل من الحد الأدنى
-                if (startDate && minDate && new Date(startDate) < new Date(minDate)) {
-                    alert('لا يمكن اختيار تاريخ أقدم من ' + formatDate(minDate));
-                    $(this).val(minDate);
-                }
-
-                // تحديد الحد الأقصى لتاريخ البداية ليكون تاريخ النهاية
-                var endDate = $('#endDate').val();
-                if (endDate && new Date(startDate) > new Date(endDate)) {
-                    alert('يجب أن يكون تاريخ البداية قبل تاريخ النهاية');
-                    $(this).val(endDate);
-                }
-            });
-
-            // التحقق من صحة تاريخ النهاية
-            $('#endDate').on('change', function() {
-                var endDate = $(this).val();
-
-                // التحقق من أن التاريخ ليس أكبر من الحد الأقصى
-                if (endDate && maxDate && new Date(endDate) > new Date(maxDate)) {
-                    alert('لا يمكن اختيار تاريخ أحدث من ' + formatDate(maxDate));
-                    $(this).val(maxDate);
-                }
-
-                // تحديد الحد الأدنى لتاريخ النهاية ليكون تاريخ البداية
-                var startDate = $('#startDate').val();
-                if (startDate && new Date(endDate) < new Date(startDate)) {
-                    alert('يجب أن يكون تاريخ النهاية بعد تاريخ البداية');
-                    $(this).val(startDate);
-                }
-            });
+    </script>
+    <script>
+        // دالة تصدير إلى Excel
+        function exportTableToExcel() {
+            const table = document.getElementById('transactionsTable');
+            const wb = XLSX.utils.table_to_book(table);
+            XLSX.writeFile(wb, 'بيانات_المعاملات.xlsx');
         }
 
-        // تنسيق التاريخ للعرض في رسائل التنبيه
-        function formatDate(dateString) {
-            var date = new Date(dateString);
-            return date.toLocaleDateString('ar-SA');
-        }
-    });
-</script>
+        // إضافة معالج الحدث لزر التصدير
+        $('#exportToExcel').on('click', exportTableToExcel);
+    </script>
 }
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.5/xlsx.full.min.js"></script>
+<script src="~/js/xlsx.full.min.js"></script>
