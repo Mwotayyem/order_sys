@@ -33,7 +33,7 @@ namespace MCE_Electronic_Orders.Controllers
                 .OrderBy(m => m.MarketName)
                 .Select(m => new SelectListItem
                 {
-                    Value = m.StoreCode.ToString(),
+                    Value = m.MarketId.ToString(),
                     Text = m.MarketName
                 })
                 .ToListAsync();
@@ -353,7 +353,7 @@ namespace MCE_Electronic_Orders.Controllers
                 .Select(m => new { m.StoreCode, m.MarketName })
                 .ToList();
 
-            ViewBag.MarketsList = new SelectList(activeMarkets, "MarketId", "MarketName");
+            ViewBag.MarketsList = new SelectList(activeMarkets, "StoreCode", "MarketName");
 
             return View();
         }
