@@ -1,929 +1,823 @@
-﻿@model IEnumerable<MCE_Electronic_Orders.Models.MarketDataModel>
+﻿@using MCE_Electronic_Orders.Models
+@using System.Data
+@model SearchViewModel
 
-@{
-    ViewData["Title"] = "استعلامات بيانات المبيعات";
-    var totalPages = ViewBag.TotalPages ?? 1;
-    var currentPage = ViewBag.CurrentPage ?? 1;
-    var pageSize = ViewBag.PageSize ?? 500;
-    var totalRecords = ViewBag.TotalRecords ?? 0;
-    var startRecord = totalRecords > 0 ? ((currentPage - 1) * pageSize + 1) : 0;
-    var endRecord = Math.Min(currentPage * pageSize, totalRecords);
-}
+<style>
+    .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: center;
+    }
 
-<head>
-    <title>استعلامات بيانات المبيعات</title>
-    <style>
-        th.sortable:hover {
-            cursor: pointer;
-            text-decoration: underline;
-        }
-    </style>
-    <style>
-        th.sortable:hover {
-            cursor: pointer;
-            text-decoration: underline;
-        }
+    .form-group {
+        flex: 1;
+        min-width: 200px;
+    }
 
-        /* تنسيق عمود التاريخ */
-        table td:nth-child(9) {
-            direction: ltr; /* لضمان عرض التاريخ بشكل صحيح */
-            text-align: center;
-        }
-    </style>
-    <style>
-        .market-select-container {
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            max-height: 300px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
+    /* Custom Dropdown Styles */
+    .custom-dropdown {
+        position: relative;
+        width: 100%;
+    }
 
-        .market-select-header {
-            ‌ padding: 10px;
-            border-bottom: 1px solid #ddd;
-            background: #f8f9fa;
+    .dropdown-toggle-custom {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        background-color: #fff;
+        cursor: pointer;
+        text-align: right;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 38px;
+    }
+
+        .dropdown-toggle-custom:hover {
+            border-color: #86b7fe;
         }
 
-        .market-list {
-            overflow-y: auto;
-            max-height: 250px;
-            padding: 10px;
+        .dropdown-toggle-custom:focus {
+            outline: none;
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
         }
 
-        .market-item {
-            margin-bottom: 5px;
-            padding: 5px;
-            display: flex;
-            align-items: center;
+    .dropdown-arrow {
+        transition: transform 0.3s ease;
+        font-size: 12px;
+        color: #6c757d;
+    }
+
+        .dropdown-arrow.open {
+            transform: rotate(180deg);
         }
 
-            .market-item:hover {
-                background-color: #f8f9fa;
-            }
+    .dropdown-menu-custom {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        background-color: #fff;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        max-height: 300px;
+        overflow-y: auto;
+        display: none;
+        margin-top: 2px;
+    }
 
-        .market-checkbox {
-            margin-right: 8px;
+        .dropdown-menu-custom.show {
+            display: block;
         }
-    </style>
-    <style>
-        .loading-overlay {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
+
+    .search-box-dropdown {
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        position: sticky;
+        top: 0;
+        background-color: #fff;
+        z-index: 1001;
+    }
+
+        .search-box-dropdown input {
             width: 100%;
-            height: 100%;
-            background-color: rgba(255, 255, 255, 0.8);
-            z-index: 9998;
+            padding: 6px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
         }
 
-        .loading-spinner {
-            display: none;
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 9999;
-            text-align: center;
+    .checkbox-list {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+
+    .checkbox-item {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f1f1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .checkbox-item:hover {
+            background-color: #f8f9fa;
         }
 
-            .loading-spinner img {
-                width: 240px;
-                height: 150px;
-                border-radius: 10px;
-            }
-
-            .loading-spinner p {
-                margin-top: 10px;
-                color: #666;
-                font-size: 16px;
-            }
-
-        /* تعطيل التفاعل مع الصفحة أثناء التحميل */
-        .loading-active {
-            pointer-events: none;
+        .checkbox-item:last-child {
+            border-bottom: none;
         }
 
-        /* تنسيق زر البحث */
-        .search-button {
-            position: relative;
-            min-width: 100px;
-        }
-
-            .search-button:disabled {
-                background-color: #ccc;
-                cursor: not-allowed;
-            }
-    </style>
-    <style>
-        .pagination {
-            display: flex;
-            list-style: none;
-            padding: 0;
+        .checkbox-item input[type="checkbox"] {
             margin: 0;
         }
 
-            .pagination li {
-                margin: 0 2px;
-            }
-
-            .pagination .page-link {
-                padding: 6px 12px;
-                border: 1px solid #dee2e6;
-                color: #007bff;
-                background-color: #fff;
-                cursor: pointer;
-                text-decoration: none;
-            }
-
-                .pagination .page-link:hover {
-                    background-color: #e9ecef;
-                }
-
-            .pagination .active .page-link {
-                background-color: #007bff;
-                color: white;
-                border-color: #007bff;
-            }
-
-            .pagination .disabled .page-link {
-                color: #6c757d;
-                pointer-events: none;
-                cursor: not-allowed;
-            }
-    </style>
-
-    <style>
-        .search-container {
-            position: relative;
-            margin-bottom: 1rem;
-        }
-
-        .search-box {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-
-        .search-results {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 0 0 4px 4px;
-            max-height: 300px;
-            overflow-y: auto;
-            z-index: 1000;
-            display: none;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-
-        .search-result-item {
-            padding: 10px;
-            border-bottom: 1px solid #eee;
+        .checkbox-item label {
+            margin: 0;
             cursor: pointer;
+            flex: 1;
+            font-weight: normal;
         }
 
-            .search-result-item:hover {
-                background-color: #f5f5f5;
+    .select-all-item {
+        background-color: #f8f9fa;
+        font-weight: bold;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .selected-count {
+        color: #6c757d;
+        font-size: 14px;
+    }
+
+    .no-results {
+        padding: 12px;
+        text-align: center;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    /* Custom checkbox styling */
+    .custom-checkbox {
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border: 2px solid #0d6efd;
+        border-radius: 3px;
+        position: relative;
+        cursor: pointer;
+        background-color: #fff;
+    }
+
+        .custom-checkbox:checked {
+            background-color: #0d6efd;
+        }
+
+            .custom-checkbox:checked::after {
+                content: '✓';
+                position: absolute;
+                top: -2px;
+                left: 1px;
+                color: white;
+                font-size: 12px;
+                font-weight: bold;
             }
 
-        .highlight {
-            background-color: #fff3cd;
-            padding: 2px;
-            border-radius: 2px;
+        .custom-checkbox:indeterminate {
+            background-color: #0d6efd;
         }
-    </style>
 
-</head>
+            .custom-checkbox:indeterminate::after {
+                content: '−';
+                position: absolute;
+                top: -4px;
+                left: 2px;
+                color: white;
+                font-size: 14px;
+                font-weight: bold;
+            }
 
-<h2>استعلام بيانات المبيعات</h2>
+    .validation-error {
+        color: #dc3545;
+        font-size: 0.875em;
+        margin-top: 0.25rem;
+    }
 
-<form id="searchForm" asp-action="SEARCH" method="post">
-    <!-- إضافة حقول التصفيح المخفية -->
-    <input type="hidden" id="pageSize" name="pageSize" value="@pageSize" />
-    <input type="hidden" id="pageNumber" name="pageNumber" value="1" />
+    /* تحديث CSS للودر */
+    .loader-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 210%;
+        height: 170%;
+        background-color: rgba(0, 0, 0, 0.6);
+        z-index: 9998;
+    }
 
-    <table>
-        <tr>
-            <td>
-                <div class="form-group">
-                    <label for="itemNo">رقم المادة</label>
-                    <input type="text" class="form-control" id="itemNo" name="itemNo"
-                           placeholder="أدخل رقم المادة" value="@ViewBag.ItemNo" />
-                </div>
-            </td>
+        .loader-overlay.show {
+            display: block !important;
+        }
 
-            <td>
-                <div class="form-group">
-                    <label for="agrmntNo">رقم الاتفاقية</label>
-                    <input type="text" class="form-control" id="agrmntNo" name="agrmntNo"
-                           placeholder="أدخل رقم الاتفاقية" value="@ViewBag.AgrmntNo" />
-                </div>
-            </td>
-            <td>
-                <div class="container">
-                    <label for="year">الاسواق </label>
-                    <select id="lstMarkets" name="selectedMarkets" multiple multiselect-search="true"
-                            multiselect-select-all="true" asp-items="ViewBag.CompName"
-                            class="form-control">
-                        @if (ViewBag.SelectedMarkets != null)
-                        {
-                            @foreach (var market in ViewBag.SelectedMarkets)
-                            {
-                                <option value="@market" selected>@market</option>
-                            }
-                        }
-                    </select>
-                </div>
-            </td>
-            <td>
-                <div class="form-group">
-                    <label for="startDate">من تاريخ</label>
-                    <input type="date" class="form-control" id="startDate" name="startDate"
-                           value="@(ViewBag.StartDate?.ToString("yyyy-MM-dd"))" />
-                </div>
-            </td>
-            <td>
-                <div class="form-group">
-                    <label for="endDate">إلى تاريخ</label>
-                    <input type="date" class="form-control" id="endDate" name="endDate"
-                           value="@(ViewBag.EndDate?.ToString("yyyy-MM-dd"))" />
-                </div>
-            </td>
-            <td>
-                <button type="submit" class="btn btn-primary search-button">بحث</button>
-            </td>
-        </tr>
-    </table>
-</form>
+    .loader1 {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 9999;
+        background-color: #fff;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        text-align: center;
+        min-width: 200px;
+    }
 
-<div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
-    <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
+        .loader1.show {
+            display: block !important;
+        }
+
+        .loader1 img {
+            width:210px;
+            height: 175px;
+            display: block;
+            margin: 0 auto 15px;
+        }
+
+        .loader1 p {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        /* إضافة حركة دوران للصورة إذا لم تكن متحركة */
+        .loader1 img.spin {
+            animation: spin 2s linear infinite;
+        }
+
+    @@keyframes spin {
+        0%
+
+    {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+
+    }
+
+    #searchResults {
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        padding: 8px 12px;
+    }
+
+        #searchResults:focus {
+            outline: none;
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+
+    .table tbody tr {
+        transition: opacity 0.2s ease;
+    }
+
+        .table tbody tr[style*="display: none"] {
+            opacity: 0;
+        }
+</style>
+
+<!-- Loader Overlay -->
+<div class="loader-overlay" id="loaderOverlay"></div>
+
+<!-- Loader -->
+<div class="loader1" id="loadingSpinner">
+    <img src="~/img/555.gif" alt="Loading..." onerror="this.classList.add('spin')" />
+    <p>جاري البحث...</p>
 </div>
 
-@if (TempData["ErrorMessage"] != null)
-{
-    <div class="alert alert-danger">
-        @TempData["ErrorMessage"]
+<form asp-action="Search" method="post" id="searchForm">
+    <div class="form-row">
+        <div class="form-group">
+            <label>رقم المادة</label>
+            <input asp-for="ItemNumber" class="form-control" />
+            <span asp-validation-for="ItemNumber" class="validation-error"></span>
+        </div>
+        <div class="form-group">
+            <label>رقم الاتفاقية</label>
+            <input asp-for="AgreementNumber" class="form-control" />
+            <span asp-validation-for="AgreementNumber" class="validation-error"></span>
+        </div>
+        <div class="form-group">
+            <label>تاريخ من</label>
+            <input asp-for="FromDate" class="form-control" placeholder="dd/MM/yyyy" />
+            <span asp-validation-for="FromDate" class="validation-error"></span>
+        </div>
+        <div class="form-group">
+            <label>تاريخ إلى</label>
+            <input asp-for="ToDate" class="form-control" placeholder="dd/MM/yyyy" />
+            <span asp-validation-for="ToDate" class="validation-error"></span>
+        </div>
     </div>
-}
+    <br />
 
-@if (Model != null && Model.Any())
-{
-    <h3>نتائج البحث - إجمالي السجلات: @totalRecords</h3>
-
-    <div class="search-container">
-        <input type="text" id="searchBox" placeholder="ابحث هنا..." class="search-box form-control">
-    </div>
-
-    <div class="mb-3">
-        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table table-bordered" id="transactionsTable">
-            <thead>
-                <tr>
-                    <th class="sortable">رقم السوق</th>
-                    <th class="sortable">اسم السوق</th>
-                    <th class="sortable">السنة</th>
-                    <th class="sortable">رقم المادة</th>
-                    <th class="sortable">اسم المادة</th>
-                    <th>كمية المبيعات</th>
-                    <th>كمية المرتجع</th>
-                    <th>صافي الكمية</th>
-                    <th>السعر</th>
-                    <th>المجموع</th>
-                    <th>صافي الخصم</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td>@item.MARKET_ID</td>
-                        <td>@item.MARKET_NAME</td>
-                        <td>@item.CURYEAR</td>
-                        <td>@item.ITEMNO</td>
-                        <td>@item.ITEMSHORTNAME</td>
-                        <td>@item.SaleQt.ToString("N2")</td>
-                        <td>@item.ReturnQt.ToString("N2")</td>
-                        <td>@item.ITEMQTY.ToString("N2")</td>
-                        <td>@item.ITEMPRICE.ToString("N2")</td>
-                        <td>@item.TOTAL_PRICE.ToString("N2")</td>
-                        <td>@item.FINAL_DISCOUNT.ToString("N2")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    <div class="mb-3">
-        <button type="button" id="exportToExcel" class="btn btn-success">تصدير إلى Excel</button>
-    </div>
-
-    <!-- قسم التصفيح -->
-    <div class="d-flex justify-content-between align-items-center mt-3">
-        <div class="pagination-info">
-            عرض <span id="startRecord">@startRecord</span> إلى <span id="endRecord">@endRecord</span> من <span id="totalRecords">@totalRecords</span> سجل
+    <!-- القائمة المحدثة -->
+    <div class="form-group">
+        <label>اختيار السوق</label>
+        <div class="custom-dropdown">
+            <div class="dropdown-toggle-custom" onclick="toggleDropdown()" tabindex="0">
+                <span id="selectedText">اختر الأسواق</span>
+                <span class="dropdown-arrow" id="dropdownArrow">▼</span>
+            </div>
+            <div class="dropdown-menu-custom" id="dropdownMenu">
+                <div class="search-box-dropdown">
+                    <input type="text" placeholder="بحث عن السوق..." onkeyup="filterMarkets(this.value)" id="searchInput">
+                </div>
+                <ul class="checkbox-list" id="marketList">
+                    <li class="checkbox-item select-all-item">
+                        <input type="checkbox" class="custom-checkbox" id="selectAll" onchange="toggleAllMarkets(this)">
+                        <label for="selectAll">تحديد الكل</label>
+                    </li>
+                    @if (Model.Markets != null && Model.Markets.Any())
+                    {
+                        @for (int i = 0; i < Model.Markets.Count; i++)
+                        {
+                            <li class="checkbox-item" data-market-text="@Model.Markets[i].Text.ToLower()">
+                                <input type="checkbox"
+                                       class="custom-checkbox market-checkbox"
+                                       id="market@(i)"
+                                       value="@Model.Markets[i].Value"
+                                       onchange="updateSelection()"
+                                @(Model.SelectedMarketId != null && Model.SelectedMarketId.Contains(Model.Markets[i].Value) ? "checked" : "")>
+                                <label for="market@(i)">@Model.Markets[i].Text</label>
+                            </li>
+                        }
+                    }
+                </ul>
+                <div class="no-results" id="noResults" style="display: none;">
+                    لا توجد نتائج مطابقة للبحث
+                </div>
+            </div>
         </div>
 
-        <div class="pagination text-center mt-4">
-            @if (ViewBag.TotalPages > 1)
+        <!-- Hidden inputs لإرسال القيم المحددة -->
+        <div id="hiddenInputs">
+            @if (Model.SelectedMarketId != null && Model.SelectedMarketId.Any())
             {
-                <nav>
-                    <ul class="pagination justify-content-center">
-                        @if (ViewBag.CurrentPage > 1)
-                        {
-                            <li class="page-item">
-                                <form method="post">
-                                    <input type="hidden" name="page" value="1" />
-                                    <button type="submit" class="page-link">الأولى</button>
-                                </form>
-                            </li>
-                            <li class="page-item">
-                                <form method="post">
-                                    <input type="hidden" name="page" value="@(ViewBag.CurrentPage - 1)" />
-                                    <button type="submit" class="page-link">السابق</button>
-                                </form>
-                            </li>
-                        }
-
-                        @for (int i = 1; i <= (int)ViewBag.TotalPages; i++)
-                        {
-                            <li class="page-item @(i == ViewBag.CurrentPage ? "active" : "")">
-                                <form method="post">
-                                    <input type="hidden" name="page" value="@i" />
-                                    <button type="submit" class="page-link">@i</button>
-                                </form>
-                            </li>
-                        }
-
-                        @if (ViewBag.CurrentPage < ViewBag.TotalPages)
-                        {
-                            <li class="page-item">
-                                <form method="post">
-                                    <input type="hidden" name="page" value="@(ViewBag.CurrentPage + 1)" />
-                                    <button type="submit" class="page-link">التالي</button>
-                                </form>
-                            </li>
-                            <li class="page-item">
-                                <form method="post">
-                                    <input type="hidden" name="page" value="@ViewBag.TotalPages" />
-                                    <button type="submit" class="page-link">الأخيرة</button>
-                                </form>
-                            </li>
-                        }
-                    </ul>
-                </nav>
+                @foreach (var marketId in Model.SelectedMarketId)
+                {
+                    <input type="hidden" name="SelectedMarketId" value="@marketId" />
+                }
             }
         </div>
+
+        <span asp-validation-for="SelectedMarketId" class="validation-error"></span>
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState["SelectedMarketId"] != null)
+        {
+            <div class="validation-error">
+                @Html.ValidationMessageFor(m => m.SelectedMarketId)
+            </div>
+        }
     </div>
 
-    <!-- ملخص البيانات -->
-    <div class="summary-section mt-4 d-flex" style="gap: 20px;">
-        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>إجمالي الكمية (للصفحة الحالية)</h5>
-            <p><strong>@Model.Sum(m => m.ITEMQTY).ToString("N2")</strong></p>
+    <br />
+    <button type="submit" class="btn btn-primary">بحث</button>
+
+</form>
+
+<div class="mb-3" id="searchResultsContainer" style="display: none;">
+    <div class="row">
+        <div class="col-md-6">
+            <input type="text" id="searchResults" class="form-control" placeholder="البحث في النتائج..." onkeyup="filterResults()">
         </div>
-        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>إجمالي المبلغ (للصفحة الحالية)</h5>
-            <p><strong>@Model.Sum(m => m.TOTAL_PRICE).ToString("N2")</strong></p>
+        <div class="col-md-6">
+            <button type="button" class="btn btn-secondary" onclick="clearSearch()">مسح البحث</button>
         </div>
-        <div class="summary-card p-3 border rounded" style="flex: 1; text-align: center; background-color: #f1f1f1;">
-            <h5>صافي الخصم (للصفحة الحالية)</h5>
-            <p><strong>@Model.Sum(m => m.FINAL_DISCOUNT).ToString("N2")</strong></p>
+    </div>
+</div>
+
+@if (Model.Results != null && Model.Results.Rows.Count > 0)
+{
+    <div class="mt-4" id="resultsTable">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4>نتائج البحث</h4>
+            <button type="button" class="btn btn-success" onclick="exportToExcel()">
+                <i class="fas fa-file-excel"></i> تصدير إلى Excel
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        @foreach (DataColumn col in Model.Results.Columns)
+                        {
+                            <th>
+                                @{
+                                    string columnDisplayName = "";
+                                    switch (col.ColumnName.ToUpper())
+                                    {
+                                        case "BRANCHNO":
+                                            columnDisplayName = "رقم السوق";
+                                            break;
+                                        case "MARKET_NAME":
+                                            columnDisplayName = "اسم السوق";
+                                            break;
+                                        case "NETQTY":
+                                            columnDisplayName = "الكمية";
+                                            break;
+                                        case "NETVALUE":
+                                            columnDisplayName = "المبلغ";
+                                            break;
+                                        case "ITEMNO":
+                                            columnDisplayName = "رقم المادة";
+                                            break;
+                                        case "FIRST_SALE_DATE":
+                                            columnDisplayName = "تاريخ أول بيع";
+                                            break;
+                                        case "LAST_SALE_DATE":
+                                            columnDisplayName = "تاريخ آخر بيع";
+                                            break;
+                                        default:
+                                            columnDisplayName = col.ColumnName;
+                                            break;
+                                    }
+                                }
+                                @columnDisplayName
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (DataRow row in Model.Results.Rows)
+                    {
+                        <tr>
+                            @foreach (var item in row.ItemArray)
+                            {
+                                <td>@(item ?? "")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-2">
+            <small class="text-muted">عدد النتائج: @Model.Results.Rows.Count</small>
         </div>
     </div>
 }
-else
+else if (ViewBag.SearchPerformed == true)
 {
-    <p>لا توجد بيانات للعرض.</p>
+    <div class="mt-4 alert alert-info" id="noResultsAlert">
+        لا توجد نتائج مطابقة لمعايير البحث المحددة.
+    </div>
 }
-@section Scripts
-{
-    <script>
-        $(document).ready(function() {
-            // التعامل مع أحداث النقر على روابط التصفيح
-            $(document).on('click', '.page-nav', function() {
-                var pageNumber = $(this).data('page');
-                $('#pageNumber').val(pageNumber);
-                $('#searchForm').submit();
-
-                // إظهار صورة التحميل
-                $('#loading-spinner').show();
-            });
-
-            // التعامل مع تقديم نموذج البحث
-            $('#searchForm').on('submit', function() {
-                // استعادة رقم الصفحة إلى 1 عند تغيير معايير البحث
-                if (!$(this).hasClass('pagination-submit')) {
-                    $('#pageNumber').val(1);
-                }
-
-                // إظهار صورة التحميل
-                $('#loading-spinner').show();
-            });
-
-            // البحث في الجدول
-            $("#searchBox").on("keyup", function() {
-                var value = $(this).val().toLowerCase();
-                $("#transactionsTable tbody tr").filter(function() {
-                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
-                });
-            });
-
-            // ترتيب الجدول عند النقر على رأس العمود
-            $("th.sortable").click(function() {
-                var table = $(this).parents("table").eq(0);
-                var rows = table.find("tr:gt(0)").toArray().sort(comparer($(this).index()));
-                this.asc = !this.asc;
-                if (!this.asc) {
-                    rows = rows.reverse();
-                }
-                for (var i = 0; i < rows.length; i++) {
-                    table.append(rows[i]);
-                }
-
-                // إضافة رمز السهم للإشارة إلى اتجاه الترتيب
-                $("th.sortable").removeClass("sorted-asc sorted-desc");
-                $(this).addClass(this.asc ? "sorted-asc" : "sorted-desc");
-            });
-
-            function comparer(index) {
-                return function(a, b) {
-                    var valA = getCellValue(a, index);
-                    var valB = getCellValue(b, index);
-                    return $.isNumeric(valA) && $.isNumeric(valB) ? valA - valB : valA.toString().localeCompare(valB);
-                };
-            }
-
-            function getCellValue(row, index) {
-                return $(row).children("td").eq(index).text();
-            }
-
-            // تصدير البيانات إلى ملف Excel
-            $("#exportToExcel").click(function() {
-                var table = document.getElementById("transactionsTable");
-                var wb = XLSX.utils.table_to_book(table, {sheet: "بيانات المبيعات"});
-                XLSX.writeFile(wb, "بيانات_المبيعات.xlsx");
-            });
-        });
-    </script>
-    <script>
-        $(document).ready(function () {
-            const rowsPerPage = 10;
-            const table = $('#transactionsTable');
-            const tbody = table.find('tbody');
-            let allRows = tbody.find('tr').toArray();
-            let filteredRows = allRows;
-            let currentPage = 1;
-            const visiblePages = 5;
-
-            function updatePaginationInfo() {
-                const totalRecords = filteredRows.length;
-                const start = (currentPage - 1) * rowsPerPage + 1;
-                const end = Math.min(start + rowsPerPage - 1, totalRecords);
-
-                $('#startRecord').text(totalRecords === 0 ? 0 : start);
-                $('#endRecord').text(end);
-                $('#totalRecords').text(totalRecords);
-            }
-
-            function renderPagination() {
-                const pageCount = Math.ceil(filteredRows.length / rowsPerPage);
-                const $pagination = $('.pagination');
-                $pagination.empty();
-
-                // زر السابق
-                $pagination.append(`
-                        <li class="${currentPage === 1 ? 'disabled' : ''}">
-                            <span class="page-link" data-page="${currentPage - 1}">السابق</span>
-                        </li>
-                    `);
-
-                // حساب الصفحات المرئية
-                let startPage = Math.max(1, currentPage - Math.floor(visiblePages / 2));
-                let endPage = Math.min(pageCount, startPage + visiblePages - 1);
-
-                // تعديل نطاق الصفحات إذا كان ضرورياً
-                if (endPage - startPage + 1 < visiblePages) {
-                    startPage = Math.max(1, endPage - visiblePages + 1);
-                }
-
-                // إضافة أرقام الصفحات
-                for (let i = startPage; i <= endPage; i++) {
-                    $pagination.append(`
-                            <li class="${i === currentPage ? 'active' : ''}">
-                                <span class="page-link" data-page="${i}">${i}</span>
-                            </li>
-                        `);
-                }
-
-                // زر التالي
-                $pagination.append(`
-                        <li class="${currentPage === pageCount ? 'disabled' : ''}">
-                            <span class="page-link" data-page="${currentPage + 1}">التالي</span>
-                        </li>
-                    `);
-            }
-
-            function showPage(page) {
-                const startIndex = (page - 1) * rowsPerPage;
-                const endIndex = startIndex + rowsPerPage;
-
-                // إخفاء جميع الصفوف
-                $(allRows).hide();
-
-                // عرض الصفوف المطلوبة فقط
-                $(filteredRows.slice(startIndex, endIndex)).show();
-
-                currentPage = page;
-                renderPagination();
-                updatePaginationInfo();
-            }
-
-            function filterRows() {
-                const searchTerm = $('#searchBox').val().toLowerCase();
-
-                filteredRows = allRows.filter(function (row) {
-                    return $(row).text().toLowerCase().includes(searchTerm);
-                });
-
-                currentPage = 1;
-                showPage(1);
-            }
-
-            // معالج البحث
-            $('#searchBox').on('input', filterRows);
-
-            // معالج النقر على أزرار الترقيم
-            $(document).on('click', '.pagination .page-link', function (e) {
-                e.preventDefault();
-                const page = parseInt($(this).data('page'));
-                if (!isNaN(page) && page >= 1 && page <= Math.ceil(filteredRows.length / rowsPerPage)) {
-                    showPage(page);
-                }
-            });
-
-            // معالج الفرز
-            let sortOrder = {};
-            $('th.sortable').on('click', function () {
-                const index = $(this).index();
-                sortOrder[index] = !sortOrder[index];
-
-                filteredRows.sort(function (a, b) {
-                    const aText = $(a).find('td').eq(index).text();
-                    const bText = $(b).find('td').eq(index).text();
-
-                    // التعامل مع التواريخ
-                    if (index === 8) { // تأكد من أن هذا هو فهرس عمود التاريخ
-                        return sortOrder[index] ?
-                            new Date(aText) - new Date(bText) :
-                            new Date(bText) - new Date(aText);
-                    }
-
-                    // التعامل مع الأرقام
-                    if (!isNaN(aText) && !isNaN(bText)) {
-                        return sortOrder[index] ?
-                            parseFloat(aText) - parseFloat(bText) :
-                            parseFloat(bText) - parseFloat(aText);
-                    }
-
-                    // الفرز النصي
-                    return sortOrder[index] ?
-                        aText.localeCompare(bText) :
-                        bText.localeCompare(aText);
-                });
-
-                showPage(currentPage);
-            });
-
-            // تهيئة الجدول
-            showPage(1);
-        });
-    </script>‌
-
-    <script>
-        $(document).ready(function () {
-            // تنسيق التاريخ في الجدول
-            function formatDate(date) {
-                if (!date) return '';
-                const d = new Date(date);
-                return d.toLocaleDateString('ar-SA', {
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit'
-                });
-            }
-
-            // تحديث الكود الحالي ليشمل تنسيق التاريخ عند الفرز
-            function sortTable(index, asc) {
-                rows = rows.sort(function (a, b) {
-                    const aText = $(a).find('td').eq(index).text();
-                    const bText = $(b).find('td').eq(index).text();
-
-                    // إذا كان العمود هو تاريخ
-                    if (index === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
-                        const aDate = new Date(aText);
-                        const bDate = new Date(bText);
-                        return asc ? aDate - bDate : bDate - aDate;
-                    }
-
-                    return asc ? aText.localeCompare(bText) : bText.localeCompare(aText);
-                });
-                tbody.append(rows);
-                showPage(1);
-            }
-
-            // تحديث الصفوف عند البحث
-            function filterRows() {
-                const searchTerm = $('#searchBox').val().toLowerCase();
-                rows = allRows.filter(function () {
-                    let found = false;
-                    $(this).find('td').each(function () {
-                        let cellText = $(this).text().toLowerCase();
-                        // تنسيق التاريخ للبحث
-                        if ($(this).index() === 8) { // تأكد من أن الرقم يتوافق مع عمود التاريخ
-                            cellText = formatDate(cellText);
-                        }
-                        if (cellText.includes(searchTerm)) {
-                            found = true;
-                            return false;
-                        }
-                    });
-                    return found;
-                });
-                allRows.hide();
-                pageCount = Math.ceil(rows.length / rowsPerPage);
-                showPage(1);
-            }
-        });
-    </script>
-
-    <script>
-        $(document).ready(function () {
-            const searchBox = $('#searchBox');
-            const searchResults = $('#searchResults');
-            const table = $('#transactionsTable');
-            const tbody = table.find('tbody');
-
-            // دالة لتمييز النص المطابق
-            function highlightText(text, searchTerm) {
-                if (!searchTerm) return text;
-                const regex = new RegExp(`(${searchTerm})`, 'gi');
-                return text.replace(regex, '<span class="highlight">$1</span>');
-            }
-
-            searchBox.on('input', function () {
-                const searchTerm = $(this).val().trim();
-
-                if (searchTerm.length < 1) {
-                    searchResults.hide();
-                    tbody.find('tr').show();
-                    return;
-                }
-
-                const results = [];
-                tbody.find('tr').each(function () {
-                    const row = $(this);
-                    let matchFound = false;
-                    let resultText = '';
-
-                    row.find('td').each(function () {
-                        const cell = $(this);
-                        const cellText = cell.text().trim();
-
-                        if (cellText.toLowerCase().includes(searchTerm.toLowerCase())) {
-                            matchFound = true;
-                            resultText += `${cell.closest('table').find('th').eq(cell.index()).text()}: ${cellText} | `;
-                        }
-                    });
-
-                    if (matchFound) {
-                        results.push({
-                            element: row,
-                            text: resultText.slice(0, -3)
-                        });
-                    }
-                });
-
-                if (results.length > 0) {
-                    searchResults.empty();
-                    results.forEach(result => {
-                        const div = $('<div>')
-                            .addClass('search-result-item')
-                            .html(highlightText(result.text, searchTerm))
-                            .on('click', function () {
-                                tbody.find('tr').hide();
-                                result.element.show();
-                                searchResults.hide();
-                                // التمرير إلى الصف المحدد
-                                $('html, body').animate({
-                                    scrollTop: result.element.offset().top - 100
-                                }, 500);
-                            });
-                        searchResults.append(div);
-                    });
-                    searchResults.show();
-                } else {
-                    searchResults.hide();
-                }
-            });
-
-            // إخفاء نتائج البحث عند النقر خارج منطقة البحث
-            $(document).on('click', function (e) {
-                if (!$(e.target).closest('.search-container').length) {
-                    searchResults.hide();
-                }
-            });
-
-            // منع إرسال النموذج عند الضغط على Enter
-            searchBox.on('keypress', function (e) {
-                if (e.which === 13) {
-                    e.preventDefault();
-                }
-            });
-        });
-    </script>
-    <script>
-        $(document).ready(function () {
-            const form = $('#searchForm');
-            const spinner = $('#loading-spinner');
-            const overlay = $('#loading-overlay');
-            const submitButton = form.find('button[type="submit"]');
-
-            form.on('submit', function (e) {
-                // عرض اللودر والأوفرلاي
-                spinner.show();
-                overlay.show();
-                $('body').addClass('loading-active');
-
-                // تعطيل زر البحث
-                submitButton.prop('disabled', true);
-
-                // إعادة تفعيل الزر وإخفاء اللودر في حالة الخطأ
-                $(window).on('error', function () {
-                    hideLoader();
-                });
-
-                // التأكد من إخفاء اللودر حتى في حالة اكتمال التحميل
-                $(window).on('load', function () {
-                    hideLoader();
-                });
-
-                // إخفاء اللودر بعد اكتمال تحميل ajax
-                $(document).ajaxComplete(function () {
-                    hideLoader();
-                });
-
-                // إخفاء اللودر بعد 30 ثانية كحد أقصى
-                setTimeout(hideLoader, 30000);
-            });
-
-            function hideLoader() {
-                spinner.hide();
-                overlay.hide();
-                $('body').removeClass('loading-active');
-                submitButton.prop('disabled', false);
-
-                // إزالة event listeners
-                $(window).off('error');
-                $(window).off('load');
-                $(document).off('ajaxComplete');
-            }
-
-            // إخفاء اللودر عند الضغط على ESC
-            $(document).on('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    hideLoader();‌
-                }
-            });
-        });
-
-        $("[id$=lstMarkets]").on('change', function () {
-            var SelectedMarkets = $("#lstMarkets").val();
-            if (SelectedMarkets != null) {
-                $('#insert').css('display', 'block');
-            }
-            else {
-                $('#insert').css('display', 'none');
-            }
-        });
-    </script>
-    <script>
-        window.addEventListener("keydown", function (event) {
-            if (event.key === "F5") {
-                event.preventDefault(); // منع السلوك الافتراضي (إعادة تحميل الصفحة)
-
-                // تفريغ جميع الصفوف في الجدول ما عدا رأس الجدول
-                const tableBody = document.querySelector('#transactionsTable tbody');
-                if (tableBody) {
-                    tableBody.innerHTML = ''; // مسح جميع الصفوف
-                }
-
-                // تفريغ محتويات الـ summary section
-                const summaryElements = document.querySelectorAll('.summary-section .summary-card p strong');
-                summaryElements.forEach(function (element) {
-                    element.textContent = '0'; // تعيين القيم إلى 0
-                });
-
-                // يمكن هنا إضافة المزيد من الكود إذا أردت تفريغ أي عناصر أخرى في الصفحة
-            }
-        });
-    </script>
-    <script src="~/js/multiselect-dropdown.js"></script>
-    <script>
-        $(document).ready(function() {
-            // وظيفة مساعدة للتحقق من الحقول وتحديث حالة readonly
-            function updateFieldsStatus() {
-                const itemNo = $('#itemNo').val().trim();
-                const agrmntNo = $('#agrmntNo').val().trim();
-
-                if (itemNo) {
-                    $('#agrmntNo').prop('readonly', true);
-                } else {
-                    $('#agrmntNo').prop('readonly', false);
-                }
-
-                if (agrmntNo) {
-                    $('#itemNo').prop('readonly', true);
-                } else {
-                    $('#itemNo').prop('readonly', false);
-                }
-            }
-
-            // معالجة تغيير رقم المادة
-            $('#itemNo').on('input', function() {
-                updateFieldsStatus();
-            });
-
-            // معالجة تغيير رقم الاتفاقية
-            $('#agrmntNo').on('change input', function() {
-                var agrmntNo = $(this).val();
-                updateFieldsStatus();
-
-                if (agrmntNo) {
-                    $.ajax({
-                        url: '/Item_Transactions/GetDataByAgrmntNo',
-                        type: 'POST',
-                        data: {
-                            AgrmntNo: agrmntNo,
-                            CompNo: 0
-                        },
-                        success: function(response) {
-                            var itemCodes = response.map(item => item.itemCode);
-                            $('#itemNo').val(itemCodes.join(','));
-                            updateFieldsStatus(); // تحديث بعد استجابة Ajax
-                        },
-                        error: function(error) {
-                            console.error('Error:', error);
-                        }
-                    });
-                }
-            });
-
-            // معالجة تقديم النموذج
-            $('#searchForm').on('submit', function(e) {
-                e.preventDefault();
-                const itemNo = $('#itemNo').val().trim();
-                const agrmntNo = $('#agrmntNo').val().trim();
-                const selectedMarkets = $('#lstMarkets').val();
-                const year = $('#year').val();
-                const startDate = $('#startDate').val();
-                const endDate = $('#endDate').val();
-
-                // التحقق من أن أحد الحقلين معبأ
-                if (!itemNo && !agrmntNo) {
-                    alert('الرجاء إدخال رقم المادة أو رقم الاتفاقية');
-                    return false;
-                }
-
-                // إظهار مؤشر التحميل وإرسال النموذج
-                $('#loading-spinner').show();
-                this.submit();
-            });
-
-            // تشغيل الفحص الأولي عند تحميل الصفحة
-            updateFieldsStatus();
-        });
-    </script>
-    <script>
-        // دالة تصدير إلى Excel
-        function exportTableToExcel() {
-            const table = document.getElementById('transactionsTable');
-            const wb = XLSX.utils.table_to_book(table);
-            XLSX.writeFile(wb, 'بيانات_المعاملات.xlsx');
+<link href="~/css/fontawesome/fontawesome.min.css" rel="stylesheet" />
+<script src="~/js/xlsx.full.min.js"></script>
+<script>
+    let isDropdownOpen = false;
+
+    // دوال اللودر المحدثة
+    function showLoader() {
+        console.log('إظهار اللودر');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const loaderOverlay = document.getElementById('loaderOverlay');
+
+        if (loadingSpinner) {
+            loadingSpinner.style.display = 'block';
+            loadingSpinner.classList.add('show');
+        }
+        if (loaderOverlay) {
+            loaderOverlay.style.display = 'block';
+            loaderOverlay.classList.add('show');
+        }
+    }
+
+    function hideLoader() {
+        console.log('إخفاء اللودر');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const loaderOverlay = document.getElementById('loaderOverlay');
+
+        if (loadingSpinner) {
+            loadingSpinner.style.display = 'none';
+            loadingSpinner.classList.remove('show');
+        }
+        if (loaderOverlay) {
+            loaderOverlay.style.display = 'none';
+            loaderOverlay.classList.remove('show');
+        }
+    }
+
+    function hideExistingResults() {
+        // إخفاء الجدول السابق
+        const resultsTable = document.getElementById('resultsTable');
+        if (resultsTable) {
+            resultsTable.style.display = 'none';
         }
 
-        // إضافة معالج الحدث لزر التصدير
-        $('#exportToExcel').on('click', exportTableToExcel);
-    </script>
+        // إخفاء رسالة "لا توجد نتائج"
+        const noResultsAlert = document.getElementById('noResultsAlert');
+        if (noResultsAlert) {
+            noResultsAlert.style.display = 'none';
+        }
+
+        // إخفاء صندوق البحث في النتائج
+        const searchContainer = document.getElementById('searchResultsContainer');
+        if (searchContainer) {
+            searchContainer.style.display = 'none';
+        }
+    }
+
+    function toggleDropdown() {
+        const dropdown = document.getElementById('dropdownMenu');
+        const arrow = document.getElementById('dropdownArrow');
+
+        isDropdownOpen = !isDropdownOpen;
+
+        if (isDropdownOpen) {
+            dropdown.classList.add('show');
+            arrow.classList.add('open');
+            setTimeout(() => {
+                document.getElementById('searchInput').focus();
+            }, 100);
+        } else {
+            dropdown.classList.remove('show');
+            arrow.classList.remove('open');
+        }
+    }
+
+    function toggleAllMarkets(source) {
+        const checkboxes = document.querySelectorAll('.market-checkbox');
+        checkboxes.forEach(cb => {
+            if (cb.closest('.checkbox-item').style.display !== 'none') {
+                cb.checked = source.checked;
+            }
+        });
+        updateSelection();
+    }
+
+    function filterMarkets(searchTerm) {
+        const markets = document.querySelectorAll('.checkbox-item:not(.select-all-item)');
+        const noResults = document.getElementById('noResults');
+        let hasVisibleItems = false;
+
+        markets.forEach(market => {
+            const marketText = market.getAttribute('data-market-text') ||
+                             market.querySelector('label').textContent.toLowerCase();
+            const isVisible = marketText.includes(searchTerm.toLowerCase());
+            market.style.display = isVisible ? '' : 'none';
+            if (isVisible) hasVisibleItems = true;
+        });
+
+        noResults.style.display = hasVisibleItems ? 'none' : 'block';
+        updateSelectAllState();
+    }
+
+    function updateSelection() {
+        const checkboxes = document.querySelectorAll('.market-checkbox');
+        const checkedBoxes = document.querySelectorAll('.market-checkbox:checked');
+        const selectedText = document.getElementById('selectedText');
+        const hiddenInputs = document.getElementById('hiddenInputs');
+
+        hiddenInputs.innerHTML = '';
+
+        if (checkedBoxes.length === 0) {
+            selectedText.textContent = 'اختر الأسواق';
+        } else if (checkedBoxes.length === 1) {
+            selectedText.textContent = checkedBoxes[0].nextElementSibling.textContent;
+        } else if (checkedBoxes.length === checkboxes.length) {
+            selectedText.textContent = 'تم اختيار جميع الأسواق';
+        } else {
+            selectedText.textContent = `تم اختيار ${checkedBoxes.length} من الأسواق`;
+        }
+
+        checkedBoxes.forEach((checkbox, index) => {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'SelectedMarketId';
+            hiddenInput.value = checkbox.value;
+            hiddenInputs.appendChild(hiddenInput);
+        });
+
+        updateSelectAllState();
+    }
+
+    function updateSelectAllState() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const visibleCheckboxes = Array.from(document.querySelectorAll('.market-checkbox'))
+            .filter(cb => cb.closest('.checkbox-item').style.display !== 'none');
+        const checkedVisibleBoxes = visibleCheckboxes.filter(cb => cb.checked);
+
+        if (checkedVisibleBoxes.length === 0) {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+        } else if (checkedVisibleBoxes.length === visibleCheckboxes.length) {
+            selectAllCheckbox.checked = true;
+            selectAllCheckbox.indeterminate = false;
+        } else {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = true;
+        }
+    }
+
+    function filterResults() {
+        const searchValue = document.getElementById('searchResults').value.toLowerCase();
+        const table = document.querySelector('.table tbody');
+        if (!table) return;
+
+        const rows = table.getElementsByTagName('tr');
+        let visibleRowCount = 0;
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const cells = row.getElementsByTagName('td');
+            let found = false;
+
+            for (let j = 0; j < cells.length; j++) {
+                const cellText = cells[j].textContent || cells[j].innerText;
+                if (cellText.toLowerCase().includes(searchValue)) {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found) {
+                row.style.display = '';
+                visibleRowCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        }
+
+        updateFilteredCount(visibleRowCount);
+    }
+
+    function clearSearch() {
+        const searchInput = document.getElementById('searchResults');
+        if (searchInput) {
+            searchInput.value = '';
+        }
+
+        const table = document.querySelector('.table tbody');
+        if (!table) return;
+
+        const rows = table.getElementsByTagName('tr');
+
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].style.display = '';
+        }
+
+        updateFilteredCount(rows.length);
+    }
+
+    function updateFilteredCount(count) {
+        const countElement = document.querySelector('.text-muted');
+        if (!countElement) return;
+
+        const table = document.querySelector('.table tbody');
+        if (!table) return;
+
+        const totalRows = table.getElementsByTagName('tr').length;
+
+        if (count < totalRows) {
+            countElement.innerHTML = `عدد النتائج المفلترة: ${count} من أصل ${totalRows}`;
+        } else {
+            countElement.innerHTML = `عدد النتائج: ${totalRows}`;
+        }
+    }
+
+    // Event Listeners المحدثة
+    document.addEventListener('click', function(event) {
+        const dropdown = document.querySelector('.custom-dropdown');
+        if (dropdown && !dropdown.contains(event.target) && isDropdownOpen) {
+            toggleDropdown();
+        }
+    });
+
+    // تحديث event listener الرئيسي
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('الصفحة تم تحميلها');
+
+        // إضافة event listener للنموذج
+        const form = document.getElementById('searchForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                console.log('تم إرسال النموذج');
+
+                // إظهار اللودر
+                showLoader();
+
+                // إخفاء النتائج السابقة
+                hideExistingResults();
+
+                // السماح للنموذج بالإرسال الطبيعي
+                // لا نضع e.preventDefault() هنا
+            });
+        }
+
+        // إضافة event listeners للـ dropdown
+        const dropdownMenu = document.getElementById('dropdownMenu');
+        if (dropdownMenu) {
+            dropdownMenu.addEventListener('click', function(event) {
+                event.stopPropagation();
+            });
+        }
+
+        const dropdownToggle = document.querySelector('.dropdown-toggle-custom');
+        if (dropdownToggle) {
+            dropdownToggle.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    toggleDropdown();
+                }
+            });
+        }
+
+        // تحديث الحالة عند تحميل الصفحة
+        const resultsTable = document.getElementById('resultsTable');
+        const searchContainer = document.getElementById('searchResultsContainer');
+        const noResultsAlert = document.getElementById('noResultsAlert');
+
+        // إخفاء اللودر إذا كانت هناك نتائج أو رسالة
+        if (resultsTable || noResultsAlert) {
+            hideLoader();
+            console.log('تم إخفاء اللودر - توجد نتائج');
+        }
+
+        // إظهار صندوق البحث إذا كانت هناك نتائج
+        if (resultsTable && searchContainer) {
+            searchContainer.style.display = 'block';
+        }
+
+        // تحديث حالة الـ dropdown
+        updateSelection();
+
+        const checkedBoxes = document.querySelectorAll('.market-checkbox:checked');
+        if (checkedBoxes.length > 0) {
+            updateSelection();
+        }
+
+        // إضافة معالج أخطاء شامل
+        window.addEventListener('error', function(e) {
+            console.error('خطأ JavaScript:', e.error);
+            hideLoader();
+        });
+
+        // إضافة معالج لحالة عدم تحميل الصورة
+        const loaderImage = document.querySelector('#loadingSpinner img');
+        if (loaderImage) {
+            loaderImage.addEventListener('error', function() {
+                console.log('فشل في تحميل صورة اللودر');
+                this.style.display = 'none';
+                // إضافة نص بديل
+                const loadingText = this.parentNode.querySelector('p');
+                if (loadingText) {
+                    loadingText.innerHTML = '⏳ جاري البحث...';
+                }
+            });
+        }
+    });
+    function exportToExcel() {
+    // الحصول على الجدول
+    const table = document.querySelector('.table');
+    if (!table) {
+        alert('لا توجد بيانات للتصدير');
+        return;
+    }
+
+    // إنشاء مصفوفة للبيانات
+    const data = [];
+    
+    // إضافة العناوين
+    const headers = [];
+    const headerCells = table.querySelectorAll('thead th');
+    headerCells.forEach(cell => {
+        headers.push(cell.textContent.trim());
+    });
+    data.push(headers);
+
+    // إضافة الصفوف المرئية فقط
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        // تحقق من أن الصف مرئي (غير مخفي بواسطة البحث)
+        if (row.style.display !== 'none') {
+            const rowData = [];
+            const cells = row.querySelectorAll('td');
+            cells.forEach(cell => {
+                rowData.push(cell.textContent.trim());
+            });
+            data.push(rowData);
+        }
+    });
+
+    // إنشاء workbook
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(data);
+
+    // تحسين عرض الأعمدة
+    const colWidths = [];
+    for (let i = 0; i < headers.length; i++) {
+        colWidths.push({ width: 15 });
+    }
+    ws['!cols'] = colWidths;
+
+    // إضافة worksheet إلى workbook
+    XLSX.utils.book_append_sheet(wb, ws, 'نتائج البحث');
+
+    // تصدير الملف
+    const currentDate = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    const fileName = `نتائج_البحث_${currentDate}.xlsx`;
+    
+    XLSX.writeFile(wb, fileName);
 }
-<script src="~/js/xlsx.full.min.js"></script> 
+</script>

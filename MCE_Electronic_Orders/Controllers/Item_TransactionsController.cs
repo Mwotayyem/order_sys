@@ -13,22 +13,24 @@ using Microsoft.TeamFoundation.TestManagement.WebApi;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Data;
 using Oracle.ManagedDataAccess.Types;
+using System.Globalization;
+using Microsoft.TeamFoundation.Common;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-  
+
     public class Item_TransactionsController : Controller
     {
-
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
-
+        private readonly string _connectionString; // إضافة حقل connection string
 
         public Item_TransactionsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
             _configuration = configuration;
-
+            // الحصول على connection string من الإعدادات
+            _connectionString = _configuration.GetConnectionString("DefaultConnection");
         }
 
         // GET: Item_Transactions
@@ -313,162 +315,221 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
         [HttpPost]
-        public IActionResult SEARCH([FromForm] string[] selectedMarkets, string itemNo, int? year,
-           DateTime? startDate, DateTime? endDate, string agrmntNo, int page = 1)
+        public IActionResult Search(SearchViewModel model)
         {
-            // إعادة تحميل قائمة الأسواق في كل مرة
-            var _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                            select new SelectListItem
-                            {
-                                Text = OrdersMarkets.MarketName,
-                                Value = OrdersMarkets.StoreCode.ToString()
-                            }).ToList();
-            _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-
-            // تمرير الأسواق المحددة مسبقاً للـ MultiSelectList
-            ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text", selectedMarkets);
-
-            if (string.IsNullOrEmpty(itemNo) && string.IsNullOrEmpty(agrmntNo))
+            try
             {
-                TempData["ErrorMessage"] = "الرجاء إدخال رقم المادة أو رقم الاتفاقية";
-                return View("Search");
-            }
+                // تحميل قائمة الأسواق أولاً
+                LoadMarketsList();
+                model.Markets = ViewBag.Markets;
 
-            List<MarketDataModel> data = new List<MarketDataModel>();
-            int totalRecords = 0;
-            string connectionString = _configuration.GetConnectionString("DefaultConnection");
-
-            if (!string.IsNullOrEmpty(agrmntNo))
-            {
-                var items = _context.CommdivViews
-                    .Where(m => m.AgrmntNo == agrmntNo)
-                    .Select(o => o.ItemCode)
-                    .ToList();
-
-                if (items.Any())
+                // التحقق من صحة البيانات
+                if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber))
                 {
-                    itemNo = string.Join(",", items);
+                    ModelState.AddModelError("", "يرجى إدخال رقم مادة أو رقم اتفاقية");
+                    return View(model);
                 }
-                else
+
+                // التحقق من اختيار الأسواق
+                if (model.SelectedMarketId == null || !model.SelectedMarketId.Any())
                 {
-                    TempData["ErrorMessage"] = "لم يتم العثور على مواد لهذه الاتفاقية";
-                    return RedirectToAction("SEARCH");
+                    ModelState.AddModelError("SelectedMarketId", "يرجى اختيار سوق واحد على الأقل");
+                    return View(model);
                 }
-            }
 
-            startDate ??= DateTime.MinValue;
-            endDate ??= DateTime.MaxValue;
-            string marketsString = string.Join(",", selectedMarkets);
-
-            using (OracleConnection connection = new OracleConnection(connectionString))
-            {
-                try
+                // التحقق من صحة التواريخ
+                DateTime fromDate, toDate;
+                if (!string.IsNullOrEmpty(model.FromDate) && !DateTime.TryParseExact(model.FromDate, "dd/MM/yyyy", null, DateTimeStyles.None, out fromDate))
                 {
-                    connection.Open();
+                    ModelState.AddModelError("FromDate", "تاريخ البداية غير صحيح. يرجى استخدام التنسيق dd/MM/yyyy");
+                    return View(model);
+                }
 
-                    using (OracleCommand command = new OracleCommand())
+                if (!string.IsNullOrEmpty(model.ToDate) && !DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
+                {
+                    ModelState.AddModelError("ToDate", "تاريخ النهاية غير صحيح. يرجى استخدام التنسيق dd/MM/yyyy");
+                    return View(model);
+                }
+
+                // التحقق من أن تاريخ البداية أقل من تاريخ النهاية
+                if (!string.IsNullOrEmpty(model.FromDate) && !string.IsNullOrEmpty(model.ToDate))
+                {
+                    if (DateTime.TryParseExact(model.FromDate, "dd/MM/yyyy", null, DateTimeStyles.None, out fromDate) &&
+                        DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
                     {
-                        command.Connection = connection;
-                        command.CommandText = "BEGIN COMMDIV.GET_SALES_DATA_BATCH_PROC(:itemNo, :marketList, :startDate, :endDate, :totalRecords, :result); END;";
-                        command.CommandType = CommandType.Text;
-                        command.BindByName = true;
-                        command.CommandTimeout = 180;
-
-                        command.Parameters.Add(new OracleParameter("itemNo", OracleDbType.Varchar2) { Value = itemNo });
-                        command.Parameters.Add(new OracleParameter("marketList", OracleDbType.Varchar2) { Value = marketsString });
-                        command.Parameters.Add(new OracleParameter("startDate", OracleDbType.Date) { Value = startDate ?? DateTime.MinValue });
-                        command.Parameters.Add(new OracleParameter("endDate", OracleDbType.Date) { Value = endDate ?? DateTime.MaxValue });
-
-                        OracleParameter totalParam = new OracleParameter("totalRecords", OracleDbType.Int32)
+                        if (fromDate > toDate)
                         {
-                            Direction = ParameterDirection.Output
-                        };
-                        command.Parameters.Add(totalParam);
+                            ModelState.AddModelError("ToDate", "تاريخ النهاية يجب أن يكون أكبر من تاريخ البداية");
+                            return View(model);
+                        }
+                    }
+                }
 
-                        OracleParameter resultParam = new OracleParameter("result", OracleDbType.RefCursor)
+                if (!ModelState.IsValid)
+                {
+                    return View(model);
+                }
+
+                using var con = new OracleConnection(_connectionString);
+                using var cmd = new OracleCommand();
+                cmd.Connection = con;
+                cmd.CommandType = CommandType.StoredProcedure;
+                OracleDataAdapter da = new OracleDataAdapter(cmd);
+                DataTable dt = new DataTable();
+
+                con.Open();
+
+                // متغير لتتبع ما إذا تم العثور على بيانات
+                bool hasResults = false;
+
+                // البحث بناءً على رقم المادة
+                if (!string.IsNullOrEmpty(model.ItemNumber))
+                {
+                    // إذا كان هناك عدة أسواق محددة، قم بتنفيذ الاستعلام لكل سوق
+                    foreach (var marketId in model.SelectedMarketId)
+                    {
+                        cmd.Parameters.Clear();
+                        cmd.CommandText = "COMMDIV.SP_SALES_REPORT";
+                        cmd.Parameters.Add("p_from_date", OracleDbType.Varchar2).Value = model.FromDate ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_to_date", OracleDbType.Varchar2).Value = model.ToDate ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
+                        cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
+                        cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = DBNull.Value;
+                        cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        DataTable tempDt = new DataTable();
+                        da.Fill(tempDt);
+
+                        if (tempDt.Rows.Count > 0)
                         {
-                            Direction = ParameterDirection.Output
-                        };
-                        command.Parameters.Add(resultParam);
-
-                        command.ExecuteNonQuery();
-
-                        totalRecords = Convert.ToInt32(totalParam.Value.ToString());
-                        OracleDataReader reader = ((OracleRefCursor)resultParam.Value).GetDataReader();
-
-                        while (reader.Read())
-                        {
-                            var marketData = new MarketDataModel
+                            if (!hasResults)
                             {
-                                MARKET_ID = reader["MARKET_ID"]?.ToString(),
-                                MARKET_NAME = reader["MARKET_NAME"]?.ToString(),
-                                CURYEAR = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
-                                ITEMNO = reader["ITEMNO"]?.ToString(),
-                                ITEMSHORTNAME = reader["ITEMSHORTNAME"]?.ToString(),
-                                SaleQt = reader["SaleQt"] != DBNull.Value ? Convert.ToDecimal(reader["SaleQt"]) : 0,
-                                ReturnQt = reader["ReturnQt"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnQt"]) : 0,
-                                ITEMQTY = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : 0,
-                                ITEMPRICE = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0,
-                                TOTAL_PRICE = reader["TOTAL_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["TOTAL_PRICE"]) : 0,
-                                DISCOUNT = reader["DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["DISCOUNT"]) : 0,
-                                FINAL_DISCOUNT = reader["FINAL_DISCOUNT"] != DBNull.Value ? Convert.ToDecimal(reader["FINAL_DISCOUNT"]) : 0
-                            };
-                            data.Add(marketData);
+                                dt = tempDt.Copy();
+                                hasResults = true;
+                            }
+                            else
+                            {
+                                // دمج النتائج
+                                foreach (DataRow row in tempDt.Rows)
+                                {
+                                    dt.ImportRow(row);
+                                }
+                            }
+                        }
+                    }
+                }
+                // البحث بناءً على رقم الاتفاقية
+                else if (!string.IsNullOrEmpty(model.AgreementNumber))
+                {
+                    foreach (var marketId in model.SelectedMarketId)
+                    {
+                        cmd.Parameters.Clear();
+                        cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES";
+                        cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
+
+                        if (!string.IsNullOrEmpty(model.FromDate))
+                        {
+                            cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DBNull.Value;
                         }
 
-                        reader.Close();
+                        if (!string.IsNullOrEmpty(model.ToDate))
+                        {
+                            cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DBNull.Value;
+                        }
+
+                        cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        DataTable tempDt = new DataTable();
+                        da.Fill(tempDt);
+
+                        if (tempDt.Rows.Count > 0)
+                        {
+                            if (!hasResults)
+                            {
+                                dt = tempDt.Copy();
+                                hasResults = true;
+                            }
+                            else
+                            {
+                                // دمج النتائج
+                                foreach (DataRow row in tempDt.Rows)
+                                {
+                                    dt.ImportRow(row);
+                                }
+                            }
+                        }
                     }
                 }
-                catch (Exception ex)
-                {
-                    var detailedError = $"خطأ: {ex.Message}\nنوع الخطأ: {ex.GetType().Name}\nمكان الخطأ: {ex.StackTrace}";
-                    if (ex is OracleException oracleEx)
-                    {
-                        detailedError += $"\nرقم خطأ أوراكل: {oracleEx.Number}\nمصدر الخطأ: {oracleEx.Source}\nخطأ قاعدة البيانات: {oracleEx.Message}";
-                    }
-                    if (ex.InnerException != null)
-                    {
-                        detailedError += $"\nخطأ داخلي: {ex.InnerException.Message}\nتفاصيل الخطأ الداخلي: {ex.InnerException.StackTrace}";
-                    }
-                    Console.WriteLine(detailedError);
-                    TempData["ErrorMessage"] = detailedError;
-                }
+
+                model.Results = dt;
+                ViewBag.SearchPerformed = true;
+
+                return View(model);
             }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                // _logger.LogError(ex, "خطأ في البحث");
 
-            int pageSize = 15;
-            var pagedData = data.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-            ViewBag.TotalPages = (int)Math.Ceiling((double)data.Count / pageSize);
-            ViewBag.CurrentPage = page;
-            ViewBag.TotalRecords = totalRecords;
-            ViewBag.SelectedMarkets = selectedMarkets;
-            ViewBag.ItemNo = itemNo;
-            ViewBag.Year = year;
-            ViewBag.StartDate = startDate;
-            ViewBag.EndDate = endDate;
-            ViewBag.AgrmntNo = agrmntNo;
-
-            return View(pagedData);
+                LoadMarketsList();
+                model.Markets = ViewBag.Markets;
+                ModelState.AddModelError("", "حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.");
+                return View(model);
+            }
         }
 
         [HttpGet]
-        public IActionResult SEARCH()
+        public IActionResult Search()
         {
-            LoadMarketsList();
-            return View();
-        }
+            try
+            {
+                LoadMarketsList();
+                var model = new SearchViewModel();
+                model.Markets = ViewBag.Markets;
+                ViewBag.SearchPerformed = false;
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                // _logger.LogError(ex, "خطأ في تحميل صفحة البحث");
 
-        // دالة منفصلة لتحميل قائمة الأسواق
-        private void LoadMarketsList(string[] selectedMarkets = null)
+                var model = new SearchViewModel();
+                model.Markets = new List<SelectListItem>();
+                ModelState.AddModelError("", "حدث خطأ أثناء تحميل الصفحة. يرجى المحاولة مرة أخرى.");
+                return View(model);
+            }
+        }
+        private void LoadMarketsList()
         {
-            var _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                            select new SelectListItem
-                            {
-                                Text = OrdersMarkets.MarketName,
-                                Value = OrdersMarkets.StoreCode.ToString()
-                            }).ToList();
-            _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-            ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text", selectedMarkets);
-        }
+            try
+            {
+                var market1 = (from OrdersMarkets in _context.OrdersMarkets
+                               select new SelectListItem
+                               {
+                                   Text = OrdersMarkets.MarketName,
+                                   Value = OrdersMarkets.StoreCode.ToString()
+                               }).ToList();
 
+                market1 = market1.OrderBy(v => v.Text).Distinct().ToList();
+                ViewBag.Markets = market1;
+            }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                // _logger.LogError(ex, "خطأ في تحميل قائمة الأسواق");
+
+                ViewBag.Markets = new List<SelectListItem>();
+            }
+        }
     }
 }
