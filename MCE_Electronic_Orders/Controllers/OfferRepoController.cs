@@ -548,17 +548,18 @@ namespace MCE_Electronic_Orders.Controllers
                                 if (reader.IsDBNull(0))
                                     continue;
 
-                                int companyCode = reader.GetInt32(0);
-                                string companyName = !reader.IsDBNull(1) ? reader.GetString(1) : "شركة غير معروفة";
-                                int offerNo = reader.GetInt32(2);
-                                string offerDesc = !reader.IsDBNull(3) ? reader.GetString(3) : null;
-                                decimal netQty = reader.GetDecimal(4);
-                                decimal totalDifference = reader.GetDecimal(5);
-                                decimal returnQty = reader.GetDecimal(6);
-                                decimal companyShare = reader.GetDecimal(7);
-                                decimal mceShare = reader.GetDecimal(8);
-                                DateTime? offerStartDate = !reader.IsDBNull(9) ? reader.GetDateTime(9) : (DateTime?)null;
-                                DateTime? offerEndDate = !reader.IsDBNull(10) ? reader.GetDateTime(10) : (DateTime?)null;
+                                // قراءة البيانات مع معالجة أنواع Oracle
+                                int companyCode = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader.GetDecimal(0));
+                                string companyName = reader.IsDBNull(1) ? "شركة غير معروفة" : reader.GetString(1);
+                                int offerNo = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader.GetDecimal(2));
+                                string offerDesc = reader.IsDBNull(3) ? null : reader.GetString(3);
+                                decimal netQty = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4);
+                                decimal totalDifference = reader.IsDBNull(5) ? 0 : reader.GetDecimal(5);
+                                decimal returnQty = reader.IsDBNull(6) ? 0 : reader.GetDecimal(6);
+                                decimal companyShare = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7);
+                                decimal mceShare = reader.IsDBNull(8) ? 0 : reader.GetDecimal(8);
+                                DateTime? offerStartDate = reader.IsDBNull(9) ? (DateTime?)null : reader.GetDateTime(9);
+                                DateTime? offerEndDate = reader.IsDBNull(10) ? (DateTime?)null : reader.GetDateTime(10);
 
                                 // تحديد حالة العرض
                                 OfferStatus offerStatus = OfferStatus.Active;
