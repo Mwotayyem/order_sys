@@ -540,74 +540,250 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         await command.ExecuteNonQueryAsync();
 
-                        // قراءة البيانات من RefCursor
+                        // كود التشخيص - قراءة البيانات من RefCursor
                         using (var reader = ((OracleRefCursor)cursorParameter.Value).GetDataReader())
                         {
+                            // طباعة معلومات الحقول أولاً
+                            _logger.LogInformation($"عدد الحقول: {reader.FieldCount}");
+
+                            for (int i = 0; i < reader.FieldCount; i++)
+                            {
+                                _logger.LogInformation($"الحقل {i}: الاسم='{reader.GetName(i)}', النوع={reader.GetFieldType(i)}, نوع البيانات={reader.GetDataTypeName(i)}");
+                            }
+
+                            int rowCount = 0;
                             while (await reader.ReadAsync())
                             {
-                                if (reader.IsDBNull(0))
-                                    continue;
+                                rowCount++;
+                                _logger.LogInformation($"--- الصف رقم {rowCount} ---");
 
-                                // قراءة البيانات مع معالجة أنواع Oracle
-                                int companyCode = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader.GetDecimal(0));
-                                string companyName = reader.IsDBNull(1) ? "شركة غير معروفة" : reader.GetString(1);
-                                int offerNo = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader.GetDecimal(2));
-                                string offerDesc = reader.IsDBNull(3) ? null : reader.GetString(3);
-                                decimal netQty = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4);
-                                decimal totalDifference = reader.IsDBNull(5) ? 0 : reader.GetDecimal(5);
-                                decimal returnQty = reader.IsDBNull(6) ? 0 : reader.GetDecimal(6);
-                                decimal companyShare = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7);
-                                decimal mceShare = reader.IsDBNull(8) ? 0 : reader.GetDecimal(8);
-                                DateTime? offerStartDate = reader.IsDBNull(9) ? (DateTime?)null : reader.GetDateTime(9);
-                                DateTime? offerEndDate = reader.IsDBNull(10) ? (DateTime?)null : reader.GetDateTime(10);
-
-                                // تحديد حالة العرض
-                                OfferStatus offerStatus = OfferStatus.Active;
-                                if (offerStartDate.HasValue && offerEndDate.HasValue)
+                                // فحص كل حقل بشكل منفصل للتشخيص
+                                for (int i = 0; i < reader.FieldCount; i++)
                                 {
-                                    var today = DateTime.Today;
-                                    if (today < offerStartDate.Value)
-                                        offerStatus = OfferStatus.NotStarted;
-                                    else if (today > offerEndDate.Value)
-                                        offerStatus = OfferStatus.Ended;
-                                }
-
-                                // إضافة أو تحديث الشركة
-                                if (!companyDict.ContainsKey(companyCode))
-                                {
-                                    companyDict[companyCode] = new CompanyViewModel
+                                    try
                                     {
-                                        CompanyCode = companyCode,
-                                        CompanyName = companyName,
-                                        TotalDifference = 0,
-                                        TotalCompanyShare = 0,
-                                        TotalMCEShare = 0,
-                                        TotalReturnedItems = 0,
-                                        OffersCount = 0
-                                    };
+                                        if (reader.IsDBNull(i))
+                                        {
+                                            _logger.LogInformation($"الحقل {i} ({reader.GetName(i)}): NULL");
+                                        }
+                                        else
+                                        {
+                                            var value = reader.GetValue(i);
+                                            var actualType = value?.GetType()?.Name ?? "NULL";
+                                            _logger.LogInformation($"الحقل {i} ({reader.GetName(i)}): القيمة='{value}', النوع الفعلي={actualType}");
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        _logger.LogError($"خطأ في قراءة الحقل {i} ({reader.GetName(i)}): {ex.Message}");
+                                    }
                                 }
 
-                                // إضافة بيانات العرض
-                                companyDict[companyCode].OfferData.Add(new CompanyOfferData
+                                // توقف بعد 3 صفوف لتجنب الإفراط في اللوقز
+                                if (rowCount >= 3)
                                 {
-                                    OfferNo = offerNo,
-                                    OfferDesc = offerDesc,
-                                    Difference = totalDifference,
-                                    CompanyShare = companyShare,
-                                    MCEShare = mceShare,
-                                    SoldItems = (int)netQty,
-                                    ReturnedItems = (int)returnQty,
-                                    OfferStartDate = offerStartDate,
-                                    OfferEndDate = offerEndDate,
-                                    OfferStatus = offerStatus
-                                });
+                                    _logger.LogInformation("تم عرض 3 صفوف فقط للتشخيص...");
+                                    break;
+                                }
+                            }
 
-                                // تحديث الإجماليات للشركة
-                                companyDict[companyCode].TotalDifference += totalDifference;
-                                companyDict[companyCode].TotalCompanyShare += companyShare;
-                                companyDict[companyCode].TotalMCEShare += mceShare;
-                                companyDict[companyCode].TotalReturnedItems += (int)returnQty;
-                                companyDict[companyCode].OffersCount++;
+                            _logger.LogInformation($"إجمالي الصفوف للتشخيص: {rowCount}");
+                        }
+
+                        // إعادة تشغيل الاستعلام للمعالجة الفعلية
+                        using (var command2 = new OracleCommand("COMMDIV.GET_COMPANY_REPORT_DATA", connection))
+                        {
+                            command2.CommandType = CommandType.StoredProcedure;
+
+                            // إضافة نفس المعاملات
+                            command2.Parameters.Add(new OracleParameter("P_V_YEAR", OracleDbType.Int32)
+                            {
+                                Value = v_year,
+                                Direction = ParameterDirection.Input
+                            });
+
+                            command2.Parameters.Add(new OracleParameter("P_BRANCH_NO", OracleDbType.Int32)
+                            {
+                                Value = branch_no,
+                                Direction = ParameterDirection.Input
+                            });
+
+                            command2.Parameters.Add(new OracleParameter("P_FROM_DATE", OracleDbType.Varchar2)
+                            {
+                                Value = from_date,
+                                Direction = ParameterDirection.Input
+                            });
+
+                            command2.Parameters.Add(new OracleParameter("P_TO_DATE", OracleDbType.Varchar2)
+                            {
+                                Value = to_date,
+                                Direction = ParameterDirection.Input
+                            });
+
+                            if (offer.HasValue)
+                            {
+                                command2.Parameters.Add(new OracleParameter("P_OFFER", OracleDbType.Int32)
+                                {
+                                    Value = offer.Value,
+                                    Direction = ParameterDirection.Input
+                                });
+                            }
+                            else
+                            {
+                                command2.Parameters.Add(new OracleParameter("P_OFFER", OracleDbType.Int32)
+                                {
+                                    Value = DBNull.Value,
+                                    Direction = ParameterDirection.Input
+                                });
+                            }
+
+                            var cursorParameter2 = new OracleParameter("P_CURSOR", OracleDbType.RefCursor)
+                            {
+                                Direction = ParameterDirection.Output
+                            };
+                            command2.Parameters.Add(cursorParameter2);
+
+                            await command2.ExecuteNonQueryAsync();
+
+                            // المعالجة الفعلية للبيانات
+                            using (var reader2 = ((OracleRefCursor)cursorParameter2.Value).GetDataReader())
+                            {
+                                while (await reader2.ReadAsync())
+                                {
+                                    try
+                                    {
+                                        if (reader2.IsDBNull(0))
+                                            continue;
+
+                                        // قراءة البيانات مع معالجة أنواع البيانات المختلفة
+                                        _logger.LogInformation("محاولة قراءة الصف...");
+
+                                        // قراءة الحقول بناءً على النوع الفعلي
+                                        int companyCode = 0;
+                                        string companyName = "";
+                                        int offerNo = 0;
+                                        string offerDesc = "";
+                                        decimal netQty = 0;
+                                        decimal totalDifference = 0;
+                                        decimal returnQty = 0;
+                                        decimal companyShare = 0;
+                                        decimal mceShare = 0;
+                                        DateTime? offerStartDate = null;
+                                        DateTime? offerEndDate = null;
+
+                                        // الحقل 0: COMPANY_CODE
+                                        var field0Value = reader2.GetValue(0);
+                                        _logger.LogInformation($"محاولة تحويل الحقل 0: {field0Value} ({field0Value?.GetType()})");
+                                        companyCode = Convert.ToInt32(field0Value);
+
+                                        // الحقل 1: COMPANY_NAME
+                                        companyName = reader2.IsDBNull(1) ? "شركة غير معروفة" : reader2.GetString(1);
+
+                                        // الحقل 2: OFFER_NO
+                                        var field2Value = reader2.GetValue(2);
+                                        _logger.LogInformation($"محاولة تحويل الحقل 2: {field2Value} ({field2Value?.GetType()})");
+                                        offerNo = Convert.ToInt32(field2Value);
+
+                                        // الحقل 3: OFFER_DESC
+                                        offerDesc = reader2.IsDBNull(3) ? null : reader2.GetString(3);
+
+                                        // الحقل 4: NET_QTY
+                                        netQty = reader2.IsDBNull(4) ? 0 : Convert.ToDecimal(reader2.GetValue(4));
+
+                                        // الحقل 5: TOTAL_DIFFERENCE
+                                        totalDifference = reader2.IsDBNull(5) ? 0 : Convert.ToDecimal(reader2.GetValue(5));
+
+                                        // الحقل 6: RETURN_QTY
+                                        returnQty = reader2.IsDBNull(6) ? 0 : Convert.ToDecimal(reader2.GetValue(6));
+
+                                        // الحقل 7: COMPANY_SHARE
+                                        companyShare = reader2.IsDBNull(7) ? 0 : Convert.ToDecimal(reader2.GetValue(7));
+
+                                        // الحقل 8: MCE_SHARE
+                                        mceShare = reader2.IsDBNull(8) ? 0 : Convert.ToDecimal(reader2.GetValue(8));
+
+                                        // الحقل 9: OFFER_START_DATE
+                                        if (!reader2.IsDBNull(9))
+                                        {
+                                            var startDateValue = reader2.GetValue(9);
+                                            if (startDateValue is DateTime dt1)
+                                                offerStartDate = dt1;
+                                            else if (startDateValue is OracleDate od1 && !od1.IsNull)
+                                                offerStartDate = od1.Value;
+                                        }
+
+                                        // الحقل 10: OFFER_END_DATE
+                                        if (!reader2.IsDBNull(10))
+                                        {
+                                            var endDateValue = reader2.GetValue(10);
+                                            if (endDateValue is DateTime dt2)
+                                                offerEndDate = dt2;
+                                            else if (endDateValue is OracleDate od2 && !od2.IsNull)
+                                                offerEndDate = od2.Value;
+                                        }
+
+                                        _logger.LogInformation($"تم قراءة الصف بنجاح: Company={companyCode}, Offer={offerNo}, Difference={totalDifference}");
+
+                                        // تحديد حالة العرض
+                                        OfferStatus offerStatus = OfferStatus.Active;
+                                        if (offerStartDate.HasValue && offerEndDate.HasValue)
+                                        {
+                                            var today = DateTime.Today;
+                                            if (today < offerStartDate.Value)
+                                                offerStatus = OfferStatus.NotStarted;
+                                            else if (today > offerEndDate.Value)
+                                                offerStatus = OfferStatus.Ended;
+                                        }
+
+                                        // إضافة أو تحديث الشركة
+                                        if (!companyDict.ContainsKey(companyCode))
+                                        {
+                                            companyDict[companyCode] = new CompanyViewModel
+                                            {
+                                                CompanyCode = companyCode,
+                                                CompanyName = companyName,
+                                                TotalDifference = 0,
+                                                TotalCompanyShare = 0,
+                                                TotalMCEShare = 0,
+                                                TotalReturnedItems = 0,
+                                                OffersCount = 0,
+                                                OfferData = new List<CompanyOfferData>()
+                                            };
+                                        }
+
+                                        // إضافة بيانات العرض
+                                        companyDict[companyCode].OfferData.Add(new CompanyOfferData
+                                        {
+                                            OfferNo = offerNo,
+                                            OfferDesc = offerDesc,
+                                            Difference = totalDifference,
+                                            CompanyShare = companyShare,
+                                            MCEShare = mceShare,
+                                            SoldItems = (int)netQty,
+                                            ReturnedItems = (int)returnQty,
+                                            OfferStartDate = offerStartDate,
+                                            OfferEndDate = offerEndDate,
+                                            OfferStatus = offerStatus
+                                        });
+
+                                        // تحديث الإجماليات للشركة
+                                        companyDict[companyCode].TotalDifference += totalDifference;
+                                        companyDict[companyCode].TotalCompanyShare += companyShare;
+                                        companyDict[companyCode].TotalMCEShare += mceShare;
+                                        companyDict[companyCode].TotalReturnedItems += (int)returnQty;
+                                        companyDict[companyCode].OffersCount++;
+
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        _logger.LogError(ex, $"خطأ في معالجة الصف: {ex.Message}");
+                                        _logger.LogError($"Stack Trace: {ex.StackTrace}");
+
+                                        // إما تخطي الصف أو رفع الخطأ حسب الحاجة
+                                        continue; // تخطي هذا الصف والمتابعة
+                                                  // أو throw; // لإيقاف المعالجة عند أول خطأ
+                                    }
+                                }
                             }
                         }
                     }
