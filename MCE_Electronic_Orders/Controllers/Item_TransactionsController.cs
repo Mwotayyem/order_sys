@@ -365,6 +365,16 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
 
+                // للبحث بالاتفاقية، يجب أن يكون هناك تاريخ بداية ونهاية
+                if (!string.IsNullOrEmpty(model.AgreementNumber))
+                {
+                    if (string.IsNullOrEmpty(model.FromDate) || string.IsNullOrEmpty(model.ToDate))
+                    {
+                        ModelState.AddModelError("", "البحث برقم الاتفاقية يتطلب تحديد تاريخ البداية والنهاية");
+                        return View(model);
+                    }
+                }
+
                 if (!ModelState.IsValid)
                 {
                     return View(model);
@@ -418,7 +428,7 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
-                // البحث بناءً على رقم الاتفاقية
+                // البحث بناءً على رقم الاتفاقية - تم التعديل هنا
                 else if (!string.IsNullOrEmpty(model.AgreementNumber))
                 {
                     foreach (var marketId in model.SelectedMarketId)
@@ -426,25 +436,8 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd.Parameters.Clear();
                         cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES";
                         cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
-
-                        if (!string.IsNullOrEmpty(model.FromDate))
-                        {
-                            cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
-                        }
-                        else
-                        {
-                            cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DBNull.Value;
-                        }
-
-                        if (!string.IsNullOrEmpty(model.ToDate))
-                        {
-                            cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
-                        }
-                        else
-                        {
-                            cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DBNull.Value;
-                        }
-
+                        cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
+                        cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
                         cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
                         cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
