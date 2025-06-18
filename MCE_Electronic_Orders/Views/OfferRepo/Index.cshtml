@@ -13,7 +13,7 @@
             @TempData["ErrorMessage"]
         </div>
     }
-
+    <div id="errorContainer" style="display:none;"></div>
     <form asp-controller="OfferRepo" asp-action="Index" method="post" class="mb-4" id="offerReportForm">
         <div class="row">
             <div class="col-md-3 mb-3">
@@ -159,8 +159,6 @@
                 console.error("Error initializing datepicker:", e);
             }
 
-                    // اضف هذا الكود للملف JavaScript الخاص بك
-        $(function() {
             // تحديث عدد الأسواق المحددة
             function updateSelectedMarketsCount() {
                 var count = $(".market-checkbox:checked").length;
@@ -176,39 +174,39 @@
                 updateSelectedMarketsCount();
             });
 
-
             // البحث في الأسواق
-                $("#marketSearchInput").on("keyup", function() {
-            var value = $(this).val().toLowerCase();
-            $(".market-item").filter(function() {
-                var text = $(this).text().toLowerCase();
-                var matches = text.indexOf(value) > -1;
-                $(this).toggle(matches);
+            $("#marketSearchInput").on("keyup", function() {
+                var value = $(this).val().toLowerCase();
+                $(".market-item").filter(function() {
+                    var text = $(this).text().toLowerCase();
+                    var matches = text.indexOf(value) > -1;
+                    $(this).toggle(matches);
+                });
             });
-        });
 
-                // مسح البحث
-             $("#clearSearch").on("click", function(e) {
-            // منع انتشار الحدث لمنع إغلاق القائمة المنسدلة
-            e.stopPropagation();
-            $("#marketSearchInput").val("");
-            $(".market-item").show();
-        });
+            // مسح البحث
+            $("#clearSearch").on("click", function(e) {
+                // منع انتشار الحدث لمنع إغلاق القائمة المنسدلة
+                e.stopPropagation();
+                $("#marketSearchInput").val("");
+                $(".market-item").show();
+            });
 
             // تحديد الكل / إلغاء تحديد الكل
-                   $("#selectAllMarkets").on("change", function() {
-            var isChecked = $(this).prop("checked");
-            $(".market-checkbox:visible").prop("checked", isChecked);
-            updateSelectedMarketsCount();
-        });
-                $(document).on('click', function(e) {
+            $("#selectAllMarkets").on("change", function() {
+                var isChecked = $(this).prop("checked");
+                $(".market-checkbox:visible").prop("checked", isChecked);
+                updateSelectedMarketsCount();
+            });
+
+            $(document).on('click', function(e) {
                 if (!$(e.target).closest('.dropdown').length) {
                     if ($('.dropdown-menu').hasClass('show')) {
                         $('#marketDropdown').dropdown('toggle');
                     }
                 }
             });
-        });
+
             // دالة للتحقق من صيغة التاريخ (dd/MM/yyyy)
             function isValidDateFormat(dateStr) {
                 if (!dateStr) return false;
@@ -277,6 +275,61 @@
                 };
             }
 
+            // دالة محسّنة لمعالجة الأخطاء وعرضها
+            function handleError(error, operation) {
+                console.error(`Error in ${operation}:`, error);
+
+                var errorMessage = "حدث خطأ أثناء " + operation + ":\n\n";
+
+                // التحقق من نوع الاستجابة
+                if (error.responseText) {
+                    try {
+                        // محاولة تحليل JSON
+                        var errorData = JSON.parse(error.responseText);
+                        if (errorData.message) {
+                            errorMessage += errorData.message;
+                        } else {
+                            errorMessage += error.responseText;
+                        }
+                    } catch (parseError) {
+                        // إذا لم يكن JSON، أظهر النص كما هو
+                        errorMessage += error.responseText;
+                    }
+                } else if (error.status) {
+                    errorMessage += `خطأ HTTP ${error.status}: ${error.statusText || 'خطأ في الخادم'}`;
+                } else {
+                    errorMessage += "خطأ غير معروف - يرجى المحاولة مرة أخرى";
+                }
+
+                // إضافة معلومات إضافية للمطورين في وحدة التحكم
+                if (error.status) {
+                    console.log("HTTP Status:", error.status);
+                    console.log("Status Text:", error.statusText);
+                }
+                if (error.responseText) {
+                    console.log("Response Text:", error.responseText);
+                }
+
+                // عرض رسالة الخطأ للمستخدم
+                alert(errorMessage);
+
+                // يمكنك أيضاً عرض الخطأ في عنصر HTML بدلاً من alert
+                // $("#errorContainer").html("<div class='alert alert-danger'>" + errorMessage.replace(/\n/g, "<br>") + "</div>");
+            }
+
+            // دالة لإنشاء رسالة خطأ مفصلة للمطورين
+            function logDetailedError(operation, searchData, error) {
+                console.group(`Detailed Error Log - ${operation}`);
+                console.log("Operation:", operation);
+                console.log("Search Data:", searchData);
+                console.log("Error Object:", error);
+                console.log("Error Status:", error.status);
+                console.log("Error Status Text:", error.statusText);
+                console.log("Response Text:", error.responseText);
+                console.log("Response Headers:", error.getAllResponseHeaders ? error.getAllResponseHeaders() : "N/A");
+                console.groupEnd();
+            }
+
             // معالج الضغط على زر البحث
             $("#searchButton").on("click", function() {
                 console.log("Search button clicked");
@@ -301,14 +354,15 @@
                     type: 'POST',
                     data: JSON.stringify(searchData),
                     contentType: 'application/json',
+                    timeout: 60000, // 60 seconds timeout
                     success: function(result) {
                         console.log("Search results received");
                         // تحديث منطقة النتائج
                         $("#resultsContainer").html(result);
                     },
-                    error: function(error) {
-                        console.error("Error in search request", error);
-                        alert("حدث خطأ أثناء البحث: " + (error.responseText || "خطأ غير معروف"));
+                    error: function(xhr, status, error) {
+                        logDetailedError("البحث", searchData, xhr);
+                        handleError(xhr, "البحث");
                     },
                     complete: function() {
                         // إعادة تفعيل زر البحث وإخفاء مؤشر التحميل
@@ -343,14 +397,15 @@
                     type: 'POST',
                     data: JSON.stringify(searchData),
                     contentType: 'application/json',
+                    timeout: 60000, // 60 seconds timeout
                     success: function(result) {
                         console.log("Company results received");
                         // تحديث منطقة النتائج
                         $("#resultsContainer").html(result);
                     },
-                    error: function(error) {
-                        console.error("Error in company report request", error);
-                        alert("حدث خطأ أثناء تحميل تقرير الشركات: " + (error.responseText || "خطأ غير معروف"));
+                    error: function(xhr, status, error) {
+                        logDetailedError("تقرير الشركات", searchData, xhr);
+                        handleError(xhr, "تحميل تقرير الشركات");
                     },
                     complete: function() {
                         // إعادة تفعيل زر البحث وإخفاء مؤشر التحميل
@@ -361,6 +416,5 @@
                 });
             });
         });
-
-    </script> 
+    </script>
 }

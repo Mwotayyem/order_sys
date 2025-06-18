@@ -10,6 +10,7 @@ using MCE_Electronic_Orders.Models;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Types;
+using System.Text;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -23,7 +24,15 @@ namespace MCE_Electronic_Orders.Controllers
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
         }
-
+        public class DetailedErrorInfo
+        {
+            public int RowNumber { get; set; }
+            public string ColumnName { get; set; }
+            public object RawValue { get; set; }
+            public string RawValueType { get; set; }
+            public string ErrorMessage { get; set; }
+            public string ExpectedType { get; set; }
+        }
         public async Task<IActionResult> Index(int? offer = null, int v_year = 0, List<int> branchNos = null,
               string from_date = null, string to_date = null)
         {
@@ -486,7 +495,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     command.CommandType = CommandType.StoredProcedure;
 
-                    // إضافة المعاملات بأسماء Oracle الصحيحة
+                    // إضافة المعاملات
                     command.Parameters.Add(new OracleParameter("P_V_YEAR", OracleDbType.Int32)
                     {
                         Value = v_year,
@@ -511,7 +520,6 @@ namespace MCE_Electronic_Orders.Controllers
                         Direction = ParameterDirection.Input
                     });
 
-                    // إضافة معامل رقم العرض كمعامل اختياري
                     if (offer.HasValue)
                     {
                         command.Parameters.Add(new OracleParameter("P_OFFER", OracleDbType.Int32)
@@ -529,7 +537,6 @@ namespace MCE_Electronic_Orders.Controllers
                         });
                     }
 
-                    // معامل الإخراج (RefCursor)
                     var cursorParameter = new OracleParameter("P_CURSOR", OracleDbType.RefCursor)
                     {
                         Direction = ParameterDirection.Output
@@ -540,16 +547,17 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         await command.ExecuteNonQueryAsync();
 
-                        // قراءة البيانات من RefCursor
                         using (var reader = ((OracleRefCursor)cursorParameter.Value).GetDataReader())
                         {
-                            // طباعة معلومات عن أعمدة النتائج للتشخيص
                             _logger.LogInformation($"Result set has {reader.FieldCount} columns:");
                             for (int i = 0; i < reader.FieldCount; i++)
                             {
                                 _logger.LogInformation($"Column {i}: Name='{reader.GetName(i)}', Type='{reader.GetFieldType(i).Name}'");
                             }
+
                             int rowNumber = 0;
+                            var errorDetails = new List<DetailedErrorInfo>();
+
                             while (await reader.ReadAsync())
                             {
                                 rowNumber++;
@@ -562,7 +570,7 @@ namespace MCE_Electronic_Orders.Controllers
                                         continue;
                                     }
 
-                                    // قراءة البيانات مع معالجة مفصلة لأنواع Oracle
+                                    // متغيرات لحفظ البيانات
                                     int companyCode = 0;
                                     string companyName = "شركة غير معروفة";
                                     int offerNo = 0;
@@ -575,205 +583,118 @@ namespace MCE_Electronic_Orders.Controllers
                                     DateTime? offerStartDate = null;
                                     DateTime? offerEndDate = null;
 
+                                    // معالجة محسنة لكل عمود مع تفاصيل الأخطاء
                                     try
                                     {
-                                        // Column 0: COMPANY_CODE
-                                        if (!reader.IsDBNull(0))
-                                        {
-                                            var rawValue = reader.GetValue(0);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 0 (COMPANY_CODE): Type={rawValue.GetType().Name}, Value={rawValue}");
-
-                                            if (rawValue is decimal decimalValue)
-                                                companyCode = Convert.ToInt32(decimalValue);
-                                            else if (rawValue is int intValue)
-                                                companyCode = intValue;
-                                            else if (rawValue is long longValue)
-                                                companyCode = Convert.ToInt32(longValue);
-                                            else
-                                                companyCode = Convert.ToInt32(rawValue);
-                                        }
+                                        companyCode = SafeConvertToInt32(reader, 0, "COMPANY_CODE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting COMPANY_CODE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(0)}, Type: {reader.GetValue(0)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل رمز الشركة في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 0, "COMPANY_CODE", rowNumber, "Int32", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل رمز الشركة في الصف {rowNumber}. القيمة: '{reader.GetValue(0)}', النوع: '{reader.GetValue(0)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 1: COMPANY_NAME
-                                        if (!reader.IsDBNull(1))
-                                        {
-                                            companyName = reader.GetString(1);
-                                        }
+                                        companyName = SafeConvertToString(reader, 1, "COMPANY_NAME", rowNumber, errorDetails) ?? "شركة غير معروفة";
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting COMPANY_NAME at row {rowNumber}: {ex.Message}");
-                                        throw new InvalidCastException($"خطأ في تحويل اسم الشركة في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 1, "COMPANY_NAME", rowNumber, "String", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل اسم الشركة في الصف {rowNumber}. القيمة: '{reader.GetValue(1)}', النوع: '{reader.GetValue(1)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 2: OFFER_NO
-                                        if (!reader.IsDBNull(2))
-                                        {
-                                            var rawValue = reader.GetValue(2);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 2 (OFFER_NO): Type={rawValue.GetType().Name}, Value={rawValue}");
-
-                                            if (rawValue is decimal decimalValue)
-                                                offerNo = Convert.ToInt32(decimalValue);
-                                            else if (rawValue is int intValue)
-                                                offerNo = intValue;
-                                            else
-                                                offerNo = Convert.ToInt32(rawValue);
-                                        }
+                                        offerNo = SafeConvertToInt32(reader, 2, "OFFER_NO", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting OFFER_NO at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(2)}, Type: {reader.GetValue(2)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل رقم العرض في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 2, "OFFER_NO", rowNumber, "Int32", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل رقم العرض في الصف {rowNumber}. القيمة: '{reader.GetValue(2)}', النوع: '{reader.GetValue(2)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 3: OFFER_DESC
-                                        if (!reader.IsDBNull(3))
-                                        {
-                                            offerDesc = reader.GetString(3);
-                                        }
+                                        offerDesc = SafeConvertToString(reader, 3, "OFFER_DESC", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting OFFER_DESC at row {rowNumber}: {ex.Message}");
-                                        throw new InvalidCastException($"خطأ في تحويل وصف العرض في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 3, "OFFER_DESC", rowNumber, "String", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل وصف العرض في الصف {rowNumber}. القيمة: '{reader.GetValue(3)}', النوع: '{reader.GetValue(3)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 4: NET_QTY
-                                        if (!reader.IsDBNull(4))
-                                        {
-                                            var rawValue = reader.GetValue(4);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 4 (NET_QTY): Type={rawValue.GetType().Name}, Value={rawValue}");
-                                            netQty = Convert.ToDecimal(rawValue);
-                                        }
+                                        netQty = SafeConvertToDecimal(reader, 4, "NET_QTY", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting NET_QTY at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(4)}, Type: {reader.GetValue(4)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل صافي الكمية في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 4, "NET_QTY", rowNumber, "Decimal", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل صافي الكمية في الصف {rowNumber}. القيمة: '{reader.GetValue(4)}', النوع: '{reader.GetValue(4)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 5: TOTAL_DIFFERENCE
-                                        if (!reader.IsDBNull(5))
-                                        {
-                                            var rawValue = reader.GetValue(5);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 5 (TOTAL_DIFFERENCE): Type={rawValue.GetType().Name}, Value={rawValue}");
-                                            totalDifference = Convert.ToDecimal(rawValue);
-                                        }
+                                        totalDifference = SafeConvertToDecimal(reader, 5, "TOTAL_DIFFERENCE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting TOTAL_DIFFERENCE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(5)}, Type: {reader.GetValue(5)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل إجمالي الفرق في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 5, "TOTAL_DIFFERENCE", rowNumber, "Decimal", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل إجمالي الفرق في الصف {rowNumber}. القيمة: '{reader.GetValue(5)}', النوع: '{reader.GetValue(5)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 6: RETURN_QTY
-                                        if (!reader.IsDBNull(6))
-                                        {
-                                            var rawValue = reader.GetValue(6);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 6 (RETURN_QTY): Type={rawValue.GetType().Name}, Value={rawValue}");
-                                            returnQty = Convert.ToDecimal(rawValue);
-                                        }
+                                        returnQty = SafeConvertToDecimal(reader, 6, "RETURN_QTY", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting RETURN_QTY at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(6)}, Type: {reader.GetValue(6)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل كمية الإرجاع في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 6, "RETURN_QTY", rowNumber, "Decimal", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل كمية الإرجاع في الصف {rowNumber}. القيمة: '{reader.GetValue(6)}', النوع: '{reader.GetValue(6)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 7: COMPANY_SHARE
-                                        if (!reader.IsDBNull(7))
-                                        {
-                                            var rawValue = reader.GetValue(7);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 7 (COMPANY_SHARE): Type={rawValue.GetType().Name}, Value={rawValue}");
-                                            companyShare = Convert.ToDecimal(rawValue);
-                                        }
+                                        companyShare = SafeConvertToDecimal(reader, 7, "COMPANY_SHARE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting COMPANY_SHARE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(7)}, Type: {reader.GetValue(7)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل حصة الشركة في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 7, "COMPANY_SHARE", rowNumber, "Decimal", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل حصة الشركة في الصف {rowNumber}. القيمة: '{reader.GetValue(7)}', النوع: '{reader.GetValue(7)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 8: MCE_SHARE
-                                        if (!reader.IsDBNull(8))
-                                        {
-                                            var rawValue = reader.GetValue(8);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 8 (MCE_SHARE): Type={rawValue.GetType().Name}, Value={rawValue}");
-                                            mceShare = Convert.ToDecimal(rawValue);
-                                        }
+                                        mceShare = SafeConvertToDecimal(reader, 8, "MCE_SHARE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting MCE_SHARE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(8)}, Type: {reader.GetValue(8)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل حصة MCE في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 8, "MCE_SHARE", rowNumber, "Decimal", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل حصة MCE في الصف {rowNumber}. القيمة: '{reader.GetValue(8)}', النوع: '{reader.GetValue(8)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 9: OFFER_START_DATE
-                                        if (!reader.IsDBNull(9))
-                                        {
-                                            var rawValue = reader.GetValue(9);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 9 (OFFER_START_DATE): Type={rawValue.GetType().Name}, Value={rawValue}");
-
-                                            if (rawValue is DateTime dateValue)
-                                                offerStartDate = dateValue;
-                                            else if (rawValue is string stringValue && DateTime.TryParse(stringValue, out DateTime parsedDate))
-                                                offerStartDate = parsedDate;
-                                            else
-                                                offerStartDate = Convert.ToDateTime(rawValue);
-                                        }
+                                        offerStartDate = SafeConvertToDateTime(reader, 9, "OFFER_START_DATE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting OFFER_START_DATE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(9)}, Type: {reader.GetValue(9)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل تاريخ بداية العرض في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 9, "OFFER_START_DATE", rowNumber, "DateTime", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل تاريخ بداية العرض في الصف {rowNumber}. القيمة: '{reader.GetValue(9)}', النوع: '{reader.GetValue(9)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
                                     try
                                     {
-                                        // Column 10: OFFER_END_DATE
-                                        if (!reader.IsDBNull(10))
-                                        {
-                                            var rawValue = reader.GetValue(10);
-                                            _logger.LogDebug($"Row {rowNumber}, Column 10 (OFFER_END_DATE): Type={rawValue.GetType().Name}, Value={rawValue}");
-
-                                            if (rawValue is DateTime dateValue)
-                                                offerEndDate = dateValue;
-                                            else if (rawValue is string stringValue && DateTime.TryParse(stringValue, out DateTime parsedDate))
-                                                offerEndDate = parsedDate;
-                                            else
-                                                offerEndDate = Convert.ToDateTime(rawValue);
-                                        }
+                                        offerEndDate = SafeConvertToDateTime(reader, 10, "OFFER_END_DATE", rowNumber, errorDetails);
                                     }
                                     catch (Exception ex)
                                     {
-                                        _logger.LogError($"Error converting OFFER_END_DATE at row {rowNumber}: {ex.Message}. Raw value: {reader.GetValue(10)}, Type: {reader.GetValue(10)?.GetType().Name}");
-                                        throw new InvalidCastException($"خطأ في تحويل تاريخ نهاية العرض في الصف {rowNumber}: {ex.Message}");
+                                        LogDetailedError(reader, 10, "OFFER_END_DATE", rowNumber, "DateTime", ex.Message, errorDetails);
+                                        throw new InvalidCastException($"خطأ في تحويل تاريخ نهاية العرض في الصف {rowNumber}. القيمة: '{reader.GetValue(10)}', النوع: '{reader.GetValue(10)?.GetType().Name}', الخطأ: {ex.Message}");
                                     }
 
-                                    // تحديد حالة العرض
+                                    // بقية منطق المعالجة...
                                     OfferStatus offerStatus = OfferStatus.Active;
                                     if (offerStartDate.HasValue && offerEndDate.HasValue)
                                     {
@@ -784,7 +705,6 @@ namespace MCE_Electronic_Orders.Controllers
                                             offerStatus = OfferStatus.Ended;
                                     }
 
-                                    // إضافة أو تحديث الشركة
                                     if (!companyDict.ContainsKey(companyCode))
                                     {
                                         companyDict[companyCode] = new CompanyViewModel
@@ -799,7 +719,6 @@ namespace MCE_Electronic_Orders.Controllers
                                         };
                                     }
 
-                                    // إضافة بيانات العرض
                                     companyDict[companyCode].OfferData.Add(new CompanyOfferData
                                     {
                                         OfferNo = offerNo,
@@ -814,7 +733,6 @@ namespace MCE_Electronic_Orders.Controllers
                                         OfferStatus = offerStatus
                                     });
 
-                                    // تحديث الإجماليات للشركة
                                     companyDict[companyCode].TotalDifference += totalDifference;
                                     companyDict[companyCode].TotalCompanyShare += companyShare;
                                     companyDict[companyCode].TotalMCEShare += mceShare;
@@ -825,8 +743,10 @@ namespace MCE_Electronic_Orders.Controllers
                                 }
                                 catch (Exception ex)
                                 {
-                                    _logger.LogError(ex, $"Error processing row {rowNumber}: {ex.Message}");
-                                    throw new Exception($"خطأ في معالجة الصف رقم {rowNumber}: {ex.Message}", ex);
+                                    // إنشاء رسالة خطأ مفصلة مع كافة المعلومات
+                                    var detailedErrorMessage = CreateDetailedErrorMessage(reader, rowNumber, v_year, branch_no, from_date, to_date, offer, ex);
+                                    _logger.LogError(ex, detailedErrorMessage);
+                                    throw new Exception(detailedErrorMessage, ex);
                                 }
                             }
 
@@ -835,23 +755,212 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     catch (OracleException ex)
                     {
-                        _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}");
-                        throw new Exception($"خطأ في قاعدة البيانات Oracle: {ex.Message} (رمز الخطأ: {ex.ErrorCode})", ex);
-                    }
-                    catch (InvalidCastException ex)
-                    {
-                        _logger.LogError(ex, $"Cast exception during data processing: {ex.Message}");
-                        throw; // Re-throw the detailed cast exception
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, $"General exception during stored procedure execution: {ex.Message}");
-                        throw new Exception($"خطأ عام في استرجاع بيانات الشركات: {ex.Message}", ex);
+                        var detailedMessage = $"خطأ في قاعدة البيانات Oracle:\n" +
+                                            $"رمز الخطأ: {ex.ErrorCode}\n" +
+                                            $"الرسالة: {ex.Message}\n" +
+                                            $"المعاملات المستخدمة:\n" +
+                                            $"  السنة: {v_year}\n" +
+                                            $"  الفرع: {branch_no}\n" +
+                                            $"  من تاريخ: {from_date}\n" +
+                                            $"  إلى تاريخ: {to_date}\n" +
+                                            $"  العرض: {offer?.ToString() ?? "غير محدد"}";
+
+                        _logger.LogError(ex, detailedMessage);
+                        throw new Exception(detailedMessage, ex);
                     }
                 }
             }
 
             return companyDict.Values.ToList();
+        }
+
+        // دوال مساعدة لتحويل البيانات بأمان
+        private int SafeConvertToInt32(IDataReader reader, int columnIndex, string columnName, int rowNumber, List<DetailedErrorInfo> errorDetails)
+        {
+            if (reader.IsDBNull(columnIndex))
+                return 0;
+
+            var rawValue = reader.GetValue(columnIndex);
+            _logger.LogDebug($"Row {rowNumber}, Column {columnIndex} ({columnName}): Type={rawValue.GetType().Name}, Value={rawValue}");
+
+            try
+            {
+                return rawValue switch
+                {
+                    decimal decimalValue => Convert.ToInt32(decimalValue),
+                    int intValue => intValue,
+                    long longValue => Convert.ToInt32(longValue),
+                    string stringValue when int.TryParse(stringValue, out int result) => result,
+                    _ => Convert.ToInt32(rawValue)
+                };
+            }
+            catch (Exception ex)
+            {
+                LogDetailedError(reader, columnIndex, columnName, rowNumber, "Int32", ex.Message, errorDetails);
+                throw;
+            }
+        }
+
+        private string SafeConvertToString(IDataReader reader, int columnIndex, string columnName, int rowNumber, List<DetailedErrorInfo> errorDetails)
+        {
+            if (reader.IsDBNull(columnIndex))
+                return null;
+
+            try
+            {
+                return reader.GetString(columnIndex);
+            }
+            catch (Exception ex)
+            {
+                LogDetailedError(reader, columnIndex, columnName, rowNumber, "String", ex.Message, errorDetails);
+                throw;
+            }
+        }
+
+        private decimal SafeConvertToDecimal(IDataReader reader, int columnIndex, string columnName, int rowNumber, List<DetailedErrorInfo> errorDetails)
+        {
+            if (reader.IsDBNull(columnIndex))
+                return 0;
+
+            var rawValue = reader.GetValue(columnIndex);
+            _logger.LogDebug($"Row {rowNumber}, Column {columnIndex} ({columnName}): Type={rawValue.GetType().Name}, Value={rawValue}");
+
+            try
+            {
+                return rawValue switch
+                {
+                    decimal decimalValue => decimalValue,
+                    int intValue => Convert.ToDecimal(intValue),
+                    long longValue => Convert.ToDecimal(longValue),
+                    double doubleValue => Convert.ToDecimal(doubleValue),
+                    float floatValue => Convert.ToDecimal(floatValue),
+                    string stringValue when decimal.TryParse(stringValue, out decimal result) => result,
+                    _ => Convert.ToDecimal(rawValue)
+                };
+            }
+            catch (Exception ex)
+            {
+                LogDetailedError(reader, columnIndex, columnName, rowNumber, "Decimal", ex.Message, errorDetails);
+                throw;
+            }
+        }
+
+        private DateTime? SafeConvertToDateTime(IDataReader reader, int columnIndex, string columnName, int rowNumber, List<DetailedErrorInfo> errorDetails)
+        {
+            if (reader.IsDBNull(columnIndex))
+                return null;
+
+            var rawValue = reader.GetValue(columnIndex);
+            _logger.LogDebug($"Row {rowNumber}, Column {columnIndex} ({columnName}): Type={rawValue.GetType().Name}, Value={rawValue}");
+
+            try
+            {
+                return rawValue switch
+                {
+                    DateTime dateValue => dateValue,
+                    string stringValue when DateTime.TryParse(stringValue, out DateTime result) => result,
+                    _ => Convert.ToDateTime(rawValue)
+                };
+            }
+            catch (Exception ex)
+            {
+                LogDetailedError(reader, columnIndex, columnName, rowNumber, "DateTime", ex.Message, errorDetails);
+                throw;
+            }
+        }
+
+        private void LogDetailedError(IDataReader reader, int columnIndex, string columnName, int rowNumber, string expectedType, string errorMessage, List<DetailedErrorInfo> errorDetails)
+        {
+            var rawValue = reader.GetValue(columnIndex);
+            var errorInfo = new DetailedErrorInfo
+            {
+                RowNumber = rowNumber,
+                ColumnName = columnName,
+                RawValue = rawValue,
+                RawValueType = rawValue?.GetType().Name ?? "NULL",
+                ErrorMessage = errorMessage,
+                ExpectedType = expectedType
+            };
+
+            errorDetails.Add(errorInfo);
+
+            _logger.LogError($"تفاصيل الخطأ - الصف: {rowNumber}, العمود: {columnName}, القيمة: '{rawValue}', نوع القيمة: '{errorInfo.RawValueType}', النوع المطلوب: {expectedType}, الخطأ: {errorMessage}");
+        }
+
+        private string CreateDetailedErrorForAjax(OfferSearchModel searchModel, Exception ex)
+        {
+            var message = new StringBuilder();
+            message.AppendLine("خطأ في استرجاع بيانات الشركات:");
+            message.AppendLine();
+            message.AppendLine("المعاملات المرسلة:");
+            message.AppendLine($"  السنة: {searchModel?.v_year}");
+            message.AppendLine($"  الأسواق: {string.Join(",", searchModel?.branch_nos ?? new List<int>())}");
+            message.AppendLine($"  من تاريخ: {searchModel?.from_date}");
+            message.AppendLine($"  إلى تاريخ: {searchModel?.to_date}");
+            message.AppendLine($"  العرض: {searchModel?.offer?.ToString() ?? "غير محدد"}");
+            message.AppendLine();
+
+            // إضافة تفاصيل الخطأ
+            if (ex is InvalidCastException)
+            {
+                message.AppendLine("نوع الخطأ: خطأ في تحويل البيانات");
+                message.AppendLine($"تفاصيل الخطأ: {ex.Message}");
+            }
+            else if (ex is OracleException oracleEx)
+            {
+                message.AppendLine("نوع الخطأ: خطأ في قاعدة البيانات Oracle");
+                message.AppendLine($"رمز الخطأ: {oracleEx.ErrorCode}");
+                message.AppendLine($"رسالة الخطأ: {oracleEx.Message}");
+            }
+            else
+            {
+                message.AppendLine($"نوع الخطأ: {ex.GetType().Name}");
+                message.AppendLine($"رسالة الخطأ: {ex.Message}");
+
+                if (ex.InnerException != null)
+                {
+                    message.AppendLine($"الخطأ الداخلي: {ex.InnerException.Message}");
+                }
+            }
+
+            message.AppendLine();
+            message.AppendLine("يرجى التحقق من البيانات المدخلة والمحاولة مرة أخرى، أو الاتصال بالدعم الفني مع تفاصيل الخطأ أعلاه.");
+
+            return message.ToString();
+        }
+
+        private string CreateDetailedErrorMessage(IDataReader reader, int rowNumber, int v_year, int branch_no, string from_date, string to_date, int? offer, Exception originalException)
+        {
+            var message = new StringBuilder();
+            message.AppendLine($"خطأ في معالجة البيانات - الصف رقم: {rowNumber}");
+            message.AppendLine($"المعاملات المستخدمة:");
+            message.AppendLine($"  السنة: {v_year}");
+            message.AppendLine($"  الفرع: {branch_no}");
+            message.AppendLine($"  من تاريخ: {from_date}");
+            message.AppendLine($"  إلى تاريخ: {to_date}");
+            message.AppendLine($"  العرض: {offer?.ToString() ?? "غير محدد"}");
+            message.AppendLine();
+            message.AppendLine("بيانات الصف الحالي:");
+
+            try
+            {
+                for (int i = 0; i < reader.FieldCount; i++)
+                {
+                    var columnName = reader.GetName(i);
+                    var rawValue = reader.IsDBNull(i) ? "NULL" : reader.GetValue(i)?.ToString() ?? "NULL";
+                    var valueType = reader.IsDBNull(i) ? "NULL" : reader.GetValue(i)?.GetType().Name ?? "NULL";
+                    message.AppendLine($"  العمود {i} ({columnName}): القيمة = '{rawValue}', النوع = '{valueType}'");
+                }
+            }
+            catch (Exception ex)
+            {
+                message.AppendLine($"خطأ في قراءة بيانات الصف: {ex.Message}");
+            }
+
+            message.AppendLine();
+            message.AppendLine($"الخطأ الأصلي: {originalException.Message}");
+
+            return message.ToString();
         }
     }
 
