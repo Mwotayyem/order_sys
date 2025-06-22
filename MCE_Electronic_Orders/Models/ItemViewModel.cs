@@ -21,5 +21,6 @@ namespace MCE_Electronic_Orders.Models
         public List<MohDataViewModel> MohData { get; set; } = new List<MohDataViewModel>();
         public List<StoreViewModel> StoreData { get; set; } = new List<StoreViewModel>();
         public DateTime? LastTransactionDate { get; set; }
+        public DateTime? LastSaleDate { get; set; }
     }
 }

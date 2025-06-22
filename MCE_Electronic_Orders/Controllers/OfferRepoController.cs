@@ -808,7 +808,8 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                return reader.GetString(columnIndex);
+                var rawValue = reader.GetValue(columnIndex); // نحصل على القيمة كـ object
+                return Convert.ToString(rawValue); // نحولها لنص بشكل آمن
             }
             catch (Exception ex)
             {

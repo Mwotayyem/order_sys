@@ -22,6 +22,8 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? AgrmntStartDate { get; set; }
         public DateTime? AgrmntEndDate { get; set; }
         public DateTime? LastTransactionDate { get; set; }
+        public DateTime? LastSaleDate { get; set; }
+
 
     }
 }

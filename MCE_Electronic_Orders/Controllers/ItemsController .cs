@@ -651,16 +651,19 @@ public class ItemsController : Controller
                         // جلب جميع تواريخ آخر صرف مرة واحدة
                         var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
 
-                        // ربط كل مادة بتاريخها
+                        // ربط كل مادة بتاريخ آخر صرف وجلب تاريخ آخر بيع
                         foreach (var item in items)
                         {
-                            if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
+                            if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastTransactionDate))
                             {
-                                item.LastTransactionDate = lastDate;
+                                item.LastTransactionDate = lastTransactionDate;
                             }
+
+                            // جلب تاريخ آخر بيع لكل مادة باستخدام الدالة الموجودة
+                            var tempViewModel = new ItemViewModel();
+                            await FetchLastSaleDate(connection, item.ItemCode, tempViewModel);
+                            item.LastSaleDate = tempViewModel.LastSaleDate;
                         }
-
-
                     }
 
                     var agreementData = new AgreementViewModel
@@ -721,29 +724,27 @@ public class ItemsController : Controller
                             viewModel.AqabaPrice = itemSalePrice;  // سعر العقبة
                         }
                     }
+
+                    // احذف الـ if الثاني واتركه فقط مرة واحدة
                     if (foundItem)
                     {
-                        // استدعاء الدوال الموجودة
+                        // استدعاء جميع الدوال مرة واحدة
                         await FetchOffersData(connection, searchTerm, viewModel);
                         await FetchAgreementsData(connection, searchTerm, viewModel);
-                        // إضافة استدعاء الدالة الجديدة
-                        await FetchMohData(connection, viewModel.ItemNo, viewModel);// ليظهر اذا كانت المادة معاين عليها في جدول jehadj
-                                                                                    // جلب تاريخ آخر صرف للمادة
+                        await FetchMohData(connection, viewModel.ItemNo, viewModel);
+
+                        // جلب تاريخ آخر صرف للمادة
                         var lastTransactionDates = await FetchLastTransactionDates(connection, new List<string> { viewModel.ItemNo });
                         if (lastTransactionDates.TryGetValue(viewModel.ItemNo, out DateTime lastDate))
                         {
                             viewModel.LastTransactionDate = lastDate;
                         }
 
-                        await FetchStoreData(connection, viewModel.ItemNo, viewModel); // ليظهر الكمية للمادة في جدول الماستر ستور
-                        return View("GetItemData", viewModel);
-                    }
-                    if (foundItem)
-                    {
-                        // استرجاع بيانات العروض والاتفاقيات
-                        await FetchOffersData(connection, searchTerm, viewModel);//ليظهر العروض الخاصة بالمادة
-                        await FetchAgreementsData(connection, searchTerm, viewModel); //ليظهر معلومات الاتفاقية
-                       
+                        // جلب تاريخ آخر بيع
+                        await FetchLastSaleDate(connection, viewModel.ItemNo, viewModel);
+
+                        await FetchStoreData(connection, viewModel.ItemNo, viewModel);
+
                         return View("GetItemData", viewModel);
                     }
                 }
@@ -938,6 +939,60 @@ public class ItemsController : Controller
         }
 
         return transactionDates;
+    }
+    private async Task FetchLastSaleDate(OracleConnection connection, string itemNo, ItemViewModel viewModel)
+    {
+        try
+        {
+            using (var command = new OracleCommand("GET_LAST_SALE_DATE", connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+
+                // إضافة المعاملات
+                command.Parameters.Add("P_ITEM_NO", OracleDbType.Varchar2, ParameterDirection.Input).Value = itemNo;
+                command.Parameters.Add("P_LAST_SALE_DATE", OracleDbType.Date, ParameterDirection.Output);
+
+                await command.ExecuteNonQueryAsync();
+
+                // استخراج النتيجة مع التعامل الصحيح مع OracleDate
+                var result = command.Parameters["P_LAST_SALE_DATE"].Value;
+
+                if (result != null && result != DBNull.Value)
+                {
+                    // التحقق من نوع البيانات والتحويل المناسب
+                    if (result is Oracle.ManagedDataAccess.Types.OracleDate oracleDate)
+                    {
+                        // التحويل من OracleDate إلى DateTime
+                        if (!oracleDate.IsNull)
+                        {
+                            viewModel.LastSaleDate = oracleDate.Value;
+                        }
+                        else
+                        {
+                            viewModel.LastSaleDate = null;
+                        }
+                    }
+                    else if (result is DateTime dateTime)
+                    {
+                        viewModel.LastSaleDate = dateTime;
+                    }
+                    else
+                    {
+                        // محاولة تحويل مباشر كـ fallback
+                        viewModel.LastSaleDate = DateTime.Parse(result.ToString());
+                    }
+                }
+                else
+                {
+                    viewModel.LastSaleDate = null;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching last sale date for item: {ItemNo}", itemNo);
+            viewModel.LastSaleDate = null; // تأكد من إعادة تعيين القيمة عند حدوث خطأ
+        }
     }
     [HttpGet("ExportToExcel")]
     public IActionResult ExportToExcel(string agreementNo)

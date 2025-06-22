@@ -151,11 +151,11 @@
                     </tr>
                     <tr>
                         <td>سعر المادة</td>
-                        <td>@Model.ItemPrice</td> <!-- السعر العادي -->
+                        <td>@Model.ItemPrice</td>
                     </tr>
                     <tr>
                         <td>سعر العقبة</td>
-                        <td>@Model.AqabaPrice</td> <!-- سعر العقبة -->
+                        <td>@Model.AqabaPrice</td>
                     </tr>
                     <tr>
                         <td>باركود</td>
@@ -185,6 +185,19 @@
                             else
                             {
                                 <span>لا يوجد سجل في الجدول</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>تاريخ آخر بيع</td>
+                        <td>
+                            @if (Model.LastSaleDate.HasValue)
+                            {
+                                @Model.LastSaleDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
+                            }
+                            else
+                            {
+                                <span>لا يوجد سجل بيع في النظام</span>
                             }
                         </td>
                     </tr>
