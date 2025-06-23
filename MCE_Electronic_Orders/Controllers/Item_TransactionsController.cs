@@ -400,8 +400,18 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         cmd.Parameters.Clear();
                         cmd.CommandText = "COMMDIV.SP_SALES_REPORT";
-                        cmd.Parameters.Add("p_from_date", OracleDbType.Varchar2).Value = model.FromDate ?? (object)DBNull.Value;
-                        cmd.Parameters.Add("p_to_date", OracleDbType.Varchar2).Value = model.ToDate ?? (object)DBNull.Value;
+
+                        // تغيير نوع المعاملات من Varchar2 إلى Date
+                        cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value =
+                            !string.IsNullOrEmpty(model.FromDate) ?
+                            DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null) :
+                            (object)DBNull.Value;
+
+                        cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value =
+                            !string.IsNullOrEmpty(model.ToDate) ?
+                            DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null) :
+                            (object)DBNull.Value;
+
                         cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
                         cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
                         cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = DBNull.Value;
@@ -434,7 +444,7 @@ namespace MCE_Electronic_Orders.Controllers
                     foreach (var marketId in model.SelectedMarketId)
                     {
                         cmd.Parameters.Clear();
-                        cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES";
+                        cmd.CommandText = "COMMDIV. ";
                         cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
                         cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
                         cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
