@@ -444,7 +444,7 @@ namespace MCE_Electronic_Orders.Controllers
                     foreach (var marketId in model.SelectedMarketId)
                     {
                         cmd.Parameters.Clear();
-                        cmd.CommandText = "COMMDIV. ";
+                        cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES ";
                         cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
                         cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
                         cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
