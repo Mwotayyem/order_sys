@@ -10,6 +10,9 @@ using Microsoft.Extensions.Configuration;
 using System.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Oracle.ManagedDataAccess.Types;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -17,7 +20,7 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly ModelContext _context;
-         
+
         public MepsController(ModelContext context, IConfiguration configuration)
         {
             _context = context;
@@ -395,7 +398,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno ,string CURYEAR)
+        public JsonResult GetNationalIdByDetails(decimal rno, decimal bno, decimal posno, string CURYEAR)
         {
             try
             {
@@ -408,7 +411,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     string query = "SELECT DISTINCT NATIONAL_ID " +
                                    "FROM marketspos.ARMYCARD_POSRECEIPT " +
-                                   "WHERE CURYEAR =" + CURYEAR+" "+ "AND POSNO ="  + posno + " " +
+                                   "WHERE CURYEAR =" + CURYEAR + " " + "AND POSNO =" + posno + " " +
                                    "AND RECEIPTNO = " + rno + " " +
                                    "AND BRANCHNO = " + bno;
 
@@ -609,14 +612,14 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                         else
                         {
-                            
+
                             command.Parameters.Add(new OracleParameter("year", year ?? (object)DBNull.Value));
                             command.Parameters.Add(new OracleParameter("branchNo", branchNo ?? (object)DBNull.Value));
                             command.Parameters.Add(new OracleParameter("receiptNo", receiptNo ?? (object)DBNull.Value));
                             command.Parameters.Add(new OracleParameter("posNo", posNo ?? (object)DBNull.Value));
-                            
+
                         }
-                        
+
 
                         using (var reader = command.ExecuteReader())
                         {
@@ -651,6 +654,64 @@ namespace MCE_Electronic_Orders.Controllers
 
             return Json(response);
         }
+        [HttpGet]
+        public IActionResult orange()
+        {
+            ApiResult model = null;
+
+            if (TempData.ContainsKey("Result"))
+            {
+                var json = TempData["Result"]?.ToString();
+                if (!string.IsNullOrEmpty(json))
+                    model = JsonSerializer.Deserialize<ApiResult>(json);
+            }
+
+            ViewBag.Error = TempData["Error"];
+            return View(model);
+        }
+
+
+        [HttpPost]
+        public async Task<IActionResult> SearchNationalId(string nationalId)
+        {
+            if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
+            {
+                TempData["Error"] = "الرجاء إدخال رقم وطني مكون من 10 خانات.";
+                return RedirectToAction("orange");
+            }
+
+            using (var client = new HttpClient())
+            {
+                var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
+                client.BaseAddress = new Uri(baseUrl);
+                client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
+
+                try
+                {
+                    var response = await client.GetAsync($"/api/MEPS/CheckStatus?natId={nationalId}");
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var result = await response.Content.ReadFromJsonAsync<ApiResult>();
+                        TempData["Result"] = JsonSerializer.Serialize(result); // تخزين كنص
+                    }
+                    else
+                    {
+                        TempData["Error"] = "فشل في الاتصال بالسيرفر الخارجي.";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    TempData["Error"] = "حدث خطأ أثناء الاتصال: " + ex.Message;
+                }
+            }
+
+            return RedirectToAction("orange");
+        }
+
+
+
+
 
 
         public class Transaction
