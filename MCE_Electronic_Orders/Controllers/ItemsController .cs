@@ -14,6 +14,7 @@ using System.IO;
 using OfficeOpenXml.Style;
 using System.Drawing;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using MCE_Electronic_Orders;
 
 [Route("Items")]
 public class ItemsController : Controller
@@ -21,6 +22,8 @@ public class ItemsController : Controller
     private readonly string _connectionString;
     private readonly ILogger<ItemsController> _logger;
     private readonly ModelContext _context;
+   
+
 
     public ItemsController(IConfiguration configuration, ILogger<ItemsController> logger, ModelContext context)
     {
@@ -318,36 +321,44 @@ public class ItemsController : Controller
         }
     }
 
-
+    //[HttpGet("TransactionHistory")]
+    //public IActionResult TransactionHistory()
+    //{
+    //    // جلب الأسواق
+    //    List<SelectListItem> markets = new List<SelectListItem>();
+    //    using (OracleConnection conn = new OracleConnection(_connectionString))
+    //    {
+    //        conn.Open();
+    //        using (OracleCommand cmd = new OracleCommand(
+    //            "SELECT STORE_CODE, MARKET_NAME FROM COMMDIV.MARKETS", conn))
+    //        {
+    //            using (OracleDataReader reader = cmd.ExecuteReader())
+    //            {
+    //                while (reader.Read())
+    //                {
+    //                    markets.Add(new SelectListItem
+    //                    {
+    //                        Value = reader["STORE_CODE"].ToString(),
+    //                        Text = reader["MARKET_NAME"].ToString()
+    //                    });
+    //                }
+    //            }
+    //        }
+    //    }
+    //    ViewBag.Markets = markets;
+    //    return View();
+    //}
 
 
     [HttpGet("TransactionHistory")]
-    public IActionResult TransactionHistory()
+    public async Task<IActionResult> TransactionHistory()
     {
-        // جلب الأسواق
-        List<SelectListItem> markets = new List<SelectListItem>();
-        using (OracleConnection conn = new OracleConnection(_connectionString))
-        {
-            conn.Open();
-            using (OracleCommand cmd = new OracleCommand(
-                "SELECT STORE_CODE, MARKET_NAME FROM COMMDIV.MARKETS", conn))
-            {
-                using (OracleDataReader reader = cmd.ExecuteReader())
-                {
-                    while (reader.Read())
-                    {
-                        markets.Add(new SelectListItem
-                        {
-                            Value = reader["STORE_CODE"].ToString(),
-                            Text = reader["MARKET_NAME"].ToString()
-                        });
-                    }
-                }
-            }
-        }
-        ViewBag.Markets = markets;
+        var helper = new MarketHelper(_connectionString, _logger);
+        ViewBag.Markets = await helper.GetMarketsAsync();
+
         return View();
     }
+
     [HttpPost]
     public JsonResult GetTransactionDetails([FromBody] TransactionRequest request)
     {

@@ -15,23 +15,27 @@ using System.Data;
 using Oracle.ManagedDataAccess.Types;
 using System.Globalization;
 using Microsoft.TeamFoundation.Common;
+using Microsoft.Extensions.Logging;
 
 namespace MCE_Electronic_Orders.Controllers
 {
 
     public class Item_TransactionsController : Controller
     {
+        private readonly ILoggerFactory _loggerFactory;
+
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
         private readonly string _connectionString; // إضافة حقل connection string
 
-        public Item_TransactionsController(ModelContext context, IConfiguration configuration)
+        public Item_TransactionsController(ModelContext context, IConfiguration configuration, ILoggerFactory loggerFactory)
         {
             _context = context;
             _configuration = configuration;
-            // الحصول على connection string من الإعدادات
             _connectionString = _configuration.GetConnectionString("DefaultConnection");
+            _loggerFactory = loggerFactory;
         }
+
 
         // GET: Item_Transactions
 
@@ -315,13 +319,16 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
         [HttpPost]
-        public IActionResult Search(SearchViewModel model)
+        public async Task<IActionResult> Search(SearchViewModel model)
+
         {
             try
             {
                 // تحميل قائمة الأسواق أولاً
-                LoadMarketsList();
-                model.Markets = ViewBag.Markets;
+                var logger = _loggerFactory.CreateLogger<MarketHelper>();
+                var helper = new MarketHelper(_connectionString, logger);
+                model.Markets = await helper.GetMarketsAsync();
+    
 
                 // التحقق من صحة البيانات
                 if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber))
@@ -482,57 +489,66 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 // تسجيل الخطأ
                 // _logger.LogError(ex, "خطأ في البحث");
+                var logger = _loggerFactory.CreateLogger<MarketHelper>();
+                var helper = new MarketHelper(_connectionString, logger);
+                model.Markets = await helper.GetMarketsAsync();
 
-                LoadMarketsList();
                 model.Markets = ViewBag.Markets;
                 ModelState.AddModelError("", "حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.");
                 return View(model);
             }
         }
-
         [HttpGet]
-        public IActionResult Search()
+        public async Task<IActionResult> Search()
         {
             try
             {
-                LoadMarketsList();
-                var model = new SearchViewModel();
-                model.Markets = ViewBag.Markets;
+                var logger = _loggerFactory.CreateLogger<MarketHelper>();
+                var helper = new MarketHelper(_connectionString, logger);
+                var markets = await helper.GetMarketsAsync();
+
+                var model = new SearchViewModel
+                {
+                    Markets = markets
+                };
+
                 ViewBag.SearchPerformed = false;
                 return View(model);
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ
-                // _logger.LogError(ex, "خطأ في تحميل صفحة البحث");
-
-                var model = new SearchViewModel();
-                model.Markets = new List<SelectListItem>();
+                // ممكن تضيف لوقر هنا لو حبيت
+                var model = new SearchViewModel
+                {
+                    Markets = new List<SelectListItem>()
+                };
                 ModelState.AddModelError("", "حدث خطأ أثناء تحميل الصفحة. يرجى المحاولة مرة أخرى.");
                 return View(model);
             }
         }
-        private void LoadMarketsList()
-        {
-            try
-            {
-                var market1 = (from OrdersMarkets in _context.OrdersMarkets
-                               select new SelectListItem
-                               {
-                                   Text = OrdersMarkets.MarketName,
-                                   Value = OrdersMarkets.StoreCode.ToString()
-                               }).ToList();
 
-                market1 = market1.OrderBy(v => v.Text).Distinct().ToList();
-                ViewBag.Markets = market1;
-            }
-            catch (Exception ex)
-            {
-                // تسجيل الخطأ
-                // _logger.LogError(ex, "خطأ في تحميل قائمة الأسواق");
 
-                ViewBag.Markets = new List<SelectListItem>();
-            }
-        }
+        //private void LoadMarketsList()
+        //{
+        //    try
+        //    {
+        //        var market1 = (from OrdersMarkets in _context.OrdersMarkets
+        //                       select new SelectListItem
+        //                       {
+        //                           Text = OrdersMarkets.MarketName,
+        //                           Value = OrdersMarkets.StoreCode.ToString()
+        //                       }).ToList();
+
+        //        market1 = market1.OrderBy(v => v.Text).Distinct().ToList();
+        //        ViewBag.Markets = market1;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        // تسجيل الخطأ
+        //        // _logger.LogError(ex, "خطأ في تحميل قائمة الأسواق");
+
+        //        ViewBag.Markets = new List<SelectListItem>();
+        //    }
+        //}
     }
 }

@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using System.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Oracle.ManagedDataAccess.Types;
+using Microsoft.Extensions.Logging;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -17,31 +18,57 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly ModelContext _context;
-         
-        public MepsController(ModelContext context, IConfiguration configuration)
+        private readonly string _connectionString;
+        private readonly ILoggerFactory _loggerFactory;
+
+
+        public MepsController(ModelContext context, IConfiguration configuration, ILoggerFactory loggerFactory)
         {
             _context = context;
             _configuration = configuration;
+            _loggerFactory = loggerFactory;
+            _connectionString = _configuration.GetConnectionString("DefaultConnection");
         }
 
+
+        //[HttpGet]
+        //public async Task<IActionResult> Search()
+        //{
+        //    // جلب قائمة الأسواق
+        //    var markets = await _context.OrdersMarkets
+        //        .Where(m => m.ActiveFlag == 1)
+        //        .OrderBy(m => m.MarketName)
+        //        .Select(m => new SelectListItem
+        //        {
+        //            Value = m.MarketId.ToString(),
+        //            Text = m.MarketName
+        //        })
+        //        .ToListAsync();
+
+        //    ViewBag.Markets = markets;
+
+        //    var viewModel = new MepsSearchViewModel();
+
+        //    return View(viewModel);
+        //}
         [HttpGet]
         public async Task<IActionResult> Search()
         {
-            // جلب قائمة الأسواق
-            var markets = await _context.OrdersMarkets
-                .Where(m => m.ActiveFlag == 1)
-                .OrderBy(m => m.MarketName)
-                .Select(m => new SelectListItem
+            // استدعاء الأسواق باستخدام MarketHelper
+            var helper = new MarketHelper(_connectionString, _loggerFactory.CreateLogger<MarketHelper>());
+            var markets = await helper.GetMarketsAsync();
+
+            if (markets == null || !markets.Any())
+            {
+                markets = new List<SelectListItem>
                 {
-                    Value = m.MarketId.ToString(),
-                    Text = m.MarketName
-                })
-                .ToListAsync();
+                    new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
+                };
+            }
 
             ViewBag.Markets = markets;
 
             var viewModel = new MepsSearchViewModel();
-
             return View(viewModel);
         }
 
@@ -346,17 +373,25 @@ namespace MCE_Electronic_Orders.Controllers
         //    return results;
         //}
         // GET: Meps
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var activeMarkets = _context.OrdersMarkets
-                .Where(m => m.ActiveFlag == 1)
-                .Select(m => new { m.StoreCode, m.MarketName })
-                .ToList();
+            var logger = _loggerFactory.CreateLogger<MarketHelper>();
+            var helper = new MarketHelper(_connectionString, logger);
 
-            ViewBag.MarketsList = new SelectList(activeMarkets, "StoreCode", "MarketName");
+            var markets = await helper.GetMarketsAsync();
 
+            if (markets == null || !markets.Any())
+            {
+                markets = new List<SelectListItem>
+            {
+                new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
+            };
+            }
+
+            ViewBag.MarketsList = new SelectList(markets, "Value", "Text");
             return View();
         }
+
 
         [HttpPost]
         public async Task<IActionResult> Index(decimal natNo)

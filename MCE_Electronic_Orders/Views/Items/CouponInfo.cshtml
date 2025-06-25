@@ -48,12 +48,12 @@
                         </div>
                     </div>
 
-                    <div id="loadingSpinner" style="display: none;" class="text-center">
+                   @*  <div id="loadingSpinner" style="display: none;" class="text-center">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">جاري التحميل...</span>
                         </div>
                     </div>
-
+ *@
                     <div id="errorMessage" class="alert alert-danger" style="display: none;" role="alert">
                     </div>
                 </div>
@@ -341,8 +341,8 @@
 
             async function fetchCouponInfo(barcode) {
                 try {
-                    loadingSpinner.style.display = 'block';
-                    resultContainer.style.display = 'none';
+        showLoader();
+                            resultContainer.style.display = 'none';
                     errorMessage.style.display = 'none';
 
                     const response = await fetch(`/Items/GetCouponInfo/${barcode}`);
@@ -357,7 +357,8 @@
                     errorMessage.textContent = error.message;
                     errorMessage.style.display = 'block';
                 } finally {
-                    loadingSpinner.style.display = 'none';
+                   hideLoader();
+
                     barcodeInput.value = '';
                     barcodeInput.focus();
                 }
@@ -428,7 +429,8 @@
                 }
 
                 try {
-                    loadingSpinner.style.display = 'block';
+                   showLoader();
+
                     serialSearchResult.style.display = 'none';
                     errorMessage.style.display = 'none';
                     noSearchResults.style.display = 'none';
@@ -448,7 +450,8 @@
                     errorMessage.textContent = error.message;
                     errorMessage.style.display = 'block';
                 } finally {
-                    loadingSpinner.style.display = 'none';
+                    hideLoader();
+
                 }
             }
 

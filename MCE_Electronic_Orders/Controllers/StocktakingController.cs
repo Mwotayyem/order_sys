@@ -8,41 +8,46 @@ using MCE_Electronic_Orders.Models;
 using DocumentFormat.OpenXml.InkML;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq;
+using MCE_Electronic_Orders;
+using System.Threading.Tasks;
 
 public class StocktakingController : Controller
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<StocktakingController> _logger;
     private readonly ModelContext _context;
-    public StocktakingController(IConfiguration configuration, ILogger<StocktakingController> logger, ModelContext context)
+    private readonly string _connectionString;
+    private readonly ILoggerFactory _loggerFactory;
+    public StocktakingController(IConfiguration configuration, ILogger<StocktakingController> logger, ModelContext context, ILoggerFactory loggerFactory)
     {
         _configuration = configuration;
         _logger = logger;
         _context = context;
+        _loggerFactory = loggerFactory;
+        _connectionString = _configuration.GetConnectionString("DefaultConnection");
     }
 
     [HttpGet]
-    public IActionResult Search()
+    public async Task<IActionResult> Search()
     {
-        var _market1 = (from OrdersMarkets in _context.OrdersMarkets
-                        select new SelectListItem
-                        {
-                            Text = OrdersMarkets.MarketName,
-                            Value = OrdersMarkets.StoreCode.ToString()
-                        }).ToList();
+        var helper = new MarketHelper(_connectionString, _loggerFactory.CreateLogger<MarketHelper>());
+        var markets = await helper.GetMarketsAsync();
 
-        if (_market1 == null || !_market1.Any())
+        if (markets == null || !markets.Any())
         {
-            _market1 = new List<SelectListItem>
+            markets = new List<SelectListItem>
         {
             new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
         };
         }
 
-        _market1 = _market1.OrderBy(v => v.Text).Distinct().ToList();
-        ViewBag.CompName = new MultiSelectList(_market1, "Value", "Text");
+        markets = markets.OrderBy(m => m.Text).ToList();
+
+        ViewBag.CompName = new MultiSelectList(markets, "Value", "Text");
         return View();
     }
+
+
 
 
     [HttpPost]

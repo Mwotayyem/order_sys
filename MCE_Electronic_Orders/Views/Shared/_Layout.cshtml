@@ -58,6 +58,25 @@
 
 
     <div class="container">
+        <!-- Loader Image Global -->
+        <div id="global-loader" style="
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.8);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+">
+            <img src="~/img/555.gif" alt="جار التحميل..." style="width: 150px; height: 150px;" />
+            <p style="margin-top: 15px; font-size: 18px; font-weight: bold; color: #333;">جار تحميل البيانات...</p>
+        </div>
+
+
         <main role="main" class="pb-3">
             @RenderBody()
             @* <div class="loader"></div> *@
@@ -268,5 +287,39 @@
             $(".loader").fadeOut(2000);
         });
     </script> *@
+    <script>
+        function showLoader() {
+            document.getElementById("global-loader").style.display = "flex";
+        }
+
+        function hideLoader() {
+            document.getElementById("global-loader").style.display = "none";
+        }
+
+        // إظهار اللودر تلقائيًا عند إرسال أي نموذج (Form)
+        document.addEventListener('DOMContentLoaded', function () {
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function () {
+                    showLoader();
+                });
+            });
+        });
+
+        // لو بدك تفعل اللودر عند أي طلب Ajax أيضًا:
+        $(document).ajaxStart(function () {
+            showLoader();
+        }).ajaxStop(function () {
+            hideLoader();
+        });
+    </script>
+    <script>
+        $(window).on('load', function () {
+            setTimeout(() => {
+                hideLoader();
+            }, 500);
+        });
+    </script>
+
 </body>
 </html>

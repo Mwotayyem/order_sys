@@ -13,6 +13,7 @@ using DocumentFormat.OpenXml.Office.Word;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -22,11 +23,15 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
+        private readonly string _connectionString;
+        private readonly ILogger<MarketHelper> _logger;
 
-        public ItemPricesController(ModelContext context, IConfiguration configuration)
+        public ItemPricesController(ModelContext context, IConfiguration configuration, ILogger<MarketHelper> logger)
         {
             _context = context;
             _configuration = configuration;
+            _connectionString = _configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         // GET: ItemPrices
@@ -185,11 +190,12 @@ namespace MCE_Electronic_Orders.Controllers
         return _context.ItemPrices.Any(e => e.ItemCode == id);
     }
         [HttpGet]
-        public IActionResult Performance()
+        public async Task<IActionResult> Performance()
         {
-            LoadMarkets();
+            await LoadMarketsAsync();
             return View();
         }
+
 
         [HttpPost]
         public IActionResult Performance([FromForm] string[] selectedMarket, [FromForm] DateTime startDate, [FromForm] DateTime endDate)
@@ -202,14 +208,14 @@ namespace MCE_Electronic_Orders.Controllers
                 if ((endDate - startDate).TotalDays > 7)
                 {
                     ViewBag.ErrorMessage = "لا يمكن اختيار فترة أكثر من 7 أيام.";
-                    LoadMarkets();
+                    LoadMarketsAsync();
                     return View();
                 }
 
                 if (selectedMarket == null || selectedMarket.Length != 1)
                 {
                     ViewBag.ErrorMessage = "يرجى اختيار سوق واحد فقط.";
-                    LoadMarkets();
+                    LoadMarketsAsync();
                     return View();
                 }
 
@@ -273,29 +279,36 @@ namespace MCE_Electronic_Orders.Controllers
                     TotalSales = salesResults.Sum(s => s.TotalSales)
                 };
 
-                LoadMarkets();
+                LoadMarketsAsync();
                 return View(viewModel);
             }
             catch (Exception ex)
             {
                 ViewBag.ErrorMessage = "حدث خطأ: " + ex.Message;
-                LoadMarkets();
+                LoadMarketsAsync();
                 return View();
             }
         }
-
-        private void LoadMarkets()
+        private async Task LoadMarketsAsync()
         {
-            var markets = (from OrdersMarkets in _context.OrdersMarkets
-                           select new SelectListItem
-                           {
-                               Text = OrdersMarkets.MarketName,
-                               Value = OrdersMarkets.StoreCode.ToString()
-                           }).ToList();
+            var helper = new MarketHelper(_connectionString, _logger);
+            var markets = await helper.GetMarketsAsync();
 
-            markets = markets.OrderBy(v => v.Text).Distinct().ToList();
             ViewBag.CompName = new MultiSelectList(markets, "Value", "Text");
         }
+
+        //private void LoadMarkets()
+        //{
+        //    var markets = (from OrdersMarkets in _context.OrdersMarkets
+        //                   select new SelectListItem
+        //                   {
+        //                       Text = OrdersMarkets.MarketName,
+        //                       Value = OrdersMarkets.StoreCode.ToString()
+        //                   }).ToList();
+
+        //    markets = markets.OrderBy(v => v.Text).Distinct().ToList();
+        //    ViewBag.CompName = new MultiSelectList(markets, "Value", "Text");
+        //}
 
         public class SalesResult
         {
