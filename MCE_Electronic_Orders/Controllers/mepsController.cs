@@ -695,18 +695,15 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult orange()
         {
             ApiResult model = null;
-
             if (TempData.ContainsKey("Result"))
             {
                 var json = TempData["Result"]?.ToString();
                 if (!string.IsNullOrEmpty(json))
                     model = JsonSerializer.Deserialize<ApiResult>(json);
             }
-
             ViewBag.Error = TempData["Error"];
             return View(model);
         }
-
 
         [HttpPost]
         public async Task<IActionResult> SearchNationalId(string nationalId)
@@ -726,11 +723,10 @@ namespace MCE_Electronic_Orders.Controllers
                 try
                 {
                     var response = await client.GetAsync($"/api/MEPS/CheckStatus?natId={nationalId}");
-
                     if (response.IsSuccessStatusCode)
                     {
                         var result = await response.Content.ReadFromJsonAsync<ApiResult>();
-                        TempData["Result"] = JsonSerializer.Serialize(result); // تخزين كنص
+                        TempData["Result"] = JsonSerializer.Serialize(result);
                     }
                     else
                     {
@@ -742,16 +738,162 @@ namespace MCE_Electronic_Orders.Controllers
                     TempData["Error"] = "حدث خطأ أثناء الاتصال: " + ex.Message;
                 }
             }
-
             return RedirectToAction("orange");
         }
 
+        // استعلام عن المستفيدين رفقاء السلاح
+        [HttpGet]
+        public IActionResult BeneficiariesComrades()
+        {
+            var beneficiaries = GetAllBeneficiaries();
+            ViewBag.Categories = new List<string> { "وريث", "امن عام", "متفرقة (جيش)" };
+            ViewBag.Message = TempData["Message"];
+            ViewBag.Error = TempData["Error"];
+            return View(beneficiaries);
+        }
+
+        // جلب جميع المستفيدين
+        private List<BeneficiaryComrade> GetAllBeneficiaries()
+        {
+            var beneficiaries = new List<BeneficiaryComrade>();
+
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                var command = new OracleCommand(@"
+                    SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+                    FROM BENEFICIARIES_COMRADES 
+                    ORDER BY CREATED_DATE DESC", connection);
+
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        beneficiaries.Add(new BeneficiaryComrade
+                        {
+                            Id = Convert.ToInt32(reader["ID"]),
+                            NationalId = reader["NATIONAL_ID"].ToString(),
+                            Phone = reader["PHONE"]?.ToString(),
+                            Name = reader["NAME"].ToString(),
+                            Category = reader["CATEGORY"].ToString(),
+                            CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
+                            ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
+                        });
+                    }
+                }
+            }
+
+            return beneficiaries;
+        }
+
+        // إضافة مستفيد جديد
+        [HttpPost]
+        public IActionResult AddBeneficiary(BeneficiaryComrade beneficiary)
+        {
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    using (var connection = new OracleConnection(_connectionString))
+                    {
+                        connection.Open();
+                        var command = new OracleCommand(@"
+                            INSERT INTO BENEFICIARIES_COMRADES (NATIONAL_ID, PHONE, NAME, CATEGORY) 
+                            VALUES (:nationalId, :phone, :name, :category)", connection);
+
+                        command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = beneficiary.NationalId;
+                        command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = beneficiary.Phone ?? (object)DBNull.Value;
+                        command.Parameters.Add(":name", OracleDbType.Varchar2).Value = beneficiary.Name;
+                        command.Parameters.Add(":category", OracleDbType.Varchar2).Value = beneficiary.Category;
+
+                        command.ExecuteNonQuery();
+                        TempData["Message"] = "تم إضافة المستفيد بنجاح";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    TempData["Error"] = "حدث خطأ أثناء إضافة المستفيد: " + ex.Message;
+                }
+            }
+            else
+            {
+                TempData["Error"] = "يرجى التأكد من صحة البيانات المدخلة";
+            }
+
+            return RedirectToAction("BeneficiariesComrades");
+        }
+
+        // تحديث مستفيد
+        [HttpPost]
+        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
+        {
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    connection.Open();
+                    var command = new OracleCommand(@"
+                        UPDATE BENEFICIARIES_COMRADES 
+                        SET NATIONAL_ID = :nationalId, PHONE = :phone, NAME = :name, 
+                            CATEGORY = :category, MODIFIED_DATE = SYSDATE 
+                        WHERE ID = :id", connection);
+
+                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+                    command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
+                    command.Parameters.Add(":name", OracleDbType.Varchar2).Value = name;
+                    command.Parameters.Add(":category", OracleDbType.Varchar2).Value = category;
+                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+
+                    int rowsAffected = command.ExecuteNonQuery();
+
+                    if (rowsAffected > 0)
+                        TempData["Message"] = "تم تحديث المستفيد بنجاح";
+                    else
+                        TempData["Error"] = "لم يتم العثور على المستفيد";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "حدث خطأ أثناء تحديث المستفيد: " + ex.Message;
+            }
+
+            return RedirectToAction("BeneficiariesComrades");
+        }
+
+        // حذف مستفيد
+        [HttpPost]
+        public IActionResult DeleteBeneficiary(int id)
+        {
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    connection.Open();
+                    var command = new OracleCommand("DELETE FROM BENEFICIARIES_COMRADES WHERE ID = :id", connection);
+                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+
+                    int rowsAffected = command.ExecuteNonQuery();
+
+                    if (rowsAffected > 0)
+                        TempData["Message"] = "تم حذف المستفيد بنجاح";
+                    else
+                        TempData["Error"] = "لم يتم العثور على المستفيد";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "حدث خطأ أثناء حذف المستفيد: " + ex.Message;
+            }
+
+            return RedirectToAction("BeneficiariesComrades");
+        }
+    }
 
 
 
 
 
-        public class Transaction
+    public class Transaction
         {
             public DateTime CURDATETIME { get; set; }
             public string RECEIPTNO { get; set; }
@@ -769,4 +911,3 @@ namespace MCE_Electronic_Orders.Controllers
             public List<Transaction> Transactions { get; set; }
         }
     }
-}

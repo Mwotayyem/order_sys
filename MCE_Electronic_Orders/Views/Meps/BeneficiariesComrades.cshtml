@@ -1,0 +1,361 @@
+﻿@model List<MCE_Electronic_Orders.Models.BeneficiaryComrade>
+@{
+    ViewData["Title"] = "المستفيدين رفقاء السلاح";
+}
+
+<div class="container-fluid" dir="rtl">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="card-title">المستفيدين رفقاء السلاح</h4>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+                        <i class="fas fa-plus"></i> إضافة مستفيد جديد
+                    </button>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(ViewBag.Message as string))
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @ViewBag.Message
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(ViewBag.Error as string))
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @ViewBag.Error
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped" id="beneficiariesTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>الرقم الوطني</th>
+                                    <th>الهاتف</th>
+                                    <th>الاسم</th>
+                                    <th>الفئة</th>
+                                    <th>تاريخ الإضافة</th>
+                                    <th>العمليات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model != null && Model.Any())
+                                {
+                                    @foreach (var beneficiary in Model)
+                                    {
+                                        <tr id="row-@beneficiary.Id">
+                                            <td class="editable" data-field="nationalId" data-id="@beneficiary.Id">@beneficiary.NationalId</td>
+                                            <td class="editable" data-field="phone" data-id="@beneficiary.Id">@beneficiary.Phone</td>
+                                            <td class="editable" data-field="name" data-id="@beneficiary.Id">@beneficiary.Name</td>
+                                            <td class="editable-select" data-field="category" data-id="@beneficiary.Id">@beneficiary.Category</td>
+                                            <td>@beneficiary.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                <button type="button" class="btn btn-sm btn-warning edit-btn" data-id="@beneficiary.Id">
+                                                    <i class="fas fa-edit"></i> تعديل
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-danger delete-btn" data-id="@beneficiary.Id">
+                                                    <i class="fas fa-trash"></i> حذف
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-success save-btn" data-id="@beneficiary.Id" style="display: none;">
+                                                    <i class="fas fa-save"></i> حفظ
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-secondary cancel-btn" data-id="@beneficiary.Id" style="display: none;">
+                                                    <i class="fas fa-times"></i> إلغاء
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center">لا توجد بيانات</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal إضافة مستفيد جديد -->
+<!-- استبدل الـ Modal بهذا الكود -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalLabel">إضافة مستفيد جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="@Url.Action("AddBeneficiary", "Meps")" id="addBeneficiaryForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nationalId" class="form-label">الرقم الوطني <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="nationalId" name="NationalId"
+                               maxlength="10" pattern="[0-9]{10}" required
+                               placeholder="أدخل الرقم الوطني (10 أرقام)">
+                        <div class="invalid-feedback">
+                            يرجى إدخال رقم وطني صحيح مكون من 10 أرقام
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">الهاتف</label>
+                        <input type="text" class="form-control" id="phone" name="Phone"
+                               maxlength="20" placeholder="رقم الهاتف">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">الاسم <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="Name"
+                               maxlength="100" required placeholder="الاسم الكامل">
+                        <div class="invalid-feedback">
+                            يرجى إدخال الاسم
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">الفئة <span class="text-danger">*</span></label>
+                        <select class="form-select" id="category" name="Category" required>
+                            <option value="">اختر الفئة</option>
+                            <option value="وريث">وريث</option>
+                            <option value="امن عام">أمن عام</option>
+                            <option value="متفرقة (جيش)">متفرقة (جيش)</option>
+                        </select>
+                        <div class="invalid-feedback">
+                            يرجى اختيار الفئة
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> إضافة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- أضف هذا في نهاية صفحة BeneficiariesComrades.cshtml قبل إغلاق </body> -->
+<!-- Bootstrap CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+<!-- Bootstrap JavaScript -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<!-- إضافة أزرار JavaScript -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script>
+    $(document).ready(function() {
+        var originalValues = {};
+        var categories = @Html.Raw(Json.Serialize(ViewBag.Categories));
+
+        // تفعيل التعديل
+        $('.edit-btn').click(function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            // حفظ القيم الأصلية
+            originalValues[id] = {};
+            row.find('.editable, .editable-select').each(function() {
+                var field = $(this).data('field');
+                originalValues[id][field] = $(this).text().trim();
+
+                if ($(this).hasClass('editable-select')) {
+                    // تحويل إلى select للفئة
+                    var currentValue = $(this).text().trim();
+                    var selectHtml = '<select class="form-control temp-select">';
+                    categories.forEach(function(category) {
+                        var selected = category === currentValue ? 'selected' : '';
+                        selectHtml += '<option value="' + category + '" ' + selected + '>' + category + '</option>';
+                    });
+                    selectHtml += '</select>';
+                    $(this).html(selectHtml);
+                } else {
+                    // تحويل إلى input للحقول الأخرى
+                    var currentValue = $(this).text().trim();
+                    var maxLength = field === 'nationalId' ? '10' : (field === 'phone' ? '20' : '100');
+                    var inputType = 'text';
+                    $(this).html('<input type="' + inputType + '" class="form-control temp-input" value="' + currentValue + '" maxlength="' + maxLength + '">');
+                }
+            });
+
+            // إخفاء أزرار التعديل والحذف وإظهار أزرار الحفظ والإلغاء
+            $(this).hide();
+            row.find('.delete-btn').hide();
+            row.find('.save-btn, .cancel-btn').show();
+        });
+
+        // إلغاء التعديل
+        $('.cancel-btn').click(function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            // استرجاع القيم الأصلية
+            row.find('.editable, .editable-select').each(function() {
+                var field = $(this).data('field');
+                $(this).text(originalValues[id][field]);
+            });
+
+            // إظهار أزرار التعديل والحذف وإخفاء أزرار الحفظ والإلغاء
+            row.find('.edit-btn, .delete-btn').show();
+            row.find('.save-btn, .cancel-btn').hide();
+
+            delete originalValues[id];
+        });
+
+        // حفظ التعديل
+        $('.save-btn').click(function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            var nationalId = row.find('[data-field="nationalId"] input, [data-field="nationalId"] select').val() || row.find('[data-field="nationalId"]').text();
+            var phone = row.find('[data-field="phone"] input, [data-field="phone"] select').val() || row.find('[data-field="phone"]').text();
+            var name = row.find('[data-field="name"] input, [data-field="name"] select').val() || row.find('[data-field="name"]').text();
+            var category = row.find('[data-field="category"] select').val() || row.find('[data-field="category"]').text();
+
+            // التحقق من صحة البيانات
+            if (!nationalId || nationalId.length !== 10) {
+                alert('الرجاء إدخال رقم وطني صحيح مكون من 10 خانات');
+                return;
+            }
+
+            if (!name.trim()) {
+                alert('الرجاء إدخال الاسم');
+                return;
+            }
+
+            if (!category) {
+                alert('الرجاء اختيار الفئة');
+                return;
+            }
+
+            // إرسال البيانات للخادم
+            $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
+                id: id,
+                nationalId: nationalId,
+                phone: phone,
+                name: name,
+                category: category
+            }, function() {
+                location.reload();
+            }).fail(function() {
+                alert('حدث خطأ أثناء الحفظ');
+            });
+        });
+
+        // حذف المستفيد
+        $('.delete-btn').click(function() {
+            var id = $(this).data('id');
+
+            if (confirm('هل أنت متأكد من حذف هذا المستفيد؟')) {
+                $.post('@Url.Action("DeleteBeneficiary", "Meps")', {
+                    id: id
+                }, function() {
+                    location.reload();
+                }).fail(function() {
+                    alert('حدث خطأ أثناء الحذف');
+                });
+            }
+        });
+    });
+
+
+
+
+
+
+
+
+
+</script>
+<script>
+    $(document).ready(function() {
+        // تفعيل الـ Modal يدوياً
+        $('#addModal').modal({
+            backdrop: 'static',
+            keyboard: false
+        });
+
+        // عند الضغط على زر "إضافة مستفيد جديد"
+        $('[data-bs-toggle="modal"]').on('click', function(e) {
+            e.preventDefault();
+            $('#addModal').modal('show');
+        });
+
+        // التحقق من صحة النموذج قبل الإرسال
+        $('#addBeneficiaryForm').on('submit', function(e) {
+            var nationalId = $('#nationalId').val();
+            var name = $('#name').val();
+            var category = $('#category').val();
+
+            // إزالة الرسائل السابقة
+            $('.is-invalid').removeClass('is-invalid');
+
+            var isValid = true;
+
+            // التحقق من الرقم الوطني
+            if (!nationalId || nationalId.length !== 10 || !/^\d{10}$/.test(nationalId)) {
+                $('#nationalId').addClass('is-invalid');
+                isValid = false;
+            }
+
+            // التحقق من الاسم
+            if (!name || name.trim() === '') {
+                $('#name').addClass('is-invalid');
+                isValid = false;
+            }
+
+            // التحقق من الفئة
+            if (!category) {
+                $('#category').addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!isValid) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // مسح النموذج عند إغلاق الـ Modal
+        $('#addModal').on('hidden.bs.modal', function () {
+            $('#addBeneficiaryForm')[0].reset();
+            $('.is-invalid').removeClass('is-invalid');
+        });
+    });</script>
+<style>
+    .table td {
+        vertical-align: middle;
+    }
+
+    .temp-input, .temp-select {
+        width: 100%;
+        border: 1px solid #ddd;
+        padding: 5px;
+        border-radius: 4px;
+    }
+
+    .editable, .editable-select {
+        cursor: pointer;
+        min-height: 20px;
+    }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+        margin: 0 2px;
+    }
+</style>
