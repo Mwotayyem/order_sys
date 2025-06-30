@@ -298,7 +298,7 @@
             document.getElementById("global-loader").style.display = "none";
         }
 
-        // إظهار اللودر تلقائيًا عند إرسال أي نموذج (Form)
+        // لودر عند إرسال أي نموذج (submit)
         document.addEventListener('DOMContentLoaded', function () {
             const forms = document.querySelectorAll('form');
             forms.forEach(form => {
@@ -308,14 +308,21 @@
             });
         });
 
-        // لو بدك تفعل اللودر عند أي طلب Ajax أيضًا:
+        // لودر عند أي طلب Ajax (مع استثناء عناصر no-loader)
         $(document).ajaxStart(function () {
+            const activeElement = document.activeElement;
+
+            // إذا الزر أو العنصر الحالي فيه كلاس no-loader، لا تشغل اللودر
+            if (activeElement && activeElement.classList.contains("no-loader")) {
+                return;
+            }
+
             showLoader();
         }).ajaxStop(function () {
             hideLoader();
         });
-    </script>
-    <script>
+
+        // عند تحميل الصفحة بالكامل، أخفي اللودر (احتياطي)
         $(window).on('load', function () {
             setTimeout(() => {
                 hideLoader();

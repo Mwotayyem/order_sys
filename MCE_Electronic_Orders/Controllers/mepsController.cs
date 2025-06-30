@@ -706,43 +706,101 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
-        [HttpPost]
-        public async Task<IActionResult> SearchNationalId(string nationalId)
+        //[HttpPost]
+        //public async Task<IActionResult> SearchNationalId(string nationalId)
+        //{
+        //    if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
+        //    {
+        //        TempData["Error"] = "الرجاء إدخال رقم وطني مكون من 10 خانات.";
+        //        return RedirectToAction("orange");
+        //    }
+
+        //    using (var client = new HttpClient())
+        //    {
+        //        var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
+        //        client.BaseAddress = new Uri(baseUrl);
+        //        client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
+
+        //        try
+        //        {
+        //            var response = await client.GetAsync($"/api/MEPS/CheckStatus?natId={nationalId}");
+        //            if (response.IsSuccessStatusCode)
+        //            {
+        //                var result = await response.Content.ReadFromJsonAsync<ApiResult>();
+        //                TempData["Result"] = JsonSerializer.Serialize(result);
+        //            }
+        //            else
+        //            {
+        //                TempData["Error"] = "فشل في الاتصال بالسيرفر الخارجي.";
+        //            }
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            TempData["Error"] = "حدث خطأ أثناء الاتصال: " + ex.Message;
+        //        }
+        //    }
+        //    return RedirectToAction("orange");
+        //}
+
+        // استعلام عن المستفيدين رفقاء السلاح
+
+        private async Task<ApiResult> CheckNationalIdAsync(string nationalId)
         {
             if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
-            {
-                TempData["Error"] = "الرجاء إدخال رقم وطني مكون من 10 خانات.";
-                return RedirectToAction("orange");
-            }
+                return null;
 
             using (var client = new HttpClient())
             {
                 var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
                 client.BaseAddress = new Uri(baseUrl);
                 client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
+                client.Timeout = TimeSpan.FromSeconds(10); // إضافة timeout
 
                 try
                 {
                     var response = await client.GetAsync($"/api/MEPS/CheckStatus?natId={nationalId}");
                     if (response.IsSuccessStatusCode)
                     {
+                        var jsonContent = await response.Content.ReadAsStringAsync();
+
+                        // التحقق من أن المحتوى ليس فارغ
+                        if (string.IsNullOrWhiteSpace(jsonContent) || jsonContent.Trim() == "{}" || jsonContent.Trim() == "null")
+                        {
+                            return null;
+                        }
+
                         var result = await response.Content.ReadFromJsonAsync<ApiResult>();
-                        TempData["Result"] = JsonSerializer.Serialize(result);
+
+                        // التحقق من أن النتيجة تحتوي على بيانات فعلية
+                        if (result != null && !string.IsNullOrEmpty(result.Name))
+                        {
+                            return result;
+                        }
                     }
-                    else
+                    else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     {
-                        TempData["Error"] = "فشل في الاتصال بالسيرفر الخارجي.";
+                        // 404 يعني أن الرقم غير موجود في API
+                        return null;
                     }
+                }
+                catch (HttpRequestException httpEx)
+                {
+                    var logger = _loggerFactory.CreateLogger<MepsController>();
+                    logger.LogWarning(httpEx, "مشكلة في الاتصال بـ API للرقم الوطني: {NationalId}", nationalId);
+                }
+                catch (TaskCanceledException timeoutEx)
+                {
+                    var logger = _loggerFactory.CreateLogger<MepsController>();
+                    logger.LogWarning(timeoutEx, "انتهت مهلة الاتصال بـ API للرقم الوطني: {NationalId}", nationalId);
                 }
                 catch (Exception ex)
                 {
-                    TempData["Error"] = "حدث خطأ أثناء الاتصال: " + ex.Message;
+                    var logger = _loggerFactory.CreateLogger<MepsController>();
+                    logger.LogError(ex, "خطأ في فحص الرقم الوطني: {NationalId}", nationalId);
                 }
             }
-            return RedirectToAction("orange");
+            return null;
         }
-
-        // استعلام عن المستفيدين رفقاء السلاح
         [HttpGet]
         public IActionResult BeneficiariesComrades()
         {
@@ -750,6 +808,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.Categories = new List<string> { "وريث", "امن عام", "متفرقة (جيش)" };
             ViewBag.Message = TempData["Message"];
             ViewBag.Error = TempData["Error"];
+            ViewBag.ApiResult = TempData["ApiResult"] as string;
             return View(beneficiaries);
         }
 
@@ -762,9 +821,9 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 connection.Open();
                 var command = new OracleCommand(@"
-                    SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
-                    FROM COMMDIV.orange_cards 
-                    ORDER BY CREATED_DATE DESC", connection);
+            SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+            FROM COMMDIV.orange_cards 
+            ORDER BY CREATED_DATE DESC", connection);
 
                 using (var reader = command.ExecuteReader())
                 {
@@ -786,21 +845,40 @@ namespace MCE_Electronic_Orders.Controllers
 
             return beneficiaries;
         }
-
         // إضافة مستفيد جديد
         [HttpPost]
-        public IActionResult AddBeneficiary(BeneficiaryComrade beneficiary)
+        public async Task<IActionResult> AddBeneficiary(BeneficiaryComrade beneficiary)
         {
             if (ModelState.IsValid)
             {
                 try
                 {
+                    // التحقق من وجود الرقم في قاعدة البيانات المحلية أولاً
+                    if (IsNationalIdExists(beneficiary.NationalId))
+                    {
+                        TempData["Error"] = "هذا الرقم الوطني موجود مسبقاً في النظام المحلي";
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
+
+                    // فحص الرقم الوطني عبر API
+                    var apiResult = await CheckNationalIdAsync(beneficiary.NationalId);
+
+                    // إذا كان الرقم موجود في API الخارجي، منع الإضافة
+                    if (apiResult != null)
+                    {
+                        TempData["Error"] = $"هذا الشخص موجود بالفعل في النظام الخارجي - الاسم: {apiResult.Name}";
+                        TempData["ApiResult"] = JsonSerializer.Serialize(apiResult);
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
+
+                    // إضافة المستفيد إلى قاعدة البيانات
+                    // (فقط إذا كان غير موجود في API وغير موجود محلياً)
                     using (var connection = new OracleConnection(_connectionString))
                     {
                         connection.Open();
                         var command = new OracleCommand(@"
-                            INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY) 
-                            VALUES (:nationalId, :phone, :name, :category)", connection);
+                INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY) 
+                VALUES (:nationalId, :phone, :name, :category)", connection);
 
                         command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = beneficiary.NationalId;
                         command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = beneficiary.Phone ?? (object)DBNull.Value;
@@ -808,6 +886,7 @@ namespace MCE_Electronic_Orders.Controllers
                         command.Parameters.Add(":category", OracleDbType.Varchar2).Value = beneficiary.Category;
 
                         command.ExecuteNonQuery();
+
                         TempData["Message"] = "تم إضافة المستفيد بنجاح";
                     }
                 }
@@ -826,18 +905,44 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث مستفيد
         [HttpPost]
-        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
+        public async Task<IActionResult> UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
         {
             try
             {
+                // الحصول على الرقم الوطني الحالي
+                var currentNationalId = GetCurrentNationalId(id);
+
+                // إذا تم تغيير الرقم الوطني، فحص الرقم الجديد
+                if (currentNationalId != nationalId)
+                {
+                    // التحقق من عدم وجود الرقم الوطني الجديد في قاعدة البيانات المحلية
+                    if (IsNationalIdExists(nationalId, id))
+                    {
+                        TempData["Error"] = "هذا الرقم الوطني موجود مسبقاً في النظام المحلي";
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
+
+                    // فحص الرقم الوطني الجديد عبر API
+                    var apiResult = await CheckNationalIdAsync(nationalId);
+
+                    // إذا كان الرقم موجود في API الخارجي، منع التحديث
+                    if (apiResult != null)
+                    {
+                        TempData["Error"] = $"الرقم الوطني الجديد موجود في النظام الخارجي - الاسم: {apiResult.Name}";
+                        TempData["ApiResult"] = JsonSerializer.Serialize(apiResult);
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
+                }
+
+                // تحديث البيانات
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-                        UPDATE COMMDIV.orange_cards 
-                        SET NATIONAL_ID = :nationalId, PHONE = :phone, NAME = :name, 
-                            CATEGORY = :category, MODIFIED_DATE = SYSDATE 
-                        WHERE ID = :id", connection);
+            UPDATE COMMDIV.orange_cards 
+            SET NATIONAL_ID = :nationalId, PHONE = :phone, NAME = :name, 
+                CATEGORY = :category, MODIFIED_DATE = SYSDATE 
+            WHERE ID = :id", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
@@ -848,7 +953,7 @@ namespace MCE_Electronic_Orders.Controllers
                     int rowsAffected = command.ExecuteNonQuery();
 
                     if (rowsAffected > 0)
-                        TempData["Message"] = "تم تحديث المستفيد بنجاح";
+                        TempData["Message"] = "تم تحديث المستفيد بنجاح" + (currentNationalId != nationalId ? " وتم التحقق من الرقم الوطني الجديد" : "");
                     else
                         TempData["Error"] = "لم يتم العثور على المستفيد";
                 }
@@ -861,7 +966,7 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("BeneficiariesComrades");
         }
 
-       
+
         // حذف مستفيد
         [HttpPost]
         public IActionResult DeleteBeneficiary(int id)
@@ -889,7 +994,138 @@ namespace MCE_Electronic_Orders.Controllers
 
             return RedirectToAction("BeneficiariesComrades");
         }
-       
+
+        private string GetCurrentNationalId(int id)
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                var command = new OracleCommand("SELECT NATIONAL_ID FROM COMMDIV.orange_cards WHERE ID = :id", connection);
+                command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+                var result = command.ExecuteScalar();
+                return result?.ToString();
+            }
+        }
+        private bool IsNationalIdExists(string nationalId, int? excludeId = null)
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                var query = "SELECT COUNT(*) FROM COMMDIV.orange_cards WHERE NATIONAL_ID = :nationalId";
+                if (excludeId.HasValue)
+                    query += " AND ID != :excludeId";
+                var command = new OracleCommand(query, connection);
+                command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+                if (excludeId.HasValue)
+                    command.Parameters.Add(":excludeId", OracleDbType.Int32).Value = excludeId.Value;
+                var count = Convert.ToInt32(command.ExecuteScalar());
+                return count > 0;
+            }
+        }
+
+        // إضافة دالة للاستعلام المباشر عن رقم وطني (اختيارية)
+        [HttpPost]
+        public async Task<IActionResult> CheckNationalId(string nationalId)
+        {
+            var apiResult = await CheckNationalIdAsync(nationalId);
+
+            if (apiResult != null)
+            {
+                return Json(new
+                {
+                    success = true,
+                    name = apiResult.Name,
+                    status = apiResult.Stat == "is active" ? "فعالة" : "غير فعالة",
+                    inheritor = apiResult.Inheritor,
+                    cardType = apiResult.CardType
+                });
+            }
+
+            return Json(new { success = false, message = "لا يمكن التحقق من الرقم الوطني" });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ValidateNationalId(string nationalId, int? excludeId = null)
+        {
+            try
+            {
+                // التحقق من صحة الرقم الوطني
+                if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "الرقم الوطني يجب أن يكون مكوناً من 10 أرقام",
+                        existsInDatabase = false,
+                        existsInAPI = false
+                    });
+                }
+
+                // التحقق من وجود الرقم في قاعدة البيانات المحلية أولاً
+                bool existsInDatabase = IsNationalIdExists(nationalId, excludeId);
+
+                // فحص الرقم الوطني عبر API
+                var apiResult = await CheckNationalIdAsync(nationalId);
+                bool existsInAPI = (apiResult != null && !string.IsNullOrEmpty(apiResult.Name));
+
+                // المنطق الجديد للتحقق:
+
+                // 1. إذا كان الرقم موجود في قاعدة البيانات المحلية - رفض الإضافة
+                if (existsInDatabase)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "هذا الرقم الوطني موجود بالفعل في قاعدة البيانات المحلية",
+                        existsInDatabase = true,
+                        existsInAPI = existsInAPI
+                    });
+                }
+
+                // 2. إذا كان الرقم موجود في API الخارجي - رفض الإضافة
+                if (existsInAPI)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "هذا الشخص موجود بالفعل في النظام الخارجي ولا يمكن إضافته",
+                        existsInDatabase = false,
+                        existsInAPI = true,
+                        apiData = new
+                        {
+                            name = apiResult.Name,
+                            status = apiResult.Stat == "is active" ? "فعالة" : "غير فعالة",
+                            inheritor = apiResult.Inheritor,
+                            cardType = apiResult.CardType
+                        }
+                    });
+                }
+
+                // 3. إذا كان الرقم غير موجود في API وغير موجود محلياً - السماح بالإضافة
+                return Json(new
+                {
+                    success = true,
+                    message = "الرقم الوطني صالح ويمكن إضافته",
+                    existsInDatabase = false,
+                    existsInAPI = false
+                });
+            }
+            catch (Exception ex)
+            {
+                var logger = _loggerFactory.CreateLogger<MepsController>();
+                logger.LogError(ex, "خطأ في التحقق من الرقم الوطني: {NationalId}", nationalId);
+
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ أثناء التحقق من الرقم الوطني - سيتم السماح بالإضافة",
+                    existsInDatabase = false,
+                    existsInAPI = false,
+                    error = true
+                });
+            }
+        }
+
 
         public class Transaction
         {
