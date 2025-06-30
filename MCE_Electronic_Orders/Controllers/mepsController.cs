@@ -905,32 +905,33 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث مستفيد
         [HttpPost]
-        public async Task<IActionResult> UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
+        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
         {
             try
             {
-                // الحصول على الرقم الوطني الحالي
+                // التحقق من وجود المستفيد
                 var currentNationalId = GetCurrentNationalId(id);
+                if (currentNationalId == null)
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على المستفيد" });
+                }
 
-                // إذا تم تغيير الرقم الوطني، فحص الرقم الجديد
+                // إذا تم تغيير الرقم الوطني، التحقق منه
                 if (currentNationalId != nationalId)
                 {
-                    // التحقق من عدم وجود الرقم الوطني الجديد في قاعدة البيانات المحلية
                     if (IsNationalIdExists(nationalId, id))
                     {
-                        TempData["Error"] = "هذا الرقم الوطني موجود مسبقاً في النظام المحلي";
-                        return RedirectToAction("BeneficiariesComrades");
+                        return Json(new { success = false, message = "الرقم الوطني موجود مسبقاً" });
                     }
 
-                    // فحص الرقم الوطني الجديد عبر API
-                    var apiResult = await CheckNationalIdAsync(nationalId);
-
-                    // إذا كان الرقم موجود في API الخارجي، منع التحديث
+                    var apiResult = CheckNationalIdAsync(nationalId).Result;
                     if (apiResult != null)
                     {
-                        TempData["Error"] = $"الرقم الوطني الجديد موجود في النظام الخارجي - الاسم: {apiResult.Name}";
-                        TempData["ApiResult"] = JsonSerializer.Serialize(apiResult);
-                        return RedirectToAction("BeneficiariesComrades");
+                        return Json(new
+                        {
+                            success = false,
+                            message = $"الرقم الوطني موجود في النظام الخارجي - الاسم: {apiResult.Name}"
+                        });
                     }
                 }
 
@@ -939,10 +940,13 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-            UPDATE COMMDIV.orange_cards 
-            SET NATIONAL_ID = :nationalId, PHONE = :phone, NAME = :name, 
-                CATEGORY = :category, MODIFIED_DATE = SYSDATE 
-            WHERE ID = :id", connection);
+                UPDATE COMMDIV.orange_cards 
+                SET NATIONAL_ID = :nationalId, 
+                    PHONE = :phone, 
+                    NAME = :name, 
+                    CATEGORY = :category, 
+                    MODIFIED_DATE = SYSDATE 
+                WHERE ID = :id", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
@@ -952,22 +956,21 @@ namespace MCE_Electronic_Orders.Controllers
 
                     int rowsAffected = command.ExecuteNonQuery();
 
-                    if (rowsAffected > 0)
-                        TempData["Message"] = "تم تحديث المستفيد بنجاح" + (currentNationalId != nationalId ? " وتم التحقق من الرقم الوطني الجديد" : "");
-                    else
-                        TempData["Error"] = "لم يتم العثور على المستفيد";
+                    if (rowsAffected == 0)
+                    {
+                        return Json(new { success = false, message = "لم يتم العثور على المستفيد" });
+                    }
                 }
+
+                return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "حدث خطأ أثناء تحديث المستفيد: " + ex.Message;
+                //_logger.LogError(ex, "خطأ في تحديث المستفيد");
+                return Json(new { success = false, message = "حدث خطأ أثناء التحديث: " + ex.Message });
             }
-
-            return RedirectToAction("BeneficiariesComrades");
         }
 
-
-        // حذف مستفيد
         [HttpPost]
         public IActionResult DeleteBeneficiary(int id)
         {
@@ -981,20 +984,20 @@ namespace MCE_Electronic_Orders.Controllers
 
                     int rowsAffected = command.ExecuteNonQuery();
 
-                    if (rowsAffected > 0)
-                        TempData["Message"] = "تم حذف المستفيد بنجاح";
-                    else
-                        TempData["Error"] = "لم يتم العثور على المستفيد";
+                    if (rowsAffected == 0)
+                    {
+                        return Json(new { success = false, message = "لم يتم العثور على المستفيد" });
+                    }
                 }
+
+                return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                TempData["Error"] = "حدث خطأ أثناء حذف المستفيد: " + ex.Message;
+                //_logger.LogError(ex, "خطأ في حذف المستفيد");
+                return Json(new { success = false, message = "حدث خطأ أثناء الحذف: " + ex.Message });
             }
-
-            return RedirectToAction("BeneficiariesComrades");
         }
-
         private string GetCurrentNationalId(int id)
         {
             using (var connection = new OracleConnection(_connectionString))
@@ -1049,46 +1052,41 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                // التحقق من صحة الرقم الوطني
-                if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
+                // 1. التحقق من الصيغة
+                if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10 || !nationalId.All(char.IsDigit))
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "الرقم الوطني يجب أن يكون مكوناً من 10 أرقام",
+                        message = "صيغة الرقم الوطني غير صحيحة",
                         existsInDatabase = false,
                         existsInAPI = false
                     });
                 }
 
-                // التحقق من وجود الرقم في قاعدة البيانات المحلية أولاً
-                bool existsInDatabase = IsNationalIdExists(nationalId, excludeId);
-
-                // فحص الرقم الوطني عبر API
-                var apiResult = await CheckNationalIdAsync(nationalId);
-                bool existsInAPI = (apiResult != null && !string.IsNullOrEmpty(apiResult.Name));
-
-                // المنطق الجديد للتحقق:
-
-                // 1. إذا كان الرقم موجود في قاعدة البيانات المحلية - رفض الإضافة
-                if (existsInDatabase)
+                // 2. التحقق من وجوده محلياً
+                bool existsInDb = IsNationalIdExists(nationalId, excludeId);
+                if (existsInDb)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "هذا الرقم الوطني موجود بالفعل في قاعدة البيانات المحلية",
+                        message = "الرقم الوطني موجود مسبقاً في النظام المحلي",
                         existsInDatabase = true,
-                        existsInAPI = existsInAPI
+                        existsInAPI = false
                     });
                 }
 
-                // 2. إذا كان الرقم موجود في API الخارجي - رفض الإضافة
-                if (existsInAPI)
+                // 3. التحقق من وجوده في API
+                var apiResult = await CheckNationalIdAsync(nationalId);
+                bool existsInApi = apiResult != null && !string.IsNullOrEmpty(apiResult.Name);
+
+                if (existsInApi)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "هذا الشخص موجود بالفعل في النظام الخارجي ولا يمكن إضافته",
+                        message = "الرقم الوطني موجود في النظام الخارجي",
                         existsInDatabase = false,
                         existsInAPI = true,
                         apiData = new
@@ -1101,26 +1099,22 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-                // 3. إذا كان الرقم غير موجود في API وغير موجود محلياً - السماح بالإضافة
+                // 4. الرقم صالح للإضافة
                 return Json(new
                 {
                     success = true,
-                    message = "الرقم الوطني صالح ويمكن إضافته",
+                    message = "يمكن إضافة هذا الرقم الوطني",
                     existsInDatabase = false,
                     existsInAPI = false
                 });
             }
             catch (Exception ex)
             {
-                var logger = _loggerFactory.CreateLogger<MepsController>();
-                logger.LogError(ex, "خطأ في التحقق من الرقم الوطني: {NationalId}", nationalId);
-
+                //_logger.LogError(ex, "خطأ في التحقق من الرقم الوطني");
                 return Json(new
                 {
                     success = false,
-                    message = "حدث خطأ أثناء التحقق من الرقم الوطني - سيتم السماح بالإضافة",
-                    existsInDatabase = false,
-                    existsInAPI = false,
+                    message = "حدث خطأ أثناء التحقق",
                     error = true
                 });
             }

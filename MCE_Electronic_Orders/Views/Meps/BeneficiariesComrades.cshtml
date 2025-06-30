@@ -81,37 +81,28 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @if (Model != null && Model.Any())
+                                @foreach (var beneficiary in Model)
                                 {
-                                    @foreach (var beneficiary in Model)
-                                    {
-                                        <tr id="row-@beneficiary.Id">
-                                            <td class="editable" data-field="nationalId" data-id="@beneficiary.Id">@beneficiary.NationalId</td>
-                                            <td class="editable" data-field="phone" data-id="@beneficiary.Id">@beneficiary.Phone</td>
-                                            <td class="editable" data-field="name" data-id="@beneficiary.Id">@beneficiary.Name</td>
-                                            <td class="editable-select" data-field="category" data-id="@beneficiary.Id">@beneficiary.Category</td>
-                                            <td>@beneficiary.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
-                                            <td>
-                                                <button type="button" class="btn btn-sm btn-warning edit-btn" data-id="@beneficiary.Id">
-                                                    <i class="fas fa-edit"></i> تعديل
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-danger delete-btn" data-id="@beneficiary.Id">
-                                                    <i class="fas fa-trash"></i> حذف
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-success save-btn" data-id="@beneficiary.Id" style="display: none;">
-                                                    <i class="fas fa-save"></i> حفظ
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-secondary cancel-btn" data-id="@beneficiary.Id" style="display: none;">
-                                                    <i class="fas fa-times"></i> إلغاء
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    }
-                                }
-                                else
-                                {
-                                    <tr>
-                                        <td colspan="6" class="text-center">لا توجد بيانات</td>
+                                    <tr id="row-@beneficiary.Id">
+                                        <td class="editable" data-field="nationalId" data-id="@beneficiary.Id">@beneficiary.NationalId</td>
+                                        <td class="editable" data-field="phone" data-id="@beneficiary.Id">@beneficiary.Phone</td>
+                                        <td class="editable" data-field="name" data-id="@beneficiary.Id">@beneficiary.Name</td>
+                                        <td class="editable-select" data-field="category" data-id="@beneficiary.Id">@beneficiary.Category</td>
+                                        <td>@beneficiary.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning edit-btn" data-id="@beneficiary.Id">
+                                                <i class="fas fa-edit"></i> تعديل
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-danger delete-btn" data-id="@beneficiary.Id">
+                                                <i class="fas fa-trash"></i> حذف
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-success save-btn" data-id="@beneficiary.Id" style="display: none;">
+                                                <i class="fas fa-save"></i> حفظ
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-secondary cancel-btn" data-id="@beneficiary.Id" style="display: none;">
+                                                <i class="fas fa-times"></i> إلغاء
+                                            </button>
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
@@ -213,293 +204,300 @@
 <script src="~/js/xlsx.full.min.js"></script>
 
 <script>
-    $(document).ready(function() {
+         $(document).ready(function() {
         var originalValues = {};
         var categories = @Html.Raw(Json.Serialize(ViewBag.Categories));
         var isNationalIdValid = false;
         var nationalIdTimeout;
 
         // دالة فحص الرقم الوطني التلقائي
-       function validateNationalIdAuto(nationalId, excludeId = null) {
-        if (!nationalId || nationalId.length !== 10) {
-            showNationalIdValidation('error', 'يرجى إدخال رقم وطني صحيح مكون من 10 أرقام');
+        function validateNationalIdAuto(nationalId, excludeId = null) {
+            // إعادة تعيين الحالة
             isNationalIdValid = false;
             updateSubmitButton();
-            return;
-        }
 
-        // عرض مؤشر التحميل
-        showNationalIdValidation('loading', 'جاري التحقق من الرقم الوطني...');
+            if (!nationalId || nationalId.length !== 10) {
+                showNationalIdValidation('error', 'الرقم الوطني يجب أن يكون مكوناً من 10 أرقام');
+                return;
+            }
 
-        $.ajax({
-            url: '@Url.Action("ValidateNationalId", "Meps")',
-            type: 'POST',
-            data: {
-                nationalId: nationalId,
-                excludeId: excludeId
-            },
-            timeout: 15000, // 15 ثانية timeout
-            success: function(response) {
-                console.log('API Response:', response); // للتصحيح
+            showNationalIdValidation('loading', 'جاري التحقق من الرقم الوطني...');
 
-                if (response && typeof response === 'object') {
-
-                    // الحالة 1: الرقم صالح للإضافة (غير موجود في API وغير موجود محلياً)
-                    if (response.success === true && response.existsInDatabase === false && response.existsInAPI === false) {
-                        showNationalIdValidation('success', 'الرقم الوطني صالح ويمكن إضافته');
-                        $('#nationalIdResult').hide();
+            $.ajax({
+                url: '@Url.Action("ValidateNationalId", "Meps")',
+                type: 'POST',
+                data: {
+                    nationalId: nationalId,
+                    excludeId: excludeId
+                },
+                timeout: 10000,
+                success: function(response) {
+                    if (response.success === true) {
+                        // الحالة 1: مسموح بالإضافة
+                        showNationalIdValidation('success', 'الرقم الوطني صالح للإضافة');
                         isNationalIdValid = true;
-                    }
-                    // الحالة 2: الرقم موجود في قاعدة البيانات المحلية
-                    else if (response.existsInDatabase === true) {
-                        showNationalIdValidation('error', 'هذا الرقم الوطني موجود بالفعل في قاعدة البيانات المحلية');
                         $('#nationalIdResult').hide();
-                        isNationalIdValid = false;
                     }
-                    // الحالة 3: الرقم موجود في API الخارجي
-                    else if (response.existsInAPI === true) {
-                        showNationalIdValidation('error', 'هذا الشخص موجود بالفعل في النظام الخارجي ولا يمكن إضافته');
+                    else if (response.existsInDatabase) {
+                        // الحالة 2: موجود محلياً
+                        showNationalIdValidation('error', 'الرقم الوطني موجود مسبقاً في النظام المحلي');
+                        isNationalIdValid = false;
+                        $('#nationalIdResult').hide();
+                    }
+                    else if (response.existsInAPI) {
+                        // الحالة 3: موجود في API
+                        showNationalIdValidation('error', 'الرقم الوطني موجود في النظام الخارجي - ممنوع الإضافة');
 
-                        // عرض تفاصيل الشخص من API إذا كانت متوفرة
-                        if (response.apiData && response.apiData.name) {
-                            $('#resultName').text(response.apiData.name || 'غير متوفر');
-                            $('#resultStatus').text(response.apiData.status || 'غير متوفر');
-                            $('#resultInheritor').text(response.apiData.inheritor || 'غير متوفر');
-                            $('#resultCardType').text(response.apiData.cardType || 'غير متوفر');
-                            $('#nationalIdResult').show();
-
-                            // تغيير لون النتيجة إلى أحمر للدلالة على الخطأ
-                            $('#nationalIdResult').removeClass('alert-info').addClass('alert-danger');
-                            $('#nationalIdResult h6').html('<i class="fas fa-exclamation-triangle"></i> تفاصيل الرقم الوطني (موجود في النظام الخارجي):');
-                        } else {
-                            $('#nationalIdResult').hide();
+                        // عرض بيانات API
+                        if (response.apiData) {
+                            $('#resultName').text(response.apiData.name || 'غير معروف');
+                            $('#resultStatus').text(response.apiData.status || 'غير معروف');
+                            $('#resultInheritor').text(response.apiData.inheritor || 'غير معروف');
+                            $('#resultCardType').text(response.apiData.cardType || 'غير معروف');
+                            $('#nationalIdResult').show()
+                                .removeClass('alert-info')
+                                .addClass('alert-danger');
                         }
                         isNationalIdValid = false;
                     }
-                    // الحالة 4: خطأ في النظام ولكن يمكن المتابعة
-                    else if (response.error === true) {
-                        showNationalIdValidation('warning', response.message || 'حدث خطأ في التحقق - يمكن المتابعة');
-                        $('#nationalIdResult').hide();
-                        isNationalIdValid = true; // السماح بالمتابعة في حالة خطأ النظام
-                    }
-                    // الحالة 5: خطأ عام
                     else {
-                        showNationalIdValidation('error', response.message || 'حدث خطأ أثناء التحقق من الرقم الوطني');
-                        $('#nationalIdResult').hide();
+                        // الحالة 4: خطأ غير متوقع
+                        showNationalIdValidation('warning', 'لا يمكن التحقق من الرقم الوطني حالياً');
                         isNationalIdValid = false;
                     }
-                } else {
-                    // استجابة غير صحيحة من الخادم
-                    showNationalIdValidation('warning', 'خطأ في استجابة الخادم - يمكن المحاولة مرة أخرى');
-                    $('#nationalIdResult').hide();
+                    updateSubmitButton();
+                },
+                error: function() {
+                    showNationalIdValidation('warning', 'تعذر الاتصال بالخادم للتحقق');
                     isNationalIdValid = false;
+                    updateSubmitButton();
                 }
+            });
+        }
+            // معالجة زر التعديل
+    $(document).on('click', '.edit-btn', function() {
+        var id = $(this).data('id');
+        var row = $('#row-' + id);
 
-                updateSubmitButton();
-            },
-            error: function(xhr, status, error) {
-                console.error('AJAX Error:', xhr, status, error);
+        // حفظ القيم الأصلية
+        originalValues[id] = {
+            nationalId: row.find('[data-field="nationalId"]').text(),
+            phone: row.find('[data-field="phone"]').text(),
+            name: row.find('[data-field="name"]').text(),
+            category: row.find('[data-field="category"]').text()
+        };
 
-                if (status === 'timeout') {
-                    showNationalIdValidation('warning', 'انتهت مهلة الاتصال - يرجى المحاولة مرة أخرى');
-                } else if (xhr.status === 0) {
-                    showNationalIdValidation('warning', 'مشكلة في الاتصال بالخادم - يرجى التحقق من الاتصال');
-                } else {
-                    showNationalIdValidation('warning', 'حدث خطأ في الاتصال - يمكن المحاولة مرة أخرى');
-                }
+        // تحويل الحقول إلى حقول قابلة للتعديل
+        row.find('[data-field="nationalId"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].nationalId + '">');
+        row.find('[data-field="phone"]').html('<input type="text" class="form-control temp-input" value="' + (originalValues[id].phone || '') + '">');
+        row.find('[data-field="name"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].name + '">');
 
-                $('#nationalIdResult').hide();
-                isNationalIdValid = false;
-                updateSubmitButton();
-            }
+        // إنشاء dropdown للفئة
+        var categorySelect = '<select class="form-select temp-select">';
+        categories.forEach(function(cat) {
+            categorySelect += '<option value="' + cat + '"' + (cat === originalValues[id].category ? ' selected' : '') + '>' + cat + '</option>';
         });
-    }
+        categorySelect += '</select>';
+        row.find('[data-field="category"]').html(categorySelect);
 
-        
-    ////////////
-        // دالة عرض نتيجة التحقق
-            function showNationalIdValidation(type, message) {
-        var validationDiv = $('#nationalIdValidation');
-        validationDiv.removeClass('alert-success alert-danger alert-info alert-warning');
-
-        if (type === 'success') {
-            validationDiv.addClass('alert alert-success').html('<i class="fas fa-check-circle"></i> ' + message);
-        } else if (type === 'error') {
-            validationDiv.addClass('alert alert-danger').html('<i class="fas fa-exclamation-circle"></i> ' + message);
-        } else if (type === 'loading') {
-            validationDiv.addClass('alert alert-info').html('<i class="fas fa-spinner fa-spin"></i> ' + message);
-        } else if (type === 'warning') {
-            validationDiv.addClass('alert alert-warning').html('<i class="fas fa-exclamation-triangle"></i> ' + message);
-        }
-
-        validationDiv.show();
-    }
-        function updateSubmitButton() {
-        var nationalId = $('#nationalId').val().trim();
-        var name = $('#name').val().trim();
-        var category = $('#category').val();
-
-        // تفعيل الزر فقط إذا كانت جميع الشروط متحققة
-        var isFormValid = isNationalIdValid &&
-                          nationalId.length === 10 &&
-                          name.length > 0 &&
-                          category.length > 0;
-
-        $('#submitBtn').prop('disabled', !isFormValid);
-
-        // تغيير لون الزر حسب الحالة
-        if (isFormValid) {
-            $('#submitBtn').removeClass('btn-secondary').addClass('btn-primary');
-        } else {
-            $('#submitBtn').removeClass('btn-primary').addClass('btn-secondary');
-        }
-    }
-        // دالة تحديث حالة زر الإرسال
-    $(document).ready(function() {
-    var originalValues = {};
-    var categories = @Html.Raw(Json.Serialize(ViewBag.Categories));
-    var isNationalIdValid = false;
-    var nationalIdTimeout;
-
-    // فحص الرقم الوطني عند الكتابة (مع تأخير)
-    $('#nationalId').on('input', function() {
-        var nationalId = $(this).val().replace(/\D/g, ''); // إزالة أي أحرف غير رقمية
-        $(this).val(nationalId); // تحديث القيمة لتحتوي على أرقام فقط
-
-        // إلغاء المهلة السابقة
-        clearTimeout(nationalIdTimeout);
-
-
-        // إخفاء النتائج السابقة
-        $('#nationalIdResult').hide().removeClass('alert-danger').addClass('alert-info');
-        $('#nationalIdResult h6').html('<i class="fas fa-info-circle"></i> نتيجة فحص الرقم الوطني:');
-        $('#nationalIdValidation').hide();
-        isNationalIdValid = false;
-        updateSubmitButton();
-
-
-        // تحديد مهلة جديدة للفحص
-        if (nationalId.length > 0) {
-            nationalIdTimeout = setTimeout(function() {
-                if (nationalId.length === 10) {
-                    validateNationalIdAuto(nationalId);
-                } else if (nationalId.length > 0) {
-                    showNationalIdValidation('error', 'الرقم الوطني يجب أن يكون 10 أرقام');
-                }
-            }, 1000); // تأخير ثانية واحدة لتجنب الطلبات المتكررة
-        }
+        // إظهار أزرار الحفظ والإلغاء وإخفاء زر التعديل
+        $(this).hide();
+        row.find('.delete-btn').hide();
+        row.find('.save-btn').show();
+        row.find('.cancel-btn').show();
     });
 
-    // فحص الحقول الأخرى
-    $('#name, #category').on('input change', function() {
-         updateSubmitButton();
-     });
+    // معالجة زر الإلغاء
+    $(document).on('click', '.cancel-btn', function() {
+        var id = $(this).data('id');
+        var row = $('#row-' + id);
 
-    // منع إرسال النموذج إذا لم يتم التحقق من الرقم الوطني
-    // منع إرسال النموذج إذا لم يتم التحقق من الرقم الوطني
-    $('#addBeneficiaryForm').on('submit', function(e) {
-        if (!isNationalIdValid) {
-            e.preventDefault();
-            showNationalIdValidation('error', 'يرجى التأكد من صحة الرقم الوطني قبل المتابعة');
-            return false;
-        }
+        // استعادة القيم الأصلية
+        row.find('[data-field="nationalId"]').text(originalValues[id].nationalId);
+        row.find('[data-field="phone"]').text(originalValues[id].phone || '');
+        row.find('[data-field="name"]').text(originalValues[id].name);
+        row.find('[data-field="category"]').text(originalValues[id].category);
 
-        // التحقق النهائي من جميع الحقول
-        var nationalId = $('#nationalId').val().trim();
-        var name = $('#name').val().trim();
-        var category = $('#category').val();
+        // إظهار زر التعديل وإخفاء أزرار الحفظ والإلغاء
+        row.find('.edit-btn').show();
+        row.find('.delete-btn').show();
+        row.find('.save-btn').hide();
+        row.find('.cancel-btn').hide();
+    });
 
-        if (nationalId.length !== 10) {
-            e.preventDefault();
-            alert('يرجى إدخال رقم وطني صحيح مكون من 10 أرقام');
-            return false;
+    // معالجة زر الحفظ
+    $(document).on('click', '.save-btn', function() {
+        var id = $(this).data('id');
+        var row = $('#row-' + id);
+
+        // جمع القيم الجديدة
+        var nationalId = row.find('[data-field="nationalId"] input').val();
+        var phone = row.find('[data-field="phone"] input').val();
+        var name = row.find('[data-field="name"] input').val();
+        var category = row.find('[data-field="category"] select').val();
+
+        // التحقق من القيم المطلوبة
+        if (!nationalId || nationalId.length !== 10) {
+            alert('الرقم الوطني يجب أن يكون مكوناً من 10 أرقام');
+            return;
         }
 
         if (!name) {
-            e.preventDefault();
-            alert('يرجى إدخال الاسم');
-            return false;
+            alert('الاسم مطلوب');
+            return;
         }
 
         if (!category) {
-            e.preventDefault();
-            alert('يرجى اختيار الفئة');
-            return false;
+            alert('الفئة مطلوبة');
+            return;
         }
 
-        // إظهار مؤشر تحميل أثناء الإرسال
-        $('#submitBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الإضافة...');
+        // إرسال البيانات للتحديث
+        $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
+            id: id,
+            nationalId: nationalId,
+            phone: phone,
+            name: name,
+            category: category
+        }, function(response) {
+            if (response.success) {
+                // تحديث الصف بالقيم الجديدة
+                row.find('[data-field="nationalId"]').text(nationalId);
+                row.find('[data-field="phone"]').text(phone || '');
+                row.find('[data-field="name"]').text(name);
+                row.find('[data-field="category"]').text(category);
+
+                // إعادة عرض الأزرار
+                row.find('.edit-btn').show();
+                row.find('.delete-btn').show();
+                row.find('.save-btn').hide();
+                row.find('.cancel-btn').hide();
+
+                alert('تم التحديث بنجاح');
+            } else {
+                alert(response.message || 'حدث خطأ أثناء التحديث');
+            }
+        }).fail(function() {
+            alert('حدث خطأ في الاتصال بالخادم');
+        });
     });
 
-            // إرسال البيانات للخادم (التحقق من API يتم في الخادم)
-            $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
-                id: id,
-                nationalId: nationalId,
-                phone: phone,
-                name: name,
-                category: category
-            }, function() {
-                location.reload();
-            }).fail(function() {
-                alert('حدث خطأ أثناء الحفظ');
-            });
+    // معالجة زر الحذف
+    $(document).on('click', '.delete-btn', function() {
+        if (!confirm('هل أنت متأكد من حذف هذا المستفيد؟')) {
+            return;
+        }
+
+        var id = $(this).data('id');
+
+        $.post('@Url.Action("DeleteBeneficiary", "Meps")', { id: id }, function(response) {
+            if (response.success) {
+                $('#row-' + id).remove();
+                alert('تم الحذف بنجاح');
+            } else {
+                alert(response.message || 'حدث خطأ أثناء الحذف');
+            }
+        }).fail(function() {
+            alert('حدث خطأ في الاتصال بالخادم');
         });
+    });
+        // دالة عرض نتيجة التحقق
+        function showNationalIdValidation(type, message) {
+            var validationDiv = $('#nationalIdValidation');
+            validationDiv.removeClass('alert-success alert-danger alert-info alert-warning');
 
-        // حذف المستفيد
-        $('.delete-btn').click(function() {
-            var id = $(this).data('id');
+            if (type === 'success') {
+                validationDiv.addClass('alert alert-success').html('<i class="fas fa-check-circle"></i> ' + message);
+            } else if (type === 'error') {
+                validationDiv.addClass('alert alert-danger').html('<i class="fas fa-exclamation-circle"></i> ' + message);
+            } else if (type === 'loading') {
+                validationDiv.addClass('alert alert-info').html('<i class="fas fa-spinner fa-spin"></i> ' + message);
+            } else if (type === 'warning') {
+                validationDiv.addClass('alert alert-warning').html('<i class="fas fa-exclamation-triangle"></i> ' + message);
+            }
 
-            if (confirm('هل أنت متأكد من حذف هذا المستفيد؟')) {
-                $.post('@Url.Action("DeleteBeneficiary", "Meps")', {
-                    id: id
-                }, function() {
-                    location.reload();
-                }).fail(function() {
-                    alert('حدث خطأ أثناء الحذف');
-                });
+            validationDiv.show();
+            $('#submitBtn').prop('disabled', true);
+        }
+
+        // دالة تحديث حالة زر الإرسال
+        function updateSubmitButton() {
+            var nationalId = $('#nationalId').val().trim();
+            var name = $('#name').val().trim();
+            var category = $('#category').val();
+
+            // تفعيل الزر فقط إذا كانت جميع الشروط متحققة
+            var isFormValid = isNationalIdValid &&
+                             nationalId.length === 10 &&
+                             name.length > 0 &&
+                             category.length > 0;
+
+            $('#submitBtn').prop('disabled', !isFormValid);
+
+            // تغيير لون الزر حسب الحالة
+            if (isFormValid) {
+                $('#submitBtn').removeClass('btn-secondary').addClass('btn-primary');
+            } else {
+                $('#submitBtn').removeClass('btn-primary').addClass('btn-secondary');
+            }
+        }
+
+        // فحص الرقم الوطني عند الكتابة (مع تأخير)
+        $('#nationalId').on('input', function() {
+            var nationalId = $(this).val().replace(/\D/g, ''); // إزالة أي أحرف غير رقمية
+            $(this).val(nationalId); // تحديث القيمة لتحتوي على أرقام فقط
+
+            // إلغاء المهلة السابقة
+            clearTimeout(nationalIdTimeout);
+
+            // إخفاء النتائج السابقة
+            $('#nationalIdResult').hide().removeClass('alert-danger').addClass('alert-info');
+            $('#nationalIdResult h6').html('<i class="fas fa-info-circle"></i> نتيجة فحص الرقم الوطني:');
+            $('#nationalIdValidation').hide();
+            isNationalIdValid = false;
+            updateSubmitButton();
+
+            // تحديد مهلة جديدة للفحص
+            if (nationalId.length > 0) {
+                nationalIdTimeout = setTimeout(function() {
+                    if (nationalId.length === 10) {
+                        validateNationalIdAuto(nationalId);
+                    } else if (nationalId.length > 0) {
+                        showNationalIdValidation('error', 'الرقم الوطني يجب أن يكون 10 أرقام');
+                    }
+                }, 1000); // تأخير ثانية واحدة لتجنب الطلبات المتكررة
             }
         });
 
-        // تفعيل الـ Modal يدوياً
-        $('#addModal').modal({
-            backdrop: 'static',
-            keyboard: false
-        });
-
-        // عند الضغط على زر "إضافة مستفيد جديد"
-        $('[data-bs-toggle="modal"]').on('click', function(e) {
-            e.preventDefault();
-            $('#addModal').modal('show');
+        // فحص الحقول الأخرى
+        $('#name, #category').on('input change', function() {
+            updateSubmitButton();
         });
 
         // منع إرسال النموذج إذا لم يتم التحقق من الرقم الوطني
         $('#addBeneficiaryForm').on('submit', function(e) {
             if (!isNationalIdValid) {
                 e.preventDefault();
-                alert('يرجى التأكد من صحة الرقم الوطني قبل المتابعة');
+                showNationalIdValidation('error', 'يجب التحقق من الرقم الوطني أولاً');
                 return false;
             }
+
+            // تحقق إضافي للتأكد من عدم التجاوز
+            if ($('#nationalId').val().length !== 10) {
+                e.preventDefault();
+                showNationalIdValidation('error', 'الرقم الوطني غير صحيح');
+                return false;
+            }
+
+            // إظهار مؤشر تحميل أثناء الإرسال
+            $('#submitBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الإضافة...');
         });
 
-
-        // مسح النموذج عند إغلاق الـ Modal
-        $('#addModal').on('hidden.bs.modal', function () {
-            $('#addBeneficiaryForm')[0].reset();
-            $('.is-invalid').removeClass('is-invalid');
-            $('#nationalIdResult').hide().removeClass('alert-danger').addClass('alert-info');
-            $('#nationalIdResult h6').html('<i class="fas fa-info-circle"></i> نتيجة فحص الرقم الوطني:');
-            $('#nationalIdValidation').hide();
-            isNationalIdValid = false;
-            updateSubmitButton();
-            clearTimeout(nationalIdTimeout);
-            $('#submitBtn').html('<i class="fas fa-plus"></i> إضافة');
-        });
-    });
         // خاصية البحث
         $('#searchInput').on('keyup', function() {
             var value = $(this).val().toLowerCase();
             $('#beneficiariesTable tbody tr').filter(function() {
-                var hasData = $(this).find('td').length > 1; // تجنب صف "لا توجد بيانات"
+                var hasData = $(this).find('td').length > 1;
                 if (hasData) {
                     $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
                 }
@@ -509,14 +507,12 @@
         // خاصية التصدير إلى Excel
         $('#exportExcel').click(function() {
             var table = document.getElementById('beneficiariesTable');
-
-            // إنشاء مصفوفة البيانات
             var data = [];
             var headers = [];
 
             // إضافة العناوين
             $(table).find('thead tr th').each(function(index) {
-                if (index < 5) { // تجنب عمود "العمليات"
+                if (index < 5) {
                     headers.push($(this).text());
                 }
             });
@@ -527,9 +523,9 @@
                 var row = [];
                 var hasData = $(this).find('td').length > 1;
 
-                if (hasData && $(this).is(':visible')) { // فقط الصفوف المرئية
+                if (hasData && $(this).is(':visible')) {
                     $(this).find('td').each(function(index) {
-                        if (index < 5) { // تجنب عمود "العمليات"
+                        if (index < 5) {
                             row.push($(this).text().trim());
                         }
                     });
@@ -554,6 +550,19 @@
             // تحميل الملف
             var fileName = 'المستفيدين_رفقاء_السلاح_' + new Date().toISOString().slice(0,10) + '.xlsx';
             XLSX.writeFile(wb, fileName);
+        });
+
+        // مسح النموذج عند إغلاق الـ Modal
+        $('#addModal').on('hidden.bs.modal', function () {
+            $('#addBeneficiaryForm')[0].reset();
+            $('.is-invalid').removeClass('is-invalid');
+            $('#nationalIdResult').hide().removeClass('alert-danger').addClass('alert-info');
+            $('#nationalIdResult h6').html('<i class="fas fa-info-circle"></i> نتيجة فحص الرقم الوطني:');
+            $('#nationalIdValidation').hide();
+            isNationalIdValid = false;
+            updateSubmitButton();
+            clearTimeout(nationalIdTimeout);
+            $('#submitBtn').html('<i class="fas fa-plus"></i> إضافة');
         });
     });
 </script>

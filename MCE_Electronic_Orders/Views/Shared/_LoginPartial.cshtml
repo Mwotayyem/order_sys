@@ -70,7 +70,7 @@
                                             @if (User.Identity.IsAuthenticated && User.IsInRole("meps") || User.IsInRole("admin"))
                                             {
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
-                                                <a class="dropdown-item" asp-controller="Meps" asp-action="orange"> استعلام رفقاء السلاح اورنج</a>
+                                                <a class="dropdown-item" asp-controller="Meps" asp-action="BeneficiariesComrades"> استعلام رفقاء السلاح اورنج</a>
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="CARDSWAP"> استلام رفقاء السلاح </a>
                                             }
 
