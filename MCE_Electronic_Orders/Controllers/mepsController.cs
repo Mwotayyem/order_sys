@@ -763,7 +763,7 @@ namespace MCE_Electronic_Orders.Controllers
                 connection.Open();
                 var command = new OracleCommand(@"
                     SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
-                    FROM BENEFICIARIES_COMRADES 
+                    FROM COMMDIV.orange_cards 
                     ORDER BY CREATED_DATE DESC", connection);
 
                 using (var reader = command.ExecuteReader())
@@ -799,7 +799,7 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         connection.Open();
                         var command = new OracleCommand(@"
-                            INSERT INTO BENEFICIARIES_COMRADES (NATIONAL_ID, PHONE, NAME, CATEGORY) 
+                            INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY) 
                             VALUES (:nationalId, :phone, :name, :category)", connection);
 
                         command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = beneficiary.NationalId;
@@ -834,7 +834,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-                        UPDATE BENEFICIARIES_COMRADES 
+                        UPDATE COMMDIV.orange_cards 
                         SET NATIONAL_ID = :nationalId, PHONE = :phone, NAME = :name, 
                             CATEGORY = :category, MODIFIED_DATE = SYSDATE 
                         WHERE ID = :id", connection);
@@ -871,7 +871,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
-                    var command = new OracleCommand("DELETE FROM BENEFICIARIES_COMRADES WHERE ID = :id", connection);
+                    var command = new OracleCommand("DELETE FROM COMMDIV.orange_cards WHERE ID = :id", connection);
                     command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
 
                     int rowsAffected = command.ExecuteNonQuery();
