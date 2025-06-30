@@ -63,7 +63,8 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<OfferMarket> OfferMarkets { get; set; }
         public virtual DbSet<MepsDetail> MepsDetails { get; set; }
         public virtual DbSet<MepsMaster> MepsMasters { get; set; }
-     
+        public DbSet<MCECARDSWAP> MCECARDSWAP { get; set; }
+
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -122,7 +123,22 @@ namespace MCE_Electronic_Orders.Models
                     .HasColumnName("TRANS_STATUES");
             });
 
+            modelBuilder.Entity<MCECARDSWAP>(entity =>
+            {
+                entity.ToTable("MCECARDSWAP");
 
+                entity.HasKey(e => e.ID);
+
+                entity.Property(e => e.ID)
+                      .HasColumnName("ID")
+                      .ValueGeneratedOnAdd(); // ⭐ هذا هو السطر الأساسي لتفعيل التوليد من الـ Trigger
+
+                entity.Property(e => e.CARDSEQUENCE)
+                      .HasColumnName("CARDSEQUENCE");
+            });
+
+
+            base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<VSelectstore>(entity =>
             {
                 entity.HasNoKey();

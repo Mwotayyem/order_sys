@@ -1,0 +1,283 @@
+﻿@model List<MCE_Electronic_Orders.Models.MCECARDSWAP>
+
+@{
+    ViewData["Title"] = "Card Swap";
+}
+
+<h2>Card Swap</h2>
+
+<!-- إدخال رقم البطاقة -->
+<div class="form-group">
+    <label for="cardInput">Card Sequence</label>
+    <input type="text" id="cardInput" class="form-control" placeholder="Scan or Enter Card Sequence" autofocus />
+</div>
+
+
+
+<!-- جدول عرض البطاقات -->
+<h4>Scanned Cards</h4>
+<table class="table table-bordered" id="cardsTable">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Card Sequence</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="cardsTableBody">
+        @if (Model != null)
+        {
+            int index = 1;
+            foreach (var card in Model)
+            {
+                <tr data-seq="@card.CARDSEQUENCE">
+                    <td>@index</td>
+                    <td>@card.CARDSEQUENCE</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="removeCard('@card.CARDSEQUENCE')">Remove</button>
+                    </td>
+                </tr>
+                index++;
+            }
+        }
+    </tbody>
+</table>
+
+<!-- أزرار حفظ ومسح -->
+<button id="saveBtn" class="btn btn-primary">حفظ</button>
+<button id="clearBtn" class="btn btn-danger">مسح الجدول </button>
+
+<!-- رسائل التنبيه -->
+<div id="alertContainer" class="mt-2"></div>
+
+@section Styles {
+    <style>
+        #cardInput {
+            font-size: 18px;
+            padding: 10px;
+            border: 2px solid #007bff;
+        }
+
+        .btn-group .btn {
+            margin: 3px;
+        }
+
+        table td, table th {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        let cardsList = @Html.Raw(Json.Serialize(Model ?? new List<MCE_Electronic_Orders.Models.MCECARDSWAP>()));
+        let databaseCards = []; // مصفوفة لحفظ جميع البطاقات من قاعدة البيانات
+        let isLoading = false;
+
+        $(document).ready(function () {
+            $('#cardInput').focus();
+
+            // جلب جميع البطاقات من قاعدة البيانات عند تحميل الصفحة
+            loadDatabaseCards();
+
+            // إضافة البطاقة تلقائياً عند الانتهاء من الكتابة أو المسح
+            $('#cardInput').on('input', function () {
+                const value = $(this).val().trim();
+
+                // إذا كان النص فارغ، لا تفعل شيء
+                if (!value) return;
+
+                // التحقق من أن النص يحتوي على رقم بطاقة صالح
+                const extractedCard = extractCardNumber(value);
+                if (extractedCard && extractedCard.length >= 13) {
+                    // تأخير صغير للتأكد من انتهاء المسح
+                    setTimeout(() => {
+                        if ($('#cardInput').val().trim() === value) {
+                            addCard();
+                        }
+                    }, 100);
+                }
+            });
+
+            // الاحتفاظ بوظيفة Enter للإدخال اليدوي
+            $('#cardInput').keypress(function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    addCard();
+                }
+            });
+
+            $('#saveBtn').click(function () {
+                if (isLoading) return; // منع النقر المتكرر
+
+                $.post('@Url.Action("SaveCards")', function (res) {
+                    if (res.success) {
+                        $('#cardsTableBody').empty();
+                        cardsList = [];
+                        showAlert(res.message, 'success');
+
+                        // ✅ هنا نعرض رسالة popup
+                        alert('تم الحفظ بنجاح');
+
+                        // إعادة تحميل بيانات قاعدة البيانات بعد الحفظ
+                        loadDatabaseCards();
+                    } else {
+                        showAlert(res.message, 'danger');
+                    }
+                });
+            });
+
+
+            $('#clearBtn').click(function () {
+                $.post('@Url.Action("ClearSessionCards")', function (res) {
+                    $('#cardsTableBody').empty();
+                    cardsList = [];
+                    showAlert(res.message, 'success');
+                });
+            });
+        });
+
+        // جلب جميع البطاقات من قاعدة البيانات
+        function loadDatabaseCards() {
+            $.get('@Url.Action("GetAllCardsFromDatabase")', function (res) {
+                if (res.success) {
+                    databaseCards = res.cards || [];
+                    console.log('تم تحميل', databaseCards.length, 'بطاقة من قاعدة البيانات');
+                } else {
+                    console.error('خطأ في جلب البطاقات من قاعدة البيانات');
+                    databaseCards = [];
+                }
+            }).fail(function () {
+                console.error('فشل في الاتصال بقاعدة البيانات');
+                databaseCards = [];
+            });
+        }
+
+        // استخراج رقم البطاقة من النص المدخل (JavaScript version)
+        function extractCardNumber(input) {
+            // البحث عن 16 رقم أولاً
+            let match = input.match(/\d{16}/);
+            if (match) return match[0];
+
+            // البحث عن أي أرقام بين 13-19
+            match = input.match(/\d{13,19}/);
+            return match ? match[0] : null;
+        }
+
+        function addCard() {
+            if (isLoading) return; // منع النقر المتكرر
+
+            const sequence = $('#cardInput').val().trim();
+            if (!sequence) {
+                return showAlert("Please enter a card sequence", "warning");
+            }
+
+            // استخراج رقم البطاقة
+            const extractedCard = extractCardNumber(sequence);
+            if (!extractedCard) {
+                return showAlert("لم يتم العثور على رقم بطاقة صالح", "warning");
+            }
+
+            // التحقق من التكرار في الجلسة الحالية
+            const existsInSession = cardsList.some(card => card.CARDSEQUENCE === extractedCard);
+            if (existsInSession) {
+                showAlert("البطاقة موجودة مسبقاً في القائمة", "warning");
+                $('#cardInput').val('').focus();
+                return;
+            }
+
+            // التحقق من وجودها في قاعدة البيانات
+            if (databaseCards.includes(extractedCard)) {
+                showAlert("البطاقة موجودة مسبقاً في النظام", "warning");
+                $('#cardInput').val('').focus();
+                return;
+            }
+
+            // إظهار حالة التحميل
+            isLoading = true;
+            $('body').addClass('loading');
+
+            // إضافة البطاقة
+            $.ajax({
+                url: '@Url.Action("AddCardToSession")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(sequence),
+                success: function (res) {
+                    console.log('Response from server:', res);
+
+                    if (res.success) {
+                        const cardSequence = res.card.CARDSEQUENCE ||
+                            res.card.cardsequence ||
+                            res.card.CardSequence ||
+                            res.card.cardSequence ||
+                            'غير محدد';
+
+                        const newCard = {
+                            ID: cardsList.length + 1,
+                            CARDSEQUENCE: cardSequence
+                        };
+
+                        cardsList.push(newCard);
+                        addRow(newCard);
+                        $('#cardInput').val('').focus();
+                        showAlert(res.message, 'success');
+                    } else {
+                        showAlert(res.message, 'warning');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.log('AJAX Error:', error);
+                    console.log('Response Text:', xhr.responseText);
+                    showAlert('حدث خطأ أثناء إضافة البطاقة', 'danger');
+                },
+                complete: function () {
+                    // إخفاء حالة التحميل
+                    isLoading = false;
+                    $('body').removeClass('loading');
+                }
+            });
+        }
+
+        function addRow(card) {
+            const index = cardsList.length;
+            const cardSequence = card.CARDSEQUENCE;
+
+            let row = `
+                        <tr data-seq="${cardSequence}">
+                            <td>${index}</td>
+                            <td>${cardSequence}</td>
+                            <td><button class="btn btn-sm btn-danger" onclick="removeCard('${cardSequence}')">Remove</button></td>
+                        </tr>`;
+            $('#cardsTableBody').append(row);
+        }
+
+        function removeCard(sequence) {
+            // إزالة البطاقة من القائمة
+            cardsList = cardsList.filter(c => c.CARDSEQUENCE !== sequence);
+
+            // إزالة الصف من الجدول
+            $(`tr[data-seq="${sequence}"]`).remove();
+
+            // إعادة ترقيم الصفوف
+            updateRowNumbers();
+        }
+
+        function updateRowNumbers() {
+            $('#cardsTableBody tr').each(function (index) {
+                $(this).find('td:first').text(index + 1);
+            });
+        }
+
+        function showAlert(message, type) {
+            $('#alertContainer').html(`<div class="alert alert-${type}">${message}</div>`);
+            setTimeout(() => $('#alertContainer').empty(), 3000);
+        }
+    </script>
+}

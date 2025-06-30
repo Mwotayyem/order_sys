@@ -1,19 +1,20 @@
-﻿using System.Linq;
-using System.Threading.Tasks;
+﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MCE_Electronic_Orders.Models;
-using System.Collections.Generic;
-using System;
-using Oracle.ManagedDataAccess.Client;
-using Microsoft.Extensions.Configuration;
-using System.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Oracle.ManagedDataAccess.Types;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 
 namespace MCE_Electronic_Orders.Controllers
@@ -860,6 +861,7 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("BeneficiariesComrades");
         }
 
+       
         // حذف مستفيد
         [HttpPost]
         public IActionResult DeleteBeneficiary(int id)
@@ -887,13 +889,9 @@ namespace MCE_Electronic_Orders.Controllers
 
             return RedirectToAction("BeneficiariesComrades");
         }
-    }
+       
 
-
-
-
-
-    public class Transaction
+        public class Transaction
         {
             public DateTime CURDATETIME { get; set; }
             public string RECEIPTNO { get; set; }
@@ -910,4 +908,260 @@ namespace MCE_Electronic_Orders.Controllers
             public string Message { get; set; }
             public List<Transaction> Transactions { get; set; }
         }
+        public async Task<IActionResult> AddCardToSession([FromBody] string cardSequence)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(cardSequence))
+                {
+                    return Json(new { success = false, message = "رقم البطاقة لا يمكن أن يكون فارغاً" });
+                }
+
+                // استخراج رقم البطاقة
+                string extractedCard = ExtractCardNumber(cardSequence);
+
+                if (string.IsNullOrEmpty(extractedCard))
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على رقم بطاقة صالح" });
+                }
+
+                // احصل على البطاقات من Session (كـ strings فقط)
+                var cardSequences = GetCardSequencesFromSession();
+
+                // إضافة البطاقة إلى Session (فقط رقم البطاقة كـ string)
+                // التحقق من التكرار سيتم في JavaScript
+                cardSequences.Add(extractedCard);
+
+                // حفظ في Session
+                SaveCardSequencesToSession(cardSequences);
+
+                return Json(new
+                {
+                    success = true,
+                    card = new
+                    {
+                        TempIndex = cardSequences.Count,
+                        CARDSEQUENCE = extractedCard
+                    },
+                    message = "تم إضافة البطاقة بنجاح"
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ: " + ex.Message });
+            }
+        }
+
+        // إضافة endpoint جديد للحصول على جميع البطاقات من قاعدة البيانات للتحقق في JavaScript
+        [HttpGet]
+        public async Task<IActionResult> GetAllCardsFromDatabase()
+        {
+            try
+            {
+                var allCards = await _context.MCECARDSWAP
+                    .AsNoTracking()
+                    .Select(c => c.CARDSEQUENCE)
+                    .ToListAsync();
+
+                return Json(new { success = true, cards = allCards });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ في جلب البطاقات من قاعدة البيانات" });
+            }
+        }
+
+     
+        [HttpPost]
+        public async Task<IActionResult> SaveCards()
+        {
+            try
+            {
+                var cardSequences = GetCardSequencesFromSession();
+
+                if (!cardSequences.Any())
+                {
+                    return Json(new { success = false, message = "لا توجد بطاقات للحفظ" });
+                }
+
+                // التحقق النهائي من عدم وجود البطاقات (كإجراء احتياطي)
+                var existingCards = await _context.MCECARDSWAP
+                    .AsNoTracking()
+                    .Where(c => cardSequences.Contains(c.CARDSEQUENCE))
+                    .Select(c => c.CARDSEQUENCE)
+                    .ToListAsync();
+
+                if (existingCards.Any())
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = $"البطاقات التالية موجودة مسبقاً: {string.Join(", ", existingCards)}"
+                    });
+                }
+
+                // 🔥 مسح جميع التتبعات والبدء من جديد
+                _context.ChangeTracker.Clear();
+
+                // 🔥 حفظ البطاقات واحدة تلو الأخرى لتجنب مشاكل التتبع
+                int savedCount = 0;
+
+                foreach (var cardSequence in cardSequences)
+                {
+                    try
+                    {
+                        // تحقق فردي من وجود البطاقة في قاعدة البيانات
+                        var exists = await _context.MCECARDSWAP
+                            .AsNoTracking()
+                            .AnyAsync(c => c.CARDSEQUENCE == cardSequence);
+
+                        if (exists)
+                        {
+                            Console.WriteLine($"تم تجاهل البطاقة المكررة: {cardSequence}");
+                            continue; // تجاهل البطاقة المكررة
+                        }
+
+                        var newCard = new MCECARDSWAP
+                        {
+                            CARDSEQUENCE = cardSequence
+                        };
+
+                        _context.MCECARDSWAP.Add(newCard);
+                        await _context.SaveChangesAsync();
+                        _context.ChangeTracker.Clear();
+
+                        savedCount++;
+                    }
+                    catch (Exception cardEx)
+                    {
+                        _context.ChangeTracker.Clear();
+                        Console.WriteLine($"خطأ في حفظ البطاقة {cardSequence}: {cardEx.Message}");
+                    }
+                }
+
+                // التحقق من نجاح الحفظ
+                if (savedCount > 0)
+                {
+                    // مسح Session بعد نجاح الحفظ
+                    ClearSession();
+
+                    return Json(new
+                    {
+                        success = true,
+                        message = $"تم حفظ {savedCount} بطاقة بنجاح",
+                        savedCount = savedCount
+                    });
+                }
+                else
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "فشل في حفظ أي من البطاقات"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                // في حالة الخطأ العام، امسح التتبع
+                _context.ChangeTracker.Clear();
+
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ أثناء حفظ البطاقات: " + ex.Message,
+                    details = ex.InnerException?.Message
+                });
+            }
+        }
+        // 🔥 Helper Methods المحسنة
+        private string ExtractCardNumber(string input)
+        {
+            // البحث عن 16 رقم أولاً
+            var match16 = System.Text.RegularExpressions.Regex.Match(input, @"\d{16}");
+            if (match16.Success)
+                return match16.Value;
+
+            // البحث عن أي أرقام بين 13-19
+            var matchGeneral = System.Text.RegularExpressions.Regex.Match(input, @"\d{13,19}");
+            return matchGeneral.Success ? matchGeneral.Value : null;
+        }
+
+        // 🔥 تخزين أرقام البطاقات فقط كـ List<string> بدلاً من كائنات Entity
+        private List<string> GetCardSequencesFromSession()
+        {
+            var sessionData = HttpContext.Session.GetString("CardSwapSequences");
+            if (string.IsNullOrEmpty(sessionData))
+                return new List<string>();
+
+            try
+            {
+                return JsonSerializer.Deserialize<List<string>>(sessionData) ?? new List<string>();
+            }
+            catch
+            {
+                return new List<string>();
+            }
+        }
+
+        private void SaveCardSequencesToSession(List<string> cardSequences)
+        {
+            var json = JsonSerializer.Serialize(cardSequences);
+            HttpContext.Session.SetString("CardSwapSequences", json);
+        }
+
+        // 🔥 للتوافق مع الكود القديم - تحويل strings إلى كائنات للعرض فقط
+        private List<MCECARDSWAP> GetCardsFromSession()
+        {
+            var sequences = GetCardSequencesFromSession();
+            return sequences.Select((seq, index) => new MCECARDSWAP
+            {
+                // ID مؤقت للعرض فقط - لن يتم حفظه في قاعدة البيانات
+                ID = index + 1,
+                CARDSEQUENCE = seq
+            }).ToList();
+        }
+
+        private void ClearSession()
+        {
+            HttpContext.Session.Remove("CardSwapSequences");
+            // احتفظ بمسح الـ Session القديم للتوافق
+            HttpContext.Session.Remove("CardSwapList");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CARDSWAP()
+        {
+            var sessionCards = GetCardsFromSession();
+            return View(sessionCards);
+        }
+
+        [HttpGet]
+        public IActionResult GetSessionCards()
+        {
+            try
+            {
+                var cards = GetCardsFromSession();
+                return Json(new { success = true, cards = cards });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ في جلب البطاقات" });
+            }
+        }
+
+        [HttpPost]
+        public IActionResult ClearSessionCards()
+        {
+            try
+            {
+                ClearSession();
+                return Json(new { success = true, message = "تم مسح البطاقات من الجلسة" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ في مسح البطاقات" });
+            }
+        }
     }
+}
