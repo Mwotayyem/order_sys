@@ -216,58 +216,59 @@ namespace MCE_Electronic_Orders.Controllers
                     // ثانياً: الحصول على تاريخ آخر تحديث للأسواق الموجودة في النتائج فقط
                     if (marketSummary.Any())
                     {
-                        // إنشاء dictionary لربط اسم السوق بـ StoreCode للأسواق الموجودة في النتائج فقط
                         var marketNames = marketSummary.Select(m => m.MarketName).ToList();
 
                         var marketStoreCodeMap = await _context.OrdersMarkets
                             .Where(m => m.ActiveFlag == 1 && marketNames.Contains(m.MarketName))
                             .ToDictionaryAsync(m => m.MarketName, m => m.StoreCode.ToString());
 
-                        // جلب تواريخ آخر تحديث للأسواق الموجودة في النتائج فقط في استعلام واحد
+                        var marketWarnings = new List<string>();
+
                         if (marketStoreCodeMap.Any())
                         {
-                            var storeCodes = marketStoreCodeMap.Values.ToList();
-                            var storeCodesParam = string.Join(",", storeCodes.Select(sc => $"'{sc}'"));
-
-                            using (var lastUpdateCommand = connection.CreateCommand())
+                            foreach (var market in marketSummary)
                             {
-                                lastUpdateCommand.CommandText = $@"
-                                    SELECT 
-                                        BRANCHNO,
-                                        MAX(CREATED_DATE) AS LAST_UPDATE
-                                    FROM ALL_MCE.TBL_IN_POSRECEIPTDTL@warehouse 
-                                    WHERE BRANCHNO IN ({storeCodesParam})
-                                    GROUP BY BRANCHNO";
-
-                                var lastUpdateDates = new Dictionary<string, DateTime>();
-
-                                using (var reader = await lastUpdateCommand.ExecuteReaderAsync())
+                                if (marketStoreCodeMap.TryGetValue(market.MarketName, out string storeCode))
                                 {
-                                    while (await reader.ReadAsync())
+                                    using (var lastUpdateCmd = connection.CreateCommand())
                                     {
-                                        var branchNo = reader["BRANCHNO"]?.ToString();
-                                        var lastUpdate = reader["LAST_UPDATE"];
+                                        lastUpdateCmd.CommandType = CommandType.StoredProcedure;
+                                        lastUpdateCmd.CommandText = "COMMDIV.GET_LAST_DATA_UPDATE";
 
-                                        if (!string.IsNullOrEmpty(branchNo) && lastUpdate != null && lastUpdate != DBNull.Value)
-                                        {
-                                            lastUpdateDates[branchNo] = Convert.ToDateTime(lastUpdate);
-                                        }
-                                    }
-                                }
+                                        lastUpdateCmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value = Convert.ToInt32(storeCode);
+                                        lastUpdateCmd.Parameters.Add("p_date", OracleDbType.Date).Direction = ParameterDirection.Output;
 
-                                // ربط التواريخ بالأسواق
-                                foreach (var market in marketSummary)
-                                {
-                                    if (marketStoreCodeMap.ContainsKey(market.MarketName))
-                                    {
-                                        var storeCode = marketStoreCodeMap[market.MarketName];
-                                        if (lastUpdateDates.ContainsKey(storeCode))
+                                        await lastUpdateCmd.ExecuteNonQueryAsync();
+
+                                        var result = lastUpdateCmd.Parameters["p_date"].Value;
+                                        if (result != DBNull.Value)
                                         {
-                                            market.LastUpdateDate = lastUpdateDates[storeCode];
+                                            var oracleDate = (Oracle.ManagedDataAccess.Types.OracleDate)result;
+                                            if (!oracleDate.IsNull)
+                                            {
+                                                var lastUpdateDate = oracleDate.Value;
+                                                market.LastUpdateDate = lastUpdateDate;
+
+                                                // ✅ التحقق من أن تاريخ النهاية أكبر من آخر تحديث
+                                                if (model.ToDate.HasValue && model.ToDate.Value.Date > lastUpdateDate.Date)
+                                                {
+                                                    marketWarnings.Add($"⚠️ السوق ({market.MarketName}) آخر تحديث له هو بتاريخ {lastUpdateDate:dd/MM/yyyy}، والتاريخ المدخل أكبر منه ({model.ToDate:dd/MM/yyyy}). يرجى التأكد من اختيار تاريخ صالح.");
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
+                        }
+
+                        // 🔔 إذا في تنبيهات، رجعها للمستخدم
+                        if (marketWarnings.Any())
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = string.Join("<br/>", marketWarnings)
+                            });
                         }
                     }
                 }
@@ -288,6 +289,30 @@ namespace MCE_Electronic_Orders.Controllers
                     success = false,
                     message = "حدث خطأ أثناء جلب البيانات: " + ex.Message
                 });
+            }
+        }
+        private async Task<DateTime?> GetLastDataUpdateAsync(int marketId)
+        {
+            try
+            {
+                using var con = new OracleConnection(_connectionString);
+                using var cmd = new OracleCommand("COMMDIV.GET_LAST_DATA_UPDATE", con);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value = marketId;
+                cmd.Parameters.Add("p_date", OracleDbType.Date).Direction = ParameterDirection.Output;
+
+                await con.OpenAsync();
+                await cmd.ExecuteNonQueryAsync();
+
+                var result = cmd.Parameters["p_date"].Value;
+                return result == DBNull.Value ? null : (DateTime?)((Oracle.ManagedDataAccess.Types.OracleDate)result).Value;
+
+            }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                return null;
             }
         }
 

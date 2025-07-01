@@ -319,8 +319,33 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemsTotalTransactions.Any(e => e.ItemNo == id);
         }
         [HttpPost]
-        public async Task<IActionResult> Search(SearchViewModel model)
 
+        private async Task<DateTime?> GetLastDataUpdateAsync(int marketId)
+        {
+            try
+            {
+                using var con = new OracleConnection(_connectionString);
+                using var cmd = new OracleCommand("COMMDIV.GET_LAST_DATA_UPDATE", con);
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value = marketId;
+                cmd.Parameters.Add("p_date", OracleDbType.Date).Direction = ParameterDirection.Output;
+
+                await con.OpenAsync();
+                await cmd.ExecuteNonQueryAsync();
+
+                var result = cmd.Parameters["p_date"].Value;
+                return result == DBNull.Value ? null : (DateTime?)((Oracle.ManagedDataAccess.Types.OracleDate)result).Value;
+
+            }
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ
+                return null;
+            }
+        }
+
+        public async Task<IActionResult> Search(SearchViewModel model)
         {
             try
             {
@@ -328,7 +353,6 @@ namespace MCE_Electronic_Orders.Controllers
                 var logger = _loggerFactory.CreateLogger<MarketHelper>();
                 var helper = new MarketHelper(_connectionString, logger);
                 model.Markets = await helper.GetMarketsAsync();
-    
 
                 // التحقق من صحة البيانات
                 if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber))
@@ -368,6 +392,35 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             ModelState.AddModelError("ToDate", "تاريخ النهاية يجب أن يكون أكبر من تاريخ البداية");
                             return View(model);
+                        }
+                    }
+                }
+
+                // التحقق من آخر تاريخ محدث
+
+                if (!string.IsNullOrEmpty(model.ToDate) && model.SelectedMarketId != null)
+                {
+                    if (DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
+                    {
+                        // التحقق لكل سوق محدد
+                        foreach (var marketId in model.SelectedMarketId)
+                        {
+                            var lastUpdateDate = await GetLastDataUpdateAsync(Convert.ToInt32(marketId));
+
+                            if (lastUpdateDate.HasValue && toDate > lastUpdateDate.Value)
+                            {
+                                var marketName = model.Markets?.FirstOrDefault(m => m.Value == marketId)?.Text ?? "السوق المحدد";
+
+                                // إرجاع رسالة كـ JSON للتعامل معها في JavaScript
+                                var errorMessage = $"التاريخ المحدد ({model.ToDate}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
+
+                                return Json(new
+                                {
+                                    success = false,
+                                    error = errorMessage,
+                                    type = "dateValidation"
+                                });
+                            }
                         }
                     }
                 }
@@ -445,6 +498,8 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
+
+
                 // البحث بناءً على رقم الاتفاقية - تم التعديل هنا
                 else if (!string.IsNullOrEmpty(model.AgreementNumber))
                 {
@@ -488,12 +543,10 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
                 // تسجيل الخطأ
-                // _logger.LogError(ex, "خطأ في البحث");
                 var logger = _loggerFactory.CreateLogger<MarketHelper>();
                 var helper = new MarketHelper(_connectionString, logger);
                 model.Markets = await helper.GetMarketsAsync();
 
-                model.Markets = ViewBag.Markets;
                 ModelState.AddModelError("", "حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.");
                 return View(model);
             }

@@ -227,37 +227,39 @@ namespace MCE_Electronic_Orders.Controllers
         // إضافة دالة جديدة لجلب آخر تاريخ إيصال
         private async Task<DateTime?> GetLastReceiptDate(int branchNo)
         {
-            DateTime? lastReceiptDate = null;
-
             try
             {
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     await connection.OpenAsync();
 
-                    string sql = @"
-                        SELECT MAX(CREATED_DATE) 
-                        FROM ALL_MCE.TBL_IN_POSRECEIPTDTL@warehouse 
-                        WHERE BRANCHNO = :branchNo";
-
-                    using (var command = new OracleCommand(sql, connection))
+                    using (var cmd = new OracleCommand("COMMDIV.GET_LAST_DATA_UPDATE", connection))
                     {
-                        command.Parameters.Add(new OracleParameter("branchNo", OracleDbType.Int32) { Value = branchNo });
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value = branchNo;
+                        cmd.Parameters.Add("p_date", OracleDbType.Date).Direction = ParameterDirection.Output;
 
-                        var result = await command.ExecuteScalarAsync();
-                        if (result != null && result != DBNull.Value)
+                        await cmd.ExecuteNonQueryAsync();
+
+                        var result = cmd.Parameters["p_date"].Value;
+
+                        if (result != DBNull.Value)
                         {
-                            lastReceiptDate = (DateTime)result;
+                            var oracleDate = (Oracle.ManagedDataAccess.Types.OracleDate)result;
+                            if (!oracleDate.IsNull)
+                            {
+                                return oracleDate.Value;
+                            }
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error retrieving last receipt date for branch {branchNo}");
+                _logger.LogError(ex, $"Error retrieving last receipt date via procedure for branch {branchNo}");
             }
 
-            return lastReceiptDate;
+            return null;
         }
 
 
@@ -275,6 +277,17 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         await connection.OpenAsync();
                         _logger.LogInformation("Database connection opened successfully");
+                        var lastReceiptDate = await GetLastReceiptDate(branch_no);
+
+                        if (lastReceiptDate.HasValue && DateTime.TryParseExact(to_date, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime toDateParsed))
+                        {
+                            if (toDateParsed.Date > lastReceiptDate.Value.Date)
+                            {
+                                var msg = $"⚠️ التاريخ المحدد ({to_date}) أكبر من آخر تاريخ محدث للبيانات في هذا السوق ({lastReceiptDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
+                                _logger.LogWarning(msg);
+                                throw new Exception(msg); // يمكنك أيضاً إرجاع رسالة بدلاً من الرمي لو بتحب
+                            }
+                        }
 
                         using (var command = new OracleCommand("COMMDIV.GET_OFFER_REPORT_DATA", connection))
                         {
@@ -347,11 +360,8 @@ namespace MCE_Electronic_Orders.Controllers
                                     _logger.LogInformation($"Retrieved {data.Count} records successfully");
 
                                     // جلب آخر تاريخ إيصال لكل عنصر في البيانات
-                                    var lastReceiptDate = await GetLastReceiptDate(branch_no);
-                                    foreach (var item in data)
-                                    {
-                                        item.LAST_RECEIPT_DATE = lastReceiptDate;
-                                    }
+                                   
+
                                 }
                             }
                             catch (OracleException ex)
@@ -486,6 +496,19 @@ namespace MCE_Electronic_Orders.Controllers
             var companyDict = new Dictionary<int, CompanyViewModel>();
 
             _logger.LogInformation($"Executing company report stored procedure with: Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}, Offer: {offer}");
+            // التحقق من أن التاريخ لا يتجاوز آخر تحديث فعلي
+            var lastReceiptDate = await GetLastReceiptDate(branch_no);
+
+            if (lastReceiptDate.HasValue &&
+                DateTime.TryParseExact(to_date, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime toDateParsed))
+            {
+                if (toDateParsed.Date > lastReceiptDate.Value.Date)
+                {
+                    var warningMessage = $"⚠️ التاريخ المحدد ({to_date}) أكبر من آخر تاريخ محدث للبيانات ({lastReceiptDate.Value:dd/MM/yyyy}) للفرع رقم {branch_no}. يرجى اختيار تاريخ صحيح.";
+                    _logger.LogWarning(warningMessage);
+                    throw new Exception(warningMessage);
+                }
+            }
 
             using (var connection = new OracleConnection(_connectionString))
             {
