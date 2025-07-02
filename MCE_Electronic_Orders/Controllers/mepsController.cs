@@ -771,15 +771,29 @@ namespace MCE_Electronic_Orders.Controllers
 
         private async Task<ApiResult> CheckNationalIdAsync(string nationalId)
         {
+            // Validate input
             if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
                 return null;
 
-            using (var client = new HttpClient())
+            var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
+            if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
+                var logger = _loggerFactory.CreateLogger<MepsController>();
+                logger.LogWarning("MepsBaseUrl is not configured.");
+                return null;
+            }
+
+            // Create handler that skips SSL validation (unsafe for production)
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+            };
+
+            using (var client = new HttpClient(handler))
+            {
                 client.BaseAddress = new Uri(baseUrl);
                 client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
-                client.Timeout = TimeSpan.FromSeconds(10); // إضافة timeout
+                client.Timeout = TimeSpan.FromSeconds(10); // Optional timeout
 
                 try
                 {
@@ -788,7 +802,6 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         var jsonContent = await response.Content.ReadAsStringAsync();
 
-                        // التحقق من أن المحتوى ليس فارغ
                         if (string.IsNullOrWhiteSpace(jsonContent) || jsonContent.Trim() == "{}" || jsonContent.Trim() == "null")
                         {
                             return null;
@@ -796,7 +809,6 @@ namespace MCE_Electronic_Orders.Controllers
 
                         var result = await response.Content.ReadFromJsonAsync<ApiResult>();
 
-                        // التحقق من أن النتيجة تحتوي على بيانات فعلية
                         if (result != null && !string.IsNullOrEmpty(result.Name))
                         {
                             return result;
@@ -804,26 +816,27 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     {
-                        // 404 يعني أن الرقم غير موجود في API
+                        // National ID not found
                         return null;
                     }
                 }
                 catch (HttpRequestException httpEx)
                 {
                     var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogWarning(httpEx, "مشكلة في الاتصال بـ API للرقم الوطني: {NationalId}", nationalId);
+                    logger.LogWarning(httpEx, "Connection issue while calling MEPS API for National ID: {NationalId}", nationalId);
                 }
                 catch (TaskCanceledException timeoutEx)
                 {
                     var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogWarning(timeoutEx, "انتهت مهلة الاتصال بـ API للرقم الوطني: {NationalId}", nationalId);
+                    logger.LogWarning(timeoutEx, "Request timeout while calling MEPS API for National ID: {NationalId}", nationalId);
                 }
                 catch (Exception ex)
                 {
                     var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogError(ex, "خطأ في فحص الرقم الوطني: {NationalId}", nationalId);
+                    logger.LogError(ex, "Unexpected error while checking National ID: {NationalId}", nationalId);
                 }
             }
+
             return null;
         }
         [HttpGet]
