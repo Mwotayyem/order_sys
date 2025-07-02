@@ -156,7 +156,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleCommand command = new OracleCommand())
                 {
                     command.Connection = connection;
-                    command.CommandText = "Get_eoq3_Data";
+                    command.CommandText = "commdiv.Get_eoq3_Data";
                     command.CommandType = CommandType.StoredProcedure;
 
                     // إضافة المعاملات
@@ -181,12 +181,12 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             result.Add(new EoqData
                             {
-                                ItemCode = row["ITEM_CODE"].ToString(),
-                                ShortName = row["SHORT_NAME"].ToString(),
-                                Group1 = row["GROUP_1"].ToString(),
-                                AgrmntNo = row["AGRMNTNO"].ToString(),
-                                CompNo = row["COPMNO"].ToString(),
-                                SalePrice = Convert.ToDecimal(row["SALEPRICE"]),
+                                ItemCode = row["ITEM_CODE"]?.ToString() ?? "",
+                                ShortName = row["SHORT_NAME"]?.ToString() ?? "",
+                                Group1 = row["GROUP_1"]?.ToString() ?? "",
+                                AgrmntNo = row["AGRMNTNO"]?.ToString() ?? "",
+                                CompNo = row["COPMNO"]?.ToString() ?? "",
+                                SalePrice = row["SALEPRICE"] != DBNull.Value ? Convert.ToDecimal(row["SALEPRICE"]) : 0,
                                 SevenDaysSalesQty = row["7days_sales_QTY"] != DBNull.Value ? Convert.ToDecimal(row["7days_sales_QTY"]) : 0,
                                 LastYearSales = row["last_year_sales"] != DBNull.Value ? Convert.ToDecimal(row["last_year_sales"]) : 0,
                                 Eoq = row["EOQ"] != DBNull.Value ? Convert.ToDecimal(row["EOQ"]) : 0,
@@ -197,6 +197,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 Stock = row["stock"] != DBNull.Value ? Convert.ToDecimal(row["stock"]) : 0
                             });
                         }
+
                     }
                 }
             }

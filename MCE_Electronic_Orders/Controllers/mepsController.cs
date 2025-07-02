@@ -769,21 +769,39 @@ namespace MCE_Electronic_Orders.Controllers
 
         // استعلام عن المستفيدين رفقاء السلاح
 
-        private async Task<ApiResult> CheckNationalIdAsync(string nationalId)
+
+        public enum CheckNationalIdResult
         {
-            // Validate input
+            Found,
+            NotFound,
+            InvalidInput,
+            ConfigurationError,
+            NetworkError,
+            TimeoutError,
+            UnexpectedError
+        }
+        public class NationalIdCheckResponse
+        {
+            public CheckNationalIdResult Status { get; set; }
+            public ApiResult Data { get; set; }
+            public string Message { get; set; }
+        }
+
+
+
+        private async Task<NationalIdCheckResponse> CheckNationalIdAsync(string nationalId)
+        {
             if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
-                return null;
+                return new NationalIdCheckResponse { Status = CheckNationalIdResult.InvalidInput };
 
             var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
                 var logger = _loggerFactory.CreateLogger<MepsController>();
                 logger.LogWarning("MepsBaseUrl is not configured.");
-                return null;
+                return new NationalIdCheckResponse { Status = CheckNationalIdResult.ConfigurationError };
             }
 
-            // Create handler that skips SSL validation (unsafe for production)
             var handler = new HttpClientHandler
             {
                 ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
@@ -793,7 +811,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 client.BaseAddress = new Uri(baseUrl);
                 client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
-                client.Timeout = TimeSpan.FromSeconds(10); // Optional timeout
+                client.Timeout = TimeSpan.FromSeconds(25);
 
                 try
                 {
@@ -801,43 +819,46 @@ namespace MCE_Electronic_Orders.Controllers
                     if (response.IsSuccessStatusCode)
                     {
                         var jsonContent = await response.Content.ReadAsStringAsync();
-
                         if (string.IsNullOrWhiteSpace(jsonContent) || jsonContent.Trim() == "{}" || jsonContent.Trim() == "null")
                         {
-                            return null;
+                            return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
                         }
 
                         var result = await response.Content.ReadFromJsonAsync<ApiResult>();
-
                         if (result != null && !string.IsNullOrEmpty(result.Name))
                         {
-                            return result;
+                            return new NationalIdCheckResponse
+                            {
+                                Status = CheckNationalIdResult.Found,
+                                Data = result
+                            };
                         }
+
+                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
                     }
                     else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     {
-                        // National ID not found
-                        return null;
+                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
                     }
                 }
-                catch (HttpRequestException httpEx)
+                catch (HttpRequestException ex)
                 {
-                    var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogWarning(httpEx, "Connection issue while calling MEPS API for National ID: {NationalId}", nationalId);
+                    _loggerFactory.CreateLogger<MepsController>().LogWarning(ex, "Connection issue while calling MEPS API.");
+                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.NetworkError, Message = ex.Message };
                 }
-                catch (TaskCanceledException timeoutEx)
+                catch (TaskCanceledException ex)
                 {
-                    var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogWarning(timeoutEx, "Request timeout while calling MEPS API for National ID: {NationalId}", nationalId);
+                    _loggerFactory.CreateLogger<MepsController>().LogWarning(ex, "Timeout while calling MEPS API.");
+                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.TimeoutError, Message = ex.Message };
                 }
                 catch (Exception ex)
                 {
-                    var logger = _loggerFactory.CreateLogger<MepsController>();
-                    logger.LogError(ex, "Unexpected error while checking National ID: {NationalId}", nationalId);
+                    _loggerFactory.CreateLogger<MepsController>().LogError(ex, "Unexpected error while calling MEPS API.");
+                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError, Message = ex.Message };
                 }
             }
 
-            return null;
+            return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError };
         }
         [HttpGet]
         public IActionResult BeneficiariesComrades()
@@ -899,15 +920,23 @@ namespace MCE_Electronic_Orders.Controllers
                     }
 
                     // فحص الرقم الوطني عبر API
-                    var apiResult = await CheckNationalIdAsync(beneficiary.NationalId);
+                    var response = await CheckNationalIdAsync(beneficiary.NationalId);
 
-                    // إذا كان الرقم موجود في API الخارجي، منع الإضافة
-                    if (apiResult != null)
+                    // إذا موجود خارجيًا نمنع
+                    if (response?.Status == CheckNationalIdResult.Found)
                     {
-                        TempData["Error"] = $"هذا الشخص موجود بالفعل في النظام الخارجي - الاسم: {apiResult.Name}";
-                        TempData["ApiResult"] = JsonSerializer.Serialize(apiResult);
+                        TempData["Error"] = $"هذا الشخص موجود بالفعل في النظام الخارجي - الاسم: {response.Data?.Name}";
+                        TempData["ApiResult"] = JsonSerializer.Serialize(response.Data);
                         return RedirectToAction("BeneficiariesComrades");
                     }
+
+                    // إذا **ما كانت** الحالة NotFound (يعني أي خطأ أو مشكلة بالاتصال)
+                    if (response == null || response.Status != CheckNationalIdResult.NotFound)
+                    {
+                        TempData["Error"] = $"تعذر الاتصال بالنظام الخارجي للتحقق من الرقم الوطني (الخطأ: {response?.Status.ToString() ?? "null"})";
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
+
 
                     // إضافة المستفيد إلى قاعدة البيانات
                     // (فقط إذا كان غير موجود في API وغير موجود محلياً)
@@ -955,23 +984,28 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // إذا تم تغيير الرقم الوطني، التحقق منه
-                if (currentNationalId != nationalId)
-                {
-                    if (IsNationalIdExists(nationalId, id))
-                    {
-                        return Json(new { success = false, message = "الرقم الوطني موجود مسبقاً" });
-                    }
+                var apiResult = CheckNationalIdAsync(nationalId).Result;
 
-                    var apiResult = CheckNationalIdAsync(nationalId).Result;
-                    if (apiResult != null)
+                // إذا موجود في النظام الخارجي نمنع
+                if (apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null)
+                {
+                    return Json(new
                     {
-                        return Json(new
-                        {
-                            success = false,
-                            message = $"الرقم الوطني موجود في النظام الخارجي - الاسم: {apiResult.Name}"
-                        });
-                    }
+                        success = false,
+                        message = $"الرقم الوطني موجود في النظام الخارجي - الاسم: {apiResult.Data.Name}"
+                    });
                 }
+
+                // إذا الاستعلام فشل أو أعطى خطأ غير NotFound
+                else if (apiResult == null || apiResult.Status != CheckNationalIdResult.NotFound)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = $"تعذر الاتصال بالنظام الخارجي للتحقق من الرقم الوطني (الخطأ: {apiResult?.Status.ToString() ?? "null"})"
+                    });
+                }
+
 
                 // تحديث البيانات
                 using (var connection = new OracleConnection(_connectionString))
@@ -1069,18 +1103,18 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> CheckNationalId(string nationalId)
         {
             var apiResult = await CheckNationalIdAsync(nationalId);
-
-            if (apiResult != null)
+            if (apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null)
             {
                 return Json(new
                 {
                     success = true,
-                    name = apiResult.Name,
-                    status = apiResult.Stat == "is active" ? "فعالة" : "غير فعالة",
-                    inheritor = apiResult.Inheritor,
-                    cardType = apiResult.CardType
+                    name = apiResult.Data.Name,
+                    status = apiResult.Data.Stat == "is active" ? "فعالة" : "غير فعالة",
+                    inheritor = apiResult.Data.Inheritor,
+                    cardType = apiResult.Data.CardType
                 });
             }
+
 
             return Json(new { success = false, message = "لا يمكن التحقق من الرقم الوطني" });
         }
@@ -1117,7 +1151,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 // 3. التحقق من وجوده في API
                 var apiResult = await CheckNationalIdAsync(nationalId);
-                bool existsInApi = apiResult != null && !string.IsNullOrEmpty(apiResult.Name);
+                bool existsInApi = apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null && !string.IsNullOrEmpty(apiResult.Data.Name);
 
                 if (existsInApi)
                 {
@@ -1129,13 +1163,14 @@ namespace MCE_Electronic_Orders.Controllers
                         existsInAPI = true,
                         apiData = new
                         {
-                            name = apiResult.Name,
-                            status = apiResult.Stat == "is active" ? "فعالة" : "غير فعالة",
-                            inheritor = apiResult.Inheritor,
-                            cardType = apiResult.CardType
+                            name = apiResult.Data.Name,
+                            status = apiResult.Data.Stat == "is active" ? "فعالة" : "غير فعالة",
+                            inheritor = apiResult.Data.Inheritor,
+                            cardType = apiResult.Data.CardType
                         }
                     });
                 }
+
 
                 // 4. الرقم صالح للإضافة
                 return Json(new
