@@ -105,19 +105,22 @@
                                                                         switch (offer.OfferStatus)
                                                                         {
                                                                             case MCE_Electronic_Orders.Models.OfferStatus.Active:
-                                                                                statusClass = "badge badge-success fs-5";
+                                                                                statusClass = "badge bg-success text-white fs-5"; // أخضر
                                                                                 statusText = "نشط";
                                                                                 break;
 
                                                                             case MCE_Electronic_Orders.Models.OfferStatus.Ended:
-                                                                                statusClass = "badge badge-danger";
+                                                                                statusClass = "badge bg-danger text-white fs-5"; // أحمر
                                                                                 statusText = "منتهي";
                                                                                 break;
+
                                                                             case MCE_Electronic_Orders.Models.OfferStatus.NotStarted:
-                                                                                statusClass = "badge badge-warning";
+                                                                                statusClass = "badge bg-primary text-white fs-5"; // أزرق
                                                                                 statusText = "لم يبدأ بعد";
                                                                                 break;
                                                                         }
+
+
                                                                     }
                                                                     <span class="@statusClass">@statusText</span>
                                                                 </td>

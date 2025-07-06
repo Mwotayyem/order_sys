@@ -60,23 +60,26 @@
                                     </li>
                                 }
 
-                                @if (User.Identity.IsAuthenticated && User.IsInRole("meps") || User.IsInRole("admin"))
+                                @if (User.Identity.IsAuthenticated && (User.IsInRole("meps") || User.IsInRole("admin") || User.IsInRole("receved_MEPS")))
                                 {
                                     <li class="nav-item dropdown DDL">
                                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                             رفقاء السلاح
                                         </a>
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                            @if (User.Identity.IsAuthenticated && User.IsInRole("meps") || User.IsInRole("admin"))
+                                            @if (User.IsInRole("meps") || User.IsInRole("admin"))
                                             {
                                                 <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
-                                                <a class="dropdown-item" asp-controller="Meps" asp-action="BeneficiariesComrades"> استعلام رفقاء السلاح اورنج</a>
-                                                <a class="dropdown-item" asp-controller="Meps" asp-action="CARDSWAP"> استلام رفقاء السلاح </a>
+                                                <a class="dropdown-item" asp-controller="Meps" asp-action="BeneficiariesComrades">استعلام رفقاء السلاح اورنج</a>
                                             }
-
+                                             @if (User.IsInRole("receved_MEPS"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Meps" asp-action="CARDSWAP">استلام رفقاء السلاح</a>
+                                            }
                                         </div>
                                     </li>
                                 }
+
 
 
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("offer") || User.IsInRole("admin")))

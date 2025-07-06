@@ -1171,15 +1171,35 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-
-                // 4. الرقم صالح للإضافة
-                return Json(new
+                if (apiResult.Message != null)
                 {
-                    success = true,
-                    message = "يمكن إضافة هذا الرقم الوطني",
-                    existsInDatabase = false,
-                    existsInAPI = false
-                });
+                    return Json(new
+                    {
+                        success = false,
+                        message = apiResult.Message,
+                        existsInDatabase = false,
+                        existsInAPI = true,
+                        apiData = new
+                        {
+                            name = apiResult.Data.Name,
+                            status = apiResult.Data.Stat == "is active" ? "فعالة" : "غير فعالة",
+                            inheritor = apiResult.Data.Inheritor,
+                            cardType = apiResult.Data.CardType
+                        }
+                    });
+                    }
+                else
+                {
+
+                    // 4. الرقم صالح للإضافة
+                    return Json(new
+                    {
+                        success = true,
+                        message = "يمكن إضافة هذا الرقم الوطني",
+                        existsInDatabase = false,
+                        existsInAPI = false
+                    });
+                }
             }
             catch (Exception ex)
             {
