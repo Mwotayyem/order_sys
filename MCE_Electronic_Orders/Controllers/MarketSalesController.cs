@@ -209,13 +209,13 @@ namespace MCE_Electronic_Orders.Controllers
                     using (OracleCommand command = new OracleCommand())
                     {
                         command.Connection = connection;
-                        command.CommandText = "commdiv.Get_eoq3_Data";
+                        command.CommandText = "COMMDIV.Get_eoq3_Data";
                         command.CommandType = CommandType.StoredProcedure;
 
                         // تعيين timeout أطول للاستعلامات المعقدة
                         command.CommandTimeout = 300; // 5 دقائق
 
-                        // إضافة المعاملات بشكل صحيح
+                        // إضافة المعاملات بالترتيب الصحيح
                         command.Parameters.Add(new OracleParameter("p_food_nonfood", OracleDbType.Varchar2, foodNonfood, ParameterDirection.Input));
                         command.Parameters.Add(new OracleParameter("p_MarketID", OracleDbType.Int32, marketId, ParameterDirection.Input));
 
@@ -248,22 +248,27 @@ namespace MCE_Electronic_Orders.Controllers
                                     Plus = GetSafeDecimal(reader, "PLUS"),
                                     Voucher = GetSafeDecimal(reader, "VOUCHER"),
                                     Sales = GetSafeDecimal(reader, "SALES"),
-                                    Stock = GetSafeDecimal(reader, "stock")
+                                    Stock = GetSafeDecimal(reader, "STOCK")
                                 });
                             }
                         }
                     }
                 }
+                catch (OracleException oex)
+                {
+                    Console.WriteLine($"Oracle خطأ في GetEoqDataFromDatabase: {oex.Message}");
+                    Console.WriteLine($"رقم الخطأ: {oex.Number}");
+                    throw new Exception($"خطأ في قاعدة البيانات: {GetOracleErrorMessage(oex)}", oex);
+                }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"خطأ في GetEoqDataFromDatabase: {ex.Message}");
+                    Console.WriteLine($"خطأ عام في GetEoqDataFromDatabase: {ex.Message}");
                     throw;
                 }
             }
 
             return result;
         }
-
         // دوال مساعدة لاستخراج البيانات بأمان
         private string GetSafeString(OracleDataReader reader, string columnName)
         {
