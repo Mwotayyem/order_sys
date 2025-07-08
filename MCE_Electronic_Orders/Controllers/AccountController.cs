@@ -68,6 +68,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(login);
         }
         [HttpPost]
+
         public IActionResult ResetTimeout()
         {
             HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة

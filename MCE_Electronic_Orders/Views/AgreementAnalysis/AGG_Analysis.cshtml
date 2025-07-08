@@ -1,0 +1,566 @@
+﻿@model MCE_Electronic_Orders.Models.ViewModels.AgreementAnalysisViewModel
+
+@{
+    ViewData["Title"] = "تحليل الاتفاقيات";
+}
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@Html.Raw(ViewBag.Error)</div>
+}
+@if (ViewBag.Debug != null)
+{
+    <div class="alert alert-info">@Html.Raw(ViewBag.Debug)</div>
+}
+
+<h2>تحليل الاتفاقيات</h2>
+
+<form method="post" asp-action="AGG_Analysis" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="form-group">
+        <label>اختر الاتفاقية</label>
+        <select asp-for="SelectedAgreement" asp-items="Model.Agreements" class="form-control" required>
+            <option value="">-- اختر الاتفاقية --</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>السنة</label>
+        <input asp-for="Year" type="number" class="form-control" required />
+    </div>
+
+    <div class="form-group">
+        <label>الأسواق</label>
+        <select asp-for="SelectedMarketIds" asp-items="Model.Markets" class="form-control" multiple required>
+        </select>
+        <small class="form-text text-muted">اضغط Ctrl لاختيار أسواق متعددة</small>
+    </div>
+
+    <div class="form-group">
+        <label>نوع الصنف</label>
+        <select asp-for="SelectedCategoryType" asp-items="Model.CategoryTypes" class="form-control">
+            <option value="">الكل</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <button id="analyzeMarketsBtn" type="button" class="btn btn-success">
+            <i class="fa fa-chart-line"></i> تحليل الأسواق
+        </button>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-analytics"></i> تحليل الاتفاقية
+        </button>
+    </div>
+</form>
+
+<!-- منطقة عرض نتائج تحليل الأسواق -->
+<div id="marketAnalysisResults" class="mt-4" style="display: none;"></div>
+<div id="marketTierItemsResult" style="display: none;"></div>
+
+<!-- منطقة عرض نتائج تحليل الاتفاقية -->
+<div id="agreementAnalysisResults" class="mt-4">
+    @if (Model.Report != null)
+    {
+        <hr />
+        <h3>ملخص التحليل لرقم الاتفاقية: @Model.Report.AgreementNo</h3>
+
+        <h4>تفاصيل حسب الفئات (Tier)</h4>
+        <div class="alert alert-info">
+            <small>
+                <i class="fa fa-info-circle"></i>
+                يمكنك النقر على أي <strong>فئة</strong> في العمود الأول لعرض تفاصيلها، أو النقر على <strong>الصف كاملاً</strong> للحصول على نفس النتيجة
+            </small>
+        </div>
+
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th class="tier-header clickable-header" style="cursor: pointer; color: #007bff; text-decoration: underline;">
+                        الفئة
+                        <i class="fa fa-hand-pointer-o" style="margin-left: 5px; font-size: 12px;"></i>
+                    </th>
+                    <th>عدد المواد</th>
+                    <th>% المواد</th>
+                    <th>إجمالي المبيعات</th>
+                    <th>% المبيعات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Report.TierSummaries)
+                {
+                    <tr class="tier-row" data-tier="@item.FinalTier" data-agreement="@Model.Report.AgreementNo">
+                        <td class="tier-cell clickable-cell"
+                            data-tier="@item.FinalTier"
+                            data-agreement="@Model.Report.AgreementNo"
+                            style="cursor: pointer; color: #007bff; font-weight: bold;">
+                            @item.FinalTier
+                            <i class="fa fa-external-link" style="margin-left: 5px; font-size: 10px;"></i>
+                        </td>
+                        <td>@item.ItemsCount</td>
+                        <td>@item.ItemsPercent</td>
+                        <td>@item.TotalSales.ToString("N2")</td>
+                        <td>@item.SalesPercent</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <h4>الإجماليات</h4>
+        <table class="table table-bordered">
+            <tr>
+                <th>إجمالي المواد</th>
+                <td>@Model.Report.GrandItems</td>
+                <th>% إجمالي المواد</th>
+                <td>@Model.Report.GrandItemsPercent</td>
+            </tr>
+            <tr>
+                <th>إجمالي المبيعات</th>
+                <td>@Model.Report.GrandSales.ToString("N2")</td>
+                <th>% إجمالي المبيعات</th>
+                <td>@Model.Report.GrandSalesPercent</td>
+            </tr>
+        </table>
+
+        <h4>معلومات الاتفاقية</h4>
+        <table class="table table-bordered">
+            <tr>
+                <th>الشركة</th>
+                <td>@Model.Report.CompanyName</td>
+                <th>تاريخ البداية</th>
+                <td>@Model.Report.StartDate?.ToString("yyyy-MM-dd")</td>
+            </tr>
+            <tr>
+                <th>تاريخ النهاية</th>
+                <td>@Model.Report.EndDate?.ToString("yyyy-MM-dd")</td>
+                <th>عدد المواد</th>
+                <td>@Model.Report.ItemsCount</td>
+            </tr>
+            <tr>
+                <th>إجمالي مبيعات الاتفاقية</th>
+                <td>@Model.Report.TotalAgreementSales.ToString("N2")</td>
+                <th>نسبة من مبيعات الفترة (1)</th>
+                <td>@Model.Report.AgreementPercent1</td>
+            </tr>
+            <tr>
+                <th>مبيعات الفترة (2)</th>
+                <td>@Model.Report.TotalSalesPeriod2.ToString("N2")</td>
+                <th>نسبة من مبيعات الفترة (2)</th>
+                <td>@Model.Report.AgreementPercent2</td>
+            </tr>
+        </table>
+    }
+</div>
+
+<!-- منطقة عرض تفاصيل الفئات لتحليل الاتفاقية -->
+<div id="tierItemsResult"></div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // دالة لإخفاء جميع النتائج
+            function hideAllResults() {
+                $('#marketAnalysisResults').hide();
+                $('#marketTierItemsResult').hide();
+                $('#agreementAnalysisResults').hide();
+                $('#tierItemsResult').hide();
+            }
+
+            // دالة لإظهار نتائج تحليل الأسواق
+            function showMarketAnalysisResults() {
+                hideAllResults();
+                $('#marketAnalysisResults').show();
+                $('#marketTierItemsResult').show();
+            }
+
+            // دالة لإظهار نتائج تحليل الاتفاقية
+            function showAgreementAnalysisResults() {
+                hideAllResults();
+                $('#agreementAnalysisResults').show();
+                $('#tierItemsResult').show();
+            }
+
+            // عند تحميل الصفحة، إظهار تحليل الاتفاقية إذا كان موجوداً
+        @if (Model.Report != null)
+        {
+            <text>showAgreementAnalysisResults();</text>
+        }
+        else
+        {
+            <text>hideAllResults();</text>
+        }
+
+            // عند الضغط على زر تحليل الأسواق
+            $("#analyzeMarketsBtn").on("click", function (e) {
+                e.preventDefault();
+                showMarketAnalysisResults();
+                runMarketAnalysis();
+            });
+
+            // عند إرسال النموذج لتحليل الاتفاقية
+            $('form').on('submit', function() {
+                showAgreementAnalysisResults();
+            });
+
+            // السكربت الأصلي للجدول الثابت (تحليل الاتفاقية)
+            $(".tier-row").on("click", function (e) {
+                if ($(e.target).hasClass('tier-cell') || $(e.target).closest('.tier-cell').length > 0) {
+                    return;
+                }
+
+                var tier = $(this).data("tier");
+                var agreement = $(this).data("agreement");
+
+                $(".tier-row").removeClass("active-row");
+                $(this).addClass("active-row");
+
+                loadTierItems(tier, agreement, 'row');
+            });
+
+            $(".tier-cell").on("click", function (e) {
+                e.stopPropagation();
+
+                var tier = $(this).data("tier");
+                var agreement = $(this).data("agreement");
+
+                $(".tier-cell").removeClass("active-tier");
+                $(this).addClass("active-tier");
+
+                $(".tier-row").removeClass("active-row");
+
+                loadTierItems(tier, agreement, 'cell');
+            });
+
+            $(".tier-header").on("click", function () {
+                var agreement = $(".tier-cell").first().data("agreement");
+
+                if (agreement) {
+                    showAllTiersInfo(agreement);
+                }
+            });
+
+            // دالة تحميل عناصر الفئة للجدول الثابت
+            function loadTierItems(tier, agreement, source) {
+                var loadingMessage = source === 'cell' ?
+                    '<div class="text-center"><i class="fa fa-spinner fa-spin"></i> جاري تحميل بيانات الفئة <strong>' + tier + '</strong>...</div>' :
+                    '<div class="text-center"><i class="fa fa-spinner fa-spin"></i> جاري تحميل بيانات الصف للفئة <strong>' + tier + '</strong>...</div>';
+
+                $("#tierItemsResult").html(loadingMessage);
+
+                $.ajax({
+                    type: "POST",
+                    url: "/AgreementAnalysis/GetItemsByTier",
+                    data: {
+                        agreementNo: agreement,
+                        finalTier: tier
+                    },
+                    success: function (data) {
+                        $("#tierItemsResult").html(data);
+
+                        $('html, body').animate({
+                            scrollTop: $("#tierItemsResult").offset().top
+                        }, 500);
+
+                        $("#tierItemsResult").hide().fadeIn(300);
+                    },
+                    error: function (xhr, status, error) {
+                        $("#tierItemsResult").html('<div class="alert alert-danger">حدث خطأ في تحميل البيانات: ' + error + '</div>');
+                    }
+                });
+            }
+
+            // دالة عرض معلومات جميع الفئات للجدول الثابت
+            function showAllTiersInfo(agreement) {
+                var html = '<div class="alert alert-info">';
+                html += '<h5><i class="fa fa-info-circle"></i> معلومات الفئات</h5>';
+                html += '<p>اضغط على أي فئة في العمود الأول أو على الصف كاملاً لعرض تفاصيلها</p>';
+                html += '<p><strong>الاتفاقية:</strong> ' + agreement + '</p>';
+                html += '<p><strong>عدد الفئات المتاحة:</strong> ' + $(".tier-cell").length + '</p>';
+                html += '<div class="row">';
+
+                $(".tier-cell").each(function() {
+                    var tier = $(this).data("tier");
+                    html += '<div class="col-md-3 mb-2">';
+                    html += '<button class="btn btn-outline-primary btn-sm static-tier-button" data-tier="' + tier + '" data-agreement="' + agreement + '">';
+                    html += '<i class="fa fa-chart-bar"></i> ' + tier;
+                    html += '</button>';
+                    html += '</div>';
+                });
+
+                html += '</div>';
+                html += '</div>';
+
+                $("#tierItemsResult").html(html);
+
+                $('.static-tier-button').on('click', function() {
+                    var tier = $(this).data('tier');
+                    var agreement = $(this).data('agreement');
+                    loadTierItems(tier, agreement, 'button');
+                });
+
+                $('html, body').animate({
+                    scrollTop: $("#tierItemsResult").offset().top
+                }, 500);
+            }
+
+            // دالة تحليل الأسواق
+            function runMarketAnalysis() {
+                const agreement = document.querySelector('[name="SelectedAgreement"]').value;
+                const year = document.querySelector('[name="Year"]').value;
+                const marketSelect = document.querySelector('[name="SelectedMarketIds"]');
+                const category = document.querySelector('[name="SelectedCategoryType"]').value;
+
+                const selectedMarkets = Array.from(marketSelect.selectedOptions).map(o => o.value);
+
+                if (!agreement) {
+                    alert("يرجى اختيار الاتفاقية");
+                    return;
+                }
+
+                if (!year) {
+                    alert("يرجى إدخال السنة");
+                    return;
+                }
+
+                if (selectedMarkets.length === 0) {
+                    alert("يرجى اختيار الأسواق");
+                    return;
+                }
+
+                const analysisDiv = document.getElementById("marketAnalysisResults");
+                if (analysisDiv) {
+                    analysisDiv.innerHTML = '<div class="text-center"><i class="fa fa-spinner fa-spin"></i> جاري التحليل...</div>';
+                }
+
+                const requestData = {
+                    Year: parseInt(year),
+                    SelectedAgreement: agreement,
+                    SelectedCategoryType: category ? parseInt(category) : null,
+                    SelectedMarketIds: selectedMarkets
+                };
+
+                fetch('/AgreementAnalysis/AnalyseMarkets', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    body: JSON.stringify(requestData)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then(html => {
+                    var analysisDiv = document.getElementById("marketAnalysisResults");
+                    if (analysisDiv) {
+                        analysisDiv.innerHTML = html;
+
+                        $('html, body').animate({
+                            scrollTop: $(analysisDiv).offset().top
+                        }, 500);
+
+                        attachMarketAnalysisEvents();
+                    }
+                })
+                .catch(error => {
+                    var analysisDiv = document.getElementById("marketAnalysisResults");
+                    if (analysisDiv) {
+                        analysisDiv.innerHTML = `<div class="alert alert-danger">حدث خطأ في التحليل: ${error.message}</div>`;
+                    }
+                });
+            }
+
+            // دالة لإضافة الأحداث للعناصر الجديدة
+            function attachMarketAnalysisEvents() {
+                $(document).off('click', '.market-tier-cell');
+                $(document).off('click', '.market-tier-header');
+                $(document).off('click', '.market-tier-row');
+
+                $(document).on('click', '.market-tier-cell', function(e) {
+                    e.stopPropagation();
+
+                    var tier = $(this).data('tier');
+                    var agreement = $(this).data('agreement');
+
+                    $('.market-tier-cell').removeClass('active-market-tier');
+                    $(this).addClass('active-market-tier');
+
+                    loadMarketTierItems(tier, agreement);
+                });
+
+                $(document).on('click', '.market-tier-header', function() {
+                    var agreement = $(this).data('agreement');
+
+                    if (agreement) {
+                        showAllMarketTiers(agreement);
+                    }
+                });
+
+                $(document).on('click', '.market-tier-row', function(e) {
+                    if ($(e.target).hasClass('market-tier-cell') || $(e.target).closest('.market-tier-cell').length > 0) {
+                        return;
+                    }
+
+                    var tier = $(this).data('tier');
+                    var agreement = $(this).data('agreement');
+
+                    $('.market-tier-row').removeClass('active-market-row');
+                    $(this).addClass('active-market-row');
+
+                    loadMarketTierItems(tier, agreement);
+                });
+            }
+
+            // دالة تحميل عناصر الفئة للجدول الديناميكي
+            function loadMarketTierItems(tier, agreement) {
+                var loadingMessage = '<div class="text-center"><i class="fa fa-spinner fa-spin"></i> جاري تحميل بيانات الفئة <strong>' + tier + '</strong> من تحليل الأسواق...</div>';
+
+                $('#marketTierItemsResult').html(loadingMessage);
+
+                $.ajax({
+                    type: 'POST',
+                    url: '/AgreementAnalysis/GetItemsByTier',
+                    data: {
+                        agreementNo: agreement,
+                        finalTier: tier
+                    },
+                    success: function(data) {
+                        $('#marketTierItemsResult').html(data);
+
+                        $('html, body').animate({
+                            scrollTop: $('#marketTierItemsResult').offset().top
+                        }, 500);
+
+                        $('#marketTierItemsResult').hide().fadeIn(300);
+                    },
+                    error: function(xhr, status, error) {
+                        $('#marketTierItemsResult').html('<div class="alert alert-danger">حدث خطأ في تحميل البيانات: ' + error + '</div>');
+                    }
+                });
+            }
+
+            // دالة عرض جميع الفئات للجدول الديناميكي
+            function showAllMarketTiers(agreement) {
+                var html = '<div class="alert alert-info">';
+                html += '<h5><i class="fa fa-info-circle"></i> جميع فئات تحليل الأسواق</h5>';
+                html += '<p>اضغط على أي فئة لعرض تفاصيلها من تحليل الأسواق</p>';
+                html += '<p><strong>الاتفاقية:</strong> ' + agreement + '</p>';
+                html += '<p><strong>عدد الفئات المتاحة:</strong> ' + $('.market-tier-cell').length + '</p>';
+                html += '<div class="row">';
+
+                $('.market-tier-cell').each(function() {
+                    var tier = $(this).data('tier');
+                    html += '<div class="col-md-3 mb-2">';
+                    html += '<button class="btn btn-outline-primary btn-sm market-tier-button" data-tier="' + tier + '" data-agreement="' + agreement + '">';
+                    html += '<i class="fa fa-chart-bar"></i> ' + tier;
+                    html += '</button>';
+                    html += '</div>';
+                });
+
+                html += '</div>';
+                html += '</div>';
+
+                $('#marketTierItemsResult').html(html);
+
+                $('.market-tier-button').on('click', function() {
+                    var tier = $(this).data('tier');
+                    var agreement = $(this).data('agreement');
+                    loadMarketTierItems(tier, agreement);
+                });
+
+                $('html, body').animate({
+                    scrollTop: $('#marketTierItemsResult').offset().top
+                }, 500);
+            }
+        });
+    </script>
+
+    <style>
+        .clickable-header {
+            transition: all 0.3s ease;
+        }
+
+            .clickable-header:hover {
+                background-color: #f8f9fa !important;
+                transform: translateY(-1px);
+            }
+
+        .tier-cell, .market-tier-cell {
+            transition: all 0.3s ease;
+        }
+
+            .tier-cell:hover, .market-tier-cell:hover {
+                background-color: #e3f2fd !important;
+                transform: translateY(-1px);
+            }
+
+        .tier-row, .market-tier-row {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+            .tier-row:hover, .market-tier-row:hover {
+                background-color: #f5f5f5 !important;
+            }
+
+        .active-tier, .active-market-tier {
+            background-color: #bbdefb !important;
+            font-weight: bold;
+        }
+
+        .active-row, .active-market-row {
+            background-color: #e8f5e8 !important;
+        }
+
+        .clickable-cell {
+            position: relative;
+        }
+
+            .clickable-cell:hover::after {
+                content: " (اضغط للتفاصيل)";
+                font-size: 10px;
+                color: #666;
+                font-weight: normal;
+            }
+
+        .tier-row:hover .tier-cell, .market-tier-row:hover .market-tier-cell {
+            background-color: #f0f8ff !important;
+        }
+
+        .tier-button, .market-tier-button, .static-tier-button {
+            width: 100%;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+
+            .tier-button:hover, .market-tier-button:hover, .static-tier-button:hover {
+                background-color: #007bff;
+                color: white;
+                transform: translateY(-1px);
+            }
+
+        .market-tier-header {
+            transition: all 0.3s ease;
+        }
+
+            .market-tier-header:hover {
+                background-color: #f8f9fa !important;
+                transform: translateY(-1px);
+            }
+
+        .market-analysis-results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+
+        /* تأثيرات الانتقال السلس */
+        #marketAnalysisResults, #agreementAnalysisResults, #tierItemsResult, #marketTierItemsResult {
+            transition: all 0.3s ease;
+        }
+    </style>
+}
