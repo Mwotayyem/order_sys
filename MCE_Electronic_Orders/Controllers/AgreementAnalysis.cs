@@ -9,6 +9,7 @@ using MCE_Electronic_Orders.Models.ViewModels;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Models;
 using Microsoft.TeamFoundation.Common;
+using System.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -32,13 +33,18 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(model);
         }
-
         [HttpPost]
         public async Task<IActionResult> AGG_Analysis(AgreementAnalysisViewModel model)
         {
             model.Agreements = await GetAgreementsAsync();
             model.Markets = await GetMarketsAsync();
             model.CategoryTypes = GetCategoryTypes();
+
+            // Handle the case where SelectedMarketIds might come as a string
+            if (model.SelectedMarketIds == null && Request.Form.TryGetValue("SelectedMarketIds", out var marketValues))
+            {
+                model.SelectedMarketIds = marketValues.ToString().Split(',').ToList();
+            }
 
             if (!string.IsNullOrEmpty(model.SelectedAgreement))
             {
@@ -80,7 +86,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var list = new List<SelectListItem>();
             using (var conn = new OracleConnection(_connectionString))
-            using (var cmd = new OracleCommand("COMMDIV.GET_MARKETS_LIST", conn))
+            using (var cmd = new OracleCommand("COMMDIV.GET_ALL_MARKETS", conn))
             {
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.Parameters.Add("P_RESULT", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
@@ -280,37 +286,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             return result;
         }
-        //[HttpPost]
-        //public async Task<IActionResult> GetItemsByTier(string agreementNo, string finalTier)
-        //{
-        //    var result = new List<AnalysisResultRow>();
 
-        //    using (var conn = new OracleConnection(_connectionString))
-        //    using (var cmd = new OracleCommand(@"
-        //SELECT ITEM_NAME, COMP_NAME, TOT_PRICE
-        //FROM COMMDIV.AGREEMENT_ANALYSIS
-        //WHERE AGR_NO = :AGR_NO AND FINAL_TIER = :TIER", conn))
-        //    {
-        //        cmd.Parameters.Add("AGR_NO", OracleDbType.Varchar2).Value = agreementNo;
-        //        cmd.Parameters.Add("TIER", OracleDbType.Varchar2).Value = finalTier;
-
-        //        await conn.OpenAsync();
-        //        using (var reader = await cmd.ExecuteReaderAsync())
-        //        {
-        //            while (await reader.ReadAsync())
-        //            {
-        //                result.Add(new AnalysisResultRow
-        //                {
-        //                    ItemName = reader["ITEM_NAME"].ToString(),
-        //                    CompanyName = reader["COMP_NAME"].ToString(),
-        //                    NetValue = reader.IsDBNull(2) ? 0 : Convert.ToDecimal(reader["TOT_PRICE"])
-        //                });
-        //            }
-        //        }
-        //    }
-
-        //    return PartialView("_TierItemsPartial", result); // return partial view
-        //}
         [HttpPost]
         public async Task<IActionResult> GetItemsByTier(string agreementNo, string finalTier)
         {
@@ -320,9 +296,12 @@ namespace MCE_Electronic_Orders.Controllers
 
                 using (var conn = new OracleConnection(_connectionString))
                 using (var cmd = new OracleCommand(@"
-             SELECT FINAL_TIER , ITEMNO, DATE_FROM, DATE_TO, DAYS_COUNT, TOT_QTY , QTY_DAY ,TOT_PRICE, JD_DAY
-             FROM COMMDIV.AGREEMENT_ANALYSIS
-             WHERE AGR_NO = :AGR_NO AND FINAL_TIER = :TIER", conn))
+            SELECT a.FINAL_TIER, a.ITEMNO, i.SHORT_NAME, 
+                   a.DATE_FROM, a.DATE_TO, a.DAYS_COUNT, 
+                   a.TOT_QTY, a.QTY_DAY, a.TOT_PRICE, a.JD_DAY
+            FROM COMMDIV.AGREEMENT_ANALYSIS a
+            JOIN items i ON a.ITEMNO = i.ITEM_CODE
+            WHERE a.AGR_NO = :AGR_NO AND a.FINAL_TIER = :TIER", conn))
                 {
                     cmd.Parameters.Add("AGR_NO", OracleDbType.Varchar2).Value = agreementNo;
                     cmd.Parameters.Add("TIER", OracleDbType.Varchar2).Value = finalTier;
@@ -336,13 +315,14 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 FinalTier = reader["FINAL_TIER"].ToString(),
                                 ItemNo = reader["ITEMNO"].ToString(),
-                                DateFrom = reader.IsDBNull(2) ? null : reader.GetDateTime(2),
-                                DateTo = reader.IsDBNull(3) ? null : reader.GetDateTime(3),
-                                DaysCount = reader.IsDBNull(4) ? 0 : Convert.ToInt32(reader["DAYS_COUNT"]),
-                                TotalQty = reader.IsDBNull(5) ? 0 : Convert.ToInt32(reader["TOT_QTY"]),
-                                QtyPerDay = reader.IsDBNull(6) ? 0 : Convert.ToDecimal(reader["QTY_DAY"]),
-                                TotalPrice = reader.IsDBNull(7) ? 0 : Convert.ToDecimal(reader["TOT_PRICE"]),
-                                JDPerDay = reader.IsDBNull(8) ? 0 : Convert.ToDecimal(reader["JD_DAY"]),
+                                ShortName = reader["SHORT_NAME"].ToString(), // أضف هذا السطر
+                                DateFrom = reader.IsDBNull(3) ? null : reader.GetDateTime(3),
+                                DateTo = reader.IsDBNull(4) ? null : reader.GetDateTime(4),
+                                DaysCount = reader.IsDBNull(5) ? 0 : Convert.ToInt32(reader["DAYS_COUNT"]),
+                                TotalQty = reader.IsDBNull(6) ? 0 : Convert.ToInt32(reader["TOT_QTY"]),
+                                QtyPerDay = reader.IsDBNull(7) ? 0 : Convert.ToDecimal(reader["QTY_DAY"]),
+                                TotalPrice = reader.IsDBNull(8) ? 0 : Convert.ToDecimal(reader["TOT_PRICE"]),
+                                JDPerDay = reader.IsDBNull(9) ? 0 : Convert.ToDecimal(reader["JD_DAY"]),
                             });
                         }
                     }
@@ -355,7 +335,6 @@ namespace MCE_Electronic_Orders.Controllers
                 return Content($"⚠️ Error: {ex.Message}");
             }
         }
-
         [HttpPost]
         public async Task<IActionResult> AnalyseMarkets([FromBody] AgreementAnalysisViewModel model)
         {
@@ -372,9 +351,14 @@ namespace MCE_Electronic_Orders.Controllers
                     return Json(new { success = false, message = "يجب اختيار الاتفاقية" });
                 }
 
-                if (model.SelectedMarketIds == null || model.SelectedMarketIds.Count == 0)
+                if (model.SelectedMarketIds == null && Request.Form.TryGetValue("SelectedMarketIds", out var marketValues))
                 {
-                    return Json(new { success = false, message = "يجب اختيار الأسواق" });
+                    model.SelectedMarketIds = marketValues.ToString().Split(',').ToList();
+                }
+                // إذا لم يتم اختيار نوع الفئة، نضبط القيمة على null لاختيار جميع الفئات
+                if (model.SelectedCategoryType == null || model.SelectedCategoryType == 0)
+                {
+                    model.SelectedCategoryType = null;
                 }
 
                 var results = new List<MarketAnalysisSummary>();
@@ -386,7 +370,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var debugInfo = $@"
             السنة: {model.Year}
             الاتفاقية: {model.SelectedAgreement}
-            النوع: {model.SelectedCategoryType}
+            النوع: {(model.SelectedCategoryType.HasValue ? model.SelectedCategoryType.ToString() : "الكل")}
             الأسواق: {string.Join(",", model.SelectedMarketIds)}
         ";
 
@@ -401,7 +385,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("P_MARKET_ID", OracleDbType.Varchar2).Value = marketId;
                     cmd.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = model.Year.Value;
 
-                    // معالجة نوع الصنف - إذا كان null أو فارغ، أرسل null
+                    // إرسال null لاختيار جميع الفئات إذا لم يتم تحديد نوع
                     if (model.SelectedCategoryType.HasValue && model.SelectedCategoryType.Value > 0)
                     {
                         cmd.Parameters.Add("P_CATEGORY", OracleDbType.Varchar2).Value = model.SelectedCategoryType.Value.ToString();
@@ -439,7 +423,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return Content(errorHtml, "text/html");
             }
         }
-        private string GenerateMarketAnalysisHtml(List<MarketAnalysisSummary> results, AgreementAnalysisViewModel model)
+            private string GenerateMarketAnalysisHtml(List<MarketAnalysisSummary> results, AgreementAnalysisViewModel model)
         {
             if (results == null || results.Count == 0)
             {

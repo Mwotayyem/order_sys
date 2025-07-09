@@ -1,18 +1,20 @@
 ﻿@model List<MCE_Electronic_Orders.Models.ViewModels.AnalysisResultRow>
 
 <h4>تفاصيل المواد في هذه الفئة</h4>
+
 <table class="table table-bordered">
     <thead>
         <tr>
             <th>المجموعة</th>
             <th>رقم المادة</th>
-            <th>تاريخ اول بيع </th>
-            <th>تاريخ اخر بيع </th>
+            <th>اسم المادة</th> <!-- أضف هذا العمود -->
+            <th>تاريخ اول بيع</th>
+            <th>تاريخ اخر بيع</th>
             <th>عدد الأيام</th>
-            <th>الكمية </th>
+            <th>الكمية</th>
             <th>الكمية باليوم</th>
-            <th>قيمة المبيعات </th>
-            <th>  المبيعات باليوم</th>
+            <th>قيمة المبيعات</th>
+            <th>المبيعات باليوم</th>
         </tr>
     </thead>
     <tbody>
@@ -21,6 +23,7 @@
             <tr>
                 <td>@item.FinalTier</td>
                 <td>@item.ItemNo</td>
+                <td>@item.ShortName</td> <!-- أضف هذا الخلية -->
                 <td>@item.DateFrom?.ToString("yyyy-MM-dd")</td>
                 <td>@item.DateTo?.ToString("yyyy-MM-dd")</td>
                 <td>@item.DaysCount</td>

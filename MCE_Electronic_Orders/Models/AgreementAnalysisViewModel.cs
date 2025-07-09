@@ -23,6 +23,7 @@ namespace MCE_Electronic_Orders.Models.ViewModels
     public class AnalysisResultRow
     {
         public string FinalTier { get; set; }
+        public string ShortName { get; set; } // أضف هذا السطر
         public string ItemNo { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
