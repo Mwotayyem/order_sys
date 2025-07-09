@@ -22,5 +22,7 @@ namespace MCE_Electronic_Orders.Models
         public List<StoreViewModel> StoreData { get; set; } = new List<StoreViewModel>();
         public DateTime? LastTransactionDate { get; set; }
         public DateTime? LastSaleDate { get; set; }
+        public List<GroupViewModel> Groups { get; set; } = new List<GroupViewModel>();
+        public string SelectedGroup { get; set; }
     }
 }

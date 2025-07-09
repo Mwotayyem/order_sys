@@ -13,25 +13,32 @@
             font-family: Arial, sans-serif;
             background-color: #f0f0f0;
             padding: 20px;
-            margin: 0; /* إزالة الهوامش الافتراضية */
+            margin: 0;
         }
 
         form {
             padding: 20px;
             border-radius: 5px;
-            text-align: center; /* توسيط المحتوى داخل الفورم */
-            margin-bottom: 20px; /* مسافة بين الفورم وباقي العناصر */
+            text-align: center;
+            margin-bottom: 20px;
         }
 
         label {
             font-weight: bold;
+            margin-right: 10px;
         }
 
-        input[type="text"], button {
+        input[type="text"], select, button {
             padding: 10px;
             font-size: 16px;
             border: 1px solid #ccc;
             border-radius: 3px;
+            margin: 5px;
+        }
+
+        select {
+            width: 400px;
+            max-width: 100%;
         }
 
         button {
@@ -46,30 +53,84 @@
                 background-color: #0056b3;
             }
 
+        .search-container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .search-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-type-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .search-type-btn {
+            padding: 8px 16px;
+            border: 1px solid #dee2e6;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            .search-type-btn.active {
+                background-color: #007bff;
+                color: white;
+                border-color: #007bff;
+            }
+
+            .search-type-btn:hover {
+                background-color: #e9ecef;
+            }
+
+            .search-type-btn.active:hover {
+                background-color: #0056b3;
+            }
+
+        .search-section {
+            display: none;
+        }
+
+            .search-section.active {
+                display: block;
+            }
+
         .item-section {
             margin-top: 20px;
             padding: 15px;
             background-color: #fff;
             border-radius: 5px;
             box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
-            margin-bottom: 20px; /* مسافة بين الأقسام */
+            margin-bottom: 20px;
         }
 
             .item-section table {
                 width: 100%;
                 border-collapse: collapse;
                 margin-top: 10px;
-                text-align: center; /* توسيط المحتوى داخل الجدول */
+                text-align: center;
             }
 
                 .item-section table th, .item-section table td {
                     border: 1px solid #ddd;
                     padding: 8px;
-                    text-align: center; /* توسيط المحتوى داخل الجدول */
+                    text-align: center;
                 }
 
                 .item-section table th {
-                    background-color: #e9f0f5; /* خلفية لون أزرق فاتح */
+                    background-color: #e9f0f5;
                 }
 
         .alert {
@@ -79,7 +140,7 @@
             border: 1px solid #ffc107;
             border-radius: 3px;
             color: #333;
-            text-align: center; /* توسيط النص داخل الحاوية */
+            text-align: center;
         }
 
         .loader1 {
@@ -103,27 +164,72 @@
                 display: block;
                 margin: 0 auto;
             }
+
+        @@media (max-width: 768px) {
+            .search-row
+
+        {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+        }
+
+        }
     </style>
 </head>
 <body>
-
-    
-
     <h1>معاينة المواد</h1>
-    <div class="search-section">
-        <form asp-action="SearchItems" method="get" onsubmit="showLoader()">
-            <div class="search-box">
-                <div>
-                    <label for="searchInput"></label>
+
+    <div class="search-container">
+        <!-- أزرار اختيار نوع البحث -->
+        <div class="search-type-buttons">
+            <button type="button" class="search-type-btn active" onclick="showSearchSection('text')">
+                البحث بالنص
+            </button>
+            <button type="button" class="search-type-btn" onclick="showSearchSection('group')">
+                البحث بالمجموعة
+            </button>
+        </div>
+
+        <!-- قسم البحث بالنص -->
+        <div id="textSearch" class="search-section active">
+            <form asp-action="SearchItems" method="get" onsubmit="showLoader()">
+                <div class="search-row">
+                    <label for="searchInput">البحث:</label>
                     <input type="text"
-                           style="width:600PX"
+                           style="width:600px"
                            id="searchInput"
                            name="searchTerm"
                            placeholder="البحث عن طريق رقم مادة أو اتفاقية أو الاسم" />
                     <button type="submit">بحث</button>
                 </div>
-            </div>
-        </form>
+            </form>
+        </div>
+
+        <!-- قسم البحث بالمجموعة -->
+        <div id="groupSearch" class="search-section">
+            <form asp-action="SearchItems" method="get" onsubmit="showLoader()">
+                <div class="search-row">
+                    <label for="groupSelect">اختر المجموعة:</label>
+                    <select id="groupSelect" name="selectedGroup" required>
+                        <option value="">-- اختر المجموعة --</option>
+                        @if (Model?.Groups != null)
+                        {
+                            @foreach (var group in Model.Groups)
+                            {
+                                <option value="@group.Group1,@group.Group2,@group.Group3">
+                                    @group.GroupDesc
+                                </option>
+                            }
+                        }
+                    </select>
+                    <button type="submit">بحث</button>
+                </div>
+            </form>
+        </div>
     </div>
 
     @if (Model != null)
@@ -132,7 +238,7 @@
         {
             <div class="alert">@Model.Message</div>
         }
-        else
+        else if (!string.IsNullOrEmpty(Model.ItemNo))
         {
             <div class="item-section">
                 <h2 style="text-align: center;background-color: dodgerblue;">معلومات المادة</h2>
@@ -173,7 +279,11 @@
                     }
                     else
                     {
-                        <div class="alert">لا يوجد معلومات في جدول الصرف</div>
+                        <tr>
+                            <td colspan="2">
+                                <div class="alert">لا يوجد معلومات في جدول الصرف</div>
+                            </td>
+                        </tr>
                     }
                     <tr>
                         <td>تاريخ آخر صرف</td>
@@ -203,6 +313,7 @@
                     </tr>
                 </table>
             </div>
+
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">جدول المستودعات</h3>
                 @if (Model.StoreData != null && Model.StoreData.Any())
@@ -230,90 +341,125 @@
                     <div class="alert">لا يوجد معلومات في جدول المستودعات</div>
                 }
             </div>
+
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">العروض</h3>
-                <table>
-                    <tr>
-                        <th style="background-color: #e9f0f5;">رقم العرض</th>
-                        <th style="background-color: #e9f0f5;">السعر القديم</th>
-                        <th style="background-color: #e9f0f5;">السعر الجديد</th>
-                        <th style="background-color: #e9f0f5;">تاريخ بداية العرض</th>
-                        <th style="background-color: #e9f0f5;">تاريخ نهاية العرض</th>
-                        <th style="background-color: #e9f0f5;">حالة العرض</th>
-                        <th style="background-color: #e9f0f5;">تاريخ و وقت بداية العرض</th>
-
-                    </tr>
-                    @foreach (var offer in Model.ItemOffers)
-                    {
+                @if (Model.ItemOffers != null && Model.ItemOffers.Any())
+                {
+                    <table>
                         <tr>
-                            <td>@offer.OffSerial</td>
-                            <td>@offer.OffItemOldPrice</td>
-                            <td>@offer.OffItemNewPrice</td>
-                            <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
-                            <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
-                            <td>@offer.OffIsActive</td>
-                            <td>
-                                @if (offer.OffPrintDate.HasValue)
-                                {
-                                    var date = offer.OffPrintDate.Value.ToString("dd/MM/yyyy");
-                                    var time = offer.OffPrintDate.Value.ToString("hh:mm:ss");
-                                    var period = offer.OffPrintDate.Value.Hour >= 12 ? "مساءً" : "صباحاً";
-                                    @($"{date} {time} {period}")
-                                }
-                                else
-                                {
-                                    @("—")
-                                }
-                            </td>
+                            <th style="background-color: #e9f0f5;">رقم العرض</th>
+                            <th style="background-color: #e9f0f5;">السعر القديم</th>
+                            <th style="background-color: #e9f0f5;">السعر الجديد</th>
+                            <th style="background-color: #e9f0f5;">تاريخ بداية العرض</th>
+                            <th style="background-color: #e9f0f5;">تاريخ نهاية العرض</th>
+                            <th style="background-color: #e9f0f5;">حالة العرض</th>
+                            <th style="background-color: #e9f0f5;">تاريخ و وقت بداية العرض</th>
                         </tr>
-                    }
-                </table>
+                        @foreach (var offer in Model.ItemOffers)
+                        {
+                            <tr>
+                                <td>@offer.OffSerial</td>
+                                <td>@offer.OffItemOldPrice</td>
+                                <td>@offer.OffItemNewPrice</td>
+                                <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
+                                <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
+                                <td>@offer.OffIsActive</td>
+                                <td>
+                                    @if (offer.OffPrintDate.HasValue)
+                                    {
+                                        var date = offer.OffPrintDate.Value.ToString("dd/MM/yyyy");
+                                        var time = offer.OffPrintDate.Value.ToString("hh:mm:ss");
+                                        var period = offer.OffPrintDate.Value.Hour >= 12 ? "مساءً" : "صباحاً";
+                                        @($"{date} {time} {period}")
+                                    }
+                                    else
+                                    {
+                                        @("—")
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                }
+                else
+                {
+                    <div class="alert">لا يوجد عروض</div>
+                }
             </div>
 
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue;">معلومات الاتفاقيات</h3>
-                <table>
-                    <tr>
-                        <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
-                        <th style="background-color: #e9f0f5;">تاريخ بداية الاتفاقية</th>
-                        <th style="background-color: #e9f0f5;">تاريخ نهاية الاتفاقية</th>
-                        <th style="background-color: #e9f0f5;">حالة الاتفاقية</th>
-                        <th style="background-color: #e9f0f5;">رقم الشركة</th>
-                        <th style="background-color: #e9f0f5;">اسم الشركة</th>
-                        <th style="background-color: #e9f0f5;">حالة الأمانات</th>
-                        <th style="background-color: #e9f0f5;">حالة 90000</th>
-
-                    </tr>
-                    @foreach (var agreement in Model.ItemAgreements)
-                    {
+                @if (Model.ItemAgreements != null && Model.ItemAgreements.Any())
+                {
+                    <table>
                         <tr>
-                            <td>@agreement.AggAgrmntNo</td>
-                            <td>@agreement.AggStDate.ToString("dd/MM/yyyy")</td>
-                            <td>@agreement.AggEnDate.ToString("dd/MM/yyyy")</td>
-                            <td>@agreement.AggStatus</td>
-                            <td>@agreement.AggComCode</td>
-                            <td>@agreement.CompanyName</td>
-                            <td>@agreement.AmanatStatus</td>
-                            <td>@agreement.AgrServicesStatus</td>
-
+                            <th style="background-color: #e9f0f5;">رقم الاتفاقية</th>
+                            <th style="background-color: #e9f0f5;">تاريخ بداية الاتفاقية</th>
+                            <th style="background-color: #e9f0f5;">تاريخ نهاية الاتفاقية</th>
+                            <th style="background-color: #e9f0f5;">حالة الاتفاقية</th>
+                            <th style="background-color: #e9f0f5;">رقم الشركة</th>
+                            <th style="background-color: #e9f0f5;">اسم الشركة</th>
+                            <th style="background-color: #e9f0f5;">حالة الأمانات</th>
+                            <th style="background-color: #e9f0f5;">حالة 90000</th>
                         </tr>
-                    }
-                </table>
+                        @foreach (var agreement in Model.ItemAgreements)
+                        {
+                            <tr>
+                                <td>@agreement.AggAgrmntNo</td>
+                                <td>@agreement.AggStDate.ToString("dd/MM/yyyy")</td>
+                                <td>@agreement.AggEnDate.ToString("dd/MM/yyyy")</td>
+                                <td>@agreement.AggStatus</td>
+                                <td>@agreement.AggComCode</td>
+                                <td>@agreement.CompanyName</td>
+                                <td>@agreement.AmanatStatus</td>
+                                <td>@agreement.AgrServicesStatus</td>
+                            </tr>
+                        }
+                    </table>
+                }
+                else
+                {
+                    <div class="alert">لا يوجد اتفاقيات</div>
+                }
             </div>
+        }
 
-            @if (!string.IsNullOrEmpty(Model.Message))
-            {
-                <div class="alert">@Model.Message</div>
-            }
+        @if (!string.IsNullOrEmpty(Model.Message) && Model.Message != "المادة غير موجودة")
+        {
+            <div class="alert">@Model.Message</div>
         }
     }
+
     <!-- صورة اللودر -->
     <div class="loader1" id="loader1">
         <img src="~/img/555.gif" alt="Loading..." />
     </div>
+
     <script>
         function showLoader() {
             document.getElementById('loader1').style.display = 'block';
+        }
+
+        function showSearchSection(type) {
+            // إخفاء جميع الأقسام
+            document.querySelectorAll('.search-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // إزالة الكلاس النشط من جميع الأزرار
+            document.querySelectorAll('.search-type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // إظهار القسم المحدد
+            if (type === 'text') {
+                document.getElementById('textSearch').classList.add('active');
+                document.querySelector('[onclick="showSearchSection(\'text\')"]').classList.add('active');
+            } else if (type === 'group') {
+                document.getElementById('groupSearch').classList.add('active');
+                document.querySelector('[onclick="showSearchSection(\'group\')"]').classList.add('active');
+            }
         }
 
         // إخفاء اللودر بعد تحميل البيانات

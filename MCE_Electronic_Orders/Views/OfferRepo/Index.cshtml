@@ -354,7 +354,7 @@
                     type: 'POST',
                     data: JSON.stringify(searchData),
                     contentType: 'application/json',
-                    timeout: 60000, // 60 seconds timeout
+                    timeout: 120000, // 60 seconds timeout
                     success: function(result) {
                         console.log("Search results received");
                         // تحديث منطقة النتائج
@@ -397,7 +397,7 @@
                     type: 'POST',
                     data: JSON.stringify(searchData),
                     contentType: 'application/json',
-                    timeout: 60000, // 60 seconds timeout
+                    timeout: 120000, // 60 seconds timeout
                     success: function(result) {
                         console.log("Company results received");
                         // تحديث منطقة النتائج
