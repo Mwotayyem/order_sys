@@ -503,52 +503,61 @@
         });
 
         // خاصية التصدير إلى Excel
-        $('#exportExcel').click(function() {
-            var table = document.getElementById('beneficiariesTable');
-            var data = [];
-            var headers = [];
+          $('#exportExcel').click(function() {
+        var table = document.getElementById('beneficiariesTable');
+        var data_amen = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
+        var data_inheritor = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
 
-            // إضافة العناوين
-            $(table).find('thead tr th').each(function(index) {
-                if (index < 5) {
-                    headers.push($(this).text());
-                }
-            });
-            data.push(headers);
+        $(table).find('tbody tr').each(function() {
+            var row = $(this);
+            var natId = row.find('td[data-field="nationalId"]').text().trim();
+            var name = row.find('td[data-field="name"]').text().trim();
+            var category = row.find('td[data-field="category"]').text().trim();
 
-            // إضافة البيانات
-            $(table).find('tbody tr').each(function() {
-                var row = [];
-                var hasData = $(this).find('td').length > 1;
+            if (natId === "") return; // تجاهل الصفوف الفارغة
 
-                if (hasData && $(this).is(':visible')) {
-                    $(this).find('td').each(function(index) {
-                        if (index < 5) {
-                            row.push($(this).text().trim());
-                        }
-                    });
-                    data.push(row);
-                }
-            });
-
-            // إنشاء ملف Excel
-            var ws = XLSX.utils.aoa_to_sheet(data);
-            var wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "المستفيدين");
-
-            // تحديد عرض الأعمدة
-            ws['!cols'] = [
-                {wch: 15}, // الرقم الوطني
-                {wch: 15}, // الهاتف
-                {wch: 25}, // الاسم
-                {wch: 20}, // الفئة
-                {wch: 20}  // تاريخ الإضافة
-            ];
-
-            // تحميل الملف
-            var fileName = 'المستفيدين_رفقاء_السلاح_' + new Date().toISOString().slice(0,10) + '.xlsx';
-            XLSX.writeFile(wb, fileName);
+            if (category === "امن عام") {
+                data_amen.push([natId, "1", "FALSE", "amen", "1"]);
+            } else if (category === "وريث") {
+                data_inheritor.push([natId, "1", "TRUE", name, "1"]);
+            }
         });
+
+        // إنشاء ملف Excel للفئة "امن عام"
+        if (data_amen.length > 1) {
+            var ws_amen = XLSX.utils.aoa_to_sheet(data_amen);
+            var wb_amen = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb_amen, ws_amen, "امن عام");
+            var fileNameAmen = 'export_امن_عام_' + new Date().toISOString().slice(0,10) + '.xlsx';
+            XLSX.writeFile(wb_amen, fileNameAmen);
+        }
+
+        // إنشاء ملف Excel للفئة "وريث"
+        if (data_inheritor.length > 1) {
+            var ws_inheritor = XLSX.utils.aoa_to_sheet(data_inheritor);
+            var wb_inheritor = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb_inheritor, ws_inheritor, "وريث");
+            var fileNameInheritor = 'export_وريث_' + new Date().toISOString().slice(0,10) + '.xlsx';
+            XLSX.writeFile(wb_inheritor, fileNameInheritor);
+        }
+
+        // بعد التصدير، نفذ طلب Ajax لترحيل البيانات إلى الجدول الاحتياطي
+        $.ajax({
+    url: '/Meps/BackupAndClearBeneficiaries',
+                type: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    alert('تم نقل البيانات إلى الجدول الاحتياطي بنجاح.');
+                      location.reload();
+                } else {
+                    alert('حدث خطأ أثناء نقل البيانات: ' + response.message);
+                }
+            },
+            error: function() {
+                alert('حدث خطأ أثناء الاتصال بالخادم.');
+            }
+        });
+    });
 
         // مسح النموذج عند إغلاق الـ Modal
         $('#addModal').on('hidden.bs.modal', function () {

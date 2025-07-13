@@ -355,37 +355,46 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     model.SelectedMarketIds = marketValues.ToString().Split(',').ToList();
                 }
-                // إذا لم يتم اختيار نوع الفئة، نضبط القيمة على null لاختيار جميع الفئات
+
                 if (model.SelectedCategoryType == null || model.SelectedCategoryType == 0)
                 {
                     model.SelectedCategoryType = null;
                 }
 
-                var results = new List<MarketAnalysisSummary>();
-
                 using var conn = new OracleConnection(_connectionString);
                 await conn.OpenAsync();
 
-                // تسجيل البيانات للتتبع
-                var debugInfo = $@"
-            السنة: {model.Year}
-            الاتفاقية: {model.SelectedAgreement}
-            النوع: {(model.SelectedCategoryType.HasValue ? model.SelectedCategoryType.ToString() : "الكل")}
-            الأسواق: {string.Join(",", model.SelectedMarketIds)}
-        ";
-
-                System.Diagnostics.Debug.WriteLine($"Market Analysis Debug: {debugInfo}");
-
-                // تنفيذ التحليل لكل سوق
-                foreach (var marketId in model.SelectedMarketIds)
+                // تنفيذ التحليل لكل سوق أو لجميع الأسواق
+                if (model.SelectedMarketIds != null && model.SelectedMarketIds.Count > 0)
                 {
-                    using var cmd = new OracleCommand("COMMDIV.ANALYSE_MARKET", conn);
-                    cmd.CommandType = CommandType.StoredProcedure;
+                    // تحليل أسواق محددة
+                    foreach (var marketId in model.SelectedMarketIds)
+                    {
+                        using var cmd = new OracleCommand("COMMDIV.ANALYSE_MARKET", conn);
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add("P_MARKET_ID", OracleDbType.Varchar2).Value = marketId;
+                        cmd.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = model.Year.Value;
 
-                    cmd.Parameters.Add("P_MARKET_ID", OracleDbType.Varchar2).Value = marketId;
+                        if (model.SelectedCategoryType.HasValue && model.SelectedCategoryType.Value > 0)
+                        {
+                            cmd.Parameters.Add("P_CATEGORY", OracleDbType.Varchar2).Value = model.SelectedCategoryType.Value.ToString();
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("P_CATEGORY", OracleDbType.Varchar2).Value = DBNull.Value;
+                        }
+
+                        cmd.Parameters.Add("P_AGR_NO", OracleDbType.Varchar2).Value = model.SelectedAgreement;
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+                }
+                else
+                {
+                    // تحليل جميع الأسواق
+                    using var cmd = new OracleCommand("COMMDIV.ANALYSE_ALL_SALES", conn);
+                    cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = model.Year.Value;
 
-                    // إرسال null لاختيار جميع الفئات إذا لم يتم تحديد نوع
                     if (model.SelectedCategoryType.HasValue && model.SelectedCategoryType.Value > 0)
                     {
                         cmd.Parameters.Add("P_CATEGORY", OracleDbType.Varchar2).Value = model.SelectedCategoryType.Value.ToString();
@@ -396,22 +405,28 @@ namespace MCE_Electronic_Orders.Controllers
                     }
 
                     cmd.Parameters.Add("P_AGR_NO", OracleDbType.Varchar2).Value = model.SelectedAgreement;
-
                     await cmd.ExecuteNonQueryAsync();
                 }
 
-                // قراءة النتائج
-                results = await ReadMarketAnalysisSummary(conn, "COMMDIV.MARKET_ANALYSIS_CURRENT");
+                // تحديد الجدول المناسب للقراءة
+                string analysisTable = (model.SelectedMarketIds != null && model.SelectedMarketIds.Count > 0)
+                    ? "COMMDIV.MARKET_ANALYSIS_CURRENT"
+                    : "COMMDIV.MARKET_ANALYSIS_ALL";
+
+                // قراءة نتائج التحليل حسب الفئات (Tier)
+                var results = await ReadMarketAnalysisSummary(conn, analysisTable);
+
+                // قراءة ملخص الفئات (Food, Non-Food, Investment)
+                var categorySummary = await ReadCategorySummary(conn, model);
 
                 // إنشاء HTML للنتائج
-                var htmlResult = GenerateMarketAnalysisHtml(results, model);
+                var htmlResult = GenerateMarketAnalysisHtml(results, categorySummary, model);
 
                 return Content(htmlResult, "text/html");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Market Analysis Error: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"Stack Trace: {ex.StackTrace}");
 
                 var errorHtml = $@"
             <div class='alert alert-danger'>
@@ -423,15 +438,15 @@ namespace MCE_Electronic_Orders.Controllers
                 return Content(errorHtml, "text/html");
             }
         }
-            private string GenerateMarketAnalysisHtml(List<MarketAnalysisSummary> results, AgreementAnalysisViewModel model)
+        private string GenerateMarketAnalysisHtml(List<MarketAnalysisSummary> results, CategorySummary categorySummary, AgreementAnalysisViewModel model)
         {
             if (results == null || results.Count == 0)
             {
                 return @"
-    <div class='alert alert-warning'>
-        <h4>📊 لا توجد نتائج</h4>
-        <p>لم يتم العثور على بيانات للمعايير المحددة</p>
-    </div>";
+            <div class='alert alert-warning'>
+                <h4>📊 لا توجد نتائج</h4>
+                <p>لم يتم العثور على بيانات للمعايير المحددة</p>
+            </div>";
             }
 
             var html = new System.Text.StringBuilder();
@@ -440,20 +455,75 @@ namespace MCE_Electronic_Orders.Controllers
             html.AppendLine($"<h3>📊 نتائج تحليل الأسواق - الاتفاقية: {model.SelectedAgreement}</h3>");
             html.AppendLine($"<p><strong>السنة:</strong> {model.Year} | <strong>عدد الأسواق:</strong> {model.SelectedMarketIds?.Count ?? 0}</p>");
 
+            // إضافة جدول ملخص الفئات (الجزء المفقود)
+            html.AppendLine("<div class='row mb-4'>");
+            html.AppendLine("<div class='col-12'>");
+            html.AppendLine("<h4 style='color: #dc3545; font-weight: bold;'>📋 ملخص الفئات</h4>");
+            html.AppendLine("<table class='table table-bordered table-hover'>");
+            html.AppendLine("<thead class='table-primary'>");
+            html.AppendLine("<tr>");
+            html.AppendLine("<th>نوع الفئة</th>");
+            html.AppendLine("<th>عدد المواد</th>");
+            html.AppendLine("<th>نسبة العدد</th>");
+            html.AppendLine("<th>إجمالي المبيعات</th>");
+            html.AppendLine("<th>نسبة المبيعات</th>");
+            html.AppendLine("</tr>");
+            html.AppendLine("</thead>");
+            html.AppendLine("<tbody>");
+
+            // المواد الغذائية
+            html.AppendLine("<tr>");
+            html.AppendLine("<td><strong>المواد الغذائية</strong></td>");
+            html.AppendLine($"<td>{categorySummary.FoodCount:N0}</td>");
+            html.AppendLine($"<td>{categorySummary.FoodCountPercent}</td>");
+            html.AppendLine($"<td>{categorySummary.FoodSales:N2}</td>");
+            html.AppendLine($"<td>{categorySummary.FoodSalesPercent}</td>");
+            html.AppendLine("</tr>");
+
+            // المواد غير الغذائية
+            html.AppendLine("<tr>");
+            html.AppendLine("<td><strong>المواد غير الغذائية</strong></td>");
+            html.AppendLine($"<td>{categorySummary.NonFoodCount:N0}</td>");
+            html.AppendLine($"<td>{categorySummary.NonFoodCountPercent}</td>");
+            html.AppendLine($"<td>{categorySummary.NonFoodSales:N2}</td>");
+            html.AppendLine($"<td>{categorySummary.NonFoodSalesPercent}</td>");
+            html.AppendLine("</tr>");
+
+            // مواد الاستثمار
+            html.AppendLine("<tr>");
+            html.AppendLine("<td><strong>مواد الاستثمار</strong></td>");
+            html.AppendLine($"<td>{categorySummary.InvestCount:N0}</td>");
+            html.AppendLine($"<td>{categorySummary.InvestCountPercent}</td>");
+            html.AppendLine($"<td>{categorySummary.InvestSales:N2}</td>");
+            html.AppendLine($"<td>{categorySummary.InvestSalesPercent}</td>");
+            html.AppendLine("</tr>");
+
+            // المجموع
+            html.AppendLine("<tr class='table-success'>");
+            html.AppendLine("<td><strong>المجموع</strong></td>");
+            html.AppendLine($"<td><strong>{categorySummary.TotalCount:N0}</strong></td>");
+            html.AppendLine("<td><strong>100 %</strong></td>");
+            html.AppendLine($"<td><strong>{categorySummary.TotalSales:N2}</strong></td>");
+            html.AppendLine("<td><strong>100 %</strong></td>");
+            html.AppendLine("</tr>");
+
+            html.AppendLine("</tbody>");
+            html.AppendLine("</table>");
+            html.AppendLine("</div>");
+            html.AppendLine("</div>");
+
             // إضافة div للنتائج التفصيلية
             html.AppendLine("<div id='marketTierItemsResult' class='mt-3'></div>");
 
+            // جدول تفاصيل الفئات (Tier)
             html.AppendLine("<h4>تفاصيل حسب الفئات (Tier)</h4>");
             html.AppendLine("<table class='table table-bordered'>");
             html.AppendLine("<thead>");
             html.AppendLine("<tr>");
-
-            // إضافة class وخصائص للنقر على عمود الفئة
             html.AppendLine("<th class='market-tier-header clickable-header' style='cursor: pointer; color: #007bff; text-decoration: underline;' data-agreement='" + model.SelectedAgreement + "'>");
             html.AppendLine("الفئة");
             html.AppendLine("<i class='fa fa-hand-pointer-o' style='margin-left: 5px; font-size: 12px;'></i>");
             html.AppendLine("</th>");
-
             html.AppendLine("<th>عدد المواد</th>");
             html.AppendLine("<th>% المواد</th>");
             html.AppendLine("<th>إجمالي المبيعات</th>");
@@ -465,8 +535,6 @@ namespace MCE_Electronic_Orders.Controllers
             foreach (var item in results)
             {
                 html.AppendLine($"<tr class='market-tier-row' data-tier='{item.FinalTier}' data-agreement='{model.SelectedAgreement}'>");
-
-                // إضافة خصائص النقر لخلية الفئة
                 html.AppendLine($"<td class='market-tier-cell clickable-cell' " +
                                $"data-tier='{item.FinalTier}' " +
                                $"data-agreement='{model.SelectedAgreement}' " +
@@ -474,7 +542,6 @@ namespace MCE_Electronic_Orders.Controllers
                 html.AppendLine($"{item.FinalTier}");
                 html.AppendLine("<i class='fa fa-external-link' style='margin-left: 5px; font-size: 10px;'></i>");
                 html.AppendLine("</td>");
-
                 html.AppendLine($"<td>{item.ItemsCount:N0}</td>");
                 html.AppendLine($"<td>{item.ItemsPercent}</td>");
                 html.AppendLine($"<td>{item.TotalSales:N2}</td>");
@@ -484,10 +551,10 @@ namespace MCE_Electronic_Orders.Controllers
 
             html.AppendLine("</tbody>");
             html.AppendLine("</table>");
+            html.AppendLine("</div>");
 
             return html.ToString();
-        }
-        // دالة مساعدة لقراءة نتائج التحليل حسب الجدول المعطى
+        }        // دالة مساعدة لقراءة نتائج التحليل حسب الجدول المعطى
         private async Task<List<MarketAnalysisSummary>> ReadMarketAnalysisSummary(OracleConnection conn, string tableName)
         {
             var list = new List<MarketAnalysisSummary>();
@@ -520,6 +587,119 @@ namespace MCE_Electronic_Orders.Controllers
             return list;
         }
 
+        private async Task<CategorySummary> ReadCategorySummary(OracleConnection conn, AgreementAnalysisViewModel model)
+        {
+            var summary = new CategorySummary();
 
+            // تحديد الشرط للسوق
+            string marketCondition = "";
+            if (model.SelectedMarketIds != null && model.SelectedMarketIds.Count > 0)
+            {
+                var marketIds = string.Join("','", model.SelectedMarketIds);
+                marketCondition = $"AND MARKET_ID IN ('{marketIds}')";
+            }
+
+            // 1. المواد الغذائية
+            using (var cmd = new OracleCommand($@"
+        SELECT NVL(COUNT(DISTINCT ITEMNO),0),
+               NVL(SUM(NVL(TOT_PRICE,0)),0)
+        FROM   COMMDIV.MARKET_ITEM_ANALYSIS
+        WHERE  OF_YEAR = :YEAR
+        {marketCondition}
+        AND    ITEMNO IN (SELECT ITEM_CODE
+                         FROM   COMMDIV.ITEMS I
+                         WHERE  DECODE (GROUP_1, 9, 1, 4, 2, I.GROUP_1) = 1)
+        AND    LENGTH(ITEMNO) >= 6
+        AND    AGR_NO = :AGR_NO", conn))
+            {
+                cmd.Parameters.Add("YEAR", OracleDbType.Int32).Value = model.Year.Value;
+                cmd.Parameters.Add("AGR_NO", OracleDbType.Varchar2).Value = model.SelectedAgreement;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    summary.FoodCount = reader.GetInt32(0);
+                    summary.FoodSales = reader.GetDecimal(1);
+                }
+            }
+
+            // 2. المواد غير الغذائية
+            using (var cmd = new OracleCommand($@"
+        SELECT NVL(COUNT(DISTINCT ITEMNO),0),
+               NVL(SUM(NVL(TOT_PRICE,0)),0)
+        FROM   COMMDIV.MARKET_ITEM_ANALYSIS
+        WHERE  OF_YEAR = :YEAR
+        {marketCondition}
+        AND    ITEMNO IN (SELECT ITEM_CODE
+                         FROM   COMMDIV.ITEMS I
+                         WHERE  DECODE (GROUP_1, 9, 1, 4, 2, I.GROUP_1) = 2)
+        AND    LENGTH(ITEMNO) >= 6
+        AND    AGR_NO = :AGR_NO", conn))
+            {
+                cmd.Parameters.Add("YEAR", OracleDbType.Int32).Value = model.Year.Value;
+                cmd.Parameters.Add("AGR_NO", OracleDbType.Varchar2).Value = model.SelectedAgreement;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    summary.NonFoodCount = reader.GetInt32(0);
+                    summary.NonFoodSales = reader.GetDecimal(1);
+                }
+            }
+
+            // 3. مواد الاستثمار
+            using (var cmd = new OracleCommand($@"
+        SELECT NVL(COUNT(DISTINCT ITEMNO),0),
+               NVL(SUM(NVL(TOT_PRICE,0)),0)
+        FROM   COMMDIV.MARKET_ITEM_ANALYSIS
+        WHERE  OF_YEAR = :YEAR
+        {marketCondition}
+        AND    LENGTH(ITEMNO) < 6
+        AND    AGR_NO = :AGR_NO", conn))
+            {
+                cmd.Parameters.Add("YEAR", OracleDbType.Int32).Value = model.Year.Value;
+                cmd.Parameters.Add("AGR_NO", OracleDbType.Varchar2).Value = model.SelectedAgreement;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    summary.InvestCount = reader.GetInt32(0);
+                    summary.InvestSales = reader.GetDecimal(1);
+                }
+            }
+
+            // حساب الإجماليات والنسب
+            summary.TotalCount = summary.FoodCount + summary.NonFoodCount + summary.InvestCount;
+            summary.TotalSales = summary.FoodSales + summary.NonFoodSales + summary.InvestSales;
+
+            // حساب النسب المئوية
+            if (summary.TotalCount > 0)
+            {
+                summary.FoodCountPercent = Math.Round((decimal)summary.FoodCount / summary.TotalCount * 100, 0) + " %";
+                summary.NonFoodCountPercent = Math.Round((decimal)summary.NonFoodCount / summary.TotalCount * 100, 0) + " %";
+                summary.InvestCountPercent = Math.Round((decimal)summary.InvestCount / summary.TotalCount * 100, 0) + " %";
+            }
+            else
+            {
+                summary.FoodCountPercent = "0 %";
+                summary.NonFoodCountPercent = "0 %";
+                summary.InvestCountPercent = "0 %";
+            }
+
+            if (summary.TotalSales > 0)
+            {
+                summary.FoodSalesPercent = Math.Round(summary.FoodSales / summary.TotalSales * 100, 0) + " %";
+                summary.NonFoodSalesPercent = Math.Round(summary.NonFoodSales / summary.TotalSales * 100, 0) + " %";
+                summary.InvestSalesPercent = Math.Round(summary.InvestSales / summary.TotalSales * 100, 0) + " %";
+            }
+            else
+            {
+                summary.FoodSalesPercent = "0 %";
+                summary.NonFoodSalesPercent = "0 %";
+                summary.InvestSalesPercent = "0 %";
+            }
+
+            return summary;
+        }
     }
 }

@@ -156,12 +156,15 @@
 
     <div class="search-results">
         <h2>نتائج البحث</h2>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
             <input type="text" id="tableFilter" placeholder="فلترة النتائج..." onkeyup="filterTable()" />
-            <button id="exportButton" class="export-button" onclick="exportToExcel()">
-                تصدير إلى Excel
-            </button>
+
+            <button class="export-button" onclick="filterActiveAgreements()">الاتفاقيات العاملة</button>
+            <button class="export-button" onclick="resetTable()" style="background-color: #17a2b8;">عرض الكل</button>
+            <button class="export-button" onclick="exportToExcel()">تصدير إلى Excel</button>
         </div>
+
+
         <!-- إضافة حقل الفلترة -->
 
         @if (Model != null && Model.Any())
@@ -180,6 +183,7 @@
                         <th>السعر</th>
                         <th>الشركة </th>
                         <th>تاريخ آخر صرف</th>
+                        <th>تاريخ آخر بيع</th>
                         <th>العمليات</th>
                     </tr>
                 </thead>
@@ -203,6 +207,18 @@
                             <td>@item.SalesPrice.ToString("N2")</td>
                             <td>@item.CompanyName</td>
                             <td>@(item.LastTransactionDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>
+                            <td>تاريخ آخر بيع</td>
+                            <td>
+                                @if (item.LastSaleDate.HasValue)
+                                {
+                                    @item.LastSaleDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
+                                }
+                                else
+                                {
+                                    <span>لا يوجد سجل بيع في النظام</span>
+                                }
+                            </td>
+
                         </tr>
                        
                     }
@@ -239,6 +255,37 @@
                 }
 
                 rows[i].style.display = showRow ? "" : "none";
+            }
+        }
+            function filterActiveAgreements() {
+            var table = document.getElementById("resultsTable");
+            var rows = table.getElementsByTagName("tr");
+            var today = new Date();
+
+            for (var i = 1; i < rows.length; i++) {
+                var endDateCell = rows[i].getElementsByTagName("td")[5]; // العمود السادس لنهاية الاتفاقية
+                var endDateText = endDateCell.textContent || endDateCell.innerText;
+
+                if (!endDateText) {
+                    rows[i].style.display = "none";
+                    continue;
+                }
+
+                var agreementEndDate = new Date(endDateText);
+
+                if (agreementEndDate > today) {
+                    rows[i].style.display = ""; // عرض الصف
+                } else {
+                    rows[i].style.display = "none"; // إخفاء الصف
+                }
+            }
+        }
+             function resetTable() {
+            var table = document.getElementById("resultsTable");
+            var rows = table.getElementsByTagName("tr");
+
+            for (var i = 1; i < rows.length; i++) {
+                rows[i].style.display = "";
             }
         }
     </script>

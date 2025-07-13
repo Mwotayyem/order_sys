@@ -970,6 +970,51 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("BeneficiariesComrades");
         }
 
+
+
+        [HttpPost]
+        public IActionResult BackupAndClearBeneficiaries()
+        {
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    connection.Open();
+
+                    // ابدأ معاملة
+                    using (var transaction = connection.BeginTransaction())
+                    {
+                        // 1. نسخ البيانات (بدون عمود ID إذا كان IDENTITY)
+                        var insertCommand = new OracleCommand(@"
+                    INSERT INTO COMMDIV.orange_cards_BACKUP
+                        (NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE)
+                    SELECT NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE
+                    FROM COMMDIV.orange_cards
+                ", connection);
+                        insertCommand.Transaction = transaction;
+                        insertCommand.ExecuteNonQuery();
+
+                        // 2. حذف البيانات من الجدول الأصلي
+                        var deleteCommand = new OracleCommand(@"
+                    DELETE FROM COMMDIV.orange_cards
+                ", connection);
+                        deleteCommand.Transaction = transaction;
+                        deleteCommand.ExecuteNonQuery();
+
+                        // 3. إنهاء المعاملة
+                        transaction.Commit();
+                    }
+                }
+
+                return Json(new { success = true, message = "تم نقل البيانات وتفريغ الجدول الأصلي بنجاح." });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ: " + ex.Message });
+            }
+        }
+
+
         // تحديث مستفيد
         [HttpPost]
         public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
