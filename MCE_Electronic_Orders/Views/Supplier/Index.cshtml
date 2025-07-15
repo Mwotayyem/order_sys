@@ -1,0 +1,63 @@
+﻿@model MCE_Electronic_Orders.Controllers.MainViewModel
+
+@{
+    ViewData["Title"] = "عرض الشركات والأسواق";
+}
+
+<h2>الشركات</h2>
+<select id="supplierDropdown" class="form-control">
+    <option value="">-- اختر الشركة --</option>
+    @foreach (var supplier in Model.Suppliers)
+    {
+        <option value="@supplier.SysMinor">@supplier.SysDesc</option>
+    }
+</select>
+
+<br />
+
+<h2>الأسواق</h2>
+<select id="marketDropdown" class="form-control">
+    <option value="">-- اختر السوق --</option>
+    @foreach (var market in Model.Markets)
+    {
+        <option value="@market.StoreCode">@market.MarketName</option>
+    }
+</select>
+
+<br />
+
+<button id="loadItemsBtn" class="btn btn-primary">عرض المواد</button>
+
+<hr />
+
+<div id="itemsContainer">
+    <!-- سيتم تحميل المواد هنا عبر AJAX -->
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#loadItemsBtn').click(function () {
+                var supplierId = $('#supplierDropdown').val();
+                if (!supplierId) {
+                    alert("يرجى اختيار شركة أولاً");
+                    return;
+                }
+
+                $.ajax({
+                    url: '/Supplier/LoadItems',
+                    method: 'POST',
+                    data: { supplierId: supplierId },
+                    success: function (result) {
+                        $('#itemsContainer').html(result);
+                    },
+                    error: function () {
+                        alert("حدث خطأ أثناء جلب المواد");
+                    }
+                });
+            });
+        });
+    </script>
+}

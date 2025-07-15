@@ -1,0 +1,76 @@
+﻿@model List<MCE_Electronic_Orders.Controllers.SupplierViewModel>
+
+<h3>المواد الخاصة بالشركة المختارة</h3>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-warning">لا توجد مواد لهذه الشركة.</div>
+}
+else
+{
+    <form id="itemsForm">
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>اختيار</th>
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>الكمية</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="itemCheckbox" data-itemid="@item.SysMinor" />
+                        </td>
+                        <td>@item.SysMinor</td>
+                        <td>@item.SysDesc</td>
+                        <td>
+                            <input type="number" class="form-control qtyInput" name="qty_@item.SysMinor" min="1" value="1" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </form>
+}
+<script>
+    $(document).ready(function () {
+        $('.itemCheckbox').change(function () {
+            if (this.checked) {
+                const itemCode = $(this).data('itemid');
+                const supplierNo = $('#supplierDropdown').val();
+                const marketNo = $('#marketDropdown').val();
+
+                if (!marketNo) {
+                    alert("يرجى اختيار السوق أولاً");
+                    $(this).prop('checked', false);
+                    return;
+                }
+
+                $.ajax({
+                    url: '/Supplier/ValidateItem',
+                    type: 'POST',
+                    data: {
+                        itemCode: itemCode,
+                        supplierNo: supplierNo,
+                        marketNo: marketNo
+                    },
+                    success: function (result) {
+                        if (!result.isValid) {
+                            alert("⚠️ " + result.message);
+                            $(`.itemCheckbox[data-itemid='${itemCode}']`).prop('checked', false);
+                        }
+                    },
+                    error: function () {
+                        alert('حدث خطأ أثناء التحقق من المادة.');
+                        $(`.itemCheckbox[data-itemid='${itemCode}']`).prop('checked', false);
+                    }
+                });
+            }
+        });
+    });
+</script>
+

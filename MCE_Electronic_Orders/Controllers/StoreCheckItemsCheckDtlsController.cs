@@ -161,139 +161,176 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
-            // Calculate dates
-            DateTime productionDate = storeCheckItemsCheckDtl.StartDate ?? DateTime.MinValue;
-            DateTime expirationDate = storeCheckItemsCheckDtl.EndDate ?? DateTime.MinValue;
-            DateTime inspectionDate = storeCheckItemsCheckDtl.enterdate ?? DateTime.MinValue;
-            DateTime currentDate = DateTime.Now;
-
-            if (productionDate > expirationDate)
+            try
             {
-                return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء." });
-            }
+                // Calculate dates
+                DateTime productionDate = storeCheckItemsCheckDtl.StartDate ?? DateTime.MinValue;
+                DateTime expirationDate = storeCheckItemsCheckDtl.EndDate ?? DateTime.MinValue;
+                DateTime inspectionDate = storeCheckItemsCheckDtl.enterdate ?? DateTime.MinValue;
+                DateTime currentDate = DateTime.Now;
 
-            if (productionDate >= currentDate)
-            {
-                return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون اكبر من تاريخ اليوم." });
-            }
-
-            // Calculate total age of the product
-            double totalAge = (expirationDate - productionDate).TotalDays;
-            double totalMonths = totalAge / 30.44;
-
-            // Calculate elapsed age at inspection
-            double elapsedAge = (inspectionDate - productionDate).TotalDays;
-            double elapsedMonths = elapsedAge / 30.44;
-
-            string message = string.Empty;
-            bool canSubmit = true;
-            string warningType = string.Empty;
-            int totalPenaltyMonths = 0;
-
-            // Penalty logic
-            if (totalMonths < 24) // Less than two years
-            {
-                if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
+                if (productionDate > expirationDate)
                 {
-                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
-                    message = $"تنبيه: تجاوز تاريخ الإنتاج 40% من عمر المنتج.";
-                    warningType = "warning";
-                    canSubmit = true; // يسمح بالحفظ مع تنبيه
+                    return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ الانتهاء." });
                 }
-                else if (elapsedMonths > 0.5 * totalMonths)
+
+                if (productionDate >= currentDate)
                 {
-                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.5 * totalMonths);
-                    message = "تحذير: تجاوز تاريخ الإنتاج 50% من عمر المنتج.";
-                    warningType = "danger";
-                    canSubmit = false; // منع الحفظ
+                    return Json(new { success = false, message = "تاريخ الإنتاج لا يمكن أن يكون اكبر من تاريخ اليوم." });
                 }
-            }
-            else // Two years or more
-            {
-                if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths)
+
+                // Calculate total age of the product
+                double totalAge = (expirationDate - productionDate).TotalDays;
+                double totalMonths = totalAge / 30.44;
+
+                // Calculate elapsed age at inspection
+                double elapsedAge = (inspectionDate - productionDate).TotalDays;
+                double elapsedMonths = elapsedAge / 30.44;
+
+                string message = string.Empty;
+                bool canSubmit = true;
+                string warningType = string.Empty;
+                int totalPenaltyMonths = 0;
+
+                // Penalty logic
+                if (totalMonths < 24) // Less than two years
                 {
-                    totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
-                    message = $"تنبيه: تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
-                    warningType = "warning";
-                    canSubmit = true; // يسمح بالحفظ مع تنبيه
+                    if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
+                    {
+                        totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.4 * totalMonths);
+                        message = $"تنبيه: تجاوز تاريخ الإنتاج 40% من عمر المنتج.";
+                        warningType = "warning";
+                        canSubmit = true;
+                    }
+                    else if (elapsedMonths > 0.5 * totalMonths)
+                    {
+                        totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.5 * totalMonths);
+                        message = "تحذير: تجاوز تاريخ الإنتاج 50% من عمر المنتج.";
+                        warningType = "danger";
+                        canSubmit = false;
+                    }
                 }
-                else if (elapsedMonths > 0.8 * totalMonths)
+                else // Two years or more
                 {
-                    message = "تحذير: تجاوز تاريخ الإنتاج 80% من عمر المنتج.";
-                    warningType = "danger";
-                    canSubmit = false; // منع الحفظ
+                    if (elapsedMonths > 0.75 * totalMonths && elapsedMonths <= 0.8 * totalMonths)
+                    {
+                        totalPenaltyMonths = (int)Math.Floor(elapsedMonths - 0.75 * totalMonths);
+                        message = $"تنبيه: تجاوز تاريخ الإنتاج 75% من عمر المنتج: {totalPenaltyMonths}%.";
+                        warningType = "warning";
+                        canSubmit = true;
+                    }
+                    else if (elapsedMonths > 0.8 * totalMonths)
+                    {
+                        message = "تحذير: تجاوز تاريخ الإنتاج 80% من عمر المنتج.";
+                        warningType = "danger";
+                        canSubmit = false;
+                    }
                 }
-            }
 
-            // Check if saving is allowed
-            if (!canSubmit)
-            {
-                return Json(new { success = false, message = message, warningType = warningType });
-            }
+                // Check if saving is allowed
+                if (!canSubmit)
+                {
+                    return Json(new { success = false, message = message, warningType = warningType });
+                }
 
-            // إذا كان هناك تحذير ولكن يسمح بالحفظ، نحفظ معلومات التحذير للرد النهائي
-            bool hasWarning = !string.IsNullOrEmpty(message);
+                bool hasWarning = !string.IsNullOrEmpty(message);
 
-            // تابع العملية كما هي
-            var total_qty = _context.StoreCheckItemsDtls
-                .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
-                .Sum(c => c.Itemqty);
+                // جلب البيانات المطلوبة مع التحقق من وجودها
+                var result = _context.StoreCheckItemsDtls
+                    .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
+                    .Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode })
+                    .FirstOrDefault();
 
-            var result = _context.StoreCheckItemsDtls
-                .Where(r => r.Captureno == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
-                .Select(r => new { r.Seq, r.Captureno, r.Result, r.Barcode })
-                .FirstOrDefault();
+                if (result == null)
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على البيانات المطلوبة في جدول العناصر" });
+                }
 
-            var CheckIfExisit1 = _context.StoreCheckItemsCheckDtls
-                .Where(r => r.CaptureNo == storeCheckItemsCheckDtl.CaptureNo && r.Seq == storeCheckItemsCheckDtl.SeqDtl)
-                .ToList();
+                // التحقق من عدم وجود تكرار
+                var CheckIfExisit = (from d in _context.StoreCheckItemsDtls
+                                     join h in _context.StoreCheckItemsCheckDtls on d.Seq equals h.SeqDtl
+                                     where d.BatchNo.ToString().ToLower().Trim() == storeCheckItemsCheckDtl.BatchNo.ToLower().Trim()
+                                         && d.Barcode == storeCheckItemsCheckDtl.Barcode
+                                     select new
+                                     {
+                                         d.Barcode,
+                                         d.BatchNo,
+                                         d.Seq,
+                                         d.Result
+                                     }).ToList();
 
-            var CheckIfExisit = (from d in _context.StoreCheckItemsDtls
-                                 join h in _context.StoreCheckItemsCheckDtls on d.Seq equals h.SeqDtl
-                                 where d.BatchNo.ToString().ToLower().Trim() == storeCheckItemsCheckDtl.BatchNo.ToLower().Trim()
-                                     && d.Barcode == storeCheckItemsCheckDtl.Barcode
-                                 select new
-                                 {
-                                     d.Barcode,
-                                     d.BatchNo,
-                                     d.Seq,
-                                     d.Result
-                                 }).ToList();
+                if (CheckIfExisit.Count > 0)
+                {
+                    return Json(new { success = false, message = "هذه المادة تمت عليها المعاينة مسبقاً" });
+                }
 
-            if (CheckIfExisit.Count == 0)
-            {
+                // تحديث بيانات الدفعة
                 StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls
                     .FirstOrDefault(x => x.Seq == storeCheckItemsCheckDtl.SeqDtl);
 
                 if (result_update != null)
                 {
                     result_update.BatchNo = storeCheckItemsCheckDtl.BatchNo;
-
                     _context.Update(result_update);
                     await _context.SaveChangesAsync();
 
                     var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
 
-                    if (header != null)
+                    if (header != null && result_update.Result == "1")
                     {
-                        if (result_update.Result == "1")
-                        {
-                            AddRowToMOH(result_update, header);
-                        }
+                        AddRowToMOH(result_update, header);
                     }
                 }
 
-                if (ModelState.IsValid)
+                // التحقق من صحة البيانات الأساسية
+                if (string.IsNullOrEmpty(storeCheckItemsCheckDtl.BatchNo))
                 {
-                    storeCheckItemsCheckDtl.CaptureNo = result?.Captureno ?? storeCheckItemsCheckDtl.CaptureNo;
-                    storeCheckItemsCheckDtl.SeqDtl = result?.Seq ?? storeCheckItemsCheckDtl.SeqDtl;
-                    storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name;
-                    storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
+                    return Json(new { success = false, message = "رقم الدفعة مطلوب" });
+                }
 
+                // تعيين البيانات المطلوبة مع التحقق من القيم
+                storeCheckItemsCheckDtl.CaptureNo = result.Captureno;
+                storeCheckItemsCheckDtl.SeqDtl = result.Seq;
+
+                // تعيين Seq إذا كان موجوداً كخاصية منفصلة
+                var seqProperty = storeCheckItemsCheckDtl.GetType().GetProperty("Seq");
+                if (seqProperty != null)
+                {
+                    seqProperty.SetValue(storeCheckItemsCheckDtl, result.Seq);
+                }
+
+                // التحقق من أن SeqDtl له قيمة صحيحة
+                if (storeCheckItemsCheckDtl.SeqDtl <= 0)
+                {
+                    return Json(new { success = false, message = "رقم التسلسل غير صحيح" });
+                }
+
+                // تعيين البيانات الإضافية
+                storeCheckItemsCheckDtl.CreatedUser = HttpContext.User.Identity.Name ?? "Unknown";
+                storeCheckItemsCheckDtl.CaretedDate = DateTime.Now;
+
+                // التحقق من صحة النموذج
+                if (!ModelState.IsValid)
+                {
+                    var errors = ModelState
+                        .Where(x => x.Value.Errors.Count > 0)
+                        .Select(x => new { Field = x.Key, Error = x.Value.Errors.First().ErrorMessage })
+                        .ToList();
+
+                    return Json(new { success = false, message = "بيانات غير صالحة", errors = errors });
+                }
+
+                // طباعة القيم للتشخيص (يمكن حذفها لاحقاً)
+                System.Diagnostics.Debug.WriteLine($"CaptureNo: {storeCheckItemsCheckDtl.CaptureNo}");
+                System.Diagnostics.Debug.WriteLine($"SeqDtl: {storeCheckItemsCheckDtl.SeqDtl}");
+                System.Diagnostics.Debug.WriteLine($"BatchNo: {storeCheckItemsCheckDtl.BatchNo}");
+
+                // محاولة الحفظ
+                try
+                {
                     _context.Add(storeCheckItemsCheckDtl);
                     await _context.SaveChangesAsync();
 
-                    // إذا كان هناك تحذير، نرسله مع رسالة النجاح
                     if (hasWarning)
                     {
                         return Json(new { success = true, message = "تم الحفظ بنجاح", warning = message, warningType = warningType });
@@ -303,18 +340,25 @@ namespace MCE_Electronic_Orders.Controllers
                         return Json(new { success = true, message = "تم الحفظ بنجاح" });
                     }
                 }
-            }
-            else
-            {
-                if (CheckIfExisit.Count > 0)
+                catch (Exception ex)
                 {
-                    return Json(new { success = false, message = "هذه المادة تمت عليها المعاينة مسبقاً" });
+                    // تسجيل الخطأ للتشخيص
+                    System.Diagnostics.Debug.WriteLine($"خطأ في الحفظ: {ex.Message}");
+                    if (ex.InnerException != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Inner Exception: {ex.InnerException.Message}");
+                    }
+
+                    return Json(new { success = false, message = $"خطأ في الحفظ: {ex.Message}" });
                 }
             }
-
-            return Json(new { success = false, message = "هناك خطأ ما" });
+            catch (Exception ex)
+            {
+                // تسجيل الخطأ العام
+                System.Diagnostics.Debug.WriteLine($"خطأ عام: {ex.Message}");
+                return Json(new { success = false, message = $"حدث خطأ غير متوقع: {ex.Message}" });
+            }
         }
-
 
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)
         {
