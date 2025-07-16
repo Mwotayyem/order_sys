@@ -703,77 +703,69 @@ else if (ViewBag.SearchPerformed == true)
 
     // تحديث event listener الرئيسي - الجزء الجديد المعدل
     document.addEventListener('DOMContentLoaded', function() {
-     console.log('الصفحة تم تحميلها');
+        console.log('الصفحة تم تحميلها');
 
-     // إضافة event listener للنموذج
-     const form = document.getElementById('searchForm');
-     if (form) {
-         form.addEventListener('submit', function(e) {
-             e.preventDefault();
-             console.log('تم إرسال النموذج');
+        // إضافة event listener للنموذج - معدل للتعامل مع AJAX
+        const form = document.getElementById('searchForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // منع الإرسال الافتراضي
+                console.log('تم إرسال النموذج');
 
-             // إظهار اللودر العام بدلاً من الخاص
-             document.getElementById("global-loader").style.display = "flex";
+                // إظهار اللودر
+                showLoader();
 
-             // إخفاء النتائج السابقة
-             hideExistingResults();
+                // إخفاء النتائج السابقة
+                hideExistingResults();
 
-             // إرسال البيانات باستخدام AJAX
-             const formData = new FormData(form);
+                // إرسال البيانات باستخدام AJAX
+                const formData = new FormData(form);
 
-             fetch(form.action, {
-                 method: 'POST',
-                 body: formData,
-                 headers: {
-                     'X-Requested-With': 'XMLHttpRequest' // للإشارة إلى أن هذا طلب AJAX
-                 }
-             })
-             .then(response => {
-                 if (!response.ok) {
-                     throw new Error('Network response was not ok');
-                 }
-                 return response.text();
-             })
-             .then(html => {
-                 // إنشاء عنصر مؤقت لتحليل HTML
-                 const tempDiv = document.createElement('div');
-                 tempDiv.innerHTML = html;
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    // التحقق من نوع المحتوى في الاستجابة
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        return response.json();
+                    } else {
+                        return response.text();
+                    }
+                })
+                .then(data => {
+                    hideLoader();
 
-                 // استخراج الجزء المطلوب فقط (النتائج)
-                 const newResults = tempDiv.querySelector('#resultsTable') ||
-                                    tempDiv.querySelector('#noResultsAlert');
+                    if (typeof data === 'object' && data.success === false) {
+                        // إظهار التنبيه للمستخدم
+                        alert(data.error);
+                    } else {
+                        // إذا كانت النتيجة HTML، قم بإعادة تحميل الصفحة بالنتائج
+                        document.body.innerHTML = data;
 
-                 // تحديث DOM فقط بالجزء المطلوب
-                 const resultsContainer = document.querySelector('.container') ||
-                                         document.querySelector('body');
-
-                 if (newResults) {
-                     const existingResults = document.getElementById('resultsTable') ||
-                                            document.getElementById('noResultsAlert');
-
-                     if (existingResults) {
-                         existingResults.replaceWith(newResults);
-                     } else {
-                         form.insertAdjacentElement('afterend', newResults);
-                     }
-                 }
-
-                 // إظهار صندوق البحث إذا كانت هناك نتائج
-                 const searchContainer = document.getElementById('searchResultsContainer');
-                 if (searchContainer && document.getElementById('resultsTable')) {
-                     searchContainer.style.display = 'block';
-                 }
-             })
-             .catch(error => {
-                 console.error('Error:', error);
-                 alert('حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.');
-             })
-             .finally(() => {
-                 // إخفاء اللودر في كل الحالات
-                 document.getElementById("global-loader").style.display = "none";
-             });
-         });
-     }
+                        // إعادة تشغيل الـ scripts
+                        const scripts = document.querySelectorAll('script');
+                        scripts.forEach(script => {
+                            if (script.src) {
+                                const newScript = document.createElement('script');
+                                newScript.src = script.src;
+                                document.head.appendChild(newScript);
+                            } else if (script.innerHTML) {
+                                const newScript = document.createElement('script');
+                                newScript.innerHTML = script.innerHTML;
+                                document.head.appendChild(newScript);
+                            }
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('خطأ في الطلب:', error);
+                    hideLoader();
+                    alert('حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.');
+                });
+            });
+        }
 
         // إضافة event listeners للـ dropdown
         const dropdownMenu = document.getElementById('dropdownMenu');

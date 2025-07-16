@@ -369,31 +369,19 @@
         </div>
 
             <!-- اختر مجموعة المنتجات -->
-        <div class="col-md-6">
-            <div class="form-group">
-                <label for="itemGroupSelect">اختر مجموعة المنتجات:</label>
-                <select id="itemGroupSelect" class="form-control">
-                    <option value="">-- اختر مجموعة المنتجات --</option>
-
-                    @foreach (var group in ViewBag.ItemGroups)
-                    {
-                        <option value="@group.GROUP_1" data-level="1">@group.GROUP_DESC</option>
-                    }
-
-                    @if (ViewBag.DetailedGroups != null)
-                    {
-                        @foreach (var detailedGroup in ViewBag.DetailedGroups)
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="itemGroupSelect">اختر مجموعة المنتجات:</label>
+                    <select id="itemGroupSelect" class="form-control">
+                        <option value="">-- اختر مجموعة المنتجات --</option>
+                        @foreach (var group in ViewBag.ItemGroups)
                         {
-                            <option value="@detailedGroup.GROUP_1,@detailedGroup.GROUP_2,@detailedGroup.GROUP_3"
-                                    data-level="3">
-                                @detailedGroup.GROUP_DESC
-                            </option>
+                            <option value="@group.GROUP_1">@group.GROUP_DESC</option>
                         }
-                    }
-                </select>
+                    </select>
+                </div>
             </div>
         </div>
-       
         <!-- إضافة حاوية لعرض التقرير -->
         <div id="reportContainer" class="mt-4">
             <!-- سيتم إضافة الجدول هنا بواسطة JavaScript -->
@@ -487,85 +475,59 @@
        }
 
        // استدعاء API عند النقر على زر البحث
-        // استدعاء API عند النقر على زر البحث
-       // استدعاء API عند النقر على زر البحث
-     // استدعاء API عند النقر على زر البحث
-    $('#searchBtn').click(function() {
-        var marketId = $('#marketSelect').val();
-        var storeCode = $('#marketSelect option:selected').data('store-code');
-        var foodNonfood = $('#itemGroupSelect').val(); // تغيير هنا - استخدم .val() مباشرة
+       $('#searchBtn').click(function() {
+           var marketId = $('#marketSelect').val();
+           var storeCode = $('#marketSelect option:selected').data('store-code');
+           var foodNonfood = $('#itemGroupSelect').val();
 
-        // تصحيح الفحص
-        if (!marketId || !storeCode) {
-            alert('الرجاء تحديد السوق');
-            return;
-        }
+           if (!marketId || !foodNonfood) {
+               alert('الرجاء تحديد السوق ومجموعة المنتجات');
+               return;
+           }
 
-        if (!foodNonfood) {
-            alert('الرجاء تحديد مجموعة المنتجات');
-            return;
-        }
+           // إظهار مؤشر التحميل
+           $('#loader').show();
 
-        // باقي الكود كما هو...
-        var selectedOption = $('#itemGroupSelect option:selected');
-        var dataLevel = selectedOption.data('level');
-        var requestData = {
-            marketId: storeCode
-        };
+           // استدعاء API للحصول على البيانات
+           $.ajax({
+               url: '/MarketSales/GetEoqData',
+               type: 'GET',
+               data: {
+                   marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
+                   foodNonfood: foodNonfood
+               },
+               success: function(response) {
+                   // إخفاء مؤشر التحميل
+                   $('#loader').hide();
 
-        if (dataLevel === '3') {
-            // مجموعة مفصلة
-            var groups = foodNonfood.split(',');
-            requestData.foodNonfood = groups[0] || "";
-            requestData.foodNonfood2 = groups[1] || "";
-            requestData.foodNonfood3 = groups[2] || "";
-        } else {
-            // مجموعة أساسية
-            requestData.foodNonfood = foodNonfood;
-            requestData.foodNonfood2 = "";
-            requestData.foodNonfood3 = "";
-        }
+                   if (response.success) {
+                       // تخزين البيانات
+                       allData = response.data;
+                       currentPage = 1;
+                       searchText = ""; // إعادة تعيين نص البحث
+                       showNegativeOnly = false; // إعادة تعيين فلتر القيم السالبة
+                       $('#searchBox').val(""); // مسح حقل البحث
 
-        // إظهار مؤشر التحميل
-        $('#loader').show();
+                       // إعادة تعيين زر الفلترة
+                       $('#filterNegativeBtn').html('<i class="fas fa-filter"></i> عرض القيم السالبة فقط')
+                                             .removeClass('btn-info').addClass('btn-warning');
 
-        // استدعاء API للحصول على البيانات
-        $.ajax({
-            url: '/MarketSales/GetEoqData',
-            type: 'GET',
-            data: requestData,
-            success: function(response) {
-                // إخفاء مؤشر التحميل
-                $('#loader').hide();
+                       // إظهار عناصر البحث والتحكم
+                       $('.search-container, .table-controls').show();
 
-                if (response.success) {
-                    // تخزين البيانات
-                    allData = response.data;
-                    currentPage = 1;
-                    searchText = "";
-                    showNegativeOnly = false;
-                    $('#searchBox').val("");
-
-                    // إعادة تعيين زر الفلترة
-                    $('#filterNegativeBtn').html('<i class="fas fa-filter"></i> عرض القيم السالبة فقط')
-                                          .removeClass('btn-info').addClass('btn-warning');
-
-                    // إظهار عناصر البحث والتحكم
-                    $('.search-container, .table-controls').show();
-
-                    // عرض البيانات في جدول
-                    updateTableData();
-                } else {
-                    alert('حدث خطأ: ' + response.message);
-                }
-            },
-            error: function(xhr, status, error) {
-                // إخفاء مؤشر التحميل
-                $('#loader').hide();
-                alert('حدث خطأ في الاتصال: ' + error);
-            }
-        });
-    });
+                       // عرض البيانات في جدول
+                       updateTableData();
+                   } else {
+                       alert('حدث خطأ: ' + response.message);
+                   }
+               },
+               error: function(xhr, status, error) {
+                   // إخفاء مؤشر التحميل
+                   $('#loader').hide();
+                   alert('حدث خطأ في الاتصال: ' + error);
+               }
+           });
+       });
 
        // دالة لتصفية البيانات وتحديث الجدول
        function updateTableData() {
