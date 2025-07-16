@@ -116,22 +116,100 @@
             margin-bottom: 20px;
         }
 
-            .item-section table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 10px;
+        /* تنسيق صورة المادة */
+        .item-image-container {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+
+        .item-image {
+            max-width: 300px;
+            max-height: 300px;
+            border: 2px solid #007bff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+            .item-image:hover {
+                transform: scale(1.05);
+            }
+
+        .no-image {
+            width: 300px;
+            height: 200px;
+            background-color: #e9ecef;
+            border: 2px dashed #6c757d;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0 auto;
+        }
+
+        /* Modal للصورة المكبرة */
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            cursor: pointer;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            color: #ffffff;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+            .close-modal:hover {
+                color: #ccc;
+            }
+
+        /* باقي الـ CSS كما هو */
+        .item-section table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+            .item-section table th, .item-section table td {
+                border: 1px solid #ddd;
+                padding: 8px;
                 text-align: center;
             }
 
-                .item-section table th, .item-section table td {
-                    border: 1px solid #ddd;
-                    padding: 8px;
-                    text-align: center;
-                }
-
-                .item-section table th {
-                    background-color: #e9f0f5;
-                }
+            .item-section table th {
+                background-color: #e9f0f5;
+            }
 
         .alert {
             padding: 10px;
@@ -175,6 +253,16 @@
 
         input[type="text"], select {
             width: 100%;
+        }
+
+        .item-image {
+            max-width: 250px;
+            max-height: 250px;
+        }
+
+        .no-image {
+            width: 250px;
+            height: 180px;
         }
 
         }
@@ -240,8 +328,28 @@
         }
         else if (!string.IsNullOrEmpty(Model.ItemNo))
         {
+            <!-- عرض صورة المادة -->
             <div class="item-section">
-                <h2 style="text-align: center;background-color: dodgerblue;">معلومات المادة</h2>
+                <h2 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">صورة المادة</h2>
+                <div class="item-image-container">
+                    @if (Model.HasImage)
+                    {
+                        <img src="@Url.Action("GetItemImage", "Items", new { itemCode = Model.ItemNo })"
+                             alt="صورة المادة @Model.ItemNo"
+                             class="item-image"
+                             onclick="openImageModal(this.src)" />
+                    }
+                    else
+                    {
+                        <div class="no-image">
+                            <span>لا توجد صورة متاحة</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="item-section">
+                <h2 style="text-align: center;background-color: dodgerblue; color: white; padding: 10px; margin: 0;">معلومات المادة</h2>
                 <table>
                     <tr>
                         <th style="background-color: #e9f0f5;">المعلومات</th>
@@ -315,7 +423,7 @@
             </div>
 
             <div class="item-section">
-                <h3 style="text-align: center; background-color: dodgerblue;">جدول المستودعات</h3>
+                <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">جدول المستودعات</h3>
                 @if (Model.StoreData != null && Model.StoreData.Any())
                 {
                     <table>
@@ -343,7 +451,7 @@
             </div>
 
             <div class="item-section">
-                <h3 style="text-align: center; background-color: dodgerblue;">العروض</h3>
+                <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">العروض</h3>
                 @if (Model.ItemOffers != null && Model.ItemOffers.Any())
                 {
                     <table>
@@ -389,7 +497,7 @@
             </div>
 
             <div class="item-section">
-                <h3 style="text-align: center; background-color: dodgerblue;">معلومات الاتفاقيات</h3>
+                <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">معلومات الاتفاقيات</h3>
                 @if (Model.ItemAgreements != null && Model.ItemAgreements.Any())
                 {
                     <table>
@@ -431,6 +539,12 @@
         }
     }
 
+    <!-- Modal لعرض الصورة مكبرة -->
+    <div id="imageModal" class="image-modal" onclick="closeImageModal()">
+        <span class="close-modal" onclick="closeImageModal()">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
     <!-- صورة اللودر -->
     <div class="loader1" id="loader1">
         <img src="~/img/555.gif" alt="Loading..." />
@@ -461,6 +575,24 @@
                 document.querySelector('[onclick="showSearchSection(\'group\')"]').classList.add('active');
             }
         }
+
+        // فتح الصورة في modal
+        function openImageModal(imageSrc) {
+            document.getElementById('imageModal').style.display = 'block';
+            document.getElementById('modalImage').src = imageSrc;
+        }
+
+        // إغلاق modal الصورة
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+
+        // إغلاق modal عند الضغط على Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeImageModal();
+            }
+        });
 
         // إخفاء اللودر بعد تحميل البيانات
         window.onload = function() {

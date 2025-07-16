@@ -9,7 +9,7 @@ namespace MCE_Electronic_Orders.Models
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
         public string? ItemStop { get; set; }
-
+        public bool HasImage { get; set; } = false;
         public decimal ItemPrice { get; set; }
         public List<ItemOffer> ItemOffers { get; set; } = new List<ItemOffer>();
         public List<ItemAgreement> ItemAgreements { get; set; } = new List<ItemAgreement>();

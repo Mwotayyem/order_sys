@@ -23,6 +23,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? AgrmntEndDate { get; set; }
         public DateTime? LastTransactionDate { get; set; }
         public DateTime? LastSaleDate { get; set; }
+        public bool HasImage { get; set; } = false;
 
 
     }

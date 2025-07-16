@@ -754,7 +754,7 @@ public class ItemsController : Controller
 
                             await FetchLastSaleDate(connection, viewModel.ItemNo, viewModel);
                             await FetchStoreData(connection, viewModel.ItemNo, viewModel);
-
+                            viewModel.HasImage = await CheckItemImageExists(connection, viewModel.ItemNo);
                             return View("GetItemData", viewModel);
                         }
                     }
@@ -772,6 +772,72 @@ public class ItemsController : Controller
             _logger.LogError(ex, "Error searching for items");
             viewModel.Message = "حدث خطأ أثناء البحث";
             return View("GetItemData", viewModel);
+        }
+    }
+
+
+    [HttpGet("GetItemImage/{itemCode}")]
+    public async Task<IActionResult> GetItemImage(string itemCode)
+    {
+        if (string.IsNullOrWhiteSpace(itemCode))
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                var command = new OracleCommand(@"
+                SELECT IMAGE_FILE 
+                FROM COMMDIV.ITEM_IMAGES 
+                WHERE ITEM_CODE = :itemCode 
+                AND ROWNUM = 1", connection);
+
+                command.Parameters.Add(new OracleParameter("itemCode", itemCode));
+
+                using (var reader = await command.ExecuteReaderAsync())
+                {
+                    if (await reader.ReadAsync())
+                    {
+                        if (reader["IMAGE_FILE"] != DBNull.Value)
+                        {
+                            byte[] imageData = (byte[])reader["IMAGE_FILE"];
+                            return File(imageData, "image/jpeg");
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving image for item: {ItemCode}", itemCode);
+        }
+
+        // إرجاع صورة افتراضية في حالة عدم وجود صورة أو حدوث خطأ
+        return NotFound();
+    }
+
+    private async Task<bool> CheckItemImageExists(OracleConnection connection, string itemCode)
+    {
+        try
+        {
+            var command = new OracleCommand(@"
+            SELECT COUNT(*) 
+            FROM COMMDIV.ITEM_IMAGES 
+            WHERE ITEM_CODE = :itemCode", connection);
+
+            command.Parameters.Add(new OracleParameter("itemCode", itemCode));
+
+            var count = await command.ExecuteScalarAsync();
+            return Convert.ToInt32(count) > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error checking image existence for item: {ItemCode}", itemCode);
+            return false;
         }
     }
 
