@@ -353,20 +353,22 @@
         </div>
         <div class="row">
             <!-- اختر السوق -->
-        <div class="col-md-6">
-            <div class="form-group">
-                <label for="marketSelect">اختر السوق:</label>
-                <select id="marketSelect" class="form-control">
-                    <option value="">-- اختر السوق --</option>
-                    @foreach (var market in ViewBag.Markets)
-                    {
-                        <option value="@market.IpAddress" data-store-code="@market.StoreCode">
-                            @market.MarketName (@market.StoreCode)
-                        </option>
-                    }
-                </select>
+        <div class="row">
+            <!-- اختر السوق -->
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="marketSelect">اختر السوق:</label>
+                    <select id="marketSelect" class="form-control">
+                        <option value="">-- اختر السوق --</option>
+                        @foreach (var market in ViewBag.Markets)
+                        {
+                            <option value="@market.IpAddress" data-store-code="@market.StoreCode">
+                                @market.MarketName (@market.StoreCode)
+                            </option>
+                        }
+                    </select>
+                </div>
             </div>
-        </div>
 
             <!-- اختر مجموعة المنتجات -->
             <div class="col-md-6">
@@ -376,11 +378,39 @@
                         <option value="">-- اختر مجموعة المنتجات --</option>
                         @foreach (var group in ViewBag.ItemGroups)
                         {
-                            <option value="@group.GROUP_1">@group.GROUP_DESC</option>
+                            if (group.LEVEL_TYPE == 1)
+                            {
+                                <option value="@group.GROUP_1" data-level="1" style="font-weight: bold;">
+                                    📁 @group.DISPLAY_TEXT
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@group.GROUP_1|@group.GROUP_2|@group.GROUP_3" data-level="3" style="padding-left: 20px;">
+                                    📄 @group.DISPLAY_TEXT
+                                </option>
+                            }
                         }
                     </select>
                 </div>
             </div>
+        </div>
+
+
+        <style>
+            #itemGroupSelect option[data-level="1"] {
+                background-color: #f8f9fa;
+                font-weight: bold;
+                color: #495057;
+            }
+
+            #itemGroupSelect option[data-level="3"] {
+                background-color: #ffffff;
+                padding-left: 20px;
+                color: #6c757d;
+            }
+        </style>
+
         </div>
         <!-- إضافة حاوية لعرض التقرير -->
         <div id="reportContainer" class="mt-4">
@@ -474,60 +504,121 @@
            });
        }
 
-       // استدعاء API عند النقر على زر البحث
-       $('#searchBtn').click(function() {
-           var marketId = $('#marketSelect').val();
-           var storeCode = $('#marketSelect option:selected').data('store-code');
-           var foodNonfood = $('#itemGroupSelect').val();
+          // استدعاء API عند النقر على زر البحث
+    $('#searchBtn').click(function() {
+        var marketId = $('#marketSelect').val();
+        var storeCode = $('#marketSelect option:selected').data('store-code');
+        var groupData = $('#itemGroupSelect').val();
 
-           if (!marketId || !foodNonfood) {
-               alert('الرجاء تحديد السوق ومجموعة المنتجات');
-               return;
-           }
+        if (!marketId || !groupData) {
+            alert('الرجاء تحديد السوق ومجموعة المنتجات');
+            return;
+        }
 
-           // إظهار مؤشر التحميل
-           $('#loader').show();
+        // إظهار مؤشر التحميل
+        $('#loader').show();
 
-           // استدعاء API للحصول على البيانات
-           $.ajax({
-               url: '/MarketSales/GetEoqData',
-               type: 'GET',
-               data: {
-                   marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
-                   foodNonfood: foodNonfood
-               },
-               success: function(response) {
-                   // إخفاء مؤشر التحميل
-                   $('#loader').hide();
+        // استدعاء API للحصول على البيانات
+        $.ajax({
+            url: '/MarketSales/GetEoqData',
+            type: 'GET',
+            data: {
+                marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
+                groupData: groupData // إرسال بيانات المجموعة المدمجة
+            },
+            success: function(response) {
+                // إخفاء مؤشر التحميل
+                $('#loader').hide();
 
-                   if (response.success) {
-                       // تخزين البيانات
-                       allData = response.data;
-                       currentPage = 1;
-                       searchText = ""; // إعادة تعيين نص البحث
-                       showNegativeOnly = false; // إعادة تعيين فلتر القيم السالبة
-                       $('#searchBox').val(""); // مسح حقل البحث
+                if (response.success) {
+                    // تخزين البيانات
+                    allData = response.data;
+                    currentPage = 1;
+                    searchText = ""; // إعادة تعيين نص البحث
+                    showNegativeOnly = false; // إعادة تعيين فلتر القيم السالبة
+                    $('#searchBox').val(""); // مسح حقل البحث
 
-                       // إعادة تعيين زر الفلترة
-                       $('#filterNegativeBtn').html('<i class="fas fa-filter"></i> عرض القيم السالبة فقط')
-                                             .removeClass('btn-info').addClass('btn-warning');
+                    // إعادة تعيين زر الفلترة
+                    $('#filterNegativeBtn').html('<i class="fas fa-filter"></i> عرض القيم السالبة فقط')
+                                          .removeClass('btn-info').addClass('btn-warning');
 
-                       // إظهار عناصر البحث والتحكم
-                       $('.search-container, .table-controls').show();
+                    // إظهار عناصر البحث والتحكم
+                    $('.search-container, .table-controls').show();
 
-                       // عرض البيانات في جدول
-                       updateTableData();
-                   } else {
-                       alert('حدث خطأ: ' + response.message);
-                   }
-               },
-               error: function(xhr, status, error) {
-                   // إخفاء مؤشر التحميل
-                   $('#loader').hide();
-                   alert('حدث خطأ في الاتصال: ' + error);
-               }
-           });
-       });
+                    // عرض البيانات في جدول
+                    updateTableData();
+
+                    // إظهار نوع البحث المحدد
+                    var selectedOption = $('#itemGroupSelect option:selected');
+                    var level = selectedOption.data('level');
+                    var displayText = selectedOption.text();
+
+                    if (level == 1) {
+                        console.log('تم البحث في المجموعة الفردية: ' + displayText);
+                    } else {
+                        console.log('تم البحث في المجموعة الثلاثية: ' + displayText);
+                    }
+                } else {
+                    alert('حدث خطأ: ' + response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                // إخفاء مؤشر التحميل
+                $('#loader').hide();
+
+                var errorMessage = 'حدث خطأ في الاتصال: ' + error;
+
+                // محاولة استخراج رسالة خطأ أكثر تفصيلاً
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMessage = xhr.responseJSON.message;
+                }
+
+                alert(errorMessage);
+            }
+        });
+    });
+
+    // إضافة حدث لتغيير لون الخيار المحدد
+    $('#itemGroupSelect').change(function() {
+        var selectedOption = $(this).find('option:selected');
+        var level = selectedOption.data('level');
+
+        // تغيير لون الـ select حسب نوع المجموعة المختارة
+        if (level == 1) {
+            $(this).css('background-color', '#e3f2fd');
+        } else if (level == 3) {
+            $(this).css('background-color', '#f3e5f5');
+        } else {
+            $(this).css('background-color', '#ffffff');
+        }
+    });
+
+    // دالة لإظهار تفاصيل المجموعة المختارة
+    function showGroupInfo() {
+        var selectedOption = $('#itemGroupSelect option:selected');
+        var level = selectedOption.data('level');
+        var value = selectedOption.val();
+
+        if (value) {
+            var parts = value.split('|');
+            var info = '';
+
+            if (level == 1) {
+                info = 'مجموعة فردية - المستوى الأول: ' + parts[0];
+            } else {
+                info = 'مجموعة ثلاثية - المستوى الأول: ' + parts[0] +
+                       ', المستوى الثاني: ' + parts[1] +
+                       ', المستوى الثالث: ' + parts[2];
+            }
+
+            $('#groupInfo').html(info);
+        } else {
+            $('#groupInfo').html('');
+        }
+    }
+
+    // ربط الدالة بحدث تغيير الاختيار
+    $('#itemGroupSelect').change(showGroupInfo);
 
        // دالة لتصفية البيانات وتحديث الجدول
        function updateTableData() {

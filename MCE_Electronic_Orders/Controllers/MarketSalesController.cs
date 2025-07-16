@@ -27,7 +27,10 @@ namespace MCE_Electronic_Orders.Controllers
         public class ItemGroup
         {
             public string GROUP_1 { get; set; }
-            public string GROUP_DESC { get; set; }
+            public string GROUP_2 { get; set; }
+            public string GROUP_3 { get; set; }
+            public string DISPLAY_TEXT { get; set; }
+            public int LEVEL_TYPE { get; set; }
         }
 
         public class Market
@@ -89,7 +92,30 @@ namespace MCE_Electronic_Orders.Controllers
                 try
                 {
                     connection.Open();
-                    string query = "SELECT GROUP_1, GROUP_DESC FROM commdiv.ITEM_GROUP_1 ORDER BY GROUP_DESC";
+
+                    // استعلام دمج القوائم
+                    string query = @"
+                        SELECT 
+                            GROUP_DESC as DISPLAY_TEXT,
+                            GROUP_1,
+                            NULL as GROUP_2,
+                            NULL as GROUP_3,
+                            1 as LEVEL_TYPE
+                        FROM commdiv.ITEM_GROUP_1 
+                        
+                        UNION ALL
+                        
+                        SELECT 
+                            g1.GROUP_DESC ||' - '|| g2.GROUP_DESC ||' - '|| g3.GROUP_DESC as DISPLAY_TEXT,
+                            g1.GROUP_1,
+                            g2.GROUP_2,
+                            g3.GROUP_3,
+                            3 as LEVEL_TYPE
+                        FROM commdiv.ITEM_GROUP_1 g1 
+                        INNER JOIN commdiv.ITEM_GROUP_2 g2 ON (g1.GROUP_1 = g2.GROUP_1) 
+                        INNER JOIN commdiv.ITEM_GROUP_3 g3 ON (g2.GROUP_2 = g3.GROUP_2)
+                        
+                        ORDER BY LEVEL_TYPE, DISPLAY_TEXT";
 
                     using (OracleCommand command = new OracleCommand(query, connection))
                     {
@@ -100,7 +126,10 @@ namespace MCE_Electronic_Orders.Controllers
                                 itemGroups.Add(new ItemGroup
                                 {
                                     GROUP_1 = reader["GROUP_1"]?.ToString() ?? "",
-                                    GROUP_DESC = reader["GROUP_DESC"]?.ToString() ?? ""
+                                    GROUP_2 = reader["GROUP_2"]?.ToString(),
+                                    GROUP_3 = reader["GROUP_3"]?.ToString(),
+                                    DISPLAY_TEXT = reader["DISPLAY_TEXT"]?.ToString() ?? "",
+                                    LEVEL_TYPE = Convert.ToInt32(reader["LEVEL_TYPE"])
                                 });
                             }
                         }
@@ -109,21 +138,19 @@ namespace MCE_Electronic_Orders.Controllers
                 catch (Exception ex)
                 {
                     Console.WriteLine($"خطأ في GetItemGroups: {ex.Message}");
-                    // إضافة تسجيل مفصل للخطأ
                     throw new Exception($"فشل في جلب مجموعات الأصناف: {ex.Message}", ex);
                 }
             }
 
             return itemGroups;
         }
-
         [HttpGet]
-        public JsonResult GetEoqData(string marketId, string foodNonfood)
+        public JsonResult GetEoqData(string marketId, string groupData)
         {
             try
             {
                 // التحقق من صحة المدخلات
-                if (string.IsNullOrWhiteSpace(marketId) || string.IsNullOrWhiteSpace(foodNonfood))
+                if (string.IsNullOrWhiteSpace(marketId) || string.IsNullOrWhiteSpace(groupData))
                 {
                     return Json(new
                     {
@@ -144,7 +171,10 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-                var result = GetEoqDataFromDatabase(marketIdInt, foodNonfood);
+                // تحليل بيانات المجموعة
+                var groupInfo = ParseGroupData(groupData);
+
+                var result = GetEoqDataFromDatabase(marketIdInt, groupInfo.Group1, groupInfo.Group2, groupInfo.Group3);
                 return Json(new
                 {
                     success = true,
@@ -154,7 +184,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (OracleException oex)
             {
-                // معالجة خاصة لأخطاء Oracle
                 string errorMessage = GetOracleErrorMessage(oex);
                 return Json(new
                 {
@@ -175,27 +204,17 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
-
-        private string GetOracleErrorMessage(OracleException oex)
+        // دالة لتحليل بيانات المجموعة
+        private (string Group1, string Group2, string Group3) ParseGroupData(string groupData)
         {
-            switch (oex.Number)
-            {
-                case 1008:
-                    return "ليست كل المتغيرات مربوطة بالاستعلام";
-                case 6512:
-                    return "خطأ في تنفيذ الإجراء المخزن";
-                case 942:
-                    return "الجدول أو العرض غير موجود";
-                case 1017:
-                    return "اسم المستخدم أو كلمة المرور غير صحيحة";
-                case 12154:
-                    return "لا يمكن الاتصال بقاعدة البيانات";
-                default:
-                    return $"خطأ في قاعدة البيانات: {oex.Message}";
-            }
+            var parts = groupData.Split('|');
+            return (
+                Group1: parts.Length > 0 ? parts[0] : null,
+                Group2: parts.Length > 1 ? parts[1] : null,
+                Group3: parts.Length > 2 ? parts[2] : null
+            );
         }
-
-        private List<EoqData> GetEoqDataFromDatabase(int marketId, string foodNonfood)
+        private List<EoqData> GetEoqDataFromDatabase(int marketId, string group1, string group2, string group3)
         {
             List<EoqData> result = new List<EoqData>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
@@ -211,12 +230,15 @@ namespace MCE_Electronic_Orders.Controllers
                         command.Connection = connection;
                         command.CommandText = "COMMDIV.Get_eoq3_Data";
                         command.CommandType = CommandType.StoredProcedure;
+                        command.CommandTimeout = 300;
 
-                        // تعيين timeout أطول للاستعلامات المعقدة
-                        command.CommandTimeout = 300; // 5 دقائق
-
-                        // إضافة المعاملات بالترتيب الصحيح
-                        command.Parameters.Add(new OracleParameter("p_food_nonfood", OracleDbType.Varchar2, foodNonfood, ParameterDirection.Input));
+                        // إضافة المعاملات الجديدة
+                        command.Parameters.Add(new OracleParameter("p_food_nonfood", OracleDbType.Varchar2,
+                            string.IsNullOrEmpty(group1) ? (object)DBNull.Value : group1, ParameterDirection.Input));
+                        command.Parameters.Add(new OracleParameter("p_food_nonfood2", OracleDbType.Varchar2,
+                            string.IsNullOrEmpty(group2) ? (object)DBNull.Value : group2, ParameterDirection.Input));
+                        command.Parameters.Add(new OracleParameter("p_food_nonfood3", OracleDbType.Varchar2,
+                            string.IsNullOrEmpty(group3) ? (object)DBNull.Value : group3, ParameterDirection.Input));
                         command.Parameters.Add(new OracleParameter("p_MarketID", OracleDbType.Int32, marketId, ParameterDirection.Input));
 
                         // معامل مؤشر الإخراج
@@ -269,54 +291,55 @@ namespace MCE_Electronic_Orders.Controllers
 
             return result;
         }
+        private string GetOracleErrorMessage(OracleException oex)
+        {
+            switch (oex.Number)
+            {
+                case 1008:
+                    return "ليست كل المتغيرات مربوطة بالاستعلام";
+                case 6512:
+                    return "خطأ في تنفيذ الإجراء المخزن";
+                case 942:
+                    return "الجدول أو العرض غير موجود";
+                case 1017:
+                    return "اسم المستخدم أو كلمة المرور غير صحيحة";
+                case 12154:
+                    return "لا يمكن الاتصال بقاعدة البيانات";
+                default:
+                    return $"خطأ في قاعدة البيانات: {oex.Message}";
+            }
+        }
         // دوال مساعدة لاستخراج البيانات بأمان
         private string GetSafeString(OracleDataReader reader, string columnName)
         {
-            try
-            {
-                int ordinal = reader.GetOrdinal(columnName);
-                return reader.IsDBNull(ordinal) ? "" : reader.GetString(ordinal);
-            }
-            catch
-            {
-                return "";
-            }
+            int ordinal = reader.GetOrdinal(columnName);
+            return reader.IsDBNull(ordinal) ? string.Empty : reader.GetString(ordinal);
         }
-
         private decimal GetSafeDecimal(OracleDataReader reader, string columnName)
         {
-            try
-            {
-                int ordinal = reader.GetOrdinal(columnName);
-                return reader.IsDBNull(ordinal) ? 0 : reader.GetDecimal(ordinal);
-            }
-            catch
-            {
-                return 0;
-            }
+            int ordinal = reader.GetOrdinal(columnName);
+            return reader.IsDBNull(ordinal) ? 0m : reader.GetDecimal(ordinal);
         }
-
         // نموذج بيانات محسن
         public class EoqData
         {
-            public string MasterCode { get; set; } = "";
-            public string ItemCode { get; set; } = "";
-            public string ShortName { get; set; } = "";
-            public string Group1 { get; set; } = "";
-            public string AgrmntNo { get; set; } = "";
-            public string CompNo { get; set; } = "";
-            public decimal SalePrice { get; set; } = 0;
-            public decimal SevenDaysSalesQty { get; set; } = 0;
-            public decimal LastYearSales { get; set; } = 0;
-            public decimal Eoq { get; set; } = 0;
-            public decimal JardQty { get; set; } = 0;
-            public decimal Plus { get; set; } = 0;
-            public decimal Voucher { get; set; } = 0;
-            public decimal Sales { get; set; } = 0;
-            public decimal Stock { get; set; } = 0;
+            public string MasterCode { get; set; }
+            public string ItemCode { get; set; }
+            public string ShortName { get; set; }
+            public string Group1 { get; set; }
+            public string AgrmntNo { get; set; }
+            public string CompNo { get; set; }
+            public decimal SalePrice { get; set; }
+            public decimal SevenDaysSalesQty { get; set; }
+            public decimal LastYearSales { get; set; }
+            public decimal Eoq { get; set; }
+            public decimal JardQty { get; set; }
+            public decimal Plus { get; set; }
+            public decimal Voucher { get; set; }
+            public decimal Sales { get; set; }
+            public decimal Stock { get; set; }
         }
 
-     
 
         private List<Market> GetMarkets()
         {
