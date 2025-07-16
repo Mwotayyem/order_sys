@@ -629,7 +629,7 @@ public class ItemsController : Controller
 
         try
         {
-            // باقي الكود الموجود للبحث العادي...
+           
             // أولاً نتحقق إذا كان المدخل رقم اتفاقية (10 أرقام)
             if (!string.IsNullOrWhiteSpace(searchTerm) && searchTerm.Length == 10 && long.TryParse(searchTerm, out long agreementNo))
             {

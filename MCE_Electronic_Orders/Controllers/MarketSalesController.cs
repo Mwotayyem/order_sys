@@ -29,7 +29,13 @@ namespace MCE_Electronic_Orders.Controllers
             public string GROUP_1 { get; set; }
             public string GROUP_DESC { get; set; }
         }
-
+        public class DetailedItemGroup
+        {
+            public string GROUP_DESC { get; set; }
+            public string GROUP_1 { get; set; }
+            public string GROUP_2 { get; set; }
+            public string GROUP_3 { get; set; }
+        }
         public class Market
         {
             public string MarketName { get; set; }
@@ -75,9 +81,66 @@ namespace MCE_Electronic_Orders.Controllers
 
             var itemGroups = GetItemGroups();
             ViewBag.ItemGroups = itemGroups;
+
+            // تأكد من وجود هذا السطر
+            var detailedGroups = GetDetailedGroups();
+            ViewBag.DetailedGroups = detailedGroups;
+
             return View();
         }
 
+
+        // دالة جديدة للحصول على المجموعات المفصلة
+        private List<DetailedItemGroup> GetDetailedGroups()
+        {
+            List<DetailedItemGroup> detailedGroups = new List<DetailedItemGroup>();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+            using (OracleConnection connection = new OracleConnection(connectionString))
+            {
+                try
+                {
+                    connection.Open();
+
+                    using (OracleCommand command = new OracleCommand())
+                    {
+                        command.Connection = connection;
+                        command.CommandText = "COMMDIV.GET_GROUPS";
+                        command.CommandType = CommandType.StoredProcedure;
+
+                        // معامل مؤشر الإخراج
+                        OracleParameter outputCursor = new OracleParameter("p_cursor", OracleDbType.RefCursor);
+                        outputCursor.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(outputCursor);
+
+                        // تنفيذ الإجراء
+                        command.ExecuteNonQuery();
+
+                        // قراءة النتائج من المؤشر
+                        using (OracleDataReader reader = ((OracleRefCursor)outputCursor.Value).GetDataReader())
+                        {
+                            while (reader.Read())
+                            {
+                                detailedGroups.Add(new DetailedItemGroup
+                                {
+                                    GROUP_DESC = reader[0]?.ToString() ?? "",
+                                    GROUP_1 = reader["GROUP_1"]?.ToString() ?? "",
+                                    GROUP_2 = reader["GROUP_2"]?.ToString() ?? "",
+                                    GROUP_3 = reader["GROUP_3"]?.ToString() ?? ""
+                                });
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"خطأ في GetDetailedGroups: {ex.Message}");
+                    throw new Exception($"فشل في جلب المجموعات المفصلة: {ex.Message}", ex);
+                }
+            }
+
+            return detailedGroups;
+        }
 
         private List<ItemGroup> GetItemGroups()
         {
@@ -118,7 +181,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
-        public JsonResult GetEoqData(string marketId, string foodNonfood)
+        public JsonResult GetEoqData(string marketId, string foodNonfood, string foodNonfood2 = "", string foodNonfood3 = "")
         {
             try
             {
@@ -144,7 +207,7 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-                var result = GetEoqDataFromDatabase(marketIdInt, foodNonfood);
+                var result = GetEoqDataFromDatabase(marketIdInt, foodNonfood, foodNonfood2, foodNonfood3);
                 return Json(new
                 {
                     success = true,
@@ -195,7 +258,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-        private List<EoqData> GetEoqDataFromDatabase(int marketId, string foodNonfood)
+        private List<EoqData> GetEoqDataFromDatabase(int marketId, string foodNonfood, string foodNonfood2 = "", string foodNonfood3 = "")
         {
             List<EoqData> result = new List<EoqData>();
             string connectionString = _configuration.GetConnectionString("DefaultConnection");
@@ -217,6 +280,8 @@ namespace MCE_Electronic_Orders.Controllers
 
                         // إضافة المعاملات بالترتيب الصحيح
                         command.Parameters.Add(new OracleParameter("p_food_nonfood", OracleDbType.Varchar2, foodNonfood, ParameterDirection.Input));
+                        command.Parameters.Add(new OracleParameter("p_food_nonfood2", OracleDbType.Varchar2, foodNonfood2, ParameterDirection.Input));
+                        command.Parameters.Add(new OracleParameter("p_food_nonfood3", OracleDbType.Varchar2, foodNonfood3, ParameterDirection.Input));
                         command.Parameters.Add(new OracleParameter("p_MarketID", OracleDbType.Int32, marketId, ParameterDirection.Input));
 
                         // معامل مؤشر الإخراج
