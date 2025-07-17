@@ -144,57 +144,68 @@
             bool isValid = false;
             string message = "";
 
-            string stores = "17"; // رقم المستودع المؤقت
-
             try
             {
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
-                    using (var cmd = new OracleCommand("commdiv.process_item_code_post_change", conn))
+                    using (var cmd = new OracleCommand("COMMDIV.VALIDATE_ITEM_CODE", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
-                        // IN/OUT
-                        cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2, 20).Value = itemCode;
+                        // IN OUT
+                        cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2, 50).Value = itemCode;
                         cmd.Parameters["p_item_code"].Direction = ParameterDirection.InputOutput;
 
+                        // IN
                         cmd.Parameters.Add("p_supplier_no", OracleDbType.Varchar2, 20).Value = supplierNo;
-                        cmd.Parameters.Add("p_stores", OracleDbType.Varchar2, 20).Value = stores;
                         cmd.Parameters.Add("p_market_no", OracleDbType.Varchar2, 20).Value = marketNo;
 
                         // OUT
                         cmd.Parameters.Add("p_item_name", OracleDbType.Varchar2, 200).Direction = ParameterDirection.Output;
+
+                        // IN OUT - لازم تعطيه قيمة أولية
+                        cmd.Parameters.Add("p_item_sale_price", OracleDbType.Decimal).Value = 0;
+                        cmd.Parameters["p_item_sale_price"].Direction = ParameterDirection.InputOutput;
+
                         cmd.Parameters.Add("p_trn_bqty", OracleDbType.Decimal).Direction = ParameterDirection.Output;
                         cmd.Parameters.Add("p_trn_cap", OracleDbType.Decimal).Direction = ParameterDirection.Output;
-                        cmd.Parameters.Add("p_item_sale_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
-                        cmd.Parameters.Add("p_trn_store", OracleDbType.Varchar2, 100).Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add("p_trn_store", OracleDbType.Decimal).Direction = ParameterDirection.Output;
                         cmd.Parameters.Add("p_trn_supplier", OracleDbType.Varchar2, 100).Direction = ParameterDirection.Output;
                         cmd.Parameters.Add("p_trn_exdate", OracleDbType.Date).Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add("p_item_aqaba_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
                         cmd.Parameters.Add("p_jnn", OracleDbType.Decimal).Direction = ParameterDirection.Output;
                         cmd.Parameters.Add("p_moh", OracleDbType.Varchar2, 100).Direction = ParameterDirection.Output;
-                        cmd.Parameters.Add("p_item_aqaba_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
 
-                        cmd.Parameters.Add("p_supplier_desc", OracleDbType.Varchar2, 100).Value = "";
-
-                        cmd.Parameters.Add("p_message", OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
+                        // OUT
+                        cmd.Parameters.Add("p_result", OracleDbType.Decimal).Direction = ParameterDirection.Output;
 
                         await cmd.ExecuteNonQueryAsync();
 
-                        message = cmd.Parameters["p_message"].Value?.ToString() ?? "";
-                        isValid = string.IsNullOrEmpty(message);
+                        var result = Convert.ToInt32(cmd.Parameters["p_result"].Value);
+
+                        if (result == 0)
+                        {
+                            isValid = true;
+                            message = "الصنف صحيح وتم التحقق بنجاح";
+                        }
+                        else
+                        {
+                            isValid = false;
+                            message = "حدث خطأ أثناء التحقق من الصنف";
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
-                // أرسل الخطأ للواجهة عشان نعرف شو المشكلة بالضبط
                 return Json(new { isValid = false, message = "خطأ: " + ex.Message });
             }
 
             return Json(new { isValid, message });
         }
+
 
 
     }

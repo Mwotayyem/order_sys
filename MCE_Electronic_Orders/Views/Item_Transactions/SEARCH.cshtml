@@ -481,60 +481,68 @@ else if (ViewBag.SearchPerformed == true)
 <script src="~/js/xlsx.full.min.js"></script>
 
 
+
+
 <script>
     let isDropdownOpen = false;
 
-    // دوال اللودر المحدثة
+    // استخدام global loader بدلاً من المحلي
     function showLoader() {
         console.log('إظهار اللودر');
-        const loadingSpinner = document.getElementById('loadingSpinner');
-        const loaderOverlay = document.getElementById('loaderOverlay');
-
-        if (loadingSpinner) {
-            loadingSpinner.style.display = 'block';
-            loadingSpinner.classList.add('show');
-        }
-        if (loaderOverlay) {
-            loaderOverlay.style.display = 'block';
-            loaderOverlay.classList.add('show');
+        if (typeof window.showLoader === 'function') {
+            window.showLoader();
+        } else {
+            // fallback للودر المحلي
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const loaderOverlay = document.getElementById('loaderOverlay');
+            if (loadingSpinner) {
+                loadingSpinner.style.display = 'block';
+                loadingSpinner.classList.add('show');
+            }
+            if (loaderOverlay) {
+                loaderOverlay.style.display = 'block';
+                loaderOverlay.classList.add('show');
+            }
         }
     }
 
     function hideLoader() {
         console.log('إخفاء اللودر');
-        const loadingSpinner = document.getElementById('loadingSpinner');
-        const loaderOverlay = document.getElementById('loaderOverlay');
-
-        if (loadingSpinner) {
-            loadingSpinner.style.display = 'none';
-            loadingSpinner.classList.remove('show');
-        }
-        if (loaderOverlay) {
-            loaderOverlay.style.display = 'none';
-            loaderOverlay.classList.remove('show');
+        if (typeof window.hideLoader === 'function') {
+            window.hideLoader();
+        } else {
+            // fallback للودر المحلي
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const loaderOverlay = document.getElementById('loaderOverlay');
+            if (loadingSpinner) {
+                loadingSpinner.style.display = 'none';
+                loadingSpinner.classList.remove('show');
+            }
+            if (loaderOverlay) {
+                loaderOverlay.style.display = 'none';
+                loaderOverlay.classList.remove('show');
+            }
         }
     }
 
     function hideExistingResults() {
-        // إخفاء الجدول السابق
         const resultsTable = document.getElementById('resultsTable');
         if (resultsTable) {
             resultsTable.style.display = 'none';
         }
 
-        // إخفاء رسالة "لا توجد نتائج"
         const noResultsAlert = document.getElementById('noResultsAlert');
         if (noResultsAlert) {
             noResultsAlert.style.display = 'none';
         }
 
-        // إخفاء صندوق البحث في النتائج
         const searchContainer = document.getElementById('searchResultsContainer');
         if (searchContainer) {
             searchContainer.style.display = 'none';
         }
     }
 
+    // باقي الدوال كما هي (toggleDropdown, toggleAllMarkets, etc.)
     function toggleDropdown() {
         const dropdown = document.getElementById('dropdownMenu');
         const arrow = document.getElementById('dropdownArrow');
@@ -585,6 +593,8 @@ else if (ViewBag.SearchPerformed == true)
         const checkedBoxes = document.querySelectorAll('.market-checkbox:checked');
         const selectedText = document.getElementById('selectedText');
         const hiddenInputs = document.getElementById('hiddenInputs');
+
+        if (!hiddenInputs) return;
 
         hiddenInputs.innerHTML = '';
 
@@ -693,7 +703,70 @@ else if (ViewBag.SearchPerformed == true)
         }
     }
 
-    // Event Listeners المحدثة
+    function exportToExcel() {
+        const table = document.querySelector('.table');
+        if (!table) {
+            alert('لا توجد بيانات للتصدير');
+            return;
+        }
+
+        const data = [];
+        const headers = [];
+        const headerCells = table.querySelectorAll('thead th');
+        headerCells.forEach(cell => {
+            headers.push(cell.textContent.trim());
+        });
+        data.push(headers);
+
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                const rowData = [];
+                const cells = row.querySelectorAll('td');
+                cells.forEach(cell => {
+                    rowData.push(cell.textContent.trim());
+                });
+                data.push(rowData);
+            }
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(data);
+
+        const colWidths = [];
+        for (let i = 0; i < headers.length; i++) {
+            colWidths.push({ width: 15 });
+        }
+        ws['!cols'] = colWidths;
+
+        XLSX.utils.book_append_sheet(wb, ws, 'نتائج البحث');
+
+        const currentDate = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+        const fileName = `نتائج_البحث_${currentDate}.xlsx`;
+
+        XLSX.writeFile(wb, fileName);
+    }
+
+    // الحل البسيط: استخدام الـ form submission العادي بدلاً من AJAX
+    function initializeForm() {
+        const form = document.getElementById('searchForm');
+        if (form) {
+            // إزالة أي event listeners سابقة
+            form.removeEventListener('submit', handleFormSubmit);
+            // إضافة event listener جديد
+            form.addEventListener('submit', handleFormSubmit);
+        }
+    }
+
+    function handleFormSubmit(e) {
+        console.log('تم إرسال النموذج');
+        showLoader();
+        hideExistingResults();
+        // السماح للـ form بالإرسال بالطريقة العادية (بدون منع الإرسال)
+        return true;
+    }
+
+    // Event Listeners
     document.addEventListener('click', function(event) {
         const dropdown = document.querySelector('.custom-dropdown');
         if (dropdown && !dropdown.contains(event.target) && isDropdownOpen) {
@@ -701,71 +774,12 @@ else if (ViewBag.SearchPerformed == true)
         }
     });
 
-    // تحديث event listener الرئيسي - الجزء الجديد المعدل
+    // التهيئة الرئيسية
     document.addEventListener('DOMContentLoaded', function() {
         console.log('الصفحة تم تحميلها');
 
-        // إضافة event listener للنموذج - معدل للتعامل مع AJAX
-        const form = document.getElementById('searchForm');
-        if (form) {
-            form.addEventListener('submit', function(e) {
-                e.preventDefault(); // منع الإرسال الافتراضي
-                console.log('تم إرسال النموذج');
-
-                // إظهار اللودر
-                showLoader();
-
-                // إخفاء النتائج السابقة
-                hideExistingResults();
-
-                // إرسال البيانات باستخدام AJAX
-                const formData = new FormData(form);
-
-                fetch(form.action, {
-                    method: 'POST',
-                    body: formData
-                })
-                .then(response => {
-                    // التحقق من نوع المحتوى في الاستجابة
-                    const contentType = response.headers.get('content-type');
-                    if (contentType && contentType.includes('application/json')) {
-                        return response.json();
-                    } else {
-                        return response.text();
-                    }
-                })
-                .then(data => {
-                    hideLoader();
-
-                    if (typeof data === 'object' && data.success === false) {
-                        // إظهار التنبيه للمستخدم
-                        alert(data.error);
-                    } else {
-                        // إذا كانت النتيجة HTML، قم بإعادة تحميل الصفحة بالنتائج
-                        document.body.innerHTML = data;
-
-                        // إعادة تشغيل الـ scripts
-                        const scripts = document.querySelectorAll('script');
-                        scripts.forEach(script => {
-                            if (script.src) {
-                                const newScript = document.createElement('script');
-                                newScript.src = script.src;
-                                document.head.appendChild(newScript);
-                            } else if (script.innerHTML) {
-                                const newScript = document.createElement('script');
-                                newScript.innerHTML = script.innerHTML;
-                                document.head.appendChild(newScript);
-                            }
-                        });
-                    }
-                })
-                .catch(error => {
-                    console.error('خطأ في الطلب:', error);
-                    hideLoader();
-                    alert('حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.');
-                });
-            });
-        }
+        // تهيئة النموذج
+        initializeForm();
 
         // إضافة event listeners للـ dropdown
         const dropdownMenu = document.getElementById('dropdownMenu');
@@ -788,13 +802,9 @@ else if (ViewBag.SearchPerformed == true)
         // تحديث الحالة عند تحميل الصفحة
         const resultsTable = document.getElementById('resultsTable');
         const searchContainer = document.getElementById('searchResultsContainer');
-        const noResultsAlert = document.getElementById('noResultsAlert');
 
-        // إخفاء اللودر إذا كانت هناك نتائج أو رسالة
-        if (resultsTable || noResultsAlert) {
-            hideLoader();
-            console.log('تم إخفاء اللودر - توجد نتائج');
-        }
+        // إخفاء اللودر
+        hideLoader();
 
         // إظهار صندوق البحث إذا كانت هناك نتائج
         if (resultsTable && searchContainer) {
@@ -803,84 +813,13 @@ else if (ViewBag.SearchPerformed == true)
 
         // تحديث حالة الـ dropdown
         updateSelection();
-
-        const checkedBoxes = document.querySelectorAll('.market-checkbox:checked');
-        if (checkedBoxes.length > 0) {
-            updateSelection();
-        }
-
-        // إضافة معالج أخطاء شامل
-        window.addEventListener('error', function(e) {
-            console.error('خطأ JavaScript:', e.error);
-            hideLoader();
-        });
-
-        // إضافة معالج لحالة عدم تحميل الصورة
-        const loaderImage = document.querySelector('#loadingSpinner img');
-        if (loaderImage) {
-            loaderImage.addEventListener('error', function() {
-                console.log('فشل في تحميل صورة اللودر');
-                this.style.display = 'none';
-                // إضافة نص بديل
-                const loadingText = this.parentNode.querySelector('p');
-                if (loadingText) {
-                    loadingText.innerHTML = '⏳ جاري البحث...';
-                }
-            });
-        }
     });
 
-    function exportToExcel() {
-        // الحصول على الجدول
-        const table = document.querySelector('.table');
-        if (!table) {
-            alert('لا توجد بيانات للتصدير');
-            return;
-        }
-
-        // إنشاء مصفوفة للبيانات
-        const data = [];
-
-        // إضافة العناوين
-        const headers = [];
-        const headerCells = table.querySelectorAll('thead th');
-        headerCells.forEach(cell => {
-            headers.push(cell.textContent.trim());
-        });
-        data.push(headers);
-
-        // إضافة الصفوف المرئية فقط
-        const rows = table.querySelectorAll('tbody tr');
-        rows.forEach(row => {
-            // تحقق من أن الصف مرئي (غير مخفي بواسطة البحث)
-            if (row.style.display !== 'none') {
-                const rowData = [];
-                const cells = row.querySelectorAll('td');
-                cells.forEach(cell => {
-                    rowData.push(cell.textContent.trim());
-                });
-                data.push(rowData);
-            }
-        });
-
-        // إنشاء workbook
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet(data);
-
-        // تحسين عرض الأعمدة
-        const colWidths = [];
-        for (let i = 0; i < headers.length; i++) {
-            colWidths.push({ width: 15 });
-        }
-        ws['!cols'] = colWidths;
-
-        // إضافة worksheet إلى workbook
-        XLSX.utils.book_append_sheet(wb, ws, 'نتائج البحث');
-
-        // تصدير الملف
-        const currentDate = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
-        const fileName = `نتائج_البحث_${currentDate}.xlsx`;
-
-        XLSX.writeFile(wb, fileName);
-    }
+    // إعادة تهيئة النموذج عند تحميل الصفحة (لضمان عمل الأزرار)
+    window.addEventListener('load', function() {
+        setTimeout(() => {
+            initializeForm();
+            hideLoader();
+        }, 100);
+    });
 </script>
