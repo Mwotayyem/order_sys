@@ -944,13 +944,14 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         connection.Open();
                         var command = new OracleCommand(@"
-                INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY) 
-                VALUES (:nationalId, :phone, :name, :category)", connection);
+                    INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY, NO_DEAD) 
+                    VALUES (:nationalId, :phone, :name, :category, :noDead)", connection);
 
                         command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = beneficiary.NationalId;
                         command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = beneficiary.Phone ?? (object)DBNull.Value;
                         command.Parameters.Add(":name", OracleDbType.Varchar2).Value = beneficiary.Name;
                         command.Parameters.Add(":category", OracleDbType.Varchar2).Value = beneficiary.Category;
+                        command.Parameters.Add(":noDead", OracleDbType.Varchar2).Value = beneficiary.DeadPersonNationalId ?? (object)DBNull.Value;
 
                         command.ExecuteNonQuery();
 
@@ -1017,7 +1018,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث مستفيد
         [HttpPost]
-        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category)
+        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category, string deadPersonNationalId = null)
         {
             try
             {
@@ -1057,18 +1058,20 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-                UPDATE COMMDIV.orange_cards 
-                SET NATIONAL_ID = :nationalId, 
-                    PHONE = :phone, 
-                    NAME = :name, 
-                    CATEGORY = :category, 
-                    MODIFIED_DATE = SYSDATE 
-                WHERE ID = :id", connection);
+UPDATE COMMDIV.orange_cards 
+SET NATIONAL_ID = :nationalId, 
+    PHONE = :phone, 
+    NAME = :name, 
+    CATEGORY = :category, 
+    NO_DEAD = :noDead,
+    MODIFIED_DATE = SYSDATE 
+WHERE ID = :id", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
                     command.Parameters.Add(":name", OracleDbType.Varchar2).Value = name;
                     command.Parameters.Add(":category", OracleDbType.Varchar2).Value = category;
+                    command.Parameters.Add(":noDead", OracleDbType.Varchar2).Value = deadPersonNationalId ?? (object)DBNull.Value;
                     command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
 
                     int rowsAffected = command.ExecuteNonQuery();

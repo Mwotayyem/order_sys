@@ -50,6 +50,13 @@ namespace MCE_Electronic_Orders
             services.AddDbContext<ModelContext>(options =>
                options.UseOracle(
                      Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
+            services.AddControllers(options =>
+            {
+                options.MaxIAsyncEnumerableBufferLimit = 10000; // حسب الحاجة
+            }).AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.MaxDepth = 64;
+            });
 
             //services.AddDbContext<AppIdentityDbContext>(options => options.UseSqlServer(Configuration["ConnectionStrings:DefaultConnection"]));
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();

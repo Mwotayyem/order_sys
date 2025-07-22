@@ -91,16 +91,22 @@
                         <table class="table table-bordered table-striped table-hover" id="offersTable">
                             <thead class="thead-dark">
                                 <tr>
-                                    <th onclick="sortTable(0)">رقم العرض</th>
-                                    <th onclick="sortTable(1)">رقم الصنف</th>
-                                    <th onclick="sortTable(2)">اسم الصنف</th>
-                                    <th onclick="sortTable(3)">السعر الحالي</th>
-                                    <th onclick="sortTable(4)">سعر العرض</th>
-                                    <th onclick="sortTable(5)">تكلفة MCE</th>
-                                    <th onclick="sortTable(6)">تكلفة الشركة</th>
-                                    <th onclick="sortTable(7)">الكمية</th>
-                                    <th onclick="sortTable(8)">إجمالي تكلفة الشركة</th>
-                                    <th onclick="sortTable(9)">إجمالي تكلفة MCE</th>
+                                    <th onclick="sortTable(0)">رقم السوق</th>
+                                    <th onclick="sortTable(1)">اسم السوق</th>
+                                    <th onclick="sortTable(2)">رقم العرض</th>
+                                    <th onclick="sortTable(3)">وصف العرض</th>
+                                    <th onclick="sortTable(4)">رقم المادة</th>
+                                    <th onclick="sortTable(5)">اسم المادة</th>
+                                    <th onclick="sortTable(6)">السعر الحالي</th>
+                                    <th onclick="sortTable(7)">سعر العرض</th>
+                                    <th onclick="sortTable(8)">رمز الشركة</th>  
+                                    <th onclick="sortTable(9)">اسم الشركة</th>
+                                    <th onclick="sortTable(10)">الكمية</th>
+                                    <th onclick="sortTable(11)">إجمالي الربح</th>
+                                    <th onclick="sortTable(12)">حصة الشركة</th>
+                                    <th onclick="sortTable(13)">حصة MCE</th>
+                                    <th onclick="sortTable(14)">تاريخ اول بيع</th>
+                                    <th onclick="sortTable(15)">تاريخ اخر بيع</th>
                                 </tr>
                             </thead>
                             <tbody id="offersTableBody">
@@ -114,25 +120,33 @@
                                 @foreach (var item in itemsToShow)
                                 {
                                     <tr>
+                                        <td>@item.BranchCode</td>
+                                        <td>@item.MarketName</td>
                                         <td>@item.OfferId</td>
+                                        <td>@item.OfferDesc</td>
                                         <td>@item.ItemNo</td>
                                         <td>@item.ItemShortName</td>
                                         <td>@item.ItemCurrentPrice.ToString("N2")</td>
                                         <td>@item.ItemOfferPrice.ToString("N2")</td>
-                                        <td>@item.ItemMceCost.ToString("N2")</td>
-                                        <td>@item.ItemCompanyCost.ToString("N2")</td>
+                                        <td>@item.CompanyCode</td>
+                                        <td>@item.CompanyName</td>
                                         <td>@item.ItemQuantity</td>
+                                        <td>@item.TotalProfit.ToString("N2")</td>
                                         <td>@item.TotalCompanyCost.ToString("N2")</td>
                                         <td>@item.TotalMceCost.ToString("N2")</td>
+                                        <td>@item.OfferStartDate.ToString("dd/MM/yyyy")</td>
+                                        <td>@item.OfferEndDate.ToString("dd/MM/yyyy")</td>
                                     </tr>
                                 }
                             </tbody>
                             <tfoot>
                                 <tr class="bg-light font-weight-bold">
-                                    <td colspan="7">الإجمالي</td>
+                                    <td colspan="10">الإجمالي</td>
                                     <td id="totalQuantity">@offers.Sum(o => o.ItemQuantity)</td>
+                                    <td id="totalProfit">@offers.Sum(o => o.TotalProfit).ToString("N2")</td>
                                     <td id="totalCompanyCost">@offers.Sum(o => o.TotalCompanyCost).ToString("N2")</td>
                                     <td id="totalMceCost">@offers.Sum(o => o.TotalMceCost).ToString("N2")</td>
+                                    <td colspan="2"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -214,10 +228,10 @@
         @if (ViewBag.Offers != null)
         {
             <text>
-                            allOffers = @Html.Raw(Json.Serialize(ViewBag.Offers));
-                            filteredOffers = [...allOffers]; // نسخ البيانات
-                            pageCount = Math.ceil(filteredOffers.length / pageSize);
-                            updatePaginationState();
+                                    allOffers = @Html.Raw(Json.Serialize(ViewBag.Offers));
+                                    filteredOffers = [...allOffers]; // نسخ البيانات
+                                    pageCount = Math.ceil(filteredOffers.length / pageSize);
+                                    updatePaginationState();
             </text>
         }
 
@@ -250,6 +264,10 @@
                 // تصفية البيانات بناءً على النص المبحوث عنه
                 filteredOffers = allOffers.filter(function(offer) {
                     return (
+                        offer.branchCode.toString().includes(searchText) ||
+                        offer.marketName.toLowerCase().includes(searchText) ||
+                        offer.offerDesc.toLowerCase().includes(searchText) ||
+                        offer.companyName.toLowerCase().includes(searchText) ||
                         offer.offerId.toString().toLowerCase().includes(searchText) ||
                         offer.itemNo.toString().toLowerCase().includes(searchText) ||
                         offer.itemShortName.toLowerCase().includes(searchText) ||
@@ -307,18 +325,26 @@
 
             // إضافة صفوف جديدة
             $.each(itemsToShow, function(index, item) {
-                var row = `<tr>
-                    <td>${item.offerId}</td>
-                    <td>${item.itemNo}</td>
-                    <td>${item.itemShortName}</td>
-                    <td>${item.itemCurrentPrice.toFixed(2)}</td>
-                    <td>${item.itemOfferPrice.toFixed(2)}</td>
-                    <td>${item.itemMceCost.toFixed(2)}</td>
-                    <td>${item.itemCompanyCost.toFixed(2)}</td>
-                    <td>${item.itemQuantity}</td>
-                    <td>${item.totalCompanyCost.toFixed(2)}</td>
-                    <td>${item.totalMceCost.toFixed(2)}</td>
-                </tr>`;
+                       var row = `<tr>
+            <td>${item.branchCode}</td>
+            <td>${item.marketName}</td>
+            <td>${item.offerId}</td>
+            <td>${item.offerDesc}</td>
+            <td>${item.itemNo}</td>
+            <td>${item.itemShortName}</td>
+            <td>${item.itemCurrentPrice.toFixed(2)}</td>
+            <td>${item.itemOfferPrice.toFixed(2)}</td>
+            <td>${item.companyCode}</td>
+            <td>${item.companyName}</td>
+            <td>${item.itemQuantity}</td>
+            <td>${item.totalProfit.toFixed(2)}</td>
+            <td>${item.totalCompanyCost.toFixed(2)}</td>
+            <td>${item.totalMceCost.toFixed(2)}</td>
+            <td>${(item.offerStartDate)}</td>
+            <td>${(item.offerEndDate)}</td>
+        </tr>`;
+
+
                 $("#offersTableBody").append(row);
             });
 

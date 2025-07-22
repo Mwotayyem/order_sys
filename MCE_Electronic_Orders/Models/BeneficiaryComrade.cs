@@ -20,7 +20,7 @@ namespace MCE_Electronic_Orders.Models
 
         [Required(ErrorMessage = "الفئة مطلوبة")]
         public string Category { get; set; }
-
+        public string DeadPersonNationalId { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime ModifiedDate { get; set; }
     }

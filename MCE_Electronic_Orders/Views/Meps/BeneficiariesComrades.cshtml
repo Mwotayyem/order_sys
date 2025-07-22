@@ -86,6 +86,7 @@
                                         <td class="editable" data-field="phone" data-id="@beneficiary.Id">@beneficiary.Phone</td>
                                         <td class="editable" data-field="name" data-id="@beneficiary.Id">@beneficiary.Name</td>
                                         <td class="editable-select" data-field="category" data-id="@beneficiary.Id">@beneficiary.Category</td>
+
                                         <td>@beneficiary.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>
                                             <button type="button" class="btn btn-sm btn-warning edit-btn" data-id="@beneficiary.Id">
@@ -180,6 +181,29 @@
                             يرجى اختيار الفئة
                         </div>
                     </div>
+                    <div class="mb-3" id="deadPersonSection" style="display: none;">
+                        <label for="deadPersonNationalId" class="form-label">الرقم الوطني للمتوفى <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="deadPersonNationalId" name="DeadPersonNationalId"
+                               maxlength="10" pattern="[0-9]{10}"
+                               placeholder="أدخل الرقم الوطني للمتوفى (10 أرقام)">
+                        <div class="invalid-feedback">
+                            يرجى إدخال رقم وطني صحيح للمتوفى مكون من 10 أرقام
+                        </div>
+                        <div id="deadPersonValidation" class="mt-2" style="display: none;"></div>
+                    </div>
+
+                    <!-- قسم عرض بيانات المتوفى -->
+                    <div id="deadPersonResult" class="alert alert-success" style="display: none;">
+                        <h6><i class="fas fa-info-circle"></i> بيانات المتوفى:</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>الاسم:</strong> <span id="deadPersonName"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>الحالة:</strong> <span id="deadPersonStatus"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -202,10 +226,12 @@
 <script src="~/js/xlsx.full.min.js"></script>
 
 <script>
-         $(document).ready(function() {
+            $(document).ready(function() {
         var originalValues = {};
         var categories = @Html.Raw(Json.Serialize(ViewBag.Categories));
         var isNationalIdValid = false;
+        var isDeadPersonIdValid = false;
+        var deadPersonTimeout;
         var nationalIdTimeout;
 
         // دالة فحص الرقم الوطني التلقائي
@@ -272,133 +298,59 @@
                 }
             });
         }
-            // معالجة زر التعديل
-    $(document).on('click', '.edit-btn', function() {
-        var id = $(this).data('id');
-        var row = $('#row-' + id);
 
-        // حفظ القيم الأصلية
-        originalValues[id] = {
-            nationalId: row.find('[data-field="nationalId"]').text(),
-            phone: row.find('[data-field="phone"]').text(),
-            name: row.find('[data-field="name"]').text(),
-            category: row.find('[data-field="category"]').text()
-        };
+        // دالة فحص رقم المتوفى
+        function validateDeadPersonId(deadPersonId) {
+            isDeadPersonIdValid = false;
+            updateSubmitButton();
 
-        // تحويل الحقول إلى حقول قابلة للتعديل
-        row.find('[data-field="nationalId"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].nationalId + '">');
-        row.find('[data-field="phone"]').html('<input type="text" class="form-control temp-input" value="' + (originalValues[id].phone || '') + '">');
-        row.find('[data-field="name"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].name + '">');
+            showDeadPersonValidation('loading', 'جاري التحقق من بيانات المتوفى...');
 
-        // إنشاء dropdown للفئة
-        var categorySelect = '<select class="form-select temp-select">';
-        categories.forEach(function(cat) {
-            categorySelect += '<option value="' + cat + '"' + (cat === originalValues[id].category ? ' selected' : '') + '>' + cat + '</option>';
-        });
-        categorySelect += '</select>';
-        row.find('[data-field="category"]').html(categorySelect);
-
-        // إظهار أزرار الحفظ والإلغاء وإخفاء زر التعديل
-        $(this).hide();
-        row.find('.delete-btn').hide();
-        row.find('.save-btn').show();
-        row.find('.cancel-btn').show();
-    });
-
-    // معالجة زر الإلغاء
-    $(document).on('click', '.cancel-btn', function() {
-        var id = $(this).data('id');
-        var row = $('#row-' + id);
-
-        // استعادة القيم الأصلية
-        row.find('[data-field="nationalId"]').text(originalValues[id].nationalId);
-        row.find('[data-field="phone"]').text(originalValues[id].phone || '');
-        row.find('[data-field="name"]').text(originalValues[id].name);
-        row.find('[data-field="category"]').text(originalValues[id].category);
-
-        // إظهار زر التعديل وإخفاء أزرار الحفظ والإلغاء
-        row.find('.edit-btn').show();
-        row.find('.delete-btn').show();
-        row.find('.save-btn').hide();
-        row.find('.cancel-btn').hide();
-    });
-
-    // معالجة زر الحفظ
-    $(document).on('click', '.save-btn', function() {
-        var id = $(this).data('id');
-        var row = $('#row-' + id);
-
-        // جمع القيم الجديدة
-        var nationalId = row.find('[data-field="nationalId"] input').val();
-        var phone = row.find('[data-field="phone"] input').val();
-        var name = row.find('[data-field="name"] input').val();
-        var category = row.find('[data-field="category"] select').val();
-
-        // التحقق من القيم المطلوبة
-        if (!nationalId || nationalId.length !== 10) {
-            alert('الرقم الوطني يجب أن يكون مكوناً من 10 أرقام');
-            return;
+            $.ajax({
+                url: '@Url.Action("CheckNationalId", "Meps")',
+                type: 'POST',
+                data: { nationalId: deadPersonId },
+                timeout: 10000,
+                success: function(response) {
+                    if (response.success) {
+                        showDeadPersonValidation('success', 'تم العثور على بيانات المتوفى');
+                        $('#deadPersonName').text(response.name || 'غير معروف');
+                        $('#deadPersonStatus').text(response.status || 'غير معروف');
+                        $('#deadPersonResult').show();
+                        isDeadPersonIdValid = true;
+                    } else {
+                        showDeadPersonValidation('error', 'لم يتم العثور على بيانات المتوفى في النظام - لا يمكن إضافة الوريث');
+                        $('#deadPersonResult').hide();
+                        isDeadPersonIdValid = false;
+                    }
+                    updateSubmitButton();
+                },
+                error: function() {
+                    showDeadPersonValidation('warning', 'تعذر التحقق من بيانات المتوفى');
+                    isDeadPersonIdValid = false;
+                    updateSubmitButton();
+                }
+            });
         }
 
-        if (!name) {
-            alert('الاسم مطلوب');
-            return;
-        }
+        // دالة عرض نتيجة فحص المتوفى
+        function showDeadPersonValidation(type, message) {
+            var validationDiv = $('#deadPersonValidation');
+            validationDiv.removeClass('alert-success alert-danger alert-info alert-warning');
 
-        if (!category) {
-            alert('الفئة مطلوبة');
-            return;
-        }
-
-        // إرسال البيانات للتحديث
-        $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
-            id: id,
-            nationalId: nationalId,
-            phone: phone,
-            name: name,
-            category: category
-        }, function(response) {
-            if (response.success) {
-                // تحديث الصف بالقيم الجديدة
-                row.find('[data-field="nationalId"]').text(nationalId);
-                row.find('[data-field="phone"]').text(phone || '');
-                row.find('[data-field="name"]').text(name);
-                row.find('[data-field="category"]').text(category);
-
-                // إعادة عرض الأزرار
-                row.find('.edit-btn').show();
-                row.find('.delete-btn').show();
-                row.find('.save-btn').hide();
-                row.find('.cancel-btn').hide();
-
-                alert('تم التحديث بنجاح');
-            } else {
-                alert(response.message || 'حدث خطأ أثناء التحديث');
+            if (type === 'success') {
+                validationDiv.addClass('alert alert-success').html('<i class="fas fa-check-circle"></i> ' + message);
+            } else if (type === 'error') {
+                validationDiv.addClass('alert alert-danger').html('<i class="fas fa-exclamation-circle"></i> ' + message);
+            } else if (type === 'loading') {
+                validationDiv.addClass('alert alert-info').html('<i class="fas fa-spinner fa-spin"></i> ' + message);
+            } else if (type === 'warning') {
+                validationDiv.addClass('alert alert-warning').html('<i class="fas fa-exclamation-triangle"></i> ' + message);
             }
-        }).fail(function() {
-            alert('حدث خطأ في الاتصال بالخادم');
-        });
-    });
 
-    // معالجة زر الحذف
-    $(document).on('click', '.delete-btn', function() {
-        if (!confirm('هل أنت متأكد من حذف هذا المستفيد؟')) {
-            return;
+            validationDiv.show();
         }
 
-        var id = $(this).data('id');
-
-        $.post('@Url.Action("DeleteBeneficiary", "Meps")', { id: id }, function(response) {
-            if (response.success) {
-                $('#row-' + id).remove();
-                alert('تم الحذف بنجاح');
-            } else {
-                alert(response.message || 'حدث خطأ أثناء الحذف');
-            }
-        }).fail(function() {
-            alert('حدث خطأ في الاتصال بالخادم');
-        });
-    });
         // دالة عرض نتيجة التحقق
         function showNationalIdValidation(type, message) {
             var validationDiv = $('#nationalIdValidation');
@@ -415,7 +367,6 @@
             }
 
             validationDiv.show();
-            $('#submitBtn').prop('disabled', true);
         }
 
         // دالة تحديث حالة زر الإرسال
@@ -423,16 +374,17 @@
             var nationalId = $('#nationalId').val().trim();
             var name = $('#name').val().trim();
             var category = $('#category').val();
+            var isInheritor = category === 'وريث';
 
-            // تفعيل الزر فقط إذا كانت جميع الشروط متحققة
+            // إذا كان وريث، يجب التحقق من رقم المتوفى أيضاً
             var isFormValid = isNationalIdValid &&
                              nationalId.length === 10 &&
                              name.length > 0 &&
-                             category.length > 0;
+                             category.length > 0 &&
+                             (!isInheritor || isDeadPersonIdValid);
 
             $('#submitBtn').prop('disabled', !isFormValid);
 
-            // تغيير لون الزر حسب الحالة
             if (isFormValid) {
                 $('#submitBtn').removeClass('btn-secondary').addClass('btn-primary');
             } else {
@@ -467,16 +419,70 @@
             }
         });
 
+        // فحص رقم المتوفى عند الكتابة
+        $('#deadPersonNationalId').on('input', function() {
+            var deadPersonId = $(this).val().replace(/\D/g, '');
+            $(this).val(deadPersonId);
+
+            clearTimeout(deadPersonTimeout);
+            $('#deadPersonResult').hide();
+            $('#deadPersonValidation').hide();
+            isDeadPersonIdValid = false;
+            updateSubmitButton();
+
+            if (deadPersonId.length > 0) {
+                deadPersonTimeout = setTimeout(function() {
+                    if (deadPersonId.length === 10) {
+                        validateDeadPersonId(deadPersonId);
+                    } else if (deadPersonId.length > 0) {
+                        showDeadPersonValidation('error', 'رقم المتوفى يجب أن يكون 10 أرقام');
+                    }
+                }, 1000);
+            }
+        });
+
+        // معالجة تغيير الفئة
+        $('#category').on('change', function() {
+            var selectedCategory = $(this).val();
+
+            if (selectedCategory === 'وريث') {
+                $('#deadPersonSection').show();
+                $('#deadPersonNationalId').attr('required', true);
+                // إعادة تعيين حالة فحص المتوفى
+                isDeadPersonIdValid = false;
+                $('#deadPersonResult').hide();
+                $('#deadPersonValidation').hide();
+            } else {
+                $('#deadPersonSection').hide();
+                $('#deadPersonNationalId').attr('required', false).val('');
+                $('#deadPersonResult').hide();
+                $('#deadPersonValidation').hide();
+                isDeadPersonIdValid = false;
+            }
+
+            updateSubmitButton();
+        });
+
         // فحص الحقول الأخرى
-        $('#name, #category').on('input change', function() {
+        $('#name').on('input', function() {
             updateSubmitButton();
         });
 
         // منع إرسال النموذج إذا لم يتم التحقق من الرقم الوطني
         $('#addBeneficiaryForm').on('submit', function(e) {
+            var category = $('#category').val();
+            var isInheritor = category === 'وريث';
+
             if (!isNationalIdValid) {
                 e.preventDefault();
                 showNationalIdValidation('error', 'يجب التحقق من الرقم الوطني أولاً');
+                return false;
+            }
+
+            // إذا كان وريث، يجب التحقق من رقم المتوفى
+            if (isInheritor && !isDeadPersonIdValid) {
+                e.preventDefault();
+                showDeadPersonValidation('error', 'يجب التحقق من رقم المتوفى أولاً');
                 return false;
             }
 
@@ -491,6 +497,134 @@
             $('#submitBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الإضافة...');
         });
 
+        // معالجة زر التعديل
+        $(document).on('click', '.edit-btn', function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            // حفظ القيم الأصلية
+            originalValues[id] = {
+                nationalId: row.find('[data-field="nationalId"]').text(),
+                phone: row.find('[data-field="phone"]').text(),
+                name: row.find('[data-field="name"]').text(),
+                category: row.find('[data-field="category"]').text()
+            };
+
+            // تحويل الحقول إلى حقول قابلة للتعديل
+            row.find('[data-field="nationalId"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].nationalId + '">');
+            row.find('[data-field="phone"]').html('<input type="text" class="form-control temp-input" value="' + (originalValues[id].phone || '') + '">');
+            row.find('[data-field="name"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].name + '">');
+
+            // إنشاء dropdown للفئة
+            var categorySelect = '<select class="form-select temp-select">';
+            categories.forEach(function(cat) {
+                categorySelect += '<option value="' + cat + '"' + (cat === originalValues[id].category ? ' selected' : '') + '>' + cat + '</option>';
+            });
+            categorySelect += '</select>';
+            row.find('[data-field="category"]').html(categorySelect);
+
+            // إظهار أزرار الحفظ والإلغاء وإخفاء زر التعديل
+            $(this).hide();
+            row.find('.delete-btn').hide();
+            row.find('.save-btn').show();
+            row.find('.cancel-btn').show();
+        });
+
+        // معالجة زر الإلغاء
+        $(document).on('click', '.cancel-btn', function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            // استعادة القيم الأصلية
+            row.find('[data-field="nationalId"]').text(originalValues[id].nationalId);
+            row.find('[data-field="phone"]').text(originalValues[id].phone || '');
+            row.find('[data-field="name"]').text(originalValues[id].name);
+            row.find('[data-field="category"]').text(originalValues[id].category);
+
+            // إظهار زر التعديل وإخفاء أزرار الحفظ والإلغاء
+            row.find('.edit-btn').show();
+            row.find('.delete-btn').show();
+            row.find('.save-btn').hide();
+            row.find('.cancel-btn').hide();
+        });
+
+        // معالجة زر الحفظ
+        $(document).on('click', '.save-btn', function() {
+            var id = $(this).data('id');
+            var row = $('#row-' + id);
+
+            // جمع القيم الجديدة
+            var nationalId = row.find('[data-field="nationalId"] input').val();
+            var phone = row.find('[data-field="phone"] input').val();
+            var name = row.find('[data-field="name"] input').val();
+            var category = row.find('[data-field="category"] select').val();
+
+            // التحقق من القيم المطلوبة
+            if (!nationalId || nationalId.length !== 10) {
+                alert('الرقم الوطني يجب أن يكون مكوناً من 10 أرقام');
+                return;
+            }
+
+            if (!name) {
+                alert('الاسم مطلوب');
+                return;
+            }
+
+            if (!category) {
+                alert('الفئة مطلوبة');
+                return;
+            }
+
+            // إرسال البيانات للتحديث
+            $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
+                id: id,
+                nationalId: nationalId,
+                phone: phone,
+                name: name,
+                category: category
+            }, function(response) {
+                if (response.success) {
+                    // تحديث الصف بالقيم الجديدة
+                    row.find('[data-field="nationalId"]').text(nationalId);
+                    row.find('[data-field="phone"]').text(phone || '');
+                    row.find('[data-field="name"]').text(name);
+                    row.find('[data-field="category"]').text(category);
+
+                    // إعادة عرض الأزرار
+                    row.find('.edit-btn').show();
+                    row.find('.delete-btn').show();
+                    row.find('.save-btn').hide();
+                    row.find('.cancel-btn').hide();
+
+                    alert('تم التحديث بنجاح');
+                } else {
+                    alert(response.message || 'حدث خطأ أثناء التحديث');
+                }
+            }).fail(function() {
+                alert('حدث خطأ في الاتصال بالخادم');
+            });
+        });
+
+        // معالجة زر الحذف
+        $(document).on('click', '.delete-btn', function() {
+            if (!confirm('هل أنت متأكد من حذف هذا المستفيد؟')) {
+                return;
+            }
+
+            var id = $(this).data('id');
+
+            $.post('@Url.Action("DeleteBeneficiary", "Meps")', { id: id }, function(response) {
+                if (response.success) {
+                    $('#row-' + id).remove();
+                    alert('تم الحذف بنجاح');
+                } else {
+                    alert(response.message || 'حدث خطأ أثناء الحذف');
+                }
+            }).fail(function() {
+                alert('حدث خطأ في الاتصال بالخادم');
+            });
+        });
+
         // خاصية البحث
         $('#searchInput').on('keyup', function() {
             var value = $(this).val().toLowerCase();
@@ -503,61 +637,61 @@
         });
 
         // خاصية التصدير إلى Excel
-          $('#exportExcel').click(function() {
-        var table = document.getElementById('beneficiariesTable');
-        var data_amen = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
-        var data_inheritor = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
+        $('#exportExcel').click(function() {
+            var table = document.getElementById('beneficiariesTable');
+            var data_amen = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
+            var data_inheritor = [["NAT_ID", "IS_ACTIVE", "IS_INHERITOR", "NAME", "type"]];
 
-        $(table).find('tbody tr').each(function() {
-            var row = $(this);
-            var natId = row.find('td[data-field="nationalId"]').text().trim();
-            var name = row.find('td[data-field="name"]').text().trim();
-            var category = row.find('td[data-field="category"]').text().trim();
+            $(table).find('tbody tr').each(function() {
+                var row = $(this);
+                var natId = row.find('td[data-field="nationalId"]').text().trim();
+                var name = row.find('td[data-field="name"]').text().trim();
+                var category = row.find('td[data-field="category"]').text().trim();
 
-            if (natId === "") return; // تجاهل الصفوف الفارغة
+                if (natId === "") return; // تجاهل الصفوف الفارغة
 
-            if (category === "امن عام") {
-                data_amen.push([natId, "1", "FALSE", "amen", "1"]);
-            } else if (category === "وريث") {
-                data_inheritor.push([natId, "1", "TRUE", name, "1"]);
-            }
-        });
-
-        // إنشاء ملف Excel للفئة "امن عام"
-        if (data_amen.length > 1) {
-            var ws_amen = XLSX.utils.aoa_to_sheet(data_amen);
-            var wb_amen = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb_amen, ws_amen, "امن عام");
-            var fileNameAmen = 'export_امن_عام_' + new Date().toISOString().slice(0,10) + '.xlsx';
-            XLSX.writeFile(wb_amen, fileNameAmen);
-        }
-
-        // إنشاء ملف Excel للفئة "وريث"
-        if (data_inheritor.length > 1) {
-            var ws_inheritor = XLSX.utils.aoa_to_sheet(data_inheritor);
-            var wb_inheritor = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb_inheritor, ws_inheritor, "وريث");
-            var fileNameInheritor = 'export_وريث_' + new Date().toISOString().slice(0,10) + '.xlsx';
-            XLSX.writeFile(wb_inheritor, fileNameInheritor);
-        }
-
-        // بعد التصدير، نفذ طلب Ajax لترحيل البيانات إلى الجدول الاحتياطي
-        $.ajax({
-    url: '/Meps/BackupAndClearBeneficiaries',
-                type: 'POST',
-            success: function(response) {
-                if (response.success) {
-                    alert('تم نقل البيانات إلى الجدول الاحتياطي بنجاح.');
-                      location.reload();
-                } else {
-                    alert('حدث خطأ أثناء نقل البيانات: ' + response.message);
+                if (category === "امن عام") {
+                    data_amen.push([natId, "1", "FALSE", "amen", "1"]);
+                } else if (category === "وريث") {
+                    data_inheritor.push([natId, "1", "TRUE", name, "1"]);
                 }
-            },
-            error: function() {
-                alert('حدث خطأ أثناء الاتصال بالخادم.');
+            });
+
+            // إنشاء ملف Excel للفئة "امن عام"
+            if (data_amen.length > 1) {
+                var ws_amen = XLSX.utils.aoa_to_sheet(data_amen);
+                var wb_amen = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb_amen, ws_amen, "امن عام");
+                var fileNameAmen = 'export_امن_عام_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                XLSX.writeFile(wb_amen, fileNameAmen);
             }
+
+            // إنشاء ملف Excel للفئة "وريث"
+            if (data_inheritor.length > 1) {
+                var ws_inheritor = XLSX.utils.aoa_to_sheet(data_inheritor);
+                var wb_inheritor = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb_inheritor, ws_inheritor, "وريث");
+                var fileNameInheritor = 'export_وريث_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                XLSX.writeFile(wb_inheritor, fileNameInheritor);
+            }
+
+            // بعد التصدير، نفذ طلب Ajax لترحيل البيانات إلى الجدول الاحتياطي
+            $.ajax({
+                url: '/Meps/BackupAndClearBeneficiaries',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        alert('تم نقل البيانات إلى الجدول الاحتياطي بنجاح.');
+                        location.reload();
+                    } else {
+                        alert('حدث خطأ أثناء نقل البيانات: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('حدث خطأ أثناء الاتصال بالخادم.');
+                }
+            });
         });
-    });
 
         // مسح النموذج عند إغلاق الـ Modal
         $('#addModal').on('hidden.bs.modal', function () {
@@ -566,10 +700,16 @@
             $('#nationalIdResult').hide().removeClass('alert-danger').addClass('alert-info');
             $('#nationalIdResult h6').html('<i class="fas fa-info-circle"></i> نتيجة فحص الرقم الوطني:');
             $('#nationalIdValidation').hide();
+            $('#deadPersonSection').hide();
+            $('#deadPersonNationalId').attr('required', false);
+            $('#deadPersonResult').hide();
+            $('#deadPersonValidation').hide();
             isNationalIdValid = false;
-            updateSubmitButton();
+            isDeadPersonIdValid = false;
             clearTimeout(nationalIdTimeout);
+            clearTimeout(deadPersonTimeout);
             $('#submitBtn').html('<i class="fas fa-plus"></i> إضافة');
+            updateSubmitButton();
         });
     });
 </script>

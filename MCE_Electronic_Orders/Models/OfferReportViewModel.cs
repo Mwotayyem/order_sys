@@ -44,17 +44,42 @@ namespace MCE_Electronic_Orders.Models
             return ValidationResult.Success;
         }
     }
+    //public class OfferDetailsModel
+    //{
+    //    public int OfferId { get; set; }
+    //    public string ItemNo { get; set; }
+    //    public string ItemShortName { get; set; }
+    //    public decimal ItemCurrentPrice { get; set; }
+    //    public decimal ItemOfferPrice { get; set; }
+    //    public decimal ItemMceCost { get; set; }
+    //    public decimal ItemCompanyCost { get; set; }
+    //    public int ItemQuantity { get; set; }
+    //    public decimal TotalCompanyCost { get; set; }
+    //    public decimal TotalMceCost { get; set; }
+    //}
     public class OfferDetailsModel
     {
+        public int BranchCode { get; set; }
+        public string MarketName { get; set; }
         public int OfferId { get; set; }
+        public string OfferDesc { get; set; }
         public string ItemNo { get; set; }
         public string ItemShortName { get; set; }
         public decimal ItemCurrentPrice { get; set; }
         public decimal ItemOfferPrice { get; set; }
-        public decimal ItemMceCost { get; set; }
-        public decimal ItemCompanyCost { get; set; }
+        public int CompanyCode { get; set; }
+        public string CompanyName { get; set; }
         public int ItemQuantity { get; set; }
+        public decimal TotalProfit { get; set; }
         public decimal TotalCompanyCost { get; set; }
         public decimal TotalMceCost { get; set; }
+        public DateTime OfferStartDate { get; set; }
+        public DateTime OfferEndDate { get; set; }
+        public DateTime FirstSaleDate { get; set; }
+        public DateTime LastSaleDate { get; set; }
+
+        // خصائص محسوبة للتوافق مع الصفحة الحالية
+        public decimal ItemMceCost => TotalMceCost / (ItemQuantity > 0 ? ItemQuantity : 1);
+        public decimal ItemCompanyCost => TotalCompanyCost / (ItemQuantity > 0 ? ItemQuantity : 1);
     }
 }

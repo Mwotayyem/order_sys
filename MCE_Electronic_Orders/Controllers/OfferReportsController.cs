@@ -12,6 +12,7 @@ using System.Data;
 using System.Globalization;
 using OfficeOpenXml;
 using System.IO;
+using Oracle.ManagedDataAccess.Types;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -57,45 +58,52 @@ namespace MCE_Electronic_Orders.Controllers
 
             using (var connection = new OracleConnection(connectionString))
             {
-                // Format dates
-                string fromDateStr = fromDate.ToString("dd/MM/yyyy 00:00:00", CultureInfo.InvariantCulture);
-                string toDateStr = toDate.ToString("dd/MM/yyyy 23:59:59", CultureInfo.InvariantCulture);
-
-                // Setup the command to call the stored procedure
+                // Setup the command to call the new stored procedure
                 var command = new OracleCommand
                 {
                     Connection = connection,
-                    CommandText = "COMMDIV.GET_OFFER_AGGREGATED_REPORT",
+                    CommandText = "COMMDIV.get_offer_report", // اسم البروسيجر الجديد
                     CommandType = CommandType.StoredProcedure
                 };
 
-                // Add parameters
-                command.Parameters.Add(new OracleParameter("p_year", OracleDbType.Int32) { Value = year });
-                command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = fromDateStr });
-                command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = toDateStr });
+                // Add parameters - البروسيجر الجديد يتوقع DATE وليس VARCHAR2
+                command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = year });
+                command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Date) { Value = fromDate });
+                command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Date) { Value = toDate });
 
                 // Add output cursor parameter
-                var outCursor = new OracleParameter("p_cursor", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                var outCursor = new OracleParameter("p_result", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
                 command.Parameters.Add(outCursor);
 
                 await connection.OpenAsync();
+                await command.ExecuteNonQueryAsync();
 
-                using (var reader = await command.ExecuteReaderAsync())
+                // قراءة البيانات من الكيرسر
+                using (var reader = ((OracleRefCursor)outCursor.Value).GetDataReader())
                 {
                     while (await reader.ReadAsync())
                     {
                         offers.Add(new OfferDetailsModel
                         {
-                            OfferId = Convert.ToInt32(reader["OFFRESID"]),
-                            ItemNo = reader["ITEMNO"].ToString(),
-                            ItemShortName = reader["ITEMSHORTNAME"].ToString(),
-                            ItemCurrentPrice = Convert.ToDecimal(reader["ITEM_CURR_PRICE"]),
-                            ItemOfferPrice = Convert.ToDecimal(reader["ITEM_OFFER_PRICE"]),
-                            ItemMceCost = Convert.ToDecimal(reader["ITEM_MCE_COST"]),
-                            ItemCompanyCost = Convert.ToDecimal(reader["ITEM_COMPANY_COST"]),
-                            ItemQuantity = Convert.ToInt32(reader["ITEMQTY"]),
-                            TotalCompanyCost = Convert.ToDecimal(reader["COMPANY_COST"]),
-                            TotalMceCost = Convert.ToDecimal(reader["MCE_COST"])
+                            // مطابقة أسماء الأعمدة مع البروسيجر الجديد
+                            BranchCode = Convert.ToInt32(reader["BRANCH_CODE"]),
+                            MarketName = reader["MARKET_NAME"].ToString(),
+                            OfferId = Convert.ToInt32(reader["OFFER_NO"]),
+                            OfferDesc = reader["OFFER_DESC"].ToString(),
+                            ItemNo = reader["ITEM_CODE"].ToString(),
+                            ItemShortName = reader["ITEM_NAME"].ToString(),
+                            ItemCurrentPrice = Convert.ToDecimal(reader["CURRENT_PRICE"]),
+                            ItemOfferPrice = Convert.ToDecimal(reader["OFFER_PRICE"]),
+                            CompanyCode = Convert.ToInt32(reader["COMPANY_CODE"]),
+                            CompanyName = reader["COMPANY_NAME"].ToString(),
+                            ItemQuantity = Convert.ToInt32(reader["TOTAL_QTY"]),
+                            TotalProfit = Convert.ToDecimal(reader["TOTAL_PROFIT"]),
+                            TotalCompanyCost = Convert.ToDecimal(reader["COMPANY_SHARE"]),
+                            TotalMceCost = Convert.ToDecimal(reader["MCE_SHARE"]),
+                            OfferStartDate = Convert.ToDateTime(reader["OFFER_START_DATE"]),
+                            OfferEndDate = Convert.ToDateTime(reader["OFFER_END_DATE"]),
+                            FirstSaleDate = Convert.ToDateTime(reader["FIRST_SALE_DATE"]),
+                            LastSaleDate = Convert.ToDateTime(reader["LAST_SALE_DATE"])
                         });
                     }
                 }
@@ -103,7 +111,6 @@ namespace MCE_Electronic_Orders.Controllers
 
             return offers;
         }
-
         public async Task<IActionResult> ExportToExcel(DateTime fromDate, DateTime toDate, int year)
         {
             try
