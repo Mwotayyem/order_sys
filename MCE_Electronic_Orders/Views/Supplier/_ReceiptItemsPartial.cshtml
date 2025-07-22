@@ -1,0 +1,53 @@
+﻿@model List<MCE_Electronic_Orders.Models.ReceiptItem>
+
+<table class="table table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>رقم الوصل</th>
+            <th>كود المادة</th>
+            <th>الكمية</th>
+            <th>سعر البيع</th>
+            <th>سعر العقبة</th>
+            <th>تعديل</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ReciptNo</td>
+                <td>@item.ItemCode</td>
+                <td>
+                    <input type="number" class="form-control qtyInput" data-code="@item.ItemCode" value="@item.ItemQty" />
+                </td>
+                <td>@item.SalePrice</td>
+                <td>@item.AqabaPrice</td>
+                <td>
+                    <button class="btn btn-sm btn-success saveQtyBtn" data-code="@item.ItemCode">حفظ</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<script>
+    $('.saveQtyBtn').click(function () {
+        const itemCode = $(this).data('code');
+        const newQty = $('.qtyInput[data-code="' + itemCode + '"]').val();
+
+        $.ajax({
+            url: '/Supplier/UpdateQty',
+            method: 'POST',
+            data: {
+                itemCode: itemCode,
+                newQty: newQty
+            },
+            success: function () {
+                alert('تم حفظ الكمية بنجاح');
+            },
+            error: function () {
+                alert('حدث خطأ أثناء حفظ الكمية');
+            }
+        });
+    });
+</script>

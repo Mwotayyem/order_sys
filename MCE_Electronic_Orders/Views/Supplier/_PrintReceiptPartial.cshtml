@@ -1,0 +1,215 @@
+﻿@model MCE_Electronic_Orders.Controllers.PrintReceiptViewModel
+
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="utf-8">
+    <title>طباعة الوصل</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 12px;
+            direction: rtl;
+            text-align: right;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 10px;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMjgiIGZpbGw9IiMyZTdjMzQiLz4KPHN2ZyB4PSI4IiB5PSI4IiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHZpZXdCb3g9IjAgMCA0NCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGQ9Im0yMiA0IDggOGgtNnYxMmgtNFYxMmgtNnoiIGZpbGw9IndoaXRlIi8+CjwvZz4KPC9zdmc+') no-repeat center center;
+            background-size: contain;
+        }
+
+        .title {
+            font-size: 14px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            margin: 5px 0;
+        }
+
+        .info-section {
+            border: 1px solid #000;
+            margin: 15px 0;
+            padding: 10px;
+        }
+
+        .receipt-details {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+
+        .total-row {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+
+        .signatures {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 40px;
+            text-align: center;
+        }
+
+        .signature-box {
+            width: 200px;
+        }
+
+        .signature-line {
+            border-bottom: 1px solid #000;
+            height: 40px;
+            margin-bottom: 10px;
+        }
+
+        @@media print {
+            body
+
+        {
+            margin: 0;
+        }
+
+        .no-print {
+            display: none;
+        }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo"></div>
+        <div class="title">البطاقة التموينية الموحدة العسكرية - الخدمات اللوجستية</div>
+        <div class="subtitle">المؤسسة الاستهلاكية العسكرية المساعدة</div>
+        <div class="subtitle">وصل استلام بضاعة</div>
+    </div>
+
+    <div class="info-section">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                أستلمت انا مدير  <strong>
+                    @Model.MarketName
+                </strong>
+                محتويات فاتورة
+                <strong>@Model.CompanyName</strong> بالوصل رقم <strong>@Model.ReceiptNo</strong>
+               
+            </div>
+            <div style="text-align: left;">
+                <div><strong>تاريخ:</strong> @Model.ReceiptDate.ToString("yyyy/MM/dd")</div>
+@*                 <div><strong>الصفحة:</strong> @Model.PageNumber</div>
+ *@            </div>
+        </div>
+
+        <div style="margin: 10px 0;">
+            بتاريخ <strong>@Model.ReceiptDate.ToString("yyyy/MM/dd")</strong>
+            بقيمة <strong>@Model.TotalAmount.ToString("F2")</strong> دينار
+            والمبينة محتوياتها أدناه
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>رقم التسلسل</th>
+                <th>رقم المادة</th>
+
+                <th>اسم البضاعة</th>
+                <th>الكمية</th>
+               
+                <th>سعر الوحدة</th>
+                <th>المبلغ الإجمالي</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < Model.Items.Count; i++)
+            {
+                var item = Model.Items[i];
+                <tr>
+                    <td>@(i + 1)</td>
+                    <td>@item.ItemCode</td>
+                    <td>@item.ItemName</td>
+                    <td>@item.Quantity.ToString("F0")</td>
+                  
+                    <td>@item.SalePrice.ToString("F3")</td>
+                    <td>@item.Total.ToString("F2")</td>
+                </tr>
+            }
+            <tr class="total-row">
+                <td colspan="5" style="text-align: right; padding-right: 20px;"><strong>المجموع الكلي</strong></td>
+                <td><strong>@Model.TotalAmount.ToString("F2")</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="signatures">
+        <div class="signature-box">
+            <div class="signature-line"></div>
+            <div><strong>مندوب الشركة</strong></div>
+            <div>الرقم: </div>
+            <div>الأسم: </div>
+            <div>التوقيع:</div>
+            <div>التاريخ: @Model.PrintDate.ToString("yyyy/MM/dd")</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-line"></div>
+            <div><strong>محاسب السوق</strong></div>
+            <div>الرقم:</div>
+            <div>الأسم: </div>
+
+            <div>التوقيع:</div>
+            <div>التاريخ: @Model.PrintDate.ToString("yyyy/MM/dd")</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-line"></div>
+            <div><strong>مسؤول البقالة</strong></div>
+            <div>الرقم:</div>
+            <div>الأسم: </div>
+
+            <div>التوقيع:</div>
+            <div>التاريخ: @Model.PrintDate.ToString("yyyy/MM/dd")</div>
+        </div>
+        <div class="signature-box">
+            <div class="signature-line"></div>
+            <div><strong>مدير الشركة</strong></div>
+            <div>الرقم:</div>
+            <div>الأسم: </div>
+
+            <div>التوقيع:</div>
+            <div>التاريخ: @Model.PrintDate.ToString("yyyy/MM/dd")</div>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px; font-size: 10px;">
+        مصدق مع الختم الرسمي<br>
+        مدير السوق - @Model.MarketName<br>
+        تاريخ الطباعة: @Model.PrintDate.ToString("yyyy/MM/dd HH:mm")
+    </div>
+</body>
+</html>
