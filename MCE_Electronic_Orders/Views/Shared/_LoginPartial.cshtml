@@ -80,7 +80,21 @@
                                     </li>
                                 }
 
-
+                                @if (User.Identity.IsAuthenticated &&  User.IsInRole("admin") )
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                           الصرف
+                                        </a>
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                            @if  (User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Supplier" asp-action="index">شاشة الصرف</a>
+                                            }
+                                            
+                                        </div>
+                                    </li>
+                                }
 
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("offer") || User.IsInRole("admin")))
                                 {
