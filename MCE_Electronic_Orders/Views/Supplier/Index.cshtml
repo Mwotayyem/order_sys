@@ -283,26 +283,25 @@
                 });
             });
 
-            // عند الضغط على زر الطباعة المباشرة
-                  $('#printReceiptBtn').click(function () {
-        const receipt = $('#receiptInput').val();
-        const market = $('#marketDropdownForReceipt').val();
+                   // عند الضغط على زر الطباعة المباشرة
+        $('#printReceiptBtn').click(function () {
+            const receipt = $('#receiptInput').val();
+            const market = $('#marketDropdownForReceipt').val();
 
-        if (!receipt || receipt.length !== 4) {
-            showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح', 'warning');
-            return;
-        }
+            if (!receipt || receipt.length !== 4) {
+                showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح', 'warning');
+                return;
+            }
 
-        if (!market) {
-            showAlert('يرجى اختيار السوق', 'warning');
-            return;
-        }
+            if (!market) {
+                showAlert('يرجى اختيار السوق', 'warning');
+                return;
+            }
 
-        const btn = $(this);
-        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
+            const btn = $(this);
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
 
-
-                 $.ajax({
+            $.ajax({
                 url: '/Supplier/PrintReceipt',
                 type: 'POST',
                 data: {
@@ -320,22 +319,31 @@
                         printWindow.document.write(html);
                         printWindow.document.close();
 
-                        // الطباعة ستتم تلقائياً من خلال JavaScript في الصفحة
-                        showAlert('تم تحضير الوصل للطباعة بنجاح', 'success');
+                        // إضافة معالج الأحداث للرسائل من نافذة الطباعة
+                        window.addEventListener('message', function(event) {
+                            console.log('Message received:', event.data); // للتشخيص
 
-                        // إظهار رسالة إضافية إذا كان هناك تحذير للطباعة المتكررة
-                        if (html.includes('تم طباعة الوصل أكثر من مرة')) {
-                            setTimeout(function() {
-                                showAlert('تنبيه: تم طباعة هذا الوصل من قبل', 'warning');
-                            }, 1000);
-                        }
+                            if (event.data && event.data.type === 'printAlert') {
+                                // عرض الرسالة المناسبة
+                                if (event.data.isRepeatPrint) {
+                                    showAlert(event.data.message, 'warning');
+                                } else {
+                                    showAlert(event.data.message, 'success');
+                                }
+                            }
+                        }, { once: true }); // استخدام { once: true } لتجنب التكرار
+
+                        // كحل احتياطي، إظهار رسالة عامة بعد 2 ثانية
+                        setTimeout(function() {
+                            if (!window.alertShown) {
+                                showAlert('تم تحضير الوصل للطباعة', 'success');
+                            }
+                        }, 2000);
                     }
                 },
                 error: function (xhr, status, error) {
                     console.error('Print error:', error);
-
                     let errorMessage = 'حدث خطأ أثناء طباعة الوصل';
-
                     // معالجة أنواع الأخطاء المختلفة
                     if (xhr.status === 404) {
                         errorMessage = 'لم يتم العثور على الوصل المطلوب';
@@ -344,7 +352,6 @@
                     } else if (xhr.status === 0) {
                         errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
                     }
-
                     showAlert(errorMessage, 'error');
                 },
                 complete: function() {
@@ -352,46 +359,63 @@
                 }
             });
         });
+        window.addEventListener('message', function(event) {
+            console.log('Global message handler:', event.data); // للتشخيص
+
+            if (event.data && event.data.type === 'printAlert') {
+                window.alertShown = true; // لمنع الرسالة الاحتياطية
+
+                // عرض الرسالة المناسبة
+                if (event.data.isRepeatPrint) {
+                    showAlert(event.data.message, 'warning');
+                } else {
+                    showAlert(event.data.message, 'success');
+                }
+            }
+        });
+
 
             // دالة إظهار الرسائل
-            function showAlert(message, type) {
-                const alertTypes = {
-                    'success': 'alert-success',
-                    'error': 'alert-danger',
-                    'warning': 'alert-warning',
-                    'info': 'alert-info'
-                };
+               function showAlert(message, type) {
+        console.log('Showing alert:', message, type); // للتشخيص
 
-                const alertClass = alertTypes[type] || 'alert-info';
-                const icons = {
-                    'success': 'fas fa-check-circle',
-                    'error': 'fas fa-exclamation-triangle',
-                    'warning': 'fas fa-exclamation-circle',
-                    'info': 'fas fa-info-circle'
-                };
+        const alertTypes = {
+            'success': 'alert-success',
+            'error': 'alert-danger',
+            'warning': 'alert-warning',
+            'info': 'alert-info'
+        };
 
-                const icon = icons[type] || 'fas fa-info-circle';
+        const alertClass = alertTypes[type] || 'alert-info';
+        const icons = {
+            'success': 'fas fa-check-circle',
+            'error': 'fas fa-exclamation-triangle',
+            'warning': 'fas fa-exclamation-circle',
+            'info': 'fas fa-info-circle'
+        };
 
-                const alertHtml = `
-                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
-                        <i class="${icon}"></i> ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                `;
+                       const icon = icons[type] || 'fas fa-info-circle';
 
-                // إزالة الرسائل السابقة
-                $('.alert').remove();
+            const alertHtml = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <i class="${icon}"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
 
-                // إضافة الرسالة الجديدة
-                $('body').prepend(alertHtml);
+            // إزالة الرسائل السابقة
+            $('.alert').remove();
 
-                // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
-                setTimeout(function() {
-                    $('.alert').fadeOut('slow', function() {
-                        $(this).remove();
-                    });
-                }, 5000);
-            }
+            // إضافة الرسالة الجديدة
+            $('body').prepend(alertHtml);
+
+            // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
+            setTimeout(function() {
+                $('.alert').fadeOut('slow', function() {
+                    $(this).remove();
+                });
+            }, 5000);
+        }
 
             // تحسين تجربة المستخدم - تفعيل الزر عند تغيير الاختيارات
             $('#supplierDropdown, #storeDropdown, #marketDropdown').change(function() {
@@ -551,6 +575,16 @@
                 allowClear: true,
                 width: '100%' // حتى يكون بنفس حجم البوتستراب
             });
+        });
+                window.addEventListener('message', function(event) {
+            if (event.data.type === 'printAlert') {
+                // عرض الرسالة المناسبة
+                if (event.data.isRepeatPrint) {
+                    showAlert(event.data.message, 'warning');
+                } else {
+                    showAlert(event.data.message, 'success');
+                }
+            }
         });
     </script>
 }
