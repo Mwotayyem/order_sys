@@ -9,118 +9,276 @@
 
 <h1>اضافة صورة</h1>
 
+<!-- عرض الرسائل -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["WarningMessage"] != null)
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        @TempData["WarningMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        @if (TempData["FailedImages"] != null)
+        {
+            <hr>
+            <details>
+                <summary>عرض تفاصيل الأخطاء</summary>
+                <pre style="max-height: 200px; overflow-y: auto;">@TempData["FailedImages"]</pre>
+            </details>
+        }
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
 
 <hr />
-<div class="row">
-    <div class="container">
-        <div class="col-md-12">
-            <form asp-action="Create" id="myForm" onsubmit="loader()" asp-controller="ItemImages" method="post" enctype="multipart/form-data">
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <table class="table table-hover">
 
-                    <tbody>
+<!-- التبويبات للتنقل بين طرق الرفع -->
+<ul class="nav nav-tabs" id="uploadTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="single-tab" data-bs-toggle="tab" data-bs-target="#single" type="button" role="tab">رفع صورة واحدة</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="multiple-tab" data-bs-toggle="tab" data-bs-target="#multiple" type="button" role="tab">رفع متعدد من المتصفح</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="folder-tab" data-bs-toggle="tab" data-bs-target="#folder" type="button" role="tab">رفع من مجلد</button>
+    </li>
+</ul>
 
-                        <tr class="table-primary">
-                            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Barcode" class="control-label"></label>
-                                    <input id="Txt_Barcode2" asp-for="Barcode" class="form-control" required />
-                                    <span asp-validation-for="Barcode" class="text-danger"></span>
-                                </div>
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="ItemCode" class="control-label"></label>
-                                    <input asp-for="ItemCode" class="form-control" required readonly />
-                                    <span asp-validation-for="ItemCode" class="text-danger"></span>
-                                </div>
-                            </td>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="ItemDesc" class="control-label"></label>
-                                    @*@{
-                                            @foreach (var item2 in Model.Items_Enumerable)
-                                            {
-                                                <input asp-for="ItemDesc" class="form-control" autocomplete="off" />
-                                            }
-                                        }*@
-                                    <input asp-for="ItemDesc" class="form-control" autocomplete="off" readonly />
+<div class="tab-content" id="uploadTabsContent">
 
-                                    <span asp-validation-for="ItemDesc" class="text-danger"></span>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td style="text-align: center;">
-                                <div class="form-group">
-                                    <label asp-for="Files" class="control-label"></label>
-                                    <input asp-for="Files" class="form-control"  multiple/>
-                                    <span asp-validation-for="Files" class="text-danger"></span>
-                                </div>
-                            </td>
-
-                        </tr>
-                    </tbody>
-                </table>
-
-                <div class="form-group">
-                    <input type="submit" value="Create" class="btn btn-primary" /> |
-                    <a asp-action="Index" class="btn btn-info">Back to List</a>
+    <!-- تبويب الرفع الواحد -->
+    <div class="tab-pane fade show active" id="single" role="tabpanel">
+        <div class="row mt-3">
+            <div class="container">
+                <div class="col-md-12">
+                    <form asp-action="Create" id="singleForm" onsubmit="loader()" asp-controller="ItemImages" method="post" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <table class="table table-hover">
+                            <tbody>
+                                <tr class="table-primary">
+                                    <td style="text-align: center;">
+                                        <div class="form-group">
+                                            <label asp-for="Barcode" class="control-label"></label>
+                                            <input id="Txt_Barcode2" asp-for="Barcode" class="form-control" required />
+                                            <span asp-validation-for="Barcode" class="text-danger"></span>
+                                        </div>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <div class="form-group">
+                                            <label asp-for="ItemCode" class="control-label"></label>
+                                            <input asp-for="ItemCode" class="form-control" required readonly />
+                                            <span asp-validation-for="ItemCode" class="text-danger"></span>
+                                        </div>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <div class="form-group">
+                                            <label asp-for="ItemDesc" class="control-label"></label>
+                                            <input asp-for="ItemDesc" class="form-control" autocomplete="off" readonly />
+                                            <span asp-validation-for="ItemDesc" class="text-danger"></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align: center;">
+                                        <div class="form-group">
+                                            <label asp-for="Files" class="control-label"></label>
+                                            <input asp-for="Files" class="form-control" />
+                                            <span asp-validation-for="Files" class="text-danger"></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="form-group">
+                            <input type="submit" value="رفع صورة واحدة" class="btn btn-primary" />
+                            <a asp-action="Index" class="btn btn-info">العودة للقائمة</a>
+                        </div>
+                    </form>
                 </div>
-            </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- تبويب الرفع المتعدد -->
+    <div class="tab-pane fade" id="multiple" role="tabpanel">
+        <div class="row mt-3">
+            <div class="container">
+                <div class="col-md-12">
+                    <div class="alert alert-info">
+                        <strong>تعليمات الرفع المتعدد:</strong>
+                        <ul>
+                            <li>تأكد من أن أسماء الصور هي نفس الباركود الخاص بكل مادة</li>
+                            <li>يمكن رفع عدة صور في نفس الوقت</li>
+                            <li>الصور المدعومة: JPG, PNG, GIF, BMP</li>
+                            <li>سيتم تجاهل الصور التي لا يوجد لها مادة مطابقة</li>
+                        </ul>
+                    </div>
+
+                    <form asp-action="Create" id="multipleForm" asp-controller="ItemImages" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label class="control-label">اختر الصور للرفع المجمع</label>
+                            <input name="Files" type="file" class="form-control" multiple accept="image/*" id="multipleFiles" />
+                            <small class="form-text text-muted">يمكنك اختيار عدة صور مرة واحدة باستخدام Ctrl+Click</small>
+                        </div>
+
+                        <div id="filePreview" class="mt-3"></div>
+
+                        <div class="form-group mt-3">
+                            <input type="submit" value="رفع جميع الصور المحددة" class="btn btn-success btn-lg" id="uploadMultipleBtn" disabled />
+                            <div id="uploadProgress" class="mt-2" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                                </div>
+                                <p class="mt-1">جاري الرفع...</p>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- تبويب الرفع من مجلد -->
+    <div class="tab-pane fade" id="folder" role="tabpanel">
+        <div class="row mt-3">
+            <div class="container">
+                <div class="col-md-12">
+                    <div class="alert alert-warning">
+                        <strong>تحذير:</strong> هذه الطريقة تتطلب وضع الصور في مجلد على الخادم أولاً
+                    </div>
+
+                    <form asp-action="BulkUploadFromFolder" asp-controller="ItemImages" method="post">
+                        <div class="form-group">
+                            <label class="control-label">مسار المجلد الذي يحتوي على الصور</label>
+                            <input name="folderPath" type="text" class="form-control" placeholder="C:\Images\Products" />
+                            <small class="form-text text-muted">تأكد من أن الخادم يستطيع الوصول لهذا المسار</small>
+                        </div>
+
+                        <div class="form-group mt-3">
+                            <input type="submit" value="رفع جميع الصور من المجلد" class="btn btn-warning btn-lg" />
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-<form asp-action="TRANSFER"  asp-controller="ItemImages" method="post" enctype="multipart/form-data">
-    <input type="submit" value="نقل" class="btn btn-primary" /> |
-</form>
 
-    @section Scripts {
-        @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
     <script src="~/js/jquery3.3.1.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+        // الكود الأصلي للبحث عن المادة
         $("[id$=Txt_Barcode2]").on('keypress', function (e) {
             if (e.which == 13) {
                 var itm_no = $("#Txt_Barcode2").val();
-                /* var Comp_No = $("#CompNo").val();*/
 
                 if (itm_no.length >= 8) {
                     $.ajax({
                         url: "/ItemImages/GetData",
                         type: "POST",
-                        data: { "Barcode": itm_no/*, CompNo: Comp_No*/ },
+                        data: { "Barcode": itm_no },
                         success: function (response) {
                             $(response).each(function () {
-
                                 $('#Txt_Barcode2').val(this.barcode);
-
                                 $('#ItemCode').val(this.itemCode);
                                 $('#ItemCode').prop('readonly', true);
-
                                 $('#ItemDesc').val(this.fullName);
                                 $('#ItemDesc').prop('readonly', true);
-
-                                $('#ImageFile').focus();
-
+                                $('#Files').focus();
                             })
                         },
                         error: function (request, status, error) {
                             alert("هذه المادة غير موجودة")
-
                         }
                     });
                 }
             }
         });
 
-
-        const form = document.getElementById('myForm');
-        form.addEventListener('keypress', function (e) {
+        // منع Enter في النموذج الواحد
+        const singleForm = document.getElementById('singleForm');
+        singleForm.addEventListener('keypress', function (e) {
             if (e.keyCode === 13) {
                 e.preventDefault();
             }
         });
+
+        // التعامل مع الرفع المتعدد
+        document.getElementById('multipleFiles').addEventListener('change', function(e) {
+            const files = e.target.files;
+            const preview = document.getElementById('filePreview');
+            const uploadBtn = document.getElementById('uploadMultipleBtn');
+
+            preview.innerHTML = '';
+
+            if (files.length > 0) {
+                uploadBtn.disabled = false;
+
+                const fileList = document.createElement('div');
+                fileList.className = 'alert alert-info';
+                fileList.innerHTML = `<strong>تم اختيار ${files.length} صورة:</strong><br>`;
+
+                Array.from(files).slice(0, 10).forEach(file => {
+                    const fileName = file.name.split('.')[0]; // اسم الملف بدون امتداد
+                    fileList.innerHTML += `• ${file.name} (الباركود: ${fileName})<br>`;
+                });
+
+                if (files.length > 10) {
+                    fileList.innerHTML += `... و ${files.length - 10} صورة أخرى`;
+                }
+
+                preview.appendChild(fileList);
+            } else {
+                uploadBtn.disabled = true;
+            }
+        });
+
+        // إظهار شريط التقدم عند الرفع المتعدد
+        document.getElementById('multipleForm').addEventListener('submit', function(e) {
+            const progressDiv = document.getElementById('uploadProgress');
+            const uploadBtn = document.getElementById('uploadMultipleBtn');
+
+            progressDiv.style.display = 'block';
+            uploadBtn.disabled = true;
+            uploadBtn.value = 'جاري الرفع...';
+
+            // محاكاة شريط التقدم
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress > 90) progress = 90;
+
+                document.querySelector('.progress-bar').style.width = progress + '%';
+
+                if (progress >= 90) {
+                    clearInterval(interval);
+                }
+            }, 200);
+        });
+
+        // وظيفة loader (يجب تعريفها إذا لم تكن موجودة)
+        function loader() {
+            // يمكن إضافة كود تحميل هنا
+            console.log('جاري التحميل...');
+        }
     </script>
+}

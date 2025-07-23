@@ -56,68 +56,189 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Details());
         }
 
-        // POST: ItemImages/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // POST: ItemImages/Create - تم تعديله للرفع المجمع
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Id,Barcode,ItemCode,ImageFile")] ItemImage itemImage, ItemImage_Mixed IM)
         {
             if (ModelState.IsValid)
             {
+                int successCount = 0;
+                int failureCount = 0;
+                List<string> failedImages = new List<string>();
+
                 foreach (var image in IM.Files)
                 {
-                    string path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/FINAL_PHOTOS");
-
-
-
-                    string filenamepath = Path.Combine(path, image.FileName);
-                    using (var stream = new MemoryStream())
+                    try
                     {
-                        await image.CopyToAsync(stream);
-                        IM.ImageFile = stream.ToArray();
-                        var cc = image.FileName;
-                        var sss = Path.GetFileNameWithoutExtension(cc);
-                        //var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
-                        var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode == itemImage.Barcode || m.ItemCode == itemImage.Barcode).FirstOrDefault();
+                        // استخراج اسم الملف بدون امتداد (يجب أن يكون الباركود)
+                        var fileName = Path.GetFileNameWithoutExtension(image.FileName);
 
-                        //itemImage.Barcode = sss;
-                        itemImage.Barcode = itemImage.Barcode;
-                        try
-                        {
-                        itemImage.ItemCode = _Item.ItemCode;
-                            itemImage.ImageFile = stream.ToArray();
-                            _context.Add(itemImage);
-                            await _context.SaveChangesAsync();
-                        }
-                        catch (Exception ex)
-                        {
-                            itemImage.ItemCode = "0";
+                        // البحث عن المادة بالباركود من اسم الصورة
+                        var _Item = await _context.CommdivViews
+                            .Where(m => m.Barcode == fileName || m.ItemCode == fileName)
+                            .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode })
+                            .FirstOrDefaultAsync();
 
+                        if (_Item != null)
+                        {
+                            // التحقق من عدم وجود الصورة مسبقاً
+                            var existingImage = await _context.ItemImages
+                                .FirstOrDefaultAsync(x => x.Barcode == _Item.Barcode && x.ItemCode == _Item.ItemCode);
+
+                            if (existingImage == null)
+                            {
+                                using (var stream = new MemoryStream())
+                                {
+                                    await image.CopyToAsync(stream);
+
+                                    var newItemImage = new ItemImage
+                                    {
+                                        Barcode = _Item.Barcode,
+                                        ItemCode = _Item.ItemCode,
+                                        ImageFile = stream.ToArray()
+                                    };
+
+                                    _context.Add(newItemImage);
+                                    successCount++;
+                                }
+                            }
+                            else
+                            {
+                                // تحديث الصورة الموجودة
+                                using (var stream = new MemoryStream())
+                                {
+                                    await image.CopyToAsync(stream);
+                                    existingImage.ImageFile = stream.ToArray();
+                                    _context.Update(existingImage);
+                                    successCount++;
+                                }
+                            }
                         }
-                       
+                        else
+                        {
+                            failureCount++;
+                            failedImages.Add($"{image.FileName} - المادة غير موجودة");
+                        }
                     }
-
-
+                    catch (Exception ex)
+                    {
+                        failureCount++;
+                        failedImages.Add($"{image.FileName} - خطأ: {ex.Message}");
+                    }
                 }
 
-                //foreach (var image in IM.Files)
-                //{
-                //    if (image.Length > 0)
-                //    {
-                //        using (var stream = new MemoryStream())
-                //        {
-                //            await image.CopyToAsync(stream);
-                //            IM.ImageFile = stream.ToArray();
-                //            itemImage.ImageFile = stream.ToArray();
-                //        }
-                //    }
-                //}
-                _context.Add(itemImage);
-                await _context.SaveChangesAsync();
+                // حفظ التغييرات في قاعدة البيانات
+                try
+                {
+                    await _context.SaveChangesAsync();
+
+                    // عرض نتائج العملية
+                    TempData["SuccessMessage"] = $"تم رفع {successCount} صورة بنجاح";
+
+                    if (failureCount > 0)
+                    {
+                        TempData["WarningMessage"] = $"فشل في رفع {failureCount} صورة";
+                        TempData["FailedImages"] = string.Join("\n", failedImages);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    TempData["ErrorMessage"] = $"خطأ في حفظ البيانات: {ex.Message}";
+                }
+
                 return RedirectToAction(nameof(Index));
             }
             return View(itemImage);
+        }
+
+        // POST: رفع مجمع جديد للصور من مجلد
+        [HttpPost]
+        public async Task<IActionResult> BulkUploadFromFolder(string folderPath)
+        {
+            if (string.IsNullOrEmpty(folderPath) || !Directory.Exists(folderPath))
+            {
+                TempData["ErrorMessage"] = "مسار المجلد غير صحيح أو غير موجود";
+                return RedirectToAction(nameof(Create));
+            }
+
+            var supportedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
+            var imageFiles = Directory.GetFiles(folderPath)
+                .Where(f => supportedExtensions.Contains(Path.GetExtension(f).ToLower()))
+                .ToList();
+
+            int successCount = 0;
+            int failureCount = 0;
+            List<string> failedImages = new List<string>();
+
+            foreach (var imagePath in imageFiles)
+            {
+                try
+                {
+                    var fileName = Path.GetFileNameWithoutExtension(imagePath);
+
+                    var _Item = await _context.CommdivViews
+                        .Where(m => m.Barcode == fileName || m.ItemCode == fileName)
+                        .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode })
+                        .FirstOrDefaultAsync();
+
+                    if (_Item != null)
+                    {
+                        var existingImage = await _context.ItemImages
+                            .FirstOrDefaultAsync(x => x.Barcode == _Item.Barcode && x.ItemCode == _Item.ItemCode);
+
+                        var imageBytes = await System.IO.File.ReadAllBytesAsync(imagePath);
+
+                        if (existingImage == null)
+                        {
+                            var newItemImage = new ItemImage
+                            {
+                                Barcode = _Item.Barcode,
+                                ItemCode = _Item.ItemCode,
+                                ImageFile = imageBytes
+                            };
+
+                            _context.Add(newItemImage);
+                        }
+                        else
+                        {
+                            existingImage.ImageFile = imageBytes;
+                            _context.Update(existingImage);
+                        }
+
+                        successCount++;
+
+                        // حفظ كل 100 صورة لتجنب مشاكل الذاكرة
+                        if (successCount % 100 == 0)
+                        {
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                    else
+                    {
+                        failureCount++;
+                        failedImages.Add($"{Path.GetFileName(imagePath)} - المادة غير موجودة");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failureCount++;
+                    failedImages.Add($"{Path.GetFileName(imagePath)} - خطأ: {ex.Message}");
+                }
+            }
+
+            // حفظ الباقي
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"تم رفع {successCount} صورة بنجاح من أصل {imageFiles.Count}";
+
+            if (failureCount > 0)
+            {
+                TempData["WarningMessage"] = $"فشل في رفع {failureCount} صورة";
+                TempData["FailedImages"] = string.Join("\n", failedImages.Take(50)); // عرض أول 50 خطأ فقط
+            }
+
+            return RedirectToAction(nameof(Create));
         }
 
         // GET: ItemImages/Edit/5
@@ -129,7 +250,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var itemImage = Get_Details_Edit(id);
-            //var itemImage = await _context.ItemImages.FindAsync(id);
             if (itemImage == null)
             {
                 return NotFound();
@@ -138,8 +258,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // POST: ItemImages/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(decimal id, [Bind("Id,Barcode,ItemCode,ImageFile")] ItemImage itemImage, ItemImage_Mixed IM)
@@ -218,25 +336,14 @@ namespace MCE_Electronic_Orders.Controllers
             return _context.ItemImages.Any(e => e.Id == id);
         }
 
-
         public ItemImage_Mixed Get_Details()
         {
-
-            //var model = new ItemImage_Mixed()
-            //{
-            //    Items_Enumerable = _context.ItemImages.ToList(),
-            //    Items_Collection = _context.ItemImages.ToList(),
-            //    CommdivViews = _context.CommdivViews.ToList()
-            //};
             ItemImage_Mixed model = new ItemImage_Mixed();
             return (model);
-
         }
-
 
         public ItemImage_Mixed Get_Details_Edit(long? id)
         {
-
             var model = new ItemImage_Mixed()
             {
                 Items_Enumerable = _context.ItemImages.ToList(),
@@ -246,21 +353,15 @@ namespace MCE_Electronic_Orders.Controllers
                 Barcode = _context.ItemImages.Select(c => new { c.Barcode, c.Id }).Where(d => d.Id == id).FirstOrDefault().Barcode,
                 ItemCode = _context.ItemImages.Select(c => new { c.ItemCode, c.Id }).Where(d => d.Id == id).FirstOrDefault().ItemCode,
                 ImageFile = _context.ItemImages.Select(c => new { c.ImageFile, c.Id }).Where(d => d.Id == id).FirstOrDefault().ImageFile,
-
-
             };
             return (model);
-
         }
-
 
         [HttpPost]
         public JsonResult GetData(string Barcode)
-
         {
             if (Barcode != null && Barcode.Length >= 8)
             {
-                var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo });
                 var _Item = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode }).Where(m => m.Barcode == Barcode || m.ItemCode == Barcode);
 
                 if (_Item.Count() > 0)
@@ -270,21 +371,12 @@ namespace MCE_Electronic_Orders.Controllers
                 else
                 {
                     return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
-
                 }
             }
             else
             {
                 return Json(null, System.Web.Mvc.JsonRequestBehavior.AllowGet);
-
             }
-
         }
-
-
-
-
-
     }
 }
