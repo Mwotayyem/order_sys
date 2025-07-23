@@ -10,14 +10,15 @@
                 <div class="card-header">
                     <h5><i class="fas fa-building"></i> الشركات</h5>
                 </div>
-                <div class="card-body">
-                    <select id="supplierDropdown" class="form-control">
-                        <option value="">-- اختر الشركة --</option>
+                <div class="dropdown-search">
+                    <input type="text" id="supplierSearch" class="form-control" placeholder="ابحث عن الشركة...">
+                    <input type="hidden" id="supplierDropdown" value="">
+                    <div id="supplierOptions" class="dropdown-options">
                         @foreach (var supplier in Model.Suppliers)
                         {
-                            <option value="@supplier.SysMinor">@supplier.SysDesc</option>
+                            <div class="dropdown-option" data-value="@supplier.SysMinor">@supplier.SysDesc</div>
                         }
-                    </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -28,13 +29,16 @@
                     <h5><i class="fas fa-warehouse"></i> المستودعات</h5>
                 </div>
                 <div class="card-body">
-                    <select id="storeDropdown" class="form-control">
-                        <option value="">-- اختر المستودع --</option>
-                        @foreach (var store in Model.Stores)
-                        {
-                            <option value="@store.StoreCode">@store.StoreName</option>
-                        }
-                    </select>
+                    <div class="dropdown-search">
+                        <input type="text" id="storeSearch" class="form-control" placeholder="ابحث عن المستودع...">
+                        <input type="hidden" id="storeDropdown" value="">
+                        <div id="storeOptions" class="dropdown-options">
+                            @foreach (var store in Model.Stores)
+                            {
+                                <div class="dropdown-option" data-value="@store.StoreCode">@store.StoreName</div>
+                            }
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -45,13 +49,16 @@
                     <h5><i class="fas fa-store"></i> الأسواق</h5>
                 </div>
                 <div class="card-body">
-                    <select id="marketDropdown" class="form-control">
-                        <option value="">-- اختر السوق --</option>
-                        @foreach (var market in Model.Markets)
-                        {
-                            <option value="@market.StoreCode">@market.MarketName</option>
-                        }
-                    </select>
+                    <div class="dropdown-search">
+                        <input type="text" id="marketSearch" class="form-control" placeholder="ابحث عن السوق...">
+                        <input type="hidden" id="marketDropdown" value="">
+                        <div id="marketOptions" class="dropdown-options">
+                            @foreach (var market in Model.Markets)
+                            {
+                                <div class="dropdown-option" data-value="@market.StoreCode">@market.MarketName</div>
+                            }
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -93,6 +100,7 @@
                                 }
                             </select>
                         </div>
+
                         <div class="col-md-3">
                             <button id="searchReceiptBtn" class="btn btn-info w-100" disabled>
                                 <i class="fas fa-search"></i> استعلام عن الوصل
@@ -118,9 +126,10 @@
     </div>
     <hr />
 
-    <div id="itemsContainer" class="mt-4">
+    <div id="itemsContainer" class="mt-4" style="font-size: 1.1rem;">
         <!-- سيتم تحميل المواد هنا عبر AJAX -->
     </div>
+
 </div>
 
 @section Scripts {
@@ -275,7 +284,7 @@
             });
 
             // عند الضغط على زر الطباعة المباشرة
-               $('#printReceiptBtn').click(function () {
+                  $('#printReceiptBtn').click(function () {
         const receipt = $('#receiptInput').val();
         const market = $('#marketDropdownForReceipt').val();
 
@@ -289,46 +298,60 @@
             return;
         }
 
-                    const btn = $(this);
-        const originalText = btn.html();
+        const btn = $(this);
         btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
 
 
-                $.ajax({
-                    url: '/Supplier/PrintReceipt',
-                    type: 'POST',
-                    data: {
-                        receiptNo: receipt,  // إرسال آخر 4 أرقام فقط
-                        marketCode: market   // إرسال كود السوق
-                    },
-                    success: function (html) {
-                        // التحقق من وجود خطأ في الاستجابة
-                        if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
-                            $('#itemsContainer').html(html);
-                            showAlert('تم العثور على خطأ في البيانات أو لم يتم العثور على الوصل', 'error');
-                        } else {
-                            // فتح نافذة طباعة جديدة
-                            const printWindow = window.open('', '_blank', 'width=800,height=600');
-                            printWindow.document.write(html);
-                            printWindow.document.close();
+                 $.ajax({
+                url: '/Supplier/PrintReceipt',
+                type: 'POST',
+                data: {
+                    receiptNo: receipt,  // إرسال آخر 4 أرقام فقط
+                    marketCode: market   // إرسال كود السوق
+                },
+                success: function (html) {
+                    // التحقق من وجود خطأ في الاستجابة
+                    if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
+                        $('#itemsContainer').html(html);
+                        showAlert('تم العثور على خطأ في البيانات أو لم يتم العثور على الوصل', 'error');
+                    } else {
+                        // فتح نافذة طباعة جديدة
+                        const printWindow = window.open('', '_blank', 'width=900,height=700');
+                        printWindow.document.write(html);
+                        printWindow.document.close();
 
-                            // إضافة تأخير قصير قبل الطباعة للتأكد من تحميل المحتوى
+                        // الطباعة ستتم تلقائياً من خلال JavaScript في الصفحة
+                        showAlert('تم تحضير الوصل للطباعة بنجاح', 'success');
+
+                        // إظهار رسالة إضافية إذا كان هناك تحذير للطباعة المتكررة
+                        if (html.includes('تم طباعة الوصل أكثر من مرة')) {
                             setTimeout(function() {
-                                printWindow.print();
-                            }, 500);
-
-                            showAlert('تم تحضير الوصل للطباعة بنجاح', 'success');
+                                showAlert('تنبيه: تم طباعة هذا الوصل من قبل', 'warning');
+                            }, 1000);
                         }
-                    },
-                    error: function (xhr, status, error) {
-                        console.error('Print error:', error);
-                        showAlert('حدث خطأ أثناء طباعة الوصل: ' + error, 'error');
-                    },
-                    complete: function() {
-                        btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة');
                     }
-                });
+                },
+                error: function (xhr, status, error) {
+                    console.error('Print error:', error);
+
+                    let errorMessage = 'حدث خطأ أثناء طباعة الوصل';
+
+                    // معالجة أنواع الأخطاء المختلفة
+                    if (xhr.status === 404) {
+                        errorMessage = 'لم يتم العثور على الوصل المطلوب';
+                    } else if (xhr.status === 500) {
+                        errorMessage = 'خطأ في الخادم - يرجى المحاولة مرة أخرى';
+                    } else if (xhr.status === 0) {
+                        errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
+                    }
+
+                    showAlert(errorMessage, 'error');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة');
+                }
             });
+        });
 
             // دالة إظهار الرسائل
             function showAlert(message, type) {
@@ -472,6 +495,63 @@
                 .appendTo('head');
 
         });
+                // وظائف البحث في القوائم المنسدلة
+        function setupDropdownSearch(searchInputId, optionsId, hiddenInputId) {
+            const searchInput = $(`#${searchInputId}`);
+            const optionsDiv = $(`#${optionsId}`);
+            const hiddenInput = $(`#${hiddenInputId}`);
+
+            // عرض الخيارات عند التركيز
+            searchInput.on('focus', function() {
+                optionsDiv.show();
+            });
+
+            // البحث في الخيارات
+            searchInput.on('input', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                optionsDiv.find('.dropdown-option').each(function() {
+                    const text = $(this).text().toLowerCase();
+                    if (text.includes(searchTerm)) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                optionsDiv.show();
+            });
+
+            // اختيار خيار
+            optionsDiv.on('click', '.dropdown-option', function() {
+                const value = $(this).data('value');
+                const text = $(this).text();
+
+                searchInput.val(text);
+                hiddenInput.val(value);
+                optionsDiv.hide();
+
+                // تشغيل حدث التغيير
+                hiddenInput.trigger('change');
+            });
+        }
+
+        // إعداد البحث لكل القوائم
+        setupDropdownSearch('supplierSearch', 'supplierOptions', 'supplierDropdown');
+        setupDropdownSearch('storeSearch', 'storeOptions', 'storeDropdown');
+        setupDropdownSearch('marketSearch', 'marketOptions', 'marketDropdown');
+
+        // إخفاء القوائم عند النقر خارجها
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.dropdown-search').length) {
+                $('.dropdown-options').hide();
+            }
+        });
+             $(document).ready(function () {
+            $('#marketDropdownForReceipt').select2({
+                placeholder: "-- اختر السوق --",
+                allowClear: true,
+                width: '100%' // حتى يكون بنفس حجم البوتستراب
+            });
+        });
     </script>
 }
 <style>
@@ -501,7 +581,7 @@
     }
 
     .container {
-        max-width: 1200px;
+        max-width: 1850px;
     }
 
     .alert {
@@ -523,4 +603,42 @@
     }
 
     }
+
+    .dropdown-search {
+        position: relative;
+    }
+
+        .dropdown-search input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+
+    .dropdown-options {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        background: white;
+        position: absolute;
+        width: 100%;
+        z-index: 1000;
+        display: none;
+    }
+
+    .dropdown-option {
+        padding: 8px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #eee;
+    }
+
+        .dropdown-option:hover {
+            background-color: #f8f9fa;
+        }
+
+        .dropdown-option:last-child {
+            border-bottom: none;
+        }
 </style>

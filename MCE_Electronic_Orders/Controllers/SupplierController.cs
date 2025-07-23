@@ -783,24 +783,23 @@
 
                     // استعلام محسن لجلب جميع البيانات المطلوبة
                     var query = @"
-            SELECT rm.RECIPT_NO, 
-                   rm.SUPPLIER_NO, 
-                   rm.ent_DATE, 
-                   c.COMP_NAME,
-                   ARMYGEN.GETDESC1(120, :marketCode) AS MARKET_NAME,
-                   ARMYGEN.GETDESC1(100, RD.ITEM_CODE) AS ITEM_NAME, 
-                   RD.ITEM_CODE,
-                   RD.ITEM_QTY,
-                   RD.ITEM_SALE_PRICE,
-                   RD.ITEM_AQABA_PRICE,
-                   -- إضافة رقم تسلسلي للصفحة
-                   ROW_NUMBER() OVER (ORDER BY RD.ITEM_CODE) as ROW_NUM
-            FROM BRANCHES.RECIPTS_MASTER rm
-            JOIN COMMDIV.COMPANIES c ON rm.SUPPLIER_NO = c.COMP_CODE
-            JOIN BRANCHES.RECIPTS_DTL RD ON rm.RECIPT_NO = RD.RECIPT_NO
-            WHERE rm.RECIPT_NO = :fullReceiptNo
-            AND rm.RECIPT_FLAG <> 2
-            ORDER BY RD.ITEM_CODE";
+                SELECT rm.RECIPT_NO, 
+                       rm.SUPPLIER_NO, 
+                       rm.ent_DATE, 
+                       c.COMP_NAME,
+                       ARMYGEN.GETDESC1(120, :marketCode) AS MARKET_NAME,
+                       ARMYGEN.GETDESC1(100, RD.ITEM_CODE) AS ITEM_NAME, 
+                       RD.ITEM_CODE,
+                       RD.ITEM_QTY,
+                       RD.ITEM_SALE_PRICE,
+                       RD.ITEM_AQABA_PRICE,
+                       ROW_NUMBER() OVER (ORDER BY RD.ITEM_CODE) as ROW_NUM
+                FROM BRANCHES.RECIPTS_MASTER rm
+                JOIN COMMDIV.COMPANIES c ON rm.SUPPLIER_NO = c.COMP_CODE
+                JOIN BRANCHES.RECIPTS_DTL RD ON rm.RECIPT_NO = RD.RECIPT_NO
+                WHERE rm.RECIPT_NO = :fullReceiptNo
+                AND rm.RECIPT_FLAG <> 2
+                ORDER BY RD.ITEM_CODE";
 
                     var printData = new PrintReceiptViewModel();
                     printData.Items = new List<PrintReceiptItem>();
@@ -809,7 +808,6 @@
 
                     using (var cmd = new OracleCommand(query, conn))
                     {
-                        // إضافة المتغيرات بالترتيب الصحيح وبنفس الأسماء المستخدمة في الاستعلام
                         cmd.Parameters.Add(new OracleParameter("marketCode", OracleDbType.Varchar2) { Value = marketCode });
                         cmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
@@ -817,7 +815,6 @@
                         {
                             while (await reader.ReadAsync())
                             {
-                                // ملء معلومات الوصل الأساسية مرة واحدة فقط
                                 if (!dataFound)
                                 {
                                     printData.ReceiptNo = reader["RECIPT_NO"]?.ToString() ?? "";
@@ -827,15 +824,12 @@
                                     printData.ReceiptDate = reader["ent_DATE"] != DBNull.Value ?
                                         Convert.ToDateTime(reader["ent_DATE"]) : DateTime.Now;
                                     printData.PrintDate = DateTime.Now;
-
-                                    // تكوين رقم الوثيقة والصفحة
-                                    printData.DocumentNo = printData.ReceiptNo; // أو يمكنك استخدام معادلة أخرى
-                                    printData.PageNumber = "690"; // يمكنك جعلها dynamic حسب الحاجة
+                                    printData.DocumentNo = printData.ReceiptNo;
+                                    printData.PageNumber = "690";
 
                                     dataFound = true;
                                 }
 
-                                // إضافة بيانات المادة
                                 var item = new PrintReceiptItem
                                 {
                                     ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
@@ -843,7 +837,7 @@
                                     Quantity = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_QTY"]) : 0,
                                     SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
                                     AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                    Unit = "1" // وحدة افتراضية، يمكنك تغييرها حسب قاعدة البيانات
+                                    Unit = "1"
                                 };
 
                                 item.Total = item.Quantity * item.SalePrice;
@@ -853,13 +847,48 @@
                         }
                     }
 
-                    // التحقق من وجود بيانات
                     if (!dataFound)
                     {
                         return PartialView("_ErrorPartial", "لم يتم العثور على وصل بالرقم المحدد");
                     }
 
                     printData.TotalAmount = totalAmount;
+
+                    // تحديث بيانات الطباعة
+                    using (var updateCmd = conn.CreateCommand())
+                    {
+                        // جلب عدد مرات الطباعة الحالية
+                        updateCmd.CommandText = "SELECT NUM_OF_PRINT FROM BRANCHES.RECIPTS_MASTER WHERE RECIPT_NO = :receiptNo";
+                        updateCmd.Parameters.Clear();
+                        updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
+
+                        object result = await updateCmd.ExecuteScalarAsync();
+                        int currentPrintCount = result != DBNull.Value ? Convert.ToInt32(result) : 0;
+
+                        if (currentPrintCount > 0)
+                        {
+                            updateCmd.CommandText = @"
+                        UPDATE BRANCHES.RECIPTS_MASTER 
+                        SET NUM_OF_PRINT = :newPrintCount, PRINT_DATE = SYSDATE 
+                        WHERE RECIPT_NO = :receiptNo";
+
+                            updateCmd.Parameters.Clear();
+                            updateCmd.Parameters.Add(new OracleParameter("newPrintCount", OracleDbType.Int32) { Value = currentPrintCount + 1 });
+                            updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
+                        }
+                        else
+                        {
+                            updateCmd.CommandText = @"
+                        UPDATE BRANCHES.RECIPTS_MASTER 
+                        SET RECIPT_FLAG = 1, NUM_OF_PRINT = 1, PRINT_DATE = SYSDATE 
+                        WHERE RECIPT_NO = :receiptNo";
+
+                            updateCmd.Parameters.Clear();
+                            updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
+                        }
+
+                        await updateCmd.ExecuteNonQueryAsync();
+                    }
 
                     return PartialView("_PrintReceiptPartial", printData);
                 }
@@ -869,6 +898,7 @@
                 return PartialView("_ErrorPartial", $"خطأ في طباعة الوصل: {ex.Message}");
             }
         }
+
 
 
 
