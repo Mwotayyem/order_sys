@@ -4,6 +4,7 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Features; // إضافة هذا
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -35,12 +36,30 @@ namespace MCE_Electronic_Orders
             services.AddScoped<DatabaseConnectionChecker>();
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
+            // ===== إضافة إعدادات رفع الملفات =====
+            services.Configure<FormOptions>(options =>
+            {
+                options.ValueLengthLimit = int.MaxValue;
+                options.MultipartBodyLengthLimit = 104857600; // 100 MB
+                options.MultipartHeadersLengthLimit = int.MaxValue;
+                options.BufferBodyLengthLimit = int.MaxValue;
+                options.MemoryBufferThreshold = int.MaxValue;
+                options.MultipartBoundaryLengthLimit = int.MaxValue;
+            });
+
+            // إعداد Kestrel لدعم الملفات الكبيرة
+            services.Configure<IISServerOptions>(options =>
+            {
+                options.MaxRequestBodySize = 104857600; // 100 MB للـ IIS
+            });
+            // ===== نهاية إعدادات رفع الملفات =====
+
             services.AddDbContext<AppIdentityDbContext>(options =>
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
-            
-          
+
+
 
             services.AddControllersWithViews()
                 .AddNewtonsoftJson(options =>
@@ -96,7 +115,7 @@ namespace MCE_Electronic_Orders
             });
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromHours(8); // ���33 ������ ������ ��� 8 �����
+                options.IdleTimeout = TimeSpan.FromHours(8); // مدة الجلسة 8 ساعات
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
@@ -145,7 +164,7 @@ namespace MCE_Electronic_Orders
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
-           // app.UseHttpsRedirection();
+            // app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseSession();
 
@@ -163,7 +182,7 @@ namespace MCE_Electronic_Orders
             app.UseEndpoints(endpoints =>
             {
                 // إضافة نهاية للتحقق من الصحة مع تكوين لإظهار رمز الحالة المناسب
-              
+
                 endpoints.MapControllers().RequireAuthorization();
 
                 endpoints.MapRazorPages();
