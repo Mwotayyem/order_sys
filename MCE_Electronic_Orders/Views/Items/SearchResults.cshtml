@@ -43,49 +43,61 @@
             white-space: nowrap;
         }
 
-            /* تحديد عرض كل عمود */
+            /* تحديد عرض كل عمود - تم تعديل النسب لاستيعاب العمود الجديد */
             th:nth-child(1), td:nth-child(1) {
-                width: 8%;
+                width: 7%;
             }
             /* رقم المادة */
             th:nth-child(2), td:nth-child(2) {
-                width: 10%;
+                width: 9%;
             }
             /* الباركود */
             th:nth-child(3), td:nth-child(3) {
-                width: 20%;
+                width: 18%;
             }
             /* اسم المادة */
             th:nth-child(4), td:nth-child(4) {
-                width: 8%;
+                width: 7%;
             }
             /* الاتفاقية */
             th:nth-child(5), td:nth-child(5) {
-                width: 8%;
+                width: 7%;
             }
             /* بداية الاتفاقية */
             th:nth-child(6), td:nth-child(6) {
-                width: 8%;
+                width: 7%;
             }
             /* نهاية الاتفاقية */
             th:nth-child(7), td:nth-child(7) {
-                width: 6%;
+                width: 5%;
             }
             /* البلد */
             th:nth-child(8), td:nth-child(8) {
-                width: 7%;
+                width: 6%;
             }
             /* سعر التكلفة */
             th:nth-child(9), td:nth-child(9) {
-                width: 7%;
+                width: 6%;
             }
             /* السعر */
             th:nth-child(10), td:nth-child(10) {
-                width: 10%;
+                width: 6%;
             }
-            /* الشركة */
+            /* نسبة الربح */
             th:nth-child(11), td:nth-child(11) {
                 width: 8%;
+            }
+            /* الشركة */
+            th:nth-child(12), td:nth-child(12) {
+                width: 7%;
+            }
+            /* تاريخ آخر صرف */
+            th:nth-child(13), td:nth-child(13) {
+                width: 7%;
+            }
+            /* تاريخ آخر بيع - العمود الجديد */
+            th:nth-child(14), td:nth-child(14) {
+                width: 7%;
             }
             /* العمليات */
 
@@ -142,17 +154,10 @@
             font-size: 14px;
         }
     </style>
+
 </head>
 <body>
     <a href="@Url.Action("GetItemData")" class="back-button">رجوع</a>
-
-   @*  <!-- إضافة نموذج البحث -->
-    <div class="search-container">
-        <form asp-action="SearchItems" method="get">
-            <input type="text" name="searchTerm" class="search-input" placeholder="ابحث عن المواد..." />
-            <button type="submit" class="search-button">بحث</button>
-        </form>
-    </div> *@
 
     <div class="search-results">
         <h2>نتائج البحث</h2>
@@ -164,9 +169,6 @@
             <button class="export-button" onclick="exportToExcel()">تصدير إلى Excel</button>
         </div>
 
-
-        <!-- إضافة حقل الفلترة -->
-
         @if (Model != null && Model.Any())
         {
             <table id="resultsTable">
@@ -175,16 +177,17 @@
                         <th>رقم المادة</th>
                         <th>الباركود</th>
                         <th>اسم المادة</th>
-                        <th> الاتفاقية</th>
-                        <th> بداية الاتفاقية</th>
-                        <th> نهاية الاتفاقية</th>
-                        <th> البلد</th> 
-                        <th>سعر التكلفة</th> 
+                        <th>الاتفاقية</th>
+                        <th>بداية الاتفاقية</th>
+                        <th>نهاية الاتفاقية</th>
+                        <th>البلد</th>
+                        <th>سعر التكلفة</th>
                         <th>السعر</th>
-                        <th>الشركة </th>
+                        <th>نسبة الربح</th>
+                        <th>الشركة</th>
                         <th>تاريخ آخر صرف</th>
                         <th>تاريخ آخر بيع</th>
-                        <th>العمليات</th>
+                        
                     </tr>
                 </thead>
                 <tbody>
@@ -205,22 +208,21 @@
                             <td>@item.Country</td>
                             <td>@item.CostPrice</td>
                             <td>@item.SalesPrice.ToString("N2")</td>
+                            <td>
+                                @{
+                                    decimal cost = item.CostPrice;
+                                    decimal sales = item.SalesPrice;
+                                    string profitPercent = (cost > 0)
+                                    ? ((sales / cost)).ToString("N2")
+                                    : "غير متوفر";
+                                }
+                                @profitPercent
+                            </td>
                             <td>@item.CompanyName</td>
                             <td>@(item.LastTransactionDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>
-                            <td>تاريخ آخر بيع</td>
-                            <td>
-                                @if (item.LastSaleDate.HasValue)
-                                {
-                                    @item.LastSaleDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
-                                }
-                                else
-                                {
-                                    <span>لا يوجد سجل بيع في النظام</span>
-                                }
-                            </td>
-
+                            <td>@(item.LastSaleDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>
+                           
                         </tr>
-                       
                     }
                 </tbody>
             </table>
@@ -230,7 +232,7 @@
             <p>لا توجد نتائج للبحث</p>
         }
     </div>
-   
+
     <!-- إضافة سكريبت الفلترة -->
     <script>
         function filterTable() {
@@ -257,7 +259,8 @@
                 rows[i].style.display = showRow ? "" : "none";
             }
         }
-            function filterActiveAgreements() {
+
+        function filterActiveAgreements() {
             var table = document.getElementById("resultsTable");
             var rows = table.getElementsByTagName("tr");
             var today = new Date();
@@ -280,7 +283,8 @@
                 }
             }
         }
-             function resetTable() {
+
+        function resetTable() {
             var table = document.getElementById("resultsTable");
             var rows = table.getElementsByTagName("tr");
 
@@ -288,7 +292,13 @@
                 rows[i].style.display = "";
             }
         }
+
+        function showDetails(itemCode) {
+            // يمكنك إضافة وظيفة عرض التفاصيل هنا
+            window.location.href = '@Url.Action("SearchItems")' + '?searchTerm=' + itemCode;
+        }
     </script>
+
     <style>
         .export-button {
             background-color: #28a745;
@@ -307,7 +317,7 @@
     </style>
 
     <script>
-               function exportToExcel() {
+        function exportToExcel() {
             const filterValue = document.getElementById("tableFilter").value;
             const table = document.getElementById("resultsTable");
             const visibleItems = [];
@@ -382,6 +392,6 @@
 
             document.body.removeChild(form);
         }
-        </script>
+    </script>
 </body>
 </html>

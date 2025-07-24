@@ -119,6 +119,8 @@
                 <th>اسم المادة</th>
                 <th>سعر البيع</th>
                 <th>سعر التكلفة</th>
+                <th>نسبة الربح</th>
+
                 <th>البلد</th>
                 <th>الماركة</th>
                 <th>الحجم</th>
@@ -139,6 +141,17 @@
                     <td>@item.FullName</td>
                     <td>@item.SalesPrice.ToString("N2")</td>
                     <td>@item.CostPrice.ToString("N2")</td>
+                    <td>
+                        @{
+                            decimal cost = item.CostPrice;
+                            decimal sales = item.SalesPrice;
+                            string profitPercent = (cost > 0)
+                            ? ((sales / cost)).ToString("N2") 
+                            : "غير متوفر";
+                        }
+                        @profitPercent
+                    </td>
+
                     <td>@item.Country</td>
                     <td>@item.BrandName</td>
                     <td>@item.VolumeCapacity</td>

@@ -223,12 +223,13 @@
                 showAlert("تم إعادة تعيين النموذج", "info");
             });
 
-            // تفعيل أزرار الاستعلام والطباعة
+            // تفعيل أزرار الاستعلام والطباعة (تحديث للدعم البحث بالسوق فقط)
             $('#receiptInput, #marketDropdownForReceipt').on('input change', function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
 
-                if (receipt.length === 4 && market) {
+                // تمكين الأزرار إذا كان السوق محدد و (رقم الوصل 4 أرقام أو فارغ)
+                if (market && (receipt.length === 4 || receipt.length === 0)) {
                     $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', false);
                 } else {
                     $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
@@ -240,18 +241,19 @@
                 this.value = this.value.replace(/[^0-9]/g, '');
             });
 
-            // عند الضغط على زر الاستعلام
+            // عند الضغط على زر الاستعلام (تحديث للدعم البحث بالسوق فقط)
             $('#searchReceiptBtn').click(function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
 
-                if (!receipt || receipt.length !== 4) {
-                    showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح', 'warning');
+                if (!market) {
+                    showAlert('يرجى اختيار السوق', 'warning');
                     return;
                 }
 
-                if (!market) {
-                    showAlert('يرجى اختيار السوق', 'warning');
+                // التحقق من رقم الوصل (يجب أن يكون فارغ أو 4 أرقام)
+                if (receipt && receipt.length !== 4) {
+                    showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
                     return;
                 }
 
@@ -262,12 +264,16 @@
                     url: '/Supplier/SearchReceipt',
                     type: 'POST',
                     data: {
-                        last4Digits: receipt,
+                        last4Digits: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
                         marketCode: market
                     },
                     success: function (html) {
                         $('#itemsContainer').html(html);
-                        showAlert('تم العثور على الوصل', 'success');
+                        if (receipt) {
+                            showAlert('تم العثور على الوصل', 'success');
+                        } else {
+                            showAlert('تم عرض جميع وصولات السوق', 'success');
+                        }
 
                         // التمرير إلى النتائج
                         $('html, body').animate({
@@ -275,7 +281,7 @@
                         }, 500);
                     },
                     error: function () {
-                        showAlert('حدث خطأ أثناء الاستعلام عن الوصل', 'error');
+                        showAlert('حدث خطأ أثناء الاستعلام', 'error');
                     },
                     complete: function() {
                         btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل');
@@ -283,139 +289,139 @@
                 });
             });
 
-                   // عند الضغط على زر الطباعة المباشرة
-        $('#printReceiptBtn').click(function () {
-            const receipt = $('#receiptInput').val();
-            const market = $('#marketDropdownForReceipt').val();
+            // عند الضغط على زر الطباعة المباشرة (تحديث للدعم البحث بالسوق فقط)
+            $('#printReceiptBtn').click(function () {
+                const receipt = $('#receiptInput').val();
+                const market = $('#marketDropdownForReceipt').val();
 
-            if (!receipt || receipt.length !== 4) {
-                showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح', 'warning');
-                return;
-            }
+                if (!market) {
+                    showAlert('يرجى اختيار السوق', 'warning');
+                    return;
+                }
 
-            if (!market) {
-                showAlert('يرجى اختيار السوق', 'warning');
-                return;
-            }
+                // التحقق من رقم الوصل (يجب أن يكون فارغ أو 4 أرقام)
+                if (receipt && receipt.length !== 4) {
+                    showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً', 'warning');
+                    return;
+                }
 
-            const btn = $(this);
-            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
 
-            $.ajax({
-                url: '/Supplier/PrintReceipt',
-                type: 'POST',
-                data: {
-                    receiptNo: receipt,  // إرسال آخر 4 أرقام فقط
-                    marketCode: market   // إرسال كود السوق
-                },
-                success: function (html) {
-                    // التحقق من وجود خطأ في الاستجابة
-                    if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
-                        $('#itemsContainer').html(html);
-                        showAlert('تم العثور على خطأ في البيانات أو لم يتم العثور على الوصل', 'error');
-                    } else {
-                        // فتح نافذة طباعة جديدة
-                        const printWindow = window.open('', '_blank', 'width=900,height=700');
-                        printWindow.document.write(html);
-                        printWindow.document.close();
+                $.ajax({
+                    url: '/Supplier/PrintReceipt',
+                    type: 'POST',
+                    data: {
+                        receiptNo: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
+                        marketCode: market
+                    },
+                    success: function (html) {
+                        // التحقق من وجود خطأ في الاستجابة
+                        if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
+                            $('#itemsContainer').html(html);
+                            showAlert('تم العثور على خطأ في البيانات أو لم يتم العثور على الوصل', 'error');
+                        } else {
+                            // فتح نافذة طباعة جديدة
+                            const printWindow = window.open('', '_blank', 'width=900,height=700');
+                            printWindow.document.write(html);
+                            printWindow.document.close();
 
-                        // إضافة معالج الأحداث للرسائل من نافذة الطباعة
-                        window.addEventListener('message', function(event) {
-                            console.log('Message received:', event.data); // للتشخيص
+                            // إضافة معالج الأحداث للرسائل من نافذة الطباعة
+                            window.addEventListener('message', function(event) {
+                                console.log('Message received:', event.data);
 
-                            if (event.data && event.data.type === 'printAlert') {
-                                // عرض الرسالة المناسبة
-                                if (event.data.isRepeatPrint) {
-                                    showAlert(event.data.message, 'warning');
-                                } else {
-                                    showAlert(event.data.message, 'success');
+                                if (event.data && event.data.type === 'printAlert') {
+                                    // عرض الرسالة المناسبة
+                                    if (event.data.isRepeatPrint) {
+                                        showAlert(event.data.message, 'warning');
+                                    } else {
+                                        showAlert(event.data.message, 'success');
+                                    }
                                 }
-                            }
-                        }, { once: true }); // استخدام { once: true } لتجنب التكرار
+                            }, { once: true });
 
-                        // كحل احتياطي، إظهار رسالة عامة بعد 2 ثانية
-                        setTimeout(function() {
-                            if (!window.alertShown) {
-                                showAlert('تم تحضير الوصل للطباعة', 'success');
-                            }
-                        }, 2000);
+                            // كحل احتياطي، إظهار رسالة عامة بعد 2 ثانية
+                            setTimeout(function() {
+                                if (!window.alertShown) {
+                                    showAlert('تم تحضير الوصل للطباعة', 'success');
+                                }
+                            }, 2000);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Print error:', error);
+                        let errorMessage = 'حدث خطأ أثناء طباعة الوصل';
+                        if (xhr.status === 404) {
+                            errorMessage = 'لم يتم العثور على الوصل المطلوب';
+                        } else if (xhr.status === 500) {
+                            errorMessage = 'خطأ في الخادم - يرجى المحاولة مرة أخرى';
+                        } else if (xhr.status === 0) {
+                            errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
+                        }
+                        showAlert(errorMessage, 'error');
+                    },
+                    complete: function() {
+                        btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة');
                     }
-                },
-                error: function (xhr, status, error) {
-                    console.error('Print error:', error);
-                    let errorMessage = 'حدث خطأ أثناء طباعة الوصل';
-                    // معالجة أنواع الأخطاء المختلفة
-                    if (xhr.status === 404) {
-                        errorMessage = 'لم يتم العثور على الوصل المطلوب';
-                    } else if (xhr.status === 500) {
-                        errorMessage = 'خطأ في الخادم - يرجى المحاولة مرة أخرى';
-                    } else if (xhr.status === 0) {
-                        errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
+                });
+            });
+
+            window.addEventListener('message', function(event) {
+                console.log('Global message handler:', event.data);
+
+                if (event.data && event.data.type === 'printAlert') {
+                    window.alertShown = true;
+
+                    // عرض الرسالة المناسبة
+                    if (event.data.isRepeatPrint) {
+                        showAlert(event.data.message, 'warning');
+                    } else {
+                        showAlert(event.data.message, 'success');
                     }
-                    showAlert(errorMessage, 'error');
-                },
-                complete: function() {
-                    btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة');
                 }
             });
-        });
-        window.addEventListener('message', function(event) {
-            console.log('Global message handler:', event.data); // للتشخيص
-
-            if (event.data && event.data.type === 'printAlert') {
-                window.alertShown = true; // لمنع الرسالة الاحتياطية
-
-                // عرض الرسالة المناسبة
-                if (event.data.isRepeatPrint) {
-                    showAlert(event.data.message, 'warning');
-                } else {
-                    showAlert(event.data.message, 'success');
-                }
-            }
-        });
-
 
             // دالة إظهار الرسائل
-               function showAlert(message, type) {
-        console.log('Showing alert:', message, type); // للتشخيص
+            function showAlert(message, type) {
+                console.log('Showing alert:', message, type);
 
-        const alertTypes = {
-            'success': 'alert-success',
-            'error': 'alert-danger',
-            'warning': 'alert-warning',
-            'info': 'alert-info'
-        };
+                const alertTypes = {
+                    'success': 'alert-success',
+                    'error': 'alert-danger',
+                    'warning': 'alert-warning',
+                    'info': 'alert-info'
+                };
 
-        const alertClass = alertTypes[type] || 'alert-info';
-        const icons = {
-            'success': 'fas fa-check-circle',
-            'error': 'fas fa-exclamation-triangle',
-            'warning': 'fas fa-exclamation-circle',
-            'info': 'fas fa-info-circle'
-        };
+                const alertClass = alertTypes[type] || 'alert-info';
+                const icons = {
+                    'success': 'fas fa-check-circle',
+                    'error': 'fas fa-exclamation-triangle',
+                    'warning': 'fas fa-exclamation-circle',
+                    'info': 'fas fa-info-circle'
+                };
 
-                       const icon = icons[type] || 'fas fa-info-circle';
+                const icon = icons[type] || 'fas fa-info-circle';
 
-            const alertHtml = `
-                <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
-                    <i class="${icon}"></i> ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            `;
+                const alertHtml = `
+                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                        <i class="${icon}"></i> ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
 
-            // إزالة الرسائل السابقة
-            $('.alert').remove();
+                // إزالة الرسائل السابقة
+                $('.alert').remove();
 
-            // إضافة الرسالة الجديدة
-            $('body').prepend(alertHtml);
+                // إضافة الرسالة الجديدة
+                $('body').prepend(alertHtml);
 
-            // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
-            setTimeout(function() {
-                $('.alert').fadeOut('slow', function() {
-                    $(this).remove();
-                });
-            }, 5000);
-        }
+                // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
+                setTimeout(function() {
+                    $('.alert').fadeOut('slow', function() {
+                        $(this).remove();
+                    });
+                }, 5000);
+            }
 
             // تحسين تجربة المستخدم - تفعيل الزر عند تغيير الاختيارات
             $('#supplierDropdown, #storeDropdown, #marketDropdown').change(function() {
@@ -430,12 +436,10 @@
                 }
             });
 
-            // إضافة تحسينات إضافية لتجربة المستخدم
-
             // تحسين حقل إدخال رقم الوصل
             $('#receiptInput').on('keyup', function() {
                 const value = $(this).val();
-                if (value.length === 4) {
+                if (value.length === 4 || value.length === 0) {
                     $(this).addClass('is-valid').removeClass('is-invalid');
                 } else if (value.length > 0) {
                     $(this).addClass('is-invalid').removeClass('is-valid');
@@ -449,7 +453,7 @@
                 const market = $(this).val();
                 const receipt = $('#receiptInput').val();
 
-                if (market && receipt.length === 4) {
+                if (market && (receipt.length === 4 || receipt.length === 0)) {
                     $('#searchReceiptBtn, #printReceiptBtn')
                         .removeClass('btn-secondary')
                         .addClass('btn-info btn-success');
@@ -466,7 +470,7 @@
                     const receipt = $(this).val();
                     const market = $('#marketDropdownForReceipt').val();
 
-                    if (receipt.length === 4 && market) {
+                    if (market && (receipt.length === 4 || receipt.length === 0)) {
                         $('#searchReceiptBtn').click();
                     }
                 }
@@ -479,17 +483,16 @@
                 $('body').removeClass('loading');
             });
 
-            // إضافة تلميحات للمستخدم
-            $('#receiptInput').attr('title', 'أدخل آخر 4 أرقام من رقم الوصل (مثال: 1234)');
+            // إضافة تلميحات للمستخدم (محدثة)
+            $('#receiptInput').attr('title', 'أدخل آخر 4 أرقام من رقم الوصل (مثال: 1234) أو اتركه فارغاً لعرض جميع الوصولات');
             $('#marketDropdownForReceipt').attr('title', 'اختر السوق المطلوب للاستعلام');
-            $('#searchReceiptBtn').attr('title', 'البحث عن الوصل وعرض تفاصيله');
+            $('#searchReceiptBtn').attr('title', 'البحث عن الوصل أو عرض جميع وصولات السوق');
             $('#printReceiptBtn').attr('title', 'طباعة الوصل مباشرة بدون عرض التفاصيل');
 
             // إضافة CSS للتحسينات
             $('<style>')
                 .prop('type', 'text/css')
                 .html(`
-                   
                     .is-valid {
                         border-color: #198754 !important;
                         box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
@@ -519,7 +522,8 @@
                 .appendTo('head');
 
         });
-                // وظائف البحث في القوائم المنسدلة
+
+        // وظائف البحث في القوائم المنسدلة
         function setupDropdownSearch(searchInputId, optionsId, hiddenInputId) {
             const searchInput = $(`#${searchInputId}`);
             const optionsDiv = $(`#${optionsId}`);
@@ -569,14 +573,16 @@
                 $('.dropdown-options').hide();
             }
         });
-             $(document).ready(function () {
+
+        $(document).ready(function () {
             $('#marketDropdownForReceipt').select2({
                 placeholder: "-- اختر السوق --",
                 allowClear: true,
-                width: '100%' // حتى يكون بنفس حجم البوتستراب
+                width: '100%'
             });
         });
-                window.addEventListener('message', function(event) {
+
+        window.addEventListener('message', function(event) {
             if (event.data.type === 'printAlert') {
                 // عرض الرسالة المناسبة
                 if (event.data.isRepeatPrint) {

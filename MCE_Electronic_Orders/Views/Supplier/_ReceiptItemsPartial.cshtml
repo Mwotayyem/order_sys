@@ -34,20 +34,130 @@
     $('.saveQtyBtn').click(function () {
         const itemCode = $(this).data('code');
         const newQty = $('.qtyInput[data-code="' + itemCode + '"]').val();
+        const fullReceiptNo = '@ViewBag.FullReceiptNo'; // يجب إضافة هذا في الكونترولر
+
+        // تعطيل الزر أثناء المعالجة
+        const btn = $(this);
+        const originalText = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
 
         $.ajax({
             url: '/Supplier/UpdateQty',
             method: 'POST',
             data: {
                 itemCode: itemCode,
-                newQty: newQty
+                newQty: newQty,
+                fullReceiptNo: fullReceiptNo
             },
-            success: function () {
-                alert('تم حفظ الكمية بنجاح');
+            success: function (response) {
+                if (response.success) {
+                    // إظهار رسالة نجاح
+                    showAlert(response.message, 'success');
+
+                    // تأكيد مرئي للحقل المحدث
+                    $('.qtyInput[data-code="' + itemCode + '"]')
+                        .addClass('is-valid')
+                        .removeClass('is-invalid');
+                } else {
+                    // إظهار رسالة خطأ
+                    showAlert(response.message, 'error');
+
+                    // تأكيد مرئي للخطأ
+                    $('.qtyInput[data-code="' + itemCode + '"]')
+                        .addClass('is-invalid')
+                        .removeClass('is-valid');
+                }
             },
-            error: function () {
-                alert('حدث خطأ أثناء حفظ الكمية');
+            error: function (xhr, status, error) {
+                console.error('Error updating quantity:', error);
+                showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
+
+                $('.qtyInput[data-code="' + itemCode + '"]')
+                    .addClass('is-invalid')
+                    .removeClass('is-valid');
+            },
+            complete: function() {
+                // إعادة تفعيل الزر
+                btn.prop('disabled', false).html(originalText);
             }
         });
+    });
+
+    // دالة إظهار الرسائل (نفس الدالة المستخدمة في الصفحة الرئيسية)
+    function showAlert(message, type) {
+        const alertTypes = {
+            'success': 'alert-success',
+            'error': 'alert-danger',
+            'warning': 'alert-warning',
+            'info': 'alert-info'
+        };
+
+        const alertClass = alertTypes[type] || 'alert-info';
+        const icons = {
+            'success': 'fas fa-check-circle',
+            'error': 'fas fa-exclamation-triangle',
+            'warning': 'fas fa-exclamation-circle',
+            'info': 'fas fa-info-circle'
+        };
+
+        const icon = icons[type] || 'fas fa-info-circle';
+
+        const alertHtml = `
+            <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                <i class="${icon}"></i> ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+
+        // إزالة الرسائل السابقة
+        $('.alert').remove();
+
+        // إضافة الرسالة الجديدة
+        $('body').prepend(alertHtml);
+
+        // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
+        setTimeout(function() {
+            $('.alert').fadeOut('slow', function() {
+                $(this).remove();
+            });
+        }, 5000);
+    }
+
+    // تحسينات إضافية للجدول
+    $(document).ready(function() {
+        // إضافة تأثيرات بصرية للحقول
+        $('.qtyInput').on('input', function() {
+            $(this).removeClass('is-valid is-invalid');
+        });
+
+        // إضافة دعم للضغط على Enter لحفظ الكمية
+        $('.qtyInput').keypress(function(e) {
+            if (e.which === 13) { // Enter key
+                const itemCode = $(this).data('code');
+                $('.saveQtyBtn[data-code="' + itemCode + '"]').click();
+            }
+        });
+
+        // إضافة CSS للتحسينات
+        $('<style>')
+            .prop('type', 'text/css')
+            .html(`
+                .qtyInput.is-valid {
+                    border-color: #198754 !important;
+                    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
+                }
+                .qtyInput.is-invalid {
+                    border-color: #dc3545 !important;
+                    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+                }
+                .saveQtyBtn:disabled {
+                    opacity: 0.65;
+                    cursor: not-allowed;
+                }
+                .table tr:hover {
+                    background-color: rgba(0,0,0,0.05);
+                }
+            `)
+            .appendTo('head');
     });
 </script>

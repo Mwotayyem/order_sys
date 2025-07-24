@@ -1,4 +1,6 @@
-﻿namespace MCE_Electronic_Orders.Models
+﻿using System;
+
+namespace MCE_Electronic_Orders.Models
 {
     public class ReceiptItem
     {
@@ -7,6 +9,8 @@
         public int ItemQty { get; set; }
         public decimal SalePrice { get; set; }
         public decimal AqabaPrice { get; set; }
+        public DateTime? VoucherDate { get; set; } // إضافة هذه الخاصية
+        public bool IsConvertedToInvoice => VoucherDate.HasValue; // خاصية للتحقق من التحويل
     }
 }
 
