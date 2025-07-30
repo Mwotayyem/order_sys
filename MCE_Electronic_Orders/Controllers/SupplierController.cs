@@ -861,10 +861,13 @@
         // إضافة هذه الـ Actions إلى SupplierController الموجود
 
         [HttpPost]
-        public async Task<IActionResult> PrintReceipt(string receiptNo, string marketCode)
+        public async Task<IActionResult> PrintReceipt(string receiptNo, string marketCode, string storeNo)
         {
             try
             {
+                // إضافة تسجيل للتشخيص
+                Console.WriteLine($"PrintReceipt called with: receiptNo={receiptNo}, marketCode={marketCode}, storeNo={storeNo}");
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
@@ -872,6 +875,8 @@
                     // بناء رقم الوصل الكامل مسبقاً
                     string currentYear = DateTime.Now.ToString("yy");
                     string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{receiptNo.PadLeft(6, '0')}";
+
+                    Console.WriteLine($"Full receipt number: {fullReceiptNo}");
 
                     // استعلام محسن لجلب جميع البيانات المطلوبة
                     var query = @"
@@ -920,6 +925,7 @@ ORDER BY RD.ITEM_CODE";
                                     printData.PrintDate = DateTime.Now;
                                     printData.DocumentNo = printData.ReceiptNo;
                                     printData.PageNumber = "690";
+                                    printData.StoreNo = storeNo;
 
                                     // الحصول على عدد مرات الطباعة الحالي
                                     currentPrintCount = reader["NUM_OF_PRINT"] != DBNull.Value ?
@@ -947,6 +953,7 @@ ORDER BY RD.ITEM_CODE";
 
                     if (!dataFound)
                     {
+                        Console.WriteLine($"No data found for receipt: {fullReceiptNo}");
                         return PartialView("_ErrorPartial", "لم يتم العثور على وصل بالرقم المحدد");
                     }
 
@@ -962,46 +969,53 @@ ORDER BY RD.ITEM_CODE";
                         if (currentPrintCount > 0)
                         {
                             updateCmd.CommandText = @"
-        UPDATE BRANCHES.RECIPTS_MASTER 
-        SET NUM_OF_PRINT = :newPrintCount, PRINT_DATE = SYSDATE 
-        WHERE RECIPT_NO = :receiptNo";
+UPDATE BRANCHES.RECIPTS_MASTER 
+SET NUM_OF_PRINT = :newPrintCount, PRINT_DATE = SYSDATE 
+WHERE RECIPT_NO = :receiptNo";
 
                             updateCmd.Parameters.Add(new OracleParameter("newPrintCount", OracleDbType.Int32) { Value = currentPrintCount + 1 });
                             updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
-                            // رسالة بسيطة بدون ذكر عدد مرات الطباعة
-                            alertMessage = "تنبيه: تم طباعة هذا الوصل من قبل";
+                            // رسالة مع عدد مرات الطباعة
+                            alertMessage = $"تنبيه: تم طباعة هذا الوصل {currentPrintCount + 1} مرة";
                         }
                         else
                         {
                             updateCmd.CommandText = @"
-        UPDATE BRANCHES.RECIPTS_MASTER 
-        SET RECIPT_FLAG = 1, NUM_OF_PRINT = 1, PRINT_DATE = SYSDATE 
-        WHERE RECIPT_NO = :receiptNo";
+UPDATE BRANCHES.RECIPTS_MASTER 
+SET RECIPT_FLAG = 1, NUM_OF_PRINT = 1, PRINT_DATE = SYSDATE 
+WHERE RECIPT_NO = :receiptNo";
 
                             updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
-                            alertMessage = "تم تحضير الوصل للطباعة بنجاح";
+                            alertMessage = "تم تحضير الوصل للطباعة بنجاح - الطباعة الأولى";
                         }
 
-                        await updateCmd.ExecuteNonQueryAsync();
+                        var rowsAffected = await updateCmd.ExecuteNonQueryAsync();
+                        Console.WriteLine($"Update rows affected: {rowsAffected}");
                     }
 
-                    // إضافة رسالة التنبيه للـ ViewBag لتمريرها للـ View
+                    // إضافة البيانات للـ ViewBag
                     ViewBag.AlertMessage = alertMessage;
                     ViewBag.IsRepeatPrint = isRepeatPrint;
+                    ViewBag.PrintCount = currentPrintCount + 1;
+
                     // جلب اسم المستخدم الحالي
                     var user = await _userManager.GetUserAsync(User);
                     ViewBag.CurrentUser = user?.UserName ?? "غير معروف";
 
+                    Console.WriteLine($"Returning print view with {printData.Items.Count} items");
                     return PartialView("_PrintReceiptPartial", printData);
                 }
             }
             catch (Exception ex)
             {
+                Console.WriteLine($"PrintReceipt Exception: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
                 return PartialView("_ErrorPartial", $"خطأ في طباعة الوصل: {ex.Message}");
             }
         }
+
 
 
 
@@ -1092,7 +1106,9 @@ ORDER BY RD.ITEM_CODE";
         public DateTime ReceiptDate { get; set; }
         public DateTime PrintDate { get; set; }
         public decimal TotalAmount { get; set; }
-
+        public string StoreNo { get; set; } // إضافة رقم المستودع
+        public int PrintCount { get; set; } // إضافة عدد مرات الطباعة
+        public bool IsRepeatPrint { get; set; } // إضافة حالة الطباعة المتكررة
         public List<PrintReceiptItem> Items { get; set; } = new List<PrintReceiptItem>();
     }
 

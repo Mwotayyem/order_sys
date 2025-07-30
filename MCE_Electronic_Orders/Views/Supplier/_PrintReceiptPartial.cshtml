@@ -233,7 +233,7 @@
                     تم طباعة هذا الوصل مسبقاً 
                 </div>
             }
-
+            
             <!-- رسالة مخفية للصفحة الأولى فقط -->
             @if (pageIndex == 0)
             {
@@ -253,7 +253,7 @@
                     </div>
                 }
             </div>
-
+         
             <!-- معلومات الوصل - تظهر في الصفحة الأولى فقط -->
             <div class="info-section">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -265,6 +265,16 @@
                 </div>
                 <div style="text-align: left; margin-top: 10px;">
                     <div><strong>تاريخ:</strong> @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")</div>
+                    @if (!string.IsNullOrEmpty(Model.StoreNo))
+                    {
+                        <div><strong>رقم المستودع:</strong> @Model.StoreNo</div>
+                    }
+                    @if (ViewBag.PrintCount != null)
+                    {
+                        <div class="print-count-info">
+                            عدد مرات الطباعة: @ViewBag.PrintCount
+                        </div>
+                    }
                 </div>
 
                 <div style="margin: 10px 0;">

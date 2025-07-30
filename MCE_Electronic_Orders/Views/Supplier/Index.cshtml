@@ -299,7 +299,7 @@
             $('#printReceiptBtn').click(function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
-
+                 var storeNo = $('#storeDropdown').val(); // الحصول على رقم المستودع المختار
                 if (!market) {
                     showAlert('يرجى اختيار السوق', 'warning');
                     return;
@@ -319,7 +319,8 @@
                     type: 'POST',
                     data: {
                         receiptNo: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
-                        marketCode: market
+                        marketCode: market,
+                         storeNo: storeNo  // إضافة رقم المستودع
                     },
                     success: function (html) {
                         // التحقق من وجود خطأ في الاستجابة
