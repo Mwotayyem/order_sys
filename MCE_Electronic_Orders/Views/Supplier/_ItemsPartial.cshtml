@@ -189,6 +189,7 @@
         // إضافة للطلب
         $('#addToOrderBtn').click(function() {
             addToOrder();
+
         });
 
         // دالة البحث عن المادة
@@ -325,47 +326,46 @@
             });
         }
 
-        // دالة إضافة للطلب
-        function addToOrder() {
-            if (!currentItemData) return;
+           function addToOrder() {
+        if (!currentItemData) return;
 
-            const quantity = parseFloat($('#quantityInput').val());
-            if (!quantity || quantity <= 0) {
-                alert('يرجى إدخال كمية صحيحة');
+        const quantity = parseFloat($('#quantityInput').val());
+        if (!quantity || quantity <= 0) {
+            alert('يرجى إدخال كمية صحيحة');
+            return;
+        }
+
+        const salePrice = parseFloat(currentItemData.itemSalePrice || 0);
+        const aqabaPrice = parseFloat(currentItemData.itemAqabaPrice || 0);
+
+        const itemData = {
+            itemCode: currentItemData.itemCode,
+            itemName: currentItemData.itemName,
+            quantity: quantity,
+            price: salePrice,
+            aqabaPrice: aqabaPrice,
+            total: quantity * salePrice
+        };
+
+        const existingIndex = selectedItems.findIndex(item => item.itemCode === currentItemData.itemCode);
+        if (existingIndex !== -1) {
+            if (confirm('هذه المادة موجودة بالفعل. هل تريد تحديث الكمية؟')) {
+                selectedItems[existingIndex] = itemData;
+            } else {
                 return;
             }
-
-            const salePrice = parseFloat(currentItemData.itemSalePrice || 0);
-            const aqabaPrice = parseFloat(currentItemData.itemAqabaPrice || 0);
-
-            const itemData = {
-                itemCode: currentItemData.itemCode,
-                itemName: currentItemData.itemName,
-                quantity: quantity,
-                price: salePrice,
-                aqabaPrice: aqabaPrice,
-                total: quantity * salePrice
-            };
-
-            // التحقق من عدم إضافة نفس المادة مرتين
-            const existingIndex = selectedItems.findIndex(item => item.itemCode === currentItemData.itemCode);
-            if (existingIndex !== -1) {
-                if (confirm('هذه المادة موجودة بالفعل. هل تريد تحديث الكمية؟')) {
-                    selectedItems[existingIndex] = itemData;
-                } else {
-                    return;
-                }
-            } else {
-                selectedItems.push(itemData);
-            }
-
-            updateSelectedItemsDisplay();
-
-            // مسح البحث الحالي والبدء في بحث جديد
-            clearSearch();
-            alert(`تمت إضافة ${currentItemData.itemName} بكمية ${quantity} للطلب`);
-            $('#itemCodeSearch').focus();
+        } else {
+            selectedItems.push(itemData);
         }
+          $('#itemCodeSearch').focus();
+        updateSelectedItemsDisplay();
+        clearSearch();
+        alert(`تمت إضافة ${currentItemData.itemName} بكمية ${quantity} للطلب`);
+
+        // ✅ التركيز يرجع لحقل البحث
+        $('#itemCodeSearch').focus();
+    }
+
 
         // دالة مسح البحث
         function clearSearch() {
