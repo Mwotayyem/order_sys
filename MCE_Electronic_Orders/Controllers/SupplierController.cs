@@ -417,19 +417,32 @@
                         });
                     }
 
-                    // فحص الكمية المتاحة في المخزون والكرتونة
+                    // تحويل التاريخ بطريقة آمنة
+                    DateTime expiryDate;
+                    if (!DateTime.TryParse(trnExdate, out expiryDate))
+                    {
+                        return Json(new
+                        {
+                            isValid = false,
+                            message = "تاريخ الانتهاء غير صحيح",
+                            errorType = "invalid_date",
+                            clearFields = false
+                        });
+                    }
+
+                    // استعلام محسن للمخزون مع معالجة أفضل للتاريخ
                     var stockQuery = @"
                 SELECT MSS_CQTY, NVL(MSS_CAP, 0) as MSS_CAP
                 FROM ARMYINV.MASTER_STORE
                 WHERE MSS_STNO = :itemCode
-                  AND TO_CHAR(MSS_EXDATE,'J') = TO_CHAR(TO_DATE(:trnExdate,'YYYY-MM-DD'),'J')
+                  AND TRUNC(MSS_EXDATE) = TRUNC(:trnExdate)
                   AND MSS_STORE = :storeNo";
 
                     using (var cmd = new OracleCommand(stockQuery, conn))
                     {
-                        cmd.Parameters.Add(new OracleParameter("itemCode", itemCode));
-                        cmd.Parameters.Add(new OracleParameter("trnExdate", trnExdate));
-                        cmd.Parameters.Add(new OracleParameter("storeNo", storeNo));
+                        cmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2) { Value = itemCode });
+                        cmd.Parameters.Add(new OracleParameter("trnExdate", OracleDbType.Date) { Value = expiryDate });
+                        cmd.Parameters.Add(new OracleParameter("storeNo", OracleDbType.Varchar2) { Value = storeNo });
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -487,7 +500,7 @@
 
                     if (trnCap < 9999)
                     {
-                        capCount = quantity / trnCap;
+                        capCount = Math.Floor(quantity / trnCap);
                         capValue = capCount.ToString("0000");
                     }
                     else
@@ -495,7 +508,6 @@
                         capCount = 0;
                         capValue = "0000";
                     }
-
 
                     // حساب المجموع حسب السوق
                     decimal currentPrice = isAqabaMarket ? itemAqabaPrice : itemSalePrice;
@@ -510,8 +522,6 @@
                         availableQty = availableQty,
                         trnCap = trnCap,
                         totalAmount = totalAmount,
-                        //itemPrice = currentPrice,
-                        //isAqabaMarket = isAqabaMarket,
                         clearFields = false
                     });
                 }
@@ -521,13 +531,12 @@
                 return Json(new
                 {
                     isValid = false,
-                    message = "خطأ: " + ex.Message,
+                    message = "خطأ في النظام: " + ex.Message,
                     errorType = "system_error",
                     clearFields = false
                 });
             }
         }
-
         private static decimal GetSafeDecimal(object value)
         {
             if (value == null || value == DBNull.Value)
@@ -1083,6 +1092,7 @@ ORDER BY RD.ITEM_CODE";
         public DateTime ReceiptDate { get; set; }
         public DateTime PrintDate { get; set; }
         public decimal TotalAmount { get; set; }
+
         public List<PrintReceiptItem> Items { get; set; } = new List<PrintReceiptItem>();
     }
 

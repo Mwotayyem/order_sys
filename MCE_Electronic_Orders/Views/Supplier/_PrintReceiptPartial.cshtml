@@ -204,7 +204,7 @@
 </head>
 <body>
     @{
-        var itemsPerPage = 18;
+        var itemsPerPage = 20;
         var totalItems = Model.Items.Count;
         var totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
         var lastFourDigits = Model.ReceiptNo.Length >= 4 ?
@@ -230,7 +230,7 @@
             @if (ViewBag.IsRepeatPrint == true)
             {
                 <div class="repeat-print-notice">
-                    تم طباعة هذا الوصل من قبل
+                    تم طباعة هذا الوصل مسبقاً 
                 </div>
             }
 
@@ -266,6 +266,7 @@
                 <div style="text-align: left; margin-top: 10px;">
                     <div><strong>تاريخ:</strong> @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")</div>
                 </div>
+
                 <div style="margin: 10px 0;">
                     بتاريخ <strong>@Model.ReceiptDate.ToString("yyyy/MM/dd")</strong>
                     بقيمة <strong>@Model.TotalAmount.ToString("F2")</strong> دينار

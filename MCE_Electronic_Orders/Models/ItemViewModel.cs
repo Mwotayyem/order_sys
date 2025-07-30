@@ -5,6 +5,7 @@ namespace MCE_Electronic_Orders.Models
 {
     public class ItemViewModel
     {
+
         public string ItemNo { get; set; }
         public string ItemCode { get; set; }
         public string ItemName { get; set; }
