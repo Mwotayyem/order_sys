@@ -16,8 +16,11 @@
                     <div id="supplierOptions" class="dropdown-options">
                         @foreach (var supplier in Model.Suppliers)
                         {
-                            <div class="dropdown-option" data-value="@supplier.SysMinor">@supplier.SysDesc</div>
+                            <div class="dropdown-option" data-value="@supplier.SysMinor">
+                                @supplier.SysDesc (@supplier.SysMinor)
+                            </div>
                         }
+
                     </div>
                 </div>
             </div>
@@ -55,8 +58,11 @@
                         <div id="marketOptions" class="dropdown-options">
                             @foreach (var market in Model.Markets)
                             {
-                                <div class="dropdown-option" data-value="@market.StoreCode">@market.MarketName</div>
+                                <div class="dropdown-option" data-value="@market.StoreCode">
+                                    @market.MarketName (@market.StoreCode)
+                                </div>
                             }
+
                         </div>
                     </div>
                 </div>
@@ -75,7 +81,7 @@
         </div>
     </div>
 
-    <!-- قسم الاستعلام والطباعة -->
+    
     <!-- قسم الاستعلام والطباعة -->
     <div class="row mt-4">
         <div class="col-md-12">

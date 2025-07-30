@@ -24,5 +24,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? LastSaleDate { get; set; }
         public List<GroupViewModel> Groups { get; set; } = new List<GroupViewModel>();
         public string SelectedGroup { get; set; }
+        public string ItemAge { get; set; }
+
     }
 }

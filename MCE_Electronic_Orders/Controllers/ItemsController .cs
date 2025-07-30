@@ -726,9 +726,74 @@ public class ItemsController : Controller
                                 viewModel.ItemName = reader["SHORT_NAME"].ToString();
                                 foundItem = true;
                             }
-
+                                
                             decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
                             decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+                            var ageQuery = @"
+SELECT C.START_DATE, C.END_DATE
+FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
+JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
+WHERE D.ITEMNO = :itemNo";
+
+                            using (var ageCmd = new OracleCommand(ageQuery, connection))
+                            {
+                                ageCmd.Parameters.Add(new OracleParameter("itemNo", viewModel.ItemNo));
+
+                                using (var ageReader = await ageCmd.ExecuteReaderAsync())
+                                {
+                                    if (await ageReader.ReadAsync())
+                                    {
+                                        var startDate = ageReader["START_DATE"] as DateTime?;
+                                        var endDate = ageReader["END_DATE"] as DateTime?;
+
+                                        if (startDate.HasValue && endDate.HasValue)
+                                        {
+                                            DateTime start = startDate.Value;
+                                            DateTime end = endDate.Value;
+
+                                            int years = end.Year - start.Year;
+                                            int months = end.Month - start.Month;
+                                            int days = end.Day - start.Day;
+
+                                            // تعويض النقص في الأيام
+                                            if (days < 0)
+                                            {
+                                                months--;
+                                                DateTime previousMonth = end.AddMonths(-1);
+                                                days += DateTime.DaysInMonth(previousMonth.Year, previousMonth.Month);
+                                            }
+
+                                            // تعويض النقص في الشهور
+                                            if (months < 0)
+                                            {
+                                                years--;
+                                                months += 12;
+                                            }
+
+                                            List<string> parts = new List<string>();
+
+                                            if (years > 0)
+                                                parts.Add($"{years} سنة");
+
+                                            if (months > 0)
+                                                parts.Add($"{months} شهر");
+
+                                            if (days > 0)
+                                                parts.Add($"{days} يوم");
+
+                                            viewModel.ItemAge = parts.Count > 0 ? string.Join(" و ", parts) : "0 يوم";
+                                        }
+                                        else
+                                        {
+                                            viewModel.ItemAge = "—";
+                                        }
+                                    }
+                                    else
+                                    {
+                                        viewModel.ItemAge = "—";
+                                    }
+                                }
+                            }
 
                             if (itemPriceType != 8)
                             {

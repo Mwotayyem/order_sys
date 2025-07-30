@@ -1,6 +1,7 @@
 ﻿namespace MCE_Electronic_Orders.Controllers
 {
     using MCE_Electronic_Orders.Models;
+    using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.Extensions.Configuration;
     using Oracle.ManagedDataAccess.Client;
@@ -14,11 +15,14 @@
     public class SupplierController : Controller
     {
         private readonly IConfiguration _configuration;
+        private readonly UserManager<AppUser> _userManager;
 
-        public SupplierController(IConfiguration configuration)
+        public SupplierController(IConfiguration configuration, UserManager<AppUser> userManager)
         {
             _configuration = configuration;
+            _userManager = userManager;
         }
+
 
         private string GetConnectionString()
         {
@@ -806,10 +810,8 @@
                 WHERE RECIPT_NO = :fullReceiptNo ";
                     checkCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
 
-
                     var voucherDate = checkCmd.ExecuteScalar();
 
-                    // إذا كان VOUCHER_DATE يحتوي على بيانات، منع التعديل
                     if (voucherDate != null && voucherDate != DBNull.Value)
                     {
                         return Json(new
@@ -819,18 +821,27 @@
                         });
                     }
 
-                    // إذا لم يكن محولاً إلى فاتورة، قم بالتحديث
+                    // تحديث الكمية فقط للمادة المطلوبة
                     var updateCmd = conn.CreateCommand();
                     updateCmd.CommandText = @"
                 UPDATE BRANCHES.RECIPTS_DTL
                 SET ITEM_QTY = :newQty
-                WHERE RECIPT_NO = :fullReceiptNo";
+                WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
                     updateCmd.Parameters.Add(new OracleParameter("newQty", newQty));
                     updateCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
+                    updateCmd.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
-                    updateCmd.ExecuteNonQuery();
+                    int rowsAffected = updateCmd.ExecuteNonQuery();
+
+                    if (rowsAffected > 0)
+                    {
+                        return Json(new { success = true, message = "تم حفظ الكمية بنجاح" });
+                    }
+                    else
+                    {
+                        return Json(new { success = false, message = "لم يتم العثور على السطر لتحديثه" });
+                    }
                 }
-                return Json(new { success = true, message = "تم حفظ الكمية بنجاح" });
             }
             catch (Exception ex)
             {
@@ -970,6 +981,9 @@ ORDER BY RD.ITEM_CODE";
                     // إضافة رسالة التنبيه للـ ViewBag لتمريرها للـ View
                     ViewBag.AlertMessage = alertMessage;
                     ViewBag.IsRepeatPrint = isRepeatPrint;
+                    // جلب اسم المستخدم الحالي
+                    var user = await _userManager.GetUserAsync(User);
+                    ViewBag.CurrentUser = user?.UserName ?? "غير معروف";
 
                     return PartialView("_PrintReceiptPartial", printData);
                 }

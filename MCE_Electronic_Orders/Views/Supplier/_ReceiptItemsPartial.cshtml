@@ -18,12 +18,18 @@
                 <td>@item.ReciptNo</td>
                 <td>@item.ItemCode</td>
                 <td>
-                    <input type="number" class="form-control qtyInput" data-code="@item.ItemCode" value="@item.ItemQty" />
+                    <input type="number"
+                           class="form-control qtyInput"
+                           data-code="@item.ItemCode"
+                           data-receipt="@item.ReciptNo"
+                           value="@item.ItemQty" />
                 </td>
                 <td>@item.SalePrice</td>
                 <td>@item.AqabaPrice</td>
                 <td>
-                    <button class="btn btn-sm btn-success saveQtyBtn" data-code="@item.ItemCode">حفظ</button>
+                    <button class="btn btn-sm btn-success saveQtyBtn" data-code="@item.ItemCode" data-receipt="@item.ReciptNo">حفظ</button>
+
+             @*        <button class="btn btn-sm btn-success saveQtyBtn" data-code="@item.ItemCode">حفظ</button> *@
                 </td>
             </tr>
         }
@@ -31,12 +37,64 @@
 </table>
 
 <script>
-    $('.saveQtyBtn').click(function () {
-        const itemCode = $(this).data('code');
-        const newQty = $('.qtyInput[data-code="' + itemCode + '"]').val();
-        const fullReceiptNo = '@ViewBag.FullReceiptNo'; // يجب إضافة هذا في الكونترولر
+    // $('.saveQtyBtn').click(function () {
+    //     const itemCode = $(this).data('code');
+    //     const newQty = $('.qtyInput[data-code="' + itemCode + '"]').val();
+    //     const fullReceiptNo = '@ViewBag.FullReceiptNo'; // يجب إضافة هذا في الكونترولر
 
-        // تعطيل الزر أثناء المعالجة
+    //     // تعطيل الزر أثناء المعالجة
+    //     const btn = $(this);
+    //     const originalText = btn.html();
+    //     btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
+
+    //     $.ajax({
+    //         url: '/Supplier/UpdateQty',
+    //         method: 'POST',
+    //         data: {
+    //             itemCode: itemCode,
+    //             newQty: newQty,
+    //             fullReceiptNo: fullReceiptNo
+    //         },
+    //         success: function (response) {
+    //             if (response.success) {
+    //                 // إظهار رسالة نجاح
+    //                 showAlert(response.message, 'success');
+
+    //                 // تأكيد مرئي للحقل المحدث
+    //                 $('.qtyInput[data-code="' + itemCode + '"]')
+    //                     .addClass('is-valid')
+    //                     .removeClass('is-invalid');
+    //             } else {
+    //                 // إظهار رسالة خطأ
+    //                 showAlert(response.message, 'error');
+
+    //                 // تأكيد مرئي للخطأ
+    //                 $('.qtyInput[data-code="' + itemCode + '"]')
+    //                     .addClass('is-invalid')
+    //                     .removeClass('is-valid');
+    //             }
+    //         },
+    //         error: function (xhr, status, error) {
+    //             console.error('Error updating quantity:', error);
+    //             showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
+
+    //             $('.qtyInput[data-code="' + itemCode + '"]')
+    //                 .addClass('is-invalid')
+    //                 .removeClass('is-valid');
+    //         },
+    //         complete: function() {
+    //             // إعادة تفعيل الزر
+    //             btn.prop('disabled', false).html(originalText);
+    //         }
+    //     });
+    // });
+            $('.saveQtyBtn').click(function () {
+        const itemCode = $(this).data('code');
+        const fullReceiptNo = $(this).data('receipt');
+
+        // تحديد الـ input بناءً على الكود ورقم الوصل معًا
+        const newQty = $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]').val();
+
         const btn = $(this);
         const originalText = btn.html();
         btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
@@ -51,37 +109,29 @@
             },
             success: function (response) {
                 if (response.success) {
-                    // إظهار رسالة نجاح
                     showAlert(response.message, 'success');
-
-                    // تأكيد مرئي للحقل المحدث
-                    $('.qtyInput[data-code="' + itemCode + '"]')
+                    $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
                         .addClass('is-valid')
                         .removeClass('is-invalid');
                 } else {
-                    // إظهار رسالة خطأ
                     showAlert(response.message, 'error');
-
-                    // تأكيد مرئي للخطأ
-                    $('.qtyInput[data-code="' + itemCode + '"]')
+                    $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
                         .addClass('is-invalid')
                         .removeClass('is-valid');
                 }
             },
-            error: function (xhr, status, error) {
-                console.error('Error updating quantity:', error);
+            error: function () {
                 showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
-
-                $('.qtyInput[data-code="' + itemCode + '"]')
+                $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
                     .addClass('is-invalid')
                     .removeClass('is-valid');
             },
-            complete: function() {
-                // إعادة تفعيل الزر
+            complete: function () {
                 btn.prop('disabled', false).html(originalText);
             }
         });
     });
+
 
     // دالة إظهار الرسائل (نفس الدالة المستخدمة في الصفحة الرئيسية)
     function showAlert(message, type) {
