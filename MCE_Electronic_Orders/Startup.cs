@@ -4,11 +4,9 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.Features; // إضافة هذا
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,10 +36,9 @@ namespace MCE_Electronic_Orders
             services.AddScoped<DatabaseConnectionChecker>();
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
-            // ===== إعدادات محسنة لرفع الملفات والطلبات الكبيرة =====
+            // ===== إضافة إعدادات رفع الملفات =====
             services.Configure<FormOptions>(options =>
             {
-                options.ValueCountLimit = 10000; // إضافة جديدة
                 options.ValueLengthLimit = int.MaxValue;
                 options.MultipartBodyLengthLimit = 104857600; // 100 MB
                 options.MultipartHeadersLengthLimit = int.MaxValue;
@@ -50,71 +47,44 @@ namespace MCE_Electronic_Orders
                 options.MultipartBoundaryLengthLimit = int.MaxValue;
             });
 
-            // إعدادات MVC محسنة
-            services.Configure<MvcOptions>(options =>
-            {
-                options.MaxModelBindingCollectionSize = 10000; // إضافة جديدة
-            });
-
             // إعداد Kestrel لدعم الملفات الكبيرة
             services.Configure<IISServerOptions>(options =>
             {
                 options.MaxRequestBodySize = 104857600; // 100 MB للـ IIS
             });
-
-            // إعدادات Kestrel Server
-            services.Configure<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>(options =>
-            {
-                options.Limits.MaxRequestBodySize = 104857600; // 100 MB
-                options.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(10);
-                options.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(10);
-            });
             // ===== نهاية إعدادات رفع الملفات =====
 
             services.AddDbContext<AppIdentityDbContext>(options =>
                options.UseOracle(
-                   Configuration.GetConnectionString("DefaultConnection"), b =>
-                   {
-                       b.UseOracleSQLCompatibility("11");
-                       b.CommandTimeout(300); // 5 دقائق timeout لقاعدة البيانات
-                   }));
+                   Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
+
+
+
 
             services.AddControllersWithViews()
                 .AddNewtonsoftJson(options =>
-                {
-                    options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-                    options.SerializerSettings.MaxDepth = 64; // إضافة حد أقصى للعمق
-                });
+                    options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
+                );
 
             services.AddDbContext<ModelContext>(options =>
                options.UseOracle(
-                     Configuration.GetConnectionString("DefaultConnection"), b =>
-                     {
-                         b.UseOracleSQLCompatibility("11");
-                         b.CommandTimeout(300); // 5 دقائق timeout لقاعدة البيانات
-                     }));
-
+                     Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
             services.AddControllers(options =>
             {
-                options.MaxIAsyncEnumerableBufferLimit = 10000;
-                // إضافة timeout للـ actions
+                options.MaxIAsyncEnumerableBufferLimit = 10000; // حسب الحاجة
             }).AddJsonOptions(options =>
             {
                 options.JsonSerializerOptions.MaxDepth = 64;
-                options.JsonSerializerOptions.PropertyNamingPolicy = null;
             });
 
+            //services.AddDbContext<AppIdentityDbContext>(options => options.UseSqlServer(Configuration["ConnectionStrings:DefaultConnection"]));
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
-
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
-
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.Name = ".AspNetCore.Identity.Application";
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
-                options.Cookie.HttpOnly = true;
-                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest;
             });
 
             services.AddAuthorization(opts =>
@@ -143,15 +113,11 @@ namespace MCE_Electronic_Orders
                     policy.AddRequirements(new AllowPrivatePolicy());
                 });
             });
-
-            // إعدادات الجلسة المحسنة
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(30); // 30 دقيقة كما هو مطلوب
+                options.IdleTimeout = TimeSpan.FromHours(8); // مدة الجلسة 8 ساعات
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
-                options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest;
-                options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
             });
 
             services.AddAuthentication().AddGoogle(opts =>
@@ -168,19 +134,20 @@ namespace MCE_Electronic_Orders
                 opts.Lockout.MaxFailedAccessAttempts = 3;
             });
 
-            // إعدادات HTTP Client مع Timeout
-            services.AddHttpClient("default", client =>
+            /*services.Configure<IdentityOptions>(opts =>
             {
-                client.Timeout = TimeSpan.FromMinutes(10);
-            });
+                opts.SignIn.RequireConfirmedEmail = true;
+            });*/
 
             services.AddRazorPages();
+            services.AddControllersWithViews();
 
-            JsonSerializerSettings settings = new JsonSerializerSettings
+            JsonSerializerSettings settings = new JsonSerializerSettings { TypeNameHandling = Newtonsoft.Json.TypeNameHandling.None };
+
+            services.AddControllers().AddJsonOptions(jsonOptions =>
             {
-                TypeNameHandling = Newtonsoft.Json.TypeNameHandling.None,
-                MaxDepth = 64 // إضافة حد أقصى للعمق
-            };
+                jsonOptions.JsonSerializerOptions.PropertyNamingPolicy = null;
+            });
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
@@ -197,50 +164,28 @@ namespace MCE_Electronic_Orders
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
-
-            // إضافة middleware للتحكم في timeout الطلبات
-            app.Use(async (context, next) =>
-            {
-                // تعيين timeout لكل طلب = 10 دقائق
-                using (var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(10)))
-                {
-                    context.RequestAborted = cts.Token;
-                    try
-                    {
-                        await next();
-                    }
-                    catch (System.Threading.Tasks.TaskCanceledException) when (cts.Token.IsCancellationRequested)
-                    {
-                        context.Response.StatusCode = 408; // Request Timeout
-                        await context.Response.WriteAsync("انتهت مهلة الطلب - يرجى المحاولة مرة أخرى");
-                    }
-                }
-            });
-
-            // إضافة middleware لمعالجة الطلبات الكبيرة
-            app.Use(async (context, next) =>
-            {
-                // التحقق من حجم الطلب
-                if (context.Request.ContentLength > 104857600) // 100 MB
-                {
-                    context.Response.StatusCode = 413; // Payload Too Large
-                    await context.Response.WriteAsync("حجم الطلب كبير جداً");
-                    return;
-                }
-                await next();
-            });
-
+            // app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseSession();
+
             app.UseRouting();
+
             app.UseAuthentication();
+
             app.UseAuthorization();
+
+            //app.Run(async (context) => {
+            //    var msg = Configuration["message"];
+            //    await context.Response.WriteAsync(msg);
+            //});
 
             app.UseEndpoints(endpoints =>
             {
-                endpoints.MapControllers().RequireAuthorization();
-                endpoints.MapRazorPages();
+                // إضافة نهاية للتحقق من الصحة مع تكوين لإظهار رمز الحالة المناسب
 
+                endpoints.MapControllers().RequireAuthorization();
+
+                endpoints.MapRazorPages();
                 endpoints.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}");
@@ -252,12 +197,6 @@ namespace MCE_Electronic_Orders
                 endpoints.MapControllerRoute(
                     name: "ForReports",
                     pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}");
-
-                // إضافة endpoint للتحقق من صحة السيرفر
-                endpoints.Map("/health", async context =>
-                {
-                    await context.Response.WriteAsync("OK");
-                });
             });
         }
     }
