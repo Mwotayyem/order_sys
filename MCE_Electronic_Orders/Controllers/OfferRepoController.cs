@@ -11,6 +11,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Types;
 using System.Text;
+using System.Threading;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -18,7 +19,9 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly string _connectionString;
         private readonly ILogger<OfferRepoController> _logger;
-
+        private const int MAX_CONCURRENT_BRANCHES = 3; // تقليل العدد لتجنب حمولة الخادم
+        private const int TIMEOUT_SECONDS = 600; // 10 دقائق timeout
+        private const int MAX_BRANCHES_PER_BATCH = 10; // معالجة الفروع على دفعات
         public OfferRepoController(IConfiguration configuration, ILogger<OfferRepoController> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
@@ -115,10 +118,170 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(model);
         }
+
+        private async Task<List<OfferRepoData>> GetOfferRepoData(int? offer, int v_year, int branch_no, string from_date, string to_date)
+        {
+            var data = new List<OfferRepoData>();
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    // التحقق من آخر تاريخ إيصال
+                    var lastReceiptDate = await GetLastReceiptDate(branch_no);
+
+                    if (lastReceiptDate.HasValue && DateTime.TryParseExact(to_date, "dd/MM/yyyy", null, DateTimeStyles.None, out DateTime toDateParsed))
+                    {
+                        if (toDateParsed.Date > lastReceiptDate.Value.Date)
+                        {
+                            var msg = $"⚠️ التاريخ المحدد ({to_date}) أكبر من آخر تاريخ محدث للبيانات في السوق {branch_no} ({lastReceiptDate.Value:dd/MM/yyyy})";
+                            _logger.LogWarning(msg);
+                            return data; // إرجاع قائمة فارغة
+                        }
+                    }
+
+                    using (var command = new OracleCommand("COMMDIV.GET_OFFER_REPORT_DATA", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.CommandTimeout = 300; // 5 دقائق
+
+                        // إضافة المعاملات
+                        command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32)
+                        {
+                            Value = offer.HasValue ? (object)offer.Value : DBNull.Value
+                        });
+                        command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
+                        command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
+                        command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
+                        command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
+
+                        var cursorParam = new OracleParameter("p_cursor", OracleDbType.RefCursor)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(cursorParam);
+
+                        await command.ExecuteNonQueryAsync();
+
+                        using (var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                try
+                                {
+                                    var item = new OfferRepoData
+                                    {
+                                        BRANCHNO = reader.GetInt32("BRANCHNO"),
+                                        MARKET_NAME = !reader.IsDBNull("MARKET_NAME") ? reader.GetString("MARKET_NAME") : null,
+                                        OFFER_NO = reader.GetInt32("OFFER_NO"),
+                                        OFFER_DESC = !reader.IsDBNull("OFFER_DESC") ? reader.GetString("OFFER_DESC") : null,
+                                        NetQty = reader.GetDecimal("NetQty"),
+                                        Total = reader.GetDecimal("Total"),
+                                        ReturnQty = reader.GetDecimal("ReturnQty"),
+                                        ReturnAmount = reader.GetDecimal("ReturnAmount"),
+                                        OFFER_START_DATE = !reader.IsDBNull("OFFER_START_DATE") ? reader.GetDateTime("OFFER_START_DATE") : null,
+                                        OFFER_END_DATE = !reader.IsDBNull("OFFER_END_DATE") ? reader.GetDateTime("OFFER_END_DATE") : null,
+                                        FIRST_SALE_DATE = !reader.IsDBNull("FIRST_SALE_DATE") ? reader.GetDateTime("FIRST_SALE_DATE") : null,
+                                        LAST_SALE_DATE = !reader.IsDBNull("LAST_SALE_DATE") ? reader.GetDateTime("LAST_SALE_DATE") : null
+                                    };
+
+                                    data.Add(item);
+                                }
+                                catch (Exception ex)
+                                {
+                                    _logger.LogError(ex, $"Error processing row for branch {branch_no}");
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"Error getting offer data for branch {branch_no}: {ex.Message}");
+            }
+
+            return data;
+        }
+        private void ProcessOfferStatus(List<OfferRepoData> allData, string from_date, string to_date)
+        {
+            try
+            {
+                // تحويل تواريخ البحث إلى DateTime
+                var queryFromDate = DateTime.ParseExact(from_date, "dd/MM/yyyy", CultureInfo.InvariantCulture);
+                var queryToDate = DateTime.ParseExact(to_date, "dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+                foreach (var item in allData)
+                {
+                    if (item.OFFER_START_DATE.HasValue && item.OFFER_END_DATE.HasValue)
+                    {
+                        // تحديد حالة العرض بناءً على تواريخ البحث
+                        if (queryToDate < item.OFFER_START_DATE.Value)
+                        {
+                            item.OfferStatus = OfferStatus.NotStarted;
+                        }
+                        else if (queryFromDate > item.OFFER_END_DATE.Value)
+                        {
+                            item.OfferStatus = OfferStatus.Ended;
+                        }
+                        else if (queryFromDate <= item.OFFER_END_DATE.Value && queryToDate >= item.OFFER_START_DATE.Value)
+                        {
+                            item.OfferStatus = OfferStatus.Active;
+                        }
+                    }
+                    else
+                    {
+                        // إذا لم تكن التواريخ متوفرة، اجعل الحالة غير معروفة
+                        item.OfferStatus = OfferStatus.Active; // أو يمكن إضافة حالة Unknown
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error processing offer status for date range {FromDate} to {ToDate}", from_date, to_date);
+
+                // في حالة حدوث خطأ في تحويل التواريخ، قم بتعيين حالة افتراضية لجميع العروض
+                foreach (var item in allData)
+                {
+                    if (item.OfferStatus == default(OfferStatus))
+                    {
+                        // تعيين حالة افتراضية بناءً على التاريخ الحالي إذا كانت تواريخ العرض متوفرة
+                        if (item.OFFER_START_DATE.HasValue && item.OFFER_END_DATE.HasValue)
+                        {
+                            var today = DateTime.Today;
+                            if (today < item.OFFER_START_DATE.Value.Date)
+                            {
+                                item.OfferStatus = OfferStatus.NotStarted;
+                            }
+                            else if (today > item.OFFER_END_DATE.Value.Date)
+                            {
+                                item.OfferStatus = OfferStatus.Ended;
+                            }
+                            else
+                            {
+                                item.OfferStatus = OfferStatus.Active;
+                            }
+                        }
+                        else
+                        {
+                            // إذا لم تكن تواريخ العرض متوفرة، اجعل الحالة نشطة افتراضياً
+                            item.OfferStatus = OfferStatus.Active;
+                        }
+                    }
+                }
+
+                // تسجيل عدد العناصر التي تم معالجتها
+                _logger.LogInformation("Applied fallback offer status processing for {ItemCount} items", allData.Count);
+            }
+        }
+
         [HttpPost]
         public async Task<IActionResult> GetOfferData([FromBody] OfferSearchModel searchModel)
         {
-            _logger.LogInformation($"GetOfferData method called with parameters: offer={searchModel?.offer}, v_year={searchModel?.v_year}, branch_nos={string.Join(",", searchModel?.branch_nos ?? new List<int>())}, from_date={searchModel?.from_date}, to_date={searchModel?.to_date}");
+            _logger.LogInformation($"GetOfferData method called with {searchModel?.branch_nos?.Count ?? 0} branches");
 
             if (searchModel == null)
             {
@@ -133,47 +296,84 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 var allData = new List<OfferRepoData>();
-                foreach (var branch in searchModel.branch_nos)
-                {
-                    var branchData = await GetOfferRepoData(
-                        searchModel.offer,
-                        searchModel.v_year,
-                        branch,
-                        searchModel.from_date,
-                        searchModel.to_date
-                    );
-                    allData.AddRange(branchData);
-                }
+                var totalBranches = searchModel.branch_nos.Count;
 
-                // Parse query dates
-                var queryFromDate = DateTime.ParseExact(searchModel.from_date, "dd/MM/yyyy", CultureInfo.InvariantCulture);
-                var queryToDate = DateTime.ParseExact(searchModel.to_date, "dd/MM/yyyy", CultureInfo.InvariantCulture);
+                _logger.LogInformation($"Processing {totalBranches} branches in batches of {MAX_BRANCHES_PER_BATCH}");
 
-                foreach (var item in allData)
+                // معالجة الفروع على دفعات لتجنب استنزاف الموارد
+                for (int i = 0; i < totalBranches; i += MAX_BRANCHES_PER_BATCH)
                 {
-                    if (item.OFFER_START_DATE.HasValue && item.OFFER_END_DATE.HasValue)
+                    var batchBranches = searchModel.branch_nos.Skip(i).Take(MAX_BRANCHES_PER_BATCH).ToList();
+                    _logger.LogInformation($"Processing batch {(i / MAX_BRANCHES_PER_BATCH) + 1}, branches: {string.Join(",", batchBranches)}");
+
+                    var semaphore = new SemaphoreSlim(MAX_CONCURRENT_BRANCHES, MAX_CONCURRENT_BRANCHES);
+                    var batchTasks = batchBranches.Select(async branch =>
                     {
-                        // Set query-based status
-                        if (queryToDate < item.OFFER_START_DATE.Value)
+                        await semaphore.WaitAsync();
+                        try
                         {
-                            item.OfferStatus = OfferStatus.NotStarted;
+                            return await GetOfferRepoDataAsync(
+                                searchModel.offer,
+                                searchModel.v_year,
+                                branch,
+                                searchModel.from_date,
+                                searchModel.to_date
+                            );
                         }
-                        else if (queryFromDate > item.OFFER_END_DATE.Value)
+                        catch (Exception ex)
                         {
-                            item.OfferStatus = OfferStatus.Ended;
+                            _logger.LogError(ex, $"Error processing branch {branch}");
+                            return new List<OfferRepoData>();
                         }
-                        else if (queryFromDate <= item.OFFER_END_DATE.Value && queryToDate >= item.OFFER_START_DATE.Value)
+                        finally
                         {
-                            item.OfferStatus = OfferStatus.Active;
+                            semaphore.Release();
+                        }
+                    }).ToArray();
+
+                    // انتظار الدفعة الحالية
+                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(TIMEOUT_SECONDS)))
+                    {
+                        try
+                        {
+                            var batchResults = await Task.WhenAll(batchTasks);
+
+                            foreach (var branchData in batchResults)
+                            {
+                                if (branchData != null && branchData.Any())
+                                {
+                                    allData.AddRange(branchData);
+                                }
+                            }
+
+                            _logger.LogInformation($"Completed batch {(i / MAX_BRANCHES_PER_BATCH) + 1}, total records so far: {allData.Count}");
+
+                            // إضافة تأخير قصير بين الدفعات لتخفيف الحمولة على قاعدة البيانات
+                            if (i + MAX_BRANCHES_PER_BATCH < totalBranches)
+                            {
+                                await Task.Delay(1000); // ثانية واحدة
+                            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            _logger.LogWarning("Batch operation timed out after {TimeoutSeconds} seconds", TIMEOUT_SECONDS);
+                            return StatusCode(408, $"انتهت مهلة الانتظار. تم معالجة {allData.Count} سجل من {i + batchBranches.Count} فرع. يرجى تقليل عدد الأسواق أو الفترة الزمنية");
                         }
                     }
                 }
 
-                // Add dates to ViewBag for display
+                // معالجة حالة العروض
+                ProcessOfferStatus(allData, searchModel.from_date, searchModel.to_date);
+
+                // إضافة معلومات للعرض
                 ViewBag.Year = searchModel.v_year;
                 ViewBag.QueryFromDate = searchModel.from_date;
                 ViewBag.QueryToDate = searchModel.to_date;
                 ViewBag.TodayDate = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                ViewBag.ProcessedBranches = totalBranches;
+                ViewBag.TotalRecords = allData.Count;
+
+                _logger.LogInformation($"Successfully processed all {totalBranches} branches, total records: {allData.Count}");
 
                 return PartialView("_OfferDataPartial", allData);
             }
@@ -263,153 +463,103 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        private async Task<List<OfferRepoData>> GetOfferRepoData(int? offer, int v_year, int branch_no, string from_date, string to_date)
+        private async Task<List<OfferRepoData>> GetOfferRepoDataAsync(int? offer, int v_year, int branch_no, string from_date, string to_date)
         {
             var data = new List<OfferRepoData>();
-
-            _logger.LogInformation($"Executing offer report stored procedure with: Offer: {offer}, Year: {v_year}, Branch: {branch_no}, From: {from_date}, To: {to_date}");
 
             try
             {
                 using (var connection = new OracleConnection(_connectionString))
                 {
-                    try
+                    // تحسين إعدادات الاتصال
+                    await connection.OpenAsync();
+
+                    var lastReceiptDate = await GetLastReceiptDate(branch_no);
+
+                    if (lastReceiptDate.HasValue && DateTime.TryParseExact(to_date, "dd/MM/yyyy", null, DateTimeStyles.None, out DateTime toDateParsed))
                     {
-                        await connection.OpenAsync();
-                        _logger.LogInformation("Database connection opened successfully");
-                        var lastReceiptDate = await GetLastReceiptDate(branch_no);
-
-                        if (lastReceiptDate.HasValue && DateTime.TryParseExact(to_date, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime toDateParsed))
+                        if (toDateParsed.Date > lastReceiptDate.Value.Date)
                         {
-                            if (toDateParsed.Date > lastReceiptDate.Value.Date)
-                            {
-                                var msg = $"⚠️ التاريخ المحدد ({to_date}) أكبر من آخر تاريخ محدث للبيانات في هذا السوق ({lastReceiptDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
-                                _logger.LogWarning(msg);
-                                throw new Exception(msg); // يمكنك أيضاً إرجاع رسالة بدلاً من الرمي لو بتحب
-                            }
+                            var msg = $"⚠️ التاريخ المحدد ({to_date}) أكبر من آخر تاريخ محدث للبيانات في السوق {branch_no} ({lastReceiptDate.Value:dd/MM/yyyy})";
+                            _logger.LogWarning(msg);
+                            return data; // إرجاع قائمة فارغة بدلاً من رمي استثناء
                         }
+                    }
 
-                        using (var command = new OracleCommand("COMMDIV.GET_OFFER_REPORT_DATA", connection))
+                    using (var command = new OracleCommand("COMMDIV.GET_OFFER_REPORT_DATA", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.CommandTimeout = 300; // 5 دقائق timeout للكوماند المفرد
+
+                        // إضافة المعاملات
+                        command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32)
                         {
-                            command.CommandType = CommandType.StoredProcedure;
+                            Value = offer.HasValue ? (object)offer.Value : DBNull.Value
+                        });
+                        command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
+                        command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
+                        command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
+                        command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
 
-                            // إضافة المعاملات
-                            command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32)
+                        var cursorParam = new OracleParameter("p_cursor", OracleDbType.RefCursor)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(cursorParam);
+
+                        await command.ExecuteNonQueryAsync();
+
+                        using (var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader())
+                        {
+                            int recordCount = 0;
+                            while (await reader.ReadAsync())
                             {
-                                Value = offer.HasValue ? (object)offer.Value : DBNull.Value
-                            });
-                            command.Parameters.Add(new OracleParameter("p_v_year", OracleDbType.Int32) { Value = v_year });
-                            command.Parameters.Add(new OracleParameter("p_branch_no", OracleDbType.Int32) { Value = branch_no });
-                            command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Varchar2) { Value = from_date });
-                            command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Varchar2) { Value = to_date });
-
-                            // إضافة معامل الخرج (Cursor)
-                            var cursorParam = new OracleParameter("p_cursor", OracleDbType.RefCursor);
-                            cursorParam.Direction = ParameterDirection.Output;
-                            command.Parameters.Add(cursorParam);
-
-                            // تسجيل جميع المعاملات للتشخيص
-                            foreach (OracleParameter param in command.Parameters)
-                            {
-                                if (param.Direction != ParameterDirection.Output)
+                                try
                                 {
-                                    _logger.LogInformation($"Parameter: {param.ParameterName} = {param.Value}");
-                                }
-                            }
-
-                            try
-                            {
-                                await command.ExecuteNonQueryAsync();
-
-                                // الحصول على البيانات من Cursor
-                                using (var reader = ((OracleRefCursor)cursorParam.Value).GetDataReader())
-                                {
-                                    _logger.LogInformation("Stored procedure executed successfully, processing results");
-
-                                    int rowCount = 0;
-                                    while (await reader.ReadAsync())
+                                    var item = new OfferRepoData
                                     {
-                                        try
-                                        {
-                                            rowCount++;
-                                            var item = new OfferRepoData
-                                            {
-                                                BRANCHNO = reader.GetInt32("BRANCHNO"),
-                                                MARKET_NAME = !reader.IsDBNull("MARKET_NAME") ? reader.GetString("MARKET_NAME") : null,
-                                                OFFER_NO = reader.GetInt32("OFFER_NO"),
-                                                OFFER_DESC = !reader.IsDBNull("OFFER_DESC") ? reader.GetString("OFFER_DESC") : null,
-                                                NetQty = reader.GetDecimal("NetQty"),
-                                                Total = reader.GetDecimal("Total"),
-                                                ReturnQty = reader.GetDecimal("ReturnQty"),
-                                                ReturnAmount = reader.GetDecimal("ReturnAmount"),
-                                                OFFER_START_DATE = !reader.IsDBNull("OFFER_START_DATE") ? reader.GetDateTime("OFFER_START_DATE") : (DateTime?)null,
-                                                OFFER_END_DATE = !reader.IsDBNull("OFFER_END_DATE") ? reader.GetDateTime("OFFER_END_DATE") : (DateTime?)null,
-                                                FIRST_SALE_DATE = !reader.IsDBNull("FIRST_SALE_DATE") ? reader.GetDateTime("FIRST_SALE_DATE") : (DateTime?)null,
-                                                LAST_SALE_DATE = !reader.IsDBNull("LAST_SALE_DATE") ? reader.GetDateTime("LAST_SALE_DATE") : (DateTime?)null
-                                            };
+                                        BRANCHNO = reader.GetInt32("BRANCHNO"),
+                                        MARKET_NAME = !reader.IsDBNull("MARKET_NAME") ? reader.GetString("MARKET_NAME") : null,
+                                        OFFER_NO = reader.GetInt32("OFFER_NO"),
+                                        OFFER_DESC = !reader.IsDBNull("OFFER_DESC") ? reader.GetString("OFFER_DESC") : null,
+                                        NetQty = reader.GetDecimal("NetQty"),
+                                        Total = reader.GetDecimal("Total"),
+                                        ReturnQty = reader.GetDecimal("ReturnQty"),
+                                        ReturnAmount = reader.GetDecimal("ReturnAmount"),
+                                        OFFER_START_DATE = !reader.IsDBNull("OFFER_START_DATE") ? reader.GetDateTime("OFFER_START_DATE") : null,
+                                        OFFER_END_DATE = !reader.IsDBNull("OFFER_END_DATE") ? reader.GetDateTime("OFFER_END_DATE") : null,
+                                        FIRST_SALE_DATE = !reader.IsDBNull("FIRST_SALE_DATE") ? reader.GetDateTime("FIRST_SALE_DATE") : null,
+                                        LAST_SALE_DATE = !reader.IsDBNull("LAST_SALE_DATE") ? reader.GetDateTime("LAST_SALE_DATE") : null
+                                    };
 
-                                            data.Add(item);
-                                        }
-                                        catch (Exception ex)
-                                        {
-                                            _logger.LogError(ex, $"Error processing row {rowCount}: {ex.Message}");
-                                            continue;
-                                        }
-                                    }
-
-                                    _logger.LogInformation($"Retrieved {data.Count} records successfully");
-
-                                    // جلب آخر تاريخ إيصال لكل عنصر في البيانات
-                                   
-
+                                    data.Add(item);
+                                    recordCount++;
                                 }
-                            }
-                            catch (OracleException ex)
-                            {
-                                _logger.LogError(ex, $"Oracle exception during stored procedure execution: {ex.Message}, Error Code: {ex.ErrorCode}");
-
-                                if (ex.ErrorCode == 6550 || ex.Message.Contains("ORA-"))
+                                catch (Exception ex)
                                 {
-                                    _logger.LogError($"Oracle SQL error: {ex.Message}");
+                                    _logger.LogError(ex, $"Error processing row {recordCount + 1} for branch {branch_no}");
+                                    continue;
                                 }
-                                else if (ex.ErrorCode == 3113 || ex.ErrorCode == 3114 || ex.ErrorCode == 12541)
-                                {
-                                    _logger.LogError("Database connection error - please check if the database is accessible");
-                                }
+                            }
 
-                                throw new Exception($"خطأ في تنفيذ البروسيجر: {ex.Message}, رمز الخطأ: {ex.ErrorCode}", ex);
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.LogError(ex, $"General exception during stored procedure execution: {ex.Message}");
-                                throw new Exception($"خطأ غير متوقع أثناء تنفيذ البروسيجر: {ex.Message}", ex);
-                            }
+                            _logger.LogDebug($"Branch {branch_no}: Retrieved {recordCount} records");
                         }
-                    }
-                    catch (OracleException ex)
-                    {
-                        _logger.LogError(ex, $"Oracle connection error: {ex.Message}, Error Code: {ex.ErrorCode}");
-                        throw new Exception($"خطأ في الاتصال بقاعدة البيانات: {ex.Message}, رمز الخطأ: {ex.ErrorCode}", ex);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, $"General connection error: {ex.Message}");
-                        throw new Exception($"خطأ غير متوقع أثناء الاتصال بقاعدة البيانات: {ex.Message}", ex);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Final error in GetOfferRepoData: {ex.Message}");
-                throw;
+                _logger.LogError(ex, $"Error getting offer data for branch {branch_no}: {ex.Message}");
+                // إرجاع قائمة فارغة بدلاً من رمي استثناء
             }
 
             return data;
         }
+
         [HttpPost]
         public async Task<IActionResult> GetCompanyData([FromBody] OfferSearchModel searchModel)
         {
-            _logger.LogInformation($"GetCompanyData method called with parameters: v_year={searchModel?.v_year}, branch_nos={string.Join(",", searchModel?.branch_nos ?? new List<int>())}, from_date={searchModel?.from_date}, to_date={searchModel?.to_date}, offer={searchModel?.offer}");
+            _logger.LogInformation($"GetCompanyData method called with {searchModel?.branch_nos?.Count ?? 0} branches");
 
             if (searchModel == null)
             {
@@ -423,64 +573,116 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                var companies = new List<CompanyViewModel>();
+                var companyDict = new Dictionary<int, CompanyViewModel>();
+                var totalBranches = searchModel.branch_nos.Count;
 
-                foreach (var branch in searchModel.branch_nos)
+                _logger.LogInformation($"Processing {totalBranches} branches for company data in batches");
+
+                // معالجة الفروع على دفعات
+                for (int i = 0; i < totalBranches; i += MAX_BRANCHES_PER_BATCH)
                 {
-                    var branchCompanies = await GetCompanyReportData(
-                        searchModel.v_year,
-                        branch,
-                        searchModel.from_date,
-                        searchModel.to_date,
-                        searchModel.offer
-                    );
+                    var batchBranches = searchModel.branch_nos.Skip(i).Take(MAX_BRANCHES_PER_BATCH).ToList();
+                    _logger.LogInformation($"Processing company data batch {(i / MAX_BRANCHES_PER_BATCH) + 1}");
 
-                    // دمج نتائج الشركات من فروع مختلفة
-                    foreach (var company in branchCompanies)
+                    var semaphore = new SemaphoreSlim(MAX_CONCURRENT_BRANCHES, MAX_CONCURRENT_BRANCHES);
+                    var batchTasks = batchBranches.Select(async branch =>
                     {
-                        var existingCompany = companies.FirstOrDefault(c => c.CompanyCode == company.CompanyCode);
-                        if (existingCompany == null)
+                        await semaphore.WaitAsync();
+                        try
                         {
-                            companies.Add(company);
+                            return await GetCompanyReportData(
+                                searchModel.v_year,
+                                branch,
+                                searchModel.from_date,
+                                searchModel.to_date,
+                                searchModel.offer
+                            );
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            // دمج البيانات للشركة الموجودة
-                            existingCompany.TotalDifference += company.TotalDifference;
-                            existingCompany.TotalCompanyShare += company.TotalCompanyShare;
-                            existingCompany.TotalMCEShare += company.TotalMCEShare;
-                            existingCompany.TotalReturnedItems += company.TotalReturnedItems;
-                            existingCompany.OffersCount += company.OffersCount;
+                            _logger.LogError(ex, $"Error processing company data for branch {branch}");
+                            return new List<CompanyViewModel>();
+                        }
+                        finally
+                        {
+                            semaphore.Release();
+                        }
+                    }).ToArray();
 
-                            // دمج عروض الشركة
-                            foreach (var offerData in company.OfferData)
+                    using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(TIMEOUT_SECONDS)))
+                    {
+                        try
+                        {
+                            var batchResults = await Task.WhenAll(batchTasks);
+
+                            // دمج نتائج الدفعة الحالية
+                            foreach (var branchCompanies in batchResults)
                             {
-                                var existingOffer = existingCompany.OfferData.FirstOrDefault(o => o.OfferNo == offerData.OfferNo);
-                                if (existingOffer == null)
+                                foreach (var company in branchCompanies)
                                 {
-                                    existingCompany.OfferData.Add(offerData);
-                                }
-                                else
-                                {
-                                    existingOffer.Difference += offerData.Difference;
-                                    existingOffer.CompanyShare += offerData.CompanyShare;
-                                    existingOffer.MCEShare += offerData.MCEShare;
-                                    existingOffer.SoldItems += offerData.SoldItems;
-                                    existingOffer.ReturnedItems += offerData.ReturnedItems;
+                                    if (!companyDict.ContainsKey(company.CompanyCode))
+                                    {
+                                        companyDict[company.CompanyCode] = new CompanyViewModel
+                                        {
+                                            CompanyCode = company.CompanyCode,
+                                            CompanyName = company.CompanyName,
+                                            OfferData = new List<CompanyOfferData>()
+                                        };
+                                    }
+
+                                    var existingCompany = companyDict[company.CompanyCode];
+                                    existingCompany.TotalDifference += company.TotalDifference;
+                                    existingCompany.TotalCompanyShare += company.TotalCompanyShare;
+                                    existingCompany.TotalMCEShare += company.TotalMCEShare;
+                                    existingCompany.TotalReturnedItems += company.TotalReturnedItems;
+                                    existingCompany.OffersCount += company.OffersCount;
+
+                                    // دمج بيانات العروض
+                                    foreach (var offerData in company.OfferData)
+                                    {
+                                        var existingOffer = existingCompany.OfferData.FirstOrDefault(o => o.OfferNo == offerData.OfferNo);
+                                        if (existingOffer == null)
+                                        {
+                                            existingCompany.OfferData.Add(offerData);
+                                        }
+                                        else
+                                        {
+                                            existingOffer.Difference += offerData.Difference;
+                                            existingOffer.CompanyShare += offerData.CompanyShare;
+                                            existingOffer.MCEShare += offerData.MCEShare;
+                                            existingOffer.SoldItems += offerData.SoldItems;
+                                            existingOffer.ReturnedItems += offerData.ReturnedItems;
+                                        }
+                                    }
                                 }
                             }
+
+                            _logger.LogInformation($"Completed company data batch {(i / MAX_BRANCHES_PER_BATCH) + 1}, total companies so far: {companyDict.Count}");
+
+                            // تأخير قصير بين الدفعات
+                            if (i + MAX_BRANCHES_PER_BATCH < totalBranches)
+                            {
+                                await Task.Delay(1000);
+                            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            _logger.LogWarning("Company data batch operation timed out");
+                            return StatusCode(408, $"انتهت مهلة الانتظار. تم معالجة {companyDict.Count} شركة من {i + batchBranches.Count} فرع");
                         }
                     }
                 }
 
-                // ترتيب الشركات حسب إجمالي الفروقات تنازلياً
-                companies = companies.OrderByDescending(c => c.TotalDifference).ToList();
+                var companies = companyDict.Values.OrderByDescending(c => c.TotalDifference).ToList();
 
-                // Add dates to ViewBag for display
                 ViewBag.Year = searchModel.v_year;
                 ViewBag.QueryFromDate = searchModel.from_date;
                 ViewBag.QueryToDate = searchModel.to_date;
                 ViewBag.TodayDate = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                ViewBag.ProcessedBranches = totalBranches;
+                ViewBag.TotalCompanies = companies.Count;
+
+                _logger.LogInformation($"Successfully processed all {totalBranches} branches, total companies: {companies.Count}");
 
                 return PartialView("_CompanyDataPartial", companies);
             }
@@ -490,6 +692,8 @@ namespace MCE_Electronic_Orders.Controllers
                 return StatusCode(500, $"خطأ في استرجاع بيانات الشركات: {ex.Message}");
             }
         }
+
+
         private async Task<List<CompanyViewModel>> GetCompanyReportData(int v_year, int branch_no, string from_date, string to_date, int? offer = null)
         {
             var companies = new List<CompanyViewModel>();
@@ -796,6 +1000,11 @@ namespace MCE_Electronic_Orders.Controllers
 
             return companyDict.Values.ToList();
         }
+
+
+
+
+
 
         // دوال مساعدة لتحويل البيانات بأمان
         private int SafeConvertToInt32(IDataReader reader, int columnIndex, string columnName, int rowNumber, List<DetailedErrorInfo> errorDetails)
