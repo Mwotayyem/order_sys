@@ -85,26 +85,26 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         offers.Add(new OfferDetailsModel
                         {
-                            // مطابقة أسماء الأعمدة مع البروسيجر الجديد
                             BranchCode = Convert.ToInt32(reader["BRANCH_CODE"]),
                             MarketName = reader["MARKET_NAME"].ToString(),
                             OfferId = Convert.ToInt32(reader["OFFER_NO"]),
                             OfferDesc = reader["OFFER_DESC"].ToString(),
                             ItemNo = reader["ITEM_CODE"].ToString(),
                             ItemShortName = reader["ITEM_NAME"].ToString(),
-                            ItemCurrentPrice = Convert.ToDecimal(reader["CURRENT_PRICE"]),
-                            ItemOfferPrice = Convert.ToDecimal(reader["OFFER_PRICE"]),
+                            ItemCurrentPrice = reader["CURRENT_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["CURRENT_PRICE"]),
+                            ItemOfferPrice = reader["OFFER_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["OFFER_PRICE"]),
                             CompanyCode = Convert.ToInt32(reader["COMPANY_CODE"]),
                             CompanyName = reader["COMPANY_NAME"].ToString(),
-                            ItemQuantity = Convert.ToInt32(reader["TOTAL_QTY"]),
-                            TotalProfit = Convert.ToDecimal(reader["TOTAL_PROFIT"]),
-                            TotalCompanyCost = Convert.ToDecimal(reader["COMPANY_SHARE"]),
-                            TotalMceCost = Convert.ToDecimal(reader["MCE_SHARE"]),
-                            OfferStartDate = Convert.ToDateTime(reader["OFFER_START_DATE"]),
-                            OfferEndDate = Convert.ToDateTime(reader["OFFER_END_DATE"]),
-                            FirstSaleDate = Convert.ToDateTime(reader["FIRST_SALE_DATE"]),
-                            LastSaleDate = Convert.ToDateTime(reader["LAST_SALE_DATE"])
+                            ItemQuantity = reader["TOTAL_QTY"] == DBNull.Value ? 0 : Convert.ToInt32(reader["TOTAL_QTY"]),
+                            TotalProfit = reader["TOTAL_PROFIT"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TOTAL_PROFIT"]),
+                            TotalCompanyCost = reader["COMPANY_SHARE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["COMPANY_SHARE"]),
+                            TotalMceCost = reader["MCE_SHARE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["MCE_SHARE"]),
+                            OfferStartDate = reader["OFFER_START_DATE"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["OFFER_START_DATE"]),
+                            OfferEndDate = reader["OFFER_END_DATE"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["OFFER_END_DATE"]),
+                            FirstSaleDate = reader["FIRST_SALE_DATE"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["FIRST_SALE_DATE"]),
+                            LastSaleDate = reader["LAST_SALE_DATE"] == DBNull.Value ? DateTime.MinValue : Convert.ToDateTime(reader["LAST_SALE_DATE"])
                         });
+
                     }
                 }
             }

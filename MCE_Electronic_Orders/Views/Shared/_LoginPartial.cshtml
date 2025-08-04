@@ -80,14 +80,14 @@
                                     </li>
                                 }
 
-                                @if (User.Identity.IsAuthenticated &&  User.IsInRole("admin") )
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.IsInRole("store_sarf"))
                                 {
                                     <li class="nav-item dropdown DDL">
                                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                            الصرف
                                         </a>
                                         <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                            @if  (User.IsInRole("admin"))
+                                            @if (User.IsInRole("admin") || User.IsInRole("store_sarf"))
                                             {
                                                 <a class="dropdown-item" asp-controller="Supplier" asp-action="index">شاشة الصرف</a>
                                             }
