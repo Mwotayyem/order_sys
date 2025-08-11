@@ -26,6 +26,7 @@ namespace MCE_Electronic_Orders.Models
         public List<GroupViewModel> Groups { get; set; } = new List<GroupViewModel>();
         public string SelectedGroup { get; set; }
         public string ItemAge { get; set; }
+        public decimal CostPrice { get; set; }
 
     }
 }

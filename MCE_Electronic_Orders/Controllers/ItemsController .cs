@@ -724,9 +724,19 @@ public class ItemsController : Controller
                                 viewModel.ItemNo = reader["ITEM_CODE"].ToString();
                                 viewModel.ItemCode = reader["ITEM_BARCODE"].ToString();
                                 viewModel.ItemName = reader["SHORT_NAME"].ToString();
+
+                                // جلب سعر التكلفة من CommdivViews
+                                var costData = _context.CommdivViews
+                                    .AsNoTracking()
+                                    .Where(i => i.ItemCode == viewModel.ItemNo)
+                                    .Select(i => i.COST_PRICE)
+                                    .FirstOrDefault();
+
+                                viewModel.CostPrice = costData ?? 0;
+
                                 foundItem = true;
                             }
-                                
+
                             decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
                             decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
                             var ageQuery = @"
