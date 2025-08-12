@@ -936,6 +936,12 @@ namespace MCE_Electronic_Orders.Controllers
                         TempData["Error"] = $"تعذر الاتصال بالنظام الخارجي للتحقق من الرقم الوطني (الخطأ: {response?.Status.ToString() ?? "null"})";
                         return RedirectToAction("BeneficiariesComrades");
                     }
+                    // التحقق من وجود الرقم في الجدولين (الأساسي والباك أب)
+                    if (IsNationalIdExistsInBothTables(beneficiary.NationalId))
+                    {
+                        TempData["Error"] = "هذا الرقم الوطني موجود مسبقاً في النظام (الجدول الحالي أو orange_cards_BACKUP)";
+                        return RedirectToAction("BeneficiariesComrades");
+                    }
 
 
                     // إضافة المستفيد إلى قاعدة البيانات
@@ -971,6 +977,26 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("BeneficiariesComrades");
         }
 
+        private bool IsNationalIdExistsInBothTables(string nationalId)
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                var command = new OracleCommand(@"
+            SELECT COUNT(*) 
+            FROM (
+                SELECT NATIONAL_ID FROM COMMDIV.orange_cards
+                UNION
+                SELECT NATIONAL_ID FROM COMMDIV.orange_cards_BACKUP
+            ) t
+            WHERE t.NATIONAL_ID = :nationalId", connection);
+
+                command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+
+                var count = Convert.ToInt32(command.ExecuteScalar());
+                return count > 0;
+            }
+        }
 
 
         [HttpPost]
