@@ -33,6 +33,14 @@
             font-size: 12px;
             font-weight: bold;
             color: #333;
+            text-align: center;
+        }
+
+        .copy-type {
+            font-size: 10px;
+            color: #666;
+            margin-top: 2px;
+            font-weight: normal;
         }
 
         .repeat-print-notice {
@@ -123,7 +131,6 @@
                 flex: 1;
                 max-width: 200px;
                 font-size: 15px;
-
             }
 
                 .signatures > div > div {
@@ -210,188 +217,199 @@
         var lastFourDigits = Model.ReceiptNo.Length >= 4 ?
         Model.ReceiptNo.Substring(Model.ReceiptNo.Length - 4) :
         Model.ReceiptNo;
+
+        // أنواع النسخ
+        var copyTypes = new string[] { "نسخة المستودعات", "نسخة الشركة", "نسخة السوق" };
     }
 
-    @for (int pageIndex = 0; pageIndex < totalPages; pageIndex++)
+    @* طباعة 3 نسخ للوثيقة كاملة *@
+    @for (int copyIndex = 0; copyIndex < 3; copyIndex++)
     {
-        var startIndex = pageIndex * itemsPerPage;
-        var endIndex = Math.Min(startIndex + itemsPerPage, totalItems);
-        var pageItems = Model.Items.Skip(startIndex).Take(endIndex - startIndex).ToList();
-        var pageTotal = pageItems.Sum(x => x.Total);
-        var currentPage = pageIndex + 1;
+        @for (int pageIndex = 0; pageIndex < totalPages; pageIndex++)
+        {
+            var startIndex = pageIndex * itemsPerPage;
+            var endIndex = Math.Min(startIndex + itemsPerPage, totalItems);
+            var pageItems = Model.Items.Skip(startIndex).Take(endIndex - startIndex).ToList();
+            var pageTotal = pageItems.Sum(x => x.Total);
+            var currentPage = pageIndex + 1;
 
-        <div class="page">
-            <!-- رقم الوصل في أعلى اليمين -->
-            <div class="receipt-number">
-                رقم الوصل: @lastFourDigits
-            </div>
-
-            <!-- إشعار الطباعة المتكررة -->
-            @if (ViewBag.IsRepeatPrint == true)
-            {
-                <div class="repeat-print-notice">
-                    تم طباعة هذا الوصل مسبقاً 
+            <div class="page">
+                <!-- رقم الوصل ونوع النسخة في أعلى اليمين -->
+                <div class="receipt-number">
+                    <div>رقم الوصل: @lastFourDigits</div>
+                    <div class="copy-type">@copyTypes[copyIndex]</div>
                 </div>
-            }
-            
-            <!-- رسالة مخفية للصفحة الأولى فقط -->
-            @if (pageIndex == 0)
-            {
-                <div class="hidden-alert-message" data-alert="@ViewBag.AlertMessage" data-repeat="@ViewBag.IsRepeatPrint"></div>
-            }
 
-            <!-- الترويسة -->
-            <div class="header">
-                <div class="logo"></div>
-                <img src="~/img/image001.png" alt="شعار المؤسسة" class="header-full" />
-                <div class="title">المؤسسة الاستهلاكية العسكرية / المستودعات</div>
-                <div class="subtitle">وصل طلب بضاعة</div>
-                @if (totalPages > 1)
+                <!-- إشعار الطباعة المتكررة -->
+                @if (ViewBag.IsRepeatPrint == true)
                 {
-                    <div style="font-size: 11px; margin-top: 5px;">
-                        صفحة @currentPage من @totalPages
+                    <div class="repeat-print-notice">
+                        تم طباعة هذا الوصل مسبقاً
                     </div>
                 }
-            </div>
-         
-            <!-- معلومات الوصل - تظهر في الصفحة الأولى فقط -->
-            <div class="info-section">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        انا مدير <strong>@Model.MarketName</strong>
-                        قمت بطلب محتويات فاتورة
-                        <strong>@Model.CompanyName</strong> بالوصل رقم <strong dir="ltr">@Model.ReceiptNo</strong>
-                    </div>
-                </div>
-                <div style="text-align: left; margin-top: 10px;">
-                    <div><strong>تاريخ:</strong> @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")</div>
-                    @if (!string.IsNullOrEmpty(Model.StoreNo))
+
+                <!-- رسالة مخفية للصفحة الأولى من النسخة الأولى فقط -->
+                @if (pageIndex == 0 && copyIndex == 0)
+                {
+                    <div class="hidden-alert-message" data-alert="@ViewBag.AlertMessage" data-repeat="@ViewBag.IsRepeatPrint"></div>
+                }
+
+                <!-- الترويسة -->
+                <div class="header">
+                    <div class="logo"></div>
+                    <img src="~/img/image001.png" alt="شعار المؤسسة" class="header-full" />
+                    <div class="title">المؤسسة الاستهلاكية العسكرية / المستودعات</div>
+                    <div class="subtitle">وصل طلب بضاعة</div>
+                    @if (totalPages > 1)
                     {
-                        <div><strong>رقم المستودع:</strong> @Model.StoreNo</div>
-                    }
-                    @if (ViewBag.PrintCount != null)
-                    {
-                        <div class="print-count-info">
-                            عدد مرات الطباعة: @ViewBag.PrintCount
+                        <div style="font-size: 11px; margin-top: 5px;">
+                            صفحة @currentPage من @totalPages
                         </div>
                     }
                 </div>
 
-                <div style="margin: 10px 0;">
-                    بتاريخ <strong>@Model.ReceiptDate.ToString("yyyy/MM/dd")</strong>
-                    بقيمة <strong>@Model.TotalAmount.ToString("F2")</strong> دينار
-                    والمبينة محتوياتها أدناه
-                </div>
-            </div>
-
-            <!-- جدول البيانات -->
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>رقم المادة</th>
-                        <th>اسم المادة</th>
-                        <th>الكمية</th>
-                        <th>سعر البيع</th>
-                        <th>المبلغ الإجمالي</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (int i = 0; i < pageItems.Count; i++)
-                    {
-                        var item = pageItems[i];
-                        var globalIndex = startIndex + i + 1;
-                        <tr>
-                            <td>@globalIndex</td>
-                            <td>@item.ItemCode</td>
-                            <td>@item.ItemName</td>
-                            <td>@item.Quantity.ToString("F0")</td>
-                            <td>@item.SalePrice.ToString("F3")</td>
-                            <td>@item.Total.ToString("F2")</td>
-                        </tr>
-                    }
-                    <tr class="total-row">
-                        <td colspan="5" style="text-align: right; padding-right: 20px;">
-                            <strong>
-                                @if (totalPages > 1 && pageIndex < totalPages - 1)
-                                {
-                                    <span>مجموع الصفحة</span>
-                                }
-                                else
-                                {
-                                    <span>المجموع الكلي</span>
-                                }
-                            </strong>
-                        </td>
-                        <td>
-                            <strong>
-                                @if (totalPages > 1 && pageIndex < totalPages - 1)
-                                {
-                                    <span>@pageTotal.ToString("F2")</span>
-                                }
-                                else
-                                {
-                                    <span>@Model.TotalAmount.ToString("F2")</span>
-                                }
-                            </strong>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- التواقيع - تظهر في الصفحة الأخيرة فقط -->
-            @if (pageIndex == totalPages - 1)
-            {
-                <div class="signatures">
-                    <div style="text-align: center;">
-                        <div><strong><u>مندوب الشركة</u></strong></div>
-                        <div>الرقم:</div>
-                        <div>الاسم:</div>
-                        <div>التوقيع:</div>
-                        <div>التاريخ:</div>
-                    </div>
-
-                    <div style="text-align: center;">
-                        <div><strong><u>مسؤول البقالة</u></strong></div>
-                        <div>الرقم:</div>
-                        <div>الاسم:</div>
-                        <div>التوقيع:</div>
-                        <div>التاريخ:</div>
-                    </div>
-
-                    <div style="text-align: center;">
-                        <div><strong><u>محاسب السوق</u></strong></div>
-                        <div>الرقم:</div>
-                        <div>الاسم:</div>
-                        <div>التوقيع:</div>
-                        <div>التاريخ:</div>
-                    </div>
-
-                    <div class="signature-box last-signature">
-                        <div><strong>مصدق مع الختم الرسمي</strong></div>
-                        <div><strong><u>مدير السوق</u></strong></div>
-                        <div>الرقم:</div>
-                        <div>الاسم:</div>
-                        <div>التوقيع:</div>
-                        <div>التاريخ:</div>
-                    </div>
-                </div>
-            }
-
-            <!-- تذييل الصفحة -->
-            <div class="page-footer">
-                <div class="printed-by">
-                    <strong>طُبع بواسطة:</strong> @ViewBag.CurrentUser
-                    في تاريخ: @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")
-                </div>
-                @if (totalPages > 1)
+                <!-- معلومات الوصل - تظهر في الصفحة الأولى فقط -->
+                @if (pageIndex == 0)
                 {
-                    <div class="page-number">
-                        صفحة @currentPage - @totalPages
+                    <div class="info-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                انا مدير <strong>@Model.MarketName</strong>
+                                قمت بطلب محتويات فاتورة
+                                <strong>@Model.CompanyName</strong> بالوصل رقم <strong dir="ltr">@Model.ReceiptNo</strong>
+                            </div>
+                        </div>
+                        <div style="text-align: left; margin-top: 10px;">
+                            <div><strong>تاريخ:</strong> @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")</div>
+                            @if (!string.IsNullOrEmpty(Model.StoreNo))
+                            {
+                                <div><strong>رقم المستودع:</strong> @Model.StoreNo</div>
+                            }
+                            @if (ViewBag.PrintCount != null)
+                            {
+                                <div class="print-count-info">
+                                    عدد مرات الطباعة: @ViewBag.PrintCount
+                                </div>
+                            }
+                        </div>
+
+                        <div style="margin: 10px 0;">
+                            بتاريخ <strong>@Model.ReceiptDate.ToString("yyyy/MM/dd")</strong>
+                            بقيمة <strong>@Model.TotalAmount.ToString("F2")</strong> دينار
+                            والمبينة محتوياتها أدناه
+                        </div>
                     </div>
                 }
+
+                <!-- جدول البيانات -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>رقم المادة</th>
+                            <th>اسم المادة</th>
+                            <th>الكمية</th>
+                            <th>سعر البيع</th>
+                            <th>المبلغ الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < pageItems.Count; i++)
+                        {
+                            var item = pageItems[i];
+                            var globalIndex = startIndex + i + 1;
+                            <tr>
+                                <td>@globalIndex</td>
+                                <td>@item.ItemCode</td>
+                                <td>@item.ItemName</td>
+                                <td>@item.Quantity.ToString("F0")</td>
+                                <td>@item.SalePrice.ToString("F3")</td>
+                                <td>@item.Total.ToString("F2")</td>
+                            </tr>
+                        }
+                        <tr class="total-row">
+                            <td colspan="5" style="text-align: right; padding-right: 20px;">
+                                <strong>
+                                    @if (totalPages > 1 && pageIndex < totalPages - 1)
+                                    {
+                                        <span>مجموع الصفحة</span>
+                                    }
+                                    else
+                                    {
+                                        <span>المجموع الكلي</span>
+                                    }
+                                </strong>
+                            </td>
+                            <td>
+                                <strong>
+                                    @if (totalPages > 1 && pageIndex < totalPages - 1)
+                                    {
+                                        <span>@pageTotal.ToString("F2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@Model.TotalAmount.ToString("F2")</span>
+                                    }
+                                </strong>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- التواقيع - تظهر في الصفحة الأخيرة فقط -->
+                @if (pageIndex == totalPages - 1)
+                {
+                    <div class="signatures">
+                        <div style="text-align: center;">
+                            <div><strong><u>مندوب الشركة</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <div><strong><u>مسؤول البقالة</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <div><strong><u>محاسب السوق</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div class="signature-box last-signature">
+                            <div><strong>مصدق مع الختم الرسمي</strong></div>
+                            <div><strong><u>مدير السوق</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+                    </div>
+                }
+
+                <!-- تذييل الصفحة -->
+                <div class="page-footer">
+                    <div class="printed-by">
+                        <strong>طُبع بواسطة:</strong> @ViewBag.CurrentUser
+                        في تاريخ: @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")
+                    </div>
+                    @if (totalPages > 1)
+                    {
+                        <div class="page-number">
+                            صفحة @currentPage - @totalPages
+                        </div>
+                    }
+                </div>
             </div>
-        </div>
+        }
     }
 </body>
 </html>

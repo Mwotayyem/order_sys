@@ -180,7 +180,7 @@
                         INNER JOIN ARMYINV.MASTER_STORE ms ON ms.MSS_STNO = si.ITEM_CODE
                         WHERE ms.MSS_STORE = :STORE_NO
                           AND ms.MSS_STNO <> '11033778'
-                          AND NVL(ms.MSS_CQTY, 0) > 0
+                          AND NVL(ms.MSS_CQTY, 0) >= 0
                           AND NVL(UPPER(ms.MSS_STOP), 0) <> 'S'
                     ),
                     store_details AS (
@@ -261,7 +261,7 @@
                         FROM ARMYINV.MASTER_STORE ms
                         WHERE ms.MSS_STNO = '11033778'
                           AND ms.MSS_STORE = :STORE_NO
-                          AND NVL(ms.MSS_CQTY, 0) > 0
+                          AND NVL(ms.MSS_CQTY, 0) >= 0
                           AND NVL(UPPER(ms.MSS_STOP), 0) <> 'S'
                     )
                     SELECT DISTINCT

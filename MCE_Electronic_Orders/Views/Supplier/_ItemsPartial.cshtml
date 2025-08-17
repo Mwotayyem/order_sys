@@ -193,23 +193,29 @@
         });
 
         // دالة البحث عن المادة
-        function searchForItem() {
-            const itemCode = $('#itemCodeSearch').val().trim();
+            function searchForItem() {
+        const itemCode = $('#itemCodeSearch').val().trim();
 
-            if (!itemCode) {
-                alert('يرجى إدخال رقم المادة');
-                $('#itemCodeSearch').focus();
-                return;
-            }
+        if (!itemCode) {
+            alert('يرجى إدخال رقم المادة');
+            $('#itemCodeSearch').focus();
+            return;
+        }
 
-            const searchBtn = $('#searchItemBtn');
-            searchBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
+        const searchBtn = $('#searchItemBtn');
+        searchBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
 
-            // البحث في المواد المتاحة
-    const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
-    const foundItem = items.find(item => item.itemCode == itemCode);
-            setTimeout(() => { // محاكاة التأخير
-                if (foundItem) {
+        // البحث في المواد المتاحة
+        const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
+        const foundItem = items.find(item => item.itemCode === itemCode);
+
+        setTimeout(() => { // محاكاة التأخير
+            if (foundItem) {
+                // التحقق من الكمية
+                if (foundItem.trnBqty <= 0) {
+                    alert('الكمية صفر لا يوجد كمية في المستودع');
+                    $('#itemDetailsContainer').hide();
+                } else {
                     displayItemDetails(foundItem);
                     $('#itemDetailsContainer').show();
                     $('#noResultsMessage').hide();
@@ -218,14 +224,16 @@
                     setTimeout(() => {
                         $('#quantityInput').focus();
                     }, 100);
-                } else {
-                    $('#itemDetailsContainer').hide();
-                    $('#noResultsMessage').show();
                 }
+            } else {
+                $('#itemDetailsContainer').hide();
+                $('#noResultsMessage').show();
+            }
 
-                searchBtn.prop('disabled', false).html('<i class="fas fa-search"></i> بحث');
-            }, 500);
-        }
+            searchBtn.prop('disabled', false).html('<i class="fas fa-search"></i> بحث');
+        }, 500);
+    }
+
 
         // دالة عرض تفاصيل المادة
         function displayItemDetails(item) {
