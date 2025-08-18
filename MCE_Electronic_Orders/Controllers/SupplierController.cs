@@ -181,7 +181,6 @@
                         WHERE ms.MSS_STORE = :STORE_NO
                           AND ms.MSS_STNO <> '11033778'
                           AND NVL(ms.MSS_CQTY, 0) >= 0
-                          AND NVL(UPPER(ms.MSS_STOP), 0) <> 'S'
                     ),
                     store_details AS (
                         SELECT DISTINCT
@@ -262,7 +261,6 @@
                         WHERE ms.MSS_STNO = '11033778'
                           AND ms.MSS_STORE = :STORE_NO
                           AND NVL(ms.MSS_CQTY, 0) >= 0
-                          AND NVL(UPPER(ms.MSS_STOP), 0) <> 'S'
                     )
                     SELECT DISTINCT
                         si.ITEM_CODE,
@@ -334,31 +332,38 @@
                             Console.WriteLine("Query executed, reading results...");
                             while (await reader.ReadAsync())
                             {
-                                items.Add(new ItemViewModel
-                                {
-                                    ItemCode = reader["ITEM_CODE"]?.ToString() ?? string.Empty,
-                                    ItemName = reader["ITEM_NAME"]?.ToString() ?? string.Empty,
-                                    AgreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? string.Empty,
-                                    AgreementNo = reader["AGRMNT_NO"]?.ToString() ?? string.Empty,
+                             var qty = GetSafeDecimal(reader["TRN_BQTY"]);
+var mssStop = reader["MSS_STOP"]?.ToString() ?? string.Empty;
 
-                                    // تحويل آمن للأرقام العشرية
-                                    TrnBqty = GetSafeDecimal(reader["TRN_BQTY"]),
-                                    ItemSalePrice = GetSafeDecimal(reader["ITEM_SALE_PRICE"]),
-                                    TrnCap = GetSafeDecimal(reader["TRN_CAP"]),
-                                    ItemAqabaPrice = GetSafeDecimal(reader["ITEM_AQABA_PRICE"]),
-                                    Jnn = GetSafeDecimal(reader["JNN"]),
+if (qty == 0)
+{
+    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} كميتها صفر لا يوجد كمية في المستودع";
+}
+else if (mssStop.ToUpper() == "S")
+{
+    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} موقوفة";
+}
 
-                                    TrnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty,
+items.Add(new ItemViewModel
+{
+    ItemCode = reader["ITEM_CODE"]?.ToString() ?? string.Empty,
+    ItemName = reader["ITEM_NAME"]?.ToString() ?? string.Empty,
+    AgreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? string.Empty,
+    AgreementNo = reader["AGRMNT_NO"]?.ToString() ?? string.Empty,
+    TrnBqty = qty,
+    ItemSalePrice = GetSafeDecimal(reader["ITEM_SALE_PRICE"]),
+    TrnCap = GetSafeDecimal(reader["TRN_CAP"]),
+    ItemAqabaPrice = GetSafeDecimal(reader["ITEM_AQABA_PRICE"]),
+    Jnn = GetSafeDecimal(reader["JNN"]),
+    TrnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty,
+    TrnExdate = GetSafeDateTime(reader["TRN_EXDATE"]),
+    ReqEndate = GetSafeDateTime(reader["REQ_ENDATE"]),
+    TrnSupplier = reader["TRN_SUPPLIER"]?.ToString() ?? string.Empty,
+    MssStop = mssStop,
+    MohDate = reader["MOH_DATE"]?.ToString() ?? string.Empty,
+    ItemType = reader["ITEM_TYPE"]?.ToString() ?? string.Empty
+});
 
-                                    // تحويل آمن للتواريخ
-                                    TrnExdate = GetSafeDateTime(reader["TRN_EXDATE"]),
-                                    ReqEndate = GetSafeDateTime(reader["REQ_ENDATE"]),
-
-                                    TrnSupplier = reader["TRN_SUPPLIER"]?.ToString() ?? string.Empty,
-                                    MssStop = reader["MSS_STOP"]?.ToString() ?? string.Empty,
-                                    MohDate = reader["MOH_DATE"]?.ToString() ?? string.Empty,
-                                    ItemType = reader["ITEM_TYPE"]?.ToString() ?? string.Empty
-                                });
                             }
                         }
                     }

@@ -193,7 +193,7 @@
         });
 
         // دالة البحث عن المادة
-            function searchForItem() {
+               function searchForItem() {
         const itemCode = $('#itemCodeSearch').val().trim();
 
         if (!itemCode) {
@@ -210,29 +210,29 @@
         const foundItem = items.find(item => item.itemCode === itemCode);
 
         setTimeout(() => { // محاكاة التأخير
-            if (foundItem) {
-                // التحقق من الكمية
-                if (foundItem.trnBqty <= 0) {
-                    alert('الكمية صفر لا يوجد كمية في المستودع');
-                    $('#itemDetailsContainer').hide();
-                } else {
-                    displayItemDetails(foundItem);
-                    $('#itemDetailsContainer').show();
-                    $('#noResultsMessage').hide();
+               if (foundItem) {
+        if (foundItem.trnBqty <= 0) {
+            alert('الكمية صفر لا يوجد كمية في المستودع');
+            $('#itemDetailsContainer').hide();
+        } else if (foundItem.mssStop?.toUpperCase() === 'S') {
+            alert('المادة موقوفة');
+            $('#itemDetailsContainer').hide();
+        } else {
+            displayItemDetails(foundItem);
+            $('#itemDetailsContainer').show();
+            $('#noResultsMessage').hide();
 
-                    // التركيز على حقل الكمية
-                    setTimeout(() => {
-                        $('#quantityInput').focus();
-                    }, 100);
-                }
-            } else {
-                $('#itemDetailsContainer').hide();
-                $('#noResultsMessage').show();
-            }
+            setTimeout(() => {
+                $('#quantityInput').focus();
+            }, 100);
+        }
+    }
+
 
             searchBtn.prop('disabled', false).html('<i class="fas fa-search"></i> بحث');
         }, 500);
     }
+
 
 
         // دالة عرض تفاصيل المادة
