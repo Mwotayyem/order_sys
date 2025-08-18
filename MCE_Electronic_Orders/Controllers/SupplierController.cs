@@ -5,6 +5,7 @@
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.Extensions.Configuration;
     using Oracle.ManagedDataAccess.Client;
+    using Oracle.ManagedDataAccess.Types;
     using System;
     using System.Collections.Generic;
     using System.Data;
@@ -130,240 +131,59 @@
                 {
                     await conn.OpenAsync();
 
-                    // الاستعلام الموحد من الكود المقدم
-                    var itemQuery = @"
-                    WITH supplier_items AS (
-                        SELECT DISTINCT sf.SYS_MINOR AS ITEM_CODE, sf.SYS_DESC AS ITEM_NAME
-                        FROM ARMYGEN.SYSTEMF sf
-                        WHERE sf.SYS_MAJOR = 100
-                          AND sf.SYS_MINOR IN (
-                              SELECT DISTINCT rf1.RF1_STNO
-                              FROM ARMYINV.REQ_FOLLOW1 rf1
-                              INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf1.RF1_LINKNO
-                              WHERE mr.REQ_ENDATE >= SYSDATE
-                                AND mr.REQ_SUPPLIER = :SUPPLIER_NO
-                                AND SUBSTR(rf1.RF1_LINKNO,1,4)||SUBSTR(rf1.RF1_LINKNO,8,3) IN (
-                                    SELECT SUBSTR(AGR_NO,1,4)||SUBSTR(AGR_NO,8,3)
-                                    FROM BRANCHES.AMANAT_AGREEMENTS
-                                )
-                          )
-                    ),
-                    item_barcode_check AS (
-                        SELECT DISTINCT ibc.ITEM_NO, si.ITEM_CODE, si.ITEM_NAME
-                        FROM VOUCHER.ITEM_BARCODE ibc
-                        INNER JOIN supplier_items si ON (ibc.ITEM_BAR = si.ITEM_CODE OR ibc.ITEM_NO = si.ITEM_CODE)
-                    ),
-                    agreements_data AS (
-                        SELECT DISTINCT 
-                            si.ITEM_CODE,
-                            i.SHORT_NAME AS SYS_DESC,
-                            MAX(ag.AGRMNT_NO) AS AGRMNT_NO
-                        FROM supplier_items si
-                        INNER JOIN COMMDIV.AGREEMENT_ITEMS ai ON ai.ITEM_CODE = si.ITEM_CODE
-                        INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
-                        INNER JOIN COMMDIV.ITEMS i ON i.ITEM_CODE = ai.ITEM_CODE
-                        WHERE ag.AGRMNT_COMP_CODE = :SUPPLIER_NO
-                          AND (ag.AGRMNT_END_DATE + 1) >= SYSDATE
-                          AND ag.STATUS = 1
-                        GROUP BY si.ITEM_CODE, i.SHORT_NAME
-                    ),
-                    master_store_data AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE,
-                            ms.MSS_CQTY, 
-                            ms.MSS_PRICE, 
-                            ms.MSS_STORE, 
-                            ms.MSS_EXDATE, 
-                            ms.MSS_CAP, 
-                            ms.MSS_UI
-                        FROM supplier_items si
-                        INNER JOIN ARMYINV.MASTER_STORE ms ON ms.MSS_STNO = si.ITEM_CODE
-                        WHERE ms.MSS_STORE = :STORE_NO
-                          AND ms.MSS_STNO <> '11033778'
-                          AND NVL(ms.MSS_CQTY, 0) >= 0
-                    ),
-                    store_details AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE,
-                            ms.MSS_STOP,
-                            ms.MSS_PRICE AS AQABA_PRICE,
-                            ms.MSS_CQTY,
-                            ROW_NUMBER() OVER (PARTITION BY si.ITEM_CODE ORDER BY ms.MSS_STOP DESC) as rn
-                        FROM supplier_items si
-                        INNER JOIN ARMYINV.MASTER_STORE ms ON ms.MSS_STNO = si.ITEM_CODE
-                        WHERE ms.MSS_STORE = :STORE_NO
-                    ),
-                    agreement_end_date AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE,
-                            mr.REQ_ENDATE
-                        FROM supplier_items si
-                        INNER JOIN (
-                            SELECT 
-                                rf1.RF1_STNO,
-                                MAX(rf1.RF1_LINKNO) AS MAX_LINKNO
-                            FROM ARMYINV.REQ_FOLLOW1 rf1
-                            GROUP BY rf1.RF1_STNO
-                        ) max_req ON max_req.RF1_STNO = si.ITEM_CODE
-                        INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = max_req.MAX_LINKNO
-                        WHERE TO_CHAR(mr.REQ_ENDATE, 'YYYYMMDD') >= TO_CHAR(SYSDATE, 'YYYYMMDD')
-                    ),
-                    moh_data AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE,
-                            NVL(MAX(TO_CHAR(moh.J_EXDATE, 'DD-MM-YYYY')), TO_CHAR(SYSDATE, 'DD-MM-YYYY')) AS MOH_DATE,
-                            NVL(MAX(moh.J_NNN), 0) AS JNN
-                        FROM supplier_items si
-                        INNER JOIN agreements_data ad ON ad.ITEM_CODE = si.ITEM_CODE
-                        INNER JOIN JEHADJ.MOH moh ON moh.SYS_MINOR = si.ITEM_CODE
-                        WHERE TO_CHAR(moh.J_EXDATE, 'YYYYMMDD') >= TO_CHAR(SYSDATE, 'YYYYMMDD')
-                          AND moh.J_LINLKNO = ad.AGRMNT_NO
-                        GROUP BY si.ITEM_CODE
-                    ),
-                    supplier_check AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE,
-                            mr.REQ_SUPPLIER
-                        FROM supplier_items si
-                        INNER JOIN (
-                            SELECT 
-                                rf1.RF1_STNO,
-                                MAX(mr.REQ_ENDATE) AS MAX_ENDATE
-                            FROM ARMYINV.REQ_FOLLOW1 rf1
-                            INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf1.RF1_LINKNO
-                            WHERE rf1.RF1_FLAG IS NULL
-                            GROUP BY rf1.RF1_STNO
-                        ) max_dates ON max_dates.RF1_STNO = si.ITEM_CODE
-                        INNER JOIN ARMYINV.REQ_FOLLOW1 rf1 ON rf1.RF1_STNO = si.ITEM_CODE
-                        INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf1.RF1_LINKNO
-                        WHERE mr.REQ_ENDATE = max_dates.MAX_ENDATE
-                          AND mr.REQ_SUPPLIER = :SUPPLIER_NO
-                          AND rf1.RF1_FLAG IS NULL
-                    ),
-                    hist_voucher_check AS (
-                        SELECT DISTINCT
-                            si.ITEM_CODE
-                        FROM supplier_items si
-                        INNER JOIN ARMYINV.HIST_TRAN ht ON ht.HIS_STNO = si.ITEM_CODE
-                        WHERE ht.HIS_UNIT = :MARKET_NO
-                          AND TO_CHAR(ht.HIS_ENTER_DATE, 'YYYY') = TO_CHAR(SYSDATE, 'YYYY')
-                    ),
-                    special_item_store AS (
-                        SELECT DISTINCT
-                            '11033778' AS ITEM_CODE,
-                            ms.MSS_CQTY, 
-                            ms.MSS_PRICE, 
-                            ms.MSS_STORE, 
-                            ms.MSS_EXDATE, 
-                            ms.MSS_CAP, 
-                            ms.MSS_UI
-                        FROM ARMYINV.MASTER_STORE ms
-                        WHERE ms.MSS_STNO = '11033778'
-                          AND ms.MSS_STORE = :STORE_NO
-                          AND NVL(ms.MSS_CQTY, 0) >= 0
-                    )
-                    SELECT DISTINCT
-                        si.ITEM_CODE,
-                        si.ITEM_NAME,
-                        ibc.ITEM_NO AS BARCODE_ITEM_NO,
-                        ad.SYS_DESC AS AGREEMENT_DESC,
-                        ad.AGRMNT_NO,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_CQTY
-                            ELSE sis.MSS_CQTY
-                        END AS TRN_BQTY,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_PRICE
-                            ELSE sis.MSS_PRICE
-                        END AS ITEM_SALE_PRICE,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_STORE
-                            ELSE sis.MSS_STORE
-                        END AS TRN_STORE,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_EXDATE
-                            ELSE sis.MSS_EXDATE
-                        END AS TRN_EXDATE,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_CAP
-                            ELSE sis.MSS_CAP
-                        END AS TRN_CAP,
-                        CASE 
-                            WHEN si.ITEM_CODE <> '11033778' THEN msd.MSS_UI
-                            ELSE sis.MSS_UI
-                        END AS TRN_SUPPLIER,
-                        sd.MSS_STOP,
-                        sd.AQABA_PRICE AS ITEM_AQABA_PRICE,
-                        aed.REQ_ENDATE,
-                        md.MOH_DATE,
-                        md.JNN,
-                        sc.REQ_SUPPLIER,
-                        CASE 
-                            WHEN si.ITEM_CODE = '11033778' THEN 'مادة خاصة'
-                            ELSE 'مادة عادية'
-                        END AS ITEM_TYPE
-                    FROM supplier_items si
-                    INNER JOIN agreements_data ad ON ad.ITEM_CODE = si.ITEM_CODE
-                    INNER JOIN agreement_end_date aed ON aed.ITEM_CODE = si.ITEM_CODE
-                    INNER JOIN moh_data md ON md.ITEM_CODE = si.ITEM_CODE
-                    INNER JOIN supplier_check sc ON sc.ITEM_CODE = si.ITEM_CODE
-                    LEFT JOIN item_barcode_check ibc ON ibc.ITEM_CODE = si.ITEM_CODE
-                    LEFT JOIN master_store_data msd ON msd.ITEM_CODE = si.ITEM_CODE
-                    LEFT JOIN store_details sd ON sd.ITEM_CODE = si.ITEM_CODE AND sd.rn = 1
-                    LEFT JOIN hist_voucher_check hvc ON hvc.ITEM_CODE = si.ITEM_CODE
-                    LEFT JOIN special_item_store sis ON sis.ITEM_CODE = si.ITEM_CODE
-                    WHERE (
-                        (si.ITEM_CODE <> '11033778' AND msd.MSS_CQTY IS NOT NULL) OR
-                        (si.ITEM_CODE = '11033778' AND sis.MSS_CQTY IS NOT NULL)
-                    )
-                    ORDER BY si.ITEM_CODE";
-
-                    using (var cmd = new OracleCommand(itemQuery, conn))
+                    using (var cmd = new OracleCommand("GET_SUPPLIER_ITEMS", conn))
                     {
-                        cmd.BindByName = true; // هذا مهم جداً
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.BindByName = true;
 
-                        cmd.Parameters.Add(new OracleParameter("SUPPLIER_NO", OracleDbType.Int32) { Value = supplierId });
-                        cmd.Parameters.Add(new OracleParameter("STORE_NO", OracleDbType.Varchar2) { Value = storeNo });
-                        cmd.Parameters.Add(new OracleParameter("MARKET_NO", OracleDbType.Varchar2) { Value = marketNo });
+                        // Input Parameters
+                        cmd.Parameters.Add(new OracleParameter("p_supplier_no", OracleDbType.Int32) { Value = supplierId });
+                        cmd.Parameters.Add(new OracleParameter("p_store_no", OracleDbType.Varchar2) { Value = storeNo });
+                        cmd.Parameters.Add(new OracleParameter("p_market_no", OracleDbType.Varchar2) { Value = marketNo });
 
-                        Console.WriteLine("Executing query...");
-                        using (var reader = await cmd.ExecuteReaderAsync())
+                        // Output Parameter (Cursor)
+                        cmd.Parameters.Add(new OracleParameter("p_cursor", OracleDbType.RefCursor) { Direction = ParameterDirection.Output });
+
+                        Console.WriteLine("Executing stored procedure...");
+                        await cmd.ExecuteNonQueryAsync();
+
+                        // Get the cursor from output parameter
+                        using (var reader = ((OracleRefCursor)cmd.Parameters["p_cursor"].Value).GetDataReader())
                         {
-                            Console.WriteLine("Query executed, reading results...");
+                            Console.WriteLine("Reading results from cursor...");
                             while (await reader.ReadAsync())
                             {
-                             var qty = GetSafeDecimal(reader["TRN_BQTY"]);
-var mssStop = reader["MSS_STOP"]?.ToString() ?? string.Empty;
+                                var qty = GetSafeDecimal(reader["TRN_BQTY"]);
+                                var mssStop = reader["MSS_STOP"]?.ToString() ?? string.Empty;
 
-if (qty == 0)
-{
-    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} كميتها صفر لا يوجد كمية في المستودع";
-}
-else if (mssStop.ToUpper() == "S")
-{
-    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} موقوفة";
-}
+                                if (qty == 0)
+                                {
+                                    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} كميتها صفر لا يوجد كمية في المستودع";
+                                }
+                                else if (mssStop.ToUpper() == "S")
+                                {
+                                    TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} موقوفة";
+                                }
 
-items.Add(new ItemViewModel
-{
-    ItemCode = reader["ITEM_CODE"]?.ToString() ?? string.Empty,
-    ItemName = reader["ITEM_NAME"]?.ToString() ?? string.Empty,
-    AgreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? string.Empty,
-    AgreementNo = reader["AGRMNT_NO"]?.ToString() ?? string.Empty,
-    TrnBqty = qty,
-    ItemSalePrice = GetSafeDecimal(reader["ITEM_SALE_PRICE"]),
-    TrnCap = GetSafeDecimal(reader["TRN_CAP"]),
-    ItemAqabaPrice = GetSafeDecimal(reader["ITEM_AQABA_PRICE"]),
-    Jnn = GetSafeDecimal(reader["JNN"]),
-    TrnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty,
-    TrnExdate = GetSafeDateTime(reader["TRN_EXDATE"]),
-    ReqEndate = GetSafeDateTime(reader["REQ_ENDATE"]),
-    TrnSupplier = reader["TRN_SUPPLIER"]?.ToString() ?? string.Empty,
-    MssStop = mssStop,
-    MohDate = reader["MOH_DATE"]?.ToString() ?? string.Empty,
-    ItemType = reader["ITEM_TYPE"]?.ToString() ?? string.Empty
-});
-
+                                items.Add(new ItemViewModel
+                                {
+                                    ItemCode = reader["ITEM_CODE"]?.ToString() ?? string.Empty,
+                                    ItemName = reader["ITEM_NAME"]?.ToString() ?? string.Empty,
+                                    AgreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? string.Empty,
+                                    AgreementNo = reader["AGRMNT_NO"]?.ToString() ?? string.Empty,
+                                    TrnBqty = qty,
+                                    ItemSalePrice = GetSafeDecimal(reader["ITEM_SALE_PRICE"]),
+                                    TrnCap = GetSafeDecimal(reader["TRN_CAP"]),
+                                    ItemAqabaPrice = GetSafeDecimal(reader["ITEM_AQABA_PRICE"]),
+                                    Jnn = GetSafeDecimal(reader["JNN"]),
+                                    TrnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty,
+                                    TrnExdate = GetSafeDateTime(reader["TRN_EXDATE"]),
+                                    ReqEndate = GetSafeDateTime(reader["REQ_ENDATE"]),
+                                    TrnSupplier = reader["TRN_SUPPLIER"]?.ToString() ?? string.Empty,
+                                    MssStop = mssStop,
+                                    MohDate = reader["MOH_DATE"]?.ToString() ?? string.Empty,
+                                    ItemType = reader["ITEM_TYPE"]?.ToString() ?? string.Empty
+                                });
                             }
                         }
                     }
