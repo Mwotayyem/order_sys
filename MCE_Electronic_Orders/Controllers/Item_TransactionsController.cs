@@ -1,4 +1,4 @@
-﻿using System;
+﻿    using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -345,6 +345,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        [HttpPost]
         public async Task<IActionResult> Search(SearchViewModel model)
         {
             try
@@ -368,7 +369,7 @@ namespace MCE_Electronic_Orders.Controllers
                     return View(model);
                 }
 
-                // التحقق من صحة التواريخ
+                // التحقق من صحة التواريخ (كما هو)
                 DateTime fromDate, toDate;
                 if (!string.IsNullOrEmpty(model.FromDate) && !DateTime.TryParseExact(model.FromDate, "dd/MM/yyyy", null, DateTimeStyles.None, out fromDate))
                 {
@@ -396,13 +397,11 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
 
-                // التحقق من آخر تاريخ محدث
-
+                // التحقق من آخر تاريخ محدث (كما هو)
                 if (!string.IsNullOrEmpty(model.ToDate) && model.SelectedMarketId != null)
                 {
                     if (DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
                     {
-                        // التحقق لكل سوق محدد
                         foreach (var marketId in model.SelectedMarketId)
                         {
                             var lastUpdateDate = await GetLastDataUpdateAsync(Convert.ToInt32(marketId));
@@ -410,8 +409,6 @@ namespace MCE_Electronic_Orders.Controllers
                             if (lastUpdateDate.HasValue && toDate > lastUpdateDate.Value)
                             {
                                 var marketName = model.Markets?.FirstOrDefault(m => m.Value == marketId)?.Text ?? "السوق المحدد";
-
-                                // إرجاع رسالة كـ JSON للتعامل معها في JavaScript
                                 var errorMessage = $"التاريخ المحدد ({model.ToDate}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
 
                                 return Json(new
@@ -440,100 +437,52 @@ namespace MCE_Electronic_Orders.Controllers
                     return View(model);
                 }
 
+                // ===== الجزء المحسن =====
+                DataTable dt = new DataTable();
+
                 using var con = new OracleConnection(_connectionString);
+                await con.OpenAsync();
+
+                // تحويل قائمة الأسواق إلى string للإرسال كمعامل واحد
+                var marketIds = string.Join(",", model.SelectedMarketId);
+
                 using var cmd = new OracleCommand();
                 cmd.Connection = con;
                 cmd.CommandType = CommandType.StoredProcedure;
-                OracleDataAdapter da = new OracleDataAdapter(cmd);
-                DataTable dt = new DataTable();
 
-                con.Open();
-
-                // متغير لتتبع ما إذا تم العثور على بيانات
-                bool hasResults = false;
-
-                // البحث بناءً على رقم المادة
                 if (!string.IsNullOrEmpty(model.ItemNumber))
                 {
-                    // إذا كان هناك عدة أسواق محددة، قم بتنفيذ الاستعلام لكل سوق
-                    foreach (var marketId in model.SelectedMarketId)
-                    {
-                        cmd.Parameters.Clear();
-                        cmd.CommandText = "COMMDIV.SP_SALES_REPORT";
+                    // البحث بناءً على رقم المادة - استدعاء واحد لجميع الأسواق
+                    cmd.CommandText = "COMMDIV.SP_SALES_REPORT_MULTIPLE";
 
-                        // تغيير نوع المعاملات من Varchar2 إلى Date
-                        cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value =
-                            !string.IsNullOrEmpty(model.FromDate) ?
-                            DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null) :
-                            (object)DBNull.Value;
+                    cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value =
+                        !string.IsNullOrEmpty(model.FromDate) ?
+                        DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null) :
+                        (object)DBNull.Value;
 
-                        cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value =
-                            !string.IsNullOrEmpty(model.ToDate) ?
-                            DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null) :
-                            (object)DBNull.Value;
+                    cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value =
+                        !string.IsNullOrEmpty(model.ToDate) ?
+                        DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null) :
+                        (object)DBNull.Value;
 
-                        cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
-                        cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
-                        cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = DBNull.Value;
-                        cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-
-                        DataTable tempDt = new DataTable();
-                        da.Fill(tempDt);
-
-                        if (tempDt.Rows.Count > 0)
-                        {
-                            if (!hasResults)
-                            {
-                                dt = tempDt.Copy();
-                                hasResults = true;
-                            }
-                            else
-                            {
-                                // دمج النتائج
-                                foreach (DataRow row in tempDt.Rows)
-                                {
-                                    dt.ImportRow(row);
-                                }
-                            }
-                        }
-                    }
+                    cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
+                    cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
+                    cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
-
-
-                // البحث بناءً على رقم الاتفاقية - تم التعديل هنا
                 else if (!string.IsNullOrEmpty(model.AgreementNumber))
                 {
-                    foreach (var marketId in model.SelectedMarketId)
-                    {
-                        cmd.Parameters.Clear();
-                        cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES ";
-                        cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = Convert.ToInt32(marketId);
-                        cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
-                        cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
-                        cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
-                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                    // البحث بناءً على رقم الاتفاقية - استدعاء واحد لجميع الأسواق
+                    cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES_MULTIPLE";
 
-                        DataTable tempDt = new DataTable();
-                        da.Fill(tempDt);
-
-                        if (tempDt.Rows.Count > 0)
-                        {
-                            if (!hasResults)
-                            {
-                                dt = tempDt.Copy();
-                                hasResults = true;
-                            }
-                            else
-                            {
-                                // دمج النتائج
-                                foreach (DataRow row in tempDt.Rows)
-                                {
-                                    dt.ImportRow(row);
-                                }
-                            }
-                        }
-                    }
+                    cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
+                    cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
+                    cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
+                    cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
+                    cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
+
+                using var da = new OracleDataAdapter(cmd);
+                await Task.Run(() => da.Fill(dt));
 
                 model.Results = dt;
                 ViewBag.SearchPerformed = true;
@@ -542,7 +491,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ
                 var logger = _loggerFactory.CreateLogger<MarketHelper>();
                 var helper = new MarketHelper(_connectionString, logger);
                 model.Markets = await helper.GetMarketsAsync();

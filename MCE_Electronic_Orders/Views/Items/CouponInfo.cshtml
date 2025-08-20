@@ -364,26 +364,29 @@
                 }
             }
 
-            function displayCouponInfo(data) {
-                document.getElementById('company').textContent = data.company || '-';
-                document.getElementById('batchNo').textContent = data.batchNo || '-';
-                document.getElementById('amount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
-                document.getElementById('status').textContent = data.status || '-';
-                document.getElementById('saleStatus').textContent = data.saleStatus || '-';
-                document.getElementById('market').textContent = data.market || '-';
-                document.getElementById('transactionDate').textContent = data.transactionDate || '-';
-                document.getElementById('receiptNo').textContent = data.receiptNo || '-';
-                document.getElementById('posNo').textContent = data.posNo || '-';
+                   function displayCouponInfo(data) {
+            document.getElementById('company').textContent = data.company || '-';
+            document.getElementById('batchNo').textContent = data.batchNo || '-';
+            document.getElementById('amount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
+            document.getElementById('status').textContent = data.status || '-';
+            document.getElementById('saleStatus').textContent = data.saleStatus || '-';
+            document.getElementById('market').textContent = data.market || '-';
 
-                const statusElement = document.getElementById('status');
-                const saleStatusElement = document.getElementById('saleStatus');
+            // إصلاح تنسيق التاريخ هنا
+            document.getElementById('transactionDate').textContent = formatDate(data.transactionDate);
 
-                // تطبيق ألوان مختلفة حسب الحالة
-                statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
-                saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+            document.getElementById('receiptNo').textContent = data.receiptNo || '-';
+            document.getElementById('posNo').textContent = data.posNo || '-';
 
-                resultContainer.style.display = 'block';
-            }
+            const statusElement = document.getElementById('status');
+            const saleStatusElement = document.getElementById('saleStatus');
+
+            // تطبيق ألوان مختلفة حسب الحالة
+            statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
+            saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+
+            resultContainer.style.display = 'block';
+        }
 
             // إضافة المستمع لزر البحث
             document.getElementById('searchButton').addEventListener('click', function() {
@@ -599,115 +602,154 @@
                 });
             }
 
-            function addRowToResultsTable(item) {
-                const searchResultsBody = document.getElementById('searchResultsBody');
-                const row = document.createElement('tr');
+                   function addRowToResultsTable(item) {
+            const searchResultsBody = document.getElementById('searchResultsBody');
+            const row = document.createElement('tr');
 
-                row.innerHTML = `
-                    <td class="text-center">${item.company || '-'}</td>
-                    <td class="text-center">${item.batchNo || '-'}</td>
-                    <td class="text-center">${item.serial || '-'}</td>
-                    <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
-                    <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
-                    <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
-                    <td class="text-center">${item.market || '-'}</td>
-                    <td class="text-center">${item.transactionDate || '-'}</td>
-                    <td class="text-center">${item.receiptNo || '-'}</td>
-                    <td class="text-center">${item.posNo || '-'}</td>
-                    <td class="text-center">${item.barcode || '-'}</td>
-                `;
+            row.innerHTML = `
+                <td class="text-center">${item.company || '-'}</td>
+                <td class="text-center">${item.batchNo || '-'}</td>
+                <td class="text-center">${item.serial || '-'}</td>
+                <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
+                <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
+                <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
+                <td class="text-center">${item.market || '-'}</td>
+                <td class="text-center">${formatDate(item.transactionDate)}</td>
+                <td class="text-center">${item.receiptNo || '-'}</td>
+                <td class="text-center">${item.posNo || '-'}</td>
+                <td class="text-center">${item.barcode || '-'}</td>
+            `;
 
-                searchResultsBody.appendChild(row);
-            }
+            searchResultsBody.appendChild(row);
+        }
 
             // وظيفة تصدير إلى Excel
-            function exportTableToExcel() {
-                // التحقق من وجود نتائج للتصدير
-                if (!allSearchResults || allSearchResults.length === 0) {
-                    alert('لا توجد بيانات للتصدير');
-                    return;
-                }
+               function exportTableToExcel() {
+        if (!allSearchResults || allSearchResults.length === 0) {
+            alert('لا توجد بيانات للتصدير');
+            return;
+        }
 
                 // إنشاء مصفوفة لتخزين البيانات
                 const rows = [];
 
                 // إضافة رؤوس الأعمدة
-                const headerRow = [];
-                const headers = document.querySelectorAll('#searchResultsTable thead th');
-                headers.forEach(header => {
-                    headerRow.push(header.textContent.trim());
+                       const headerRow = [];
+            const headers = document.querySelectorAll('#searchResultsTable thead th');
+            headers.forEach(header => {
+                headerRow.push(header.textContent.trim());
+            });
+            rows.push(headerRow);
+
+            // إضافة البيانات مع تصحيح التاريخ
+            let filteredResults = allSearchResults;
+            const searchText = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+
+            if (searchText) {
+                filteredResults = allSearchResults.filter(item => {
+                    const searchableText = [
+                        item.company,
+                        item.batchNo,
+                        item.serial,
+                        item.amount ? item.amount.toString() : '',
+                        item.status,
+                        item.saleStatus,
+                        item.market,
+                        formatDate(item.transactionDate), // استخدام التاريخ المصحح
+                        item.receiptNo,
+                        item.posNo,
+                        item.barcode
+                    ].join(' ').toLowerCase();
+
+                    return searchableText.includes(searchText);
                 });
-                rows.push(headerRow);
+            }
 
-                // إضافة جميع البيانات المصفاة (وليس فقط الصفحة الحالية)
-                let filteredResults = allSearchResults;
-                const searchText = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+            filteredResults.forEach(item => {
+                rows.push([
+                    item.company || '-',
+                    item.batchNo || '-',
+                    item.serial || '-',
+                    item.amount ? item.amount.toFixed(2) + ' دينار' : '-',
+                    item.status || '-',
+                    item.saleStatus || '-',
+                    item.market || '-',
+                    formatDate(item.transactionDate), // تصحيح التاريخ في التصدير أيضاً
+                    item.receiptNo || '-',
+                    item.posNo || '-',
+                    item.barcode || '-'
+                ]);
+            });
 
-                if (searchText) {
-                    filteredResults = allSearchResults.filter(item => {
-                        const searchableText = [
-                            item.company,
-                            item.batchNo,
-                            item.serial,
-                            item.amount ? item.amount.toString() : '',
-                            item.status,
-                            item.saleStatus,
-                            item.market,
-                            item.transactionDate,
-                            item.receiptNo,
-                            item.posNo,
-                            item.barcode
-                        ].join(' ').toLowerCase();
+            // باقي كود التصدير...
+            const worksheet = XLSX.utils.aoa_to_sheet(rows);
+            const columnWidths = [];
+            rows.forEach(row => {
+                row.forEach((cell, i) => {
+                    const length = cell ? cell.toString().length : 0;
+                    columnWidths[i] = Math.max(columnWidths[i] || 0, length);
+                });
+            });
 
-                        return searchableText.includes(searchText);
-                    });
+            worksheet['!cols'] = columnWidths.map(width => ({ width: Math.min(width + 2, 30) }));
+            worksheet['!dir'] = 'rtl';
+
+            const workbook = XLSX.utils.book_new();
+            const today = new Date();
+            const dateString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
+            XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
+        }
+        });
+
+
+                function formatDate(dateString) {
+            if (!dateString) return '-';
+
+            try {
+                // إذا كان التاريخ يأتي من قاعدة البيانات بتنسيق خاطئ
+                let date = new Date(dateString);
+
+                // إذا كانت السنة خاطئة (أقل من 1000)، قم بإضافة 2000
+                if (date.getFullYear() < 1000) {
+                    date.setFullYear(date.getFullYear() + 2000);
                 }
 
-                filteredResults.forEach(item => {
-                    rows.push([
-                            item.company ||item.batchNo || '-',
-                            item.serial || '-',
-                            item.amount ? item.amount.toFixed(2) + ' دينار' : '-',
-                            item.status || '-',
-                            item.saleStatus || '-',
-                            item.market || '-',
-                            item.transactionDate || '-',
-                            item.receiptNo || '-',
-                            item.posNo || '-',
-                            item.barcode || '-'
-                            ]);
-                            });
-                                            // إنشاء ورقة عمل Excel
-                const worksheet = XLSX.utils.aoa_to_sheet(rows);
+                // تنسيق التاريخ بالشكل المطلوب (dd/MM/yyyy)
+                const day = date.getDate().toString().padStart(2, '0');
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const year = date.getFullYear();
 
-                // تعديل عرض الأعمدة ليناسب المحتوى
-                const columnWidths = [];
-                rows.forEach(row => {
-                    row.forEach((cell, i) => {
-                        const length = cell ? cell.toString().length : 0;
-                        columnWidths[i] = Math.max(columnWidths[i] || 0, length);
-                    });
-                });
-
-                worksheet['!cols'] = columnWidths.map(width => ({ width: Math.min(width + 2, 30) }));
-
-                // تطبيق اتجاه النص من اليمين إلى اليسار
-                worksheet['!dir'] = 'rtl';
-
-                // إنشاء مصنف عمل
-                const workbook = XLSX.utils.book_new();
-
-                // الحصول على تاريخ اليوم لاستخدامه في اسم الملف
-                const today = new Date();
-                const dateString = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
-
-                // إضافة ورقة العمل إلى المصنف
-                XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
-
-                // تصدير المصنف كملف Excel
-                XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
+                return `${day}/${month}/${year}`;
+            } catch (error) {
+                // إذا فشل تحويل التاريخ، قم بمعالجة النص مباشرة
+                return fixDateString(dateString);
             }
-        });
+        }
+
+        // الحل الثاني: معالجة نص التاريخ مباشرة
+        function fixDateString(dateString) {
+            if (!dateString || dateString === '-') return '-';
+
+            // إذا كان التاريخ بتنسيق dd/MM/yyyy أو dd/MM/yy
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+                let [day, month, year] = parts;
+
+                // إصلاح السنة إذا كانت خاطئة
+                if (year.length === 4 && year.startsWith('00')) {
+                    year = '20' + year.substr(2);
+                } else if (year.length === 2) {
+                    // افتراض أن السنوات المكونة من رقمين تنتمي للقرن الحالي
+                    year = '20' + year;
+                }
+
+                return `${day}/${month}/${year}`;
+            }
+
+            return dateString;
+        }
     </script>
     
     <!-- إضافة مكتبة SheetJS (XLSX) لدعم تصدير Excel -->
