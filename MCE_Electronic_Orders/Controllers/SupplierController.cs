@@ -595,7 +595,7 @@
                         WHERE m.RECIPT_NO LIKE :pattern
                           AND m.RECIPT_FLAG <> 2
                         ORDER BY d.RECIPT_NO DESC
-                        FETCH FIRST 100 ROWS ONLY
+                        FETCH FIRST 20 ROWS ONLY
                         ";
 
                             string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
