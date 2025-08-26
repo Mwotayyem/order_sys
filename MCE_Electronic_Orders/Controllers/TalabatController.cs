@@ -136,7 +136,7 @@ namespace MCE_Electronic_Orders.Controllers
                         salesData.Add(item);
                     }
                 }
-            }
+            } 
 
             return salesData;
         }
