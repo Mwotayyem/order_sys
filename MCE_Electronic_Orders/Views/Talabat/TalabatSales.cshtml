@@ -116,10 +116,6 @@
                                     <tr>
                                         <th>رقم الفرع</th>
                                         <th>اسم السوق</th>
-                                        <th>رقم المادة</th>
-                                        <th>اسم المادة</th>
-                                        <th>سعر المادة</th>
-                                        <th>الكمية</th>
                                         <th>إجمالي القيمة</th>
                                     </tr>
                                 </thead>
@@ -129,18 +125,13 @@
                                         <tr>
                                             <td>@item.BranchNo</td>
                                             <td>@item.MarketName</td>
-                                            <td>@item.ItemNo</td>
-                                            <td>@item.ItemShortName</td>
-                                            <td>@item.ItemPrice.ToString("N2")</td>
-                                            <td>@item.NetQty.ToString("N2")</td>
                                             <td>@item.TotalAmount.ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot class="table-secondary">
                                     <tr>
-                                        <td colspan="5"><strong>الإجمالي:</strong></td>
-                                        <td><strong id="totalQty">@Model.Sum(x => x.NetQty).ToString("N2")</strong></td>
+                                        <td colspan="2"><strong>الإجمالي:</strong></td>
                                         <td><strong id="totalAmount">@Model.Sum(x => x.TotalAmount).ToString("N2")</strong></td>
                                     </tr>
                                 </tfoot>

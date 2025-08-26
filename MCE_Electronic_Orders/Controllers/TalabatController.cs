@@ -14,10 +14,6 @@ namespace MCE_Electronic_Orders.Controllers
     {
         public int BranchNo { get; set; }
         public string MarketName { get; set; }
-        public string ItemNo { get; set; }
-        public string ItemShortName { get; set; }
-        public decimal ItemPrice { get; set; }
-        public decimal NetQty { get; set; }
         public decimal TotalAmount { get; set; }
     }
 
@@ -116,7 +112,6 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 command.CommandType = CommandType.StoredProcedure;
 
-                // إضافة المعاملات حسب البروسيجر
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
                 command.Parameters.Add("p_to_date", OracleDbType.Date, toDate, ParameterDirection.Input);
 
@@ -135,14 +130,8 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             BranchNo = reader.IsDBNull("BRANCHNO") ? 0 : reader.GetInt32("BRANCHNO"),
                             MarketName = reader.IsDBNull("MARKET_NAME") ? "" : reader.GetString("MARKET_NAME"),
-                            ItemNo = reader.IsDBNull("ITEMNO") ? "" : reader.GetString("ITEMNO"),
-                            ItemShortName = reader.IsDBNull("ITEMSHORTNAME") ? "" : reader.GetString("ITEMSHORTNAME"),
-                            ItemPrice = reader.IsDBNull("ITEMPRICE") ? 0m : reader.GetDecimal("ITEMPRICE"),
-                            NetQty = reader.IsDBNull("NETQTY") ? 0m : reader.GetDecimal("NETQTY")
+                            TotalAmount = reader.IsDBNull("TOTAL_SALES") ? 0m : reader.GetDecimal("TOTAL_SALES")
                         };
-
-                        // حساب إجمالي القيمة
-                        item.TotalAmount = item.ItemPrice * item.NetQty;
 
                         salesData.Add(item);
                     }
