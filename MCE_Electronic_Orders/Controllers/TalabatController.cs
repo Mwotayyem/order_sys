@@ -5,6 +5,7 @@ using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -18,7 +19,6 @@ namespace MCE_Electronic_Orders.Controllers
         public string CompanyName { get; set; }
         public decimal TotalAmount { get; set; }
     }
-
 
     public class TalabatController : Controller
     {
@@ -39,7 +39,6 @@ namespace MCE_Electronic_Orders.Controllers
             return View(new List<TalabatSalesItem>());
         }
 
-
         [HttpPost]
         public async Task<IActionResult> SearchSales(List<int> selectedMarkets, DateTime fromDate, DateTime toDate)
         {
@@ -50,6 +49,30 @@ namespace MCE_Electronic_Orders.Controllers
                     ViewBag.Error = "تاريخ البداية يجب أن يكون أقل من تاريخ النهاية";
                     ViewBag.Markets = await _marketHelper.GetMarketsAsync();
                     return View("TalabatSales", new List<TalabatSalesItem>());
+                }
+
+                // التحقق من آخر تحديث للأسواق المحددة
+                if (selectedMarkets != null && selectedMarkets.Count > 0)
+                {
+                    var markets = await _marketHelper.GetMarketsAsync();
+
+                    foreach (var marketId in selectedMarkets)
+                    {
+                        var lastUpdateDate = await GetLastDataUpdateAsync(marketId);
+                        if (lastUpdateDate.HasValue && toDate.Date > lastUpdateDate.Value.Date)
+                        {
+                            var market = markets?.FirstOrDefault(m => Convert.ToInt32(m.Value) == marketId);
+                            var marketName = market?.Text ?? "السوق المحدد";
+                            var errorMessage = $"التاريخ المحدد ({toDate:dd/MM/yyyy}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
+
+                            ViewBag.Error = errorMessage;
+                            ViewBag.Markets = markets;
+                            ViewBag.SelectedMarkets = selectedMarkets;
+                            ViewBag.FromDate = fromDate;
+                            ViewBag.ToDate = toDate;
+                            return View("TalabatSales", new List<TalabatSalesItem>());
+                        }
+                    }
                 }
 
                 var salesData = await GetSalesDataAsync(selectedMarkets, fromDate, toDate);
@@ -70,58 +93,128 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        // إضافة method للتحقق من آخر تحديث
+        private async Task<DateTime?> GetLastDataUpdateAsync(int marketId)
+        {
+            try
+            {
+                using var connection = new OracleConnection(_connectionString);
+                using var command = new OracleCommand("COMMDIV.GET_LAST_DATA_UPDATE", connection);
+
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.Add("p_market_id", OracleDbType.Int32).Value = marketId;
+                command.Parameters.Add("p_date", OracleDbType.Date).Direction = ParameterDirection.Output;
+
+                await connection.OpenAsync();
+                await command.ExecuteNonQueryAsync();
+
+                var result = command.Parameters["p_date"].Value;
+                return result == DBNull.Value ? null : (DateTime?)((Oracle.ManagedDataAccess.Types.OracleDate)result).Value;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting last data update for market {MarketId}", marketId);
+                return null;
+            }
+        }
+
+        // إضافة method جديدة للتحقق من التواريخ عبر AJAX
+        [HttpPost]
+        public async Task<IActionResult> ValidateDates(List<int> selectedMarkets, DateTime toDate)
+        {
+            try
+            {
+                if (selectedMarkets != null && selectedMarkets.Count > 0)
+                {
+                    var markets = await _marketHelper.GetMarketsAsync();
+                    var errors = new List<string>();
+
+                    foreach (var marketId in selectedMarkets)
+                    {
+                        var lastUpdateDate = await GetLastDataUpdateAsync(marketId);
+                        if (lastUpdateDate.HasValue && toDate.Date > lastUpdateDate.Value.Date)
+                        {
+                            var market = markets?.FirstOrDefault(m => Convert.ToInt32(m.Value) == marketId);
+                            var marketName = market?.Text ?? "السوق المحدد";
+                            var errorMessage = $"التاريخ المحدد ({toDate:dd/MM/yyyy}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy})";
+                            errors.Add(errorMessage);
+                        }
+                    }
+
+                    if (errors.Any())
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            errors = errors,
+                            type = "dateValidation"
+                        });
+                    }
+                }
+
+                return Json(new { success = true });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error validating dates");
+                return Json(new
+                {
+                    success = false,
+                    error = "حدث خطأ أثناء التحقق من التواريخ",
+                    type = "error"
+                });
+            }
+        }
+
+        // الكود المُحسن في C#
         private async Task<List<TalabatSalesItem>> GetSalesDataAsync(List<int> marketIds, DateTime fromDate, DateTime toDate)
         {
             var salesData = new List<TalabatSalesItem>();
-
             try
             {
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     await connection.OpenAsync();
 
-                    // إذا تم اختيار أسواق معينة، نقوم بالبحث لكل سوق منفصلاً
-                    // إذا لم يتم اختيار أي سوق، نبحث في جميع الأسواق (NULL)
+                    // تحويل قائمة الأسواق إلى string مفصول بفواصل
+                    string branchList = null;
                     if (marketIds != null && marketIds.Count > 0)
                     {
-                        foreach (var marketId in marketIds)
-                        {
-                            var data = await ExecuteSalesProc(connection, fromDate, toDate, marketId);
-                            salesData.AddRange(data);
-                        }
+                        branchList = string.Join(",", marketIds);
                     }
-                    else
-                    {
-                        // البحث في جميع الأسواق
-                        var data = await ExecuteSalesProc(connection, fromDate, toDate, null);
-                        salesData.AddRange(data);
-                    }
+
+                    // استدعاء البروسيجر مرة واحدة فقط
+                    var data = await ExecuteOptimizedSalesProc(connection, fromDate, toDate, branchList);
+                    salesData.AddRange(data);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error executing sales procedure");
+                _logger.LogError(ex, "Error executing optimized sales procedure");
                 throw;
             }
-
             return salesData;
         }
 
-        private async Task<List<TalabatSalesItem>> ExecuteSalesProc(OracleConnection connection, DateTime fromDate, DateTime toDate, int? branchNo)
+        private async Task<List<TalabatSalesItem>> ExecuteOptimizedSalesProc(
+            OracleConnection connection,
+            DateTime fromDate,
+            DateTime toDate,
+            string branchList)
         {
             var salesData = new List<TalabatSalesItem>();
 
-            using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT", connection))
+            using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT_OPTIMIZED", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
-
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
                 command.Parameters.Add("p_to_date", OracleDbType.Date, toDate, ParameterDirection.Input);
 
-                if (branchNo.HasValue)
-                    command.Parameters.Add("p_branch_no", OracleDbType.Int32, branchNo.Value, ParameterDirection.Input);
+                // إرسال قائمة الأسواق كـ string واحد أو NULL
+                if (!string.IsNullOrEmpty(branchList))
+                    command.Parameters.Add("p_branch_list", OracleDbType.Varchar2, branchList, ParameterDirection.Input);
                 else
-                    command.Parameters.Add("p_branch_no", OracleDbType.Int32, DBNull.Value, ParameterDirection.Input);
+                    command.Parameters.Add("p_branch_list", OracleDbType.Varchar2, DBNull.Value, ParameterDirection.Input);
 
                 command.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
 
@@ -137,16 +230,12 @@ namespace MCE_Electronic_Orders.Controllers
                             CompanyName = reader.IsDBNull("COMP_NAME") ? "" : reader.GetString("COMP_NAME"),
                             TotalAmount = reader.IsDBNull("TOTAL_SALES") ? 0m : reader.GetDecimal("TOTAL_SALES")
                         };
-
-
                         salesData.Add(item);
                     }
                 }
-            } 
-              
+            }
             return salesData;
         }
-
         [HttpGet]
         public async Task<IActionResult> GetMarketsJson()
         {
