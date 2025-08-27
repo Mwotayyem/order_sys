@@ -1,7 +1,7 @@
 ﻿@using MCE_Electronic_Orders.Models
 @using System.Data
 @model SearchViewModel
-
+<h1> استعلام مبيعات الاسواق</h1>
 <style>
     .form-row {
         display: flex;
@@ -295,10 +295,14 @@
             <span asp-validation-for="ItemNumber" class="validation-error"></span>
         </div>
         <div class="form-group">
-            <label>رقم الاتفاقية</label>
-            <input asp-for="AgreementNumber" class="form-control" />
-            <span asp-validation-for="AgreementNumber" class="validation-error"></span>
+            <label asp-for="AgreementNumber1"></label>
+            <select asp-for="AgreementNumber1" asp-items="Model.Agreements" class="form-control select2">
+                <option value="">-- اختر رقم الاتفاقية --</option>
+            </select>
+            <span asp-validation-for="AgreementNumber1" class="validation-error"></span>
         </div>
+
+
         <div class="form-group">
             <label>تاريخ من</label>
             <input asp-for="FromDate" class="form-control" type="date" />
@@ -513,7 +517,22 @@ else if (ViewBag.SearchPerformed == true)
 }
 
 <link href="~/css/fontawesome/fontawesome.min.css" rel="stylesheet" />
+<link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
+<script src="~/js/jquery-3.6.0.min.js"></script>
+<script src="~/js/searchable_ddl/old/select2.min.js"></script>
 <script src="~/js/xlsx.full.min.js"></script>
+
+
+<script>
+    $(document).ready(function() {
+        $('.select2').select2({
+            placeholder: "-- اختر رقم الاتفاقية --",
+            allowClear: true,
+            width: '100%' // لضبط حجم الـ select
+        });
+    });
+</script>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const fromDateInput = document.querySelector('input[name="FromDate"]');
@@ -1103,6 +1122,9 @@ else if (ViewBag.SearchPerformed == true)
                     event.preventDefault();
                     toggleDropdown();
                 }
+                if (document.getElementById('resultsTable')) {
+        recalculateAllTotals();
+    }
             });
         }
 
@@ -1236,6 +1258,9 @@ else if (ViewBag.SearchPerformed == true)
                     event.preventDefault();
                     toggleDropdown();
                 }
+                if (document.getElementById('resultsTable')) {
+        recalculateAllTotals();
+    }
             });
         }
 
@@ -1271,6 +1296,27 @@ else if (ViewBag.SearchPerformed == true)
                 loadingMessage.remove();
             }
         }, 100);
+        if (document.getElementById('resultsTable')) {
+        recalculateAllTotals();
+    }
+    });
+        // دالة لحساب المجاميع عند تحميل الصفحة
+    function calculateTotalsOnLoad() {
+        if (document.getElementById('resultsTable')) {
+            console.log('حساب المجاميع عند تحميل الصفحة...');
+            recalculateAllTotals();
+
+        }
+    }
+
+    // استدعاء الدالة عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+        calculateTotalsOnLoad();
+    });
+
+    // واستدعاؤها أيضاً عند اكتمال تحميل الصفحة
+    window.addEventListener('load', function() {
+        setTimeout(calculateTotalsOnLoad, 100);
     });
 </script>
 

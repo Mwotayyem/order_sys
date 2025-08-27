@@ -350,22 +350,19 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                // تحميل قائمة الأسواق أولاً
                 var logger = _loggerFactory.CreateLogger<MarketHelper>();
                 var helper = new MarketHelper(_connectionString, logger);
+
+                // إعادة تحميل قائمة الأسواق
                 model.Markets = await helper.GetMarketsAsync();
 
-                // التحقق من صحة البيانات
-                if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber))
+                // إعادة تحميل قائمة الاتفاقيات
+                model.Agreements = await GetAgreementsAsync();
+
+                // التحقق من صحة البيانات (كما في كودك)
+                if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber1))
                 {
                     ModelState.AddModelError("", "يرجى إدخال رقم مادة أو رقم اتفاقية");
-                    return View(model);
-                }
-
-                // التحقق من اختيار الأسواق
-                if (model.SelectedMarketId == null || !model.SelectedMarketId.Any())
-                {
-                    ModelState.AddModelError("SelectedMarketId", "يرجى اختيار سوق واحد على الأقل");
                     return View(model);
                 }
 
@@ -402,7 +399,8 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // للبحث بالاتفاقية، يجب أن يكون هناك تاريخ بداية ونهاية
-                if (!string.IsNullOrEmpty(model.AgreementNumber))
+                if (!string.IsNullOrEmpty(model.AgreementNumber1
+))
                 {
                     if (!model.FromDate.HasValue || !model.ToDate.HasValue)
                     {
@@ -444,7 +442,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
                     cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
-                else if (!string.IsNullOrEmpty(model.AgreementNumber))
+                else if (!string.IsNullOrEmpty(model.AgreementNumber1))
                 {
                     // البحث بناءً على رقم الاتفاقية - استدعاء واحد لجميع الأسواق
                     cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES_MULTIPLE";
@@ -452,7 +450,8 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
                     cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
                     cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
-                    cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
+                    cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber1
+;
                     cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
 
@@ -469,6 +468,7 @@ namespace MCE_Electronic_Orders.Controllers
                 var logger = _loggerFactory.CreateLogger<MarketHelper>();
                 var helper = new MarketHelper(_connectionString, logger);
                 model.Markets = await helper.GetMarketsAsync();
+                model.Agreements = await GetAgreementsAsync();
 
                 ModelState.AddModelError("", "حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.");
                 return View(model);
@@ -485,23 +485,71 @@ namespace MCE_Electronic_Orders.Controllers
 
                 var model = new SearchViewModel
                 {
-                    Markets = markets
+                    Markets = markets,
+                    Agreements = await GetAgreementsAsync()
+
                 };
+               
 
                 ViewBag.SearchPerformed = false;
                 return View(model);
             }
             catch (Exception ex)
             {
-                // ممكن تضيف لوقر هنا لو حبيت
                 var model = new SearchViewModel
                 {
-                    Markets = new List<SelectListItem>()
+                    Markets = new List<SelectListItem>(),
+                    Agreements = new List<SelectListItem>()
                 };
                 ModelState.AddModelError("", "حدث خطأ أثناء تحميل الصفحة. يرجى المحاولة مرة أخرى.");
+                model.Agreements = await GetAgreementsAsync();
                 return View(model);
             }
         }
+
+        // دالة مساعدة لتحميل قائمة الاتفاقيات
+        private async Task<List<SelectListItem>> GetAgreementsAsync()
+        {
+            var agreements = new List<SelectListItem>();
+
+            using var con = new OracleConnection(_connectionString);
+            await con.OpenAsync();
+
+            string sql = @"
+        SELECT DISTINCT 
+       COMP_CODE AS SYS_MINOR, 
+       COMP_NAME AS SYS_DESC,
+       AGREEMENTS.AGRMNT_NO AS AGREEMENT_NO
+FROM   COMMDIV.AGREEMENTS, 
+       COMMDIV.AGREEMENT_ITEMS, 
+       COMMDIV.ITEMS, 
+       COMMDIV.COMPANIES
+WHERE  AGREEMENTS.AGRMNT_NO = AGREEMENT_ITEMS.AGRMNT_NO
+  AND  AGREEMENT_ITEMS.ITEM_CODE = ITEMS.ITEM_CODE
+  AND  AGREEMENTS.AGRMNT_COMP_CODE = COMPANIES.COMP_CODE
+  AND  AGREEMENTS.AGRMNT_END_DATE + 1 >= SYSDATE
+  AND  SUBSTR(AGREEMENTS.AGRMNT_NO,1,4) || SUBSTR(AGREEMENTS.AGRMNT_NO,8,3) IN (
+       SELECT SUBSTR(AGR_NO,1,4) || SUBSTR(AGR_NO,8,3) 
+       FROM   BRANCHES.AMANAT_AGREEMENTS
+  )
+  AND  AGREEMENTS.STATUS = 1
+GROUP BY COMP_CODE, COMP_NAME, AGREEMENTS.AGRMNT_NO, AGREEMENTS.AGRMNT_END_DATE";
+
+            using var cmd = new OracleCommand(sql, con);
+            using var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                agreements.Add(new SelectListItem
+                {
+                    Value = reader["AGREEMENT_NO"].ToString(),
+                    Text = $"{reader["AGREEMENT_NO"]} - {reader["SYS_DESC"]}" // رقم الاتفاقية - اسم الشركة
+                });
+            }
+
+            return agreements;
+        }
+
 
 
         //private void LoadMarketsList()

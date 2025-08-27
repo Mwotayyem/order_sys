@@ -25,11 +25,16 @@ namespace MCE_Electronic_Orders.Models
         [Required(ErrorMessage = "يرجى اختيار سوق واحد على الأقل")]
         public List<string> SelectedMarketId { get; set; } = new List<string>();
         public List<SelectListItem> Markets { get; set; } = new List<SelectListItem>();
+        public List<SelectListItem> Agreements { get; set; } = new List<SelectListItem>();
+
+        [Display(Name = "رقم الاتفاقية")]
+        public string AgreementNumber1 { get; set; }
+
         public DataTable Results { get; set; }
         // خاصية للتحقق من صحة البيانات
         public bool IsValid()
         {
-            return (!string.IsNullOrEmpty(ItemNumber) || !string.IsNullOrEmpty(AgreementNumber)) &&
+            return (!string.IsNullOrEmpty(ItemNumber) || !string.IsNullOrEmpty(AgreementNumber1)) &&
                    (SelectedMarketId != null && SelectedMarketId.Count > 0);
         }
         // خاصية لعرض نص الأسواق المختارة
