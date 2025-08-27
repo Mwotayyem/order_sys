@@ -3,6 +3,7 @@ using System.Data;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq;
+using System;
 namespace MCE_Electronic_Orders.Models
 {
     public class SearchViewModel
@@ -12,13 +13,14 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الاتفاقية")]
         public string AgreementNumber { get; set; }
         [Display(Name = "تاريخ من")]
-        [RegularExpression(@"^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/\d{4}$",
-            ErrorMessage = "يرجى إدخال التاريخ بالتنسيق الصحيح dd/MM/yyyy")]
-        public string FromDate { get; set; }
+        [DataType(DataType.Date)]
+        [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+        public DateTime? FromDate { get; set; }
+
         [Display(Name = "تاريخ إلى")]
-        [RegularExpression(@"^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/\d{4}$",
-            ErrorMessage = "يرجى إدخال التاريخ بالتنسيق الصحيح dd/MM/yyyy")]
-        public string ToDate { get; set; }
+        [DataType(DataType.Date)]
+        [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+        public DateTime? ToDate { get; set; }
         [Display(Name = "اختيار السوق")]
         [Required(ErrorMessage = "يرجى اختيار سوق واحد على الأقل")]
         public List<string> SelectedMarketId { get; set; } = new List<string>();

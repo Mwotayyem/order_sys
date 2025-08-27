@@ -107,6 +107,7 @@
                                             <a class="dropdown-item" asp-controller="Offers" asp-action="Enquiry_Offers">استعلام عن العروض</a>
                                             <a class="dropdown-item" asp-controller="OffersAdd" asp-action="Index">اضافة العروض</a>
                                             <a class="dropdown-item" asp-controller="OfferReports" asp-action="Index">     استعلام مجاميع العروض</a>
+                                            <a class="dropdown-item" asp-controller="OfferRepo" asp-action="Index">تقرير العروض  </a>
 
                                         </div>
                                     </li>
@@ -295,25 +296,68 @@
                                             {
 
                                                 <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
-                                                <a class="dropdown-item" asp-controller="Items" asp-action="TransactionHistory">  الكميات المصروفة حسب المادة</a>
 
                                             }
                                             @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding")  || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk") )
                                             {
                                                 
-                                                <a class="dropdown-item" asp-controller="Stocktaking" asp-action="Search">استعلام سجل الجرد</a>
-                                                <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام  فواتير المبيعات</a>
                                                 <a class="dropdown-item" asp-controller="Item_Transactions" asp-action="SEARCH">استعلام مبيعات الاسوق</a>
-                                                <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
-                                                <a class="dropdown-item" asp-controller="MarketSales" asp-action="index">التصفيرات</a>
                                                 <a class="dropdown-item" asp-controller="Items" asp-action="TransactionHistory">  الكميات المصروفة حسب المادة</a>
-                                                <a class="dropdown-item" asp-controller="Items" asp-action="CouponInfo">     استعلام عن الكوبونات</a>
                                                 <a class="dropdown-item" asp-controller="MarketSales" asp-action="marketreport">   تقرير موجود الاسواق</a>
-                                                <a class="dropdown-item" asp-controller="ItemPrices" asp-action="performance">تقرير المبيعات اليومي </a>
-                                                <a class="dropdown-item" asp-controller="OfferRepo" asp-action="Index">تقرير العروض  </a>
                                                 <a class="dropdown-item" asp-controller="AgreementAnalysis" asp-action="AGG_Analysis">تحليل الاتفاقيات  </a>
-                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales">مبيعات طلبات </a>
+                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales"> مبيعات طلبات تجميعي </a>
                                                  
+
+                                            }
+
+
+                                        </div>
+
+                                    </li>
+
+                                }
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk") || User.Identity.IsAuthenticated && User.IsInRole("examin_comm"))
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                          استعلام كوبونات
+                                        </a>
+
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                           
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk"))
+                                            {
+
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="CouponInfo">     استعلام عن الكوبونات</a>
+
+
+                                            }
+                                           
+
+
+                                        </div>
+
+                                    </li>
+
+
+                                }
+
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("items"))
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            استعلام المواد
+                                        </a>
+
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+
+
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("items"))
+                                            {
+
+                                                <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد  </a>
+
+
 
                                             }
 
@@ -342,18 +386,18 @@
 
         <div class="col-2"></div>
 
-        <div class="col-4mx-2">
+        <div style="position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 10px; z-index: 1050;">
             @if (User.Identity.IsAuthenticated)
             {
                 @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage", style = "color: white;" })
-                <a class="btn btn-danger" href="/Account/Logout" style="margin: 0 11px 0 8px;">تسجيل خروج</a>
+                <a class="btn btn-danger" href="/Account/Logout">تسجيل خروج</a>
 
-                <div id="sessionCountdown" style="10px; right: 10px; background: bottom; color: white; padding: 5px; border-radius: 5px;">
+                <div id="sessionCountdown" style="background: bottom; color: white; padding: 5px; border-radius: 5px;">
                     الوقت المتبقي للجلسة: 480 دقيقة
                 </div>
             }
         </div>
-       
+
     </nav>
 </div>
 

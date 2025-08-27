@@ -369,55 +369,34 @@ namespace MCE_Electronic_Orders.Controllers
                     return View(model);
                 }
 
-                // التحقق من صحة التواريخ (كما هو)
-                DateTime fromDate, toDate;
-                if (!string.IsNullOrEmpty(model.FromDate) && !DateTime.TryParseExact(model.FromDate, "dd/MM/yyyy", null, DateTimeStyles.None, out fromDate))
-                {
-                    ModelState.AddModelError("FromDate", "تاريخ البداية غير صحيح. يرجى استخدام التنسيق dd/MM/yyyy");
-                    return View(model);
-                }
-
-                if (!string.IsNullOrEmpty(model.ToDate) && !DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
-                {
-                    ModelState.AddModelError("ToDate", "تاريخ النهاية غير صحيح. يرجى استخدام التنسيق dd/MM/yyyy");
-                    return View(model);
-                }
-
                 // التحقق من أن تاريخ البداية أقل من تاريخ النهاية
-                if (!string.IsNullOrEmpty(model.FromDate) && !string.IsNullOrEmpty(model.ToDate))
+                if (model.FromDate.HasValue && model.ToDate.HasValue)
                 {
-                    if (DateTime.TryParseExact(model.FromDate, "dd/MM/yyyy", null, DateTimeStyles.None, out fromDate) &&
-                        DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
+                    if (model.FromDate.Value.Date > model.ToDate.Value.Date)
                     {
-                        if (fromDate > toDate)
-                        {
-                            ModelState.AddModelError("ToDate", "تاريخ النهاية يجب أن يكون أكبر من تاريخ البداية");
-                            return View(model);
-                        }
+                        ModelState.AddModelError("ToDate", "تاريخ النهاية يجب أن يكون أكبر من تاريخ البداية");
+                        return View(model);
                     }
                 }
 
-                // التحقق من آخر تاريخ محدث (كما هو)
-                if (!string.IsNullOrEmpty(model.ToDate) && model.SelectedMarketId != null)
+                // التحقق من آخر تاريخ محدث
+                if (model.ToDate.HasValue && model.SelectedMarketId != null)
                 {
-                    if (DateTime.TryParseExact(model.ToDate, "dd/MM/yyyy", null, DateTimeStyles.None, out toDate))
+                    foreach (var marketId in model.SelectedMarketId)
                     {
-                        foreach (var marketId in model.SelectedMarketId)
+                        var lastUpdateDate = await GetLastDataUpdateAsync(Convert.ToInt32(marketId));
+
+                        if (lastUpdateDate.HasValue && model.ToDate.Value.Date > lastUpdateDate.Value.Date)
                         {
-                            var lastUpdateDate = await GetLastDataUpdateAsync(Convert.ToInt32(marketId));
+                            var marketName = model.Markets?.FirstOrDefault(m => m.Value == marketId)?.Text ?? "السوق المحدد";
+                            var errorMessage = $"التاريخ المحدد ({model.ToDate.Value:dd/MM/yyyy}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
 
-                            if (lastUpdateDate.HasValue && toDate > lastUpdateDate.Value)
+                            return Json(new
                             {
-                                var marketName = model.Markets?.FirstOrDefault(m => m.Value == marketId)?.Text ?? "السوق المحدد";
-                                var errorMessage = $"التاريخ المحدد ({model.ToDate}) أكبر من آخر تاريخ محدث للبيانات في {marketName} ({lastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي لآخر تحديث.";
-
-                                return Json(new
-                                {
-                                    success = false,
-                                    error = errorMessage,
-                                    type = "dateValidation"
-                                });
-                            }
+                                success = false,
+                                error = errorMessage,
+                                type = "dateValidation"
+                            });
                         }
                     }
                 }
@@ -425,7 +404,7 @@ namespace MCE_Electronic_Orders.Controllers
                 // للبحث بالاتفاقية، يجب أن يكون هناك تاريخ بداية ونهاية
                 if (!string.IsNullOrEmpty(model.AgreementNumber))
                 {
-                    if (string.IsNullOrEmpty(model.FromDate) || string.IsNullOrEmpty(model.ToDate))
+                    if (!model.FromDate.HasValue || !model.ToDate.HasValue)
                     {
                         ModelState.AddModelError("", "البحث برقم الاتفاقية يتطلب تحديد تاريخ البداية والنهاية");
                         return View(model);
@@ -456,14 +435,10 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.CommandText = "COMMDIV.SP_SALES_REPORT_MULTIPLE";
 
                     cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value =
-                        !string.IsNullOrEmpty(model.FromDate) ?
-                        DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null) :
-                        (object)DBNull.Value;
+                        model.FromDate?.Date ?? (object)DBNull.Value;
 
                     cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value =
-                        !string.IsNullOrEmpty(model.ToDate) ?
-                        DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null) :
-                        (object)DBNull.Value;
+                        model.ToDate?.Date ?? (object)DBNull.Value;
 
                     cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
                     cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
@@ -475,8 +450,8 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.CommandText = "COMMDIV.GET_AGREEMENT_SALES_MULTIPLE";
 
                     cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
-                    cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = DateTime.ParseExact(model.FromDate, "dd/MM/yyyy", null);
-                    cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = DateTime.ParseExact(model.ToDate, "dd/MM/yyyy", null);
+                    cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
+                    cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
                     cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber;
                     cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
