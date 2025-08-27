@@ -167,6 +167,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // الكود المُحسن في C#
+        // الكود المُحدث للكنترولر
         private async Task<List<TalabatSalesItem>> GetSalesDataAsync(List<int> marketIds, DateTime fromDate, DateTime toDate)
         {
             var salesData = new List<TalabatSalesItem>();
@@ -183,24 +184,25 @@ namespace MCE_Electronic_Orders.Controllers
                         branchList = string.Join(",", marketIds);
                     }
 
-                    // استدعاء البروسيجر مرة واحدة فقط
-                    var data = await ExecuteOptimizedSalesProc(connection, fromDate, toDate, branchList);
+                    // استدعاء البروسيجر المُحدث مرة واحدة فقط
+                    var data = await ExecuteSalesProc(connection, fromDate, toDate, branchList);
                     salesData.AddRange(data);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error executing optimized sales procedure");
+                _logger.LogError(ex, "Error executing sales procedure");
                 throw;
             }
             return salesData;
         }
 
-        private async Task<List<TalabatSalesItem>> ExecuteOptimizedSalesProc(
+        // تحديث method ExecuteSalesProc لتستخدم المعامل الجديد
+        private async Task<List<TalabatSalesItem>> ExecuteSalesProc(
             OracleConnection connection,
             DateTime fromDate,
             DateTime toDate,
-            string branchList)
+            string branchList) // تغيير النوع من int? إلى string
         {
             var salesData = new List<TalabatSalesItem>();
 
@@ -210,7 +212,7 @@ namespace MCE_Electronic_Orders.Controllers
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
                 command.Parameters.Add("p_to_date", OracleDbType.Date, toDate, ParameterDirection.Input);
 
-                // إرسال قائمة الأسواق كـ string واحد أو NULL
+                // تغيير معامل p_branch_no إلى p_branch_list
                 if (!string.IsNullOrEmpty(branchList))
                     command.Parameters.Add("p_branch_list", OracleDbType.Varchar2, branchList, ParameterDirection.Input);
                 else
