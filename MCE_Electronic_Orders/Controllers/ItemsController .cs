@@ -992,45 +992,54 @@ WHERE D.ITEMNO = :itemNo";
             // الحصول على البيانات الكاملة من CommdivViews لكل مادة
             foreach (var itemCode in itemCodes)
             {
-                var itemData = _context.CommdivViews
-                    .AsNoTracking()
-                    .Where(i => i.ItemCode == itemCode)
-                    .Select(i => new
-                    {
-                        i.ItemCode,
-                        i.FullName,
-                        i.ItemSalesPrice,
-                        i.Barcode,
-                        i.COST_PRICE,
-                        i.Country,
-                        i.VolumeUnit,
-                        i.VolumeCapicity,
-                        i.BrandName,
-                        i.CompName,
-                        i.AgrmntNo,
-                        i.AgrmntStartDate,
-                        i.AgrmntEndDate
-                    })
-                    .FirstOrDefault();
+                var maxAgrmntNo = _context.CommdivViews
+     .AsNoTracking()
+     .Where(i => i.ItemCode == itemCode)
+     .Max(i => i.AgrmntNo); // string max
 
-                if (itemData != null)
+
+                if (maxAgrmntNo != null)
                 {
-                    searchResults.Add(new AgreementItemViewModel
+                    var itemData = _context.CommdivViews
+                        .AsNoTracking()
+                        .Where(i => i.ItemCode == itemCode && i.AgrmntNo == maxAgrmntNo)
+                        .Select(i => new
+                        {
+                            i.ItemCode,
+                            i.FullName,
+                            i.ItemSalesPrice,
+                            i.Barcode,
+                            i.COST_PRICE,
+                            i.Country,
+                            i.VolumeUnit,
+                            i.VolumeCapicity,
+                            i.BrandName,
+                            i.CompName,
+                            i.AgrmntNo,
+                            i.AgrmntStartDate,
+                            i.AgrmntEndDate
+                        })
+                        .FirstOrDefault();
+
+                    if (itemData != null)
                     {
-                        ItemCode = itemData.ItemCode,
-                        FullName = itemData.FullName,
-                        SalesPrice = itemData.ItemSalesPrice ?? 0,
-                        Barcode = itemData.Barcode,
-                        CostPrice = itemData.COST_PRICE ?? 0,
-                        Country = itemData.Country,
-                        VolumeUnit = itemData.VolumeUnit,
-                        VolumeCapacity = itemData.VolumeCapicity,
-                        BrandName = itemData.BrandName,
-                        CompanyName = itemData.CompName,
-                        AgrmntNo = itemData.AgrmntNo,
-                        AgrmntStartDate = itemData.AgrmntStartDate?.Date,
-                        AgrmntEndDate = itemData.AgrmntEndDate?.Date
-                    });
+                        searchResults.Add(new AgreementItemViewModel
+                        {
+                            ItemCode = itemData.ItemCode,
+                            FullName = itemData.FullName,
+                            SalesPrice = itemData.ItemSalesPrice ?? 0,
+                            Barcode = itemData.Barcode,
+                            CostPrice = itemData.COST_PRICE ?? 0,
+                            Country = itemData.Country,
+                            VolumeUnit = itemData.VolumeUnit,
+                            VolumeCapacity = itemData.VolumeCapicity,
+                            BrandName = itemData.BrandName,
+                            CompanyName = itemData.CompName,
+                            AgrmntNo = itemData.AgrmntNo,
+                            AgrmntStartDate = itemData.AgrmntStartDate?.Date,
+                            AgrmntEndDate = itemData.AgrmntEndDate?.Date
+                        });
+                    }
                 }
             }
 
@@ -1579,16 +1588,16 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
         try
         {
             var agreementCommand = new OracleCommand(@"
-SELECT AGRMNT_NO, AGRMNT_COMP_CODE, AGRMNT_START_DATE, AGRMNT_END_DATE, STATUS, 
-       AMANAT_FLAG, AGR_SERVICES,
-       (SELECT COMP_NAME FROM COMPANIES N WHERE N.COMP_CODE = AGRMNT_COMP_CODE) AS COMP_NAME 
-FROM COMMDIV.AGREEMENTS 
-WHERE AGRMNT_NO IN (
-    SELECT MAX(AGRMNT_NO) 
-    FROM AGREEMENT_ITEMS
-    WHERE ITEM_CODE = :itemCode
-    OR ITEM_CODE IN (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode)
-) AND STATUS = 1", connection);
+    SELECT AGRMNT_NO, AGRMNT_COMP_CODE, AGRMNT_START_DATE, AGRMNT_END_DATE, STATUS, 
+           AMANAT_FLAG, AGR_SERVICES,
+           (SELECT COMP_NAME FROM COMPANIES N WHERE N.COMP_CODE = AGRMNT_COMP_CODE) AS COMP_NAME 
+    FROM COMMDIV.AGREEMENTS 
+    WHERE AGRMNT_NO IN (
+        SELECT MAX(AGRMNT_NO) 
+        FROM AGREEMENT_ITEMS
+        WHERE ITEM_CODE = :itemCode
+        OR ITEM_CODE IN (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode)
+) ", connection);
 
             agreementCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 

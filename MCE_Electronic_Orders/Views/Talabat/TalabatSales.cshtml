@@ -114,8 +114,10 @@
                             <table class="table table-striped table-hover" id="resultsTable">
                                 <thead class="table-dark">
                                     <tr>
-                                        <th>رقم الفرع</th>
+                                        <th>رقم السوق</th>
                                         <th>اسم السوق</th>
+                                        <th>رقم الاتفاقية</th>
+                                        <th>اسم الشركة</th>
                                         <th>إجمالي القيمة</th>
                                     </tr>
                                 </thead>
@@ -125,13 +127,15 @@
                                         <tr>
                                             <td>@item.BranchNo</td>
                                             <td>@item.MarketName</td>
+                                            <td>@item.AgreementNo</td>
+                                            <td>@item.CompanyName</td>
                                             <td>@item.TotalAmount.ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot class="table-secondary">
                                     <tr>
-                                        <td colspan="2"><strong>الإجمالي:</strong></td>
+                                        <td colspan="4"><strong>الإجمالي:</strong></td>
                                         <td><strong id="totalAmount">@Model.Sum(x => x.TotalAmount).ToString("N2")</strong></td>
                                     </tr>
                                 </tfoot>

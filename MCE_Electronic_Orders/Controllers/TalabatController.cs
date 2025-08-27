@@ -14,8 +14,11 @@ namespace MCE_Electronic_Orders.Controllers
     {
         public int BranchNo { get; set; }
         public string MarketName { get; set; }
+        public string AgreementNo { get; set; }
+        public string CompanyName { get; set; }
         public decimal TotalAmount { get; set; }
     }
+
 
     public class TalabatController : Controller
     {
@@ -130,8 +133,11 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             BranchNo = reader.IsDBNull("BRANCHNO") ? 0 : reader.GetInt32("BRANCHNO"),
                             MarketName = reader.IsDBNull("MARKET_NAME") ? "" : reader.GetString("MARKET_NAME"),
+                            AgreementNo = reader.IsDBNull("AGRMNT_NO") ? "" : reader.GetString("AGRMNT_NO"),
+                            CompanyName = reader.IsDBNull("COMP_NAME") ? "" : reader.GetString("COMP_NAME"),
                             TotalAmount = reader.IsDBNull("TOTAL_SALES") ? 0m : reader.GetDecimal("TOTAL_SALES")
                         };
+
 
                         salesData.Add(item);
                     }
