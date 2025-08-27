@@ -204,7 +204,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var salesData = new List<TalabatSalesItem>();
 
-            using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT_OPTIMIZED", connection))
+            using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
