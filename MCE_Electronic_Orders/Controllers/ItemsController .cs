@@ -829,6 +829,11 @@ WHERE D.ITEMNO = :itemNo";
 
                             await FetchLastSaleDate(connection, viewModel.ItemNo, viewModel);
                             await FetchStoreData(connection, viewModel.ItemNo, viewModel);
+
+                            // إضافة جلب الأسعار الجديدة
+                            viewModel.OrionPrice = await FetchOrionPrice(connection, viewModel.ItemNo);
+                            viewModel.AqabaBranchPrice = await FetchAqabaBranchPrice(connection, viewModel.ItemNo);
+
                             viewModel.HasImage = await CheckItemImageExists(connection, viewModel.ItemNo);
                             return View("GetItemData", viewModel);
                         }
@@ -849,8 +854,90 @@ WHERE D.ITEMNO = :itemNo";
             return View("GetItemData", viewModel);
         }
     }
+    // إضافة هذه الدوال إلى الكنترولر
 
+    private async Task<decimal> FetchOrionPrice(OracleConnection connection, string itemCode)
+    {
+        try
+        {
+            using (var command = new OracleCommand())
+            {
+                command.Connection = connection;
+                command.CommandType = CommandType.StoredProcedure;
+                command.CommandText = "GET_ORION_ITEM_PRICE";
 
+                command.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value = itemCode;
+                command.Parameters.Add("p_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+
+                await command.ExecuteNonQueryAsync();
+
+                var priceParam = command.Parameters["p_price"];
+                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Orion price for item {ItemCode}", itemCode);
+            return 0;
+        }
+    }
+
+    private async Task<decimal> FetchAqabaBranchPrice(OracleConnection connection, string itemCode)
+    {
+        try
+        {
+            using (var command = new OracleCommand())
+            {
+                command.Connection = connection;
+                command.CommandType = CommandType.StoredProcedure;
+                command.CommandText = "GET_AQABA_ITEM_PRICE";
+
+                command.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value = itemCode;
+                command.Parameters.Add("p_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+
+                await command.ExecuteNonQueryAsync();
+
+                var priceParam = command.Parameters["p_price"];
+                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Aqaba branch price for item {ItemCode}", itemCode);
+            return 0;
+        }
+    }
+    // إضافة هذا الكنترولر اكشن لجلب الأسعار بشكل غير متزامن
+    [HttpGet("GetItemPrices")]
+    public async Task<IActionResult> GetItemPrices(string itemCode)
+    {
+        try
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                var orionPrice = await FetchOrionPrice(connection, itemCode);
+                var aqabaBranchPrice = await FetchAqabaBranchPrice(connection, itemCode);
+
+                return Json(new
+                {
+                    success = true,
+                    orionPrice = orionPrice,
+                    aqabaBranchPrice = aqabaBranchPrice
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching item prices for {ItemCode}", itemCode);
+            return Json(new
+            {
+                success = false,
+                message = "حدث خطأ أثناء جلب الأسعار"
+            });
+        }
+    }
     [HttpGet("GetItemImage/{itemCode}")]
     public async Task<IActionResult> GetItemImage(string itemCode)
     {
