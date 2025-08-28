@@ -116,9 +116,9 @@
                                     <tr>
                                         <th>رقم السوق</th>
                                         <th>اسم السوق</th>
-                                        <th>رقم الاتفاقية</th>
-                                        <th>اسم الشركة</th>
-                                        <th>إجمالي القيمة</th>
+                                        <th>صافي القيمة</th>
+                                        <th>المرتجعات</th>
+                                        <th>القيمة بعد المرتجعات</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableBody">
@@ -127,16 +127,18 @@
                                         <tr>
                                             <td>@item.BranchNo</td>
                                             <td>@item.MarketName</td>
-                                            <td>@item.AgreementNo</td>
-                                            <td>@item.CompanyName</td>
-                                            <td>@item.TotalAmount.ToString("N2")</td>
+                                            <td>@item.NetValue.ToString("N2")</td>
+                                            <td>@item.Refunds.ToString("N2")</td>
+                                            <td>@item.PriceAfterRefunds.ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot class="table-secondary">
                                     <tr>
-                                        <td colspan="4"><strong>الإجمالي:</strong></td>
-                                        <td><strong id="totalAmount">@Model.Sum(x => x.TotalAmount).ToString("N2")</strong></td>
+                                        <td colspan="2"><strong>الإجمالي:</strong></td>
+                                        <td><strong id="totalNetValue">@Model.Sum(x => x.NetValue).ToString("N2")</strong></td>
+                                        <td><strong id="totalRefunds">@Model.Sum(x => x.Refunds).ToString("N2")</strong></td>
+                                        <td><strong id="totalAfterRefunds">@Model.Sum(x => x.PriceAfterRefunds).ToString("N2")</strong></td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -402,35 +404,94 @@
         });
 
         // تصدير إلى Excel
-        $('#exportExcel').click(function() {
-            var data = [];
-            var headers = ['رقم الفرع', 'اسم السوق', 'رقم الصنف', 'اسم الصنف', 'سعر الصنف', 'الكمية', 'إجمالي القيمة'];
-            data.push(headers);
+           $('#exportExcel').click(function() {
+        var data = [];
 
-            $('#tableBody tr:visible').each(function() {
-                var row = [];
-                $(this).find('td').each(function() {
-                    row.push($(this).text());
-                });
-                data.push(row);
+        // إضافة العناوين
+        var headers = ['رقم السوق', 'اسم السوق', 'صافي القيمة', 'المرتجعات', 'القيمة بعد المرتجعات'];
+        data.push(headers);
+
+        // إضافة بيانات الجدول (الصفوف المرئية فقط)
+        $('#tableBody tr:visible').each(function() {
+            var row = [];
+            $(this).find('td').each(function() {
+                var cellValue = $(this).text().trim();
+                // تحويل الأرقام إلى أرقام فعلية بدلاً من نص
+                if (!isNaN(cellValue.replace(/,/g, '')) && cellValue.replace(/,/g, '') !== '') {
+                    row.push(parseFloat(cellValue.replace(/,/g, '')));
+                } else {
+                    row.push(cellValue);
+                }
             });
-
-            data.push(['', '', '', '', 'الإجمالي:', $('#totalQty').text(), $('#totalAmount').text()]);
-
-            var wb = XLSX.utils.book_new();
-            var ws = XLSX.utils.aoa_to_sheet(data);
-
-            ws['!cols'] = [
-                {wch: 10}, {wch: 20}, {wch: 15}, {wch: 25},
-                {wch: 12}, {wch: 12}, {wch: 15}
-            ];
-
-            XLSX.utils.book_append_sheet(wb, ws, "تقرير مبيعات طلبات");
-
-            var fileName = "تقرير_مبيعات_طلبات_" + new Date().toISOString().split('T')[0] + ".xlsx";
-            XLSX.writeFile(wb, fileName);
+            data.push(row);
         });
 
+        // إضافة صف فارغ قبل الإجمالي
+        data.push(['', '', '', '', '']);
+
+        // إضافة صف الإجمالي من tfoot مع تحويل الأرقام إلى قيم فعلية
+        var totalRow = ['', 'الإجمالي:', '', '', ''];
+
+        // جلب القيم من tfoot وتحويلها إلى أرقام
+        var totalNetValue = $('#totalNetValue').text().replace(/,/g, '');
+        var totalRefunds = $('#totalRefunds').text().replace(/,/g, '');
+        var totalAfterRefunds = $('#totalAfterRefunds').text().replace(/,/g, '');
+
+        totalRow[2] = parseFloat(totalNetValue) || 0;
+        totalRow[3] = parseFloat(totalRefunds) || 0;
+        totalRow[4] = parseFloat(totalAfterRefunds) || 0;
+
+        data.push(totalRow);
+
+        // إنشاء ملف Excel
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.aoa_to_sheet(data);
+
+        // تنسيق الأعمدة
+        ws['!cols'] = [
+            {wch: 12}, // رقم السوق
+            {wch: 25}, // اسم السوق
+            {wch: 15}, // صافي القيمة
+            {wch: 15}, // المرتجعات
+            {wch: 18}  // القيمة بعد المرتجعات
+        ];
+
+        // تنسيق الخلايا الرقمية (اختياري)
+        var range = XLSX.utils.decode_range(ws['!ref']);
+        for (var R = 1; R <= range.e.r; ++R) { // بدء من الصف الثاني (تجاهل العناوين)
+            for (var C = 2; C <= 4; ++C) { // الأعمدة الرقمية (من العمود 3 إلى 5)
+                var cell_address = {c: C, r: R};
+                var cell_ref = XLSX.utils.encode_cell(cell_address);
+                if (ws[cell_ref]) {
+                    // تعيين تنسيق رقمي للخلايا
+                    ws[cell_ref].t = 'n'; // نوع رقمي
+                    ws[cell_ref].z = '#,##0.00'; // تنسيق الأرقام مع الفواصل العشرية
+                }
+            }
+        }
+
+        // تنسيق خاص لصف الإجمالي (جعل النص غامق)
+        var totalRowIndex = data.length - 1;
+        for (var C = 0; C <= 4; ++C) {
+            var cell_address = {c: C, r: totalRowIndex};
+            var cell_ref = XLSX.utils.encode_cell(cell_address);
+            if (ws[cell_ref]) {
+                ws[cell_ref].s = {
+                    font: { bold: true },
+                    fill: { fgColor: { rgb: "E0E0E0" } } // خلفية رمادية فاتحة
+                };
+            }
+        }
+
+        XLSX.utils.book_append_sheet(wb, ws, "تقرير مبيعات طلبات");
+
+        // تحديد اسم الملف مع التاريخ
+        var fromDate = $('#fromDate').val();
+        var toDate = $('#toDate').val();
+        var fileName = "تقرير_مبيعات_طلبات_من_" + fromDate + "_إلى_" + toDate + ".xlsx";
+
+        XLSX.writeFile(wb, fileName);
+    });
         // التحقق من صحة التواريخ
         $('#searchForm').submit(function(e) {
             var fromDate = new Date($('#fromDate').val());

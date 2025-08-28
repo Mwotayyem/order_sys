@@ -15,9 +15,9 @@ namespace MCE_Electronic_Orders.Controllers
     {
         public int BranchNo { get; set; }
         public string MarketName { get; set; }
-        public string AgreementNo { get; set; }
-        public string CompanyName { get; set; }
-        public decimal TotalAmount { get; set; }
+        public decimal NetValue { get; set; }
+        public decimal Refunds { get; set; }
+        public decimal PriceAfterRefunds { get; set; }
     }
 
     public class TalabatController : Controller
@@ -199,20 +199,18 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث method ExecuteSalesProc لتستخدم المعامل الجديد
         private async Task<List<TalabatSalesItem>> ExecuteSalesProc(
-            OracleConnection connection,
-            DateTime fromDate,
-            DateTime toDate,
-            string branchList) // تغيير النوع من int? إلى string
+    OracleConnection connection,
+    DateTime fromDate,
+    DateTime toDate,
+    string branchList)
         {
             var salesData = new List<TalabatSalesItem>();
-
             using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
                 command.Parameters.Add("p_to_date", OracleDbType.Date, toDate, ParameterDirection.Input);
 
-                // تغيير معامل p_branch_no إلى p_branch_list
                 if (!string.IsNullOrEmpty(branchList))
                     command.Parameters.Add("p_branch_list", OracleDbType.Varchar2, branchList, ParameterDirection.Input);
                 else
@@ -228,9 +226,9 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             BranchNo = reader.IsDBNull("BRANCHNO") ? 0 : reader.GetInt32("BRANCHNO"),
                             MarketName = reader.IsDBNull("MARKET_NAME") ? "" : reader.GetString("MARKET_NAME"),
-                            AgreementNo = reader.IsDBNull("AGRMNT_NO") ? "" : reader.GetString("AGRMNT_NO"),
-                            CompanyName = reader.IsDBNull("COMP_NAME") ? "" : reader.GetString("COMP_NAME"),
-                            TotalAmount = reader.IsDBNull("TOTAL_SALES") ? 0m : reader.GetDecimal("TOTAL_SALES")
+                            NetValue = reader.IsDBNull("NETVALUE") ? 0m : reader.GetDecimal("NETVALUE"),
+                            Refunds = reader.IsDBNull("REFUNDS") ? 0m : reader.GetDecimal("REFUNDS"),
+                            PriceAfterRefunds = reader.IsDBNull("PRICE_AFTER_REFUNDS") ? 0m : reader.GetDecimal("PRICE_AFTER_REFUNDS")
                         };
                         salesData.Add(item);
                     }
