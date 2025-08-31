@@ -359,10 +359,10 @@ namespace MCE_Electronic_Orders.Controllers
                 // إعادة تحميل قائمة الاتفاقيات
                 model.Agreements = await GetAgreementsAsync();
 
-                // التحقق من صحة البيانات (كما في كودك)
-                if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber1))
+                // التحقق من اختيار الأسواق (مطلوب دائماً)
+                if (model.SelectedMarketId == null || !model.SelectedMarketId.Any())
                 {
-                    ModelState.AddModelError("", "يرجى إدخال رقم مادة أو رقم اتفاقية");
+                    ModelState.AddModelError("SelectedMarketId", "يرجى اختيار سوق واحد على الأقل");
                     return View(model);
                 }
 
@@ -399,12 +399,21 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // للبحث بالاتفاقية، يجب أن يكون هناك تاريخ بداية ونهاية
-                if (!string.IsNullOrEmpty(model.AgreementNumber1
-))
+                if (!string.IsNullOrEmpty(model.AgreementNumber1))
                 {
                     if (!model.FromDate.HasValue || !model.ToDate.HasValue)
                     {
                         ModelState.AddModelError("", "البحث برقم الاتفاقية يتطلب تحديد تاريخ البداية والنهاية");
+                        return View(model);
+                    }
+                }
+
+                // للبحث العام بالأسواق فقط، يجب أن يكون هناك تاريخ بداية ونهاية
+                if (string.IsNullOrEmpty(model.ItemNumber) && string.IsNullOrEmpty(model.AgreementNumber1))
+                {
+                    if (!model.FromDate.HasValue || !model.ToDate.HasValue)
+                    {
+                        ModelState.AddModelError("", "البحث بالأسواق يتطلب تحديد تاريخ البداية والنهاية");
                         return View(model);
                     }
                 }
@@ -450,9 +459,18 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
                     cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
                     cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
-                    cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber1
-;
+                    cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber1;
                     cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                }
+                else
+                {
+                    // البحث بناءً على الأسواق فقط - البروسيجر الجديد
+                    cmd.CommandText = "COMMDIV.MARKETS_SALESNEW";
+
+                    cmd.Parameters.Add("p_market_ids", OracleDbType.Varchar2).Value = marketIds;
+                    cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
+                    cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
+                    cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
 
                 using var da = new OracleDataAdapter(cmd);
