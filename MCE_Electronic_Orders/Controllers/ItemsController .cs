@@ -740,10 +740,10 @@ public class ItemsController : Controller
                             decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
                             decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
                             var ageQuery = @"
-SELECT C.START_DATE, C.END_DATE
-FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
-JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
-WHERE D.ITEMNO = :itemNo";
+                            SELECT C.START_DATE, C.END_DATE
+                            FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
+                            JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
+                            WHERE D.ITEMNO = :itemNo";
 
                             using (var ageCmd = new OracleCommand(ageQuery, connection))
                             {
@@ -864,7 +864,7 @@ WHERE D.ITEMNO = :itemNo";
             {
                 command.Connection = connection;
                 command.CommandType = CommandType.StoredProcedure;
-                command.CommandText = "GET_ORION_ITEM_PRICE";
+                command.CommandText = "COMMDIV.GET_ORION_ITEM_PRICE";
 
                 command.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value = itemCode;
                 command.Parameters.Add("p_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
@@ -890,7 +890,7 @@ WHERE D.ITEMNO = :itemNo";
             {
                 command.Connection = connection;
                 command.CommandType = CommandType.StoredProcedure;
-                command.CommandText = "GET_AQABA_ITEM_PRICE";
+                command.CommandText = "COMMDIV.GET_AQABA_ITEM_PRICE";
 
                 command.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value = itemCode;
                 command.Parameters.Add("p_price", OracleDbType.Decimal).Direction = ParameterDirection.Output;
@@ -1154,66 +1154,66 @@ WHERE D.ITEMNO = :itemNo";
     }
     // إضافة method للبحث بالاسم (منفصلة للتنظيم)
     private async Task<List<AgreementItemViewModel>> SearchByName(string searchTerm)
-        {
-            var searchResults = _context.CommdivViews
-                .AsNoTracking()
-                .Where(i => i.FullName.Contains(searchTerm))
-                .Select(i => new
-                {
-                    i.ItemCode,
-                    i.FullName,
-                    i.ItemSalesPrice,
-                    i.Barcode,
-                    i.COST_PRICE,
-                    i.Country,
-                    i.VolumeUnit,
-                    i.VolumeCapicity,
-                    i.BrandName,
-                    i.CompName,
-                    i.AgrmntNo,
-                    i.AgrmntStartDate,
-                    i.AgrmntEndDate
-                })
-                .AsEnumerable()
-                .GroupBy(i => i.ItemCode)
-                .Select(g => g.OrderByDescending(i => i.AgrmntNo).First())
-                .Select(i => new AgreementItemViewModel
-                {
-                    ItemCode = i.ItemCode,
-                    FullName = i.FullName,
-                    SalesPrice = i.ItemSalesPrice ?? 0,
-                    Barcode = i.Barcode,
-                    CostPrice = i.COST_PRICE ?? 0,
-                    Country = i.Country,
-                    VolumeUnit = i.VolumeUnit,
-                    VolumeCapacity = i.VolumeCapicity,
-                    BrandName = i.BrandName,
-                    CompanyName = i.CompName,
-                    AgrmntNo = i.AgrmntNo,
-                    AgrmntStartDate = i.AgrmntStartDate.HasValue ? i.AgrmntStartDate.Value.Date : (DateTime?)null,
-                    AgrmntEndDate = i.AgrmntEndDate.HasValue ? i.AgrmntEndDate.Value.Date : (DateTime?)null
-                })
-                .Take(5000)
-                .ToList();
-
-            // إضافة تاريخ آخر صرف
-            using (var connection = new OracleConnection(_connectionString))
+    {
+        var searchResults = _context.CommdivViews
+            .AsNoTracking()
+            .Where(i => i.FullName.Contains(searchTerm))
+            .Select(i => new
             {
-                await connection.OpenAsync();
-                var itemCodes = searchResults.Select(i => i.ItemCode).Distinct().ToList();
-                var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+                i.ItemCode,
+                i.FullName,
+                i.ItemSalesPrice,
+                i.Barcode,
+                i.COST_PRICE,
+                i.Country,
+                i.VolumeUnit,
+                i.VolumeCapicity,
+                i.BrandName,
+                i.CompName,
+                i.AgrmntNo,
+                i.AgrmntStartDate,
+                i.AgrmntEndDate
+            })
+            .AsEnumerable()
+            .GroupBy(i => i.ItemCode)
+            .Select(g => g.OrderByDescending(i => i.AgrmntNo).First())
+            .Select(i => new AgreementItemViewModel
+            {
+                ItemCode = i.ItemCode,
+                FullName = i.FullName,
+                SalesPrice = i.ItemSalesPrice ?? 0,
+                Barcode = i.Barcode,
+                CostPrice = i.COST_PRICE ?? 0,
+                Country = i.Country,
+                VolumeUnit = i.VolumeUnit,
+                VolumeCapacity = i.VolumeCapicity,
+                BrandName = i.BrandName,
+                CompanyName = i.CompName,
+                AgrmntNo = i.AgrmntNo,
+                AgrmntStartDate = i.AgrmntStartDate.HasValue ? i.AgrmntStartDate.Value.Date : (DateTime?)null,
+                AgrmntEndDate = i.AgrmntEndDate.HasValue ? i.AgrmntEndDate.Value.Date : (DateTime?)null
+            })
+            .Take(5000)
+            .ToList();
 
-                foreach (var item in searchResults)
+        // إضافة تاريخ آخر صرف
+        using (var connection = new OracleConnection(_connectionString))
+        {
+            await connection.OpenAsync();
+            var itemCodes = searchResults.Select(i => i.ItemCode).Distinct().ToList();
+            var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+
+            foreach (var item in searchResults)
+            {
+                if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
                 {
-                    if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastDate))
-                    {
-                        item.LastTransactionDate = lastDate;
-                    }
+                    item.LastTransactionDate = lastDate;
                 }
             }
-
-            return searchResults;
         }
+
+        return searchResults;
+    }
 
 
     private async Task FetchMohData(OracleConnection connection, string itemCode, ItemViewModel viewModel)
