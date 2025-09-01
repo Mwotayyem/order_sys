@@ -871,8 +871,11 @@ public class ItemsController : Controller
 
                 await command.ExecuteNonQueryAsync();
 
-                var priceParam = command.Parameters["p_price"];
-                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+                var priceParam = command.Parameters["p_price"].Value;
+                if (priceParam == DBNull.Value)
+                    return 0;
+
+                return ((Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam).Value;
             }
         }
         catch (Exception ex)
@@ -897,8 +900,11 @@ public class ItemsController : Controller
 
                 await command.ExecuteNonQueryAsync();
 
-                var priceParam = command.Parameters["p_price"];
-                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+                var priceParam = command.Parameters["p_price"].Value;
+                if (priceParam == DBNull.Value)
+                    return 0;
+
+                return ((Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam).Value;
             }
         }
         catch (Exception ex)
@@ -907,6 +913,7 @@ public class ItemsController : Controller
             return 0;
         }
     }
+
     // إضافة هذا الكنترولر اكشن لجلب الأسعار بشكل غير متزامن
     [HttpGet("GetItemPrices")]
     public async Task<IActionResult> GetItemPrices(string itemCode)

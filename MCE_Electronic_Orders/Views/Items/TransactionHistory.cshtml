@@ -186,37 +186,46 @@
             });
 
             // معالج فتح النافذة المنبثقة
-             $("#openModalBtn").on('click', function() {
-        console.log("Clicked openModalBtn");
+                   $("#openModalBtn").on('click', function() {
+            console.log("Clicked openModalBtn");
 
-        var agrmntNo = $("#Txt_AgrmntNo").val().trim();
-        console.log("Agreement Number Before Sending:", agrmntNo);
+            // إظهار اللودر يدوياً
+            showLoader();
 
-        if (!agrmntNo || isNaN(agrmntNo)) {
-            alert("يرجى إدخال رقم اتفاقية صالح.");
-            return;
-        }
-        previouslySelectedItems = new Set(
-            $("#itemCode").val()
-                .split(",")
-                .map(item => item.trim())
-                .filter(item => item) // إزالة القيم الفارغة
-        );
+            var agrmntNo = $("#Txt_AgrmntNo").val().trim();
+            console.log("Agreement Number Before Sending:", agrmntNo);
 
-        var dataToSend = JSON.stringify({
-            AgrmntNo: parseInt(agrmntNo, 10),
-            CompNo: 0
-        });
+            if (!agrmntNo || isNaN(agrmntNo)) {
+                hideLoader(); // إخفاء اللودر في حالة الخطأ
+                alert("يرجى إدخال رقم اتفاقية صالح.");
+                return;
+            }
 
-                console.log("Data being sent:", dataToSend);
-                previouslySelectedItems = new Set($("#itemCode").val().split(",").filter(item => item.trim()));
-                      $.ajax({
+            previouslySelectedItems = new Set(
+                $("#itemCode").val()
+                    .split(",")
+                    .map(item => item.trim())
+                    .filter(item => item) // إزالة القيم الفارغة
+            );
+
+            var dataToSend = JSON.stringify({
+                AgrmntNo: parseInt(agrmntNo, 10),
+                CompNo: 0
+            });
+
+            console.log("Data being sent:", dataToSend);
+
+            $.ajax({
                 url: '@Url.Action("GetDataByAgrmntNo", "Items")',
                 type: "POST",
                 contentType: "application/json",
                 data: dataToSend,
                 success: function(response) {
                     console.log("API Response:", response);
+
+                    // إخفاء اللودر بعد الحصول على البيانات
+                    hideLoader();
+
                     var $tbody = $('#itemsTable tbody');
                     $tbody.empty();
 
@@ -261,6 +270,10 @@
                         error: error,
                         response: xhr.responseText
                     });
+
+                    // إخفاء اللودر في حالة الخطأ
+                    hideLoader();
+
                     alert("حدث خطأ أثناء البحث عن المواد.");
                 }
             });

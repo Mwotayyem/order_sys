@@ -464,6 +464,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 else
                 {
+
                     // البحث بناءً على الأسواق فقط - البروسيجر الجديد
                     cmd.CommandText = "COMMDIV.MARKETS_SALESNEW";
 
@@ -477,6 +478,7 @@ namespace MCE_Electronic_Orders.Controllers
                 await Task.Run(() => da.Fill(dt));
 
                 model.Results = dt;
+
                 ViewBag.SearchPerformed = true;
 
                 return View(model);

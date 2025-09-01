@@ -18,6 +18,7 @@ namespace MCE_Electronic_Orders.Controllers
         public decimal NetValue { get; set; }
         public decimal Refunds { get; set; }
         public decimal PriceAfterRefunds { get; set; }
+        public string CustType { get; set; } // نضيفها
     }
 
     public class TalabatController : Controller
@@ -199,15 +200,17 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث method ExecuteSalesProc لتستخدم المعامل الجديد
         private async Task<List<TalabatSalesItem>> ExecuteSalesProc(
-    OracleConnection connection,
-    DateTime fromDate,
-    DateTime toDate,
-    string branchList)
+     OracleConnection connection,
+     DateTime fromDate,
+     DateTime toDate,
+     string branchList)
         {
             var salesData = new List<TalabatSalesItem>();
+
             using (var command = new OracleCommand("COMMDIV.SP_TALBATSALES_REPORT", connection))
             {
                 command.CommandType = CommandType.StoredProcedure;
+
                 command.Parameters.Add("p_from_date", OracleDbType.Date, fromDate, ParameterDirection.Input);
                 command.Parameters.Add("p_to_date", OracleDbType.Date, toDate, ParameterDirection.Input);
 
@@ -224,18 +227,21 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         var item = new TalabatSalesItem
                         {
-                            BranchNo = reader.IsDBNull("BRANCHNO") ? 0 : reader.GetInt32("BRANCHNO"),
-                            MarketName = reader.IsDBNull("MARKET_NAME") ? "" : reader.GetString("MARKET_NAME"),
-                            NetValue = reader.IsDBNull("NETVALUE") ? 0m : reader.GetDecimal("NETVALUE"),
-                            Refunds = reader.IsDBNull("REFUNDS") ? 0m : reader.GetDecimal("REFUNDS"),
-                            PriceAfterRefunds = reader.IsDBNull("PRICE_AFTER_REFUNDS") ? 0m : reader.GetDecimal("PRICE_AFTER_REFUNDS")
+                            BranchNo = reader.IsDBNull(reader.GetOrdinal("BRANCHNO")) ? 0 : reader.GetInt32(reader.GetOrdinal("BRANCHNO")),
+                            MarketName = reader.IsDBNull(reader.GetOrdinal("MARKET_NAME")) ? "" : reader.GetString(reader.GetOrdinal("MARKET_NAME")),
+                            NetValue = reader.IsDBNull(reader.GetOrdinal("NETVALUE")) ? 0m : reader.GetDecimal(reader.GetOrdinal("NETVALUE")),
+                            Refunds = reader.IsDBNull(reader.GetOrdinal("REFUNDS")) ? 0m : reader.GetDecimal(reader.GetOrdinal("REFUNDS")),
+                            PriceAfterRefunds = reader.IsDBNull(reader.GetOrdinal("PRICE_AFTER_REFUNDS")) ? 0m : reader.GetDecimal(reader.GetOrdinal("PRICE_AFTER_REFUNDS")),
+                            CustType = reader.IsDBNull(reader.GetOrdinal("CUSTTYPE")) ? "" : reader.GetString(reader.GetOrdinal("CUSTTYPE"))
                         };
                         salesData.Add(item);
                     }
                 }
             }
+
             return salesData;
         }
+
         [HttpGet]
         public async Task<IActionResult> GetMarketsJson()
         {

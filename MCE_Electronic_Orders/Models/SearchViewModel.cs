@@ -37,6 +37,7 @@ namespace MCE_Electronic_Orders.Models
             return (!string.IsNullOrEmpty(ItemNumber) || !string.IsNullOrEmpty(AgreementNumber1)) &&
                    (SelectedMarketId != null && SelectedMarketId.Count > 0);
         }
+
         // خاصية لعرض نص الأسواق المختارة
         public string SelectedMarketsText
         {
@@ -52,5 +53,6 @@ namespace MCE_Electronic_Orders.Models
                 return $"تم اختيار {SelectedMarketId.Count} من الأسواق";
             }
         }
+
     }
 }
