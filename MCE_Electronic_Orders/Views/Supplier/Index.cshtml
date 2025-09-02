@@ -273,19 +273,26 @@
                         last4Digits: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
                         marketCode: market
                     },
-                    success: function (html) {
-                        $('#itemsContainer').html(html);
-                        if (receipt) {
-                            showAlert('تم العثور على الوصل', 'success');
-                        } else {
-                            showAlert('تم عرض جميع وصولات السوق', 'success');
-                        }
+                          success: function (html) {
+            $('#itemsContainer').html(html);
 
-                        // التمرير إلى النتائج
-                        $('html, body').animate({
-                            scrollTop: $('#itemsContainer').offset().top - 20
-                        }, 500);
-                    },
+            const errorDiv = $('#itemsContainer').find('#searchError');
+            if (errorDiv.length > 0) {
+                // فيه خطأ أو الوصل غير موجود
+                showAlert(errorDiv.data('msg'), 'warning');
+            } else {
+                if (receipt) {
+                    showAlert('تم العثور على الوصل', 'success');
+                } else {
+                    showAlert('تم عرض جميع وصولات السوق', 'success');
+                }
+            }
+
+            $('html, body').animate({
+                scrollTop: $('#itemsContainer').offset().top - 20
+            }, 500);
+        },
+
                     error: function () {
                         showAlert('حدث خطأ أثناء الاستعلام', 'error');
                     },
