@@ -1,20 +1,22 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.TeamFoundation.Common;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.Data.Entity;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
-using System.Collections.Generic;
-using System.Data.Entity;
-using OfficeOpenXml;
-using System.IO;
-using OfficeOpenXml.Style;
-using System.Drawing;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using MCE_Electronic_Orders;
 
 [Route("Items")]
 public class ItemsController : Controller
@@ -361,10 +363,11 @@ public class ItemsController : Controller
         return View();
     }
 
+
+
     [HttpPost]
     public JsonResult GetTransactionDetails([FromBody] TransactionRequest request)
     {
-        // Add input validation
         if (request == null || string.IsNullOrEmpty(request.itemCode))
         {
             return Json(new { error = "Invalid input parameters" });
@@ -380,15 +383,47 @@ public class ItemsController : Controller
                 conn.Open();
                 foreach (var code in itemCodes)
                 {
-                    using (OracleCommand cmd = new OracleCommand("GET_TRANSACTION_DETAILS", conn))
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.GET_TRANSACTION_DETAILS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
-                        cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = code.Trim();
-                        cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = request.fromDate;
-                        cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = request.toDate;
-                        cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value =
-                            (request.marketCode == 0 ? (int?)null : request.marketCode);
 
+                        // إضافة المعاملات للبروسيدر
+                        cmd.Parameters.Add("P_ITEMCODE", OracleDbType.Varchar2).Value = code.Trim();
+
+                        // تحويل التواريخ وتعيين قيم افتراضية إذا لم تُمرر
+                        DateTime fromDateTime = new DateTime(2025, 1, 1); // تاريخ افتراضي
+                        DateTime toDateTime = DateTime.Now; // التاريخ الحالي
+
+                        if (!string.IsNullOrEmpty(request.fromDate))
+                        {
+                            if (DateTime.TryParse(request.fromDate, out DateTime parsedFromDate))
+                            {
+                                fromDateTime = parsedFromDate;
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(request.toDate))
+                        {
+                            if (DateTime.TryParse(request.toDate, out DateTime parsedToDate))
+                            {
+                                toDateTime = parsedToDate;
+                            }
+                        }
+
+                        cmd.Parameters.Add("P_FROMDATE", OracleDbType.Date).Value = fromDateTime;
+                        cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDateTime;
+
+                        // معالجة marketCode - تمرير null إذا لم يُحدد
+                        if (request.marketCode.HasValue)
+                        {
+                            cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = request.marketCode.Value;
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("P_MARKETCODE", OracleDbType.Int32).Value = DBNull.Value;
+                        }
+
+                        // إضافة معامل RefCursor للإخراج
                         var refCursor = new OracleParameter
                         {
                             ParameterName = "CUR",
@@ -397,30 +432,108 @@ public class ItemsController : Controller
                         };
                         cmd.Parameters.Add(refCursor);
 
-                        using (OracleDataReader reader = cmd.ExecuteReader())
+                        // تنفيذ البروسيدر
+                        cmd.ExecuteNonQuery();
+
+                        // قراءة النتائج من RefCursor
+                        using (var reader = ((OracleRefCursor)refCursor.Value).GetDataReader())
                         {
                             while (reader.Read())
                             {
                                 results.Add(new
                                 {
-                                    ItemName = reader["ItemName"].ToString(),
-                                    MarketName = reader["MARKET_NAME"].ToString(), // Add this new field
-                                    ItemCode = reader["ItemCode"].ToString(),
-                                    NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
-                                    AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                                    itemName = SafeGetString(reader, "ITEMNAME"),
+                                    itemCode = SafeGetString(reader, "ITEMCODE"),
+                                    netQuantity = SafeGetDecimal(reader, "NETQUANTITY"),
+                                    averagePrice = SafeGetDecimal(reader, "AVERAGEPRICE"),
+                                    marketName = ""
                                 });
                             }
                         }
                     }
                 }
             }
+
             return Json(results);
         }
         catch (Exception ex)
         {
-            return Json(new { error = ex.Message });
+            return Json(new
+            {
+                error = ex.Message,
+                stackTrace = ex.StackTrace,
+                innerException = ex.InnerException?.Message,
+                requestData = new
+                {
+                    itemCode = request.itemCode,
+                    fromDate = request.fromDate,
+                    toDate = request.toDate,
+                    marketCode = request.marketCode
+                }
+            });
         }
     }
+
+    // دوال مساعدة آمنة لقراءة البيانات
+    private string SafeGetString(OracleDataReader reader, string columnName)
+    {
+        try
+        {
+            int ordinal = reader.GetOrdinal(columnName);
+            if (reader.IsDBNull(ordinal))
+                return "";
+
+            object value = reader.GetValue(ordinal);
+            return value?.ToString() ?? "";
+        }
+        catch
+        {
+            return "";
+        }
+    }
+
+    private decimal SafeGetDecimal(OracleDataReader reader, string columnName)
+    {
+        try
+        {
+            int ordinal = reader.GetOrdinal(columnName);
+            if (reader.IsDBNull(ordinal))
+                return 0m;
+
+            object value = reader.GetValue(ordinal);
+
+            // محاولة تحويل القيمة بطرق مختلفة
+            if (value == null) return 0m;
+
+            if (value is decimal dec)
+                return dec;
+
+            if (value is double dbl)
+                return (decimal)dbl;
+
+            if (value is float flt)
+                return (decimal)flt;
+
+            if (value is int intVal)
+                return (decimal)intVal;
+
+            if (value is long longVal)
+                return (decimal)longVal;
+
+            // محاولة التحويل من نص
+            if (decimal.TryParse(value.ToString(), out decimal result))
+                return result;
+
+            return 0m;
+        }
+        catch
+        {
+            return 0m;
+        }
+    }
+
+
+
 
 
     [HttpGet]
@@ -563,10 +676,11 @@ public class ItemsController : Controller
     public class TransactionRequest
     {
         public string itemCode { get; set; }
-        public DateTime fromDate { get; set; }
-        public DateTime toDate { get; set; }
-        public int marketCode { get; set; }
+        public string fromDate { get; set; }  // تغيير إلى string
+        public string toDate { get; set; }    // تغيير إلى string
+        public int? marketCode { get; set; }
     }
+
     public class AgreementRequest
     {
         public int AgrmntNo { get; set; }
@@ -871,11 +985,8 @@ public class ItemsController : Controller
 
                 await command.ExecuteNonQueryAsync();
 
-                var priceParam = command.Parameters["p_price"].Value;
-                if (priceParam == DBNull.Value)
-                    return 0;
-
-                return ((Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam).Value;
+                var priceParam = command.Parameters["p_price"];
+                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
             }
         }
         catch (Exception ex)
@@ -900,11 +1011,8 @@ public class ItemsController : Controller
 
                 await command.ExecuteNonQueryAsync();
 
-                var priceParam = command.Parameters["p_price"].Value;
-                if (priceParam == DBNull.Value)
-                    return 0;
-
-                return ((Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam).Value;
+                var priceParam = command.Parameters["p_price"];
+                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
             }
         }
         catch (Exception ex)
@@ -913,7 +1021,6 @@ public class ItemsController : Controller
             return 0;
         }
     }
-
     // إضافة هذا الكنترولر اكشن لجلب الأسعار بشكل غير متزامن
     [HttpGet("GetItemPrices")]
     public async Task<IActionResult> GetItemPrices(string itemCode)
