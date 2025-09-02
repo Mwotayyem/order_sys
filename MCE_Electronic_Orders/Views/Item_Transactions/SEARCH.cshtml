@@ -915,8 +915,6 @@ else if (ViewBag.SearchPerformed == true)
             countElement.innerHTML = `عدد النتائج: ${totalRows}`;
         }
     }
-
-    // دالة محسنة للتصدير إلى Excel مع معالجة الأرقام والنصوص
         function exportToExcel() {
         const table = document.querySelector('.table');
         if (!table) {
@@ -927,36 +925,134 @@ else if (ViewBag.SearchPerformed == true)
         const data = [];
         const headers = [];
         const headerCells = table.querySelectorAll('thead th');
+
+        // استخراج الهيدر
         headerCells.forEach(cell => {
             headers.push(cell.textContent.trim());
         });
         data.push(headers);
 
-        // إضافة صفوف tbody
+        // استخراج بيانات الصفوف وتجميعها حسب السوق
         const rows = table.querySelectorAll('tbody tr');
+        const marketGroups = {}; // تجميع البيانات حسب السوق
+
+        // تجميع البيانات حسب السوق
         rows.forEach(row => {
             if (row.style.display !== 'none') {
-                const rowData = [];
                 const cells = row.querySelectorAll('td');
-                cells.forEach(cell => {
+                const rowData = [];
+                let marketKey = '';
+                let marketName = '';
+
+                cells.forEach((cell, index) => {
                     let cellValue = cell.textContent.trim();
-                    if (cellValue && /^\d+$/.test(cellValue)) cellValue = parseInt(cellValue, 10);
-                    else if (cellValue && /^\d+\.\d+$/.test(cellValue.replace(',', '.'))) cellValue = parseFloat(cellValue.replace(',', '.'));
-                    else if (cellValue && /^\d{1,3}(,\d{3})*(\.\d+)?$/.test(cellValue)) cellValue = parseFloat(cellValue.replace(/,/g, ''));
-                    rowData.push(cellValue);
+
+                    // تحديد رقم واسم السوق (عادة في الأعمدة الأولى)
+                    if (index === 0) marketKey = cellValue; // رقم السوق
+                    if (index === 1) marketName = cellValue; // اسم السوق
+
+                    // تحويل الأرقام
+                    if (!cellValue || cellValue === '' || cellValue === '-' || cellValue === 'N/A') {
+                        rowData.push('');
+                        return;
+                    }
+
+                    let numericValue = null;
+                    let cleanValue = cellValue.replace(/[,\s]/g, '');
+
+                    if (/^-?\d+$/.test(cleanValue)) {
+                        numericValue = parseInt(cleanValue, 10);
+                    } else if (/^-?\d*\.?\d+$/.test(cleanValue)) {
+                        numericValue = parseFloat(cleanValue);
+                    } else if (/^-?\d+,\d+$/.test(cleanValue)) {
+                        numericValue = parseFloat(cleanValue.replace(',', '.'));
+                    } else if (/^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(cellValue)) {
+                        numericValue = parseFloat(cellValue.replace(/,/g, ''));
+                    }
+
+                    rowData.push(numericValue !== null && !isNaN(numericValue) ? numericValue : cellValue);
                 });
-                data.push(rowData);
+
+                // تجميع البيانات حسب السوق
+                const groupKey = `${marketKey}_${marketName}`;
+                if (!marketGroups[groupKey]) {
+                    marketGroups[groupKey] = {
+                        marketNumber: marketKey,
+                        marketName: marketName,
+                        rows: [],
+                        totals: new Array(headers.length).fill(0)
+                    };
+                }
+
+                marketGroups[groupKey].rows.push(rowData);
+
+                // حساب المجاميع الفرعية
+                rowData.forEach((value, index) => {
+                    if (typeof value === 'number' && index >= 3) { // من العمود الثالث فما فوق (الأرقام عادة)
+                        marketGroups[groupKey].totals[index] += value;
+                    }
+                });
             }
         });
 
-        // إضافة صف المجاميع من tfoot إذا موجود
+        // إنشاء البيانات النهائية مع التجميع
+        Object.keys(marketGroups).forEach((groupKey, groupIndex) => {
+            const group = marketGroups[groupKey];
+
+            // إضافة صف فاصل للسوق إذا لم يكن الأول
+            if (groupIndex > 0) {
+                data.push(new Array(headers.length).fill(''));
+            }
+
+            // إضافة صفوف البيانات للسوق
+            group.rows.forEach(row => {
+                data.push(row);
+            });
+
+            // إضافة صف المجموع الفرعي للسوق
+            const subtotalRow = new Array(headers.length).fill('');
+            subtotalRow[0] = `إجمالي ${group.marketName}`;
+            subtotalRow[1] = `(${group.marketNumber})`;
+
+            // إضافة المجاميع الرقمية
+            for (let i = 3; i < headers.length; i++) {
+                if (group.totals[i] !== 0) {
+                    subtotalRow[i] = group.totals[i];
+                }
+            }
+
+            data.push(subtotalRow);
+        });
+
+        // إضافة المجموع الكلي من tfoot إذا موجود
         const totalsRow = table.querySelector('tfoot tr');
         if (totalsRow) {
-            const totalData = [];
+            data.push(new Array(headers.length).fill(''));
+            const grandTotalData = [];
             totalsRow.querySelectorAll('td').forEach(td => {
-                totalData.push(td.textContent.trim());
+                let cellValue = td.textContent.trim();
+
+                if (!cellValue || cellValue === '' || cellValue === '-') {
+                    grandTotalData.push('');
+                    return;
+                }
+
+                let cleanValue = cellValue.replace(/[,\s]/g, '');
+                let numericValue = null;
+
+                if (/^-?\d+$/.test(cleanValue)) {
+                    numericValue = parseInt(cleanValue, 10);
+                } else if (/^-?\d*\.?\d+$/.test(cleanValue)) {
+                    numericValue = parseFloat(cleanValue);
+                } else if (/^-?\d+,\d+$/.test(cleanValue)) {
+                    numericValue = parseFloat(cleanValue.replace(',', '.'));
+                } else if (/^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(cellValue)) {
+                    numericValue = parseFloat(cellValue.replace(/,/g, ''));
+                }
+
+                grandTotalData.push(numericValue !== null && !isNaN(numericValue) ? numericValue : cellValue);
             });
-            data.push(totalData);
+            data.push(grandTotalData);
         }
 
         // إنشاء workbook و worksheet
@@ -968,51 +1064,137 @@ else if (ViewBag.SearchPerformed == true)
         for (let i = 0; i < headers.length; i++) {
             let maxWidth = headers[i].length;
             for (let j = 1; j < data.length; j++) {
-                if (data[j][i] && data[j][i].toString().length > maxWidth) maxWidth = data[j][i].toString().length;
+                if (data[j][i] && data[j][i].toString().length > maxWidth) {
+                    maxWidth = data[j][i].toString().length;
+                }
             }
-            colWidths.push({ width: Math.min(Math.max(maxWidth + 2, 10), 50) });
+            colWidths.push({ width: Math.min(Math.max(maxWidth + 3, 15), 50) });
         }
         ws['!cols'] = colWidths;
 
-        // تحسين تنسيق الخلايا
+        // تطبيق التنسيق مع ألوان مختلفة
         const range = XLSX.utils.decode_range(ws['!ref']);
+        const marketCount = Object.keys(marketGroups).length;
+        let currentRow = 1; // بدء من الصف الثاني (بعد الهيدر)
+
         for (let rowNum = range.s.r; rowNum <= range.e.r; rowNum++) {
             for (let colNum = range.s.c; colNum <= range.e.c; colNum++) {
                 const cellAddress = XLSX.utils.encode_cell({ r: rowNum, c: colNum });
                 if (!ws[cellAddress]) continue;
 
-                if (rowNum === 0) { // الرأس
+                const cellValue = ws[cellAddress].v;
+
+                // تنسيق الهيدر
+                if (rowNum === 0) {
                     ws[cellAddress].s = {
-                        font: { bold: true, color: { rgb: "FFFFFF" } },
-                        fill: { fgColor: { rgb: "366092" } },
-                        alignment: { horizontal: "center", vertical: "center" }
+                        font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
+                        fill: { fgColor: { rgb: "2F4F4F" } }, // رمادي داكن
+                        alignment: { horizontal: "center", vertical: "center" },
+                        border: {
+                            top: { style: "thin", color: { rgb: "FFFFFF" } },
+                            bottom: { style: "thin", color: { rgb: "FFFFFF" } },
+                            left: { style: "thin", color: { rgb: "FFFFFF" } },
+                            right: { style: "thin", color: { rgb: "FFFFFF" } }
+                        }
                     };
-                } else { // باقي الصفوف
+                }
+                // تنسيق صفوف المجاميع الفرعية (التي تبدأ بـ "إجمالي")
+                else if (typeof cellValue === 'string' && cellValue.startsWith('إجمالي')) {
+                    ws[cellAddress].s = {
+                        font: { bold: true, color: { rgb: "FFFFFF" }, size: 11 },
+                        fill: { fgColor: { rgb: "228B22" } }, // أخضر
+                        alignment: { horizontal: "center", vertical: "center" },
+                        border: {
+                            top: { style: "medium", color: { rgb: "006400" } },
+                            bottom: { style: "medium", color: { rgb: "006400" } },
+                            left: { style: "thin", color: { rgb: "006400" } },
+                            right: { style: "thin", color: { rgb: "006400" } }
+                        }
+                    };
+
+                    if (typeof cellValue === 'number') {
+                        ws[cellAddress].z = '#,##0.00';
+                    }
+                }
+                // تنسيق صف المجموع الكلي (من tfoot)
+                else if (typeof cellValue === 'string' && cellValue.includes('الإجمالي')) {
+                    ws[cellAddress].s = {
+                        font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
+                        fill: { fgColor: { rgb: "8B0000" } }, // أحمر داكن
+                        alignment: { horizontal: "center", vertical: "center" },
+                        border: {
+                            top: { style: "thick", color: { rgb: "8B0000" } },
+                            bottom: { style: "thick", color: { rgb: "8B0000" } },
+                            left: { style: "thick", color: { rgb: "8B0000" } },
+                            right: { style: "thick", color: { rgb: "8B0000" } }
+                        }
+                    };
+                }
+                // تنسيق الصفوف العادية
+                else {
                     ws[cellAddress].s = {
                         alignment: { horizontal: "center", vertical: "center" },
                         border: {
-                            top: { style: "thin", color: { rgb: "000000" } },
-                            bottom: { style: "thin", color: { rgb: "000000" } },
-                            left: { style: "thin", color: { rgb: "000000" } },
-                            right: { style: "thin", color: { rgb: "000000" } }
-                        }
+                            top: { style: "thin", color: { rgb: "CCCCCC" } },
+                            bottom: { style: "thin", color: { rgb: "CCCCCC" } },
+                            left: { style: "thin", color: { rgb: "CCCCCC" } },
+                            right: { style: "thin", color: { rgb: "CCCCCC" } }
+                        },
+                        fill: { fgColor: { rgb: "FAFAFA" } } // خلفية فاتحة جداً
                     };
-                    if (typeof ws[cellAddress].v === 'number') ws[cellAddress].z = '#,##0.00';
+
+                    // تنسيق الأرقام
+                    if (typeof cellValue === 'number') {
+                        if (Number.isInteger(cellValue)) {
+                            ws[cellAddress].z = '#,##0';
+                        } else {
+                            ws[cellAddress].z = '#,##0.00';
+                        }
+                    }
+                }
+            }
+        }
+
+        // تطبيق تنسيق خاص لصفوف المجاميع الفرعية
+        for (let rowNum = 1; rowNum <= range.e.r; rowNum++) {
+            const firstCell = ws[XLSX.utils.encode_cell({ r: rowNum, c: 0 })];
+            if (firstCell && firstCell.v && typeof firstCell.v === 'string' && firstCell.v.startsWith('إجمالي')) {
+                // تطبيق التنسيق الأخضر على كامل الصف
+                for (let colNum = 0; colNum <= range.e.c; colNum++) {
+                    const cellAddr = XLSX.utils.encode_cell({ r: rowNum, c: colNum });
+                    if (ws[cellAddr]) {
+                        ws[cellAddr].s = {
+                            ...ws[cellAddr].s,
+                            font: { bold: true, color: { rgb: "FFFFFF" }, size: 11 },
+                            fill: { fgColor: { rgb: "32CD32" } }, // أخضر فاتح
+                            border: {
+                                top: { style: "medium", color: { rgb: "228B22" } },
+                                bottom: { style: "medium", color: { rgb: "228B22" } },
+                                left: { style: "thin", color: { rgb: "228B22" } },
+                                right: { style: "thin", color: { rgb: "228B22" } }
+                            }
+                        };
+
+                        // تنسيق الأرقام في صفوف المجاميع
+                        if (typeof ws[cellAddr].v === 'number') {
+                            ws[cellAddr].z = '#,##0.00';
+                        }
+                    }
                 }
             }
         }
 
         // إضافة الورقة
-        XLSX.utils.book_append_sheet(wb, ws, 'نتائج البحث');
+        XLSX.utils.book_append_sheet(wb, ws, 'تقرير الأسواق المجمع');
 
-        // التاريخ الميلادي
+        // إنشاء اسم الملف
         const now = new Date();
         const pad = n => n.toString().padStart(2, '0');
         const currentDate = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
         const currentTime = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
-        const fileName = `نتائج_البحث_${currentDate}_${currentTime}.xlsx`;
+        const fileName = `تقرير_الأسواق_مجمع_${currentDate}_${currentTime}.xlsx`;
 
-        // كتابة الملف
+        // حفظ الملف
         XLSX.writeFile(wb, fileName, {
             bookType: 'xlsx',
             type: 'binary',
@@ -1020,7 +1202,8 @@ else if (ViewBag.SearchPerformed == true)
             compression: true
         });
 
-        console.log('تم تصدير الملف بنجاح:', fileName);
+        console.log('تم تصدير التقرير المجمع بنجاح:', fileName);
+        alert(`تم تصدير التقرير المجمع بنجاح!\n${marketCount} أسواق مع المجاميع الفرعية\nيمكنك الآن إجراء العمليات الحسابية على جميع الأرقام.`);
     }
 
 

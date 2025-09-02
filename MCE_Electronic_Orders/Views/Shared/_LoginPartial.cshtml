@@ -305,14 +305,14 @@
                                                 <a class="dropdown-item" asp-controller="Items" asp-action="TransactionHistory">  الكميات المصروفة حسب المادة</a>
                                                 <a class="dropdown-item" asp-controller="MarketSales" asp-action="marketreport">   تقرير موجود الاسواق</a>
                                                 <a class="dropdown-item" asp-controller="AgreementAnalysis" asp-action="AGG_Analysis">تحليل الاتفاقيات  </a>
-                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales"> مبيعات طلبات تجميعي </a>
+                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales"> تقرير مبيعات تجميعي </a>
                                                  
 
                                             }
                                             @if( User.Identity.IsAuthenticated && User.IsInRole("talabat"))
                                             {
 
-                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales"> مبيعات طلبات تجميعي </a>
+                                                <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales"> تقرير مبيعات تجميعي </a>
 
                                             }
                                             @if (User.Identity.IsAuthenticated && User.IsInRole("market_sales"))

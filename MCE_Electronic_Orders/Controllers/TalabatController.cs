@@ -19,7 +19,20 @@ namespace MCE_Electronic_Orders.Controllers
         public decimal Refunds { get; set; }
         public decimal PriceAfterRefunds { get; set; }
         public string CustType { get; set; } // نضيفها
-    }
+        public string SalesType
+        {
+            get
+            {
+                return CustType switch
+                {
+                    "2" => "مبيعات أونلاين",
+                    "1" => "مبيعات عادية",
+                    _ => "غير محدد"
+                };
+            }
+        }
+    
+}
 
     public class TalabatController : Controller
     {
