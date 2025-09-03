@@ -248,59 +248,88 @@
             });
 
             // عند الضغط على زر الاستعلام (تحديث للدعم البحث بالسوق فقط)
-            $('#searchReceiptBtn').click(function () {
-                const receipt = $('#receiptInput').val();
-                const market = $('#marketDropdownForReceipt').val();
+                   $('#searchReceiptBtn').click(function () {
+            const receipt = $('#receiptInput').val();
+            const market = $('#marketDropdownForReceipt').val();
 
-                if (!market) {
-                    showAlert('يرجى اختيار السوق', 'warning');
-                    return;
-                }
-
-                // التحقق من رقم الوصل (يجب أن يكون فارغ أو 4 أرقام)
-                if (receipt && receipt.length !== 4) {
-                    showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
-                    return;
-                }
-
-                const btn = $(this);
-                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
-
-                $.ajax({
-                    url: '/Supplier/SearchReceipt',
-                    type: 'POST',
-                    data: {
-                        last4Digits: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
-                        marketCode: market
-                    },
-                          success: function (html) {
-            $('#itemsContainer').html(html);
-
-            const errorDiv = $('#itemsContainer').find('#searchError');
-            if (errorDiv.length > 0) {
-                // فيه خطأ أو الوصل غير موجود
-                showAlert(errorDiv.data('msg'), 'warning');
-            } else {
-                if (receipt) {
-                    showAlert('تم العثور على الوصل', 'success');
-                } else {
-                    showAlert('تم عرض جميع وصولات السوق', 'success');
-                }
+            if (!market) {
+                showAlert('يرجى اختيار السوق', 'warning');
+                return;
             }
 
-            $('html, body').animate({
-                scrollTop: $('#itemsContainer').offset().top - 20
-            }, 500);
-        },
+            if (receipt && receipt.length !== 4) {
+                showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
+                return;
+            }
 
-                    error: function () {
-                        showAlert('حدث خطأ أثناء الاستعلام', 'error');
-                    },
-                    complete: function() {
-                        btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل');
+            const btn = $(this);
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
+
+            // إظهار الحاوية في حالة كانت مخفية
+            $('#itemsContainer').show();
+
+            $.ajax({
+                url: '/Supplier/SearchReceipt',
+                type: 'POST',
+                data: {
+                    last4Digits: receipt || '',
+                    marketCode: market
+                },
+                success: function (html) {
+                    $('#itemsContainer').html(html);
+
+                    const errorDiv = $('#itemsContainer').find('#searchError');
+                    if (errorDiv.length > 0) {
+                        // وصل غير موجود
+                        showAlert(errorDiv.data('msg'), 'warning');
+                    } else {
+                        // التحقق من وجود h2 بلون أحمر (الوصولات الملغية أو المحولة)
+                        const warningHeader = $('#itemsContainer').find('h2[style*="color: #dc3545"]');
+                        if (warningHeader.length > 0) {
+                            // وصل موجود لكن غير نشط
+                            const headerText = warningHeader.text().trim();
+
+                            if (headerText.includes('ملغي')) {
+                                if (receipt) {
+                                    showAlert('تم العثور على الوصل - الوصل ملغي مسبقاً', 'warning');
+                                } else {
+                                    showAlert('تم عرض الوصولات - تحتوي على وصولات ملغية', 'warning');
+                                }
+                            } else if (headerText.includes('محول') || headerText.includes('فاتورة')) {
+                                if (receipt) {
+                                    showAlert('تم العثور على الوصل - محول إلى فاتورة', 'info');
+                                } else {
+                                    showAlert('تم عرض الوصولات - تحتوي على وصولات محولة لفواتير', 'info');
+                                }
+                            } else {
+                                if (receipt) {
+                                    showAlert('تم العثور على الوصل مع ملاحظات', 'warning');
+                                } else {
+                                    showAlert('تم عرض الوصولات مع ملاحظات', 'warning');
+                                }
+                            }
+                        } else {
+                            // وصل نشط
+                            if (receipt) {
+                                showAlert('تم العثور على الوصل النشط', 'success');
+                            } else {
+                                showAlert('تم عرض جميع وصولات السوق النشطة', 'success');
+                            }
+                        }
                     }
-                });
+
+                    $('html, body').animate({
+                        scrollTop: $('#itemsContainer').offset().top - 20
+                    }, 500);
+                },
+                error: function () {
+                    showAlert('حدث خطأ أثناء الاستعلام', 'error');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل');
+                }
             });
+        });
 
             // عند الضغط على زر الطباعة المباشرة (تحديث للدعم البحث بالسوق فقط)
             $('#printReceiptBtn').click(function () {

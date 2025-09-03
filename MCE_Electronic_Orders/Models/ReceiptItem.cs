@@ -10,6 +10,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal SalePrice { get; set; }
         public decimal AqabaPrice { get; set; }
         public string R_ID { get; set; } // <-- إضافة هذا العمود
+        public int ReciptFlag { get; set; }
         public DateTime? VoucherDate { get; set; } // إضافة هذه الخاصية
         public bool IsConvertedToInvoice => VoucherDate.HasValue; // خاصية للتحقق من التحويل
     }

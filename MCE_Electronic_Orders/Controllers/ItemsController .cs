@@ -986,7 +986,12 @@ public class ItemsController : Controller
                 await command.ExecuteNonQueryAsync();
 
                 var priceParam = command.Parameters["p_price"];
-                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+
+                if (priceParam.Value == DBNull.Value)
+                    return 0;
+
+                // التحويل الصحيح من OracleDecimal → decimal
+                return ((Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam.Value).Value;
             }
         }
         catch (Exception ex)
@@ -995,6 +1000,7 @@ public class ItemsController : Controller
             return 0;
         }
     }
+
 
     private async Task<decimal> FetchAqabaBranchPrice(OracleConnection connection, string itemCode)
     {
@@ -1012,7 +1018,13 @@ public class ItemsController : Controller
                 await command.ExecuteNonQueryAsync();
 
                 var priceParam = command.Parameters["p_price"];
-                return priceParam.Value != DBNull.Value ? Convert.ToDecimal(priceParam.Value) : 0;
+
+                if (priceParam.Value == DBNull.Value)
+                    return 0;
+
+                // التحويل الصحيح من OracleDecimal → decimal
+                var oracleDecimal = (Oracle.ManagedDataAccess.Types.OracleDecimal)priceParam.Value;
+                return oracleDecimal.Value;
             }
         }
         catch (Exception ex)
@@ -1021,6 +1033,7 @@ public class ItemsController : Controller
             return 0;
         }
     }
+
     // إضافة هذا الكنترولر اكشن لجلب الأسعار بشكل غير متزامن
     [HttpGet("GetItemPrices")]
     public async Task<IActionResult> GetItemPrices(string itemCode)

@@ -537,38 +537,35 @@
 
                     if (hasLast4Digits)
                     {
-                        // البحث عن وصل محدد (الكود الأصلي)
+                        // البحث عن وصل محدد
                         string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
 
-                        // التأكد من وجود الوصل في RECIPTS_MASTER
-                        // التأكد من وجود الوصل في RECIPTS_MASTER
+                        // التأكد من وجود الوصل في RECIPTS_MASTER (إزالة شرط RECIPT_FLAG)
                         using (var checkCmd = conn.CreateCommand())
                         {
                             checkCmd.CommandText = @"
-        SELECT 1 
-        FROM BRANCHES.RECIPTS_MASTER
-        WHERE RECIPT_NO = :receiptNo
-          AND RECIPT_FLAG NOT IN (2, 3)";
+                        SELECT 1 
+                        FROM BRANCHES.RECIPTS_MASTER
+                        WHERE RECIPT_NO = :receiptNo";
                             checkCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
                             var exists = checkCmd.ExecuteScalar();
                             if (exists == null)
                             {
-                                // هنا نفس فكرة NO_DATA_FOUND
-                                ViewBag.ErrorMessage = "الوصل غير موجود أو ملغي مسبقاً";
+                                ViewBag.ErrorMessage = "الوصل غير موجود";
                                 return PartialView("_ReceiptItemsPartial", results);
                             }
                         }
 
-
-                        // جلب تفاصيل الوصل المحدد من RECIPTS_DTL
+                        // جلب تفاصيل الوصل المحدد من RECIPTS_DTL مع RECIPT_FLAG
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.CommandText = @"
-                        SELECT RECIPT_NO, ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE , R_ID
-                        FROM BRANCHES.RECIPTS_DTL
-                        WHERE RECIPT_NO = :receiptNo";
-                            
+                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
+                        FROM BRANCHES.RECIPTS_DTL d
+                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
+                        WHERE d.RECIPT_NO = :receiptNo";
+
                             cmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
                             using (var reader = cmd.ExecuteReader())
@@ -582,28 +579,25 @@
                                         ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
                                         SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
                                         AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                        R_ID = reader["R_ID"]?.ToString() ?? "" // <-- إضافة هنا
+                                        R_ID = reader["R_ID"]?.ToString() ?? "",
+                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0
                                     });
-
                                 }
                             }
                         }
                     }
                     else
                     {
-                        // البحث عن جميع الوصولات للسوق المحدد
+                        // البحث عن جميع الوصولات للسوق المحدد (إزالة شرط RECIPT_FLAG)
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.CommandText = @"
-SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID
-FROM BRANCHES.RECIPTS_DTL d
-INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-WHERE m.RECIPT_NO LIKE :pattern
-  AND m.RECIPT_FLAG NOT IN (2, 3)
-ORDER BY d.RECIPT_NO DESC
-FETCH FIRST 20 ROWS ONLY
-";
-
+                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
+                        FROM BRANCHES.RECIPTS_DTL d
+                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
+                        WHERE m.RECIPT_NO LIKE :pattern
+                        ORDER BY d.RECIPT_NO DESC
+                        FETCH FIRST 20 ROWS ONLY";
 
                             string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
                             cmd.Parameters.Add(new OracleParameter("pattern", OracleDbType.Varchar2) { Value = pattern });
@@ -619,9 +613,9 @@ FETCH FIRST 20 ROWS ONLY
                                         ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
                                         SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
                                         AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                        R_ID = reader["R_ID"]?.ToString() ?? "" // <-- إضافة هنا
+                                        R_ID = reader["R_ID"]?.ToString() ?? "",
+                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0
                                     });
-
                                 }
                             }
                         }
@@ -630,8 +624,7 @@ FETCH FIRST 20 ROWS ONLY
             }
             catch (Exception ex)
             {
-                // يمكنك إضافة معالجة للأخطاء هنا
-                // مثل تسجيل الخطأ أو إرجاع رسالة خطأ
+                ViewBag.ErrorMessage = "حدث خطأ أثناء البحث";
             }
 
             return PartialView("_ReceiptItemsPartial", results);
