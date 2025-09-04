@@ -102,7 +102,7 @@
                                 <option value="">-- اختر السوق --</option>
                                 @foreach (var market in Model.Markets)
                                 {
-                                    <option value="@market.StoreCode">@market.MarketName</option>
+                                    <option value="@market.StoreCode">@market.MarketName - (@market.StoreCode)</option>
                                 }
                             </select>
                         </div>
@@ -397,7 +397,7 @@
                         if (xhr.status === 404) {
                             errorMessage = 'لم يتم العثور على الوصل المطلوب';
                         } else if (xhr.status === 500) {
-                            errorMessage = 'خطأ في الخادم - يرجى المحاولة مرة أخرى';
+                            errorMessage = 'هذه الوصل ملغي او تم تحويله الى فاتورة مسبقاً';
                         } else if (xhr.status === 0) {
                             errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
                         }

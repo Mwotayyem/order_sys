@@ -535,18 +535,21 @@
                     // التحقق من وجود آخر 4 أرقام
                     bool hasLast4Digits = !string.IsNullOrWhiteSpace(last4Digits);
 
+                    // تمرير معلومة إضافية للـ View لتحديد ما إذا كان يجب إظهار أزرار التعديل
+                    ViewBag.AllowEditing = hasLast4Digits;
+
                     if (hasLast4Digits)
                     {
                         // البحث عن وصل محدد
                         string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
 
-                        // التأكد من وجود الوصل في RECIPTS_MASTER (إزالة شرط RECIPT_FLAG)
+                        // التأكد من وجود الوصل في RECIPTS_MASTER
                         using (var checkCmd = conn.CreateCommand())
                         {
                             checkCmd.CommandText = @"
-                        SELECT 1 
-                        FROM BRANCHES.RECIPTS_MASTER
-                        WHERE RECIPT_NO = :receiptNo";
+                SELECT 1 
+                FROM BRANCHES.RECIPTS_MASTER
+                WHERE RECIPT_NO = :receiptNo";
                             checkCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
                             var exists = checkCmd.ExecuteScalar();
@@ -561,10 +564,10 @@
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.CommandText = @"
-                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
-                        FROM BRANCHES.RECIPTS_DTL d
-                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-                        WHERE d.RECIPT_NO = :receiptNo";
+                SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
+                FROM BRANCHES.RECIPTS_DTL d
+                INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
+                WHERE d.RECIPT_NO = :receiptNo";
 
                             cmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
@@ -588,16 +591,16 @@
                     }
                     else
                     {
-                        // البحث عن جميع الوصولات للسوق المحدد (إزالة شرط RECIPT_FLAG)
+                        // البحث عن جميع الوصولات للسوق المحدد (للعرض فقط - بدون تعديل)
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.CommandText = @"
-                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
-                        FROM BRANCHES.RECIPTS_DTL d
-                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-                        WHERE m.RECIPT_NO LIKE :pattern
-                        ORDER BY d.RECIPT_NO DESC
-                        FETCH FIRST 20 ROWS ONLY";
+                SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
+                FROM BRANCHES.RECIPTS_DTL d
+                INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
+                WHERE m.RECIPT_NO LIKE :pattern
+                ORDER BY d.RECIPT_NO DESC
+                FETCH FIRST 20 ROWS ONLY";
 
                             string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
                             cmd.Parameters.Add(new OracleParameter("pattern", OracleDbType.Varchar2) { Value = pattern });
@@ -708,6 +711,16 @@
         {
             try
             {
+                // التحقق من صحة الكمية الجديدة
+                if (newQty <= 0)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "الكمية يجب أن تكون أكبر من صفر"
+                    });
+                }
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     conn.Open();
@@ -715,13 +728,12 @@
                     // التحقق من VOUCHER_DATE أولاً
                     var checkCmd = conn.CreateCommand();
                     checkCmd.CommandText = @"
-                SELECT VOUCHER_DATE 
-                FROM BRANCHES.RECIPTS_MASTER
-                WHERE RECIPT_NO = :fullReceiptNo ";
+            SELECT VOUCHER_DATE 
+            FROM BRANCHES.RECIPTS_MASTER
+            WHERE RECIPT_NO = :fullReceiptNo";
                     checkCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
 
                     var voucherDate = checkCmd.ExecuteScalar();
-
                     if (voucherDate != null && voucherDate != DBNull.Value)
                     {
                         return Json(new
@@ -734,9 +746,10 @@
                     // تحديث الكمية فقط للمادة المطلوبة
                     var updateCmd = conn.CreateCommand();
                     updateCmd.CommandText = @"
-                UPDATE BRANCHES.RECIPTS_DTL
-                SET ITEM_QTY = :newQty
-                WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
+            UPDATE BRANCHES.RECIPTS_DTL
+            SET ITEM_QTY = :newQty
+            WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
+
                     updateCmd.Parameters.Add(new OracleParameter("newQty", newQty));
                     updateCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
                     updateCmd.Parameters.Add(new OracleParameter("itemCode", itemCode));
@@ -797,7 +810,7 @@ FROM BRANCHES.RECIPTS_MASTER rm
 JOIN COMMDIV.COMPANIES c ON rm.SUPPLIER_NO = c.COMP_CODE
 JOIN BRANCHES.RECIPTS_DTL RD ON rm.RECIPT_NO = RD.RECIPT_NO
 WHERE rm.RECIPT_NO = :fullReceiptNo
-AND rm.RECIPT_FLAG <> 2
+AND rm.RECIPT_FLAG not in(2,3)
 ORDER BY RD.ITEM_CODE";
 
                     var printData = new PrintReceiptViewModel();

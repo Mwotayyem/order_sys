@@ -11,7 +11,8 @@
 else
 {
     var firstReceipt = Model.First();
-    bool canPerformActions = firstReceipt.ReciptFlag == 1;
+    bool canPerformActions = firstReceipt.ReciptFlag == 1 && (ViewBag.AllowEditing == true);
+    bool showStatusColumn = ViewBag.AllowEditing == false; // إظهار عمود الحالة عند البحث بالسوق فقط
 
     string statusMessage = "";
     string statusClass = "";
@@ -28,11 +29,20 @@ else
     }
 
     // عرض رسالة الحالة كعنوان إذا لم يكن الوصل نشطاً
-    if (!canPerformActions && !string.IsNullOrEmpty(statusMessage))
+    if (!canPerformActions && !string.IsNullOrEmpty(statusMessage) && !showStatusColumn)
     {
         <h2 style="color: #dc3545; text-align: center; margin-bottom: 20px; font-weight: bold;">
             <i class="fas fa-exclamation-triangle"></i> @statusMessage
         </h2>
+    }
+
+    // عرض رسالة إضافية عند عرض عدة وصولات
+    if (ViewBag.AllowEditing == false)
+    {
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            يتم عرض آخر 20 وصل للسوق (للإطلاع فقط). لإجراء تعديلات، يرجى إدخال رقم الوصل كاملاً.
+        </div>
     }
 
     if (canPerformActions)
@@ -55,6 +65,10 @@ else
                 <th>الكمية</th>
                 <th>سعر البيع</th>
                 <th>سعر العقبة</th>
+                @if (showStatusColumn)
+                {
+                    <th>الحالة</th>
+                }
                 @if (canPerformActions)
                 {
                     <th>تعديل</th>
@@ -74,7 +88,8 @@ else
                                    class="form-control qtyInput"
                                    data-code="@item.ItemCode"
                                    data-receipt="@item.ReciptNo"
-                                   value="@item.ItemQty" />
+                                   value="@item.ItemQty"
+                                   min="1" />
                         }
                         else
                         {
@@ -83,6 +98,27 @@ else
                     </td>
                     <td>@item.SalePrice</td>
                     <td>@item.AqabaPrice</td>
+                    @if (showStatusColumn)
+                    {
+                        <td>
+                            @if (item.ReciptFlag == 1)
+                            {
+                                <span class="badge bg-success">نشط</span>
+                            }
+                            else if (item.ReciptFlag == 2)
+                            {
+                                <span class="badge bg-warning text-dark">محول إلى فاتورة</span>
+                            }
+                            else if (item.ReciptFlag == 3)
+                            {
+                                <span class="badge bg-danger">ملغي</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">غير محدد</span>
+                            }
+                        </td>
+                    }
                     @if (canPerformActions)
                     {
                         <td>
@@ -105,7 +141,17 @@ else
             $('.saveQtyBtn').click(function () {
                 const itemCode = $(this).data('code');
                 const fullReceiptNo = $(this).data('receipt');
-                const newQty = $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]').val();
+                const newQty = parseInt($('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]').val());
+
+                // التحقق من صحة الكمية قبل الإرسال
+                if (isNaN(newQty) || newQty <= 0) {
+                    showAlert('الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر', 'error');
+                    $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
+                        .addClass('is-invalid')
+                        .removeClass('is-valid')
+                        .focus();
+                    return;
+                }
 
                 const btn = $(this);
                 const originalText = btn.html();
@@ -180,7 +226,22 @@ else
         }
 
         $('.qtyInput').on('input', function() {
+            const value = parseInt($(this).val());
             $(this).removeClass('is-valid is-invalid');
+
+            // إضافة التحقق الفوري من القيمة
+            if (isNaN(value) || value <= 0) {
+                $(this).addClass('is-invalid');
+            }
+        });
+
+        // منع إدخال القيم السالبة أو الصفر
+        $('.qtyInput').on('keydown', function(e) {
+            // منع إدخال الرموز السالبة
+            if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E') {
+                e.preventDefault();
+                return false;
+            }
         });
 
         $('.qtyInput').keypress(function(e) {
@@ -221,6 +282,34 @@ else
                     background-color: transparent;
                     border: solid transparent;
                     border-width: 1px 0;
+                }
+                .alert-info {
+                    background-color: #d1ecf1;
+                    border-color: #bee5eb;
+                    color: #0c5460;
+                }
+                .badge {
+                    font-size: 0.75rem;
+                    padding: 0.25rem 0.5rem;
+                    border-radius: 0.375rem;
+                }
+                .bg-success {
+                    background-color: #198754 !important;
+                }
+                .bg-warning {
+                    background-color: #ffc107 !important;
+                }
+                .bg-danger {
+                    background-color: #dc3545 !important;
+                }
+                .bg-secondary {
+                    background-color: #6c757d !important;
+                }
+                .text-dark {
+                    color: #212529 !important;
+                }
+                .ms-2 {
+                    margin-right: 0.5rem;
                 }
             `)
             .appendTo('head');
