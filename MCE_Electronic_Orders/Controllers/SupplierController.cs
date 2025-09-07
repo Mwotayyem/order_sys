@@ -707,71 +707,189 @@
 
 
         [HttpPost]
-        public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo)
+        public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo)
         {
             try
             {
-                // التحقق من صحة الكمية الجديدة
+                // التحقق من وجود البيانات المطلوبة
+                if (string.IsNullOrWhiteSpace(itemCode) || string.IsNullOrWhiteSpace(fullReceiptNo) || string.IsNullOrWhiteSpace(storeNo))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "البيانات المطلوبة غير مكتملة"
+                    });
+                }
+
+                // التحقق من صحة الكمية الجديدة - يجب أن تكون رقم صحيح موجب
                 if (newQty <= 0)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "الكمية يجب أن تكون أكبر من صفر"
+                        message = "الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر"
                     });
                 }
+
+           
+               
 
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     conn.Open();
 
-                    // التحقق من VOUCHER_DATE أولاً
-                    var checkCmd = conn.CreateCommand();
-                    checkCmd.CommandText = @"
-            SELECT VOUCHER_DATE 
-            FROM BRANCHES.RECIPTS_MASTER
-            WHERE RECIPT_NO = :fullReceiptNo";
-                    checkCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
-
-                    var voucherDate = checkCmd.ExecuteScalar();
-                    if (voucherDate != null && voucherDate != DBNull.Value)
+                    // التحقق من وجود الوصل أولاً
+                    using (var existsCmd = conn.CreateCommand())
                     {
-                        return Json(new
+                        existsCmd.CommandText = @"
+                    SELECT RECIPT_FLAG, VOUCHER_DATE 
+                    FROM BRANCHES.RECIPTS_MASTER
+                    WHERE RECIPT_NO = :fullReceiptNo";
+                        existsCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
+
+                        using (var reader = existsCmd.ExecuteReader())
                         {
-                            success = false,
-                            message = "لا يمكن تعديل هذا الوصل - تم تحويله إلى فاتورة"
-                        });
+                            if (!reader.Read())
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = "الوصل غير موجود"
+                                });
+                            }
+
+                            // التحقق من حالة الوصل
+                            var reciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0;
+                            var voucherDate = reader["VOUCHER_DATE"];
+
+                            if (voucherDate != null && voucherDate != DBNull.Value)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = "لا يمكن تعديل هذا الوصل - تم تحويله إلى فاتورة"
+                                });
+                            }
+
+                            if (reciptFlag == 3)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = "لا يمكن تعديل وصل ملغي"
+                                });
+                            }
+
+                            if (reciptFlag != 1)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = "لا يمكن تعديل هذا الوصل - الحالة غير صحيحة"
+                                });
+                            }
+                        }
                     }
 
-                    // تحديث الكمية فقط للمادة المطلوبة
-                    var updateCmd = conn.CreateCommand();
-                    updateCmd.CommandText = @"
-            UPDATE BRANCHES.RECIPTS_DTL
-            SET ITEM_QTY = :newQty
-            WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
-
-                    updateCmd.Parameters.Add(new OracleParameter("newQty", newQty));
-                    updateCmd.Parameters.Add(new OracleParameter("fullReceiptNo", fullReceiptNo));
-                    updateCmd.Parameters.Add(new OracleParameter("itemCode", itemCode));
-
-                    int rowsAffected = updateCmd.ExecuteNonQuery();
-
-                    if (rowsAffected > 0)
+                    // التحقق من وجود المادة في الوصل والحصول على الكمية الحالية
+                    int currentQty = 0;
+                    using (var itemExistsCmd = conn.CreateCommand())
                     {
-                        return Json(new { success = true, message = "تم حفظ الكمية بنجاح" });
+                        itemExistsCmd.CommandText = @"
+                    SELECT ITEM_QTY 
+                    FROM BRANCHES.RECIPTS_DTL
+                    WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
+                        itemExistsCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
+                        itemExistsCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
+
+                        var result = itemExistsCmd.ExecuteScalar();
+                        if (result == null)
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = "المادة غير موجودة في هذا الوصل"
+                            });
+                        }
+                        currentQty = Convert.ToInt32(result);
                     }
-                    else
+
+                    // التحقق من الكمية المتاحة في المستودع
+                    using (var stockCmd = conn.CreateCommand())
                     {
-                        return Json(new { success = false, message = "لم يتم العثور على السطر لتحديثه" });
+                        stockCmd.CommandText = @"
+                    SELECT MSS_CQTY
+                    FROM ARMYINV.MASTER_STORE
+                    WHERE MSS_STNO = :itemCode
+                      AND MSS_STORE = :storeNo";
+                        stockCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
+                        stockCmd.Parameters.Add(new OracleParameter("storeNo", OracleDbType.Varchar2, storeNo, ParameterDirection.Input));
+
+                        var availableQtyResult = stockCmd.ExecuteScalar();
+
+                        if (availableQtyResult == null || availableQtyResult == DBNull.Value)
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = "لا توجد بيانات للمادة في المستودع المحدد"
+                            });
+                        }
+
+                        int availableQty = Convert.ToInt32(availableQtyResult);
+
+                        // حساب الفرق بين الكمية الجديدة والحالية
+                        int qtyDifference = newQty - availableQty;
+
+                        // التحقق من توفر الكمية المطلوبة
+                        if (availableQty <newQty)
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = $"الكمية المتاحة في المستودع: {availableQty}، والكمية المطلوبة إضافية: {qtyDifference}"
+                            });
+                        }
+                    }
+
+                    // تحديث الكمية
+                    using (var updateCmd = conn.CreateCommand())
+                    {
+                        updateCmd.CommandText = @"
+                    UPDATE BRANCHES.RECIPTS_DTL
+                    SET ITEM_QTY = :newQty
+                    WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode
+                        and nvl(upper(MSS_stop),0)<>'S'";
+
+
+                        updateCmd.Parameters.Add(new OracleParameter("newQty", OracleDbType.Int32, newQty, ParameterDirection.Input));
+                        updateCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
+                        updateCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
+
+                        int rowsAffected = updateCmd.ExecuteNonQuery();
+
+                        if (rowsAffected > 0)
+                        {
+                            return Json(new { success = true, message = "تم حفظ الكمية بنجاح" });
+                        }
+                        else
+                        {
+                            return Json(new { success = false, message = "فشل في تحديث الكمية" });
+                        }
                     }
                 }
             }
+            catch (OracleException oracleEx)
+            {
+                // يمكن إضافة logging هنا
+                return Json(new { success = false, message = "خطأ في قاعدة البيانات: " + oracleEx.Message });
+            }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "حدث خطأ أثناء حفظ الكمية" });
+                // يمكن إضافة logging هنا
+                return Json(new { success = false, message = "حدث خطأ أثناء حفظ الكمية: " + ex.Message });
             }
         }
-
         // إضافة هذه الـ Actions إلى SupplierController الموجود
 
         [HttpPost]

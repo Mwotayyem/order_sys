@@ -47,13 +47,25 @@ else
 
     if (canPerformActions)
     {
+        <!-- إضافة حقل رقم المستودع -->
         <div class="mb-3">
-            <button id="deleteReceiptBtn"
-                    class="btn btn-danger"
-                    data-receipt="@firstReceipt.ReciptNo"
-                    data-rid="@firstReceipt.R_ID">
-                حذف الوصل
-            </button>
+            <div class="row">
+                <div class="col-md-4">
+                    <label for="storeNumber" class="form-label">رقم المستودع</label>
+                    <input type="text" class="form-control" id="storeNumber" placeholder="أدخل رقم المستودع" required>
+                    <div class="invalid-feedback">
+                        يجب إدخال رقم المستودع
+                    </div>
+                </div>
+                <div class="col-md-8 d-flex align-items-end">
+                    <button id="deleteReceiptBtn"
+                            class="btn btn-danger"
+                            data-receipt="@firstReceipt.ReciptNo"
+                            data-rid="@firstReceipt.R_ID">
+                        الغاء الوصل
+                    </button>
+                </div>
+            </div>
         </div>
     }
 
@@ -84,12 +96,13 @@ else
                     <td>
                         @if (canPerformActions)
                         {
-                            <input type="number"
+                            <input type="text"
                                    class="form-control qtyInput"
                                    data-code="@item.ItemCode"
                                    data-receipt="@item.ReciptNo"
                                    value="@item.ItemQty"
-                                   min="1" />
+                                   pattern="[1-9][0-9]*"
+                                   title="أدخل رقماً صحيحاً أكبر من صفر فقط" />
                         }
                         else
                         {
@@ -137,19 +150,55 @@ else
 
 <script>
     $(document).ready(function() {
+
+        // دالة للتحقق من أن القيمة رقم صحيح فقط
+        function isValidInteger(value) {
+            return /^[1-9]\d*$/.test(value);
+        }
+
+        // دالة للتحقق من رقم المستودع
+        function validateStoreNumber() {
+            const storeInput = $('#storeNumber');
+            const storeValue = storeInput.val().trim();
+
+            if (storeValue === '') {
+                storeInput.addClass('is-invalid').removeClass('is-valid');
+                return false;
+            } else {
+                storeInput.addClass('is-valid').removeClass('is-invalid');
+                return true;
+            }
+        }
+
         if ($('.saveQtyBtn').length > 0) {
             $('.saveQtyBtn').click(function () {
                 const itemCode = $(this).data('code');
                 const fullReceiptNo = $(this).data('receipt');
-                const newQty = parseInt($('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]').val());
+                const qtyInputElement = $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
+                const qtyValue = qtyInputElement.val().trim();
 
-                // التحقق من صحة الكمية قبل الإرسال
-                if (isNaN(newQty) || newQty <= 0) {
-                    showAlert('الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر', 'error');
-                    $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
-                        .addClass('is-invalid')
-                        .removeClass('is-valid')
-                        .focus();
+                // التحقق من رقم المستودع
+                if (!validateStoreNumber()) {
+                    showAlert('يجب إدخال رقم المستودع', 'error');
+                    $('#storeNumber').focus();
+                    return;
+                }
+
+                const storeNo = $('#storeNumber').val().trim();
+
+                // التحقق من أن القيمة رقم صحيح فقط
+                if (!isValidInteger(qtyValue)) {
+                    showAlert('الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر (بدون كسور أو أرقام عشرية)', 'error');
+                    qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
+                    return;
+                }
+
+                const newQty = parseInt(qtyValue);
+
+                // التحقق من الحد الأقصى
+                if (newQty > 999999) {
+                    showAlert('الكمية كبيرة جداً', 'error');
+                    qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
                     return;
                 }
 
@@ -163,26 +212,21 @@ else
                     data: {
                         itemCode: itemCode,
                         newQty: newQty,
-                        fullReceiptNo: fullReceiptNo
+                        fullReceiptNo: fullReceiptNo,
+                        storeNo: storeNo
                     },
                     success: function (response) {
                         if (response.success) {
                             showAlert(response.message, 'success');
-                            $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
-                                .addClass('is-valid')
-                                .removeClass('is-invalid');
+                            qtyInputElement.addClass('is-valid').removeClass('is-invalid');
                         } else {
                             showAlert(response.message, 'error');
-                            $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
-                                .addClass('is-invalid')
-                                .removeClass('is-valid');
+                            qtyInputElement.addClass('is-invalid').removeClass('is-valid');
                         }
                     },
                     error: function () {
                         showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
-                        $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]')
-                            .addClass('is-invalid')
-                            .removeClass('is-valid');
+                        qtyInputElement.addClass('is-invalid').removeClass('is-valid');
                     },
                     complete: function () {
                         btn.prop('disabled', false).html(originalText);
@@ -225,20 +269,51 @@ else
             });
         }
 
+        // التحقق من صحة البيانات أثناء الكتابة
         $('.qtyInput').on('input', function() {
-            const value = parseInt($(this).val());
+            const value = $(this).val();
             $(this).removeClass('is-valid is-invalid');
 
-            // إضافة التحقق الفوري من القيمة
-            if (isNaN(value) || value <= 0) {
+            if (isValidInteger(value)) {
+                const intValue = parseInt(value);
+                if (intValue > 999999) {
+                    $(this).addClass('is-invalid');
+                } else {
+                    $(this).addClass('is-valid');
+                }
+            } else {
                 $(this).addClass('is-invalid');
             }
         });
 
-        // منع إدخال القيم السالبة أو الصفر
+        // منع إدخال أي شيء عدا الأرقام
+        $('.qtyInput').on('keypress', function(e) {
+            // السماح فقط بالأرقام والمفاتيح الأساسية
+            const char = String.fromCharCode(e.which);
+            if (!/[0-9]/.test(char) && e.which !== 8 && e.which !== 0 && e.which !== 13) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // منع لصق النصوص غير الصحيحة
+        $('.qtyInput').on('paste', function(e) {
+            e.preventDefault();
+            const paste = (e.originalEvent.clipboardData || window.clipboardData).getData('text');
+            if (isValidInteger(paste)) {
+                const intValue = parseInt(paste);
+                if (intValue <= 999999) {
+                    $(this).val(paste);
+                    $(this).trigger('input');
+                }
+            }
+        });
+
+        // منع إدخال القيم السالبة أو الأحرف الخاصة
         $('.qtyInput').on('keydown', function(e) {
-            // منع إدخال الرموز السالبة
-            if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E') {
+            // منع إدخال الرموز السالبة والنقطة والفاصلة
+            if (e.key === '-' || e.key === '+' || e.key === 'e' || e.key === 'E' ||
+                e.key === '.' || e.key === ',' || e.key === ' ') {
                 e.preventDefault();
                 return false;
             }
@@ -252,6 +327,11 @@ else
             }
         });
 
+        // التحقق من رقم المستودع
+        $('#storeNumber').on('input', function() {
+            validateStoreNumber();
+        });
+
         $('<style>')
             .prop('type', 'text/css')
             .html(`
@@ -259,9 +339,13 @@ else
                     border-color: #198754 !important;
                     box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
                 }
-                .qtyInput.is-invalid {
+                .qtyInput.is-invalid, #storeNumber.is-invalid {
                     border-color: #dc3545 !important;
                     box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+                }
+                #storeNumber.is-valid {
+                    border-color: #198754 !important;
+                    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
                 }
                 .saveQtyBtn:disabled {
                     opacity: 0.65;
