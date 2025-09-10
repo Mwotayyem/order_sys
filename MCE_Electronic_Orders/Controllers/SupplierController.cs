@@ -971,7 +971,9 @@ ORDER BY RD.ITEM_CODE";
                                     ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
                                     ItemName = reader["ITEM_NAME"]?.ToString() ?? "",
                                     Quantity = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_QTY"]) : 0,
-                                    SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
+                                    SalePrice = marketCode == "507"
+                ? (reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0)
+                : (reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0),
                                     AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
                                     Unit = "1"
                                 };
@@ -979,6 +981,7 @@ ORDER BY RD.ITEM_CODE";
                                 item.Total = item.Quantity * item.SalePrice;
                                 totalAmount += item.Total;
                                 printData.Items.Add(item);
+
                             }
                         }
                     }
