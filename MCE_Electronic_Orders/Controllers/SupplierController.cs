@@ -438,11 +438,12 @@
                             }
 
                             // إدراج البيانات في جدول RECIPTS_MASTER
+                            // إدراج البيانات في جدول RECIPTS_MASTER
                             var masterInsertQuery = @"
-                        INSERT INTO BRANCHES.RECIPTS_MASTER 
-                        (RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID)
-                        VALUES 
-                        (:receiptNo, :supplierNo, SYSDATE, 0, 0, NULL, :rId)";
+    INSERT INTO BRANCHES.RECIPTS_MASTER 
+    (RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID, NOTES)
+    VALUES 
+    (:receiptNo, :supplierNo, SYSDATE, 0, 0, NULL, :rId, :notes)";
 
                             using (var cmd = new OracleCommand(masterInsertQuery, conn))
                             {
@@ -450,6 +451,7 @@
                                 cmd.Parameters.Add(new OracleParameter("receiptNo", receiptNo));
                                 cmd.Parameters.Add(new OracleParameter("supplierNo", supplierId));
                                 cmd.Parameters.Add(new OracleParameter("rId", rId));
+                                cmd.Parameters.Add(new OracleParameter("notes", "تم طباعته بالمستودعات"));
 
                                 await cmd.ExecuteNonQueryAsync();
                             }
