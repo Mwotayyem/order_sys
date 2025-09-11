@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize] // إضافة Authorize للـ Controller بالكامل
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
@@ -21,6 +22,10 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult Index()
         {
+            // تسجيل معلومات المستخدم الحالي للتأكد من عمل التسجيل التلقائي
+            _logger.LogInformation($"المستخدم الحالي: {User.Identity.Name}");
+            _logger.LogInformation($"اسم الكمبيوتر: {Environment.MachineName}");
+
             return View();
         }
 
@@ -28,6 +33,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return View();
         }
+
         [AllowAnonymous]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

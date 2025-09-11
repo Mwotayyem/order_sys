@@ -58,9 +58,6 @@ namespace MCE_Electronic_Orders
                options.UseOracle(
                    Configuration.GetConnectionString("DefaultConnection"), b => b.UseOracleSQLCompatibility("11")));
 
-
-
-
             services.AddControllersWithViews()
                 .AddNewtonsoftJson(options =>
                     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
@@ -80,12 +77,38 @@ namespace MCE_Electronic_Orders
             //services.AddDbContext<AppIdentityDbContext>(options => options.UseSqlServer(Configuration["ConnectionStrings:DefaultConnection"]));
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
+
+            // إعدادات ملفات تعريف الارتباط للهوية
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.Name = ".AspNetCore.Identity.Application";
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.SlidingExpiration = true;
+                options.LoginPath = "/Account/Login"; // مسار تسجيل الدخول
+                options.AccessDeniedPath = "/Account/AccessDenied"; // مسار رفض الوصول
             });
+
+            // ===== إعدادات Identity الجديدة للتسجيل التلقائي =====
+            services.Configure<IdentityOptions>(opts =>
+            {
+                // إعدادات كلمة المرور (مبسطة لأننا لا نستخدمها)
+                opts.Password.RequireDigit = false;
+                opts.Password.RequiredLength = 1;
+                opts.Password.RequireNonAlphanumeric = false;
+                opts.Password.RequireUppercase = false;
+                opts.Password.RequireLowercase = false;
+                opts.Password.RequiredUniqueChars = 0;
+
+                // إعدادات اسم المستخدم
+                opts.User.RequireUniqueEmail = false;
+                opts.User.AllowedUserNameCharacters = null; // السماح بجميع الأحرف في أسماء المستخدمين
+
+                // إعدادات القفل
+                opts.Lockout.AllowedForNewUsers = false; // تعطيل القفل للمستخدمين الجدد
+                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(100);
+                opts.Lockout.MaxFailedAccessAttempts = 100; // زيادة عدد المحاولات المسموحة
+            });
+            // ===== نهاية إعدادات Identity الجديدة =====
 
             services.AddAuthorization(opts =>
             {
@@ -113,6 +136,7 @@ namespace MCE_Electronic_Orders
                     policy.AddRequirements(new AllowPrivatePolicy());
                 });
             });
+
             services.AddSession(options =>
             {
                 options.IdleTimeout = TimeSpan.FromHours(8); // مدة الجلسة 8 ساعات
@@ -125,13 +149,6 @@ namespace MCE_Electronic_Orders
                 opts.ClientId = "717469225962-3vk00r8tglnbts1cgc4j1afqb358o8nj.apps.googleusercontent.com";
                 opts.ClientSecret = "babQzWPLGwfOQVi0EYR-7Fbb";
                 opts.SignInScheme = IdentityConstants.ExternalScheme;
-            });
-
-            services.Configure<IdentityOptions>(opts =>
-            {
-                opts.Lockout.AllowedForNewUsers = true;
-                opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(100);
-                opts.Lockout.MaxFailedAccessAttempts = 3;
             });
 
             /*services.Configure<IdentityOptions>(opts =>
@@ -174,29 +191,37 @@ namespace MCE_Electronic_Orders
 
             app.UseAuthorization();
 
-            //app.Run(async (context) => {
-            //    var msg = Configuration["message"];
-            //    await context.Response.WriteAsync(msg);
-            //});
-
             app.UseEndpoints(endpoints =>
             {
-                // إضافة نهاية للتحقق من الصحة مع تكوين لإظهار رمز الحالة المناسب
+                // السماح بالوصول للصفحات العامة بدون authorization
+                endpoints.MapControllerRoute(
+                    name: "account_login",
+                    pattern: "Account/Login",
+                    defaults: new { controller = "Account", action = "Login" });
 
-                endpoints.MapControllers().RequireAuthorization();
+                endpoints.MapControllerRoute(
+                    name: "account_access_denied",
+                    pattern: "Account/AccessDenied",
+                    defaults: new { controller = "Account", action = "AccessDenied" });
 
-                endpoints.MapRazorPages();
+                // الباقي يتطلب authorization
+                endpoints.MapRazorPages().RequireAuthorization();
+
+                // الـ Route الافتراضي
                 endpoints.MapControllerRoute(
                     name: "default",
-                    pattern: "{controller=Home}/{action=Index}/{id?}");
+                    pattern: "{controller=Home}/{action=Index}/{id?}")
+                    .RequireAuthorization();
 
                 endpoints.MapControllerRoute(
                     name: "For_storecheckItemsReceived",
-                    pattern: "{controller=StoreCheckItemsReceivedDtls}/{action=Create}/{seq?}/{Captureno?}/{result?}/{qty?}");
+                    pattern: "{controller=StoreCheckItemsReceivedDtls}/{action=Create}/{seq?}/{Captureno?}/{result?}/{qty?}")
+                    .RequireAuthorization();
 
                 endpoints.MapControllerRoute(
                     name: "ForReports",
-                    pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}");
+                    pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}")
+                    .RequireAuthorization();
             });
         }
     }

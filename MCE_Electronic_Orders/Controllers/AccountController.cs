@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -21,59 +22,95 @@ namespace MCE_Electronic_Orders.Controllers
             signInManager = signinMgr;
         }
 
+        // تسجيل الدخول التلقائي باستخدام اسم المستخدم من الدومين (بدون اسم الدومين)
+        // تسجيل الدخول التلقائي مع Debug للتحقق من المشكلة
         [AllowAnonymous]
-        public IActionResult Login(string returnUrl)
+        public async Task<IActionResult> Login(string returnUrl)
         {
-            Login login = new Login();
-            login.ReturnUrl = returnUrl;
-           
-            return View(login);
-        }
-
-        [HttpPost]
-        [AllowAnonymous]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(Login login)
-        {
-            if (ModelState.IsValid)
+            // التحقق من أن المستخدم غير مسجل دخول مسبقاً
+            if (User.Identity.IsAuthenticated)
             {
-                AppUser appUser = await userManager.FindByEmailAsync(login.Email);
+                return Redirect(returnUrl ?? "/");
+            }
+
+            try
+            {
+                // جلب معلومات المستخدم من الدومين
+                string computerName = Environment.MachineName;
+                string fullDomainUserName = Environment.UserDomainName + "\\" + Environment.UserName;
+                string userName = Environment.UserName; // الجزء بعد الـ \ فقط
+
+                // Debug: تسجيل القيم للتحقق
+                ViewBag.DebugInfo = $"Computer: {computerName}, Full: {fullDomainUserName}, UserName: {userName}";
+
+                // البحث عن المستخدم باستخدام userName فقط (الجزء بعد \)
+                AppUser appUser = await userManager.FindByNameAsync(userName);
+
                 if (appUser != null)
                 {
-                    await signInManager.SignOutAsync();
-                    Microsoft.AspNetCore.Identity.SignInResult result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe,lockoutOnFailure : false);
-
-                    if (result.Succeeded)
-                        return Redirect(login.ReturnUrl ?? "/");
-
-                    // uncomment Two Factor Authentication https://www.yogihosting.com/aspnet-core-identity-two-factor-authentication/
-                    /*if (result.RequiresTwoFactor)
+                    // Debug: التحقق من تطابق الأسماء
+                    if (appUser.UserName.Equals(userName, StringComparison.Ordinal))
                     {
-                        return RedirectToAction("LoginTwoStep", new { appUser.Email, login.ReturnUrl });
-                    }*/
+                        // تسجيل الدخول التلقائي
+                        await signInManager.SignInAsync(appUser, isPersistent: false);
 
-                    // Uncomment Email confirmation https://www.yogihosting.com/aspnet-core-identity-email-confirmation/
-                    /*bool emailStatus = await userManager.IsEmailConfirmedAsync(appUser);
-                    if (emailStatus == false)
+                        // إعادة التوجيه للصفحة المطلوبة أو الرئيسية
+                        return Redirect(returnUrl ?? "/");
+                    }
+                    else
                     {
-                        ModelState.AddModelError(nameof(login.Email), "Email is unconfirmed, please confirm it first");
-                    }*/
-
-                    // Uncomment user lockout https://www.yogihosting.com/aspnet-core-identity-user-lockout/
-                    /*if (result.IsLockedOut)
-                        ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
+                        // عدم تطابق الأسماء
+                        ViewBag.ErrorMessage = $"عدم تطابق الأسماء! المطلوب: '{userName}' الموجود: '{appUser.UserName}'";
+                        ViewBag.ComputerName = computerName;
+                        ViewBag.FullDomainUser = fullDomainUserName;
+                        ViewBag.UserName = userName;
+                        ViewBag.DatabaseUserName = appUser.UserName;
+                        return View("AccessDenied");
+                    }
                 }
-                ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
+                else
+                {
+                    // رفض تسجيل الدخول - المستخدم غير موجود
+                    ViewBag.ErrorMessage = $"تم رفض تسجيل الدخول. المستخدم '{userName}' غير موجود في قاعدة البيانات.";
+                    ViewBag.ComputerName = computerName;
+                    ViewBag.FullDomainUser = fullDomainUserName;
+                    ViewBag.UserName = userName;
+                    return View("AccessDenied");
+                }
             }
-            return View(login);
+            catch (Exception ex)
+            {
+                // في حالة حدوث خطأ
+                ViewBag.ErrorMessage = $"حدث خطأ في تسجيل الدخول: {ex.Message}";
+                ViewBag.ComputerName = Environment.MachineName;
+                ViewBag.FullDomainUser = Environment.UserDomainName + "\\" + Environment.UserName;
+                ViewBag.UserName = Environment.UserName;
+                return View("AccessDenied");
+            }
         }
-        [HttpPost]
 
+        // أضف هذا في AccountController للاختبار
+        [AllowAnonymous]
+        public IActionResult TestDebug()
+        {
+            ViewBag.IsAuthenticated = User.Identity.IsAuthenticated;
+            ViewBag.CurrentUser = User.Identity.Name;
+            ViewBag.ComputerName = Environment.MachineName;
+            ViewBag.FullDomainUser = Environment.UserDomainName + "\\" + Environment.UserName;
+            ViewBag.UserName = Environment.UserName;
+
+            return View("AccessDenied");
+        }
+        // إزالة دالة Login POST لأننا لا نحتاجها بعد الآن
+        // [HttpPost] Login method removed
+
+        [HttpPost]
         public IActionResult ResetTimeout()
         {
             HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
             return Json(new { timeout = 480 });
         }
+
         public async Task<IActionResult> Logout()
         {
             await signInManager.SignOutAsync();
@@ -125,6 +162,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return AccessDenied();
             }
         }
+
         [Route("api/[controller]")]
         [ApiController]
         [Authorize]
@@ -137,8 +175,9 @@ namespace MCE_Electronic_Orders.Controllers
                 return Ok(new { status = "alive" });
             }
         }
+
         [AllowAnonymous]
-        public async Task<IActionResult>   LoginTwoStep(string email, string returnUrl)
+        public async Task<IActionResult> LoginTwoStep(string email, string returnUrl)
         {
             var user = await userManager.FindByEmailAsync(email);
 
@@ -187,7 +226,6 @@ namespace MCE_Electronic_Orders.Controllers
             var user = await userManager.FindByEmailAsync(email);
             if (user == null)
             {
-                //return RedirectToAction(nameof(ForgotPasswordConfirmation));
                 ModelState.AddModelError("Error", "اسم المستخدم غير موجود في قاعدة البيانات");
                 return View();
             }
@@ -203,7 +241,6 @@ namespace MCE_Electronic_Orders.Controllers
             else
             {
                 ModelState.AddModelError("Error", "يوجد خلل في رسال الرابط");
-
             }
             return View(email);
         }

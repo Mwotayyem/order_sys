@@ -1,2 +1,95 @@
-﻿<h2 class="bg-danger mb-1 p-2 text-white">Access Denied</h2>
-<a asp-controller="Account" asp-action="Logout" class="btn btn-primary">OK</a>
+﻿@{
+    ViewData["Title"] = "خطأ في الوصول";
+}
+
+<link href="~/css/Login/style.css" rel="stylesheet" />
+
+<div class="main">
+    <section class="sign-in">
+        <div class="container">
+            <div class="signin-content">
+                <div class="signin-image">
+                    <figure><img src="~/img/newmce.png" alt="error image"></figure>
+                </div>
+                <div class="signin-form">
+                    <h2 class="form-title" style="color: #e74c3c;">خطأ في الوصول</h2>
+                    <div class="error-content">
+                        @if (ViewBag.ErrorMessage != null)
+                        {
+                            <div class="alert alert-danger" style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                                <strong>تنبيه:</strong> @ViewBag.ErrorMessage
+                            </div>
+
+                            @if (ViewBag.ComputerName != null)
+                            {
+                                <div class="alert alert-info" style="background-color: #d1ecf1; color: #0c5460; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                                    <strong>معلومات النظام:</strong><br />
+                                    اسم الكمبيوتر: <strong>@ViewBag.ComputerName</strong><br />
+                                    @if (ViewBag.DomainUser != null)
+                                    {
+                                        <span>المستخدم على الدومين: <strong>@ViewBag.DomainUser</strong></span>
+                            
+                                        <br />
+                                    }
+                                    @if (ViewBag.UserName != null)
+                                    {
+                                        <span>اسم المستخدم: <strong>@ViewBag.UserName</strong></span>
+                            
+                                        <br />
+                                    }
+                                    <hr style="margin: 10px 0;" />
+                                    <small style="color: #666;">
+                                        <strong>ملاحظة:</strong> تأكد من وجود أحد هذه الأسماء في عمود UserName في جدول AspNetUsers:
+                                        <br />• @ViewBag.DomainUser
+                                        <br />• @ViewBag.UserName
+                                    </small>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger" style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                                <strong>عذراً!</strong> ليس لديك صلاحية للوصول إلى هذه الصفحة.
+                            </div>
+                        }
+
+                        <div style="text-align: center; margin-top: 30px;">
+                            <p style="color: #666; font-size: 16px;">
+                                يرجى التواصل مع إدارة النظام للحصول على الصلاحيات المطلوبة.
+                            </p>
+
+                            <div style="margin-top: 20px;">
+                                <a href="@Url.Action("Index", "Home")"
+                                   style="background-color: #2c3e50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                                    العودة للرئيسية
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<style>
+    .error-content {
+        padding: 20px;
+        text-align: center;
+    }
+
+    .alert {
+        border: 1px solid #f5c6cb;
+        border-radius: 5px;
+        font-family: Arial, sans-serif;
+        direction: rtl;
+        text-align: right;
+    }
+
+    .form-title {
+        text-align: center;
+        margin-bottom: 30px;
+        font-family: Arial, sans-serif;
+        font-weight: bold;
+    }
+</style>
