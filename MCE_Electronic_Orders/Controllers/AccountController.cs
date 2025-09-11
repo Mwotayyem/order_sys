@@ -28,171 +28,29 @@ namespace MCE_Electronic_Orders.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Login(string returnUrl)
         {
-            // التحقق من أن المستخدم غير مسجل دخول مسبقاً
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity?.IsAuthenticated == true)
             {
-                return Redirect(returnUrl ?? "/");
-            }
+                string fullUserName = User.Identity.Name; // مثال: DOMAIN\moh
+                string userName = fullUserName?.Split('\\').Last(); // يجيب "moh"
 
-            try
-            {
-                string userName = null;
-                string domainName = null;
-                string fullUserName = null;
-                var debugInfo = new Dictionary<string, string>();
-
-                // الطريقة الأولى: من HttpContext.User
-                if (HttpContext.User?.Identity?.IsAuthenticated == true)
-                {
-                    fullUserName = HttpContext.User.Identity.Name;
-                    debugInfo.Add("HttpContext.User.Identity.Name", fullUserName ?? "null");
-                }
-
-                // الطريقة الثانية: من Server Variables عبر Request.ServerVariables (إذا كان متاحاً)
-                try
-                {
-                    var serverVariables = HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IServerVariablesFeature>();
-                    if (serverVariables != null)
-                    {
-                        var remoteUser = serverVariables["REMOTE_USER"];
-                        var authUser = serverVariables["AUTH_USER"];
-                        var logonUser = serverVariables["LOGON_USER"];
-
-                        debugInfo.Add("REMOTE_USER", remoteUser ?? "null");
-                        debugInfo.Add("AUTH_USER", authUser ?? "null");
-                        debugInfo.Add("LOGON_USER", logonUser ?? "null");
-
-                        if (string.IsNullOrEmpty(fullUserName))
-                        {
-                            fullUserName = remoteUser ?? authUser ?? logonUser;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    debugInfo.Add("ServerVariables_Error", ex.Message);
-                }
-
-                // الطريقة الثالثة: من Headers
-                var headers = HttpContext.Request.Headers;
-                var headerKeys = new[] { "REMOTE_USER", "AUTH_USER", "LOGON_USER", "X-FORWARDED-USER", "X-USER" };
-
-                foreach (var key in headerKeys)
-                {
-                    if (headers.ContainsKey(key) && headers[key].Count > 0)
-                    {
-                        var value = headers[key].ToString();
-                        debugInfo.Add($"Header_{key}", value);
-                        if (string.IsNullOrEmpty(fullUserName) && !string.IsNullOrEmpty(value))
-                        {
-                            fullUserName = value;
-                        }
-                    }
-                    else
-                    {
-                        debugInfo.Add($"Header_{key}", "not found");
-                    }
-                }
-
-                // الطريقة الرابعة: من Windows Identity (إذا كان متاحاً)
-                try
-                {
-                    if (HttpContext.User.Identity is System.Security.Principal.WindowsIdentity windowsId)
-                    {
-                        debugInfo.Add("WindowsIdentity.Name", windowsId.Name ?? "null");
-                        debugInfo.Add("WindowsIdentity.AuthenticationType", windowsId.AuthenticationType ?? "null");
-
-                        if (string.IsNullOrEmpty(fullUserName))
-                        {
-                            fullUserName = windowsId.Name;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    debugInfo.Add("WindowsIdentity_Error", ex.Message);
-                }
-
-                // الطريقة الخامسة: من Environment كحل أخير (سيعطي معلومات السيرفر)
-                if (string.IsNullOrEmpty(fullUserName))
-                {
-                    fullUserName = $"{Environment.UserDomainName}\\{Environment.UserName}";
-                    debugInfo.Add("Environment_Warning", "استخدام معلومات السيرفر - قد لا تكون دقيقة");
-                }
-
-                debugInfo.Add("Final_FullUserName", fullUserName ?? "null");
-
-                // تحليل اسم المستخدم
-                if (!string.IsNullOrEmpty(fullUserName))
-                {
-                    if (fullUserName.Contains("\\"))
-                    {
-                        var parts = fullUserName.Split('\\');
-                        domainName = parts[0];
-                        userName = parts[1];
-                    }
-                    else if (fullUserName.Contains("@"))
-                    {
-                        var parts = fullUserName.Split('@');
-                        userName = parts[0];
-                        domainName = parts.Length > 1 ? parts[1] : "";
-                    }
-                    else
-                    {
-                        userName = fullUserName;
-                    }
-                }
-
-                // معلومات إضافية للتصحيح
-                ViewBag.DebugInfo = string.Join(", ", debugInfo.Select(kv => $"{kv.Key}: {kv.Value}"));
-                ViewBag.ServerVariables = debugInfo;
-
-                if (string.IsNullOrEmpty(userName))
-                {
-                    ViewBag.ErrorMessage = "لا يمكن الحصول على معلومات المستخدم من أي مصدر متاح";
-                    ViewBag.TechnicalInfo = "جرب الحلول التالية:\n1. تفعيل Windows Authentication في IIS\n2. التأكد من انضمام الكمبيوتر للدومين\n3. استخدام Internet Explorer";
-                    return View("AccessDenied");
-                }
-
-                // البحث عن المستخدم في قاعدة البيانات
-                AppUser appUser = await userManager.FindByNameAsync(userName);
+                var appUser = await userManager.FindByNameAsync(userName);
 
                 if (appUser != null)
                 {
-                    if (appUser.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await signInManager.SignInAsync(appUser, isPersistent: false);
-                        return Redirect(returnUrl ?? "/");
-                    }
-                    else
-                    {
-                        ViewBag.ErrorMessage = $"عدم تطابق الأسماء! المطلوب: '{userName}' الموجود: '{appUser.UserName}'";
-                        ViewBag.UserName = userName;
-                        ViewBag.DatabaseUserName = appUser.UserName;
-                        ViewBag.FullDomainUser = fullUserName;
-                        ViewBag.DomainName = domainName;
-                        ViewBag.ComputerName = Environment.MachineName;
-                        return View("AccessDenied");
-                    }
+                    await signInManager.SignInAsync(appUser, isPersistent: false);
+                    return Redirect(returnUrl ?? "/");
                 }
                 else
                 {
                     ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في قاعدة البيانات";
-                    ViewBag.UserName = userName;
-                    ViewBag.FullDomainUser = fullUserName;
-                    ViewBag.DomainName = domainName;
-                    ViewBag.ComputerName = Environment.MachineName;
                     return View("AccessDenied");
                 }
             }
-            catch (Exception ex)
-            {
-                ViewBag.ErrorMessage = $"حدث خطأ في تسجيل الدخول: {ex.Message}";
-                ViewBag.TechnicalInfo = ex.StackTrace;
-                ViewBag.ComputerName = Environment.MachineName;
-                return View("AccessDenied");
-            }
+
+            ViewBag.ErrorMessage = "فشل الحصول على هوية المستخدم من Windows Authentication";
+            return View("AccessDenied");
         }
+
 
         // دالة للاختبار والتحقق من معلومات المستخدم
         [AllowAnonymous]
