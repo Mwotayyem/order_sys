@@ -335,5 +335,5 @@ public async Task<IActionResult> Login(string returnUrl)
         {
             return Ok(new { status = "alive" });
         }
-    }
+    } 
 }
