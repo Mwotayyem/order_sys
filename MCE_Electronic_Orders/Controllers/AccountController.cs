@@ -25,31 +25,31 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // تسجيل الدخول التلقائي مع طرق متعددة للحصول على اسم المستخدم
-        [AllowAnonymous]
-        public async Task<IActionResult> Login(string returnUrl)
+       [AllowAnonymous]
+public async Task<IActionResult> Login(string returnUrl)
+{
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        string fullUserName = User.Identity.Name; // مثال: DOMAIN\moh
+        string userName = fullUserName?.Split('\\').Last(); // يجيب "moh"
+
+        var appUser = await userManager.FindByNameAsync(userName);
+
+        if (appUser != null)
         {
-            if (User.Identity?.IsAuthenticated == true)
-            {
-                string fullUserName = User.Identity.Name; // مثال: DOMAIN\moh
-                string userName = fullUserName?.Split('\\').Last(); // يجيب "moh"
-
-                var appUser = await userManager.FindByNameAsync(userName);
-
-                if (appUser != null)
-                {
-                    await signInManager.SignInAsync(appUser, isPersistent: false);
-                    return Redirect(returnUrl ?? "/");
-                }
-                else
-                {
-                    ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في قاعدة البيانات";
-                    return View("AccessDenied");
-                }
-            }
-
-            ViewBag.ErrorMessage = "فشل الحصول على هوية المستخدم من Windows Authentication";
+            await signInManager.SignInAsync(appUser, isPersistent: false);
+            return Redirect(returnUrl ?? "/");
+        }
+        else
+        {
+            ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في قاعدة البيانات";
             return View("AccessDenied");
         }
+    }
+
+    ViewBag.ErrorMessage = "فشل الحصول على هوية المستخدم من Windows Authentication";
+    return View("AccessDenied");
+}
 
 
         // دالة للاختبار والتحقق من معلومات المستخدم
