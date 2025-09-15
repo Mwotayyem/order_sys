@@ -1060,14 +1060,14 @@ window.addEventListener('beforeunload', function (e) {
                     return false;
                 }
 
-                if (startDate > today) {
-                    if (typeof showNotification === 'function') {
-                        showNotification("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.", "danger");
-                    } else {
-                        alert("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.");
-                    }
-                    return false;
-                }
+                // if (startDate > today) {
+                //     if (typeof showNotification === 'function') {
+                //         showNotification("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.", "danger");
+                //     } else {
+                //         alert("تاريخ الإنتاج لا يمكن أن يكون أكبر من تاريخ اليوم.");
+                //     }
+                //     return false;
+                // }
             } else {
                 if (typeof showNotification === 'function') {
                     showNotification("الرجاء إدخال تاريخ الإنتاج وتاريخ الانتهاء.", "danger");
