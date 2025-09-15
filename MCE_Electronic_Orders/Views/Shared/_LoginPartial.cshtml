@@ -328,6 +328,7 @@
                                     </li>
 
                                 }
+
                                 @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("encoding") || User.Identity.IsAuthenticated && User.IsInRole("trade") || User.Identity.IsAuthenticated && User.IsInRole("Search") || User.Identity.IsAuthenticated && User.IsInRole("HelpDesk") || User.Identity.IsAuthenticated && User.IsInRole("examin_comm"))
                                 {
                                     <li class="nav-item dropdown DDL">
@@ -345,6 +346,33 @@
 
                                             }
 
+
+
+                                        </div>
+
+                                    </li>
+
+
+                                }
+
+                                @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("MarketSales"))
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            مبيعات الاسواق
+                                        </a>
+
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+
+
+                                            @if (User.Identity.IsAuthenticated && User.IsInRole("admin") || User.Identity.IsAuthenticated && User.IsInRole("MarketSales"))
+                                            {
+
+                                                <a class="dropdown-item" asp-controller="ConnToMarket" asp-action="Index">مبيعات الاسواق  </a>
+
+
+
+                                            }
 
 
                                         </div>
@@ -379,6 +407,9 @@
                                     </li>
 
                                 }
+
+
+
 
                             </ul>
 
@@ -459,17 +490,17 @@
         countdownInterval = setInterval(updateCountdown, 1000);
     }
     @section Scripts {
-            <script>
-                // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
-                setInterval(function() {
-                    fetch('/api/heartbeat')
-                        .then(response => {
-                            if (response.ok) {
-                                console.log("جلسة نشطة");
-                            }
-                        })
-                        .catch(error => console.error("خطأ في طلب الخفقان:", error));
-                }, 5 * 60 * 1000); // 5 دقائق بالمللي ثانية
+                <script>
+                    // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
+                    setInterval(function() {
+                        fetch('/api/heartbeat')
+                            .then(response => {
+                                if (response.ok) {
+                                    console.log("جلسة نشطة");
+                                }
+                            })
+                            .catch(error => console.error("خطأ في طلب الخفقان:", error));
+                    }, 5 * 60 * 1000); // 5 دقائق بالمللي ثانية
     </script>
     }
 </script>

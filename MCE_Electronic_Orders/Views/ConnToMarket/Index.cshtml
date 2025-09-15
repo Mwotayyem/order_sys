@@ -1,0 +1,269 @@
+﻿@model System.Data.DataSet
+
+@{
+    ViewData["Title"] = "تقرير المبيعات";
+    string fromDate = Context.Request.Query["fromDate"];
+    string toDate = Context.Request.Query["toDate"];
+    string selectedMarket = ViewData["SelectedMarket"]?.ToString();
+    string closeType = ViewData["CloseType"]?.ToString() ?? "All";
+}
+
+<div class="d-flex flex-column min-vh-100">
+    <main class="flex-grow-1 container-fluid py-4">
+        <!-- العنوان الرئيسي -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">@ViewData["Title"]</h1>
+            <div class="border-bottom border-primary mx-auto" style="width: 200px; height: 3px;"></div>
+        </div>
+
+        <!-- نموذج البحث -->
+        <div class="card shadow-lg border-0 mb-5">
+            <div class="card-header bg-primary text-white text-center">
+                <h5 class="mb-0"><i class="fas fa-search me-2"></i>خيارات البحث</h5>
+            </div>
+            <div class="card-body bg-light">
+                <form method="get">
+                    <div class="row g-3 align-items-end justify-content-center" style="background-color: ghostwhite !important;">
+
+                        <!-- التاريخ من -->
+                        <!-- التاريخ إلى -->
+
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <label class="form-label fw-semibold">من التاريخ:</label>
+                            <input type="date" name="fromDate" value="@fromDate" class="form-control border-primary" />
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-sm-6">
+                            <label class="form-label fw-semibold">إلى التاريخ:</label>
+                            <input type="date" name="toDate" value="@toDate" class="form-control border-primary" />
+                        </div>
+                        <!-- السوق -->
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <label class="form-label fw-semibold">السوق:</label>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-primary dropdown-toggle w-100" type="button" id="marketDropdown" data-bs-toggle="dropdown">
+                                    <i class="fas fa-store me-2"></i>اختر السوق
+                                </button>
+                                <div class="dropdown-menu w-100 p-3 shadow" style="max-height:300px; overflow-y:auto;" aria-labelledby="marketDropdown">
+                                    <input type="text" class="form-control form-control-sm mb-3 border-primary" id="marketSearch" placeholder="ابحث عن سوق..." />
+                                    <div id="marketsList">
+                                        <div class="text-center py-3">
+                                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                            <small class="d-block mt-2 text-muted">جاري تحميل الأسواق...</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" name="selectedMarket" id="selectedMarket" value="@selectedMarket" />
+                        </div>
+
+                        <!-- الأزرار -->
+                        <div class="col-lg-3 col-md-6 col-sm-12">
+                            <div class="d-flex gap-2 justify-content-center">
+                                <button type="submit" class="btn btn-primary px-4">
+                                    <i class="fas fa-search me-2"></i>بحث
+                                </button>
+                                <a href="@Url.Action("ExportToExcel", "ConnToMarket", new { fromDate = fromDate, toDate = toDate, selectedMarket = selectedMarket, closeType = closeType })"
+                                   class="btn btn-success px-3">
+                                    <i class="fas fa-file-excel me-2"></i>تصدير الى إكسيل
+                                </a>
+
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @* جدول النتائج *@
+        @{
+            bool hasSearched = !string.IsNullOrEmpty(fromDate) || !string.IsNullOrEmpty(toDate) || !string.IsNullOrEmpty(selectedMarket);
+        }
+
+        @if (hasSearched)
+        {
+            if (Model != null && Model.Tables.Contains("Details") && Model.Tables["Details"].Rows.Count > 0)
+            {
+                var detailsTable = Model.Tables["Details"];
+
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-success text-white text-center">
+                        <h5 class="mb-0"><i class="fas fa-table me-2"></i>نتائج البحث (@detailsTable.Rows.Count نتيجة)</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover mb-0">
+                                <thead class="table-dark text-center">
+                                    <tr>
+                                        @foreach (System.Data.DataColumn col in detailsTable.Columns)
+                                        {
+                                            <th class="fw-bold">@col.ColumnName</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (System.Data.DataRow row in detailsTable.Rows)
+                                    {
+                                        <tr class="table-row-hover">
+                                            @for (int i = 0; i < detailsTable.Columns.Count; i++)
+                                            {
+                                                var colName = detailsTable.Columns[i].ColumnName;
+                                                var item = row[i];
+
+                                                if ((colName.ToLower().Contains("فرق") || colName.ToLower().Contains("difference")) && item is decimal dec)
+                                                {
+                                                    <td class="text-end fw-semibold" style="color:@(dec < 0 ? "#dc3545" : "#198754")">
+                                                        @(dec < 0 ? "▼" : "▲") @dec.ToString("N2")
+                                                    </td>
+                                                }
+                                                else if (item is decimal d)
+                                                {
+                                                    <td class="text-end">@d.ToString("N2")</td>
+                                                }
+                                                else if (item is DateTime dt)
+                                                {
+                                                    <td class="text-center">@dt.ToString("yyyy-MM-dd")</td>
+                                                }
+                                                else
+                                                {
+                                                    <td>@item</td>
+                                                }
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning text-center shadow-sm">
+                    <i class="fas fa-exclamation-triangle fs-3 text-warning mb-2"></i>
+                    <h5>لا توجد بيانات</h5>
+                    <p class="mb-0">لم يتم العثور على بيانات في جدول Details للمعايير المحددة.</p>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center mt-5">
+                <i class="fas fa-chart-bar text-muted" style="font-size: 5rem;"></i>
+                <h4 class="text-muted mt-3">اختر معايير البحث لعرض التقرير</h4>
+            </div>
+        }
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white text-center py-3 mt-auto">
+        <div class="container">
+            <i class="fas fa-copyright me-2"></i>@DateTime.Now.Year - جميع الحقوق محفوظة
+        </div>
+    </footer>
+</div>
+
+<style>
+    .table-row-hover:hover {
+        background-color: #f1f5f9 !important;
+        transform: scale(1.01);
+        transition: all 0.3s ease;
+    }
+
+    .card {
+        border-radius: 15px;
+    }
+
+    .card-header {
+        border-radius: 15px 15px 0 0;
+    }
+
+    .btn {
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+    .dropdown-menu {
+        border-radius: 10px;
+        border: 2px solid #6c757d;
+    }
+
+    .form-control {
+        border-radius: 8px;
+    }
+
+    .border-primary {
+        border-width: 2px !important;
+    }
+
+    .display-4 {
+        background: linear-gradient(45deg, #6c757d, #adb5bd);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script>
+        $(document).ready(function () {
+
+            function loadMarkets() {
+                $.get('@Url.Action("GetMarketsJson", "ConnToMarket")')
+                    .done(function (data) {
+                        if (data && data.length > 0) {
+                            var html = '';
+                            data.forEach(function (market) {
+                                html += '<a class="dropdown-item market-item" href="#" data-value="' + market.value + '">' + market.text + '</a>';
+                            });
+                            $('#marketsList').html(html);
+                        } else {
+                            $('#marketsList').html('<div class="text-danger">لا توجد أسواق متاحة</div>');
+                        }
+                    })
+                    .fail(function () {
+                        $('#marketsList').html('<div class="text-danger">فشل في الاتصال بالخادم</div>');
+                    });
+            }
+
+            loadMarkets();
+
+            // البحث داخل القائمة
+            $('#marketSearch').on('keyup', function () {
+                var value = $(this).val().toLowerCase();
+                $('.market-item').filter(function () {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                });
+            });
+
+            // عند اختيار سوق
+            $(document).on('click', '.market-item', function (e) {
+                e.preventDefault();
+                var selectedText = $(this).text();
+                var selectedValue = $(this).data('value');
+
+                // غير النص على الزر
+                $('#marketDropdown').text(selectedText);
+
+                // ممكن تخزن القيمة المختارة في input مخفي إذا بدك ترجعها مع الفورم
+                if ($('#selectedMarket').length === 0) {
+                    $('<input>').attr({
+                        type: 'hidden',
+                        id: 'selectedMarket',
+                        name: 'selectedMarket',
+                        value: selectedValue
+                    }).appendTo('form');
+                } else {
+                    $('#selectedMarket').val(selectedValue);
+                }
+            });
+
+        });
+    </script>
+}
