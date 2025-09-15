@@ -169,6 +169,15 @@ namespace MCE_Electronic_Orders
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}")
                     .RequireAuthorization();
+                endpoints.MapControllerRoute(
+                    name: "For_storecheckItemsReceived",
+                    pattern: "{controller=StoreCheckItemsReceivedDtls}/{action=Create}/{seq?}/{Captureno?}/{result?}/{qty?}")
+                    .RequireAuthorization();
+
+                endpoints.MapControllerRoute(
+                    name: "ForReports",
+                    pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}")
+                    .RequireAuthorization();
             });
         }
     }

@@ -436,7 +436,7 @@ GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
                             // إدراج البيانات في جدول RECIPTS_MASTER
                             // إدراج البيانات في جدول RECIPTS_MASTER
                             var masterInsertQuery = @"
-    INSERT INTO BRANCHES.RECIPTS_MASTER 
+    INSERT INTO BRANCHES.RECIPTS_MASTER  
     (RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID, NOTES)
     VALUES 
     (:receiptNo, :supplierNo, SYSDATE, 0, 0, NULL, :rId, :notes)";
