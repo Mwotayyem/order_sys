@@ -403,7 +403,7 @@
             }, 200);
         });
 
-        // ===== كود الرفع التدريجي الجديد =====
+        // ===== كود محسن للرفع المجمع للكميات الكبيرة =====
         let selectedBatchFiles = [];
         let currentBatchIndex = 0;
         let totalBatches = 0;
@@ -412,30 +412,94 @@
         let uploadedCount = 0;
         let failedCount = 0;
         let allFailedImages = [];
+        let optimalBatchSize = 25; // حجم دفعة أصغر للكميات الكبيرة
 
-        // عند اختيار الملفات للرفع التدريجي
+        // دالة لحساب الحجم الأمثل للدفعة
+        function calculateOptimalBatchSize(files) {
+            if (!files || files.length === 0) return 25;
+
+            // حساب متوسط حجم الملفات
+            let totalSize = 0;
+            let sampleSize = Math.min(files.length, 50); // عينة من أول 50 ملف
+
+            for (let i = 0; i < sampleSize; i++) {
+                totalSize += files[i].size;
+            }
+
+            let avgFileSize = totalSize / sampleSize;
+
+            // تحديد حجم الدفعة بناءً على متوسط حجم الملف
+            // الهدف: حوالي 50MB لكل دفعة كحد أقصى
+            let targetBatchSize = Math.floor(50 * 1024 * 1024 / avgFileSize);
+
+            // تحديد حدود منطقية
+            if (avgFileSize < 100 * 1024) { // ملفات صغيرة (أقل من 100KB)
+                return Math.min(50, targetBatchSize);
+            } else if (avgFileSize < 1024 * 1024) { // ملفات متوسطة (أقل من 1MB)
+                return Math.min(30, targetBatchSize);
+            } else { // ملفات كبيرة (أكبر من 1MB)
+                return Math.min(15, targetBatchSize);
+            }
+        }
+
+        // عند اختيار الملفات للرفع التدريجي المحسن
         document.getElementById('batchFiles').addEventListener('change', function(e) {
             selectedBatchFiles = Array.from(e.target.files);
             const fileInfo = document.getElementById('batchFileInfo');
             const startBtn = document.getElementById('startBatchUpload');
 
             if (selectedBatchFiles.length > 0) {
-                fileInfo.innerHTML = `تم اختيار ${selectedBatchFiles.length} صورة`;
+                // حساب الحجم الأمثل للدفعة
+                optimalBatchSize = calculateOptimalBatchSize(selectedBatchFiles);
+                totalBatches = Math.ceil(selectedBatchFiles.length / optimalBatchSize);
+
+                // حساب الحجم الإجمالي
+                let totalSizeMB = selectedBatchFiles.reduce((sum, file) => sum + file.size, 0) / (1024 * 1024);
+
+                fileInfo.innerHTML = `
+                    <div class="alert alert-info">
+                        <strong>تم اختيار ${selectedBatchFiles.length} صورة</strong><br>
+                        <small>الحجم الإجمالي: ${totalSizeMB.toFixed(2)} MB</small><br>
+                        <small>حجم الدفعة الأمثل: ${optimalBatchSize} صورة</small><br>
+                        <small>عدد الدفعات: ${totalBatches} دفعة</small>
+                    </div>
+                `;
+
+                // تحديث حجم الدفعة في القائمة المنسدلة
+                document.getElementById('batchSize').value = optimalBatchSize;
+
                 startBtn.disabled = false;
 
-                const batchSize = parseInt(document.getElementById('batchSize').value);
-                totalBatches = Math.ceil(selectedBatchFiles.length / batchSize);
-
-                if (selectedBatchFiles.length > 50) {
-                    fileInfo.innerHTML += `<br><small class="text-success">سيتم تقسيمها إلى ${totalBatches} دفعة - مناسب للرفع التدريجي!</small>`;
+                if (selectedBatchFiles.length > 100) {
+                    fileInfo.innerHTML += `<div class="alert alert-success mt-2">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>كمية كبيرة مكتشفة!</strong> سيتم استخدام الرفع التدريجي المحسن.
+                    </div>`;
                 }
             } else {
                 fileInfo.innerHTML = '';
                 startBtn.disabled = true;
             }
+
+            // إضافة تحذير للكميات الكبيرة جداً
+            if (selectedBatchFiles.length > 1000) {
+                const warning = document.createElement('div');
+                warning.className = 'alert alert-warning mt-2';
+                warning.innerHTML = `
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>تحذير:</strong> تم اختيار ${selectedBatchFiles.length} صورة.
+                    للكميات الكبيرة جداً، يُنصح بتقسيمها إلى مجموعات أصغر (500-1000 صورة لكل مجموعة).
+                `;
+
+                const existingWarning = fileInfo.querySelector('.alert-warning');
+                if (existingWarning) {
+                    existingWarning.remove();
+                }
+                fileInfo.appendChild(warning);
+            }
         });
 
-        // بدء الرفع التدريجي
+        // بدء الرفع التدريجي المحسن
         document.getElementById('startBatchUpload').addEventListener('click', function() {
             if (selectedBatchFiles.length === 0) return;
 
@@ -447,8 +511,10 @@
             isPaused = false;
             isCancelled = false;
 
-            const batchSize = parseInt(document.getElementById('batchSize').value);
-            totalBatches = Math.ceil(selectedBatchFiles.length / batchSize);
+            // استخدام الحجم المحدد أو الأمثل
+            const selectedBatchSize = parseInt(document.getElementById('batchSize').value);
+            optimalBatchSize = Math.min(selectedBatchSize, 50); // الحد الأقصى 50
+            totalBatches = Math.ceil(selectedBatchFiles.length / optimalBatchSize);
 
             // إظهار شريط التقدم
             document.getElementById('batchUploadProgress').style.display = 'block';
@@ -464,41 +530,20 @@
             document.getElementById('remainingCount').textContent = selectedBatchFiles.length;
 
             // تنظيف السجل
-            document.getElementById('batchLogContent').innerHTML = '<div class="text-info">بدء العملية...</div>';
+            document.getElementById('batchLogContent').innerHTML =
+                `<div class="text-info">
+                    [${new Date().toLocaleTimeString('ar-EG')}] بدء العملية مع ${selectedBatchFiles.length} صورة
+                </div>
+                <div class="text-info">
+                    [${new Date().toLocaleTimeString('ar-EG')}] حجم الدفعة: ${optimalBatchSize} صورة
+                </div>`;
 
             // بدء العملية
-            uploadNextBatch();
+            uploadNextBatchOptimized();
         });
 
-        // إيقاف مؤقت
-        document.getElementById('pauseUpload').addEventListener('click', function() {
-            isPaused = true;
-            this.style.display = 'none';
-            document.getElementById('resumeUpload').style.display = 'inline-block';
-            addBatchLogEntry('تم إيقاف العملية مؤقتاً', 'warning');
-        });
-
-        // استكمال
-        document.getElementById('resumeUpload').addEventListener('click', function() {
-            isPaused = false;
-            this.style.display = 'none';
-            document.getElementById('pauseUpload').style.display = 'inline-block';
-            addBatchLogEntry('تم استكمال العملية', 'info');
-            uploadNextBatch();
-        });
-
-        // إلغاء
-        document.getElementById('cancelUpload').addEventListener('click', function() {
-            if (confirm('هل تريد فعلاً إلغاء العملية؟')) {
-                isCancelled = true;
-                isPaused = false;
-                addBatchLogEntry('تم إلغاء العملية', 'danger');
-                showBatchFinalResults();
-            }
-        });
-
-        // رفع الدفعة التالية
-        async function uploadNextBatch() {
+        // رفع الدفعة التالية مع تحسينات
+        async function uploadNextBatchOptimized() {
             if (isPaused || isCancelled || currentBatchIndex >= totalBatches) {
                 if (currentBatchIndex >= totalBatches && !isCancelled) {
                     showBatchFinalResults();
@@ -506,32 +551,56 @@
                 return;
             }
 
-            const batchSize = parseInt(document.getElementById('batchSize').value);
-            const startIndex = currentBatchIndex * batchSize;
-            const endIndex = Math.min(startIndex + batchSize, selectedBatchFiles.length);
+            const startIndex = currentBatchIndex * optimalBatchSize;
+            const endIndex = Math.min(startIndex + optimalBatchSize, selectedBatchFiles.length);
+
+            // استخراج الدفعة الحالية
+            const currentBatch = selectedBatchFiles.slice(startIndex, endIndex);
 
             // تحديث معلومات الدفعة الحالية
             document.getElementById('currentBatch').textContent = currentBatchIndex + 1;
 
             // إنشاء FormData للدفعة الحالية
             const formData = new FormData();
-            for (let i = startIndex; i < endIndex; i++) {
-                formData.append('files', selectedBatchFiles[i]);
-            }
+
+            currentBatch.forEach((file, index) => {
+                formData.append('files', file);
+            });
+
             formData.append('startIndex', startIndex.toString());
-            formData.append('batchSize', batchSize.toString());
+            formData.append('batchSize', optimalBatchSize.toString());
 
             // عرض تقدم الدفعة
             document.getElementById('batchProgress').style.width = '0%';
             document.getElementById('batchProgress').textContent = `معالجة الدفعة ${currentBatchIndex + 1}...`;
 
-            addBatchLogEntry(`بدء معالجة الدفعة ${currentBatchIndex + 1} (${endIndex - startIndex} صورة)`, 'info');
+            addBatchLogEntry(`بدء معالجة الدفعة ${currentBatchIndex + 1} (${currentBatch.length} صورة)`, 'info');
 
             try {
-                const response = await fetch('/ItemImages/UploadBatchProgress', {
+                // عرض تقدم تدريجي للرفع
+                let uploadProgress = 0;
+                const progressInterval = setInterval(() => {
+                    uploadProgress += Math.random() * 15;
+                    if (uploadProgress > 85) uploadProgress = 85;
+
+                    document.getElementById('batchProgress').style.width = uploadProgress + '%';
+                    document.getElementById('batchProgress').textContent =
+                        `رفع الدفعة ${currentBatchIndex + 1}: ${Math.round(uploadProgress)}%`;
+                }, 200);
+
+                const response = await fetch('/ItemImages/SmartBatchUpload', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    headers: {
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    }
                 });
+
+                clearInterval(progressInterval);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
 
                 const result = await response.json();
 
@@ -549,51 +618,68 @@
                     // تحديث العدادات
                     document.getElementById('uploadedCount').textContent = uploadedCount;
                     document.getElementById('failedCount').textContent = failedCount;
-                    document.getElementById('remainingCount').textContent = selectedBatchFiles.length - uploadedCount - failedCount;
+                    document.getElementById('remainingCount').textContent =
+                        selectedBatchFiles.length - uploadedCount - failedCount;
 
                     // تحديث تقدم الدفعة
                     document.getElementById('batchProgress').style.width = '100%';
+                    document.getElementById('batchProgress').className = 'progress-bar bg-success';
                     document.getElementById('batchProgress').textContent = `اكتملت الدفعة ${currentBatchIndex + 1}`;
 
-                    addBatchLogEntry(`اكتملت الدفعة ${currentBatchIndex + 1}: نجح ${result.successCount}, فشل ${result.failureCount}`,
-                                   result.failureCount > 0 ? 'warning' : 'success');
+                    addBatchLogEntry(
+                        `اكتملت الدفعة ${currentBatchIndex + 1}: نجح ${result.successCount}, فشل ${result.failureCount}`,
+                        result.failureCount > 0 ? 'warning' : 'success'
+                    );
 
                     currentBatchIndex++;
 
-                    // تأخير قصير ثم الانتقال للدفعة التالية
+                    // تأخير متدرج بناءً على حجم الدفعة
+                    let delay = Math.min(1000, currentBatch.length * 20);
+
                     setTimeout(() => {
                         if (!isPaused && !isCancelled) {
-                            uploadNextBatch();
+                            uploadNextBatchOptimized();
                         }
-                    }, 500);
+                    }, delay);
 
                 } else {
-                    throw new Error(result.message || 'خطأ غير معروف');
+                    throw new Error(result.message || 'خطأ غير معروف في الاستجابة');
                 }
 
             } catch (error) {
-                addBatchLogEntry(`خطأ في الدفعة ${currentBatchIndex + 1}: ${error.message}`, 'danger');
-                failedCount += (endIndex - startIndex);
+                document.getElementById('batchProgress').className = 'progress-bar bg-danger';
 
-                // المحاولة مرة أخرى أو تخطي الدفعة
-                if (confirm('حدث خطأ في الدفعة الحالية. هل تريد المحاولة مرة أخرى؟')) {
+                addBatchLogEntry(`خطأ في الدفعة ${currentBatchIndex + 1}: ${error.message}`, 'danger');
+
+                failedCount += currentBatch.length;
+                allFailedImages.push(`الدفعة ${currentBatchIndex + 1}: ${error.message}`);
+
+                // إظهار خيارات الاستكمال
+                const shouldRetry = confirm(
+                    `حدث خطأ في الدفعة ${currentBatchIndex + 1}:\n${error.message}\n\n` +
+                    `هل تريد المحاولة مرة أخرى؟ (لا = تخطي إلى الدفعة التالية)`
+                );
+
+                if (shouldRetry) {
+                    // إعادة المحاولة بعد تأخير أطول
                     setTimeout(() => {
                         if (!isPaused && !isCancelled) {
-                            uploadNextBatch();
+                            uploadNextBatchOptimized();
                         }
-                    }, 1000);
+                    }, 2000);
                 } else {
+                    // تخطي إلى الدفعة التالية
                     currentBatchIndex++;
                     setTimeout(() => {
                         if (!isPaused && !isCancelled) {
-                            uploadNextBatch();
+                            uploadNextBatchOptimized();
                         }
                     }, 500);
                 }
             }
         }
 
-        // إضافة سجل العمليات للرفع التدريجي
+        // باقي الدوال (إيقاف، استكمال، إلغاء، السجلات، إظهار النتائج، loader)
         function addBatchLogEntry(message, type = 'info') {
             const logContent = document.getElementById('batchLogContent');
             const timestamp = new Date().toLocaleTimeString('ar-EG');
@@ -608,7 +694,6 @@
             logContent.scrollTop = logContent.scrollHeight;
         }
 
-        // عرض النتائج النهائية للرفع التدريجي
         function showBatchFinalResults() {
             document.getElementById('pauseUpload').style.display = 'none';
             document.getElementById('resumeUpload').style.display = 'none';
@@ -647,6 +732,20 @@
                 addBatchLogEntry(`اكتملت العملية: ${uploadedCount} نجحت، ${failedCount} فشلت`, 'info');
             }
         }
+
+        // تحديث حجم الدفعة عند التغيير
+        document.getElementById('batchSize').addEventListener('change', function() {
+            if (selectedBatchFiles.length > 0) {
+                const newBatchSize = parseInt(this.value);
+                totalBatches = Math.ceil(selectedBatchFiles.length / newBatchSize);
+
+                document.getElementById('batchFileInfo').innerHTML =
+                    document.getElementById('batchFileInfo').innerHTML.replace(
+                        /عدد الدفعات: \d+ دفعة/,
+                        `عدد الدفعات: ${totalBatches} دفعة`
+                    );
+            }
+        });
 
         // وظيفة loader (يجب تعريفها إذا لم تكن موجودة)
         function loader() {

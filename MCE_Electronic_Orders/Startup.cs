@@ -4,9 +4,12 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.AspNetCore.Server.IISIntegration;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,27 +37,47 @@ namespace MCE_Electronic_Orders
                 HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic })
             );
 
-            // إعداد رفع الملفات الكبيرة
+            // إعدادات محسنة للرفع المجمع للكميات الكبيرة
             services.Configure<FormOptions>(options =>
             {
                 options.ValueLengthLimit = int.MaxValue;
-                options.MultipartBodyLengthLimit = 104857600; // 100 MB
+                options.MultipartBodyLengthLimit = 524288000; // 500 MB
                 options.MultipartHeadersLengthLimit = int.MaxValue;
+                options.MultipartBoundaryLengthLimit = int.MaxValue;
+                options.KeyLengthLimit = int.MaxValue;
+                options.ValueCountLimit = int.MaxValue;
+                options.BufferBody = true;
+                options.BufferBodyLengthLimit = 524288000; // 500 MB
             });
 
             services.Configure<IISServerOptions>(options =>
             {
-                options.MaxRequestBodySize = 104857600; // 100 MB
+                options.MaxRequestBodySize = 524288000; // 500 MB
+                options.AllowSynchronousIO = true;
             });
 
-            // Oracle DbContexts
+            // إعدادات Kestrel للخادم المحلي
+            services.Configure<KestrelServerOptions>(options =>
+            {
+                options.Limits.MaxRequestBodySize = 524288000; // 500 MB
+                options.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(10);
+                options.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(10);
+            });
+
+            // Oracle DbContexts مع تحسينات الأداء
             services.AddDbContext<AppIdentityDbContext>(options =>
                 options.UseOracle(Configuration.GetConnectionString("DefaultConnection"),
-                    b => b.UseOracleSQLCompatibility("11")));
+                    b => {
+                        b.UseOracleSQLCompatibility("11");
+                        b.CommandTimeout(300); // 5 دقائق timeout
+                    }));
 
             services.AddDbContext<ModelContext>(options =>
                 options.UseOracle(Configuration.GetConnectionString("DefaultConnection"),
-                    b => b.UseOracleSQLCompatibility("11")));
+                    b => {
+                        b.UseOracleSQLCompatibility("11");
+                        b.CommandTimeout(300);
+                    }));
 
             // Identity
             services.AddIdentity<AppUser, IdentityRole>()
@@ -81,7 +104,7 @@ namespace MCE_Electronic_Orders
                 opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(100);
             });
 
-            // ✅ دمج Windows Authentication + Google Authentication
+            // Authentication
             services.AddAuthentication(IISDefaults.AuthenticationScheme)
                 .AddGoogle(opts =>
                 {
@@ -113,24 +136,35 @@ namespace MCE_Electronic_Orders
             services.AddTransient<IAuthorizationHandler, AllowUsersHandler>();
             services.AddTransient<IAuthorizationHandler, AllowPrivateHandler>();
 
-            // الجلسة
+            // الجلسة مع تحسينات
             services.AddSession(options =>
             {
                 options.IdleTimeout = TimeSpan.FromHours(8);
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
             });
 
-            // MVC + JSON
-            services.AddControllersWithViews()
-                .AddNewtonsoftJson(options =>
-                {
-                    options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
-                });
+            // MVC + JSON مع تحسينات
+            services.AddControllersWithViews(options =>
+            {
+                // زيادة حد الـ model binding للكميات الكبيرة
+                options.ModelBinderProviders.Insert(0, new SimpleTypeModelBinderProvider());
+            })
+            .AddNewtonsoftJson(options =>
+            {
+                options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+                options.SerializerSettings.MaxDepth = 64;
+            });
 
             services.AddRazorPages();
-        }
 
+            // إضافة خدمات الذاكرة المؤقتة
+            services.AddMemoryCache();
+
+            // إضافة HttpClient للطلبات الخارجية
+            services.AddHttpClient();
+        }
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             if (env.IsDevelopment())

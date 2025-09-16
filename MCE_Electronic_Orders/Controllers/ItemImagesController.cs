@@ -154,10 +154,10 @@ namespace MCE_Electronic_Orders.Controllers
             }
             return View(itemImage);
         }
+        // تحديثات على الـ Controller لدعم الكميات الكبيرة
 
-        // أضف الـ method الجديدة للرفع التدريجي
         [HttpPost]
-        public async Task<JsonResult> UploadBatchProgress(IList<IFormFile> files, int startIndex, int batchSize)
+        public async Task<JsonResult> UploadBatchProgress(IList<IFormFile> files, int startIndex = 0, int batchSize = 50)
         {
             try
             {
@@ -166,8 +166,9 @@ namespace MCE_Electronic_Orders.Controllers
                     return Json(new { success = false, message = "لا توجد ملفات للرفع" });
                 }
 
-                int endIndex = Math.Min(startIndex + batchSize, files.Count);
-                var currentBatch = files.Skip(startIndex).Take(endIndex - startIndex).ToList();
+                // تحديد حجم دفعة أصغر للكميات الكبيرة
+                int actualBatchSize = Math.Min(batchSize, 50); // الحد الأقصى 50 صورة في الدفعة
+                var currentBatch = files.Take(actualBatchSize).ToList();
 
                 int successCount = 0;
                 int failureCount = 0;
@@ -181,7 +182,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                         var _Item = await _context.CommdivViews
                             .Where(m => m.Barcode == fileName || m.ItemCode == fileName)
-                            .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo, o.AgrmntCompCode })
+                            .Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode })
                             .FirstOrDefaultAsync();
 
                         if (_Item != null)
@@ -192,6 +193,15 @@ namespace MCE_Electronic_Orders.Controllers
                             using (var stream = new MemoryStream())
                             {
                                 await image.CopyToAsync(stream);
+                                var imageBytes = stream.ToArray();
+
+                                // التحقق من حجم الصورة
+                                if (imageBytes.Length > 15 * 1024 * 1024) // أكبر من 15MB
+                                {
+                                    failureCount++;
+                                    failedImages.Add($"{image.FileName} - الصورة كبيرة جداً (أكبر من 15MB)");
+                                    continue;
+                                }
 
                                 if (existingImage == null)
                                 {
@@ -199,13 +209,13 @@ namespace MCE_Electronic_Orders.Controllers
                                     {
                                         Barcode = _Item.Barcode,
                                         ItemCode = _Item.ItemCode,
-                                        ImageFile = stream.ToArray()
+                                        ImageFile = imageBytes
                                     };
                                     _context.Add(newItemImage);
                                 }
                                 else
                                 {
-                                    existingImage.ImageFile = stream.ToArray();
+                                    existingImage.ImageFile = imageBytes;
                                     _context.Update(existingImage);
                                 }
                                 successCount++;
@@ -225,6 +235,80 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // حفظ التغييرات
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch (Exception ex)
+                {
+                    return Json(new { success = false, message = $"خطأ في حفظ البيانات: {ex.Message}" });
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    successCount = successCount,
+                    failureCount = failureCount,
+                    failedImages = failedImages,
+                    processedCount = currentBatch.Count,
+                    message = $"تمت معالجة {successCount} صورة بنجاح من أصل {currentBatch.Count}"
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ عام: {ex.Message}" });
+            }
+        }
+
+        // إضافة method جديدة للرفع الذكي المتقدم
+        [HttpPost]
+        public async Task<JsonResult> SmartBatchUpload(IList<IFormFile> files, int maxBatchSize = 25)
+        {
+            try
+            {
+                if (files == null || files.Count == 0)
+                {
+                    return Json(new { success = false, message = "لا توجد ملفات للرفع" });
+                }
+
+                // حساب حجم الدفعة بناءً على أحجام الصور
+                long totalSize = files.Sum(f => f.Length);
+                long avgFileSize = totalSize / files.Count;
+
+                // تحديد حجم الدفعة الأمثل (الهدف: حوالي 50MB لكل دفعة)
+                int optimalBatchSize = (int)Math.Min(maxBatchSize, Math.Max(5, 50 * 1024 * 1024 / avgFileSize));
+
+                var currentBatch = files.Take(optimalBatchSize).ToList();
+
+                int successCount = 0;
+                int failureCount = 0;
+                List<string> failedImages = new List<string>();
+
+                // معالجة متسلسلة لتجنب مشاكل الذاكرة
+                foreach (var image in currentBatch)
+                {
+                    try
+                    {
+                        var result = await ProcessSingleImage(image);
+
+                        successCount += result.SuccessCount;
+                        failureCount += result.FailureCount;
+                        failedImages.AddRange(result.FailedImages);
+
+                        // حفظ كل 10 صور لتجنب مشاكل الذاكرة
+                        if ((successCount + failureCount) % 10 == 0)
+                        {
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        failureCount++;
+                        failedImages.Add($"{image.FileName} - خطأ في المعالجة: {ex.Message}");
+                    }
+                }
+
+                // حفظ الباقي
                 await _context.SaveChangesAsync();
 
                 return Json(new
@@ -233,17 +317,74 @@ namespace MCE_Electronic_Orders.Controllers
                     successCount = successCount,
                     failureCount = failureCount,
                     failedImages = failedImages,
-                    processedCount = endIndex,
-                    totalCount = files.Count,
-                    hasMore = endIndex < files.Count
+                    processedCount = currentBatch.Count,
+                    recommendedBatchSize = optimalBatchSize,
+                    totalFilesRemaining = files.Count - currentBatch.Count
                 });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = ex.Message });
+                return Json(new { success = false, message = $"خطأ عام: {ex.Message}" });
             }
         }
 
+        // دالة مساعدة لمعالجة صورة واحدة
+        private async Task<ImageProcessResult> ProcessSingleImage(IFormFile image)
+        {
+            var result = new ImageProcessResult();
+
+            try
+            {
+                var fileName = Path.GetFileNameWithoutExtension(image.FileName);
+
+                var _Item = await _context.CommdivViews
+                    .Where(m => m.Barcode == fileName || m.ItemCode == fileName)
+                    .Select(o => new { o.ItemCode, o.Barcode })
+                    .FirstOrDefaultAsync();
+
+                if (_Item != null)
+                {
+                    var existingImage = await _context.ItemImages
+                        .FirstOrDefaultAsync(x => x.Barcode == _Item.Barcode && x.ItemCode == _Item.ItemCode);
+
+                    using (var stream = new MemoryStream())
+                    {
+                        await image.CopyToAsync(stream);
+                        var imageBytes = stream.ToArray();
+
+                        if (existingImage == null)
+                        {
+                            var newItemImage = new ItemImage
+                            {
+                                Barcode = _Item.Barcode,
+                                ItemCode = _Item.ItemCode,
+                                ImageFile = imageBytes
+                            };
+                            _context.Add(newItemImage);
+                        }
+                        else
+                        {
+                            existingImage.ImageFile = imageBytes;
+                            _context.Update(existingImage);
+                        }
+
+                        result.SuccessCount++;
+                    }
+                }
+                else
+                {
+                    result.FailureCount++;
+                    result.FailedImages.Add($"{image.FileName} - المادة غير موجودة");
+                }
+            }
+            catch (Exception ex)
+            {
+                result.FailureCount++;
+                result.FailedImages.Add($"{image.FileName} - خطأ: {ex.Message}");
+            }
+
+            return result;
+        }
         // POST: رفع مجمع جديد للصور من مجلد
         [HttpPost]
         public async Task<IActionResult> BulkUploadFromFolder(string folderPath)
