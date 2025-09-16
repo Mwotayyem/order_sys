@@ -915,7 +915,7 @@ else if (ViewBag.SearchPerformed == true)
             countElement.innerHTML = `عدد النتائج: ${totalRows}`;
         }
     }
-        function exportToExcel() {
+         function exportToExcel() {
         const table = document.querySelector('.table');
         if (!table) {
             alert('لا توجد بيانات للتصدير');
@@ -932,9 +932,23 @@ else if (ViewBag.SearchPerformed == true)
         });
         data.push(headers);
 
+        // العثور على فهارس الأعمدة المطلوبة لشيت المواد
+        const itemCodeIndex = headers.findIndex(h => h.includes('رقم المادة'));
+        const netQuantityIndex = headers.findIndex(h => h.includes('الكمية الصافية'));
+        const netValueIndex = headers.findIndex(h => h.includes('القيمة الصافية'));
+        const discountValueIndex = headers.findIndex(h => h.includes('قيمة الخصم'));
+        const priceAfterDiscountIndex = headers.findIndex(h => h.includes('السعر بعد الخصم'));
+        const returnsIndex = headers.findIndex(h => h.includes('المرتجعات'));
+        const priceAfterReturnsIndex = headers.findIndex(h => h.includes('السعر بعد المرتجعات'));
+        const netAfterDiscountReturnsIndex = headers.findIndex(h => h.includes('الصافي بعد الخصم المرتجعات'));
+        const firstSaleDateIndex = headers.findIndex(h => h.includes('تاريخ أول بيع'));
+        const lastSaleDateIndex = headers.findIndex(h => h.includes('تاريخ آخر بيع'));
+        const salesTypeIndex = headers.findIndex(h => h.includes('نوع المبيعات'));
+
         // استخراج بيانات الصفوف وتجميعها حسب السوق
         const rows = table.querySelectorAll('tbody tr');
         const marketGroups = {}; // تجميع البيانات حسب السوق
+        const itemGroups = {}; // تجميع البيانات حسب رقم المادة
 
         // تجميع البيانات حسب السوق
         rows.forEach(row => {
@@ -943,6 +957,7 @@ else if (ViewBag.SearchPerformed == true)
                 const rowData = [];
                 let marketKey = '';
                 let marketName = '';
+                let itemCode = '';
 
                 cells.forEach((cell, index) => {
                     let cellValue = cell.textContent.trim();
@@ -950,6 +965,7 @@ else if (ViewBag.SearchPerformed == true)
                     // تحديد رقم واسم السوق (عادة في الأعمدة الأولى)
                     if (index === 0) marketKey = cellValue; // رقم السوق
                     if (index === 1) marketName = cellValue; // اسم السوق
+                    if (index === itemCodeIndex) itemCode = cellValue; // رقم المادة
 
                     // تحويل الأرقام
                     if (!cellValue || cellValue === '' || cellValue === '-' || cellValue === 'N/A') {
@@ -986,16 +1002,81 @@ else if (ViewBag.SearchPerformed == true)
 
                 marketGroups[groupKey].rows.push(rowData);
 
-                // حساب المجاميع الفرعية
+                // حساب المجاميع الفرعية للأسواق
                 rowData.forEach((value, index) => {
-                    if (typeof value === 'number' && index >= 3) { // من العمود الثالث فما فوق (الأرقام عادة)
+                    if (typeof value === 'number' && index >= 3) {
                         marketGroups[groupKey].totals[index] += value;
                     }
                 });
+
+                // تجميع البيانات حسب رقم المادة
+                if (itemCode && itemCodeIndex !== -1) {
+                    if (!itemGroups[itemCode]) {
+                        itemGroups[itemCode] = {
+                            itemCode: itemCode,
+                            netQuantity: 0,
+                            netValue: 0,
+                            discountValue: 0,
+                            priceAfterDiscount: 0,
+                            returns: 0,
+                            priceAfterReturns: 0,
+                            netAfterDiscountReturns: 0,
+                            firstSaleDate: null,
+                            lastSaleDate: null,
+                            salesTypes: new Set(),
+                            recordCount: 0
+                        };
+                    }
+
+                    // جمع القيم الرقمية
+                    if (netQuantityIndex !== -1 && typeof rowData[netQuantityIndex] === 'number') {
+                        itemGroups[itemCode].netQuantity += rowData[netQuantityIndex];
+                    }
+                    if (netValueIndex !== -1 && typeof rowData[netValueIndex] === 'number') {
+                        itemGroups[itemCode].netValue += rowData[netValueIndex];
+                    }
+                    if (discountValueIndex !== -1 && typeof rowData[discountValueIndex] === 'number') {
+                        itemGroups[itemCode].discountValue += rowData[discountValueIndex];
+                    }
+                    if (priceAfterDiscountIndex !== -1 && typeof rowData[priceAfterDiscountIndex] === 'number') {
+                        itemGroups[itemCode].priceAfterDiscount += rowData[priceAfterDiscountIndex];
+                    }
+                    if (returnsIndex !== -1 && typeof rowData[returnsIndex] === 'number') {
+                        itemGroups[itemCode].returns += rowData[returnsIndex];
+                    }
+                    if (priceAfterReturnsIndex !== -1 && typeof rowData[priceAfterReturnsIndex] === 'number') {
+                        itemGroups[itemCode].priceAfterReturns += rowData[priceAfterReturnsIndex];
+                    }
+                    if (netAfterDiscountReturnsIndex !== -1 && typeof rowData[netAfterDiscountReturnsIndex] === 'number') {
+                        itemGroups[itemCode].netAfterDiscountReturns += rowData[netAfterDiscountReturnsIndex];
+                    }
+
+                    // معالجة التواريخ
+                    if (firstSaleDateIndex !== -1 && rowData[firstSaleDateIndex]) {
+                        const currentDate = rowData[firstSaleDateIndex];
+                        if (!itemGroups[itemCode].firstSaleDate || currentDate < itemGroups[itemCode].firstSaleDate) {
+                            itemGroups[itemCode].firstSaleDate = currentDate;
+                        }
+                    }
+
+                    if (lastSaleDateIndex !== -1 && rowData[lastSaleDateIndex]) {
+                        const currentDate = rowData[lastSaleDateIndex];
+                        if (!itemGroups[itemCode].lastSaleDate || currentDate > itemGroups[itemCode].lastSaleDate) {
+                            itemGroups[itemCode].lastSaleDate = currentDate;
+                        }
+                    }
+
+                    // جمع أنواع المبيعات
+                    if (salesTypeIndex !== -1 && rowData[salesTypeIndex]) {
+                        itemGroups[itemCode].salesTypes.add(rowData[salesTypeIndex]);
+                    }
+
+                    itemGroups[itemCode].recordCount++;
+                }
             }
         });
 
-        // إنشاء البيانات النهائية مع التجميع
+        // إنشاء البيانات النهائية مع التجميع للشيت الأول (الأسواق)
         Object.keys(marketGroups).forEach((groupKey, groupIndex) => {
             const group = marketGroups[groupKey];
 
@@ -1055,11 +1136,11 @@ else if (ViewBag.SearchPerformed == true)
             data.push(grandTotalData);
         }
 
-        // إنشاء workbook و worksheet
+        // إنشاء workbook و worksheet للشيت الأول
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.aoa_to_sheet(data);
 
-        // تحسين عرض الأعمدة
+        // تحسين عرض الأعمدة للشيت الأول
         const colWidths = [];
         for (let i = 0; i < headers.length; i++) {
             let maxWidth = headers[i].length;
@@ -1072,10 +1153,9 @@ else if (ViewBag.SearchPerformed == true)
         }
         ws['!cols'] = colWidths;
 
-        // تطبيق التنسيق مع ألوان مختلفة
+        // تطبيق التنسيق للشيت الأول (نفس التنسيق السابق)
         const range = XLSX.utils.decode_range(ws['!ref']);
         const marketCount = Object.keys(marketGroups).length;
-        let currentRow = 1; // بدء من الصف الثاني (بعد الهيدر)
 
         for (let rowNum = range.s.r; rowNum <= range.e.r; rowNum++) {
             for (let colNum = range.s.c; colNum <= range.e.c; colNum++) {
@@ -1088,7 +1168,7 @@ else if (ViewBag.SearchPerformed == true)
                 if (rowNum === 0) {
                     ws[cellAddress].s = {
                         font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
-                        fill: { fgColor: { rgb: "2F4F4F" } }, // رمادي داكن
+                        fill: { fgColor: { rgb: "2F4F4F" } },
                         alignment: { horizontal: "center", vertical: "center" },
                         border: {
                             top: { style: "thin", color: { rgb: "FFFFFF" } },
@@ -1098,11 +1178,11 @@ else if (ViewBag.SearchPerformed == true)
                         }
                     };
                 }
-                // تنسيق صفوف المجاميع الفرعية (التي تبدأ بـ "إجمالي")
+                // تنسيق صفوف المجاميع الفرعية
                 else if (typeof cellValue === 'string' && cellValue.startsWith('إجمالي')) {
                     ws[cellAddress].s = {
                         font: { bold: true, color: { rgb: "FFFFFF" }, size: 11 },
-                        fill: { fgColor: { rgb: "228B22" } }, // أخضر
+                        fill: { fgColor: { rgb: "228B22" } },
                         alignment: { horizontal: "center", vertical: "center" },
                         border: {
                             top: { style: "medium", color: { rgb: "006400" } },
@@ -1116,11 +1196,11 @@ else if (ViewBag.SearchPerformed == true)
                         ws[cellAddress].z = '#,##0.00';
                     }
                 }
-                // تنسيق صف المجموع الكلي (من tfoot)
+                // تنسيق صف المجموع الكلي
                 else if (typeof cellValue === 'string' && cellValue.includes('الإجمالي')) {
                     ws[cellAddress].s = {
                         font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
-                        fill: { fgColor: { rgb: "8B0000" } }, // أحمر داكن
+                        fill: { fgColor: { rgb: "8B0000" } },
                         alignment: { horizontal: "center", vertical: "center" },
                         border: {
                             top: { style: "thick", color: { rgb: "8B0000" } },
@@ -1140,7 +1220,7 @@ else if (ViewBag.SearchPerformed == true)
                             left: { style: "thin", color: { rgb: "CCCCCC" } },
                             right: { style: "thin", color: { rgb: "CCCCCC" } }
                         },
-                        fill: { fgColor: { rgb: "FAFAFA" } } // خلفية فاتحة جداً
+                        fill: { fgColor: { rgb: "FAFAFA" } }
                     };
 
                     // تنسيق الأرقام
@@ -1159,14 +1239,13 @@ else if (ViewBag.SearchPerformed == true)
         for (let rowNum = 1; rowNum <= range.e.r; rowNum++) {
             const firstCell = ws[XLSX.utils.encode_cell({ r: rowNum, c: 0 })];
             if (firstCell && firstCell.v && typeof firstCell.v === 'string' && firstCell.v.startsWith('إجمالي')) {
-                // تطبيق التنسيق الأخضر على كامل الصف
                 for (let colNum = 0; colNum <= range.e.c; colNum++) {
                     const cellAddr = XLSX.utils.encode_cell({ r: rowNum, c: colNum });
                     if (ws[cellAddr]) {
                         ws[cellAddr].s = {
                             ...ws[cellAddr].s,
                             font: { bold: true, color: { rgb: "FFFFFF" }, size: 11 },
-                            fill: { fgColor: { rgb: "32CD32" } }, // أخضر فاتح
+                            fill: { fgColor: { rgb: "32CD32" } },
                             border: {
                                 top: { style: "medium", color: { rgb: "228B22" } },
                                 bottom: { style: "medium", color: { rgb: "228B22" } },
@@ -1175,7 +1254,6 @@ else if (ViewBag.SearchPerformed == true)
                             }
                         };
 
-                        // تنسيق الأرقام في صفوف المجاميع
                         if (typeof ws[cellAddr].v === 'number') {
                             ws[cellAddr].z = '#,##0.00';
                         }
@@ -1184,8 +1262,168 @@ else if (ViewBag.SearchPerformed == true)
             }
         }
 
-        // إضافة الورقة
+        // إضافة الشيت الأول
         XLSX.utils.book_append_sheet(wb, ws, 'تقرير الأسواق المجمع');
+
+        // ======================== إنشاء الشيت الثاني - مجاميع المواد ========================
+        if (Object.keys(itemGroups).length > 0) {
+            const itemsData = [];
+            const itemsHeaders = [
+                'رقم المادة',
+                'الكمية الصافية',
+                'القيمة الصافية',
+                'قيمة الخصم',
+                'السعر بعد الخصم',
+                'المرتجعات',
+                'السعر بعد المرتجعات',
+                'الصافي بعد الخصم والمرتجعات',
+                'تاريخ أول بيع',
+                'تاريخ آخر بيع',
+                'نوع المبيعات',
+                'عدد السجلات'
+            ];
+
+            itemsData.push(itemsHeaders);
+
+            // ترتيب المواد حسب رقم المادة
+            const sortedItems = Object.keys(itemGroups).sort();
+
+            sortedItems.forEach(itemCode => {
+                const item = itemGroups[itemCode];
+                const salesTypesString = Array.from(item.salesTypes).join(', ');
+
+                itemsData.push([
+                    item.itemCode,
+                    item.netQuantity || 0,
+                    item.netValue || 0,
+                    item.discountValue || 0,
+                    item.priceAfterDiscount || 0,
+                    item.returns || 0,
+                    item.priceAfterReturns || 0,
+                    item.netAfterDiscountReturns || 0,
+                    item.firstSaleDate || '',
+                    item.lastSaleDate || '',
+                    salesTypesString || '',
+                    item.recordCount
+                ]);
+            });
+
+            // إضافة صف المجموع الكلي للمواد
+            const totalRow = ['المجموع الكلي', 0, 0, 0, 0, 0, 0, 0, '', '', '', Object.keys(itemGroups).length];
+
+            // حساب المجاميع الكلية
+            Object.values(itemGroups).forEach(item => {
+                totalRow[1] += item.netQuantity || 0;
+                totalRow[2] += item.netValue || 0;
+                totalRow[3] += item.discountValue || 0;
+                totalRow[4] += item.priceAfterDiscount || 0;
+                totalRow[5] += item.returns || 0;
+                totalRow[6] += item.priceAfterReturns || 0;
+                totalRow[7] += item.netAfterDiscountReturns || 0;
+            });
+
+            itemsData.push(totalRow);
+
+            // إنشاء worksheet للشيت الثاني
+            const itemsWs = XLSX.utils.aoa_to_sheet(itemsData);
+
+            // تحسين عرض الأعمدة للشيت الثاني
+            const itemsColWidths = [];
+            for (let i = 0; i < itemsHeaders.length; i++) {
+                let maxWidth = itemsHeaders[i].length;
+                for (let j = 1; j < itemsData.length; j++) {
+                    if (itemsData[j][i] && itemsData[j][i].toString().length > maxWidth) {
+                        maxWidth = itemsData[j][i].toString().length;
+                    }
+                }
+                itemsColWidths.push({ width: Math.min(Math.max(maxWidth + 3, 15), 50) });
+            }
+            itemsWs['!cols'] = itemsColWidths;
+
+            // تطبيق التنسيق للشيت الثاني
+            const itemsRange = XLSX.utils.decode_range(itemsWs['!ref']);
+
+            for (let rowNum = itemsRange.s.r; rowNum <= itemsRange.e.r; rowNum++) {
+                for (let colNum = itemsRange.s.c; colNum <= itemsRange.e.c; colNum++) {
+                    const cellAddress = XLSX.utils.encode_cell({ r: rowNum, c: colNum });
+                    if (!itemsWs[cellAddress]) continue;
+
+                    const cellValue = itemsWs[cellAddress].v;
+
+                    // تنسيق الهيدر
+                    if (rowNum === 0) {
+                        itemsWs[cellAddress].s = {
+                            font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
+                            fill: { fgColor: { rgb: "4169E1" } }, // أزرق ملكي
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: {
+                                top: { style: "thin", color: { rgb: "FFFFFF" } },
+                                bottom: { style: "thin", color: { rgb: "FFFFFF" } },
+                                left: { style: "thin", color: { rgb: "FFFFFF" } },
+                                right: { style: "thin", color: { rgb: "FFFFFF" } }
+                            }
+                        };
+                    }
+                    // تنسيق صف المجموع الكلي
+                    else if (rowNum === itemsRange.e.r && typeof cellValue === 'string' && cellValue === 'المجموع الكلي') {
+                        itemsWs[cellAddress].s = {
+                            font: { bold: true, color: { rgb: "FFFFFF" }, size: 12 },
+                            fill: { fgColor: { rgb: "FF4500" } }, // برتقالي أحمر
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: {
+                                top: { style: "thick", color: { rgb: "FF4500" } },
+                                bottom: { style: "thick", color: { rgb: "FF4500" } },
+                                left: { style: "thick", color: { rgb: "FF4500" } },
+                                right: { style: "thick", color: { rgb: "FF4500" } }
+                            }
+                        };
+                    }
+                    // تنسيق باقي خلايا صف المجموع الكلي
+                    else if (rowNum === itemsRange.e.r) {
+                        itemsWs[cellAddress].s = {
+                            font: { bold: true, color: { rgb: "FFFFFF" }, size: 11 },
+                            fill: { fgColor: { rgb: "FF4500" } },
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: {
+                                top: { style: "thick", color: { rgb: "FF4500" } },
+                                bottom: { style: "thick", color: { rgb: "FF4500" } },
+                                left: { style: "thin", color: { rgb: "FF4500" } },
+                                right: { style: "thin", color: { rgb: "FF4500" } }
+                            }
+                        };
+
+                        if (typeof cellValue === 'number') {
+                            itemsWs[cellAddress].z = '#,##0.00';
+                        }
+                    }
+                    // تنسيق الصفوف العادية
+                    else {
+                        itemsWs[cellAddress].s = {
+                            alignment: { horizontal: "center", vertical: "center" },
+                            border: {
+                                top: { style: "thin", color: { rgb: "CCCCCC" } },
+                                bottom: { style: "thin", color: { rgb: "CCCCCC" } },
+                                left: { style: "thin", color: { rgb: "CCCCCC" } },
+                                right: { style: "thin", color: { rgb: "CCCCCC" } }
+                            },
+                            fill: { fgColor: { rgb: "F8F8FF" } } // أبيض مخضر فاتح
+                        };
+
+                        // تنسيق الأرقام
+                        if (typeof cellValue === 'number' && colNum > 0 && colNum < 8) {
+                            if (Number.isInteger(cellValue)) {
+                                itemsWs[cellAddress].z = '#,##0';
+                            } else {
+                                itemsWs[cellAddress].z = '#,##0.00';
+                            }
+                        }
+                    }
+                }
+            }
+
+            // إضافة الشيت الثاني
+            XLSX.utils.book_append_sheet(wb, itemsWs, 'مجاميع المواد');
+        }
 
         // إنشاء اسم الملف
         const now = new Date();
@@ -1202,10 +1440,10 @@ else if (ViewBag.SearchPerformed == true)
             compression: true
         });
 
+        const itemsCount = Object.keys(itemGroups).length;
         console.log('تم تصدير التقرير المجمع بنجاح:', fileName);
-        alert(`تم تصدير التقرير المجمع بنجاح!\n${marketCount} أسواق مع المجاميع الفرعية\nيمكنك الآن إجراء العمليات الحسابية على جميع الأرقام.`);
+        alert(`تم تصدير التقرير المجمع بنجاح!\n• الشيت الأول: ${marketCount} أسواق مع المجاميع الفرعية\n• الشيت الثاني: ${itemsCount} مادة مع المجاميع\nيمكنك الآن إجراء العمليات الحسابية على جميع الأرقام.`);
     }
-
 
     // دالة محسنة للبحث مع timeout أطول
     function initializeForm() {
