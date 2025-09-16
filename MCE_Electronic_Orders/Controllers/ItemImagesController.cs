@@ -326,7 +326,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return Json(new { success = false, message = $"خطأ عام: {ex.Message}" });
             }
-        }
+        } 
 
         // دالة مساعدة لمعالجة صورة واحدة
         private async Task<ImageProcessResult> ProcessSingleImage(IFormFile image)
