@@ -93,8 +93,9 @@
                     <div class="row align-items-end">
                         <div class="col-md-3">
                             <label for="receiptInput" class="form-label">آخر 4 أرقام من رقم الوصل:</label>
-                            <input type="text" id="receiptInput" class="form-control" placeholder="مثال: 0123" maxlength="4">
-                            <small class="text-muted">أدخل الأرقام الأربعة الأخيرة فقط</small>
+                            <input type="text" id="receiptInput" class="form-control" placeholder="مثال: 012345" maxlength="6">
+                            <small class="text-muted">أدخل من رقم واحد حتى 6 أرقام</small>
+
                         </div>
                         <div class="col-md-3">
                             <label for="marketDropdownForReceipt" class="form-label">السوق:</label>
@@ -235,11 +236,12 @@
                 const market = $('#marketDropdownForReceipt').val();
 
                 // تمكين الأزرار إذا كان السوق محدد و (رقم الوصل 4 أرقام أو فارغ)
-                if (market && (receipt.length === 4 || receipt.length === 0)) {
-                    $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', false);
-                } else {
-                    $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
-                }
+                       if (market && (receipt.length >= 1 && receipt.length <= 6 || receipt.length === 0)) {
+            $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', false);
+        } else {
+            $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
+        }
+
             });
 
             // التأكد من إدخال أرقام فقط في حقل رقم الوصل
@@ -257,10 +259,11 @@
                 return;
             }
 
-            if (receipt && receipt.length !== 4) {
-                showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
-                return;
-            }
+                  if (receipt && (receipt.length < 1 || receipt.length > 6)) {
+            showAlert('أدخل رقم الوصل بين 1 و 6 أرقام أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
+            return;
+        }
+
 
             const btn = $(this);
             btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
@@ -482,13 +485,12 @@
             // تحسين حقل إدخال رقم الوصل
             $('#receiptInput').on('keyup', function() {
                 const value = $(this).val();
-                if (value.length === 4 || value.length === 0) {
-                    $(this).addClass('is-valid').removeClass('is-invalid');
-                } else if (value.length > 0) {
-                    $(this).addClass('is-invalid').removeClass('is-valid');
-                } else {
-                    $(this).removeClass('is-valid is-invalid');
-                }
+                    if ((value.length >= 1 && value.length <= 6) || value.length === 0) {
+            $(this).addClass('is-valid').removeClass('is-invalid');
+        } else {
+            $(this).addClass('is-invalid').removeClass('is-valid');
+        }
+
             });
 
             // تحسين تفاعل قوائم الاختيار
