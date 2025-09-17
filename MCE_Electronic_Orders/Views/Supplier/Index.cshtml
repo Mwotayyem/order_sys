@@ -343,12 +343,12 @@
                     showAlert('يرجى اختيار السوق', 'warning');
                     return;
                 }
+                        // التحقق من رقم الوصل (يجب أن يكون فارغ أو بين 1 و 6 أرقام)
+        if (receipt && (receipt.length < 1 || receipt.length > 6)) {
+            showAlert('أدخل رقم الوصل من 1 إلى 6 أرقام أو اتركه فارغاً', 'warning');
+            return;
+        }
 
-                // التحقق من رقم الوصل (يجب أن يكون فارغ أو 4 أرقام)
-                if (receipt && receipt.length !== 4) {
-                    showAlert('أدخل آخر 4 أرقام من رقم الوصل بشكل صحيح أو اتركه فارغاً', 'warning');
-                    return;
-                }
 
                 const btn = $(this);
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');

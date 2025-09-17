@@ -214,9 +214,10 @@
         var itemsPerPage = 20;
         var totalItems = Model.Items.Count;
         var totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
-        var lastFourDigits = Model.ReceiptNo.Length >= 4 ?
-        Model.ReceiptNo.Substring(Model.ReceiptNo.Length - 4) :
+        var lastSixDigits = Model.ReceiptNo.Length >= 6 ?
+        Model.ReceiptNo.Substring(Model.ReceiptNo.Length - 6) :
         Model.ReceiptNo;
+
 
         // أنواع النسخ
         var copyTypes = new string[] { "نسخة المستودعات", "نسخة الشركة", "نسخة السوق" };
@@ -236,7 +237,7 @@
             <div class="page">
                 <!-- رقم الوصل ونوع النسخة في أعلى اليمين -->
                 <div class="receipt-number">
-                    <div>رقم الوصل: @lastFourDigits</div>
+                    <div>رقم الوصل: @lastSixDigits</div>
                     <div class="copy-type">@copyTypes[copyIndex]</div>
                 </div>
 
