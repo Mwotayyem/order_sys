@@ -1,0 +1,416 @@
+﻿@model MCE_Electronic_Orders.Controllers.PrintReceiptViewModel
+
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="utf-8">
+    <title>طباعة الفاتورة</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 12px;
+            direction: rtl;
+            text-align: right;
+            margin: 0;
+            padding: 0;
+        }
+
+        .page {
+            page-break-after: always;
+            padding: 10px 20px;
+            min-height: calc(100vh - 20px);
+            position: relative;
+        }
+
+            .page:last-child {
+                page-break-after: auto;
+            }
+
+        .receipt-number {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+        }
+
+        .copy-type {
+            font-size: 10px;
+            color: #666;
+            margin-top: 2px;
+            font-weight: normal;
+        }
+
+        .repeat-print-notice {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 10px;
+            color: red;
+            font-weight: bold;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            margin-top: 0;
+            padding-top: 0;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 5px;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMjgiIGZpbGw9IiMyZTdjMzQiLz4KPHN2ZyB4PSI4IiB5PSI4IiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHZpZXdCb3g9IjAgMCA0NCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGQ9Im0yMiA0IDggOGgtNnYxMmgtNFYxMmgtNnoiIGZpbGw9IndoaXRlIi8+CjwvZz4KPC9zdmc+') no-repeat center center;
+            background-size: contain;
+        }
+
+        .header-full {
+            display: block;
+            margin: 0 auto 5px;
+            width: 300px;
+            height: auto;
+        }
+
+        .title {
+            font-size: 14px;
+            font-weight: bold;
+            margin: 2px 0;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            margin: 2px 0;
+            font-weight: bold;
+        }
+
+        .info-section {
+            font-size: 12px;
+            border: none;
+            margin: 10px 0;
+            padding: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 6px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+
+        .total-row {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+
+        .signatures {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            text-align: center;
+            gap: 15px;
+            position: absolute;
+            bottom: 60px;
+            width: calc(100% - 40px);
+        }
+
+            .signatures > div {
+                flex: 1;
+                max-width: 200px;
+                font-size: 15px;
+            }
+
+                .signatures > div > div {
+                    margin: 1px 0;
+                    line-height: 1.2;
+                }
+
+        .signature-box.last-signature {
+            margin-left: 50px;
+        }
+
+        .page-footer {
+            position: absolute;
+            bottom: 10px;
+            width: calc(100% - 40px);
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+        }
+
+        .page-number {
+            text-align: center;
+        }
+
+        .printed-by {
+            text-align: left;
+        }
+
+        .hidden-alert-message {
+            display: none;
+        }
+
+        @@media print {
+            body
+
+        {
+            margin: 0;
+            padding: 0;
+        }
+
+        .no-print {
+            display: none;
+        }
+
+        .page {
+            padding: 5px 15px;
+            margin: 0;
+        }
+
+        .signatures {
+            bottom: 40px;
+        }
+
+        .page-footer {
+            bottom: 5px;
+        }
+
+        }
+    </style>
+
+    <script>
+        window.onload = function() {
+            if (window.opener) {
+                var alertMessage = '@ViewBag.AlertMessage';
+                var isRepeatPrint = @(ViewBag.IsRepeatPrint?.ToString().ToLower() ?? "false");
+
+                if (alertMessage) {
+                    window.opener.postMessage({
+                        type: 'printAlert',
+                        message: alertMessage,
+                        isRepeatPrint: isRepeatPrint
+                    }, '*');
+                }
+            }
+            window.print();
+        };
+    </script>
+</head>
+<body>
+    @{
+        var itemsPerPage = 20;
+        var totalItems = Model.Items.Count;
+        var totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
+        var lastSixDigits = Model.ReceiptNo.Length >= 6 ?
+        Model.ReceiptNo.Substring(Model.ReceiptNo.Length - 6) :
+        Model.ReceiptNo;
+
+
+        // أنواع النسخ
+        var copyTypes = new string[] { "نسخة المستودعات", "نسخة الشركة", "نسخة السوق" };
+    }
+
+    @* طباعة 3 نسخ للوثيقة كاملة *@
+    @for (int copyIndex = 0; copyIndex < 3; copyIndex++)
+    {
+        @for (int pageIndex = 0; pageIndex < totalPages; pageIndex++)
+        {
+            var startIndex = pageIndex * itemsPerPage;
+            var endIndex = Math.Min(startIndex + itemsPerPage, totalItems);
+            var pageItems = Model.Items.Skip(startIndex).Take(endIndex - startIndex).ToList();
+            var pageTotal = pageItems.Sum(x => x.Total);
+            var currentPage = pageIndex + 1;
+
+            <div class="page">
+                <!-- رقم الوصل ونوع النسخة في أعلى اليمين -->
+                <div class="receipt-number">
+                    <div>رقم الفاتورة: @lastSixDigits</div>
+                    <div class="copy-type">@copyTypes[copyIndex]</div>
+                </div>
+
+                <!-- إشعار الطباعة المتكررة -->
+                @if (ViewBag.IsRepeatPrint == true)
+                {
+                    <div class="repeat-print-notice">
+                        تم طباعة هذه الفاتورة مسبقاً
+                    </div>
+                }
+
+                <!-- رسالة مخفية للصفحة الأولى من النسخة الأولى فقط -->
+                @if (pageIndex == 0 && copyIndex == 0)
+                {
+                    <div class="hidden-alert-message" data-alert="@ViewBag.AlertMessage" data-repeat="@ViewBag.IsRepeatPrint"></div>
+                }
+
+                <!-- الترويسة -->
+                <div class="header">
+                    <div class="logo"></div>
+                    <img src="~/img/image001.png" alt="شعار المؤسسة" class="header-full" />
+                    <div class="title">المؤسسة الاستهلاكية العسكرية / المستودعات</div>
+                    <div class="subtitle">فاتورة طلب بضاعة</div>
+                    @if (totalPages > 1)
+                    {
+                        <div style="font-size: 11px; margin-top: 5px;">
+                            صفحة @currentPage من @totalPages
+                        </div>
+                    }
+                </div>
+
+                <!-- معلومات الوصل - تظهر في الصفحة الأولى فقط -->
+                @if (pageIndex == 0)
+                {
+                    <div class="info-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                انا مدير <strong>@Model.MarketName</strong>
+                                قمت بطلب محتويات فاتورة
+                                <strong>@Model.CompanyName</strong> بالفاتورة رقم <strong dir="ltr">@Model.ReceiptNo</strong>
+                            </div>
+                        </div>
+                        <div style="text-align: left; margin-top: 10px;">
+                            <div><strong>تاريخ:</strong> @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")</div>
+                            @if (!string.IsNullOrEmpty(Model.StoreNo))
+                            {
+                                <div><strong>رقم المستودع:</strong> @Model.StoreNo</div>
+                            }
+                            @if (ViewBag.PrintCount != null)
+                            {
+                                <div class="print-count-info">
+                                    عدد مرات الطباعة: @ViewBag.PrintCount
+                                </div>
+                            }
+                        </div>
+
+                        <div style="margin: 10px 0;">
+                            بتاريخ <strong>@Model.ReceiptDate.ToString("yyyy/MM/dd")</strong>
+                            بقيمة <strong>@Model.TotalAmount.ToString("F2")</strong> دينار
+                            والمبينة محتوياتها أدناه
+                        </div>
+                    </div>
+                }
+
+                <!-- جدول البيانات -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>رقم المادة</th>
+                            <th>اسم المادة</th>
+                            <th>الكمية</th>
+                            <th>سعر البيع</th>
+                            <th>المبلغ الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < pageItems.Count; i++)
+                        {
+                            var item = pageItems[i];
+                            var globalIndex = startIndex + i + 1;
+                            <tr>
+                                <td>@globalIndex</td>
+                                <td>@item.ItemCode</td>
+                                <td>@item.ItemName</td>
+                                <td>@item.Quantity.ToString("F0")</td>
+                                <td>@item.SalePrice.ToString("F3")</td>
+                                <td>@item.Total.ToString("F2")</td>
+                            </tr>
+                        }
+                        <tr class="total-row">
+                            <td colspan="5" style="text-align: right; padding-right: 20px;">
+                                <strong>
+                                    @if (totalPages > 1 && pageIndex < totalPages - 1)
+                                    {
+                                        <span>مجموع الصفحة</span>
+                                    }
+                                    else
+                                    {
+                                        <span>المجموع الكلي</span>
+                                    }
+                                </strong>
+                            </td>
+                            <td>
+                                <strong>
+                                    @if (totalPages > 1 && pageIndex < totalPages - 1)
+                                    {
+                                        <span>@pageTotal.ToString("F2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@Model.TotalAmount.ToString("F2")</span>
+                                    }
+                                </strong>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- التواقيع - تظهر في الصفحة الأخيرة فقط -->
+                @if (pageIndex == totalPages - 1)
+                {
+                    <div class="signatures">
+                        <div style="text-align: center;">
+                            <div><strong><u>مندوب الشركة</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <div><strong><u>مسؤول البقالة</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div style="text-align: center;">
+                            <div><strong><u>محاسب السوق</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+
+                        <div class="signature-box last-signature">
+                            <div><strong>مصدق مع الختم الرسمي</strong></div>
+                            <div><strong><u>مدير السوق</u></strong></div>
+                            <div>الرقم:</div>
+                            <div>الاسم:</div>
+                            <div>التوقيع:</div>
+                            <div>التاريخ:</div>
+                        </div>
+                    </div>
+                }
+
+                <!-- تذييل الصفحة -->
+                <div class="page-footer">
+                    <div class="printed-by">
+                        <strong>طُبع بواسطة:</strong> @ViewBag.CurrentUser
+                        في تاريخ: @DateTime.Now.ToString("yyyy/MM/dd hh:mm:ss tt")
+                    </div>
+                    @if (totalPages > 1)
+                    {
+                        <div class="page-number">
+                            صفحة @currentPage - @totalPages
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</body>
+</html>

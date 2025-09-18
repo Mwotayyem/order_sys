@@ -934,6 +934,7 @@ ORDER BY RD.ITEM_CODE";
                     decimal totalAmount = 0;
                     bool dataFound = false;
                     int currentPrintCount = 0;
+                    string MarketName = "";
 
                     using (var cmd = new OracleCommand(query, conn))
                     {
@@ -956,7 +957,7 @@ ORDER BY RD.ITEM_CODE";
                                     printData.DocumentNo = printData.ReceiptNo;
                                     printData.PageNumber = "690";
                                     printData.StoreNo = storeNo;
-
+                                    MarketName =printData.MarketName;
                                     // الحصول على عدد مرات الطباعة الحالي
                                     currentPrintCount = reader["NUM_OF_PRINT"] != DBNull.Value ?
                                         Convert.ToInt32(reader["NUM_OF_PRINT"]) : 0;
@@ -1038,6 +1039,12 @@ WHERE RECIPT_NO = :receiptNo";
                     ViewBag.CurrentUser = user?.UserName ?? "غير معروف";
 
                     Console.WriteLine($"Returning print view with {printData.Items.Count} items");
+                    if (MarketName.Contains("عقبه") || MarketName.Contains("عقبة"))
+                    {
+                        return PartialView("_PrintReceiptPartialAqaba", printData);
+                    }
+                    else
+
                     return PartialView("_PrintReceiptPartial", printData);
                 }
             }
