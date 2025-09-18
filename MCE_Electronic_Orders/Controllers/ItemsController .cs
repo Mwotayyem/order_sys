@@ -1828,9 +1828,9 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                         CompanyName = agreementReader["COMP_NAME"].ToString(),
                         AggComCode = (int)Convert.ToInt64(agreementReader["AGRMNT_COMP_CODE"]),
 
-                        AmanatStatus = agreementReader["AMANAT_FLAG"] == DBNull.Value || Convert.ToInt32(agreementReader["AMANAT_FLAG"]) == 2
-          ? "لا يصرف أمانات"
-          : "يصرف أمانات",
+                        AmanatStatus = agreementReader["AMANAT_FLAG"] != DBNull.Value && Convert.ToInt32(agreementReader["AMANAT_FLAG"]) == 1
+    ? "يصرف أمانات"
+    : "لا يصرف أمانات",
 
                         AgrServicesStatus = agreementReader["AGR_SERVICES"] != DBNull.Value && Convert.ToInt32(agreementReader["AGR_SERVICES"]) == 1
           ? "يصرف 90000"
