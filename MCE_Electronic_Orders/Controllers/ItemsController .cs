@@ -840,13 +840,16 @@ public class ItemsController : Controller
                                 viewModel.ItemName = reader["SHORT_NAME"].ToString();
 
                                 // جلب سعر التكلفة من CommdivViews
+                                // جلب سعر التكلفة لأكبر تاريخ AgrmntEndDate
                                 var costData = _context.CommdivViews
                                     .AsNoTracking()
                                     .Where(i => i.ItemCode == viewModel.ItemNo)
+                                    .OrderByDescending(i => i.AgrmntEndDate)
                                     .Select(i => i.COST_PRICE)
                                     .FirstOrDefault();
 
                                 viewModel.CostPrice = costData ?? 0;
+
 
                                 foundItem = true;
                             }
