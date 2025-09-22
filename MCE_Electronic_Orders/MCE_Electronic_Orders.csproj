@@ -1,27 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net5.0</TargetFramework>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net5.0</TargetFramework>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="wwwroot\css\NewFolder1\**" />
-    <Compile Remove="wwwroot\css\NewFolder\**" />
-    <Compile Remove="wwwroot\FINAL_PHOTOS\**" />
-    <Content Remove="wwwroot\css\NewFolder1\**" />
-    <Content Remove="wwwroot\css\NewFolder\**" />
-    <Content Remove="wwwroot\FINAL_PHOTOS\**" />
-    <EmbeddedResource Remove="wwwroot\css\NewFolder1\**" />
-    <EmbeddedResource Remove="wwwroot\css\NewFolder\**" />
-    <EmbeddedResource Remove="wwwroot\FINAL_PHOTOS\**" />
-    <None Remove="wwwroot\css\NewFolder1\**" />
-    <None Remove="wwwroot\css\NewFolder\**" />
-    <None Remove="wwwroot\FINAL_PHOTOS\**" />
-  </ItemGroup>
+	<ItemGroup>
+		<Compile Remove="wwwroot\css\NewFolder1\**" />
+		<Compile Remove="wwwroot\css\NewFolder\**" />
+		<Compile Remove="wwwroot\FINAL_PHOTOS\**" />
+		<Content Remove="wwwroot\css\NewFolder1\**" />
+		<Content Remove="wwwroot\css\NewFolder\**" />
+		<Content Remove="wwwroot\FINAL_PHOTOS\**" />
+		<EmbeddedResource Remove="wwwroot\css\NewFolder1\**" />
+		<EmbeddedResource Remove="wwwroot\css\NewFolder\**" />
+		<EmbeddedResource Remove="wwwroot\FINAL_PHOTOS\**" />
+		<None Remove="wwwroot\css\NewFolder1\**" />
+		<None Remove="wwwroot\css\NewFolder\**" />
+		<None Remove="wwwroot\FINAL_PHOTOS\**" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="Models\IdentityUser_Metadata.cs" />
-  </ItemGroup>
+	<ItemGroup>
+		<Compile Remove="Models\IdentityUser_Metadata.cs" />
+	</ItemGroup>
 
 	<!--<ItemGroup>
 		<PackageReference Include="System.Linq.Dynamic.Core" Version="5.0.0" />
@@ -29,82 +29,82 @@
 
 
 	<ItemGroup>
-	 
-	  <PackageReference Include="ClosedXML" Version="0.95.4" />
-	 
-	  <PackageReference Include="EntityFramework" Version="6.4.4" />
-	 
-	  <PackageReference Include="EPPlus" Version="7.5.2" />
-	 
-	  <PackageReference Include="iTextSharp" Version="5.5.13.3" />
-	  <PackageReference Include="Microsoft.AspNet.Identity.Core" Version="2.2.4" />
-	  <PackageReference Include="Microsoft.AspNet.Identity.EntityFramework" Version="2.2.4" />
-	  <PackageReference Include="Microsoft.AspNet.Identity.Owin" Version="2.2.4" />
-	  <PackageReference Include="Microsoft.AspNet.Mvc" Version="5.2.9" />
-	  <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="5.0.17" />
-	  <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.2.2" />
-	  <PackageReference Include="Microsoft.AspNetCore.Identity" Version="2.2.0" />
-	  <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="5.0.17" />
-	  <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="5.0.17" />
-	  <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="5.0.17" />
-	  <PackageReference Include="Microsoft.CodeAnalysis" Version="4.11.0" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore" Version="5.0.17" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="5.0.6" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="5.0.6">
-	    <PrivateAssets>all</PrivateAssets>
-	    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-	  </PackageReference>
-	  <PackageReference Include="Microsoft.NETCore.Platforms" Version="7.0.4" />
-	  <PackageReference Include="Microsoft.TeamFoundationServer.Client" Version="19.225.1" />
-	  <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="5.0.2" />
-	  <PackageReference Include="Nancy" Version="2.0.0" />
-	  <PackageReference Include="Oracle.EntityFrameworkCore" Version="5.21.90" />
-	  <PackageReference Include="system.linq.dynamic.core" Version="1.4.0" />
+
+		<PackageReference Include="ClosedXML" Version="0.95.4" />
+
+		<PackageReference Include="EntityFramework" Version="6.4.4" />
+
+		<PackageReference Include="EPPlus" Version="7.5.2" />
+
+		<PackageReference Include="iTextSharp" Version="5.5.13.3" />
+		<PackageReference Include="Microsoft.AspNet.Identity.Core" Version="2.2.4" />
+		<PackageReference Include="Microsoft.AspNet.Identity.EntityFramework" Version="2.2.4" />
+		<PackageReference Include="Microsoft.AspNet.Identity.Owin" Version="2.2.4" />
+		<PackageReference Include="Microsoft.AspNet.Mvc" Version="5.2.9" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="5.0.17" />
+		<PackageReference Include="Microsoft.AspNetCore.Http" Version="2.2.2" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity" Version="2.2.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="5.0.17" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="5.0.17" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="5.0.17" />
+		<PackageReference Include="Microsoft.CodeAnalysis" Version="4.11.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="5.0.17" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="5.0.6" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="5.0.6">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.NETCore.Platforms" Version="7.0.4" />
+		<PackageReference Include="Microsoft.TeamFoundationServer.Client" Version="19.225.1" />
+		<PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="5.0.2" />
+		<PackageReference Include="Nancy" Version="2.0.0" />
+		<PackageReference Include="Oracle.EntityFrameworkCore" Version="5.21.90" />
+		<PackageReference Include="system.linq.dynamic.core" Version="1.4.0" />
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="6.0.0" />
- 
-		
-  </ItemGroup>
+
+
+	</ItemGroup>
 
 
 
-  <ItemGroup>
-    <Content Update="Views\Admin\Create.cshtml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Views\Admin\Index.cshtml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Views\Admin\Update.cshtml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="wwwroot\js\xlsx.full.min.js">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
+	<ItemGroup>
+		<Content Update="Views\Admin\Create.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Update="Views\Admin\Index.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Update="Views\Admin\Update.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Update="wwwroot\js\xlsx.full.min.js">
+			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
 
 
 
-  <ItemGroup>
-    <Folder Include="wwwroot\webfonts\" />
-  </ItemGroup>
+	<ItemGroup>
+		<Folder Include="wwwroot\webfonts\" />
+	</ItemGroup>
 
 
 
-  <ItemGroup>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-  </ItemGroup>
+	<ItemGroup>
+		<Compile Update="Properties\Resources.Designer.cs">
+			<DesignTime>True</DesignTime>
+			<AutoGen>True</AutoGen>
+			<DependentUpon>Resources.resx</DependentUpon>
+		</Compile>
+	</ItemGroup>
 
 
 
-  <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Update="Properties\Resources.resx">
+			<Generator>ResXFileCodeGenerator</Generator>
+			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
+		</EmbeddedResource>
+	</ItemGroup>
 
 </Project>

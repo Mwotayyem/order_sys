@@ -4,12 +4,9 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
-using Microsoft.AspNetCore.Server.IISIntegration;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,54 +27,44 @@ namespace MCE_Electronic_Orders
 
         public IConfiguration Configuration { get; }
 
+        // 1️⃣ ConfigureServices
         public void ConfigureServices(IServiceCollection services)
         {
+            // DB check
             services.AddScoped<DatabaseConnectionChecker>();
+
+            // لدعم اللغة العربية
             services.AddSingleton<HtmlEncoder>(
                 HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic })
             );
 
-            // إعدادات محسنة للرفع المجمع للكميات الكبيرة
+            // إعدادات رفع الملفات الكبيرة
             services.Configure<FormOptions>(options =>
             {
                 options.ValueLengthLimit = int.MaxValue;
-                options.MultipartBodyLengthLimit = 524288000; // 500 MB
+                options.MultipartBodyLengthLimit = 104857600; // 100 MB
                 options.MultipartHeadersLengthLimit = int.MaxValue;
+                options.BufferBodyLengthLimit = int.MaxValue;
+                options.MemoryBufferThreshold = int.MaxValue;
                 options.MultipartBoundaryLengthLimit = int.MaxValue;
-                options.KeyLengthLimit = int.MaxValue;
-                options.ValueCountLimit = int.MaxValue;
-                options.BufferBody = true;
-                options.BufferBodyLengthLimit = 524288000; // 500 MB
             });
 
+            // إعدادات IIS للملفات الكبيرة
             services.Configure<IISServerOptions>(options =>
             {
-                options.MaxRequestBodySize = 524288000; // 500 MB
-                options.AllowSynchronousIO = true;
+                options.MaxRequestBodySize = 104857600; // 100 MB
             });
 
-            // إعدادات Kestrel للخادم المحلي
-            services.Configure<KestrelServerOptions>(options =>
-            {
-                options.Limits.MaxRequestBodySize = 524288000; // 500 MB
-                options.Limits.RequestHeadersTimeout = TimeSpan.FromMinutes(10);
-                options.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(10);
-            });
-
-            // Oracle DbContexts مع تحسينات الأداء
+            // قواعد البيانات
             services.AddDbContext<AppIdentityDbContext>(options =>
                 options.UseOracle(Configuration.GetConnectionString("DefaultConnection"),
-                    b => {
-                        b.UseOracleSQLCompatibility("11");
-                        b.CommandTimeout(300); // 5 دقائق timeout
-                    }));
+                    b => b.UseOracleSQLCompatibility("11"))
+            );
 
             services.AddDbContext<ModelContext>(options =>
                 options.UseOracle(Configuration.GetConnectionString("DefaultConnection"),
-                    b => {
-                        b.UseOracleSQLCompatibility("11");
-                        b.CommandTimeout(300);
-                    }));
+                    b => b.UseOracleSQLCompatibility("11"))
+            );
 
             // Identity
             services.AddIdentity<AppUser, IdentityRole>()
@@ -85,8 +72,21 @@ namespace MCE_Electronic_Orders
                 .AddDefaultTokenProviders();
 
             services.Configure<DataProtectionTokenProviderOptions>(opts =>
-                opts.TokenLifespan = TimeSpan.FromHours(10));
+            {
+                opts.TokenLifespan = TimeSpan.FromHours(10);
+            });
 
+            // إعدادات ملفات تعريف الارتباط
+            services.ConfigureApplicationCookie(options =>
+            {
+                options.Cookie.Name = ".AspNetCore.Identity.Application";
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                options.SlidingExpiration = true;
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            });
+
+            // تبسيط قيود كلمات المرور
             services.Configure<IdentityOptions>(opts =>
             {
                 opts.Password.RequireDigit = false;
@@ -100,20 +100,11 @@ namespace MCE_Electronic_Orders
                 opts.User.AllowedUserNameCharacters = null;
 
                 opts.Lockout.AllowedForNewUsers = false;
-                opts.Lockout.MaxFailedAccessAttempts = 100;
                 opts.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(100);
+                opts.Lockout.MaxFailedAccessAttempts = 100;
             });
 
-            // Authentication
-            services.AddAuthentication(IISDefaults.AuthenticationScheme)
-                .AddGoogle(opts =>
-                {
-                    opts.ClientId = "717469225962-3vk00r8tglnbts1cgc4j1afqb358o8nj.apps.googleusercontent.com";
-                    opts.ClientSecret = "babQzWPLGwfOQVi0EYR-7Fbb";
-                    opts.SignInScheme = IdentityConstants.ExternalScheme;
-                });
-
-            // Authorization Policies
+            // صلاحيات مخصصة
             services.AddAuthorization(opts =>
             {
                 opts.AddPolicy("AspManager", policy =>
@@ -121,12 +112,10 @@ namespace MCE_Electronic_Orders
                     policy.RequireRole("Manager");
                     policy.RequireClaim("Coding-Skill", "ASP.NET Core MVC");
                 });
-
                 opts.AddPolicy("AllowTom", policy =>
                 {
                     policy.AddRequirements(new AllowUserPolicy("rami_roosan07@yahoo.com"));
                 });
-
                 opts.AddPolicy("PrivateAccess", policy =>
                 {
                     policy.AddRequirements(new AllowPrivatePolicy());
@@ -136,35 +125,37 @@ namespace MCE_Electronic_Orders
             services.AddTransient<IAuthorizationHandler, AllowUsersHandler>();
             services.AddTransient<IAuthorizationHandler, AllowPrivateHandler>();
 
-            // الجلسة مع تحسينات
+            // Session
             services.AddSession(options =>
             {
                 options.IdleTimeout = TimeSpan.FromHours(8);
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
-                options.Cookie.SameSite = SameSiteMode.Lax;
             });
 
-            // MVC + JSON مع تحسينات
-            services.AddControllersWithViews(options =>
+            // Google Auth
+            services.AddAuthentication().AddGoogle(opts =>
             {
-                // زيادة حد الـ model binding للكميات الكبيرة
-                options.ModelBinderProviders.Insert(0, new SimpleTypeModelBinderProvider());
-            })
-            .AddNewtonsoftJson(options =>
-            {
-                options.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
-                options.SerializerSettings.MaxDepth = 64;
+                opts.ClientId = "717469225962-3vk00r8tglnbts1cgc4j1afqb358o8nj.apps.googleusercontent.com";
+                opts.ClientSecret = "babQzWPLGwfOQVi0EYR-7Fbb";
+                opts.SignInScheme = IdentityConstants.ExternalScheme;
             });
+
+            // Controllers & Views
+            services.AddControllersWithViews()
+                .AddNewtonsoftJson(options =>
+                    options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
+                )
+                .AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.MaxDepth = 64;
+                    options.JsonSerializerOptions.PropertyNamingPolicy = null;
+                });
 
             services.AddRazorPages();
-
-            // إضافة خدمات الذاكرة المؤقتة
-            services.AddMemoryCache();
-
-            // إضافة HttpClient للطلبات الخارجية
-            services.AddHttpClient();
         }
+
+        // 2️⃣ Configure
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             if (env.IsDevelopment())
@@ -173,41 +164,57 @@ namespace MCE_Electronic_Orders
             }
             else
             {
-                app.UseDeveloperExceptionPage();
+                app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
             }
 
+            // 1. HTTPS
+            app.UseHttpsRedirection();
+
+            // 2. Static files
             app.UseStaticFiles();
+
+            // 3. Session
             app.UseSession();
 
+            // 4. Routing
             app.UseRouting();
 
-            app.UseAuthentication(); // 👈 يقرأ User من IIS أو Google
+            // 5. Authentication & Authorization
+            app.UseAuthentication();
             app.UseAuthorization();
 
+            // 6. Endpoints
             app.UseEndpoints(endpoints =>
             {
+                // Login
                 endpoints.MapControllerRoute(
                     name: "account_login",
                     pattern: "Account/Login",
                     defaults: new { controller = "Account", action = "Login" });
 
+                // Access Denied
                 endpoints.MapControllerRoute(
                     name: "account_access_denied",
                     pattern: "Account/AccessDenied",
                     defaults: new { controller = "Account", action = "AccessDenied" });
 
+                // Razor Pages require auth
                 endpoints.MapRazorPages().RequireAuthorization();
 
+                // Default
                 endpoints.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Home}/{action=Index}/{id?}")
                     .RequireAuthorization();
+
+                // StoreCheckItemsReceived
                 endpoints.MapControllerRoute(
                     name: "For_storecheckItemsReceived",
                     pattern: "{controller=StoreCheckItemsReceivedDtls}/{action=Create}/{seq?}/{Captureno?}/{result?}/{qty?}")
                     .RequireAuthorization();
 
+                // Reports
                 endpoints.MapControllerRoute(
                     name: "ForReports",
                     pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}")
