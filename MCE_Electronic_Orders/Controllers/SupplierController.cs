@@ -436,10 +436,10 @@ GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
                             // إدراج البيانات في جدول RECIPTS_MASTER
                             // إدراج البيانات في جدول RECIPTS_MASTER
                             var masterInsertQuery = @"
-    INSERT INTO BRANCHES.RECIPTS_MASTER  
-    (RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID, NOTES)
-    VALUES 
-    (:receiptNo, :supplierNo, SYSDATE, 0, 0, NULL, :rId, :notes)";
+INSERT INTO BRANCHES.RECIPTS_MASTER  
+(RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID, NOTES, STORE)
+VALUES 
+(:receiptNo, :supplierNo, SYSDATE, 0, 0, NULL, :rId, :notes, :store)";
 
                             using (var cmd = new OracleCommand(masterInsertQuery, conn))
                             {
@@ -448,9 +448,11 @@ GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
                                 cmd.Parameters.Add(new OracleParameter("supplierNo", supplierId));
                                 cmd.Parameters.Add(new OracleParameter("rId", rId));
                                 cmd.Parameters.Add(new OracleParameter("notes", "تم طباعته بالمستودعات"));
+                                cmd.Parameters.Add(new OracleParameter("store", request.StoreNo)); // هنا نمرر المستودع
 
                                 await cmd.ExecuteNonQueryAsync();
                             }
+
 
                             // إدراج البيانات في جدول RECIPTS_DTL لكل مادة
                             var detailInsertQuery = @"
@@ -1132,6 +1134,7 @@ WHERE RECIPT_NO = :receiptNo";
             public int SupplierId { get; set; }
             public string StoreNo { get; set; }
             public string MarketNo { get; set; }
+            
         }
 
     }
