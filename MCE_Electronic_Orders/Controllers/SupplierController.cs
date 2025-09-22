@@ -916,6 +916,7 @@ SELECT rm.RECIPT_NO,
        rm.SUPPLIER_NO, 
        rm.ent_DATE, 
        rm.NUM_OF_PRINT,
+       rm.STORE,
        c.COMP_NAME,
        ARMYGEN.GETDESC1(120, :marketCode) AS MARKET_NAME,
        ARMYGEN.GETDESC1(100, RD.ITEM_CODE) AS ITEM_NAME, 
@@ -923,6 +924,7 @@ SELECT rm.RECIPT_NO,
        RD.ITEM_QTY,
        RD.ITEM_SALE_PRICE,
        RD.ITEM_AQABA_PRICE,
+
        ROW_NUMBER() OVER (ORDER BY RD.ITEM_CODE) as ROW_NUM
 FROM BRANCHES.RECIPTS_MASTER rm
 JOIN COMMDIV.COMPANIES c ON rm.SUPPLIER_NO = c.COMP_CODE
@@ -958,8 +960,10 @@ ORDER BY RD.ITEM_CODE";
                                     printData.PrintDate = DateTime.Now;
                                     printData.DocumentNo = printData.ReceiptNo;
                                     printData.PageNumber = "690";
-                                    printData.StoreNo = storeNo;
-                                    MarketName =printData.MarketName;
+                                    printData.StoreNo = reader["STORE"]?.ToString() ?? "";
+
+
+                                    MarketName = printData.MarketName;
                                     // الحصول على عدد مرات الطباعة الحالي
                                     currentPrintCount = reader["NUM_OF_PRINT"] != DBNull.Value ?
                                         Convert.ToInt32(reader["NUM_OF_PRINT"]) : 0;
