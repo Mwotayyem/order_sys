@@ -193,7 +193,8 @@ namespace MCE_Electronic_Orders.Controllers
                 int totalPenaltyMonths = 0;
 
                 // Penalty logic
-                if (totalMonths < 24) // Less than two years
+                if (totalMonths < 23.5) // أقل من سنتين فعليًا
+                                        // Less than two years
                 {
                     if (elapsedMonths > 0.4 * totalMonths && elapsedMonths <= 0.5 * totalMonths)
                     {

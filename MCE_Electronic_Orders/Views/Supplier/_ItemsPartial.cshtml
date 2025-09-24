@@ -334,8 +334,14 @@
             });
         }
 
-           function addToOrder() {
+    function addToOrder() {
         if (!currentItemData) return;
+
+        // ✅ التحقق من الحد الأقصى للمسموح
+        if (selectedItems.length >= 20) {
+            alert('لا يمكن إضافة أكثر من 20 مادة للطلب');
+            return;
+        }
 
         const quantity = parseFloat($('#quantityInput').val());
         if (!quantity || quantity <= 0) {
@@ -365,7 +371,8 @@
         } else {
             selectedItems.push(itemData);
         }
-          $('#itemCodeSearch').focus();
+
+        $('#itemCodeSearch').focus();
         updateSelectedItemsDisplay();
         clearSearch();
         alert(`تمت إضافة ${currentItemData.itemName} بكمية ${quantity} للطلب`);

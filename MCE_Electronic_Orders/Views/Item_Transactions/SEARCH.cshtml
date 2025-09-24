@@ -400,6 +400,9 @@
             <button type="button" class="btn btn-success" onclick="exportToExcel()">
                 <i class="fas fa-file-excel"></i> تصدير إلى Excel
             </button>
+            <button type="button" class="btn btn-info ms-2" onclick="generateHTMLReport()">
+                <i class="fas fa-file-alt"></i> إنشاء تقرير
+            </button>
         </div>
         <div class="table-responsive">
             <table class="table table-bordered table-striped">
@@ -521,7 +524,7 @@ else if (ViewBag.SearchPerformed == true)
 <script src="~/js/jquery-3.6.0.min.js"></script>
 <script src="~/js/searchable_ddl/old/select2.min.js"></script>
 <script src="~/js/xlsx.full.min.js"></script>
-
+<script src="~/js/report-generator.js"></script>
 
 <script>
     $(document).ready(function() {
