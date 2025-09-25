@@ -103,6 +103,82 @@
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer> *@
+    <div class="created-by">
+        <div class="inner">
+            <div class="front">
+                &copy; MOHAMMAD ALTAYYEM <span class="author">:CREATED BY</span>
+            </div>
+            <div class="back">
+                تكنولوجيا المعلومات
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .created-by {
+            position: fixed;
+            bottom: 10px;
+            left: 15px; /* على اليسار */
+            width: 300px; /* عرض أكبر ليستوعب النص */
+            height: 35px; /* ارتفاع مناسب */
+            perspective: 1000px;
+            z-index: 9999;
+            cursor: pointer;
+        }
+
+            .created-by .inner {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                text-align: center;
+                transition: transform 0.8s;
+                transform-style: preserve-3d;
+            }
+
+            .created-by:hover .inner {
+                transform: rotateY(180deg);
+            }
+
+            .created-by .front,
+            .created-by .back {
+                position: absolute;
+                width: 100%;
+                height: 100%;
+                backface-visibility: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 8px;
+                font-size: 11px; /* حجم أصغر لكن واضح */
+                font-family: "Tahoma", sans-serif;
+                font-weight: bold;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                padding: 4px;
+                white-space: nowrap; /* النص كله على سطر واحد */
+            }
+
+            /* الخلفية الأمامية مع الشفافية المطلوبة */
+            .created-by .front {
+                background: linear-gradient(to right, rgb(38 68 106 / 58%), rgb(14 98 55 / 0%));
+                color: #003366; /* أزرق غامق */
+            }
+
+            /* الخلفية الخلفية مع نفس الشفافية */
+            .created-by .back {
+                background: linear-gradient(to right, rgb(38 68 106 / 58%), rgb(14 98 55 / 0%));
+                color: #003366; /* أزرق غامق */
+                transform: rotateY(180deg);
+            }
+
+            /* تمييز اسمك */
+            .created-by .author {
+                color: #003366; /* أزرق غامق */
+            }
+    </style>
+
+
+
+
 
     @*<script src="~/lib/jquery/dist/jquery.js"></script>*@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
