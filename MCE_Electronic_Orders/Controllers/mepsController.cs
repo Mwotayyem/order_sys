@@ -67,9 +67,9 @@ namespace MCE_Electronic_Orders.Controllers
             if (markets == null || !markets.Any())
             {
                 markets = new List<SelectListItem>
-                {
-                    new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
-                };
+                    {
+                        new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
+                    };
             }
 
             ViewBag.Markets = markets;
@@ -88,11 +88,11 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var command = connection.CreateCommand())
                 {
                     command.CommandText = @"
-                        SELECT DISTINCT 
-                            MARKET_ID,
-                            MARKET_NAME
-                        FROM MARKETSDATA.ALL_MARKETS_POS
-                        ORDER BY MARKET_NAME";
+                            SELECT DISTINCT 
+                                MARKET_ID,
+                                MARKET_NAME
+                            FROM MARKETSDATA.ALL_MARKETS_POS
+                            ORDER BY MARKET_NAME";
 
                     var markets = new List<SelectListItem>();
                     using (var reader = await command.ExecuteReaderAsync())
@@ -291,6 +291,108 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
+
+
+        [HttpPost]
+        public async Task<JsonResult> GetInvoiceDetails(MepsSearchViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return Json(new { success = false, message = "البيانات غير صحيحة" });
+            }
+
+            try
+            {
+                var invoiceDetails = new List<InvoiceDetailResult>();
+
+                using (var connection = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.CommandText = "COMMDIV.SP_GET_INVOICE_DETAILS";
+
+                        // إعداد قائمة أكواد الأسواق
+                        string marketCodes = null;
+                        if (model.SelectedMarketIds != null && model.SelectedMarketIds.Any())
+                        {
+                            marketCodes = string.Join(",", model.SelectedMarketIds);
+                        }
+
+                        // إضافة معاملات الدخل
+                        command.Parameters.Add(new OracleParameter("p_from_date", OracleDbType.Date)
+                        {
+                            Value = model.FromDate.HasValue ? (object)model.FromDate.Value : DBNull.Value
+                        });
+
+                        command.Parameters.Add(new OracleParameter("p_to_date", OracleDbType.Date)
+                        {
+                            Value = model.ToDate.HasValue ? (object)model.ToDate.Value.AddDays(1).AddSeconds(-1) : DBNull.Value
+                        });
+
+                        command.Parameters.Add(new OracleParameter("p_market_codes", OracleDbType.Varchar2)
+                        {
+                            Value = string.IsNullOrEmpty(marketCodes) ? DBNull.Value : (object)marketCodes
+                        });
+
+                        command.Parameters.Add(new OracleParameter("p_min_net_value", OracleDbType.Decimal)
+                        {
+                            Value = model.NetValueFilter.HasValue ? (object)model.NetValueFilter.Value : DBNull.Value
+                        });
+
+                        // معامل الإخراج
+                        var detailsCursorParameter = new OracleParameter("p_details_cursor", OracleDbType.RefCursor)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(detailsCursorParameter);
+
+                        // تنفيذ البروسيجر
+                        await command.ExecuteNonQueryAsync();
+
+                        // قراءة النتائج
+                        using (var reader = ((OracleRefCursor)detailsCursorParameter.Value).GetDataReader())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                invoiceDetails.Add(new InvoiceDetailResult
+                                {
+                                    MarketName = reader["MARKET_NAME"]?.ToString() ?? "",
+                                    StoreCode = Convert.ToInt32(reader["STORE_CODE"]),
+                                    ReceiptNo = Convert.ToInt32(reader["RECEIPTNO"]),
+                                    PosNo = Convert.ToInt32(reader["POSNO"]),
+                                    BranchNo = Convert.ToInt32(reader["BRANCHNO"]),
+                                    InvoiceDate = Convert.ToDateTime(reader["CURDATETIME"]),
+                                    Total = Convert.ToDecimal(reader["TOTAL"]),
+                                    DiscountValue = Convert.ToDecimal(reader["DISCOUNTVALUE"]),
+                                    DiscountPercent = Convert.ToDecimal(reader["DISCOUNT_PERCENT"]),
+                                    NetValue = Convert.ToDecimal(reader["NETVALUE"]),
+                                    PayValueCheck = Convert.ToDecimal(reader["PAYVALUECHECK"]),
+                                    PayValueVisa = Convert.ToDecimal(reader["PAYVALUEVISA"])
+                                });
+                            }
+                        }
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    data = invoiceDetails,
+                    count = invoiceDetails.Count
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ أثناء جلب التفاصيل: " + ex.Message
+                });
+            }
+        }
         private async Task<DateTime?> GetLastDataUpdateAsync(int marketId)
         {
             try
@@ -414,9 +516,9 @@ namespace MCE_Electronic_Orders.Controllers
             if (markets == null || !markets.Any())
             {
                 markets = new List<SelectListItem>
-            {
-                new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
-            };
+                {
+                    new SelectListItem { Text = "لا توجد أسواق متاحة", Value = "" }
+                };
             }
 
             ViewBag.MarketsList = new SelectList(markets, "Value", "Text");
@@ -509,23 +611,23 @@ namespace MCE_Electronic_Orders.Controllers
                     var connectionString = _configuration.GetConnectionString("DefaultConnection");
 
                     var query = @"
-                    SELECT DISTINCT
-                        master.NAT_NO AS NatNo,
-                        master.FULL_NAME AS FullName,
-                        detail.PHONE AS Phone,
-                        detail.NEW_MARKET2 AS NewMarket2,
-                        detail.FLAG AS Flag,
-                        detail.FULL_PERSO AS FullPerso,
-                        detail.PATCH_DATE AS PatchDate,
-                        detail.NEW_SERIAL AS NewSerial
-                    FROM
-                        MARKETSPOS.MEPS_MASTER master
-                    JOIN
-                        MARKETSPOS.MEPS_DETAILS detail
-                    ON
-                        master.NAT_NO = detail.NAT_NO
-                    WHERE
-                        TO_CHAR(master.NAT_NO) = :Barcode";
+                        SELECT DISTINCT
+                            master.NAT_NO AS NatNo,
+                            master.FULL_NAME AS FullName,
+                            detail.PHONE AS Phone,
+                            detail.NEW_MARKET2 AS NewMarket2,
+                            detail.FLAG AS Flag,
+                            detail.FULL_PERSO AS FullPerso,
+                            detail.PATCH_DATE AS PatchDate,
+                            detail.NEW_SERIAL AS NewSerial
+                        FROM
+                            MARKETSPOS.MEPS_MASTER master
+                        JOIN
+                            MARKETSPOS.MEPS_DETAILS detail
+                        ON
+                            master.NAT_NO = detail.NAT_NO
+                        WHERE
+                            TO_CHAR(master.NAT_NO) = :Barcode";
 
                     using (var connection = new OracleConnection(connectionString))
                     {
@@ -601,54 +703,54 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         // Only nationalId provided
                         sqlQuery = @"
-                WITH tt AS (
+                    WITH tt AS (
+                        SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                               MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                               TOTAL, DISCOUNTVALUE, NETVALUE
+                        FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                        WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
+                        ORDER BY CURDATETIME DESC
+                    )
                     SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
                            MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
                            TOTAL, DISCOUNTVALUE, NETVALUE
-                    FROM MARKETSPOS.ARMYCARD_POSRECEIPT
-                    WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
-                    ORDER BY CURDATETIME DESC
-                )
-                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
-                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
-                       TOTAL, DISCOUNTVALUE, NETVALUE
-                FROM tt
-                WHERE ROWNUM <= 5
-                ORDER BY CURDATETIME DESC";
+                    FROM tt
+                    WHERE ROWNUM <= 5
+                    ORDER BY CURDATETIME DESC";
                     }
                     else if (startDate.HasValue && endDate.HasValue && !receiptNo.HasValue)
                     {
                         // NationalId and date range provided
                         sqlQuery = @"
-                WITH tt AS (
+                    WITH tt AS (
+                        SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                               MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                               TOTAL, DISCOUNTVALUE, NETVALUE
+                        FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                        WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
+                          AND CURDATETIME BETWEEN :startDate AND :endDate
+                        ORDER BY CURDATETIME DESC
+                    )
                     SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
                            MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
                            TOTAL, DISCOUNTVALUE, NETVALUE
-                    FROM MARKETSPOS.ARMYCARD_POSRECEIPT
-                    WHERE NATIONAL_ID = :nationalId and DISCOUNTVALUE > 0
-                      AND CURDATETIME BETWEEN :startDate AND :endDate
-                    ORDER BY CURDATETIME DESC
-                )
-                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
-                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
-                       TOTAL, DISCOUNTVALUE, NETVALUE
-                FROM tt
-                ORDER BY CURDATETIME DESC";
+                    FROM tt
+                    ORDER BY CURDATETIME DESC";
                     }
                     else
                     {
                         // Year, BranchNo, ReceiptNo, PosNo provided
                         sqlQuery = @"
-                SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
-                       MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
-                       TOTAL, DISCOUNTVALUE, NETVALUE
-                FROM MARKETSPOS.ARMYCARD_POSRECEIPT
-                WHERE  CURYEAR = :year
-                  AND  BRANCHNO = :branchNo
-                  AND  RECEIPTNO = :receiptNo
-                  AND  POSNO = :posNo
-                  AND DISCOUNTVALUE > 0
-                ORDER BY CURDATETIME DESC";
+                    SELECT CURDATETIME, RECEIPTNO, BRANCHNO,
+                           MARKETSDATA.GetMarketDesc(BRANCHNO) AS MARKETNAME,
+                           TOTAL, DISCOUNTVALUE, NETVALUE
+                    FROM MARKETSPOS.ARMYCARD_POSRECEIPT
+                    WHERE  CURYEAR = :year
+                      AND  BRANCHNO = :branchNo
+                      AND  RECEIPTNO = :receiptNo
+                      AND  POSNO = :posNo
+                      AND DISCOUNTVALUE > 0
+                    ORDER BY CURDATETIME DESC";
                     }
 
                     using (var command = new OracleCommand(sqlQuery, connection))
@@ -880,9 +982,9 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 connection.Open();
                 var command = new OracleCommand(@"
-            SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
-            FROM COMMDIV.orange_cards 
-            ORDER BY CREATED_DATE DESC", connection);
+                SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+                FROM COMMDIV.orange_cards 
+                ORDER BY CREATED_DATE DESC", connection);
 
                 using (var reader = command.ExecuteReader())
                 {
@@ -950,8 +1052,8 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         connection.Open();
                         var command = new OracleCommand(@"
-                    INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY, NO_DEAD) 
-                    VALUES (:nationalId, :phone, :name, :category, :noDead)", connection);
+                        INSERT INTO COMMDIV.orange_cards (NATIONAL_ID, PHONE, NAME, CATEGORY, NO_DEAD) 
+                        VALUES (:nationalId, :phone, :name, :category, :noDead)", connection);
 
                         command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = beneficiary.NationalId;
                         command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = beneficiary.Phone ?? (object)DBNull.Value;
@@ -983,13 +1085,13 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 connection.Open();
                 var command = new OracleCommand(@"
-            SELECT COUNT(*) 
-            FROM (
-                SELECT NATIONAL_ID FROM COMMDIV.orange_cards
-                UNION
-                SELECT NATIONAL_ID FROM COMMDIV.orange_cards_BACKUP
-            ) t
-            WHERE t.NATIONAL_ID = :nationalId", connection);
+                SELECT COUNT(*) 
+                FROM (
+                    SELECT NATIONAL_ID FROM COMMDIV.orange_cards
+                    UNION
+                    SELECT NATIONAL_ID FROM COMMDIV.orange_cards_BACKUP
+                ) t
+                WHERE t.NATIONAL_ID = :nationalId", connection);
 
                 command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
 
@@ -1013,18 +1115,18 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         // 1. نسخ البيانات (بدون عمود ID إذا كان IDENTITY)
                         var insertCommand = new OracleCommand(@"
-                    INSERT INTO COMMDIV.orange_cards_BACKUP
-                        (NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE)
-                    SELECT NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE
-                    FROM COMMDIV.orange_cards
-                ", connection);
+                        INSERT INTO COMMDIV.orange_cards_BACKUP
+                            (NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE)
+                        SELECT NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE
+                        FROM COMMDIV.orange_cards
+                    ", connection);
                         insertCommand.Transaction = transaction;
                         insertCommand.ExecuteNonQuery();
 
                         // 2. حذف البيانات من الجدول الأصلي
                         var deleteCommand = new OracleCommand(@"
-                    DELETE FROM COMMDIV.orange_cards
-                ", connection);
+                        DELETE FROM COMMDIV.orange_cards
+                    ", connection);
                         deleteCommand.Transaction = transaction;
                         deleteCommand.ExecuteNonQuery();
 
@@ -1084,14 +1186,14 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-UPDATE COMMDIV.orange_cards 
-SET NATIONAL_ID = :nationalId, 
-    PHONE = :phone, 
-    NAME = :name, 
-    CATEGORY = :category, 
-    NO_DEAD = :noDead,
-    MODIFIED_DATE = SYSDATE 
-WHERE ID = :id", connection);
+    UPDATE COMMDIV.orange_cards 
+    SET NATIONAL_ID = :nationalId, 
+        PHONE = :phone, 
+        NAME = :name, 
+        CATEGORY = :category, 
+        NO_DEAD = :noDead,
+        MODIFIED_DATE = SYSDATE 
+    WHERE ID = :id", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
@@ -1261,7 +1363,7 @@ WHERE ID = :id", connection);
                             cardType = apiResult.Data.CardType
                         }
                     });
-                    }
+                }
                 else
                 {
 
@@ -1368,7 +1470,7 @@ WHERE ID = :id", connection);
             }
         }
 
-     
+
         [HttpPost]
         public async Task<IActionResult> SaveCards()
         {
