@@ -26,7 +26,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (!string.IsNullOrEmpty(selectedMarket))
             {
                 // الحصول على TNS_NAME للسوق المحدد
-                string tnsName = GetTnsNameForMarket(selectedMarket);
+                string tnsName = GetIpAddressForMarket(selectedMarket);
 
                 if (!string.IsNullOrEmpty(tnsName))
                 {
@@ -48,28 +48,28 @@ namespace MCE_Electronic_Orders.Controllers
 
             // خريطة التحويل للقيم المطلوبة
             var marketIdMap = new Dictionary<string, string>
-            {
-                { "2", "216" },
-                { "3", "202" },
-                { "4", "100" },
-                { "7", "225" },
-                { "8", "132" }
-                // إذا في أرقام أخرى، أضفها هنا
-            };
+    {
+        { "2", "216" },
+        { "3", "202" },
+        { "4", "100" },
+        { "7", "225" },
+        { "8", "132" }
+        // إذا في أرقام أخرى، أضفها هنا
+    };
 
             try
             {
                 string connString = _configuration.GetConnectionString("DefaultConnection");
                 using (var conn = new OracleConnection(connString))
                 {
-                    // لاحظ أضفت TNS_NAME في كل استعلام محتمل
+                    // لاحظ هنا استبدال TNS_NAME بـ IP_ADDRESS
                     string[] possibleQueries =
                     {
-                        "SELECT MARKET_ID AS BRANCHNO, MARKET_NAME AS MARKETNAME, TNS_NAME FROM MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKET_NAME",
-                        "SELECT MARKET_ID AS BRANCHNO, MARKET_NAME AS MARKETNAME, TNS_NAME FROM ORION.MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKET_NAME",
-                        "SELECT MARKET_ID AS BRANCHNO, MARKETNAME, TNS_NAME FROM MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKETNAME",
-                        "SELECT MARKET_ID AS BRANCHNO, MARKETDESC AS MARKETNAME, TNS_NAME FROM MARKETS ORDER BY MARKETDESC"
-                    };
+                "SELECT MARKET_ID AS BRANCHNO, MARKET_NAME AS MARKETNAME, IP_ADDRESS FROM MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKET_NAME",
+                "SELECT MARKET_ID AS BRANCHNO, MARKET_NAME AS MARKETNAME, IP_ADDRESS FROM ORION.MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKET_NAME",
+                "SELECT MARKET_ID AS BRANCHNO, MARKETNAME, IP_ADDRESS FROM MARKETS WHERE ACTIVE_FLAG = 1 ORDER BY MARKETNAME",
+                "SELECT MARKET_ID AS BRANCHNO, MARKETDESC AS MARKETNAME, IP_ADDRESS FROM MARKETS ORDER BY MARKETDESC"
+            };
 
                     conn.Open();
                     foreach (string query in possibleQueries)
@@ -92,7 +92,7 @@ namespace MCE_Electronic_Orders.Controllers
                                     {
                                         Value = mappedId,
                                         Text = reader["MARKETNAME"].ToString(),
-                                        TnsName = reader["TNS_NAME"].ToString()
+                                        IpAddress = reader["IP_ADDRESS"].ToString() // تغيير TNS_NAME إلى IP_ADDRESS
                                     });
                                 }
 
@@ -115,7 +115,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // دالة جديدة للحصول على TNS_NAME للسوق المحدد
-        private string GetTnsNameForMarket(string marketId)
+        private string GetIpAddressForMarket(string marketId)
         {
             try
             {
@@ -124,13 +124,13 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // خريطة التحويل العكسية للبحث بالـ MARKET_ID الأصلي
                     var reverseMarketIdMap = new Dictionary<string, string>
-                    {
-                        { "216", "2" },
-                        { "202", "3" },
-                        { "100", "4" },
-                        { "225", "7" },
-                        { "132", "8" }
-                    };
+            {
+                { "216", "2" },
+                { "202", "3" },
+                { "100", "4" },
+                { "225", "7" },
+                { "132", "8" }
+            };
 
                     // التحقق إذا كان المرسل هو القيمة المحولة، نحتاج للبحث بالقيمة الأصلية
                     string searchId = reverseMarketIdMap.ContainsKey(marketId)
@@ -139,9 +139,10 @@ namespace MCE_Electronic_Orders.Controllers
 
                     string[] possibleQueries =
                     {
-                        "SELECT TNS_NAME FROM MARKETS WHERE MARKET_ID = :marketId AND ACTIVE_FLAG = 1",
-                        "SELECT TNS_NAME FROM ORION.MARKETS WHERE MARKET_ID = :marketId AND ACTIVE_FLAG = 1"
-                    };
+                // استعلام لجلب الـ IP_ADDRESS بدلاً من TNS_NAME
+                "SELECT IP_ADDRESS FROM MARKETS WHERE MARKET_ID = :marketId AND ACTIVE_FLAG = 1",
+                "SELECT IP_ADDRESS FROM ORION.MARKETS WHERE MARKET_ID = :marketId AND ACTIVE_FLAG = 1"
+            };
 
                     conn.Open();
                     foreach (string query in possibleQueries)
@@ -154,7 +155,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 var result = cmd.ExecuteScalar();
                                 if (result != null)
                                 {
-                                    return result.ToString();
+                                    return result.ToString(); // إرجاع الـ IP_ADDRESS
                                 }
                             }
                         }
@@ -170,17 +171,21 @@ namespace MCE_Electronic_Orders.Controllers
                 // في حالة الخطأ، إرجاع null
                 return null;
             }
-            return null;
+            return null; // في حال عدم العثور على النتيجة
         }
 
+
+
+
+
         // دالة جلب التقرير المعدلة لاستخدام TNS
-        private DataSet GetReportData(DateTime? fromDate, DateTime? toDate, string closeType, string marketNo, string tnsName)
+        private DataSet GetReportData(DateTime? fromDate, DateTime? toDate, string closeType, string marketNo, string ipAddress)
         {
             var ds = new DataSet();
             try
             {
-                // بناء connection string مع TNS_NAME المحدد
-                string connStr = $"Data Source=(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=192.168.70.60)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME={tnsName})));Persist Security Info=True;User Id=orion;Password=orion;";
+                // بناء connection string باستخدام IP_ADDRESS بدلاً من TNS_NAME
+                string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
 
                 using (var conn = new OracleConnection(connStr))
                 {
@@ -190,65 +195,65 @@ namespace MCE_Electronic_Orders.Controllers
 
                     // ✅ الاستعلام المعدل مع الأعمدة الجديدة
                     string sql1 = @"
-                        SELECT 
-                            XZ_DATE AS التاريخ,
-                            USR_NAME AS المستخدم,
-                            XZ_VOUCHER AS رقم_الوصل,
+                SELECT 
+                    XZ_DATE AS التاريخ,
+                    USR_NAME AS المستخدم,
+                    XZ_VOUCHER AS رقم_الوصل,
 
-                            -- المبيعات والعمليات
-                            XZ_CASHSALES AS م_النقد,
-                            XZ_INCASHSALES AS مدخل_النقد,
+                    -- المبيعات والعمليات
+                    XZ_CASHSALES AS م_النقد,
+                    XZ_INCASHSALES AS مدخل_النقد,
 
-                            -- ✅ الفيزا
-                            XZ_CREDITSALES AS الفيزا,
+                    -- ✅ الفيزا
+                    XZ_CREDITSALES AS الفيزا,
 
-                            -- ✅ الكوبونات
-                            XZ_COUPONSALES AS الكوبونات,
+                    -- ✅ الكوبونات
+                    XZ_COUPONSALES AS الكوبونات,
 
-                            -- ✅ صافي الطلبات
-                            (XZ_TALBATVALUE - XZ_TALBATRETURN) AS صافي_طلبات,
+                    -- ✅ صافي الطلبات
+                    (XZ_TALBATVALUE - XZ_TALBATRETURN) AS صافي_طلبات,
 
-                            -- ✅ الذمم
-                            XZ_RECEIVABLEVALUE AS الذمم,
+                    -- ✅ الذمم
+                    XZ_RECEIVABLEVALUE AS الذمم,
 
-                            -- ✅ صافي المبيعات النقدية
-                            (XZ_CASHSALES - XZ_RETURNAMOUNT) AS صافي_المبيعات_النقدية, 
+                    -- ✅ صافي المبيعات النقدية
+                    (XZ_CASHSALES - XZ_RETURNAMOUNT) AS صافي_المبيعات_النقدية, 
 
-                            -- ✅ اجمالي محسوب (كل القيم مع بعض)
-                            (NVL(XZ_CREDITSALES,0) 
-                             + NVL(XZ_COUPONSALES,0) 
-                             + NVL((XZ_CASHSALES - XZ_RETURNAMOUNT),0) 
-                             + NVL((XZ_TALBATVALUE - XZ_TALBATRETURN),0) 
-                             + NVL(XZ_RECEIVABLEVALUE,0)
-                             + NVL((XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)),0)) AS اجمالي_المبيعات,
+                    -- ✅ اجمالي محسوب (كل القيم مع بعض)
+                    (NVL(XZ_CREDITSALES,0) 
+                     + NVL(XZ_COUPONSALES,0) 
+                     + NVL((XZ_CASHSALES - XZ_RETURNAMOUNT),0) 
+                     + NVL((XZ_TALBATVALUE - XZ_TALBATRETURN),0) 
+                     + NVL(XZ_RECEIVABLEVALUE,0)
+                     + NVL((XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)),0)) AS اجمالي_المبيعات,
 
-                            -- ✅ الفرق
-                            (XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)) AS الفرق,
+                    -- ✅ الفرق
+                    (XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)) AS الفرق,
 
-                            -- ✅ الحقول الجديدة (فارغة حالياً)
-                            CAST(NULL AS NUMBER) AS النقد_بالوصل,
-                            CAST(NULL AS NUMBER) AS فرق_النقد,
-                            CAST(NULL AS NUMBER) AS اجمالي_الوصل,
-                            CAST(NULL AS NUMBER) AS فرق_الاجمالي
+                    -- ✅ الحقول الجديدة (فارغة حالياً)
+                    CAST(NULL AS NUMBER) AS النقد_بالوصل,
+                    CAST(NULL AS NUMBER) AS فرق_النقد,
+                    CAST(NULL AS NUMBER) AS اجمالي_الوصل,
+                    CAST(NULL AS NUMBER) AS فرق_الاجمالي
 
-                        FROM ORION.IN_POSXZ
-                        LEFT JOIN ORION.SYS_USERS 
-                            ON SYS_USERS.USR_NUMBER = IN_POSXZ.XZ_CASHEIR
-                        WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter + @"
-                        ORDER BY XZ_SERIAL";
+                FROM ORION.IN_POSXZ
+                LEFT JOIN ORION.SYS_USERS 
+                    ON SYS_USERS.USR_NUMBER = IN_POSXZ.XZ_CASHEIR
+                WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter + @"
+                ORDER BY XZ_SERIAL";
 
                     // باقي الاستعلامات زي ما هي
                     var queries = new Dictionary<string, string>
-                    {
-                        { "Details", sql1 },
-                        { "Summary", @"SELECT NVL(SUM(XZ_CASHSALES - XZ_RETURNAMOUNT),0) AS CashSales,
-                                              NVL(SUM(XZ_INCASHSALES),0) AS InCashSales,
-                                              NVL(SUM(XZ_CREDITSALES),0) AS VisaSales,
-                                              NVL(SUM(XZ_COUPONSALES),0) AS CponSales,
-                                              NVL(SUM(XZ_RETURNAMOUNT),0) AS RSales
-                                       FROM ORION.IN_POSXZ
-                                       WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter }
-                    };
+            {
+                { "Details", sql1 },
+                { "Summary", @"SELECT NVL(SUM(XZ_CASHSALES - XZ_RETURNAMOUNT),0) AS CashSales,
+                                          NVL(SUM(XZ_INCASHSALES),0) AS InCashSales,
+                                          NVL(SUM(XZ_CREDITSALES),0) AS VisaSales,
+                                          NVL(SUM(XZ_COUPONSALES),0) AS CponSales,
+                                          NVL(SUM(XZ_RETURNAMOUNT),0) AS RSales
+                                   FROM ORION.IN_POSXZ
+                                   WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter }
+            };
 
                     foreach (var q in queries)
                     {
@@ -282,7 +287,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return BadRequest("يجب اختيار السوق أولاً.");
 
             // الحصول على TNS_NAME للسوق المحدد
-            string tnsName = GetTnsNameForMarket(selectedMarket);
+            string tnsName = GetIpAddressForMarket(selectedMarket);
 
             if (string.IsNullOrEmpty(tnsName))
                 return BadRequest("لم يتم العثور على معلومات الاتصال للسوق المحدد.");

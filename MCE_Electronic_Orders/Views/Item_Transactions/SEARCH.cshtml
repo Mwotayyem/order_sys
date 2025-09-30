@@ -1,5 +1,6 @@
 ﻿@using MCE_Electronic_Orders.Models
 @using System.Data
+@using Microsoft.AspNet.Identity
 @model SearchViewModel
 <h1> استعلام مبيعات الاسواق</h1>
 <style>
@@ -226,7 +227,7 @@
         }
 
         .loader1 img {
-            width:210px;
+            width: 210px;
             height: 175px;
             display: block;
             margin: 0 auto 15px;
@@ -245,16 +246,13 @@
         }
 
     @@keyframes spin {
-        0%
+        0% {
+            transform: rotate(0deg);
+        }
 
-    {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
-
+        100% {
+            transform: rotate(360deg);
+        }
     }
 
     #searchResults {
@@ -277,6 +275,7 @@
             opacity: 0;
         }
 </style>
+
 
 <!-- Loader Overlay -->
 <div class="loader-overlay" id="loaderOverlay"></div>
@@ -343,7 +342,7 @@
                                        id="market@(i)"
                                        value="@Model.Markets[i].Value"
                                        onchange="updateSelection()"
-                                @(Model.SelectedMarketId != null && Model.SelectedMarketId.Contains(Model.Markets[i].Value) ? "checked" : "")>
+                                       @(Model.SelectedMarketId != null && Model.SelectedMarketId.Contains(Model.Markets[i].Value) ? "checked" : "")>
                                 <label for="market@(i)">@Model.Markets[i].Text</label>
                             </li>
                         }
@@ -364,6 +363,7 @@
                     <input type="hidden" name="SelectedMarketId" value="@marketId" />
                 }
             }
+
         </div>
 
         <span asp-validation-for="SelectedMarketId" class="validation-error"></span>
@@ -400,11 +400,14 @@
             <button type="button" class="btn btn-success" onclick="exportToExcel()">
                 <i class="fas fa-file-excel"></i> تصدير إلى Excel
             </button>
-            <button type="button" class="btn btn-info ms-2" onclick="generateHTMLReport()">
-                <i class="fas fa-file-alt"></i> إنشاء تقرير
+
+            <button type="button" class="btn btn-warning ms-2" onclick="downloadHTMLReport(currentUserName)">
+                <i class="fas fa-download"></i> حفظ التقرير
             </button>
+
         </div>
         <div class="table-responsive">
+
             <table class="table table-bordered table-striped">
                 <thead class="table-dark">
                     <tr>
@@ -525,6 +528,18 @@ else if (ViewBag.SearchPerformed == true)
 <script src="~/js/searchable_ddl/old/select2.min.js"></script>
 <script src="~/js/xlsx.full.min.js"></script>
 <script src="~/js/report-generator.js"></script>
+<script src="~/js/downloadhtmlreport.js"></script>
+<script>
+    // تعريف اسم المستخدم الحالي
+    var currentUserName = '@User.Identity.GetUserName()';
+
+    // للتأكد من أن الاسم موجود
+    if (!currentUserName || currentUserName.trim() === '') {
+        currentUserName = 'مستخدم غير معروف';
+    }
+
+    console.log('اسم المستخدم الحالي:', currentUserName);
+</script>
 
 <script>
     $(document).ready(function() {
@@ -537,96 +552,96 @@ else if (ViewBag.SearchPerformed == true)
 </script>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const fromDateInput = document.querySelector('input[name="FromDate"]');
-        const toDateInput = document.querySelector('input[name="ToDate"]');
+        document.addEventListener('DOMContentLoaded', function() {
+            const fromDateInput = document.querySelector('input[name="FromDate"]');
+            const toDateInput = document.querySelector('input[name="ToDate"]');
 
-        // تحويل التاريخ المعروض من dd/MM/yyyy إلى yyyy-MM-dd للـ date picker
-        function convertToDatePickerFormat(value) {
-            if (value && value.includes('/')) {
-                const dateParts = value.split('/');
-                if (dateParts.length === 3) {
-                    return `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+            // تحويل التاريخ المعروض من dd/MM/yyyy إلى yyyy-MM-dd للـ date picker
+            function convertToDatePickerFormat(value) {
+                if (value && value.includes('/')) {
+                    const dateParts = value.split('/');
+                    if (dateParts.length === 3) {
+                        return `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+                    }
                 }
+                return value;
             }
-            return value;
-        }
 
-        // تحويل التاريخ من yyyy-MM-dd إلى dd/MM/yyyy
-        function convertToDisplayFormat(value) {
-            if (value && value.includes('-')) {
-                const date = new Date(value);
-                const day = String(date.getDate()).padStart(2, '0');
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const year = date.getFullYear();
-                return `${day}/${month}/${year}`;
+            // تحويل التاريخ من yyyy-MM-dd إلى dd/MM/yyyy
+            function convertToDisplayFormat(value) {
+                if (value && value.includes('-')) {
+                    const date = new Date(value);
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const year = date.getFullYear();
+                    return `${day}/${month}/${year}`;
+                }
+                return value;
             }
-            return value;
-        }
 
-        // تحويل القيم الموجودة للعرض في date picker
-        if (fromDateInput && fromDateInput.value) {
-            fromDateInput.value = convertToDatePickerFormat(fromDateInput.value);
-        }
+            // تحويل القيم الموجودة للعرض في date picker
+            if (fromDateInput && fromDateInput.value) {
+                fromDateInput.value = convertToDatePickerFormat(fromDateInput.value);
+            }
 
-        if (toDateInput && toDateInput.value) {
-            toDateInput.value = convertToDatePickerFormat(toDateInput.value);
-        }
+            if (toDateInput && toDateInput.value) {
+                toDateInput.value = convertToDatePickerFormat(toDateInput.value);
+            }
 
-        // إضافة event listener للتحويل عند التغيير
-        if (fromDateInput) {
-            fromDateInput.addEventListener('change', function() {
-                if (this.value) {
-                    // تخزين القيمة بالتنسيق المطلوب
-                    this.setAttribute('data-formatted-value', convertToDisplayFormat(this.value));
-                }
+            // إضافة event listener للتحويل عند التغيير
+            if (fromDateInput) {
+                fromDateInput.addEventListener('change', function() {
+                    if (this.value) {
+                        // تخزين القيمة بالتنسيق المطلوب
+                        this.setAttribute('data-formatted-value', convertToDisplayFormat(this.value));
+                    }
+                });
+            }
+
+            if (toDateInput) {
+                toDateInput.addEventListener('change', function() {
+                    if (this.value) {
+                        // تخزين القيمة بالتنسيق المطلوب
+                        this.setAttribute('data-formatted-value', convertToDisplayFormat(this.value));
+                    }
+                });
+            }
+
+            // تحويل القيم قبل إرسال الـ form
+            const form = document.getElementById('searchForm');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    // تحويل تاريخ البداية
+                    if (fromDateInput && fromDateInput.value) {
+                        fromDateInput.value = convertToDisplayFormat(fromDateInput.value);
+                    }
+
+                    // تحويل تاريخ النهاية
+                    if (toDateInput && toDateInput.value) {
+    <script>
+        window.onload = function() {
+            let sumNetQty = 0, sumNetValue = 0, sumDiscount = 0,
+                sumPriceAfterDiscount = 0, sumRefunds = 0,
+                sumPriceAfterRefunds = 0, sumNetAfterDiscountRefund = 0;
+
+            document.querySelectorAll('#resultsTable tbody tr').forEach(row => {
+                sumNetQty += parseFloat(row.querySelector('.col-netqty')?.textContent || 0);
+                sumNetValue += parseFloat(row.querySelector('.col-netvalue')?.textContent || 0);
+                sumDiscount += parseFloat(row.querySelector('.col-discount')?.textContent || 0);
+                sumPriceAfterDiscount += parseFloat(row.querySelector('.col-price-after-discount')?.textContent || 0);
+                sumRefunds += parseFloat(row.querySelector('.col-refunds')?.textContent || 0);
+                sumPriceAfterRefunds += parseFloat(row.querySelector('.col-price-after-refunds')?.textContent || 0);
+                sumNetAfterDiscountRefund += parseFloat(row.querySelector('.col-net-after-discount-refund')?.textContent || 0);
             });
-        }
 
-        if (toDateInput) {
-            toDateInput.addEventListener('change', function() {
-                if (this.value) {
-                    // تخزين القيمة بالتنسيق المطلوب
-                    this.setAttribute('data-formatted-value', convertToDisplayFormat(this.value));
-                }
-            });
-        }
-
-        // تحويل القيم قبل إرسال الـ form
-        const form = document.getElementById('searchForm');
-        if (form) {
-            form.addEventListener('submit', function(e) {
-                // تحويل تاريخ البداية
-                if (fromDateInput && fromDateInput.value) {
-                    fromDateInput.value = convertToDisplayFormat(fromDateInput.value);
-                }
-
-                // تحويل تاريخ النهاية
-                if (toDateInput && toDateInput.value) {
-<script>
-    window.onload = function() {
-        let sumNetQty = 0, sumNetValue = 0, sumDiscount = 0,
-            sumPriceAfterDiscount = 0, sumRefunds = 0,
-            sumPriceAfterRefunds = 0, sumNetAfterDiscountRefund = 0;
-
-        document.querySelectorAll('#resultsTable tbody tr').forEach(row => {
-            sumNetQty += parseFloat(row.querySelector('.col-netqty')?.textContent || 0);
-            sumNetValue += parseFloat(row.querySelector('.col-netvalue')?.textContent || 0);
-            sumDiscount += parseFloat(row.querySelector('.col-discount')?.textContent || 0);
-            sumPriceAfterDiscount += parseFloat(row.querySelector('.col-price-after-discount')?.textContent || 0);
-            sumRefunds += parseFloat(row.querySelector('.col-refunds')?.textContent || 0);
-            sumPriceAfterRefunds += parseFloat(row.querySelector('.col-price-after-refunds')?.textContent || 0);
-            sumNetAfterDiscountRefund += parseFloat(row.querySelector('.col-net-after-discount-refund')?.textContent || 0);
-        });
-
-        document.querySelector('.total-netqty').textContent = sumNetQty.toFixed(2);
-        document.querySelector('.total-netvalue').textContent = sumNetValue.toFixed(2);
-        document.querySelector('.total-discount').textContent = sumDiscount.toFixed(2);
-        document.querySelector('.total-price-after-discount').textContent = sumPriceAfterDiscount.toFixed(2);
-        document.querySelector('.total-refunds').textContent = sumRefunds.toFixed(2);
-        document.querySelector('.total-price-after-refunds').textContent = sumPriceAfterRefunds.toFixed(2);
-        document.querySelector('.total-net-after-discount-refund').textContent = sumNetAfterDiscountRefund.toFixed(2);
-    };
+            document.querySelector('.total-netqty').textContent = sumNetQty.toFixed(2);
+            document.querySelector('.total-netvalue').textContent = sumNetValue.toFixed(2);
+            document.querySelector('.total-discount').textContent = sumDiscount.toFixed(2);
+            document.querySelector('.total-price-after-discount').textContent = sumPriceAfterDiscount.toFixed(2);
+            document.querySelector('.total-refunds').textContent = sumRefunds.toFixed(2);
+            document.querySelector('.total-price-after-refunds').textContent = sumPriceAfterRefunds.toFixed(2);
+            document.querySelector('.total-net-after-discount-refund').textContent = sumNetAfterDiscountRefund.toFixed(2);
+        };
 </script>
 
 <script>
