@@ -62,10 +62,12 @@
                                 <button type="submit" class="btn btn-primary px-4">
                                     <i class="fas fa-search me-2"></i>بحث
                                 </button>
-                                <a href="@Url.Action("ExportToExcel", "ConnToMarket", new { fromDate = fromDate, toDate = toDate, selectedMarket = selectedMarket, closeType = closeType })"
+                              @*   <a href="@Url.Action("ExportToExcel", "ConnToMarket", new { fromDate = fromDate, toDate = toDate, selectedMarket = selectedMarket, closeType = closeType })"
                                    class="btn btn-success px-3">
                                     <i class="fas fa-file-excel me-2"></i>تصدير الى إكسيل
-                                </a>
+                                </a> *@
+                                <button id="exportBtn" class="btn btn-success">تصدير إلى Excel</button>
+
 
                             </div>
                         </div>
@@ -265,4 +267,84 @@
 
         });
     </script>
+    <script src="~/js/xlsx.full.min.js"></script>
+    <script>
+               document.getElementById("exportBtn").addEventListener("click", function () {
+            var table = document.querySelector(".table");
+
+            // جمع بيانات الجدول
+            var wb = XLSX.utils.book_new();
+            var ws_data = [];
+
+            // إضافة الـ Headers
+            var headers = [];
+            table.querySelectorAll("thead th").forEach(th => {
+                headers.push(th.innerText.trim());
+            });
+            ws_data.push(headers);
+
+            // إضافة صفوف البيانات وحساب المجموع
+            var columnSums = new Array(headers.length).fill(0);
+            var columnHasNumbers = new Array(headers.length).fill(false);
+
+            table.querySelectorAll("tbody tr").forEach(tr => {
+                var row = [];
+                tr.querySelectorAll("td").forEach((td, colIndex) => {
+                    var text = td.innerText.trim();
+
+                    // محاولة تحويل النص لرقم
+                    var cleanText = text.replace(/[^\d.-]/g, "");
+                    var num = parseFloat(cleanText);
+
+                    if (!isNaN(num) && cleanText !== "") {
+                        row.push(num);
+                        columnSums[colIndex] += num;
+                        columnHasNumbers[colIndex] = true;
+                    } else {
+                        row.push(text);
+                    }
+                });
+                ws_data.push(row);
+            });
+
+            // إضافة صف المجموع
+            var sumRow = [];
+            for (var i = 0; i < headers.length; i++) {
+                if (i === 0) {
+                    sumRow.push("المجموع"); // أول عمود نكتب فيه "المجموع"
+                } else if (columnHasNumbers[i]) {
+                    sumRow.push(columnSums[i]); // الأعمدة اللي فيها أرقام نحط مجموعها
+                } else {
+                    sumRow.push(""); // الأعمدة الباقية فاضية
+                }
+            }
+            ws_data.push(sumRow);
+
+            // إنشاء الـ worksheet
+            var ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+            // تنسيق صف المجموع (آخر صف)
+            var lastRowIndex = ws_data.length - 1;
+            for (var col = 0; col < headers.length; col++) {
+                var cellAddress = XLSX.utils.encode_cell({ r: lastRowIndex, c: col });
+                if (!ws[cellAddress]) continue;
+
+                // إضافة تنسيق bold للمجموع
+                if (!ws[cellAddress].s) ws[cellAddress].s = {};
+                ws[cellAddress].s = {
+                    font: { bold: true },
+                    fill: { fgColor: { rgb: "FFFF00" } } // خلفية صفراء
+                };
+            }
+
+            // إضافة الـ worksheet للـ workbook
+            XLSX.utils.book_append_sheet(wb, ws, "Report");
+
+            // تصدير الملف
+            XLSX.writeFile(wb, "Report.xlsx");
+        });
+    </script>
+
+
+
 }

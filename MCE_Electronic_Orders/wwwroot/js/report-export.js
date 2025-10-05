@@ -1,5 +1,5 @@
 ﻿// ملف تصدير التقرير إلى HTML
-// report-export.js
+// report-export.js   شاشة مبيعات تجميعية
 
 function exportToHTML() {
     // جمع بيانات النموذج

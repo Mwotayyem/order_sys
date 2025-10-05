@@ -184,8 +184,11 @@ namespace MCE_Electronic_Orders.Controllers
             var ds = new DataSet();
             try
             {
-                // بناء connection string باستخدام IP_ADDRESS بدلاً من TNS_NAME
-                string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
+                //string connString = _configuration.GetConnectionString("DefaultConnection1");
+
+                //using (var conn = new OracleConnection(connString))
+                    //// بناء connection string باستخدام IP_ADDRESS بدلاً من TNS_NAME
+                    string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
 
                 using (var conn = new OracleConnection(connStr))
                 {
@@ -280,59 +283,7 @@ namespace MCE_Electronic_Orders.Controllers
             return ds;
         }
 
-        [HttpGet]
-        public IActionResult ExportToExcel(DateTime? fromDate, DateTime? toDate, string selectedMarket, string closeType)
-        {
-            if (string.IsNullOrEmpty(selectedMarket))
-                return BadRequest("يجب اختيار السوق أولاً.");
-
-            // الحصول على TNS_NAME للسوق المحدد
-            string tnsName = GetIpAddressForMarket(selectedMarket);
-
-            if (string.IsNullOrEmpty(tnsName))
-                return BadRequest("لم يتم العثور على معلومات الاتصال للسوق المحدد.");
-
-            var ds = GetReportData(fromDate, toDate, closeType, selectedMarket, tnsName);
-
-            using (var workbook = new XLWorkbook())
-            {
-                foreach (DataTable table in ds.Tables)
-                {
-                    var worksheet = workbook.Worksheets.Add(table.TableName);
-
-                    // ✅ إدخال الأعمدة
-                    for (int col = 0; col < table.Columns.Count; col++)
-                    {
-                        worksheet.Cell(1, col + 1).Value = table.Columns[col].ColumnName;
-                        worksheet.Cell(1, col + 1).Style.Font.Bold = true;
-                        worksheet.Cell(1, col + 1).Style.Fill.BackgroundColor = XLColor.LightGray;
-                    }
-
-                    // ✅ إدخال البيانات
-                    for (int row = 0; row < table.Rows.Count; row++)
-                    {
-                        for (int col = 0; col < table.Columns.Count; col++)
-                        {
-                            var cellValue = table.Rows[row][col];
-                            worksheet.Cell(row + 2, col + 1).Value = cellValue == DBNull.Value ? null : cellValue.ToString();
-                        }
-                    }
-
-                    worksheet.Columns().AdjustToContents(); // ✅ ضبط عرض الأعمدة
-                }
-
-                using (var stream = new MemoryStream())
-                {
-                    workbook.SaveAs(stream);
-                    var content = stream.ToArray();
-                    return File(content,
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        $"MarketReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
-                }
-            }
-        }
-
-        // إضافة action للتحقق من الجداول المتاحة
+        
         [HttpGet]
         public JsonResult CheckTables()
         {
