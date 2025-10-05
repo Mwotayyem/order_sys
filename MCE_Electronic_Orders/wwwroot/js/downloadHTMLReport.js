@@ -1,5 +1,5 @@
 ﻿
-// دالة جديدة لتحميل التقرير كملف HTML
+// دالة جديدة لتحميل التقرير كملف HTML شاشة مبيعات الاسواق
 function downloadHTMLReport(userName) {
     const table = document.querySelector('.table');
     if (!table) {
@@ -14,15 +14,45 @@ function downloadHTMLReport(userName) {
     const toDate = document.querySelector('input[name="ToDate"]')?.value || '';
 
     // تحويل التواريخ إلى التنسيق الميلادي
+    // تحويل التواريخ إلى التنسيق الميلادي
     function formatDate(dateString) {
-        if (!dateString) return '';
+        if (!dateString || dateString === '' || dateString === 'N/A' || dateString === '-') {
+            return '';
+        }
+
+        // إذا كان التاريخ بالفعل بصيغة DD/MM/YYYY
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
+            return dateString;
+        }
+
+        // محاولة تحويل التاريخ
         const date = new Date(dateString);
+
+        // تحقق من صحة التاريخ
+        if (isNaN(date.getTime())) {
+            // محاولة أخيرة: تحويل التاريخ بصيغة DD/MM/YYYY إلى Date
+            const parts = dateString.split('/');
+            if (parts.length === 3) {
+                const day = parseInt(parts[0], 10);
+                const month = parseInt(parts[1], 10) - 1; // الشهر يبدأ من 0
+                const year = parseInt(parts[2], 10);
+
+                const parsedDate = new Date(year, month, day);
+                if (!isNaN(parsedDate.getTime())) {
+                    const d = String(parsedDate.getDate()).padStart(2, '0');
+                    const m = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                    const y = parsedDate.getFullYear();
+                    return `${d}/${m}/${y}`;
+                }
+            }
+            return ''; // إرجاع فارغ بدلاً من NaN
+        }
+
         const day = String(date.getDate()).padStart(2, '0');
         const month = String(date.getMonth() + 1).padStart(2, '0');
         const year = date.getFullYear();
         return `${day}/${month}/${year}`;
     }
-
     const formattedFromDate = formatDate(fromDate);
     const formattedToDate = formatDate(toDate);
 

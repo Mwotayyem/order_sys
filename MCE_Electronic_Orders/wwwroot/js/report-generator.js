@@ -1,4 +1,4 @@
-﻿// إضافة دالة إنشاء التقرير HTML إلى الكود الموجود
+﻿//  إضافة دالة إنشاء التقرير HTML إلى الكود الموجود لشاشة مبيعات الاسواق
 
 function generateHTMLReport(userName) {
     const table = document.querySelector('.table');
