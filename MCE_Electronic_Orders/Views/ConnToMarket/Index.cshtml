@@ -157,11 +157,12 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-dark text-white text-center py-3 mt-auto">
+   @*  <footer class="bg-dark text-white text-center py-3 mt-auto">
         <div class="container">
             <i class="fas fa-copyright me-2"></i>@DateTime.Now.Year - جميع الحقوق محفوظة
         </div>
-    </footer>
+    </footer> *@
+
 </div>
 
 <style>
@@ -269,10 +270,9 @@
     </script>
     <script src="~/js/xlsx.full.min.js"></script>
     <script>
-               document.getElementById("exportBtn").addEventListener("click", function () {
+        document.getElementById("exportBtn").addEventListener("click", function () {
             var table = document.querySelector(".table");
 
-            // جمع بيانات الجدول
             var wb = XLSX.utils.book_new();
             var ws_data = [];
 
@@ -283,7 +283,6 @@
             });
             ws_data.push(headers);
 
-            // إضافة صفوف البيانات وحساب المجموع
             var columnSums = new Array(headers.length).fill(0);
             var columnHasNumbers = new Array(headers.length).fill(false);
 
@@ -292,16 +291,34 @@
                 tr.querySelectorAll("td").forEach((td, colIndex) => {
                     var text = td.innerText.trim();
 
-                    // محاولة تحويل النص لرقم
-                    var cleanText = text.replace(/[^\d.-]/g, "");
-                    var num = parseFloat(cleanText);
+                    // التحقق إذا كان التاريخ بصيغة yyyy-MM-dd
+                    var datePattern = /^\d{4}-\d{2}-\d{2}$/;
+                    var isDate = datePattern.test(text);
 
-                    if (!isNaN(num) && cleanText !== "") {
-                        row.push(num);
-                        columnSums[colIndex] += num;
-                        columnHasNumbers[colIndex] = true;
-                    } else {
-                        row.push(text);
+                    if (isDate) {
+                        // إضافة علامة اقتباس في البداية لإجبار Excel على التعامل معه كنص
+                        row.push("'" + text);
+                    }
+                    else {
+                        // التحقق إذا كان النص يحتوي على أحرف (نص عادي)
+                        var hasLetters = /[a-zA-Z\u0600-\u06FF]/.test(text);
+
+                        if (hasLetters) {
+                            // إذا كان يحتوي على حروف، يعتبر نص عادي
+                            row.push(text);
+                        } else {
+                            // إزالة أي رموز غير الأرقام والنقاط والسالب
+                            var cleanText = text.replace(/[^0-9.-]/g, "");
+                            var num = parseFloat(cleanText);
+
+                            if (!isNaN(num) && cleanText !== "") {
+                                row.push(num); // الرقم بعد التنظيف
+                                columnSums[colIndex] += num;
+                                columnHasNumbers[colIndex] = true;
+                            } else {
+                                row.push(text); // أي نص آخر يظل كما هو
+                            }
+                        }
                     }
                 });
                 ws_data.push(row);
@@ -311,40 +328,34 @@
             var sumRow = [];
             for (var i = 0; i < headers.length; i++) {
                 if (i === 0) {
-                    sumRow.push("المجموع"); // أول عمود نكتب فيه "المجموع"
+                    sumRow.push("المجموع");
                 } else if (columnHasNumbers[i]) {
-                    sumRow.push(columnSums[i]); // الأعمدة اللي فيها أرقام نحط مجموعها
+                    sumRow.push(columnSums[i]);
                 } else {
-                    sumRow.push(""); // الأعمدة الباقية فاضية
+                    sumRow.push("");
                 }
             }
             ws_data.push(sumRow);
 
-            // إنشاء الـ worksheet
+            // إنشاء Worksheet
             var ws = XLSX.utils.aoa_to_sheet(ws_data);
 
-            // تنسيق صف المجموع (آخر صف)
+            // تنسيق صف المجموع
             var lastRowIndex = ws_data.length - 1;
             for (var col = 0; col < headers.length; col++) {
                 var cellAddress = XLSX.utils.encode_cell({ r: lastRowIndex, c: col });
                 if (!ws[cellAddress]) continue;
 
-                // إضافة تنسيق bold للمجموع
-                if (!ws[cellAddress].s) ws[cellAddress].s = {};
                 ws[cellAddress].s = {
                     font: { bold: true },
-                    fill: { fgColor: { rgb: "FFFF00" } } // خلفية صفراء
+                    fill: { fgColor: { rgb: "FFFF00" } }
                 };
             }
 
-            // إضافة الـ worksheet للـ workbook
             XLSX.utils.book_append_sheet(wb, ws, "Report");
 
-            // تصدير الملف
             XLSX.writeFile(wb, "Report.xlsx");
         });
     </script>
-
-
 
 }
