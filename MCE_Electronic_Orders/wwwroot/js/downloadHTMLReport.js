@@ -1,4 +1,4 @@
-﻿// دالة محسّنة لتحميل التقرير كملف HTML
+﻿// دالة محسّنة لتحميل التقرير كملف HTML - تعمل مع أي عدد من الأعمدة
 function downloadHTMLReport(userName) {
     console.log('=== بدء عملية إنشاء التقرير ===');
     console.log('اسم المستخدم:', userName);
@@ -27,29 +27,23 @@ function downloadHTMLReport(userName) {
 
     console.log('معايير البحث:', { itemNumber, agreementNumber, fromDate, toDate });
 
-    // دالة محسّنة لتحويل التاريخ
+    // دالة لتحويل التاريخ
     function formatDate(dateString) {
         if (!dateString || dateString === '' || dateString === 'N/A' || dateString === '-') {
             return '';
         }
 
-        // إذا كان التاريخ بالفعل بصيغة DD/MM/YYYY
         if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
             return dateString;
         }
 
-        // محاولة تحويل التاريخ
         const date = new Date(dateString);
-
-        // تحقق من صحة التاريخ
         if (isNaN(date.getTime())) {
-            // محاولة أخيرة: تحويل التاريخ بصيغة DD/MM/YYYY
             const parts = dateString.split('/');
             if (parts.length === 3) {
                 const day = parseInt(parts[0], 10);
                 const month = parseInt(parts[1], 10) - 1;
                 const year = parseInt(parts[2], 10);
-
                 const parsedDate = new Date(year, month, day);
                 if (!isNaN(parsedDate.getTime())) {
                     const d = String(parsedDate.getDate()).padStart(2, '0');
@@ -70,57 +64,77 @@ function downloadHTMLReport(userName) {
     const formattedFromDate = formatDate(fromDate);
     const formattedToDate = formatDate(toDate);
 
-    // جمع رؤوس الأعمدة
+    // جمع رؤوس الأعمدة وإنشاء خريطة للفهارس بناءً على الـ class
     const headers = [];
     const headerCells = table.querySelectorAll('thead th');
-    headerCells.forEach(cell => {
-        headers.push(cell.textContent.trim());
+    const columnMapping = {}; // خريطة لربط نوع العمود بفهرسه
+
+    headerCells.forEach((cell, index) => {
+        const headerText = cell.textContent.trim();
+        headers.push(headerText);
+
+        // ربط العمود بفهرسه بناءً على النص
+        switch (headerText) {
+            case 'رقم المادة':
+                columnMapping.itemCode = index;
+                break;
+            case 'الكمية الصافية':
+                columnMapping.netQuantity = index;
+                break;
+            case 'القيمة الصافية':
+                columnMapping.netValue = index;
+                break;
+            case 'قيمة الخصم':
+                columnMapping.discountValue = index;
+                break;
+            case 'السعر بعد الخصم':
+                columnMapping.priceAfterDiscount = index;
+                break;
+            case 'المرتجعات':
+                columnMapping.returns = index;
+                break;
+            case 'السعر بعد المرتجعات':
+                columnMapping.priceAfterReturns = index;
+                break;
+            case 'الصافي بعد الخصم المرتجعات':
+                columnMapping.netAfterDiscountReturns = index;
+                break;
+            case 'تاريخ أول بيع':
+                columnMapping.firstSaleDate = index;
+                break;
+            case 'تاريخ آخر بيع':
+                columnMapping.lastSaleDate = index;
+                break;
+            case 'نوع المبيعات':
+                columnMapping.salesType = index;
+                break;
+        }
     });
+
     console.log('رؤوس الأعمدة:', headers);
+    console.log('خريطة الأعمدة:', columnMapping);
 
-    // العثور على فهارس الأعمدة
-    const itemCodeIndex = headers.findIndex(h => h.includes('رقم المادة'));
-    const netQuantityIndex = headers.findIndex(h => h.includes('الكمية الصافية'));
-    const netValueIndex = headers.findIndex(h => h.includes('القيمة الصافية'));
-    const discountValueIndex = headers.findIndex(h => h.includes('قيمة الخصم'));
-    const priceAfterDiscountIndex = headers.findIndex(h => h.includes('السعر بعد الخصم'));
-    const returnsIndex = headers.findIndex(h => h.includes('المرتجعات'));
-    const priceAfterReturnsIndex = headers.findIndex(h => h.includes('السعر بعد المرتجعات'));
-    const netAfterDiscountReturnsIndex = headers.findIndex(h => h.includes('الصافي بعد الخصم المرتجعات'));
-    const firstSaleDateIndex = headers.findIndex(h => h.includes('تاريخ أول بيع'));
-    const lastSaleDateIndex = headers.findIndex(h => h.includes('تاريخ آخر بيع'));
-    const salesTypeIndex = headers.findIndex(h => h.includes('نوع المبيعات'));
+    // التحقق من وجود الأعمدة الأساسية
+    if (columnMapping.itemCode === undefined) {
+        alert('لم يتم العثور على عمود "رقم المادة" في الجدول');
+        console.error('عمود رقم المادة غير موجود');
+        return;
+    }
 
-    console.log('فهارس الأعمدة:', {
-        itemCodeIndex,
-        netQuantityIndex,
-        netValueIndex,
-        discountValueIndex,
-        priceAfterDiscountIndex,
-        returnsIndex,
-        priceAfterReturnsIndex,
-        netAfterDiscountReturnsIndex,
-        firstSaleDateIndex,
-        lastSaleDateIndex,
-        salesTypeIndex
-    });
-
-    // دالة محسّنة لتحويل القيمة إلى رقم
+    // دالة لتحويل القيمة إلى رقم
     function parseNumericValue(value) {
         if (!value || value === '' || value === '-' || value === 'N/A') {
             return null;
         }
 
-        // إزالة الفواصل والمسافات والأحرف غير المرئية
         let cleanValue = value.toString()
-            .replace(/,/g, '')           // إزالة الفواصل
-            .replace(/\s/g, '')          // إزالة المسافات
-            .replace(/\u200F/g, '')      // إزالة Right-to-Left Mark
-            .replace(/\u200E/g, '')      // إزالة Left-to-Right Mark
-            .replace(/\u00A0/g, '')      // إزالة Non-breaking space
+            .replace(/,/g, '')
+            .replace(/\s/g, '')
+            .replace(/\u200F/g, '')
+            .replace(/\u200E/g, '')
+            .replace(/\u00A0/g, '')
             .trim();
-             
-        // محاولة التحويل
+
         const parsed = parseFloat(cleanValue);
 
         if (!isNaN(parsed) && isFinite(parsed)) {
@@ -149,98 +163,81 @@ function downloadHTMLReport(userName) {
             return;
         }
 
-        const rowData = [];
-        let itemCode = '';
+        // قراءة رقم المادة
+        const itemCode = cells[columnMapping.itemCode]?.textContent.trim();
 
-        cells.forEach((cell, cellIndex) => {
-            let cellValue = cell.textContent.trim();
-
-            // حفظ رقم المادة
-            if (cellIndex === itemCodeIndex) {
-                itemCode = cellValue;
-            }
-
-            // محاولة تحويل القيمة إلى رقم
-            const numericValue = parseNumericValue(cellValue);
-            rowData.push(numericValue !== null ? numericValue : cellValue);
-
-            // طباعة القيم للتشخيص (فقط للصفوف الأولى)
-            if (rowIndex < 3 && (cellIndex === netQuantityIndex || cellIndex === netValueIndex)) {
-                console.log(`الصف ${rowIndex}, العمود ${cellIndex}:`, {
-                    original: cellValue,
-                    parsed: numericValue
-                });
-            }
-        });
-
-        // تجميع البيانات حسب رقم المادة
-        if (itemCode && itemCodeIndex !== -1) {
-            if (!itemGroups[itemCode]) {
-                itemGroups[itemCode] = {
-                    itemCode: itemCode,
-                    netQuantity: 0,
-                    netValue: 0,
-                    discountValue: 0,
-                    priceAfterDiscount: 0,
-                    returns: 0,
-                    priceAfterReturns: 0,
-                    netAfterDiscountReturns: 0,
-                    firstSaleDate: null,
-                    lastSaleDate: null,
-                    salesTypes: new Set(),
-                    recordCount: 0
-                };
-            }
-
-            // جمع القيم الرقمية
-            if (netQuantityIndex !== -1 && typeof rowData[netQuantityIndex] === 'number') {
-                itemGroups[itemCode].netQuantity += rowData[netQuantityIndex];
-            }
-            if (netValueIndex !== -1 && typeof rowData[netValueIndex] === 'number') {
-                itemGroups[itemCode].netValue += rowData[netValueIndex];
-            }
-            if (discountValueIndex !== -1 && typeof rowData[discountValueIndex] === 'number') {
-                itemGroups[itemCode].discountValue += rowData[discountValueIndex];
-            }
-            if (priceAfterDiscountIndex !== -1 && typeof rowData[priceAfterDiscountIndex] === 'number') {
-                itemGroups[itemCode].priceAfterDiscount += rowData[priceAfterDiscountIndex];
-            }
-            if (returnsIndex !== -1 && typeof rowData[returnsIndex] === 'number') {
-                itemGroups[itemCode].returns += rowData[returnsIndex];
-            }
-            if (priceAfterReturnsIndex !== -1 && typeof rowData[priceAfterReturnsIndex] === 'number') {
-                itemGroups[itemCode].priceAfterReturns += rowData[priceAfterReturnsIndex];
-            }
-            if (netAfterDiscountReturnsIndex !== -1 && typeof rowData[netAfterDiscountReturnsIndex] === 'number') {
-                itemGroups[itemCode].netAfterDiscountReturns += rowData[netAfterDiscountReturnsIndex];
-            }
-
-            // معالجة التواريخ
-            if (firstSaleDateIndex !== -1 && rowData[firstSaleDateIndex]) {
-                const currentDate = rowData[firstSaleDateIndex];
-                if (!itemGroups[itemCode].firstSaleDate || currentDate < itemGroups[itemCode].firstSaleDate) {
-                    itemGroups[itemCode].firstSaleDate = currentDate;
-                }
-            }
-
-            if (lastSaleDateIndex !== -1 && rowData[lastSaleDateIndex]) {
-                const currentDate = rowData[lastSaleDateIndex];
-                if (!itemGroups[itemCode].lastSaleDate || currentDate > itemGroups[itemCode].lastSaleDate) {
-                    itemGroups[itemCode].lastSaleDate = currentDate;
-                }
-            }
-
-            // جمع أنواع المبيعات
-            if (salesTypeIndex !== -1 && rowData[salesTypeIndex]) {
-                itemGroups[itemCode].salesTypes.add(rowData[salesTypeIndex]);
-            }
-
-            itemGroups[itemCode].recordCount++;
-            processedRowsCount++;
-        } else {
-            console.warn(`الصف ${rowIndex} لا يحتوي على رقم مادة صالح`);
+        if (!itemCode || itemCode === '') {
+            console.warn(`الصف ${rowIndex} لا يحتوي على رقم مادة`);
             skippedRowsCount++;
+            return;
         }
+
+        // إنشاء مجموعة جديدة إذا لم تكن موجودة
+        if (!itemGroups[itemCode]) {
+            itemGroups[itemCode] = {
+                itemCode: itemCode,
+                netQuantity: 0,
+                netValue: 0,
+                discountValue: 0,
+                priceAfterDiscount: 0,
+                returns: 0,
+                priceAfterReturns: 0,
+                netAfterDiscountReturns: 0,
+                firstSaleDate: null,
+                lastSaleDate: null,
+                salesTypes: new Set(),
+                recordCount: 0
+            };
+        }
+
+        // قراءة وجمع القيم الرقمية باستخدام الخريطة
+        const rowData = {
+            netQuantity: parseNumericValue(cells[columnMapping.netQuantity]?.textContent),
+            netValue: parseNumericValue(cells[columnMapping.netValue]?.textContent),
+            discountValue: parseNumericValue(cells[columnMapping.discountValue]?.textContent),
+            priceAfterDiscount: parseNumericValue(cells[columnMapping.priceAfterDiscount]?.textContent),
+            returns: parseNumericValue(cells[columnMapping.returns]?.textContent),
+            priceAfterReturns: parseNumericValue(cells[columnMapping.priceAfterReturns]?.textContent),
+            netAfterDiscountReturns: parseNumericValue(cells[columnMapping.netAfterDiscountReturns]?.textContent),
+            firstSaleDate: cells[columnMapping.firstSaleDate]?.textContent.trim(),
+            lastSaleDate: cells[columnMapping.lastSaleDate]?.textContent.trim(),
+            salesType: cells[columnMapping.salesType]?.textContent.trim()
+        };
+
+        // طباعة البيانات للصفوف الأولى للتشخيص
+        if (rowIndex < 3) {
+            console.log(`الصف ${rowIndex} - رقم المادة: ${itemCode}`, rowData);
+        }
+
+        // جمع القيم الرقمية
+        if (rowData.netQuantity !== null) itemGroups[itemCode].netQuantity += rowData.netQuantity;
+        if (rowData.netValue !== null) itemGroups[itemCode].netValue += rowData.netValue;
+        if (rowData.discountValue !== null) itemGroups[itemCode].discountValue += rowData.discountValue;
+        if (rowData.priceAfterDiscount !== null) itemGroups[itemCode].priceAfterDiscount += rowData.priceAfterDiscount;
+        if (rowData.returns !== null) itemGroups[itemCode].returns += rowData.returns;
+        if (rowData.priceAfterReturns !== null) itemGroups[itemCode].priceAfterReturns += rowData.priceAfterReturns;
+        if (rowData.netAfterDiscountReturns !== null) itemGroups[itemCode].netAfterDiscountReturns += rowData.netAfterDiscountReturns;
+
+        // معالجة التواريخ
+        if (rowData.firstSaleDate && rowData.firstSaleDate !== '') {
+            if (!itemGroups[itemCode].firstSaleDate || rowData.firstSaleDate < itemGroups[itemCode].firstSaleDate) {
+                itemGroups[itemCode].firstSaleDate = rowData.firstSaleDate;
+            }
+        }
+
+        if (rowData.lastSaleDate && rowData.lastSaleDate !== '') {
+            if (!itemGroups[itemCode].lastSaleDate || rowData.lastSaleDate > itemGroups[itemCode].lastSaleDate) {
+                itemGroups[itemCode].lastSaleDate = rowData.lastSaleDate;
+            }
+        }
+
+        // جمع أنواع المبيعات
+        if (rowData.salesType && rowData.salesType !== '') {
+            itemGroups[itemCode].salesTypes.add(rowData.salesType);
+        }
+
+        itemGroups[itemCode].recordCount++;
+        processedRowsCount++;
     });
 
     console.log('إحصائيات المعالجة:', {
@@ -257,7 +254,7 @@ function downloadHTMLReport(userName) {
         return;
     }
 
-    // طباعة أول 3 مواد للتشخيص
+    // طباعة عينة من البيانات
     const firstItems = Object.values(itemGroups).slice(0, 3);
     console.log('عينة من البيانات المجمّعة:', firstItems);
 
