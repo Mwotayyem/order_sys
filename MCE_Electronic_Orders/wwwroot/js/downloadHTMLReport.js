@@ -119,7 +119,7 @@ function downloadHTMLReport(userName) {
             .replace(/\u200E/g, '')      // إزالة Left-to-Right Mark
             .replace(/\u00A0/g, '')      // إزالة Non-breaking space
             .trim();
-
+             
         // محاولة التحويل
         const parsed = parseFloat(cleanValue);
 
