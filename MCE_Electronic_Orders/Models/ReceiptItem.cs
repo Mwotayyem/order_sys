@@ -12,6 +12,8 @@ namespace MCE_Electronic_Orders.Models
         public string R_ID { get; set; } // <-- إضافة هذا العمود
         public int ReciptFlag { get; set; }
         public DateTime? VoucherDate { get; set; } // إضافة هذه الخاصية
+        public string StoreNo { get; set; }
+        public string Notes { get; set; }
         public bool IsConvertedToInvoice => VoucherDate.HasValue; // خاصية للتحقق من التحويل
     }
 }

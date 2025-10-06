@@ -1,11 +1,23 @@
-﻿
-// دالة جديدة لتحميل التقرير كملف HTML شاشة مبيعات الاسواق
+﻿// دالة محسّنة لتحميل التقرير كملف HTML
 function downloadHTMLReport(userName) {
+    console.log('=== بدء عملية إنشاء التقرير ===');
+    console.log('اسم المستخدم:', userName);
+
     const table = document.querySelector('.table');
     if (!table) {
         alert('لا توجد بيانات لإنشاء التقرير');
+        console.error('لم يتم العثور على الجدول');
         return;
     }
+
+    // التحقق من وجود صفوف في الجدول
+    const allRows = table.querySelectorAll('tbody tr');
+    if (allRows.length === 0) {
+        alert('الجدول فارغ. لا توجد بيانات.');
+        console.error('الجدول لا يحتوي على صفوف');
+        return;
+    }
+    console.log('عدد الصفوف في الجدول:', allRows.length);
 
     // الحصول على معطيات البحث
     const itemNumber = document.querySelector('input[name="ItemNumber"]')?.value || '';
@@ -13,8 +25,9 @@ function downloadHTMLReport(userName) {
     const fromDate = document.querySelector('input[name="FromDate"]')?.value || '';
     const toDate = document.querySelector('input[name="ToDate"]')?.value || '';
 
-    // تحويل التواريخ إلى التنسيق الميلادي
-    // تحويل التواريخ إلى التنسيق الميلادي
+    console.log('معايير البحث:', { itemNumber, agreementNumber, fromDate, toDate });
+
+    // دالة محسّنة لتحويل التاريخ
     function formatDate(dateString) {
         if (!dateString || dateString === '' || dateString === 'N/A' || dateString === '-') {
             return '';
@@ -30,11 +43,11 @@ function downloadHTMLReport(userName) {
 
         // تحقق من صحة التاريخ
         if (isNaN(date.getTime())) {
-            // محاولة أخيرة: تحويل التاريخ بصيغة DD/MM/YYYY إلى Date
+            // محاولة أخيرة: تحويل التاريخ بصيغة DD/MM/YYYY
             const parts = dateString.split('/');
             if (parts.length === 3) {
                 const day = parseInt(parts[0], 10);
-                const month = parseInt(parts[1], 10) - 1; // الشهر يبدأ من 0
+                const month = parseInt(parts[1], 10) - 1;
                 const year = parseInt(parts[2], 10);
 
                 const parsedDate = new Date(year, month, day);
@@ -45,7 +58,7 @@ function downloadHTMLReport(userName) {
                     return `${d}/${m}/${y}`;
                 }
             }
-            return ''; // إرجاع فارغ بدلاً من NaN
+            return '';
         }
 
         const day = String(date.getDate()).padStart(2, '0');
@@ -53,15 +66,17 @@ function downloadHTMLReport(userName) {
         const year = date.getFullYear();
         return `${day}/${month}/${year}`;
     }
+
     const formattedFromDate = formatDate(fromDate);
     const formattedToDate = formatDate(toDate);
 
-    // جمع بيانات الجدول وتجميعها
+    // جمع رؤوس الأعمدة
     const headers = [];
     const headerCells = table.querySelectorAll('thead th');
     headerCells.forEach(cell => {
         headers.push(cell.textContent.trim());
     });
+    console.log('رؤوس الأعمدة:', headers);
 
     // العثور على فهارس الأعمدة
     const itemCodeIndex = headers.findIndex(h => h.includes('رقم المادة'));
@@ -76,106 +91,177 @@ function downloadHTMLReport(userName) {
     const lastSaleDateIndex = headers.findIndex(h => h.includes('تاريخ آخر بيع'));
     const salesTypeIndex = headers.findIndex(h => h.includes('نوع المبيعات'));
 
-    // تجميع البيانات حسب رقم المادة فقط
+    console.log('فهارس الأعمدة:', {
+        itemCodeIndex,
+        netQuantityIndex,
+        netValueIndex,
+        discountValueIndex,
+        priceAfterDiscountIndex,
+        returnsIndex,
+        priceAfterReturnsIndex,
+        netAfterDiscountReturnsIndex,
+        firstSaleDateIndex,
+        lastSaleDateIndex,
+        salesTypeIndex
+    });
+
+    // دالة محسّنة لتحويل القيمة إلى رقم
+    function parseNumericValue(value) {
+        if (!value || value === '' || value === '-' || value === 'N/A') {
+            return null;
+        }
+
+        // إزالة الفواصل والمسافات والأحرف غير المرئية
+        let cleanValue = value.toString()
+            .replace(/,/g, '')           // إزالة الفواصل
+            .replace(/\s/g, '')          // إزالة المسافات
+            .replace(/\u200F/g, '')      // إزالة Right-to-Left Mark
+            .replace(/\u200E/g, '')      // إزالة Left-to-Right Mark
+            .replace(/\u00A0/g, '')      // إزالة Non-breaking space
+            .trim();
+             
+        // محاولة التحويل
+        const parsed = parseFloat(cleanValue);
+
+        if (!isNaN(parsed) && isFinite(parsed)) {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    // تجميع البيانات حسب رقم المادة
     const itemGroups = {};
     const rows = table.querySelectorAll('tbody tr');
+    let processedRowsCount = 0;
+    let skippedRowsCount = 0;
 
-    rows.forEach(row => {
-        if (row.style.display !== 'none') {
-            const cells = row.querySelectorAll('td');
-            const rowData = [];
-            let itemCode = '';
+    rows.forEach((row, rowIndex) => {
+        if (row.style.display === 'none') {
+            skippedRowsCount++;
+            return;
+        }
 
-            cells.forEach((cell, index) => {
-                let cellValue = cell.textContent.trim();
+        const cells = row.querySelectorAll('td');
+        if (cells.length === 0) {
+            console.warn(`الصف ${rowIndex} فارغ`);
+            skippedRowsCount++;
+            return;
+        }
 
-                if (index === itemCodeIndex) itemCode = cellValue;
+        const rowData = [];
+        let itemCode = '';
 
-                // تحويل القيم الرقمية
-                if (cellValue && cellValue !== '' && cellValue !== '-' && cellValue !== 'N/A') {
-                    let numericValue = null;
-                    let cleanValue = cellValue.replace(/[,\s]/g, '');
+        cells.forEach((cell, cellIndex) => {
+            let cellValue = cell.textContent.trim();
 
-                    if (/^-?\d+$/.test(cleanValue)) {
-                        numericValue = parseInt(cleanValue, 10);
-                    } else if (/^-?\d*\.?\d+$/.test(cleanValue)) {
-                        numericValue = parseFloat(cleanValue);
-                    }
-
-                    rowData.push(numericValue !== null && !isNaN(numericValue) ? numericValue : cellValue);
-                } else {
-                    rowData.push('');
-                }
-            });
-
-            // تجميع البيانات حسب رقم المادة
-            if (itemCode && itemCodeIndex !== -1) {
-                if (!itemGroups[itemCode]) {
-                    itemGroups[itemCode] = {
-                        itemCode: itemCode,
-                        netQuantity: 0,
-                        netValue: 0,
-                        discountValue: 0,
-                        priceAfterDiscount: 0,
-                        returns: 0,
-                        priceAfterReturns: 0,
-                        netAfterDiscountReturns: 0,
-                        firstSaleDate: null,
-                        lastSaleDate: null,
-                        salesTypes: new Set(),
-                        recordCount: 0
-                    };
-                }
-
-                // جمع القيم الرقمية للمواد
-                if (netQuantityIndex !== -1 && typeof rowData[netQuantityIndex] === 'number') {
-                    itemGroups[itemCode].netQuantity += rowData[netQuantityIndex];
-                }
-                if (netValueIndex !== -1 && typeof rowData[netValueIndex] === 'number') {
-                    itemGroups[itemCode].netValue += rowData[netValueIndex];
-                }
-                if (discountValueIndex !== -1 && typeof rowData[discountValueIndex] === 'number') {
-                    itemGroups[itemCode].discountValue += rowData[discountValueIndex];
-                }
-                if (priceAfterDiscountIndex !== -1 && typeof rowData[priceAfterDiscountIndex] === 'number') {
-                    itemGroups[itemCode].priceAfterDiscount += rowData[priceAfterDiscountIndex];
-                }
-                if (returnsIndex !== -1 && typeof rowData[returnsIndex] === 'number') {
-                    itemGroups[itemCode].returns += rowData[returnsIndex];
-                }
-                if (priceAfterReturnsIndex !== -1 && typeof rowData[priceAfterReturnsIndex] === 'number') {
-                    itemGroups[itemCode].priceAfterReturns += rowData[priceAfterReturnsIndex];
-                }
-                if (netAfterDiscountReturnsIndex !== -1 && typeof rowData[netAfterDiscountReturnsIndex] === 'number') {
-                    itemGroups[itemCode].netAfterDiscountReturns += rowData[netAfterDiscountReturnsIndex];
-                }
-
-                // معالجة التواريخ
-                if (firstSaleDateIndex !== -1 && rowData[firstSaleDateIndex]) {
-                    const currentDate = rowData[firstSaleDateIndex];
-                    if (!itemGroups[itemCode].firstSaleDate || currentDate < itemGroups[itemCode].firstSaleDate) {
-                        itemGroups[itemCode].firstSaleDate = currentDate;
-                    }
-                }
-
-                if (lastSaleDateIndex !== -1 && rowData[lastSaleDateIndex]) {
-                    const currentDate = rowData[lastSaleDateIndex];
-                    if (!itemGroups[itemCode].lastSaleDate || currentDate > itemGroups[itemCode].lastSaleDate) {
-                        itemGroups[itemCode].lastSaleDate = currentDate;
-                    }
-                }
-
-                // جمع أنواع المبيعات
-                if (salesTypeIndex !== -1 && rowData[salesTypeIndex]) {
-                    itemGroups[itemCode].salesTypes.add(rowData[salesTypeIndex]);
-                }
-
-                itemGroups[itemCode].recordCount++;
+            // حفظ رقم المادة
+            if (cellIndex === itemCodeIndex) {
+                itemCode = cellValue;
             }
+
+            // محاولة تحويل القيمة إلى رقم
+            const numericValue = parseNumericValue(cellValue);
+            rowData.push(numericValue !== null ? numericValue : cellValue);
+
+            // طباعة القيم للتشخيص (فقط للصفوف الأولى)
+            if (rowIndex < 3 && (cellIndex === netQuantityIndex || cellIndex === netValueIndex)) {
+                console.log(`الصف ${rowIndex}, العمود ${cellIndex}:`, {
+                    original: cellValue,
+                    parsed: numericValue
+                });
+            }
+        });
+
+        // تجميع البيانات حسب رقم المادة
+        if (itemCode && itemCodeIndex !== -1) {
+            if (!itemGroups[itemCode]) {
+                itemGroups[itemCode] = {
+                    itemCode: itemCode,
+                    netQuantity: 0,
+                    netValue: 0,
+                    discountValue: 0,
+                    priceAfterDiscount: 0,
+                    returns: 0,
+                    priceAfterReturns: 0,
+                    netAfterDiscountReturns: 0,
+                    firstSaleDate: null,
+                    lastSaleDate: null,
+                    salesTypes: new Set(),
+                    recordCount: 0
+                };
+            }
+
+            // جمع القيم الرقمية
+            if (netQuantityIndex !== -1 && typeof rowData[netQuantityIndex] === 'number') {
+                itemGroups[itemCode].netQuantity += rowData[netQuantityIndex];
+            }
+            if (netValueIndex !== -1 && typeof rowData[netValueIndex] === 'number') {
+                itemGroups[itemCode].netValue += rowData[netValueIndex];
+            }
+            if (discountValueIndex !== -1 && typeof rowData[discountValueIndex] === 'number') {
+                itemGroups[itemCode].discountValue += rowData[discountValueIndex];
+            }
+            if (priceAfterDiscountIndex !== -1 && typeof rowData[priceAfterDiscountIndex] === 'number') {
+                itemGroups[itemCode].priceAfterDiscount += rowData[priceAfterDiscountIndex];
+            }
+            if (returnsIndex !== -1 && typeof rowData[returnsIndex] === 'number') {
+                itemGroups[itemCode].returns += rowData[returnsIndex];
+            }
+            if (priceAfterReturnsIndex !== -1 && typeof rowData[priceAfterReturnsIndex] === 'number') {
+                itemGroups[itemCode].priceAfterReturns += rowData[priceAfterReturnsIndex];
+            }
+            if (netAfterDiscountReturnsIndex !== -1 && typeof rowData[netAfterDiscountReturnsIndex] === 'number') {
+                itemGroups[itemCode].netAfterDiscountReturns += rowData[netAfterDiscountReturnsIndex];
+            }
+
+            // معالجة التواريخ
+            if (firstSaleDateIndex !== -1 && rowData[firstSaleDateIndex]) {
+                const currentDate = rowData[firstSaleDateIndex];
+                if (!itemGroups[itemCode].firstSaleDate || currentDate < itemGroups[itemCode].firstSaleDate) {
+                    itemGroups[itemCode].firstSaleDate = currentDate;
+                }
+            }
+
+            if (lastSaleDateIndex !== -1 && rowData[lastSaleDateIndex]) {
+                const currentDate = rowData[lastSaleDateIndex];
+                if (!itemGroups[itemCode].lastSaleDate || currentDate > itemGroups[itemCode].lastSaleDate) {
+                    itemGroups[itemCode].lastSaleDate = currentDate;
+                }
+            }
+
+            // جمع أنواع المبيعات
+            if (salesTypeIndex !== -1 && rowData[salesTypeIndex]) {
+                itemGroups[itemCode].salesTypes.add(rowData[salesTypeIndex]);
+            }
+
+            itemGroups[itemCode].recordCount++;
+            processedRowsCount++;
+        } else {
+            console.warn(`الصف ${rowIndex} لا يحتوي على رقم مادة صالح`);
+            skippedRowsCount++;
         }
     });
 
-    // حساب المجاميع الكلية للمواد
+    console.log('إحصائيات المعالجة:', {
+        totalRows: rows.length,
+        processedRows: processedRowsCount,
+        skippedRows: skippedRowsCount,
+        uniqueItems: Object.keys(itemGroups).length
+    });
+
+    // التحقق من وجود بيانات
+    if (Object.keys(itemGroups).length === 0) {
+        alert('لم يتم العثور على بيانات صالحة في الجدول');
+        console.error('itemGroups فارغ - لا توجد بيانات للمعالجة');
+        return;
+    }
+
+    // طباعة أول 3 مواد للتشخيص
+    const firstItems = Object.values(itemGroups).slice(0, 3);
+    console.log('عينة من البيانات المجمّعة:', firstItems);
+
+    // حساب المجاميع الكلية
     let totalItems = {
         netQuantity: 0,
         netValue: 0,
@@ -198,20 +284,25 @@ function downloadHTMLReport(userName) {
         totalItems.recordCount += item.recordCount;
     });
 
-    // إنشاء محتوى HTML للتقرير
-    const currentDateTime = new Date();
-    const formattedDateTime = formatDate(currentDateTime.toISOString().split('T')[0]) + ' ' +
-        currentDateTime.toLocaleTimeString('en-GB', { hour12: false });
+    console.log('المجاميع الكلية:', totalItems);
 
-    // دالة لتنسيق الأرقام بدون فواصل وبدون أصفار عشرية
-    function formatNumber(num, noRound = false) {
-        if (noRound) {
-            return Number(num).toFixed(3); // يطلع 3 منازل عشرية بالضبط
+    // دالة لتنسيق الأرقام
+    function formatNumber(num, decimals = 0) {
+        if (num === null || num === undefined || isNaN(num)) {
+            return '0';
         }
+
+        if (decimals > 0) {
+            return Number(num).toFixed(decimals);
+        }
+
         return Math.round(num).toString();
     }
 
-
+    // إنشاء محتوى HTML
+    const currentDateTime = new Date();
+    const formattedDateTime = formatDate(currentDateTime.toISOString().split('T')[0]) + ' ' +
+        currentDateTime.toLocaleTimeString('en-GB', { hour12: false });
 
     const htmlContent = `
 <!DOCTYPE html>
@@ -252,7 +343,7 @@ function downloadHTMLReport(userName) {
         .report-header {
             background: #34495e;
             color: white;
-            padding: 0px;
+            padding: 20px;
             text-align: center;
             border-bottom: 3px solid #2c3e50;
             margin-bottom: 20px;
@@ -272,7 +363,7 @@ function downloadHTMLReport(userName) {
 
         .search-criteria {
             background: #f8f9fa;
-            padding: 0px;
+            padding: 15px;
             border: 1px solid #dee2e6;
             margin-bottom: 20px;
             page-break-inside: avoid;
@@ -314,22 +405,6 @@ function downloadHTMLReport(userName) {
             text-align: right;
         }
 
-        .section {
-            margin-bottom: 25px;
-            page-break-inside: avoid;
-        }
-
-        .section-title {
-            font-size: 13pt;
-            font-weight: 600;
-            color: #2c3e50;
-            margin-bottom: 12px;
-            padding: 10px 15px;
-            background: #ecf0f1;
-            border-right: 4px solid #34495e;
-            page-break-after: avoid;
-        }
-
         .summary-stats {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -356,6 +431,22 @@ function downloadHTMLReport(userName) {
             font-size: 14pt;
             font-weight: 700;
             direction: ltr;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            page-break-inside: avoid;
+        }
+
+        .section-title {
+            font-size: 13pt;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            padding: 10px 15px;
+            background: #ecf0f1;
+            border-right: 4px solid #34495e;
+            page-break-after: avoid;
         }
 
         .data-table {
@@ -441,14 +532,12 @@ function downloadHTMLReport(userName) {
 </head>
 <body>
     <div class="report-container">
-        <!-- رأس التقرير -->
         <header class="report-header">
             <h1 class="report-title">تقرير مبيعات المواد</h1>
             <p class="report-subtitle">تاريخ الإنشاء: ${formattedDateTime}</p>
             <p class="report-subtitle">طُبع بواسطة: ${userName}</p>
         </header>
 
-        <!-- معايير البحث -->
         <section class="search-criteria">
             <h2 class="criteria-title">معايير البحث</h2>
             <div class="criteria-grid">
@@ -485,7 +574,6 @@ function downloadHTMLReport(userName) {
             </div>
         </section>
 
-        <!-- إحصائيات سريعة -->
         <section class="summary-stats">
             <div class="stat-card">
                 <div class="stat-title">إجمالي الكمية الصافية</div>
@@ -505,7 +593,6 @@ function downloadHTMLReport(userName) {
             </div>
         </section>
 
-        <!-- تقرير المواد -->
         <section class="section">
             <h2 class="section-title">تقرير المواد المجمع</h2>
             <table class="data-table">
@@ -542,24 +629,22 @@ function downloadHTMLReport(userName) {
                             <td class="numeric-cell">${item.recordCount}</td>
                         </tr>
                     `).join('')}
-                   <tr class="total-row">
-    <td>المجموع الكلي</td>
-    <td class="numeric-cell">${formatNumber(totalItems.netQuantity, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.netValue, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.discountValue, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.priceAfterDiscount, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.returns, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.priceAfterReturns, true)}</td>
-    <td class="numeric-cell">${formatNumber(totalItems.netAfterDiscountReturns, true)}</td>
-    <td colspan="3"></td>
-    <td class="numeric-cell">${Object.keys(itemGroups).length}</td>
-</tr>
-
+                    <tr class="total-row">
+                        <td>المجموع الكلي</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.netQuantity, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.netValue, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.discountValue, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.priceAfterDiscount, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.returns, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.priceAfterReturns, 3)}</td>
+                        <td class="numeric-cell">${formatNumber(totalItems.netAfterDiscountReturns, 3)}</td>
+                        <td colspan="3"></td>
+                        <td class="numeric-cell">${Object.keys(itemGroups).length}</td>
+                    </tr>
                 </tbody>
             </table>
         </section>
 
-        <!-- تذييل التقرير -->
         <footer class="report-footer">
             <p>تم إنشاء هذا التقرير في: ${formattedDateTime} | طُبع بواسطة: ${userName}</p>
             <p>نظام إدارة الطلبات الإلكترونية - MCE</p>
@@ -582,336 +667,8 @@ function downloadHTMLReport(userName) {
     link.click();
     URL.revokeObjectURL(link.href);
 
-    console.log('تم تحميل التقرير بنجاح:', filename);
-}
-
-function printReport() {
-    const table = document.querySelector('.table');
-    if (!table) {
-        alert('لا توجد بيانات لطباعة التقرير');
-        return;
-    }
-
-    // جمع معلومات البحث
-    const fromDateInput = document.querySelector('input[name="FromDate"]');
-    const toDateInput = document.querySelector('input[name="ToDate"]');
-    const itemNumberInput = document.querySelector('input[name="ItemNumber"]');
-    const agreementSelect = document.querySelector('select[name="AgreementNumber1"]');
-
-    const fromDate = fromDateInput ? fromDateInput.value : '';
-    const toDate = toDateInput ? toDateInput.value : '';
-    const itemNumber = itemNumberInput ? itemNumberInput.value : '';
-    const agreementNumber = agreementSelect ? agreementSelect.options[agreementSelect.selectedIndex].text : '';
-
-    // تنسيق التاريخ
-    function formatDate(dateStr) {
-        if (!dateStr) return 'غير محدد';
-        const date = new Date(dateStr);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        return `${day}/${month}/${year}`;
-    }
-
-    // دالة لتنسيق الأرقام بدون فواصل
-    function formatNumber(num) {
-        if (typeof num === 'string') {
-            const parsed = parseFloat(num.replace(/,/g, ''));
-            if (!isNaN(parsed)) return Math.round(parsed).toString();
-            return num;
-        }
-        return Math.round(num).toString();
-    }
-
-    // جمع بيانات الجدول
-    const headers = [];
-    table.querySelectorAll('thead th').forEach(th => {
-        headers.push(th.textContent.trim());
-    });
-
-    const rows = [];
-    table.querySelectorAll('tbody tr').forEach(tr => {
-        if (tr.style.display !== 'none') {
-            const row = [];
-            tr.querySelectorAll('td').forEach(td => {
-                row.push(td.textContent.trim());
-            });
-            rows.push(row);
-        }
-    });
-
-    // جمع بيانات المجاميع
-    const totalsRow = [];
-    const tfootRow = table.querySelector('tfoot tr');
-    if (tfootRow) {
-        tfootRow.querySelectorAll('td').forEach(td => {
-            totalsRow.push(td.textContent.trim());
-        });
-    }
-
-    // إنشاء محتوى HTML للطباعة
-    const currentDateTime = new Date();
-    const formattedDateTime = formatDate(currentDateTime.toISOString().split('T')[0]) + ' ' +
-        currentDateTime.toLocaleTimeString('en-GB', { hour12: false });
-
-    const htmlContent = `
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تقرير مبيعات المواد</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
-        
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        @page {
-            size: A4;
-            margin: 15mm;
-        }
-        
-        body { 
-            font-family: 'Cairo', sans-serif;
-            font-size: 10pt;
-            line-height: 1.4;
-            color: #2c3e50;
-            background: white;
-            direction: rtl;
-        }
-        
-        .container { 
-            max-width: 100%;
-            margin: 0 auto;
-            background: white;
-        }
-        
-        .header {
-            background: #34495e;
-            color: white;
-            padding: 20px;
-            text-align: center;
-            border-bottom: 3px solid #2c3e50;
-            margin-bottom: 20px;
-            page-break-after: avoid;
-        }
-        
-        .header h1 { font-size: 20pt; font-weight: 700; margin-bottom: 8px; }
-        .header p { font-size: 10pt; opacity: 0.95; margin: 3px 0; }
-        
-        .info-section {
-            background: #f8f9fa;
-            padding: 15px;
-            border: 1px solid #dee2e6;
-            margin-bottom: 20px;
-            page-break-inside: avoid;
-        }
-        
-        .info-title { 
-            font-size: 12pt;
-            font-weight: 600;
-            color: #2c3e50;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #34495e;
-        }
-        
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-        }
-        
-        .info-item {
-            background: white;
-            padding: 8px 10px;
-            border: 1px solid #dee2e6;
-            font-size: 9pt;
-        }
-        
-        .info-label {
-            font-weight: 600;
-            color: #7f8c8d;
-            font-size: 8pt;
-            margin-bottom: 3px;
-        }
-        
-        .info-value {
-            color: #2c3e50;
-            font-size: 10pt;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 20px 0;
-            font-size: 8pt;
-            page-break-inside: auto;
-        }
-        
-        thead {
-            page-break-after: avoid;
-        }
-        
-        th {
-            background: #34495e;
-            color: white;
-            padding: 8px 5px;
-            text-align: center;
-            font-weight: 600;
-            border: 1px solid #2c3e50;
-            font-size: 9pt;
-        }
-        
-        td {
-            padding: 6px 5px;
-            text-align: center;
-            border: 1px solid #dee2e6;
-        }
-        
-        tbody tr {
-            page-break-inside: avoid;
-        }
-        
-        tbody tr:nth-child(even) { background: #f8f9fa; }
-        
-        tfoot td {
-            background: #2c3e50;
-            color: white;
-            font-weight: 700;
-            border: 1px solid #1a252f;
-        }
-        
-        .numeric-cell {
-            direction: ltr;
-            text-align: center;
-            font-family: 'Courier New', monospace;
-            font-size: 9pt;
-        }
-        
-        .footer {
-            background: #ecf0f1;
-            padding: 12px;
-            text-align: center;
-            color: #7f8c8d;
-            font-size: 8pt;
-            margin-top: 20px;
-            border-top: 2px solid #34495e;
-            page-break-inside: avoid;
-        }
-        
-        @media print {
-            body {
-                print-color-adjust: exact;
-                -webkit-print-color-adjust: exact;
-            }
-            
-            .header, th, tfoot td {
-                print-color-adjust: exact;
-                -webkit-print-color-adjust: exact;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>تقرير مبيعات المواد</h1>
-            <p>تاريخ الإنشاء: ${formattedDateTime}</p>
-            <p>طُبع بواسطة: ${currentUserName}</p>
-        </div>
-
-        <div class="info-section">
-            <div class="info-title">معايير البحث</div>
-            <div class="info-grid">
-                <div class="info-item">
-                    <div class="info-label">طُبع بواسطة</div>
-                    <div class="info-value">${currentUserName}</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">تاريخ الطباعة</div>
-                    <div class="info-value">${formattedDateTime}</div>
-                </div>
-                ${itemNumber ? `
-                <div class="info-item">
-                    <div class="info-label">رقم المادة</div>
-                    <div class="info-value">${itemNumber}</div>
-                </div>` : ''}
-                ${agreementNumber && agreementNumber !== '-- اختر رقم الاتفاقية --' ? `
-                <div class="info-item">
-                    <div class="info-label">رقم الاتفاقية</div>
-                    <div class="info-value">${agreementNumber}</div>
-                </div>` : ''}
-                <div class="info-item">
-                    <div class="info-label">من تاريخ</div>
-                    <div class="info-value">${formatDate(fromDate)}</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">إلى تاريخ</div>
-                    <div class="info-value">${formatDate(toDate)}</div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">عدد السجلات</div>
-                    <div class="info-value">${rows.length}</div>
-                </div>
-            </div>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    ${headers.map(h => `<th>${h}</th>`).join('')}
-                </tr>
-            </thead>
-            <tbody>
-                ${rows.map(row => `
-                    <tr>
-                        ${row.map((cell, idx) => {
-        const isNumeric = !isNaN(parseFloat(cell.replace(/,/g, ''))) && cell !== '';
-        return `<td class="${isNumeric ? 'numeric-cell' : ''}">${formatNumber(cell)}</td>`;
-    }).join('')}
-                    </tr>
-                `).join('')}
-            </tbody>
-            ${totalsRow.length > 0 ? `
-            <tfoot>
-                <tr>
-                    ${totalsRow.map((cell, idx) => {
-        const isNumeric = !isNaN(parseFloat(cell.replace(/,/g, ''))) && cell !== '';
-        return `<td class="${isNumeric ? 'numeric-cell' : ''}">${formatNumber(cell)}</td>`;
-    }).join('')}
-                </tr>
-            </tfoot>` : ''}
-        </table>
-
-        <div class="footer">
-            <p>طُبع بواسطة: ${currentUserName} | تاريخ الطباعة: ${formattedDateTime}</p>
-            <p>نظام إدارة الطلبات الإلكترونية - MCE</p>
-        </div>
-    </div>
-
-    <script>
-        window.onload = function() {
-            setTimeout(function() {
-                window.print();
-            }, 500);
-        };
-    </script>
-</body>
-</html>
-    `;
-
-    // فتح نافذة جديدة وطباعة
-    const printWindow = window.open('', '_blank', 'width=1200,height=900');
-    if (printWindow) {
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-
-        const dateStr = formatDate(new Date().toISOString().split('T')[0]).replace(/\//g, '-');
-        printWindow.document.title = `تقرير_مبيعات_${currentUserName}_${dateStr}`;
-
-        console.log('تم إنشاء التقرير بنجاح بواسطة:', currentUserName);
-    } else {
-        alert('يرجى السماح بفتح النوافذ المنبثقة لطباعة التقرير');
-    }
+    console.log('=== انتهت عملية إنشاء التقرير بنجاح ===');
+    console.log('اسم الملف:', filename);
+    console.log('عدد المواد:', Object.keys(itemGroups).length);
+    console.log('إجمالي السجلات:', totalItems.recordCount);
 }

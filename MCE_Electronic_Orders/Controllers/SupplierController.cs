@@ -563,10 +563,12 @@ VALUES
                         using (var cmd = conn.CreateCommand())
                         {
                             cmd.CommandText = @"
-                SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, d.R_ID, m.RECIPT_FLAG
-                FROM BRANCHES.RECIPTS_DTL d
-                INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-                WHERE d.RECIPT_NO = :receiptNo";
+SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, 
+       d.R_ID, m.RECIPT_FLAG, m.NOTES, m.STORE
+FROM BRANCHES.RECIPTS_DTL d
+INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
+WHERE d.RECIPT_NO = :receiptNo";
+
 
                             cmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
 
@@ -582,10 +584,14 @@ VALUES
                                         SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
                                         AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
                                         R_ID = reader["R_ID"]?.ToString() ?? "",
-                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0
+                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0,
+                                        Notes = reader["NOTES"]?.ToString() ?? "",
+                                        StoreNo = reader["STORE"]?.ToString() ?? ""   // 👈 أضفناها
                                     });
+
                                 }
                             }
+
                         }
                     }
                     else
