@@ -530,6 +530,11 @@ else if (ViewBag.SearchPerformed == true)
 <script src="~/js/report-generator.js"></script>
 <script src="~/js/downloadHTMLReport.js"></script>
 <script>
+    // تمرير البيانات من Model إلى JavaScript
+    var tableData = @Html.Raw(Json.Serialize(Model.Results));
+    var currentUserName = '@User.Identity.Name';
+</script>
+<script>
     // تعريف اسم المستخدم الحالي
     var currentUserName = '@User.Identity.GetUserName()';
 
