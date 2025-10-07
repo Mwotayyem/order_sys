@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -19,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class MepsController : Controller
+    public class MepsController : MCEController
     {
         private readonly IConfiguration _configuration;
         private readonly ModelContext _context;

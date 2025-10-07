@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +17,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize(Roles = "admin")]
 
-    public class ItemImagesController : Controller
+    public class ItemImagesController : MCEController
     {
         private readonly ModelContext _context;
         private readonly IWebHostEnvironment webHostEnviroment;

@@ -13,11 +13,12 @@ using System.Globalization;
 using OfficeOpenXml;
 using System.IO;
 using Oracle.ManagedDataAccess.Types;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class OfferReportsController : Controller
+    public class OfferReportsController : MCEController
     {
         private readonly IConfiguration _configuration;
 

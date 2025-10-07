@@ -5,12 +5,13 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize]
 
-    public class RoleController : Controller
+    public class RoleController : MCEController
     {
         private RoleManager<IdentityRole> roleManager;
         private UserManager<AppUser> userManager;

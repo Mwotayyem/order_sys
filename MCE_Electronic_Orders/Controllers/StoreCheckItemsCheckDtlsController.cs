@@ -9,10 +9,11 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.VisualStudio.Services.TestManagement.TestPlanning.WebApi;
 using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class StoreCheckItemsCheckDtlsController : Controller
+    public class StoreCheckItemsCheckDtlsController : MCEController
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;

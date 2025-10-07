@@ -12,10 +12,11 @@ using DocumentFormat.OpenXml.EMMA;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Owin.BuilderProperties;
 using Oracle.ManagedDataAccess.Types;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class MarketSalesController : Controller
+    public class MarketSalesController : MCEController
     {
         private readonly IConfiguration _configuration;
 

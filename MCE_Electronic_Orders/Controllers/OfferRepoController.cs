@@ -11,10 +11,11 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Types;
 using System.Text;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OfferRepoController : Controller
+    public class OfferRepoController : MCEController
     {
         private readonly string _connectionString;
         private readonly ILogger<OfferRepoController> _logger;

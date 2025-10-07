@@ -10,10 +10,11 @@ using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
 using System.Data.SqlClient;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ItemsController : Controller
+    public class ItemsController : MCEController
     {
         //List<ItemActive> ItemActive1 = new List<ItemActive>();
         private readonly IConfiguration _configuration;

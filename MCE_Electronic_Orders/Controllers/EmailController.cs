@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
 
-    public class EmailController : Controller
+    public class EmailController : MCEController
     {
         private UserManager<AppUser> userManager;
         public EmailController(UserManager<AppUser> usrMgr)

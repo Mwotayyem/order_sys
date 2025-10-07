@@ -2,6 +2,11 @@
 @using System.Data
 @using Microsoft.AspNet.Identity
 @model SearchViewModel
+
+@{
+    var User = new MCEPrincipal(this.User);
+}
+
 <h1> استعلام مبيعات الاسواق</h1>
 <style>
     .form-row {

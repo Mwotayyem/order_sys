@@ -1,4 +1,5 @@
 ﻿using MCE_Electronic_Orders;
+using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -19,7 +20,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 [Route("Items")]
-public class ItemsController : Controller
+public class ItemsController : MCEController
 {
     private readonly string _connectionString;
     private readonly ILogger<ItemsController> _logger;

@@ -9,10 +9,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.TeamFoundation.Common;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OffersAddController : Controller
+    public class OffersAddController : MCEController
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;

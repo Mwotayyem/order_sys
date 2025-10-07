@@ -10,10 +10,11 @@ using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Http;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ItemsMarketsController : Controller
+    public class ItemsMarketsController : MCEController
     {
         CookieOptions co = new CookieOptions();
         public string idmarket;

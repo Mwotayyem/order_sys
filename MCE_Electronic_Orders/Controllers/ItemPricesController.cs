@@ -14,12 +14,13 @@ using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize(Roles = "admin")]
 
-    public class ItemPricesController : Controller
+    public class ItemPricesController : MCEController
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;
