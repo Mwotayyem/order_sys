@@ -506,26 +506,32 @@
 
           // استدعاء API عند النقر على زر البحث
     $('#searchBtn').click(function() {
-        var marketId = $('#marketSelect').val();
-        var storeCode = $('#marketSelect option:selected').data('store-code');
-        var groupData = $('#itemGroupSelect').val();
+       var marketId = $('#marketSelect').val();
+       var storeCode = $('#marketSelect option:selected').data('store-code');
+       var groupData = $('#itemGroupSelect').val();
 
-        if (!marketId || !groupData) {
-            alert('الرجاء تحديد السوق ومجموعة المنتجات');
-            return;
-        }
+       // التحقق من اختيار السوق فقط (مجموعة المنتجات اختيارية)
+       if (!marketId) {
+           alert('الرجاء تحديد السوق');
+           return;
+       }
 
-        // إظهار مؤشر التحميل
-        $('#loader').show();
+       // إذا لم يتم اختيار مجموعة، نرسل قيمة خاصة تشير إلى "الكل"
+       if (!groupData) {
+           groupData = "ALL";
+       }
 
-        // استدعاء API للحصول على البيانات
-        $.ajax({
-            url: '/MarketSales/GetEoqData',
-            type: 'GET',
-            data: {
-                marketId: storeCode, // استخدام رمز المتجر كمعرف للسوق
-                groupData: groupData // إرسال بيانات المجموعة المدمجة
-            },
+       // إظهار مؤشر التحميل
+       $('#loader').show();
+
+       // استدعاء API للحصول على البيانات
+       $.ajax({
+           url: '/MarketSales/GetEoqData',
+           type: 'GET',
+           data: {
+               marketId: storeCode,
+               groupData: groupData
+           },
             success: function(response) {
                 // إخفاء مؤشر التحميل
                 $('#loader').hide();
