@@ -424,6 +424,8 @@
                                             columnDisplayName = "اسم السوق"; break;
                                         case "ITEMNO":
                                             columnDisplayName = "رقم المادة"; break;
+                                        case "ITEM_NAME":
+                                            columnDisplayName = "اسم المادة"; break;
                                         case "NETQTY":
                                             columnDisplayName = "الكمية الصافية"; break;
                                         case "NETVALUE":
@@ -445,7 +447,16 @@
                                         case "INPERSON_OR_ONLINE":
                                             columnDisplayName = "نوع المبيعات"; break;
                                         default:
-                                            columnDisplayName = col.ColumnName; break;
+                                            // إذا كان العمود يحتوي على ITEMNO و ITEM_NAME معاً (concatenated)
+                                            if (col.ColumnName.Contains("ITEMNO") || col.ColumnName.Contains("ITEM"))
+                                            {
+                                                columnDisplayName = "رقم المادة";
+                                            }
+                                            else
+                                            {
+                                                columnDisplayName = col.ColumnName;
+                                            }
+                                            break;
                                     }
                                 }
                                 @columnDisplayName
@@ -484,7 +495,14 @@
                                     _ => ""
                                 };
 
-                                <td class="@colClass">@value</td>
+                                // إضافة class خاص لعمود رقم المادة
+                                if (col.ColumnName.Contains("ITEMNO") ||
+                                (col.ColumnName.Contains("ITEM") && !col.ColumnName.ToUpper().Contains("NETQTY")))
+                                {
+                                    colClass += " col-item-code";
+                                }
+
+                                <td class="@colClass" data-column="@col.ColumnName">@value</td>
                             }
                         </tr>
                     }
@@ -521,7 +539,6 @@ else if (ViewBag.SearchPerformed == true)
         لا توجد نتائج مطابقة لمعايير البحث المحددة.
     </div>
 }
-
 <link href="~/css/fontawesome/fontawesome.min.css" rel="stylesheet" />
 <link href="~/css/searchable_ddl/old/select2.min.css" rel="stylesheet" />
 <script src="~/js/jquery-3.6.0.min.js"></script>

@@ -1,4 +1,4 @@
-﻿// دالة محسّنة لتحميل التقرير كملف HTML - تعمل مع أي عدد من الأعمدة
+﻿// دالة محسّنة لتحميل التقرير كملف HTML - مع إصلاح مشكلة البيانات
 function downloadHTMLReport(userName) {
     console.log('=== بدء عملية إنشاء التقرير ===');
     console.log('اسم المستخدم:', userName);
@@ -64,7 +64,7 @@ function downloadHTMLReport(userName) {
     const formattedFromDate = formatDate(fromDate);
     const formattedToDate = formatDate(toDate);
 
-    // جمع رؤوس الأعمدة وإنشاء خريطة للفهارس بناءً على الـ class
+    // جمع رؤوس الأعمدة وإنشاء خريطة للفهارس
     const headers = [];
     const headerCells = table.querySelectorAll('thead th');
     const columnMapping = {}; // خريطة لربط نوع العمود بفهرسه
@@ -75,8 +75,17 @@ function downloadHTMLReport(userName) {
 
         // ربط العمود بفهرسه بناءً على النص
         switch (headerText) {
+            case 'رقم السوق':
+                columnMapping.branchNo = index;
+                break;
+            case 'اسم السوق':
+                columnMapping.marketName = index;
+                break;
             case 'رقم المادة':
                 columnMapping.itemCode = index;
+                break;
+            case 'اسم المادة':
+                columnMapping.itemName = index;
                 break;
             case 'الكمية الصافية':
                 columnMapping.netQuantity = index;
@@ -116,17 +125,18 @@ function downloadHTMLReport(userName) {
 
     // التحقق من وجود الأعمدة الأساسية
     if (columnMapping.itemCode === undefined) {
-        alert('لم يتم العثور على عمود "رقم المادة" في الجدول');
-        console.error('عمود رقم المادة غير موجود');
+        alert('لم يتم العثور على عمود "رقم المادة" في الجدول. الأعمدة المتاحة: ' + headers.join(', '));
+        console.error('عمود رقم المادة غير موجود. الأعمدة:', headers);
         return;
     }
 
-    // دالة لتحويل القيمة إلى رقم
+    // دالة محسّنة لتحويل القيمة إلى رقم
     function parseNumericValue(value) {
         if (!value || value === '' || value === '-' || value === 'N/A') {
-            return null;
+            return 0; // تغيير من null إلى 0
         }
 
+        // تنظيف القيمة من الفواصل والمسافات
         let cleanValue = value.toString()
             .replace(/,/g, '')
             .replace(/\s/g, '')
@@ -141,10 +151,10 @@ function downloadHTMLReport(userName) {
             return parsed;
         }
 
-        return null;
+        return 0; // تغيير من null إلى 0
     }
 
-    // تجميع البيانات حسب رقم المادة
+    // تجميع البيانات حسب رقم المادة (استخراج رقم المادة فقط من النص)
     const itemGroups = {};
     const rows = table.querySelectorAll('tbody tr');
     let processedRowsCount = 0;
@@ -163,8 +173,11 @@ function downloadHTMLReport(userName) {
             return;
         }
 
-        // قراءة رقم المادة
-        const itemCode = cells[columnMapping.itemCode]?.textContent.trim();
+        // قراءة رقم المادة - استخراج الرقم واسم المادة
+        const itemCodeCell = cells[columnMapping.itemCode]?.textContent.trim();
+        const itemParts = itemCodeCell ? itemCodeCell.split(' ') : [];
+        const itemCode = itemParts.length > 0 ? itemParts[0] : '';
+        const itemName = itemParts.length > 1 ? itemParts.slice(1).join(' ') : '';
 
         if (!itemCode || itemCode === '') {
             console.warn(`الصف ${rowIndex} لا يحتوي على رقم مادة`);
@@ -176,6 +189,7 @@ function downloadHTMLReport(userName) {
         if (!itemGroups[itemCode]) {
             itemGroups[itemCode] = {
                 itemCode: itemCode,
+                itemName: itemName, // حفظ اسم المادة فقط (بدون الرقم)
                 netQuantity: 0,
                 netValue: 0,
                 discountValue: 0,
@@ -190,7 +204,7 @@ function downloadHTMLReport(userName) {
             };
         }
 
-        // قراءة وجمع القيم الرقمية باستخدام الخريطة
+        // قراءة وجمع القيم الرقمية
         const rowData = {
             netQuantity: parseNumericValue(cells[columnMapping.netQuantity]?.textContent),
             netValue: parseNumericValue(cells[columnMapping.netValue]?.textContent),
@@ -210,13 +224,13 @@ function downloadHTMLReport(userName) {
         }
 
         // جمع القيم الرقمية
-        if (rowData.netQuantity !== null) itemGroups[itemCode].netQuantity += rowData.netQuantity;
-        if (rowData.netValue !== null) itemGroups[itemCode].netValue += rowData.netValue;
-        if (rowData.discountValue !== null) itemGroups[itemCode].discountValue += rowData.discountValue;
-        if (rowData.priceAfterDiscount !== null) itemGroups[itemCode].priceAfterDiscount += rowData.priceAfterDiscount;
-        if (rowData.returns !== null) itemGroups[itemCode].returns += rowData.returns;
-        if (rowData.priceAfterReturns !== null) itemGroups[itemCode].priceAfterReturns += rowData.priceAfterReturns;
-        if (rowData.netAfterDiscountReturns !== null) itemGroups[itemCode].netAfterDiscountReturns += rowData.netAfterDiscountReturns;
+        itemGroups[itemCode].netQuantity += rowData.netQuantity;
+        itemGroups[itemCode].netValue += rowData.netValue;
+        itemGroups[itemCode].discountValue += rowData.discountValue;
+        itemGroups[itemCode].priceAfterDiscount += rowData.priceAfterDiscount;
+        itemGroups[itemCode].returns += rowData.returns;
+        itemGroups[itemCode].priceAfterReturns += rowData.priceAfterReturns;
+        itemGroups[itemCode].netAfterDiscountReturns += rowData.netAfterDiscountReturns;
 
         // معالجة التواريخ
         if (rowData.firstSaleDate && rowData.firstSaleDate !== '') {
@@ -596,6 +610,7 @@ function downloadHTMLReport(userName) {
                 <thead>
                     <tr>
                         <th>رقم المادة</th>
+                        <th>اسم المادة</th>
                         <th>الكمية الصافية</th>
                         <th>القيمة الصافية</th>
                         <th>قيمة الخصم</th>
@@ -613,6 +628,7 @@ function downloadHTMLReport(userName) {
                     ${Object.values(itemGroups).sort((a, b) => a.itemCode.localeCompare(b.itemCode)).map(item => `
                         <tr>
                             <td>${item.itemCode}</td>
+                            <td>${item.itemName}</td>
                             <td class="numeric-cell">${formatNumber(item.netQuantity)}</td>
                             <td class="numeric-cell">${formatNumber(item.netValue)}</td>
                             <td class="numeric-cell">${formatNumber(item.discountValue)}</td>
@@ -627,7 +643,7 @@ function downloadHTMLReport(userName) {
                         </tr>
                     `).join('')}
                     <tr class="total-row">
-                        <td>المجموع الكلي</td>
+                        <td colspan="2">المجموع الكلي</td>
                         <td class="numeric-cell">${formatNumber(totalItems.netQuantity, 3)}</td>
                         <td class="numeric-cell">${formatNumber(totalItems.netValue, 3)}</td>
                         <td class="numeric-cell">${formatNumber(totalItems.discountValue, 3)}</td>
