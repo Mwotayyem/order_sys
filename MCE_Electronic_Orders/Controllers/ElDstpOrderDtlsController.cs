@@ -6,10 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ElDstpOrderDtlsController : Controller
+    public class ElDstpOrderDtlsController : MCEController
     {
         private readonly ModelContext _context;
 

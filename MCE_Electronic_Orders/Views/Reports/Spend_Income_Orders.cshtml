@@ -3,7 +3,7 @@
 @using System.Security.Claims;
 @{
     ViewData["Title"] = "وصل استلام بضاعة";
-
+    var User = new MCEPrincipal(this.User);
 }
 @{
     string itm_no = "";

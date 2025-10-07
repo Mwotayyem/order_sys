@@ -26,11 +26,12 @@ using Microsoft.EntityFrameworkCore.Storage;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Web.WebPages;
 using System.Globalization;
+using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "store,admin")]
     [Authorize]
-    public class MarketBranchHdsController : Controller
+    public class MarketBranchHdsController : MCEController
     {
         long Max;
         private readonly ModelContext _context;

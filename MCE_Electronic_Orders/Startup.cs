@@ -1,6 +1,8 @@
 using MCE_Electronic_Orders.Controllers;
 using MCE_Electronic_Orders.CustomPolicy;
 using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -15,6 +17,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using System.Threading.Tasks;
@@ -78,6 +81,8 @@ namespace MCE_Electronic_Orders
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
 
+            services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
+
             // إعدادات ملفات تعريف الارتباط للهوية
             services.ConfigureApplicationCookie(options =>
             {
@@ -91,6 +96,7 @@ namespace MCE_Electronic_Orders
             // ===== إعدادات Identity الجديدة للتسجيل التلقائي =====
             services.Configure<IdentityOptions>(opts =>
             {
+                opts.ClaimsIdentity.RoleClaimType = ClaimTypes.Role;
                 // إعدادات كلمة المرور (مبسطة لأننا لا نستخدمها)
                 opts.Password.RequireDigit = false;
                 opts.Password.RequiredLength = 1;
@@ -98,7 +104,6 @@ namespace MCE_Electronic_Orders
                 opts.Password.RequireUppercase = false;
                 opts.Password.RequireLowercase = false;
                 opts.Password.RequiredUniqueChars = 0;
-
                 // إعدادات اسم المستخدم
                 opts.User.RequireUniqueEmail = false;
                 opts.User.AllowedUserNameCharacters = null; // السماح بجميع الأحرف في أسماء المستخدمين
@@ -118,8 +123,8 @@ namespace MCE_Electronic_Orders
                     policy.RequireClaim("Coding-Skill", "ASP.NET Core MVC");
                 });
             });
-
             services.AddTransient<IAuthorizationHandler, AllowUsersHandler>();
+
             services.AddAuthorization(opts =>
             {
                 opts.AddPolicy("AllowTom", policy =>
@@ -150,6 +155,12 @@ namespace MCE_Electronic_Orders
                 opts.ClientSecret = "babQzWPLGwfOQVi0EYR-7Fbb";
                 opts.SignInScheme = IdentityConstants.ExternalScheme;
             });
+
+            services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = NegotiateDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = NegotiateDefaults.AuthenticationScheme;
+            }).AddNegotiate();
 
             /*services.Configure<IdentityOptions>(opts =>
             {
@@ -188,8 +199,9 @@ namespace MCE_Electronic_Orders
             app.UseRouting();
 
             app.UseAuthentication();
-
             app.UseAuthorization();
+
+            app.UseUserRoleMiddleware();
 
             app.UseEndpoints(endpoints =>
             {

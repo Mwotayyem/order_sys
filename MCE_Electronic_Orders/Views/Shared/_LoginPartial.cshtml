@@ -1,6 +1,10 @@
 ﻿@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
+@{
+    var User = new MCEPrincipal(this.User);
+}
+
 <style>
     .DDL {
         direction: rtl;
@@ -31,7 +35,6 @@
                                         الصفحة الرئيسية
                                     </a>
                                 </li>
-
                                 <!-- قائمة الطلبيات -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
                                 {

@@ -7,10 +7,11 @@ using System.Text.Encodings.Web;
 using System.Text.Unicode;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class HealthController : Controller
+    public class HealthController : MCEController
     {
         private readonly DatabaseConnectionChecker _connectionChecker;
 

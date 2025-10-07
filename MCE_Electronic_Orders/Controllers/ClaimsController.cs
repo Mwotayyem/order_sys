@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class ClaimsController : Controller
+    public class ClaimsController : MCEController
     {
         private UserManager<AppUser> userManager;
         private IAuthorizationService authService;

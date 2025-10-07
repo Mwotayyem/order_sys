@@ -1,4 +1,5 @@
 ﻿
+using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class OrdersController : Controller
+    public class OrdersController : MCEController
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

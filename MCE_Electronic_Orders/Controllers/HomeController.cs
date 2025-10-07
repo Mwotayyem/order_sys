@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -11,7 +12,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize] // إضافة Authorize للـ Controller بالكامل
-    public class HomeController : Controller
+    public class HomeController : MCEController
     {
         private readonly ILogger<HomeController> _logger;
 

@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +18,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "admin,comp,store,supply_inv")]
     [Authorize]
-    public class StorsMixedOrdersController : Controller
+    public class StorsMixedOrdersController : MCEController
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

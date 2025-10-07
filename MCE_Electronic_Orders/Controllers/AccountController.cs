@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -10,7 +11,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class AccountController : Controller
+    public class AccountController : MCEController
     {
         private UserManager<AppUser> userManager;
         private SignInManager<AppUser> signInManager;

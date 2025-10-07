@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNet.Identity;
 using Microsoft.AspNetCore.Http;
@@ -14,7 +15,7 @@ using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ReportsController : Controller
+    public class ReportsController : MCEController
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

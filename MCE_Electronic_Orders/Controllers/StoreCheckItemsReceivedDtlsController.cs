@@ -9,10 +9,11 @@ using MCE_Electronic_Orders.Models;
 using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class StoreCheckItemsReceivedDtlsController : Controller
+    public class StoreCheckItemsReceivedDtlsController : MCEController
     {
         private readonly ModelContext _context;
 

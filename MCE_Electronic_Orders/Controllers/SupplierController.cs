@@ -1,5 +1,6 @@
 ﻿namespace MCE_Electronic_Orders.Controllers
 {
+    using MCE_Electronic_Orders.Auth;
     using MCE_Electronic_Orders.Models;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@
     using System.Threading.Tasks;
     using static MCE_Electronic_Orders.Controllers.ItemData;
 
-    public class SupplierController : Controller
+    public class SupplierController : MCEController
     {
         private readonly IConfiguration _configuration;
         private readonly UserManager<AppUser> _userManager;

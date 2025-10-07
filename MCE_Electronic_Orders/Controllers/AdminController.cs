@@ -5,11 +5,12 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class AdminController : Controller
+    public class AdminController : MCEController
     {
 
         private UserManager<AppUser> userManager;

@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel; // ✅ استدعاء المكتبة
+using MCE_Electronic_Orders.Auth;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
@@ -9,7 +10,7 @@ using System.IO;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ConnToMarket : Controller
+    public class ConnToMarket : MCEController
     {
         private readonly IConfiguration _configuration;
 

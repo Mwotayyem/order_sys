@@ -16,11 +16,12 @@ using Oracle.ManagedDataAccess.Types;
 using System.Globalization;
 using Microsoft.TeamFoundation.Common;
 using Microsoft.Extensions.Logging;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
 
-    public class Item_TransactionsController : Controller
+    public class Item_TransactionsController : MCEController
     {
         private readonly ILoggerFactory _loggerFactory;
 

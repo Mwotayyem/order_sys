@@ -3,6 +3,7 @@
 @using System.Security.Claims;
 @{
     ViewData["Title"] = "OrderItems";
+    var User = new MCEPrincipal(this.User);
 }
 
 <h1>قائمة الطلبات</h1>
