@@ -37,7 +37,7 @@ function downloadHTMLReport(userName) {
             return dateString;
         }
 
-        const date = new Date(dateString);
+        const date = new Date(dateString); 
         if (isNaN(date.getTime())) {
             const parts = dateString.split('/');
             if (parts.length === 3) {
