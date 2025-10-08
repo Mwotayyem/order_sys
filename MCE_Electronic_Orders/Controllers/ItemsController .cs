@@ -814,6 +814,7 @@ public class ItemsController : MCEController
             }
 
             // البحث العادي بالكود أو الباركود
+            // البحث العادي بالكود أو الباركود
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
                 using (var connection = new OracleConnection(_connectionString))
@@ -821,10 +822,23 @@ public class ItemsController : MCEController
                     await connection.OpenAsync();
 
                     var itemCommand = new OracleCommand(@"
-                    SELECT A.ITEM_CODE, SHORT_NAME, ITEM_PRICE_TYPE, ITEM_BARCODE, ITEM_SALE_PRICE 
-                    FROM ITEMS A 
-                    JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
-                    WHERE A.ITEM_CODE = :searchTerm OR ITEM_BARCODE = :searchTerm", connection);
+        SELECT 
+            A.ITEM_CODE, 
+            A.SHORT_NAME, 
+            B.ITEM_PRICE_TYPE, 
+            B.ITEM_BARCODE, 
+            B.ITEM_SALE_PRICE,
+            C.START_DATE,
+            C.END_DATE
+        FROM ITEMS A 
+        JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
+        LEFT JOIN (
+            SELECT D.ITEMNO, C.START_DATE, C.END_DATE,
+                   ROW_NUMBER() OVER (PARTITION BY D.ITEMNO ORDER BY C.END_DATE DESC) as RN
+            FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
+            JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
+        ) C ON A.ITEM_CODE = C.ITEMNO AND C.RN = 1
+        WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm", connection);
 
                     itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
 
@@ -841,7 +855,6 @@ public class ItemsController : MCEController
                                 viewModel.ItemName = reader["SHORT_NAME"].ToString();
 
                                 // جلب سعر التكلفة من CommdivViews
-                                // جلب سعر التكلفة لأكبر تاريخ AgrmntEndDate
                                 var costData = _context.CommdivViews
                                     .AsNoTracking()
                                     .Where(i => i.ItemCode == viewModel.ItemNo)
@@ -851,77 +864,24 @@ public class ItemsController : MCEController
 
                                 viewModel.CostPrice = costData ?? 0;
 
+                                // حساب عمر المادة من نتائج الاستعلام الرئيسي
+                                var startDate = reader["START_DATE"] as DateTime?;
+                                var endDate = reader["END_DATE"] as DateTime?;
+
+                                if (startDate.HasValue && endDate.HasValue)
+                                {
+                                    viewModel.ItemAge = CalculateItemAge(startDate.Value, endDate.Value);
+                                }
+                                else
+                                {
+                                    viewModel.ItemAge = "—";
+                                }
 
                                 foundItem = true;
                             }
 
                             decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
                             decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
-                            var ageQuery = @"
-                            SELECT C.START_DATE, C.END_DATE
-                            FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
-                            JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
-                            WHERE D.ITEMNO = :itemNo";
-
-                            using (var ageCmd = new OracleCommand(ageQuery, connection))
-                            {
-                                ageCmd.Parameters.Add(new OracleParameter("itemNo", viewModel.ItemNo));
-
-                                using (var ageReader = await ageCmd.ExecuteReaderAsync())
-                                {
-                                    if (await ageReader.ReadAsync())
-                                    {
-                                        var startDate = ageReader["START_DATE"] as DateTime?;
-                                        var endDate = ageReader["END_DATE"] as DateTime?;
-
-                                        if (startDate.HasValue && endDate.HasValue)
-                                        {
-                                            DateTime start = startDate.Value;
-                                            DateTime end = endDate.Value;
-
-                                            int years = end.Year - start.Year;
-                                            int months = end.Month - start.Month;
-                                            int days = end.Day - start.Day;
-
-                                            // تعويض النقص في الأيام
-                                            if (days < 0)
-                                            {
-                                                months--;
-                                                DateTime previousMonth = end.AddMonths(-1);
-                                                days += DateTime.DaysInMonth(previousMonth.Year, previousMonth.Month);
-                                            }
-
-                                            // تعويض النقص في الشهور
-                                            if (months < 0)
-                                            {
-                                                years--;
-                                                months += 12;
-                                            }
-
-                                            List<string> parts = new List<string>();
-
-                                            if (years > 0)
-                                                parts.Add($"{years} سنة");
-
-                                            if (months > 0)
-                                                parts.Add($"{months} شهر");
-
-                                            if (days > 0)
-                                                parts.Add($"{days} يوم");
-
-                                            viewModel.ItemAge = parts.Count > 0 ? string.Join(" و ", parts) : "0 يوم";
-                                        }
-                                        else
-                                        {
-                                            viewModel.ItemAge = "—";
-                                        }
-                                    }
-                                    else
-                                    {
-                                        viewModel.ItemAge = "—";
-                                    }
-                                }
-                            }
 
                             if (itemPriceType != 8)
                             {
@@ -948,7 +908,6 @@ public class ItemsController : MCEController
                             await FetchLastSaleDate(connection, viewModel.ItemNo, viewModel);
                             await FetchStoreData(connection, viewModel.ItemNo, viewModel);
 
-                            // إضافة جلب الأسعار الجديدة
                             viewModel.OrionPrice = await FetchOrionPrice(connection, viewModel.ItemNo);
                             viewModel.AqabaBranchPrice = await FetchAqabaBranchPrice(connection, viewModel.ItemNo);
 
@@ -958,11 +917,9 @@ public class ItemsController : MCEController
                     }
                 }
 
-                // البحث بالاسم
                 var searchResults = await SearchByName(searchTerm);
                 return View("SearchResults", searchResults);
             }
-
             return View("GetItemData", viewModel);
         }
         catch (Exception ex)
@@ -973,7 +930,38 @@ public class ItemsController : MCEController
         }
     }
     // إضافة هذه الدوال إلى الكنترولر
+    private string CalculateItemAge(DateTime start, DateTime end)
+    {
+        int years = end.Year - start.Year;
+        int months = end.Month - start.Month;
+        int days = end.Day - start.Day;
 
+        if (days < 0)
+        {
+            months--;
+            DateTime previousMonth = end.AddMonths(-1);
+            days += DateTime.DaysInMonth(previousMonth.Year, previousMonth.Month);
+        }
+
+        if (months < 0)
+        {
+            years--;
+            months += 12;
+        }
+
+        List<string> parts = new List<string>();
+
+        if (years > 0)
+            parts.Add($"{years} سنة");
+
+        if (months > 0)
+            parts.Add($"{months} شهر");
+
+        if (days > 0)
+            parts.Add($"{days} يوم");
+
+        return parts.Count > 0 ? string.Join(" و ", parts) : "0 يوم";
+    }
     private async Task<decimal> FetchOrionPrice(OracleConnection connection, string itemCode)
     {
         try
