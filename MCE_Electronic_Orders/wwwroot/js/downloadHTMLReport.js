@@ -629,7 +629,7 @@ function downloadHTMLReport(userName) {
         </div>
     </div>
 </section>
-
+ 
         <section class="summary-stats">
             <div class="stat-card">
                 <div class="stat-title">إجمالي الكمية الصافية</div>
