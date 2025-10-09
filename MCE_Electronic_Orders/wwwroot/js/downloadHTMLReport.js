@@ -24,8 +24,47 @@ function downloadHTMLReport(userName) {
     const agreementNumber = document.querySelector('select[name="AgreementNumber1"]')?.selectedOptions[0]?.text || '';
     const fromDate = document.querySelector('input[name="FromDate"]')?.value || '';
     const toDate = document.querySelector('input[name="ToDate"]')?.value || '';
+    const selectedMarkets = [];
+    const selectedMarketInputs = document.querySelectorAll('input[name="SelectedMarketId"]');
+    selectedMarketInputs.forEach(input => {
+        if (input.value) {
+            selectedMarkets.push(input.value);
+        }
+    });
 
-    console.log('معايير البحث:', { itemNumber, agreementNumber, fromDate, toDate });
+    // الحصول على أسماء الأسواق المختارة
+    const marketNames = [];
+    const marketCheckboxes = document.querySelectorAll('.market-checkbox:checked');
+    marketCheckboxes.forEach(checkbox => {
+        if (checkbox.id !== 'selectAll') {
+            const label = document.querySelector(`label[for="${checkbox.id}"]`);
+            if (label) {
+                marketNames.push(label.textContent.trim());
+            }
+        }
+    });
+
+    // إذا تم تحديد "تحديد الكل"
+    const selectAllChecked = document.querySelector('#selectAll')?.checked;
+    let marketsDisplayText = '';
+
+    if (selectAllChecked) {
+        marketsDisplayText = 'جميع الأسواق';
+    } else if (marketNames.length > 0) {
+        marketsDisplayText = marketNames.join('، ');
+    } else {
+        marketsDisplayText = 'لم يتم اختيار أي سوق';
+    }
+
+    console.log('معايير البحث:', {
+        itemNumber,
+        agreementNumber,
+        fromDate,
+        toDate,
+        selectedMarkets: selectedMarkets.length,
+        marketNames: marketNames.length,
+        marketsDisplayText
+    });
 
     // دالة لتحويل التاريخ
     function formatDate(dateString) {
@@ -549,41 +588,47 @@ function downloadHTMLReport(userName) {
             <p class="report-subtitle">طُبع بواسطة: ${userName}</p>
         </header>
 
-        <section class="search-criteria">
-            <h2 class="criteria-title">معايير البحث</h2>
-            <div class="criteria-grid">
-                <div class="criteria-item">
-                    <div class="criteria-label">طُبع بواسطة</div>
-                    <div class="criteria-value">${userName}</div>
-                </div>
-                ${itemNumber ? `
-                <div class="criteria-item">
-                    <div class="criteria-label">رقم المادة</div>
-                    <div class="criteria-value">${itemNumber}</div>
-                </div>` : ''}
-                ${agreementNumber && agreementNumber !== '-- اختر رقم الاتفاقية --' ? `
-                <div class="criteria-item">
-                    <div class="criteria-label">رقم الاتفاقية</div>
-                    <div class="criteria-value">${agreementNumber}</div>
-                </div>` : ''}
-                <div class="criteria-item">
-                    <div class="criteria-label">تاريخ من</div>
-                    <div class="criteria-value">${formattedFromDate || 'غير محدد'}</div>
-                </div>
-                <div class="criteria-item">
-                    <div class="criteria-label">تاريخ إلى</div>
-                    <div class="criteria-value">${formattedToDate || 'غير محدد'}</div>
-                </div>
-                <div class="criteria-item">
-                    <div class="criteria-label">عدد المواد</div>
-                    <div class="criteria-value">${Object.keys(itemGroups).length}</div>
-                </div>
-                <div class="criteria-item">
-                    <div class="criteria-label">إجمالي السجلات</div>
-                    <div class="criteria-value">${totalItems.recordCount}</div>
-                </div>
-            </div>
-        </section>
+        // في قسم معايير البحث في محتوى HTML، أضف هذا العنصر:
+<section class="search-criteria">
+    <h2 class="criteria-title">معايير البحث</h2>
+    <div class="criteria-grid">
+        <div class="criteria-item">
+            <div class="criteria-label">طُبع بواسطة</div>
+            <div class="criteria-value">${userName}</div>
+        </div>
+        ${itemNumber ? `
+        <div class="criteria-item">
+            <div class="criteria-label">رقم المادة</div>
+            <div class="criteria-value">${itemNumber}</div>
+        </div>` : ''}
+        ${agreementNumber && agreementNumber !== '-- اختر رقم الاتفاقية --' ? `
+        <div class="criteria-item">
+            <div class="criteria-label">رقم الاتفاقية</div>
+            <div class="criteria-value">${agreementNumber}</div>
+        </div>` : ''}
+        <div class="criteria-item">
+            <div class="criteria-label">تاريخ من</div>
+            <div class="criteria-value">${formattedFromDate || 'غير محدد'}</div>
+        </div>
+        <div class="criteria-item">
+            <div class="criteria-label">تاريخ إلى</div>
+            <div class="criteria-value">${formattedToDate || 'غير محدد'}</div>
+        </div>
+        <!-- إضافة معيار الأسواق المختارة -->
+        <div class="criteria-item">
+            <div class="criteria-label">الأسواق المختارة</div>
+            <div class="criteria-value">${marketsDisplayText}</div>
+        </div>
+        <div class="criteria-item">
+            <div class="criteria-label">عدد المواد</div>
+            <div class="criteria-value">${Object.keys(itemGroups).length}</div>
+        </div>
+        <div class="criteria-item">
+            <div class="criteria-label">إجمالي السجلات</div>
+            <div class="criteria-value">${totalItems.recordCount}</div>
+        </div>
+    </div>
+</section>
 
         <section class="summary-stats">
             <div class="stat-card">
