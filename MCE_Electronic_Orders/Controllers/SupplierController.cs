@@ -865,7 +865,7 @@ WHERE d.RECIPT_NO = :receiptNo";
                     UPDATE BRANCHES.RECIPTS_DTL
                     SET ITEM_QTY = :newQty
                     WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode
-                        and nvl(upper(MSS_stop),0)<>'S'";
+                       ";
 
 
                         updateCmd.Parameters.Add(new OracleParameter("newQty", OracleDbType.Int32, newQty, ParameterDirection.Input));

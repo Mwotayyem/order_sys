@@ -1,0 +1,216 @@
+﻿using ClosedXML.Excel;
+using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.IO;
+using System.Threading.Tasks;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    public class ReceiptsController : Controller
+    {
+        private readonly string _connectionString;
+
+        public ReceiptsController(IConfiguration configuration)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection");
+        }
+
+        public IActionResult Index()
+        {
+            var model = new SarfModel();
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Search(SarfModel model)
+        {
+            if (ModelState.IsValid)
+            {
+                model.Results = await GetLateReceiptsAsync(model.FromDate, model.ToDate);
+                ViewBag.Searched = true;
+            }
+            return View("Index", model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ExportToExcel(DateTime fromDate, DateTime toDate)
+        {
+            var data = await GetLateReceiptsAsync(fromDate, toDate);
+
+            using (var workbook = new XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add("تقرير الوصولات المتأخرة");
+
+                // ✅ إضافة العناوين بالعربية
+                worksheet.Cell(1, 1).Value = "رقم الوصل";
+                worksheet.Cell(1, 2).Value = "تاريخ الوصل";
+                worksheet.Cell(1, 3).Value = "تاريخ طباعة الوصل";
+                worksheet.Cell(1, 4).Value = "تاريخ التحويل الى فاتورة (التسليم)";
+                worksheet.Cell(1, 5).Value = "رقم الفاتورة";
+                worksheet.Cell(1, 6).Value = "قيمة الفاتورة";
+                worksheet.Cell(1, 7).Value = "ملاحظات";
+                worksheet.Cell(1, 8).Value = "اسم السوق";
+                worksheet.Cell(1, 9).Value = "اسم الشركة";
+                worksheet.Cell(1, 10).Value = "المدة المقررة للتسليم";
+                worksheet.Cell(1, 11).Value = "الفرق";
+
+                // ✅ تنسيق العناوين
+                var headerRow = worksheet.Range("A1:K1");
+                headerRow.Style.Font.Bold = true;
+                headerRow.Style.Fill.BackgroundColor = XLColor.LightBlue;
+                headerRow.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                headerRow.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+
+                // ✅ تعبئة البيانات
+                int row = 2;
+                foreach (var item in data)
+                {
+                    worksheet.Cell(row, 1).Value = item.RECIPT_NO;
+                    worksheet.Cell(row, 2).Value = item.ENT_DATE?.ToString("dd/MM/yyyy");
+                    worksheet.Cell(row, 3).Value = item.PRINT_DATE?.ToString("dd/MM/yyyy");
+                    worksheet.Cell(row, 4).Value = item.VOUCHER_DATE?.ToString("dd/MM/yyyy");
+                    worksheet.Cell(row, 5).Value = item.MAX_HIS_VOUCHER;    // ✅ رقم الفاتورة
+                    worksheet.Cell(row, 6).Value = item.TOTAL_PRICE;        // ✅ قيمة الفاتورة
+                    worksheet.Cell(row, 7).Value = item.NOTES;
+                    worksheet.Cell(row, 8).Value = item.MARKET_NAME;
+                    worksheet.Cell(row, 9).Value = item.COMP_NAME;
+                    worksheet.Cell(row, 10).Value = item.RECIVE_TYPE;
+                    worksheet.Cell(row, 11).Value = item.DIFF;
+                    row++;
+                }
+
+                // ✅ ضبط عرض الأعمدة وتثبيت الصف الأول
+                worksheet.Columns().Width = 20;
+                worksheet.RangeUsed().SetAutoFilter();
+                worksheet.SheetView.FreezeRows(1);
+
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    var content = stream.ToArray();
+                    var fileName = $"Late_Receipts_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                    return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+                }
+            }
+        }
+
+
+        private async Task<List<ReceiptModel>> GetLateReceiptsAsync(DateTime fromDate, DateTime toDate)
+        {
+            var receipts = new List<ReceiptModel>();
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = new OracleCommand("SP_GET_LATE_RECEIPTS", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+
+                        // المعاملات
+                        command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = fromDate.ToString("dd/MM/yyyy");
+                        command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = toDate.ToString("dd/MM/yyyy");
+
+                        // هنا التعديل المهم 👇
+                        var cursorParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor);
+                        cursorParam.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(cursorParam);
+
+                        using (var reader = await command.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                receipts.Add(new ReceiptModel
+                                {
+                                    RECIPT_NO = GetSafeString(reader, "RECIPT_NO"),
+                                    ENT_DATE = GetSafeDateTime(reader, "ENT_DATE"),
+                                    PRINT_DATE = GetSafeDateTime(reader, "PRINT_DATE"),
+                                    VOUCHER_DATE = GetSafeDateTime(reader, "VOUCHER_DATE"),
+                                    NOTES = GetSafeString(reader, "NOTES"),
+                                    MARKET_NAME = GetSafeString(reader, "MARKET_NAME"),
+                                    COMP_NAME = GetSafeString(reader, "COMP_NAME"),
+                                    RECIVE_TYPE = GetSafeInt(reader, "RECIVE_TYPE"),
+                                    DIFF = GetSafeInt(reader, "DIFF"),
+
+                                    // ✅ القيم الجديدة من البروسيجر
+                                    MAX_HIS_VOUCHER = GetSafeString(reader, "MAX_HIS_VOUCHER"),
+                                    TOTAL_PRICE = GetSafeDecimal(reader, "TOTAL_PRICE")
+                                });
+                            }
+
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                throw;
+            }
+
+            return receipts;
+        }
+        private decimal GetSafeDecimal(DbDataReader reader, string columnName)
+        {
+            try
+            {
+                int ordinal = reader.GetOrdinal(columnName);
+                if (reader.IsDBNull(ordinal)) return 0;
+                return Convert.ToDecimal(reader.GetValue(ordinal));
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        // Helper methods
+        private string GetSafeString(DbDataReader reader, string columnName)
+        {
+            try
+            {
+                int ordinal = reader.GetOrdinal(columnName);
+                return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private DateTime? GetSafeDateTime(DbDataReader reader, string columnName)
+        {
+            try
+            {
+                int ordinal = reader.GetOrdinal(columnName);
+                return reader.IsDBNull(ordinal) ? null : reader.GetDateTime(ordinal);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private int GetSafeInt(DbDataReader reader, string columnName)
+        {
+            try
+            {
+                int ordinal = reader.GetOrdinal(columnName);
+                if (reader.IsDBNull(ordinal)) return 0;
+                return Convert.ToInt32(reader.GetValue(ordinal));
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+    }
+}
