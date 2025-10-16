@@ -97,9 +97,20 @@
         </div>
 
         <!-- رسالة عدم وجود نتائج -->
-        <div id="noResultsMessage" class="alert alert-warning" style="display: none;">
-            <i class="fas fa-exclamation-triangle"></i>
-            لم يتم العثور على المادة المطلوبة. تأكد من رقم المادة وحاول مرة أخرى.
+        <div id="noResultsMessage" class="alert alert-danger alert-dismissible fade show" style="display: none;" role="alert">
+            <h5 class="alert-heading">
+                <i class="fas fa-exclamation-circle"></i>
+                المادة غير موجودة
+            </h5>
+            <hr>
+            <p class="mb-0">
+                <strong>رقم المادة:</strong> <span id="searchedItemCode" class="badge bg-danger fs-6"></span>
+            </p>
+            <p class="mt-2 mb-0">
+                <i class="fas fa-info-circle"></i>
+                <strong>هذه المادة لا يوجد لها اتفاقية سارية للسوق المختار</strong>
+            </p>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
 
         <!-- قسم المواد المختارة -->
@@ -189,51 +200,55 @@
         // إضافة للطلب
         $('#addToOrderBtn').click(function() {
             addToOrder();
-
         });
 
         // دالة البحث عن المادة
-               function searchForItem() {
-        const itemCode = $('#itemCodeSearch').val().trim();
+        function searchForItem() {
+            const itemCode = $('#itemCodeSearch').val().trim();
 
-        if (!itemCode) {
-            alert('يرجى إدخال رقم المادة');
-            $('#itemCodeSearch').focus();
-            return;
-        }
+            if (!itemCode) {
+                alert('يرجى إدخال رقم المادة');
+                $('#itemCodeSearch').focus();
+                return;
+            }
 
-        const searchBtn = $('#searchItemBtn');
-        searchBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
+            const searchBtn = $('#searchItemBtn');
+            searchBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
 
-        // البحث في المواد المتاحة
-        const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
-        const foundItem = items.find(item => item.itemCode === itemCode);
-
-        setTimeout(() => { // محاكاة التأخير
-               if (foundItem) {
-        if (foundItem.trnBqty <= 0) {
-            alert('الكمية صفر لا يوجد كمية في المستودع');
-            $('#itemDetailsContainer').hide();
-        } else if (foundItem.mssStop?.toUpperCase() === 'S') {
-            alert('المادة موقوفة');
-            $('#itemDetailsContainer').hide();
-        } else {
-            displayItemDetails(foundItem);
-            $('#itemDetailsContainer').show();
-            $('#noResultsMessage').hide();
+            // البحث في المواد المتاحة
+            const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
+            const foundItem = items.find(item => item.itemCode === itemCode);
 
             setTimeout(() => {
-                $('#quantityInput').focus();
-            }, 100);
+                if (foundItem) {
+                    if (foundItem.trnBqty <= 0) {
+                        alert('الكمية صفر - لا يوجد كمية في المستودع');
+                        $('#itemDetailsContainer').hide();
+                        $('#noResultsMessage').hide();
+                    } else if (foundItem.mssStop?.toUpperCase() === 'S') {
+                        alert('المادة موقوفة');
+                        $('#itemDetailsContainer').hide();
+                        $('#noResultsMessage').hide();
+                    } else {
+                        displayItemDetails(foundItem);
+                        $('#itemDetailsContainer').show();
+                        $('#noResultsMessage').hide();
+
+                        setTimeout(() => {
+                            $('#quantityInput').focus();
+                        }, 100);
+                    }
+                } else {
+                    // المادة غير موجودة - عرض الرسالة
+                    $('#searchedItemCode').text(itemCode);
+                       alert('اتفاقية هذه المادة غير معرفة على السوق ');
+                    $('#noResultsMessage').show();
+                    $('#itemDetailsContainer').hide();
+                }
+
+                searchBtn.prop('disabled', false).html('<i class="fas fa-search"></i> بحث');
+            }, 500);
         }
-    }
-
-
-            searchBtn.prop('disabled', false).html('<i class="fas fa-search"></i> بحث');
-        }, 500);
-    }
-
-
 
         // دالة عرض تفاصيل المادة
         function displayItemDetails(item) {
@@ -334,53 +349,51 @@
             });
         }
 
-    function addToOrder() {
-        if (!currentItemData) return;
+        function addToOrder() {
+            if (!currentItemData) return;
 
-        // ✅ التحقق من الحد الأقصى للمسموح
-        if (selectedItems.length >= 20) {
-            alert('لا يمكن إضافة أكثر من 20 مادة للطلب');
-            return;
-        }
-
-        const quantity = parseFloat($('#quantityInput').val());
-        if (!quantity || quantity <= 0) {
-            alert('يرجى إدخال كمية صحيحة');
-            return;
-        }
-
-        const salePrice = parseFloat(currentItemData.itemSalePrice || 0);
-        const aqabaPrice = parseFloat(currentItemData.itemAqabaPrice || 0);
-
-        const itemData = {
-            itemCode: currentItemData.itemCode,
-            itemName: currentItemData.itemName,
-            quantity: quantity,
-            price: salePrice,
-            aqabaPrice: aqabaPrice,
-            total: quantity * salePrice
-        };
-
-        const existingIndex = selectedItems.findIndex(item => item.itemCode === currentItemData.itemCode);
-        if (existingIndex !== -1) {
-            if (confirm('هذه المادة موجودة بالفعل. هل تريد تحديث الكمية؟')) {
-                selectedItems[existingIndex] = itemData;
-            } else {
+            // التحقق من الحد الأقصى للمسموح
+            if (selectedItems.length >= 20) {
+                alert('لا يمكن إضافة أكثر من 20 مادة للطلب');
                 return;
             }
-        } else {
-            selectedItems.push(itemData);
+
+            const quantity = parseFloat($('#quantityInput').val());
+            if (!quantity || quantity <= 0) {
+                alert('يرجى إدخال كمية صحيحة');
+                return;
+            }
+
+            const salePrice = parseFloat(currentItemData.itemSalePrice || 0);
+            const aqabaPrice = parseFloat(currentItemData.itemAqabaPrice || 0);
+
+            const itemData = {
+                itemCode: currentItemData.itemCode,
+                itemName: currentItemData.itemName,
+                quantity: quantity,
+                price: salePrice,
+                aqabaPrice: aqabaPrice,
+                total: quantity * salePrice
+            };
+
+            const existingIndex = selectedItems.findIndex(item => item.itemCode === currentItemData.itemCode);
+            if (existingIndex !== -1) {
+                if (confirm('هذه المادة موجودة بالفعل. هل تريد تحديث الكمية؟')) {
+                    selectedItems[existingIndex] = itemData;
+                } else {
+                    return;
+                }
+            } else {
+                selectedItems.push(itemData);
+            }
+
+            updateSelectedItemsDisplay();
+            clearSearch();
+            alert(`تمت إضافة ${currentItemData.itemName} بكمية ${quantity} للطلب`);
+
+            // التركيز يرجع لحقل البحث
+            $('#itemCodeSearch').focus();
         }
-
-        $('#itemCodeSearch').focus();
-        updateSelectedItemsDisplay();
-        clearSearch();
-        alert(`تمت إضافة ${currentItemData.itemName} بكمية ${quantity} للطلب`);
-
-        // ✅ التركيز يرجع لحقل البحث
-        $('#itemCodeSearch').focus();
-    }
-
 
         // دالة مسح البحث
         function clearSearch() {
@@ -409,167 +422,131 @@
             }
         });
 
-          // إصلاح دالة حفظ الوصل والطباعة
-    $('#saveReceiptBtn').click(function() {
-        if (selectedItems.length === 0) {
-            alert('يرجى اختيار مادة واحدة على الأقل');
-            return;
-        }
+        // حفظ الوصل والطباعة
+        $('#saveReceiptBtn').click(function() {
+            if (selectedItems.length === 0) {
+                alert('يرجى اختيار مادة واحدة على الأقل');
+                return;
+            }
 
-        if (confirm('هل أنت متأكد من حفظ الوصل؟')) {
-            const saveBtn = $(this);
-            saveBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
+            if (confirm('هل أنت متأكد من حفظ الوصل؟')) {
+                const saveBtn = $(this);
+                saveBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
 
-            const receiptData = {
-                items: selectedItems,
-                supplierId: parseInt('@Model.SupplierId'),
-                storeNo: '@Model.StoreNo',
-                marketNo: '@Model.MarketNo'
-            };
+                const receiptData = {
+                    items: selectedItems,
+                    supplierId: parseInt('@Model.SupplierId'),
+                    storeNo: '@Model.StoreNo',
+                    marketNo: '@Model.MarketNo'
+                };
 
-            $.ajax({
-                url: '/Supplier/SaveReceipt',
-                method: 'POST',
-                data: JSON.stringify(receiptData),
-                contentType: 'application/json',
-                dataType: 'json',
-                timeout: 30000, // 30 ثانية
-                success: function(response) {
-                    console.log('Save Response:', response); // للتشخيص
+                $.ajax({
+                    url: '/Supplier/SaveReceipt',
+                    method: 'POST',
+                    data: JSON.stringify(receiptData),
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    timeout: 30000,
+                    success: function(response) {
+                        if (response && response.success) {
+                            saveBtn.html('<i class="fas fa-spinner fa-spin"></i> جاري الطباعة...');
 
-                    if (response && response.success) {
-                        // تحديث النص للطباعة
-                        saveBtn.html('<i class="fas fa-spinner fa-spin"></i> جاري الطباعة...');
+                            const receiptParts = response.receiptNo.split('-');
+                            const last6Digits = receiptParts[receiptParts.length - 1];
 
-                        // استخراج آخر 6 أرقام من رقم الوصل للطباعة
-                        const receiptParts = response.receiptNo.split('-');
-                        const last6Digits = receiptParts[receiptParts.length - 1];
-
-                        // طباعة الوصل فوراً
-                        printReceiptAfterSave(last6Digits, '@Model.MarketNo', '@Model.StoreNo', saveBtn);
-                    } else {
-                        const errorMsg = response ? response.message : 'استجابة غير صحيحة من الخادم';
-                        alert('فشل في حفظ الوصل: ' + errorMsg);
+                            printReceiptAfterSave(last6Digits, '@Model.MarketNo', '@Model.StoreNo', saveBtn);
+                        } else {
+                            const errorMsg = response ? response.message : 'استجابة غير صحيحة من الخادم';
+                            alert('فشل في حفظ الوصل: ' + errorMsg);
+                            resetSaveButton(saveBtn);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        let errorMessage = 'حدث خطأ أثناء حفظ الوصل';
+                        if (status === 'timeout') {
+                            errorMessage = 'انتهت مهلة الانتظار. يرجى المحاولة مرة أخرى';
+                        }
+                        alert(errorMessage);
                         resetSaveButton(saveBtn);
                     }
-                },
-                error: function(xhr, status, error) {
-                    console.error('Save Receipt Error:', {
-                        status: status,
-                        error: error,
-                        responseText: xhr.responseText
-                    });
+                });
+            }
+        });
 
-                    let errorMessage = 'حدث خطأ أثناء حفظ الوصل';
-                    if (status === 'timeout') {
-                        errorMessage = 'انتهت مهلة الانتظار. يرجى المحاولة مرة أخرى';
-                    } else if (xhr.responseText) {
-                        try {
-                            const errorResponse = JSON.parse(xhr.responseText);
-                            errorMessage = errorResponse.message || errorMessage;
-                        } catch (e) {
-                            // في حالة عدم وجود JSON صحيح
+        // دالة طباعة الوصل بعد الحفظ
+        function printReceiptAfterSave(receiptNo, marketCode, storeNo, saveBtn) {
+            $.ajax({
+                url: '/Supplier/PrintReceipt',
+                type: 'POST',
+                data: {
+                    receiptNo: receiptNo,
+                    marketCode: marketCode,
+                    storeNo: storeNo
+                },
+                timeout: 20000,
+                success: function (html) {
+                    if (!html || html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
+                        alert('تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء طباعة الوصل');
+                        resetSaveButton(saveBtn);
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                        return;
+                    }
+
+                    try {
+                        const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+
+                        if (!printWindow) {
+                            throw new Error('تم حظر النافذة المنبثقة');
                         }
+
+                        printWindow.document.write(html);
+                        printWindow.document.close();
+
+                        alert(`تم حفظ الوصل بنجاح!\nرقم الوصل: ${receiptNo}\nتم فتح نافذة الطباعة`);
+
+                        resetSaveButton(saveBtn);
+
+                        setTimeout(() => {
+                            if (confirm('هل تريد إنشاء وصل جديد؟')) {
+                                window.location.reload();
+                            } else {
+                                selectedItems = [];
+                                updateSelectedItemsDisplay();
+                                clearSearch();
+                                $('#itemCodeSearch').focus();
+                            }
+                        }, 1000);
+
+                    } catch (printError) {
+                        alert('تم حفظ الوصل بنجاح ولكن حدث خطأ في فتح نافذة الطباعة');
+                        resetSaveButton(saveBtn);
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    let errorMessage = 'تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء الطباعة';
+                    if (status === 'timeout') {
+                        errorMessage = 'تم حفظ الوصل بنجاح ولكن انتهت مهلة انتظار الطباعة';
                     }
 
                     alert(errorMessage);
                     resetSaveButton(saveBtn);
+
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
                 }
             });
         }
-    });
 
-    // دالة طباعة الوصل بعد الحفظ (محسنة)
-    function printReceiptAfterSave(receiptNo, marketCode, storeNo, saveBtn) {
-        $.ajax({
-            url: '/Supplier/PrintReceipt',
-            type: 'POST',
-            data: {
-                receiptNo: receiptNo,
-                marketCode: marketCode,
-                storeNo: storeNo
-            },
-            timeout: 20000, // 20 ثانية
-            success: function (html) {
-                console.log('Print Response received'); // للتشخيص
-
-                // التحقق من وجود خطأ في الاستجابة
-                if (!html || html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
-                    alert('تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء طباعة الوصل');
-                    resetSaveButton(saveBtn);
-                    // إعادة تحميل الصفحة بعد 2 ثانية
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
-                    return;
-                }
-
-                try {
-                    // فتح نافذة طباعة جديدة
-                    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-
-                    if (!printWindow) {
-                        throw new Error('تم حظر النافذة المنبثقة');
-                    }
-
-                    printWindow.document.write(html);
-                    printWindow.document.close();
-
-                    // رسالة نجاح فورية
-                    alert(`تم حفظ الوصل بنجاح!\nرقم الوصل: ${receiptNo}\nتم فتح نافذة الطباعة`);
-
-                    // إعادة تعيين الزر وإعادة تحميل الصفحة
-                    resetSaveButton(saveBtn);
-
-                    // إعادة تحميل الصفحة بعد 3 ثوان
-                    setTimeout(() => {
-                        if (confirm('هل تريد إنشاء وصل جديد؟')) {
-                            window.location.reload();
-                        } else {
-                            // مسح المواد المختارة فقط
-                            selectedItems = [];
-                            updateSelectedItemsDisplay();
-                            clearSearch();
-                            $('#itemCodeSearch').focus();
-                        }
-                    }, 1000);
-
-                } catch (printError) {
-                    console.error('Print window error:', printError);
-                    alert('تم حفظ الوصل بنجاح ولكن حدث خطأ في فتح نافذة الطباعة');
-                    resetSaveButton(saveBtn);
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 2000);
-                }
-            },
-            error: function (xhr, status, error) {
-                console.error('Print after save error:', {
-                    status: status,
-                    error: error,
-                    responseText: xhr.responseText
-                });
-
-                let errorMessage = 'تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء الطباعة';
-                if (status === 'timeout') {
-                    errorMessage = 'تم حفظ الوصل بنجاح ولكن انتهت مهلة انتظار الطباعة';
-                }
-
-                alert(errorMessage);
-                resetSaveButton(saveBtn);
-
-                // إعادة تحميل الصفحة
-                setTimeout(() => {
-                    window.location.reload();
-                }, 2000);
-            }
-        });
-    }
-
-    // دالة إعادة تعيين زر الحفظ
-    function resetSaveButton(saveBtn) {
-        saveBtn.prop('disabled', false).html('<i class="fas fa-save"></i> حفظ الوصل');
-    }
+        // دالة إعادة تعيين زر الحفظ
+        function resetSaveButton(saveBtn) {
+            saveBtn.prop('disabled', false).html('<i class="fas fa-save"></i> حفظ الوصل');
+        }
 
         // دالة تحديث عرض المواد المختارة
         function updateSelectedItemsDisplay() {
@@ -666,6 +643,10 @@
         animation: fadeIn 0.3s ease-in;
     }
 
+    #noResultsMessage {
+        animation: slideDown 0.3s ease-in;
+    }
+
     @@keyframes fadeIn {
         from
 
@@ -681,12 +662,26 @@
 
     }
 
+    @@keyframes slideDown {
+        from
+
+    {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
     .btn:disabled {
         opacity: 0.65;
         cursor: not-allowed;
     }
 
-    /* تحسين عرض الجدول على الأجهزة الصغيرة */
     .table-responsive {
         overflow-x: auto;
     }
@@ -703,4 +698,9 @@
             text-align: right;
             min-width: 120px;
         }
+
+    .alert {
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
 </style>

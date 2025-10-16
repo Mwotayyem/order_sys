@@ -814,7 +814,6 @@ public class ItemsController : MCEController
             }
 
             // البحث العادي بالكود أو الباركود
-            // البحث العادي بالكود أو الباركود
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
                 using (var connection = new OracleConnection(_connectionString))
