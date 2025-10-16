@@ -15,7 +15,6 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "admin")]
 
     public class ItemImagesController : MCEController
     {
