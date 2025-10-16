@@ -25,6 +25,8 @@ namespace MCE_Electronic_Orders
             if (appUser == null)
                 return principal;
 
+            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, appUser.Id));
+
             var roles = await _userManager.GetRolesAsync(appUser);
 
             foreach (var role in roles)
