@@ -48,7 +48,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
 
         }
-        [Authorize(Roles = "trade,admin,examin_comm")]
+        //[Authorize(Roles = "trade,admin,examin_comm")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
@@ -2662,7 +2662,7 @@ AND J_NNN IS NOT NULL";
                 {
                     dtl.Captureno = storeCheckItemsHd.Captureno;
                     dtl.Result = result;
-                    _context.StoreCheckItemsDtls.Add(dtl);
+                    await _context.StoreCheckItemsDtls.AddAsync(dtl);
                 }
                 try
                 {

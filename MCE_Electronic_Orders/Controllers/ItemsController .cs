@@ -992,6 +992,79 @@ public class ItemsController : MCEController
         }
     }
 
+    // أضف هذه الـ Methods في ItemsController الخاص بك
+
+    [HttpGet("GetItemPriceHistory")]
+    public async Task<IActionResult> GetItemPriceHistory(string itemCode)
+    {
+        if (string.IsNullOrWhiteSpace(itemCode))
+        {
+            return Json(new { success = false, message = "رقم المادة مطلوب" });
+        }
+
+        try
+        {
+            var priceHistory = new List<ItemPriceHistoryViewModel>();
+
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = new OracleCommand("GET_ITEM_PRICE_HISTORY", connection))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+
+                    // إضافة المعاملات
+                    command.Parameters.Add("P_ITEM_CODE", OracleDbType.Varchar2, ParameterDirection.Input).Value = itemCode;
+
+                    var refCursor = new OracleParameter
+                    {
+                        ParameterName = "P_CURSOR",
+                        OracleDbType = OracleDbType.RefCursor,
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(refCursor);
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            priceHistory.Add(new ItemPriceHistoryViewModel
+                            {
+                                ItemCode = reader["ITEM_CODE"].ToString(),
+                                ItemPriceType = reader["ITEM_PRICE_TYPE"] != DBNull.Value
+                                    ? Convert.ToDecimal(reader["ITEM_PRICE_TYPE"])
+                                    : 0,
+                                ItemSalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value
+                                    ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"])
+                                    : 0,
+                                VtrnDate = reader["VTRN_DATE"] != DBNull.Value
+                                    ? Convert.ToDateTime(reader["VTRN_DATE"])
+                                    : DateTime.MinValue
+                            });
+                        }
+                    }
+                }
+            }
+
+            return Json(new
+            {
+                success = true,
+                data = priceHistory.Select(p => new
+                {
+                    itemCode = p.ItemCode,
+                    priceType = p.ItemPriceType,
+                    salePrice = p.ItemSalePrice.ToString("N2"),
+                    date = p.VtrnDate.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
+                })
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching price history for item: {ItemCode}", itemCode);
+            return Json(new { success = false, message = "حدث خطأ أثناء جلب سجل الأسعار" });
+        }
+    }
 
     private async Task<decimal> FetchAqabaBranchPrice(OracleConnection connection, string itemCode)
     {
