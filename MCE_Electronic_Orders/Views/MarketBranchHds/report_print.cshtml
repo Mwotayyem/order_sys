@@ -89,6 +89,19 @@
     {
         Role = "examin_comm";
     }
+    
+    else if (User.IsInRole("supply_warehouse_materials"))
+    {
+        Role = "supply_warehouse_materials";
+    }
+    else if (User.IsInRole("follow_supply_materials"))
+    {
+        Role = "follow_supply_materials";
+    }
+    else if (User.IsInRole("admin"))
+    {
+        Role = "admin";
+    }
     <input type="hidden" id="UserRoleHidden" value="@Role" />
 }
 

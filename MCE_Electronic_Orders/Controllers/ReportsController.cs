@@ -252,11 +252,97 @@ namespace MCE_Electronic_Orders.Controllers
 
         }
         // التعديل في Controller  
+        //        [HttpPost]
+        //        public IActionResult Goods_Inspection_Form(
+        //[FromForm] string[] itemNos,
+        //[FromForm] string[] batchNos,
+        //[FromForm] decimal? captureNo)
+        //        {
+        //            try
+        //            {
+        //                List<VStoreCheckItem> header = new List<VStoreCheckItem>();
+
+        //                if (itemNos?.Length > 0 && batchNos?.Length > 0)
+        //                {
+        //                    for (int i = 0; i < itemNos.Length; i++)
+        //                    {
+        //                        string itemNo = itemNos[i];
+        //                        string batchNo = batchNos[i];
+
+        //                        // البحث عن كل عنصر باستخدام itemNo + batchNo + captureNo
+        //                        var result = _context.VStoreCheckItems
+        //                            .Where(d =>
+        //                                d.Itemno == itemNo &&
+        //                                d.BatchNoH == batchNo &&
+        //                                d.CapturenoH == captureNo)
+        //                            .ToList();
+
+        //                        header.AddRange(result);
+        //                    }
+
+        //                    // إزالة التكرار باستخدام المقارن المخصص
+        //                    header = header
+        //                        .AsEnumerable()
+        //                        .Distinct(new VStoreCheckItemComparer())
+        //                        .ToList();
+        //                }
+
+        //                // جلب التفاصيل الإضافية
+        //                if (header.Any())
+        //                {
+        //                    foreach (var item in header)
+        //                    {
+        //                        var notes = _context.StoreCheckItemsCheckDtls
+        //                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+        //                            .Select(d => d.CheckNotes)
+        //                            .ToList();
+
+        //                        item.CheckNotes = string.Join(", ", notes);
+
+        //                        var dates = _context.StoreCheckItemsCheckDtls
+        //                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+        //                            .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })
+        //                            .FirstOrDefault();
+
+        //                        if (dates != null)
+        //                        {
+        //                            item.StartDateCd = dates.StartDate;
+        //                            item.EndDateCd = dates.EndDate;
+        //                            item.CaretedDateCd = dates.CaretedDate;
+        //                        }
+
+        //                        item.CheckQty = _context.StoreCheckItemsCheckDtls
+        //                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
+        //                            .Select(d => d.CheckQty)
+        //                            .FirstOrDefault();
+        //                    }
+
+        //                    return View(new VStoreCheckItem
+        //                    {
+        //                        View_Collection = header
+        //                    });
+        //                }
+
+        //                return View(new VStoreCheckItem
+        //                {
+        //                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+        //                });
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                // تسجيل الخطأ
+        //                return View(new VStoreCheckItem
+        //                {
+        //                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
+        //                });
+        //            }
+        //        }
+
         [HttpPost]
         public IActionResult Goods_Inspection_Form(
-[FromForm] string[] itemNos,
-[FromForm] string[] batchNos,
-[FromForm] decimal? captureNo)
+    [FromForm] string[] itemNos,
+    [FromForm] string[] batchNos,
+    [FromForm] decimal? captureNo)
         {
             try
             {
@@ -269,36 +355,44 @@ namespace MCE_Electronic_Orders.Controllers
                         string itemNo = itemNos[i];
                         string batchNo = batchNos[i];
 
-                        // البحث عن كل عنصر باستخدام itemNo + batchNo + captureNo
                         var result = _context.VStoreCheckItems
                             .Where(d =>
                                 d.Itemno == itemNo &&
                                 d.BatchNoH == batchNo &&
                                 d.CapturenoH == captureNo)
                             .ToList();
-
                         header.AddRange(result);
                     }
 
-                    // إزالة التكرار باستخدام المقارن المخصص
                     header = header
                         .AsEnumerable()
                         .Distinct(new VStoreCheckItemComparer())
                         .ToList();
                 }
 
-                // جلب التفاصيل الإضافية
                 if (header.Any())
                 {
                     foreach (var item in header)
                     {
+                        // *** جلب أحدث تاريخ انتهاء اتفاقية من CommdivView ***
+                        var latestCommdiv = _context.CommdivViews
+                            .Where(c => c.ItemCode == item.Itemno || c.Barcode == item.Barcode)
+                            .OrderByDescending(c => c.AgrmntEndDate) // ← ترتيب تنازلي حسب التاريخ
+                            .FirstOrDefault(); // ← أخذ أحدث سجل
+
+                        if (latestCommdiv != null)
+                        {
+                            item.CommdivData = latestCommdiv;
+                        }
+
+                        // جلب الملاحظات
                         var notes = _context.StoreCheckItemsCheckDtls
                             .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
                             .Select(d => d.CheckNotes)
                             .ToList();
-
                         item.CheckNotes = string.Join(", ", notes);
 
+                        // جلب التواريخ
                         var dates = _context.StoreCheckItemsCheckDtls
                             .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
                             .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })
@@ -337,8 +431,6 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
         }
-
-
 
         public class VStoreCheckItemComparer : IEqualityComparer<VStoreCheckItem>
         {

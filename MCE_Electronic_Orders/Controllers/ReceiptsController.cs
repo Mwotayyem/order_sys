@@ -212,5 +212,19 @@ namespace MCE_Electronic_Orders.Controllers
                 return 0;
             }
         }
-    }
+
+       
+            public IActionResult ConvertToInvoice()
+            {
+                return View();
+            }
+
+            [HttpPost]
+            public IActionResult ConvertToInvoiceAction(/* model */)
+            {
+                // هنا لاحقاً سنضيف كود التحويل من وصل إلى فاتورة
+                return Json(new { success = true, message = "تم التحويل بنجاح" });
+            }
+        }
+    
 }
