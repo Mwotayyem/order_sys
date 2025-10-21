@@ -37,97 +37,134 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 string userName = null;
 
-                // 🔹 الطريقة 1: جلب اسم المستخدم من Windows مباشرة
-                string windowsUserName = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+                // 🔹 الطريقة 1: جلب اسم المستخدم من Environment
+                userName = Environment.UserName?.ToLower();
 
-                // سيعطي: MCE\mtaeem
-                if (!string.IsNullOrEmpty(windowsUserName))
+                // 🔹 الطريقة 2: جلب اسم المستخدم من Headers (إذا كان المتصفح يرسله)
+                if (string.IsNullOrEmpty(userName))
                 {
-                    if (windowsUserName.Contains("\\"))
+                    // محاولة الحصول على اسم المستخدم من الـ Headers
+                    if (HttpContext.Request.Headers.ContainsKey("REMOTE_USER"))
                     {
-                        // فصل الدومين عن اليوزر نيم
-                        userName = windowsUserName.Split('\\')[1].ToLower(); // mtaeem
-                    }
-                    else
-                    {
-                        userName = windowsUserName.ToLower();
+                        userName = HttpContext.Request.Headers["REMOTE_USER"].ToString()?.ToLower();
                     }
                 }
 
-                // 🔹 الطريقة 2: إذا فشلت الطريقة الأولى
+                // 🔹 الطريقة 3: جلب من Machine Name
                 if (string.IsNullOrEmpty(userName))
                 {
-                    userName = Environment.UserName.ToLower();
+                    userName = Environment.MachineName?.ToLower();
+                }
+
+                // 🔹 الطريقة 4: جلب من User Identity (للاحتياط)
+                if (string.IsNullOrEmpty(userName) && User?.Identity?.Name != null)
+                {
+                    string fullName = User.Identity.Name;
+                    if (fullName.Contains("\\"))
+                    {
+                        userName = fullName.Split('\\')[1].ToLower();
+                    }
+                    else if (fullName.Contains("@"))
+                    {
+                        userName = fullName.Split('@')[0].ToLower();
+                    }
+                    else
+                    {
+                        userName = fullName.ToLower();
+                    }
                 }
 
                 // التحقق من وجود اسم المستخدم
                 if (string.IsNullOrEmpty(userName))
                 {
-                    ViewBag.ErrorMessage = "❌ لا يمكن الحصول على اسم المستخدم";
+                    ViewBag.ErrorMessage = "❌ لا يمكن الحصول على اسم المستخدم من النظام";
+                    ViewBag.DebugInfo = new
+                    {
+                        EnvironmentUserName = Environment.UserName ?? "null",
+                        MachineName = Environment.MachineName ?? "null",
+                        UserIdentityName = User?.Identity?.Name ?? "null",
+                        RemoteUser = HttpContext.Request.Headers.ContainsKey("REMOTE_USER")
+                            ? HttpContext.Request.Headers["REMOTE_USER"].ToString()
+                            : "null"
+                    };
                     return View("AccessDenied");
                 }
 
                 // 🔍 البحث عن المستخدم في قاعدة البيانات AspNetUsers
-                // الطريقة 1: البحث بـ FindByNameAsync (يبحث في NormalizedUserName)
                 AppUser appUser = await userManager.FindByNameAsync(userName);
 
-                // الطريقة 2: إذا لم يجده، ابحث مباشرة في الجدول
+                // البحث بطرق بديلة في جدول AspNetUsers
                 if (appUser == null)
                 {
-                    var dbContext = userManager.Users;
-                    appUser = dbContext.FirstOrDefault(u =>
+                    appUser = userManager.Users.FirstOrDefault(u =>
                         u.UserName.ToLower() == userName.ToLower() ||
-                        u.NormalizedUserName.ToLower() == userName.ToLower());
-                }
-
-                // الطريقة 3: جرب مع الـ Domain
-                if (appUser == null && !string.IsNullOrEmpty(windowsUserName))
-                {
-                    var dbContext = userManager.Users;
-                    appUser = dbContext.FirstOrDefault(u =>
-                        u.UserName.ToLower() == windowsUserName.ToLower());
+                        u.NormalizedUserName.ToLower() == userName.ToUpper());
                 }
 
                 if (appUser != null)
                 {
-                    // ✅ تسجيل الدخول
+                    // ✅ تسجيل الدخول تلقائياً
                     await signInManager.SignInAsync(appUser, isPersistent: false);
                     return Redirect(returnUrl ?? "/");
                 }
                 else
                 {
-                    // ❌ المستخدم غير موجود - جمع معلومات للتصحيح
-                    var dbContext = userManager.Users;
-                    var allUsers = dbContext.Select(u => u.UserName).Take(10).ToList();
+                    // ❌ المستخدم غير موجود في الجدول
+                    var allUsers = userManager.Users
+                        .Select(u => u.UserName)
+                        .Take(10)
+                        .ToList();
 
-                    ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في جدول AspNetUsers";
-                    ViewBag.UserName = userName;
-                    ViewBag.FullUserName = windowsUserName;
-                    ViewBag.ExistingUsers = string.Join(", ", allUsers);
+                    ViewBag.ErrorMessage = $"❌ المستخدم '{userName}' غير موجود في جدول AspNetUsers";
+                    ViewBag.SearchedUserName = userName;
+                    ViewBag.ExistingUsers = allUsers.Count > 0
+                        ? string.Join(", ", allUsers)
+                        : "لا يوجد مستخدمين في الجدول";
+
                     ViewBag.SqlQuery = $@"
--- تحقق من وجود المستخدم:
-SELECT UserName, NormalizedUserName FROM AspNetUsers WHERE LOWER(UserName) = '{userName.ToLower()}';
+-- ✅ للتحقق من وجود المستخدم في Oracle:
+SELECT ""UserName"", ""NormalizedUserName"", ""UserType"" 
+FROM ""AspNetUsers"" 
+WHERE LOWER(""UserName"") = LOWER('{userName}');
 
--- لإضافة المستخدم:
-INSERT INTO AspNetUsers (
-    Id, UserName, NormalizedUserName, 
-    PhoneNum, BranchId, UserType, 
-    EmailConfirmed, PhoneNumberConfirmed, 
-    TwoFactorEnabled, LockoutEnabled, AccessFailedCount
+-- ✅ لإضافة المستخدم في Oracle:
+INSERT INTO ""AspNetUsers"" (
+    ""Id"", 
+    ""UserName"", 
+    ""NormalizedUserName"", 
+    ""PhoneNum"", 
+    ""BranchId"", 
+    ""UserType"", 
+    ""EmailConfirmed"", 
+    ""PhoneNumberConfirmed"", 
+    ""TwoFactorEnabled"", 
+    ""LockoutEnabled"", 
+    ""AccessFailedCount""
 ) VALUES (
     SYS_GUID(), 
     '{userName}', 
     '{userName.ToUpper()}', 
-    '', '', 1, 
-    0, 0, 0, 0, 0
+    '', 
+    '', 
+    1, 
+    0, 
+    0, 
+    0, 
+    0, 
+    0
 );
-COMMIT;";
+COMMIT;
+
+-- ✅ للتحقق من جميع المستخدمين:
+SELECT ""UserName"" FROM ""AspNetUsers"";";
+
                     return View("AccessDenied");
                 }
             }
             catch (Exception ex)
             {
                 ViewBag.ErrorMessage = $"❌ خطأ: {ex.Message}";
+                ViewBag.StackTrace = ex.StackTrace;
                 return View("AccessDenied");
             }
         }
