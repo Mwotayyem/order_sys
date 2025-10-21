@@ -81,7 +81,7 @@ namespace MCE_Electronic_Orders
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
 
-            services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
+            //services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
 
             // إعدادات ملفات تعريف الارتباط للهوية
             services.ConfigureApplicationCookie(options =>
@@ -156,11 +156,11 @@ namespace MCE_Electronic_Orders
                 opts.SignInScheme = IdentityConstants.ExternalScheme;
             });
 
-            services.AddAuthentication(options =>
-            {
-                options.DefaultScheme = NegotiateDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = NegotiateDefaults.AuthenticationScheme;
-            }).AddNegotiate();
+            //services.AddAuthentication(options =>
+            //{
+            //    options.DefaultScheme = NegotiateDefaults.AuthenticationScheme;
+            //    options.DefaultChallengeScheme = NegotiateDefaults.AuthenticationScheme;
+            //}).AddNegotiate();
 
             /*services.Configure<IdentityOptions>(opts =>
             {
@@ -201,7 +201,7 @@ namespace MCE_Electronic_Orders
             app.UseAuthentication();
             app.UseAuthorization();
 
-            app.UseUserRoleMiddleware();
+            //app.UseUserRoleMiddleware();
 
             app.UseEndpoints(endpoints =>
             {
