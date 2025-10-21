@@ -54,6 +54,7 @@
                 <div class="card-body">
                     <div class="dropdown-search">
                         <input type="text" id="marketSearch" class="form-control" placeholder="ابحث عن السوق...">
+
                         <input type="hidden" id="marketDropdown" value="">
                         <div id="marketOptions" class="dropdown-options">
                             @foreach (var market in Model.Markets)
@@ -143,43 +144,238 @@
     <script src="~/js/jquery-3.6.0.min.js"></script>
     <script src="~/dashboard/js/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/font-awesome.min.js"></script>
+
     <script>
-        $(document).ready(function () {
-            // تحميل المواد
-            $('#loadItemsBtn').click(function () {
+        $(function () {
+            // ==========================
+            // CSS تحسينات تُضاف ديناميكياً
+            // ==========================
+            $('<style>').prop('type', 'text/css').html(`
+                .dropdown-option { padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; transition: background-color 0.15s; }
+                .dropdown-option:hover, .dropdown-option.highlighted { background-color: #007bff; color: white; }
+                .dropdown-options { max-height: 250px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; background: white; position: absolute; width: 100%; z-index: 1000; box-shadow: 0 4px 8px rgba(0,0,0,0.08); display: none; }
+                .dropdown-search { position: relative; }
+                .selected-field { border-color: #28a745 !important; background-color: #f8fff9 !important; }
+                .no-results { padding: 10px; text-align: center; color: #999; font-style: italic; }
+                .mini-alert { position: absolute; background-color: #28a745; color: white; padding: 5px 10px; border-radius: 4px; font-size: 12px; z-index: 10000; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+                .is-valid { border-color: #198754 !important; box-shadow: 0 0 0 0.2rem rgba(25,135,84,.25) !important; }
+                .is-invalid { border-color: #dc3545 !important; box-shadow: 0 0 0 0.2rem rgba(220,53,69,.25) !important; }
+                @@media print { .no-print, .alert { display: none !important; } }
+                .loading { cursor: progress; }
+            `).appendTo('head');
+
+            // ==========================
+            // دوال المساعدة: showAlert و showMiniAlert
+            // ==========================
+            function showAlert(message, type) {
+                const alertTypes = { 'success': 'alert-success', 'error': 'alert-danger', 'warning': 'alert-warning', 'info': 'alert-info' };
+                const icons = { 'success': 'fas fa-check-circle', 'error': 'fas fa-exclamation-triangle', 'warning': 'fas fa-exclamation-circle', 'info': 'fas fa-info-circle' };
+                const alertClass = alertTypes[type] || 'alert-info';
+                const icon = icons[type] || 'fas fa-info-circle';
+
+                // إزالة الرسائل السابقة
+                $('.custom-floating-alert').remove();
+
+                const alertHtml = $(`
+                    <div class="custom-floating-alert alert ${alertClass} alert-dismissible fade show no-print" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 99999; max-width: 420px; box-shadow: 0 4px 8px rgba(0,0,0,0.12);">
+                        <i class="${icon} me-2"></i><span class="msg"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `);
+                alertHtml.find('.msg').text(' ' + message);
+                $('body').prepend(alertHtml);
+
+                setTimeout(function() { alertHtml.fadeOut(350, function(){ $(this).remove(); }); }, 5000);
+            }
+
+            function showMiniAlert(element, message) {
+                const pos = $(element).offset();
+                const alert = $('<div class="mini-alert">' + message + '</div>');
+                alert.css({ top: pos.top - 30, left: pos.left, position: 'absolute' });
+                $('body').append(alert);
+                setTimeout(function() { alert.fadeOut(300, function(){ $(this).remove(); }); }, 1200);
+            }
+
+            // ==========================
+            // إعداد البحث المحسّن للقوائم (supplier, store, market)
+            // ==========================
+            function setupEnhancedDropdownSearch(searchInputId, optionsId, hiddenInputId, nextInputId = null) {
+                const $search = $('#' + searchInputId);
+                const $options = $('#' + optionsId);
+                const $hidden = $('#' + hiddenInputId);
+                let isOpen = false;
+                let selectedIndex = -1;
+
+                // helper: filter and show/hide options
+                function filterOptions() {
+                    const term = $search.val().toLowerCase();
+                    let visible = 0;
+                    $options.find('.dropdown-option').each(function () {
+                        const txt = $(this).text().toLowerCase();
+                        if (term === '' || txt.indexOf(term) !== -1) { $(this).show(); visible++; } else { $(this).hide(); }
+                    });
+                    $options.find('.no-results').remove();
+                    if (visible === 0 && term.length > 0) {
+                        $options.append('<div class="no-results">لا توجد نتائج</div>');
+                    }
+                    if (visible > 0) {
+                        $options.show();
+                        isOpen = true;
+                    } else {
+                        $options.show(); // still show to display "لا توجد نتائج"
+                        isOpen = true;
+                    }
+                }
+
+                // عرض القائمة عند التركيز أو النقر
+                $search.on('focus click', function (e) {
+                    filterOptions();
+                    $options.show();
+                    isOpen = true;
+                });
+
+                // كتابة: فلترة وخيار أول محدد
+                $search.on('input', function () {
+                    filterOptions();
+                    const visible = $options.find('.dropdown-option:visible');
+                    if (visible.length > 0) { selectedIndex = 0; highlightOption(); } else { selectedIndex = -1; }
+                    $hidden.val(''); // مسح القيمة المخفية مؤقتاً عند الكتابة
+                });
+
+                // التعامل مع مفاتيح الكيبورد
+                $search.on('keydown', function (e) {
+                    const visible = $options.find('.dropdown-option:visible');
+                    if (!isOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                        filterOptions(); $options.show(); isOpen = true;
+                    }
+
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (visible.length > 0) {
+                            selectedIndex = Math.min(selectedIndex + 1, visible.length - 1);
+                            highlightOption();
+                            scrollToOption();
+                        }
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (visible.length > 0) {
+                            selectedIndex = Math.max(selectedIndex - 1, 0);
+                            highlightOption();
+                            scrollToOption();
+                        }
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (isOpen && visible.length > 0) {
+                            // اختيار المحدد أو الأول
+                            const $toSelect = (selectedIndex >= 0 && selectedIndex < visible.length) ? visible.eq(selectedIndex) : visible.eq(0);
+                            selectOption($toSelect);
+                        } else {
+                            // لو لا توجد خيارات مرئية ولا نريد اختيار، ننتقل للحقل التالي فقط إن كان هناك قيمة مخفية
+                            if ($hidden.val() && nextInputId) {
+                                $('#' + nextInputId).focus();
+                            } else if (!nextInputId && $hidden.val()) {
+                                // آخر حقل: تركيز على زر التحميل
+                                $('#loadItemsBtn').focus();
+                            }
+                        }
+                    } else if (e.key === 'Escape') {
+                        $options.hide(); isOpen = false; selectedIndex = -1;
+                    }
+                });
+
+                // ضغط بالماوس على خيار
+                $options.on('click', '.dropdown-option', function () {
+                    selectOption($(this));
+                });
+
+                // ماوس فوق الخيار: تعيّن المحدد
+                $options.on('mouseenter', '.dropdown-option', function () {
+                    $options.find('.dropdown-option').removeClass('highlighted');
+                    $(this).addClass('highlighted');
+                    selectedIndex = $options.find('.dropdown-option:visible').index(this);
+                });
+
+                // إزالة القيمة المخفية إن مسح المستخدم المحتوى
+                $search.on('keydown', function (e) {
+                    if ((e.key === 'Backspace' || e.key === 'Delete') && $search.val().trim() === '') {
+                        $hidden.val(''); $search.removeClass('selected-field');
+                    }
+                });
+
+                // عند فقدان التركيز: إخفاء بعد تأخير قليل للسماح للنقرات بالعمل
+                $search.on('blur', function () { setTimeout(function () { $options.hide(); isOpen = false; selectedIndex = -1; }, 180); });
+
+                // تحديد الخيار: تعبئة الحقول، إخفاء القائمة، تفعل change على المخفي
+                function selectOption($opt) {
+                    const value = $opt.data('value');
+                    const text = $opt.text().trim();
+                    $search.val(text);
+                    $hidden.val(value);
+                    $options.hide();
+                    isOpen = false;
+                    selectedIndex = -1;
+                    $search.addClass('selected-field');
+                    $hidden.trigger('change');
+                    showMiniAlert($search, 'تم الاختيار ✓');
+
+                    // بعد الاختيار الانتقال للحقل التالي إن وُجد
+                    if (nextInputId) {
+                        $('#' + nextInputId).focus();
+                    } else {
+                        $('#loadItemsBtn').focus();
+                    }
+                }
+
+                function highlightOption() {
+                    const visible = $options.find('.dropdown-option:visible');
+                    $options.find('.dropdown-option').removeClass('highlighted');
+                    if (selectedIndex >= 0 && selectedIndex < visible.length) visible.eq(selectedIndex).addClass('highlighted');
+                }
+
+                function scrollToOption() {
+                    const visible = $options.find('.dropdown-option:visible');
+                    if (selectedIndex >= 0 && selectedIndex < visible.length) {
+                        const opt = visible.eq(selectedIndex);
+                        const top = opt.position().top;
+                        const h = opt.outerHeight();
+                        const ch = $options.height();
+                        const st = $options.scrollTop();
+                        if (top < 0) $options.scrollTop(st + top);
+                        else if (top + h > ch) $options.scrollTop(st + top + h - ch);
+                    }
+                }
+            }
+
+            // تهيئة الحقول الثلاثة وتسلسل الحقول
+            setupEnhancedDropdownSearch('supplierSearch', 'supplierOptions', 'supplierDropdown', 'storeSearch');
+            setupEnhancedDropdownSearch('storeSearch', 'storeOptions', 'storeDropdown', 'marketSearch');
+            setupEnhancedDropdownSearch('marketSearch', 'marketOptions', 'marketDropdown', null);
+
+            // إخفاء القوائم عند النقر خارج المنطقة
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('.dropdown-search').length) {
+                    $('.dropdown-options').hide();
+                }
+            });
+
+            // ==========================
+            // وظائف أزرار التحميل و Reset
+            // ==========================
+            $('#loadItemsBtn').off('click').on('click', function () {
                 var supplierId = $('#supplierDropdown').val();
                 var storeNo = $('#storeDropdown').val();
                 var marketNo = $('#marketDropdown').val();
 
-                // التحقق من الحقول المطلوبة
-                if (!supplierId) {
-                    showAlert("يرجى اختيار شركة أولاً", "warning");
-                    $('#supplierDropdown').focus();
-                    return;
-                }
+                if (!supplierId) { showAlert("يرجى اختيار شركة أولاً", "warning"); $('#supplierSearch').focus(); return; }
+                if (!storeNo) { showAlert("يرجى اختيار مستودع أولاً", "warning"); $('#storeSearch').focus(); return; }
+                if (!marketNo) { showAlert("يرجى اختيار سوق أولاً", "warning"); $('#marketSearch').focus(); return; }
 
-                if (!storeNo) {
-                    showAlert("يرجى اختيار مستودع أولاً", "warning");
-                    $('#storeDropdown').focus();
-                    return;
-                }
-
-                if (!marketNo) {
-                    showAlert("يرجى اختيار سوق أولاً", "warning");
-                    $('#marketDropdown').focus();
-                    return;
-                }
-
-                // تعطيل الزر وإظهار تحميل
                 var btn = $(this);
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحميل...');
 
-                // إظهار تحميل في الحاوية
                 $('#itemsContainer').html(`
                     <div class="text-center p-4">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">جاري التحميل...</span>
-                        </div>
+                        <div class="spinner-border" role="status"><span class="visually-hidden">جاري التحميل...</span></div>
                         <p class="mt-2">جاري تحميل المواد...</p>
                     </div>
                 `);
@@ -187,19 +383,11 @@
                 $.ajax({
                     url: '/Supplier/LoadItems',
                     method: 'POST',
-                    data: {
-                        supplierId: supplierId,
-                        storeNo: storeNo,
-                        marketNo: marketNo
-                    },
+                    data: { supplierId: supplierId, storeNo: storeNo, marketNo: marketNo },
                     success: function (result) {
                         $('#itemsContainer').html(result);
                         showAlert("تم تحميل المواد بنجاح", "success");
-
-                        // التمرير إلى النتائج
-                        $('html, body').animate({
-                            scrollTop: $('#itemsContainer').offset().top - 20
-                        }, 500);
+                        $('html, body').animate({ scrollTop: $('#itemsContainer').offset().top - 20 }, 500);
                     },
                     error: function (xhr, status, error) {
                         console.error('Error loading items:', error);
@@ -211,144 +399,110 @@
                             </div>
                         `);
                     },
-                    complete: function() {
-                        // إعادة تفعيل الزر
+                    complete: function () {
                         btn.prop('disabled', false).html('<i class="fas fa-search"></i> عرض المواد');
                     }
                 });
             });
 
-            // إعادة تعيين النموذج
-            $('#resetBtn').click(function() {
-                $('#supplierDropdown').val('');
-                $('#storeDropdown').val('');
-                $('#marketDropdown').val('');
+            $('#resetBtn').off('click').on('click', function () {
+                $('#supplierSearch, #storeSearch, #marketSearch').val('').removeClass('selected-field');
+                $('#supplierDropdown, #storeDropdown, #marketDropdown').val('');
                 $('#marketDropdownForReceipt').val('');
                 $('#receiptInput').val('');
                 $('#itemsContainer').html('');
                 $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
                 showAlert("تم إعادة تعيين النموذج", "info");
+                $('#supplierSearch').focus();
             });
 
-            // تفعيل أزرار الاستعلام والطباعة (تحديث للدعم البحث بالسوق فقط)
+            // تغيير حالة زر التحميل بصرياً عند تغيير المخفي
+            $('#supplierDropdown, #storeDropdown, #marketDropdown').on('change', function () {
+                const supplierId = $('#supplierDropdown').val();
+                const storeNo = $('#storeDropdown').val();
+                const marketNo = $('#marketDropdown').val();
+                if (supplierId && storeNo && marketNo) $('#loadItemsBtn').removeClass('btn-primary').addClass('btn-success');
+                else $('#loadItemsBtn').removeClass('btn-success').addClass('btn-primary');
+            });
+
+            // ==========================
+            // تحسينات حقل رقم الوصل والاستعلام والطباعة
+            // ==========================
+            // السماح بأرقام فقط في رقم الوصل
+            $('#receiptInput').on('input', function () { this.value = this.value.replace(/[^0-9]/g, ''); });
+
+            // تمكين أزرار البحث والطباعة حسب القيم (updated rules)
             $('#receiptInput, #marketDropdownForReceipt').on('input change', function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
-
-                // تمكين الأزرار إذا كان السوق محدد و (رقم الوصل 4 أرقام أو فارغ)
-                       if (market && (receipt.length >= 1 && receipt.length <= 6 || receipt.length === 0)) {
-            $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', false);
-        } else {
-            $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
-        }
-
-            });
-
-            // التأكد من إدخال أرقام فقط في حقل رقم الوصل
-            $('#receiptInput').on('input', function() {
-                this.value = this.value.replace(/[^0-9]/g, '');
-            });
-
-            // عند الضغط على زر الاستعلام (تحديث للدعم البحث بالسوق فقط)
-                   $('#searchReceiptBtn').click(function () {
-            const receipt = $('#receiptInput').val();
-            const market = $('#marketDropdownForReceipt').val();
-
-            if (!market) {
-                showAlert('يرجى اختيار السوق', 'warning');
-                return;
-            }
-
-                  if (receipt && (receipt.length < 1 || receipt.length > 6)) {
-            showAlert('أدخل رقم الوصل بين 1 و 6 أرقام أو اتركه فارغاً للبحث في كل الوصولات', 'warning');
-            return;
-        }
-
-
-            const btn = $(this);
-            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
-
-            // إظهار الحاوية في حالة كانت مخفية
-            $('#itemsContainer').show();
-
-            $.ajax({
-                url: '/Supplier/SearchReceipt',
-                type: 'POST',
-                data: {
-                    last4Digits: receipt || '',
-                    marketCode: market
-                },
-                success: function (html) {
-                    $('#itemsContainer').html(html);
-
-                    const errorDiv = $('#itemsContainer').find('#searchError');
-                    if (errorDiv.length > 0) {
-                        // وصل غير موجود
-                        showAlert(errorDiv.data('msg'), 'warning');
-                    } else {
-                        // التحقق من وجود h2 بلون أحمر (الوصولات الملغية أو المحولة)
-                        const warningHeader = $('#itemsContainer').find('h2[style*="color: #dc3545"]');
-                        if (warningHeader.length > 0) {
-                            // وصل موجود لكن غير نشط
-                            const headerText = warningHeader.text().trim();
-
-                            if (headerText.includes('ملغي')) {
-                                if (receipt) {
-                                    showAlert('تم العثور على الوصل - الوصل ملغي مسبقاً', 'warning');
-                                } else {
-                                    showAlert('تم عرض الوصولات - تحتوي على وصولات ملغية', 'warning');
-                                }
-                            } else if (headerText.includes('محول') || headerText.includes('فاتورة')) {
-                                if (receipt) {
-                                    showAlert('تم العثور على الوصل - محول إلى فاتورة', 'info');
-                                } else {
-                                    showAlert('تم عرض الوصولات - تحتوي على وصولات محولة لفواتير', 'info');
-                                }
-                            } else {
-                                if (receipt) {
-                                    showAlert('تم العثور على الوصل مع ملاحظات', 'warning');
-                                } else {
-                                    showAlert('تم عرض الوصولات مع ملاحظات', 'warning');
-                                }
-                            }
-                        } else {
-                            // وصل نشط
-                            if (receipt) {
-                                showAlert('تم العثور على الوصل النشط', 'success');
-                            } else {
-                                showAlert('تم عرض جميع وصولات السوق النشطة', 'success');
-                            }
-                        }
-                    }
-
-                    $('html, body').animate({
-                        scrollTop: $('#itemsContainer').offset().top - 20
-                    }, 500);
-                },
-                error: function () {
-                    showAlert('حدث خطأ أثناء الاستعلام', 'error');
-                },
-                complete: function() {
-                    btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل');
+                // تمكين إذا السوق محدد و (رقم الوصل بين 1 و 6 أو فارغ)
+                if (market && ((receipt.length >= 1 && receipt.length <= 6) || receipt.length === 0)) {
+                    $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', false);
+                } else {
+                    $('#searchReceiptBtn, #printReceiptBtn').prop('disabled', true);
                 }
             });
-        });
 
-            // عند الضغط على زر الطباعة المباشرة (تحديث للدعم البحث بالسوق فقط)
-            $('#printReceiptBtn').click(function () {
+            // تحسين التحقق البصري أثناء الكتابة
+            $('#receiptInput').on('keyup', function () {
+                const value = $(this).val();
+                if ((value.length >= 1 && value.length <= 6) || value.length === 0) { $(this).addClass('is-valid').removeClass('is-invalid'); }
+                else { $(this).addClass('is-invalid').removeClass('is-valid'); }
+            });
+
+            // زر الاستعلام
+            $('#searchReceiptBtn').off('click').on('click', function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
-                 var storeNo = $('#storeDropdown').val(); // الحصول على رقم المستودع المختار
-                if (!market) {
-                    showAlert('يرجى اختيار السوق', 'warning');
-                    return;
-                }
-                        // التحقق من رقم الوصل (يجب أن يكون فارغ أو بين 1 و 6 أرقام)
-        if (receipt && (receipt.length < 1 || receipt.length > 6)) {
-            showAlert('أدخل رقم الوصل من 1 إلى 6 أرقام أو اتركه فارغاً', 'warning');
-            return;
-        }
 
+                if (!market) { showAlert('يرجى اختيار السوق', 'warning'); return; }
+                if (receipt && (receipt.length < 1 || receipt.length > 6)) { showAlert('أدخل رقم الوصل بين 1 و 6 أرقام أو اتركه فارغاً للبحث في كل الوصولات', 'warning'); return; }
+
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري البحث...');
+                $('#itemsContainer').show();
+
+                $.ajax({
+                    url: '/Supplier/SearchReceipt',
+                    type: 'POST',
+                    data: { last4Digits: receipt || '', marketCode: market },
+                    success: function (html) {
+                        $('#itemsContainer').html(html);
+
+                        const errorDiv = $('#itemsContainer').find('#searchError');
+                        if (errorDiv.length > 0) {
+                            showAlert(errorDiv.data('msg') || 'وصل غير موجود', 'warning');
+                        } else {
+                            const warningHeader = $('#itemsContainer').find('h2[style*="color: #dc3545"]');
+                            if (warningHeader.length > 0) {
+                                const headerText = warningHeader.text().trim();
+                                if (headerText.includes('ملغي')) {
+                                    showAlert(receipt ? 'تم العثور على الوصل - الوصل ملغي مسبقاً' : 'تم عرض الوصولات - تحتوي على وصولات ملغية', 'warning');
+                                } else if (headerText.includes('محول') || headerText.includes('فاتورة')) {
+                                    showAlert(receipt ? 'تم العثور على الوصل - محول إلى فاتورة' : 'تم عرض الوصولات - تحتوي على وصولات محولة لفواتير', 'info');
+                                } else {
+                                    showAlert(receipt ? 'تم العثور على الوصل مع ملاحظات' : 'تم عرض الوصولات مع ملاحظات', 'warning');
+                                }
+                            } else {
+                                showAlert(receipt ? 'تم العثور على الوصل النشط' : 'تم عرض جميع وصولات السوق النشطة', 'success');
+                            }
+                        }
+
+                        $('html, body').animate({ scrollTop: $('#itemsContainer').offset().top - 20 }, 500);
+                    },
+                    error: function () { showAlert('حدث خطأ أثناء الاستعلام', 'error'); },
+                    complete: function () { btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل'); }
+                });
+            });
+
+            // زر الطباعة المباشرة
+            $('#printReceiptBtn').off('click').on('click', function () {
+                const receipt = $('#receiptInput').val();
+                const market = $('#marketDropdownForReceipt').val();
+                const storeNo = $('#storeDropdown').val();
+
+                if (!market) { showAlert('يرجى اختيار السوق', 'warning'); return; }
+                if (receipt && (receipt.length < 1 || receipt.length > 6)) { showAlert('أدخل رقم الوصل من 1 إلى 6 أرقام أو اتركه فارغاً', 'warning'); return; }
 
                 const btn = $(this);
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحضير للطباعة...');
@@ -356,286 +510,72 @@
                 $.ajax({
                     url: '/Supplier/PrintReceipt',
                     type: 'POST',
-                    data: {
-                        receiptNo: receipt || '', // إرسال قيمة فارغة إذا لم يدخل رقم
-                        marketCode: market,
-                         storeNo: storeNo  // إضافة رقم المستودع
-                    },
+                    data: { receiptNo: receipt || '', marketCode: market, storeNo: storeNo },
                     success: function (html) {
-                        // التحقق من وجود خطأ في الاستجابة
                         if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
                             $('#itemsContainer').html(html);
                             showAlert('تم العثور على خطأ في البيانات أو لم يتم العثور على الوصل', 'error');
                         } else {
-                            // فتح نافذة طباعة جديدة
                             const printWindow = window.open('', '_blank', 'width=900,height=700');
                             printWindow.document.write(html);
                             printWindow.document.close();
 
-                            // إضافة معالج الأحداث للرسائل من نافذة الطباعة
-                            window.addEventListener('message', function(event) {
-                                console.log('Message received:', event.data);
-
+                            window.addEventListener('message', function (event) {
                                 if (event.data && event.data.type === 'printAlert') {
-                                    // عرض الرسالة المناسبة
-                                    if (event.data.isRepeatPrint) {
-                                        showAlert(event.data.message, 'warning');
-                                    } else {
-                                        showAlert(event.data.message, 'success');
-                                    }
+                                    if (event.data.isRepeatPrint) showAlert(event.data.message, 'warning');
+                                    else showAlert(event.data.message, 'success');
                                 }
                             }, { once: true });
 
-                            // كحل احتياطي، إظهار رسالة عامة بعد 2 ثانية
-                            setTimeout(function() {
-                                if (!window.alertShown) {
-                                    showAlert('تم تحضير الوصل للطباعة', 'success');
-                                }
+                            setTimeout(function () {
+                                if (!window.alertShown) showAlert('تم تحضير الوصل للطباعة', 'success');
                             }, 2000);
                         }
                     },
-                    error: function (xhr, status, error) {
-                        console.error('Print error:', error);
+                    error: function (xhr) {
+                        console.error('Print error:', xhr);
                         let errorMessage = 'حدث خطأ أثناء طباعة الوصل';
-                        if (xhr.status === 404) {
-                            errorMessage = 'لم يتم العثور على الوصل المطلوب';
-                        } else if (xhr.status === 500) {
-                            errorMessage = 'هذه الوصل ملغي او تم تحويله الى فاتورة مسبقاً';
-                        } else if (xhr.status === 0) {
-                            errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
-                        }
+                        if (xhr.status === 404) errorMessage = 'لم يتم العثور على الوصل المطلوب';
+                        else if (xhr.status === 500) errorMessage = 'هذه الوصل ملغي او تم تحويله الى فاتورة مسبقاً';
+                        else if (xhr.status === 0) errorMessage = 'خطأ في الاتصال - تحقق من الشبكة';
                         showAlert(errorMessage, 'error');
                     },
-                    complete: function() {
-                        btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة');
-                    }
+                    complete: function () { btn.prop('disabled', false).html('<i class="fas fa-print"></i> طباعة مباشرة'); }
                 });
             });
 
-            window.addEventListener('message', function(event) {
-                console.log('Global message handler:', event.data);
-
+            // استقبال رسائل من نافذة الطباعة
+            window.addEventListener('message', function (event) {
                 if (event.data && event.data.type === 'printAlert') {
                     window.alertShown = true;
-
-                    // عرض الرسالة المناسبة
-                    if (event.data.isRepeatPrint) {
-                        showAlert(event.data.message, 'warning');
-                    } else {
-                        showAlert(event.data.message, 'success');
-                    }
+                    if (event.data.isRepeatPrint) showAlert(event.data.message, 'warning');
+                    else showAlert(event.data.message, 'success');
                 }
             });
 
-            // دالة إظهار الرسائل
-            function showAlert(message, type) {
-                console.log('Showing alert:', message, type);
+            // مؤشر تحميل عام أثناء AJAX
+            $(document).on('ajaxStart', function () { $('body').addClass('loading'); }).on('ajaxStop', function () { $('body').removeClass('loading'); });
 
-                const alertTypes = {
-                    'success': 'alert-success',
-                    'error': 'alert-danger',
-                    'warning': 'alert-warning',
-                    'info': 'alert-info'
-                };
-
-                const alertClass = alertTypes[type] || 'alert-info';
-                const icons = {
-                    'success': 'fas fa-check-circle',
-                    'error': 'fas fa-exclamation-triangle',
-                    'warning': 'fas fa-exclamation-circle',
-                    'info': 'fas fa-info-circle'
-                };
-
-                const icon = icons[type] || 'fas fa-info-circle';
-
-                const alertHtml = `
-                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
-                        <i class="${icon}"></i> ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                `;
-
-                // إزالة الرسائل السابقة
-                $('.alert').remove();
-
-                // إضافة الرسالة الجديدة
-                $('body').prepend(alertHtml);
-
-                // إزالة الرسالة تلقائياً بعد 5 ثوانٍ
-                setTimeout(function() {
-                    $('.alert').fadeOut('slow', function() {
-                        $(this).remove();
-                    });
-                }, 5000);
+            // ==========================
+            // تهيئة select2 إن وُجد عنصر marketDropdownForReceipt
+            // ==========================
+            if ($.fn.select2) {
+                $('#marketDropdownForReceipt').select2({ placeholder: "-- اختر السوق --", allowClear: true, width: '100%' });
             }
 
-            // تحسين تجربة المستخدم - تفعيل الزر عند تغيير الاختيارات
-            $('#supplierDropdown, #storeDropdown, #marketDropdown').change(function() {
-                const supplierId = $('#supplierDropdown').val();
-                const storeNo = $('#storeDropdown').val();
-                const marketNo = $('#marketDropdown').val();
+            // ==========================
+            // تنفيذ إعداد البحث الأساسي (لتماشي مع الـ server-side hidden inputs)
+            // ==========================
+            // (هنا نفترض أن HTML يحتوي على عناصر options مسبقة كما وضعت في View)
+            // setupEnhancedDropdownSearch() رابط بالفعل إلى عناصر DOM المذكورة أعلاه
 
-                if (supplierId && storeNo && marketNo) {
-                    $('#loadItemsBtn').removeClass('btn-primary').addClass('btn-success');
-                } else {
-                    $('#loadItemsBtn').removeClass('btn-success').addClass('btn-primary');
-                }
-            });
-
-            // تحسين حقل إدخال رقم الوصل
-            $('#receiptInput').on('keyup', function() {
-                const value = $(this).val();
-                    if ((value.length >= 1 && value.length <= 6) || value.length === 0) {
-            $(this).addClass('is-valid').removeClass('is-invalid');
-        } else {
-            $(this).addClass('is-invalid').removeClass('is-valid');
-        }
-
-            });
-
-            // تحسين تفاعل قوائم الاختيار
-            $('#marketDropdownForReceipt').change(function() {
-                const market = $(this).val();
-                const receipt = $('#receiptInput').val();
-
-                if (market && (receipt.length === 4 || receipt.length === 0)) {
-                    $('#searchReceiptBtn, #printReceiptBtn')
-                        .removeClass('btn-secondary')
-                        .addClass('btn-info btn-success');
-                } else {
-                    $('#searchReceiptBtn, #printReceiptBtn')
-                        .removeClass('btn-info btn-success')
-                        .addClass('btn-secondary');
-                }
-            });
-
-            // إضافة دعم للضغط على Enter
-            $('#receiptInput').keypress(function(e) {
-                if (e.which === 13) { // Enter key
-                    const receipt = $(this).val();
-                    const market = $('#marketDropdownForReceipt').val();
-
-                    if (market && (receipt.length === 4 || receipt.length === 0)) {
-                        $('#searchReceiptBtn').click();
-                    }
-                }
-            });
-
-            // تحسين عرض النتائج
-            $(document).on('ajaxStart', function() {
-                $('body').addClass('loading');
-            }).on('ajaxStop', function() {
-                $('body').removeClass('loading');
-            });
-
-            // إضافة تلميحات للمستخدم (محدثة)
+            // ==========================
+            // تقليل احتمال تصادم: تعيين عناوين مساعدة
+            // ==========================
             $('#receiptInput').attr('title', 'أدخل آخر 4 أرقام من رقم الوصل (مثال: 1234) أو اتركه فارغاً لعرض جميع الوصولات');
             $('#marketDropdownForReceipt').attr('title', 'اختر السوق المطلوب للاستعلام');
             $('#searchReceiptBtn').attr('title', 'البحث عن الوصل أو عرض جميع وصولات السوق');
             $('#printReceiptBtn').attr('title', 'طباعة الوصل مباشرة بدون عرض التفاصيل');
-
-            // إضافة CSS للتحسينات
-            $('<style>')
-                .prop('type', 'text/css')
-                .html(`
-                    .is-valid {
-                        border-color: #198754 !important;
-                        box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
-                    }
-                    .is-invalid {
-                        border-color: #dc3545 !important;
-                        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
-                    }
-                    .btn:disabled {
-                        opacity: 0.65;
-                        cursor: not-allowed;
-                    }
-                    .alert {
-                        position: fixed;
-                        top: 20px;
-                        right: 20px;
-                        z-index: 9999;
-                        max-width: 400px;
-                        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-                    }
-        @@media print {
-                        .no-print, .alert {
-                            display: none !important;
-                        }
-                    }
-                `)
-                .appendTo('head');
-
-        });
-
-        // وظائف البحث في القوائم المنسدلة
-        function setupDropdownSearch(searchInputId, optionsId, hiddenInputId) {
-            const searchInput = $(`#${searchInputId}`);
-            const optionsDiv = $(`#${optionsId}`);
-            const hiddenInput = $(`#${hiddenInputId}`);
-
-            // عرض الخيارات عند التركيز
-            searchInput.on('focus', function() {
-                optionsDiv.show();
-            });
-
-            // البحث في الخيارات
-            searchInput.on('input', function() {
-                const searchTerm = $(this).val().toLowerCase();
-                optionsDiv.find('.dropdown-option').each(function() {
-                    const text = $(this).text().toLowerCase();
-                    if (text.includes(searchTerm)) {
-                        $(this).show();
-                    } else {
-                        $(this).hide();
-                    }
-                });
-                optionsDiv.show();
-            });
-
-            // اختيار خيار
-            optionsDiv.on('click', '.dropdown-option', function() {
-                const value = $(this).data('value');
-                const text = $(this).text();
-
-                searchInput.val(text);
-                hiddenInput.val(value);
-                optionsDiv.hide();
-
-                // تشغيل حدث التغيير
-                hiddenInput.trigger('change');
-            });
-        }
-
-        // إعداد البحث لكل القوائم
-        setupDropdownSearch('supplierSearch', 'supplierOptions', 'supplierDropdown');
-        setupDropdownSearch('storeSearch', 'storeOptions', 'storeDropdown');
-        setupDropdownSearch('marketSearch', 'marketOptions', 'marketDropdown');
-
-        // إخفاء القوائم عند النقر خارجها
-        $(document).on('click', function(e) {
-            if (!$(e.target).closest('.dropdown-search').length) {
-                $('.dropdown-options').hide();
-            }
-        });
-
-        $(document).ready(function () {
-            $('#marketDropdownForReceipt').select2({
-                placeholder: "-- اختر السوق --",
-                allowClear: true,
-                width: '100%'
-            });
-        });
-
-        window.addEventListener('message', function(event) {
-            if (event.data.type === 'printAlert') {
-                // عرض الرسالة المناسبة
-                if (event.data.isRepeatPrint) {
-                    showAlert(event.data.message, 'warning');
-                } else {
-                    showAlert(event.data.message, 'success');
-                }
-            }
         });
     </script>
 }
