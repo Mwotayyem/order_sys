@@ -11,7 +11,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class HealthController : MCEController
+    public class HealthController : Controller
     {
         private readonly DatabaseConnectionChecker _connectionChecker;
 

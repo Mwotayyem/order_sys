@@ -13,7 +13,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class StoreCheckItemsCheckDtlsController : MCEController
+    public class StoreCheckItemsCheckDtlsController : Controller
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;

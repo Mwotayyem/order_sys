@@ -20,7 +20,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize(Roles = "admin")]
 
-    public class ItemPricesController : MCEController
+    public class ItemPricesController : Controller
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;

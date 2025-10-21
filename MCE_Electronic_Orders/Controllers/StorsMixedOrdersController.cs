@@ -18,7 +18,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "admin,comp,store,supply_inv")]
     [Authorize]
-    public class StorsMixedOrdersController : MCEController
+    public class StorsMixedOrdersController : Controller
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

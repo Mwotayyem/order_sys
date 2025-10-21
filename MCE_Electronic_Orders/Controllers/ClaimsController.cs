@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class ClaimsController : MCEController
+    public class ClaimsController : Controller
     {
         private UserManager<AppUser> userManager;
         private IAuthorizationService authService;

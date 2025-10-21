@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class LoginController : MCEController
+    public class LoginController : Controller
     {
         private UserManager<AppUser> userManager;
         public LoginController(UserManager<AppUser> userMgr)

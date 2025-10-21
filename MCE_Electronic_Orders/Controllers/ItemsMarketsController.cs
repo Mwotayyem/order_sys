@@ -14,7 +14,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ItemsMarketsController : MCEController
+    public class ItemsMarketsController : Controller
     {
         CookieOptions co = new CookieOptions();
         public string idmarket;

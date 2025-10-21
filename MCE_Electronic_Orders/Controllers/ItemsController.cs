@@ -14,7 +14,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ItemsController : MCEController
+    public class ItemsController : Controller
     {
         //List<ItemActive> ItemActive1 = new List<ItemActive>();
         private readonly IConfiguration _configuration;

@@ -10,7 +10,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OracleQueryController : MCEController
+    public class OracleQueryController : Controller
     {
         private readonly string _connectionString;
 

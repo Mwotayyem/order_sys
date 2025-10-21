@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class MepsController : MCEController
+    public class MepsController : Controller
     {
         private readonly IConfiguration _configuration;
         private readonly ModelContext _context;

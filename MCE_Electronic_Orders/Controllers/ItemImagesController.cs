@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
 
-    public class ItemImagesController : MCEController
+    public class ItemImagesController : Controller
     {
         private readonly ModelContext _context;
         private readonly IWebHostEnvironment webHostEnviroment;

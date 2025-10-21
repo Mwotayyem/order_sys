@@ -12,7 +12,7 @@ using MCE_Electronic_Orders;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Auth;
 
-public class StocktakingController : MCEController
+public class StocktakingController : Controller
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<StocktakingController> _logger;

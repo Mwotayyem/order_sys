@@ -10,7 +10,7 @@ using System.IO;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ConnToMarket : MCEController
+    public class ConnToMarket : Controller
     {
         private readonly IConfiguration _configuration;
 

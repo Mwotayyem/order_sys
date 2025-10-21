@@ -15,7 +15,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OfferRepoController : MCEController
+    public class OfferRepoController : Controller
     {
         private readonly string _connectionString;
         private readonly ILogger<OfferRepoController> _logger;

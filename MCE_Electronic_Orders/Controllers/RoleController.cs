@@ -11,7 +11,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize]
 
-    public class RoleController : MCEController
+    public class RoleController : Controller
     {
         private RoleManager<IdentityRole> roleManager;
         private UserManager<AppUser> userManager;

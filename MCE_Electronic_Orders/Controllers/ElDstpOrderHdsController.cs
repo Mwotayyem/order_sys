@@ -26,7 +26,7 @@ using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class ElDstpOrderHdsController : MCEController
+    public class ElDstpOrderHdsController : Controller
     {
         private readonly IConfiguration _configuration;
 

@@ -21,7 +21,7 @@ using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
 
-    public class Item_TransactionsController : MCEController
+    public class Item_TransactionsController : Controller
     {
         private readonly ILoggerFactory _loggerFactory;
 

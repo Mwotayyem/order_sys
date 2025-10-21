@@ -20,7 +20,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 [Route("Items")]
-public class ItemsController : MCEController
+public class ItemsController : Controller
 {
     private readonly string _connectionString;
     private readonly ILogger<ItemsController> _logger;

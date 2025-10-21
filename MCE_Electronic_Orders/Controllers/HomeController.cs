@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize] // إضافة Authorize للـ Controller بالكامل
-    public class HomeController : MCEController
+    public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
 

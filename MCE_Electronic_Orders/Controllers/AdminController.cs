@@ -10,7 +10,7 @@ using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class AdminController : MCEController
+    public class AdminController : Controller
     {
 
         private UserManager<AppUser> userManager;

@@ -16,7 +16,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class MarketSalesController : MCEController
+    public class MarketSalesController : Controller
     {
         private readonly IConfiguration _configuration;
 

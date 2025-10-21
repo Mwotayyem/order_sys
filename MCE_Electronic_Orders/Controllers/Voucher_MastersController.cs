@@ -18,7 +18,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "fin,market,trade,admin")]
     [Authorize]
-    public class Voucher_MastersController : MCEController
+    public class Voucher_MastersController : Controller
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

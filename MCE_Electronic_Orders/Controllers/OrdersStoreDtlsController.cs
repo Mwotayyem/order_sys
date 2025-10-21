@@ -10,7 +10,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OrdersStoreDtlsController : MCEController
+    public class OrdersStoreDtlsController : Controller
     {
         private readonly ModelContext _context;
 

@@ -13,7 +13,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class OffersAddController : MCEController
+    public class OffersAddController : Controller
     {
         private readonly ModelContext _context;
         private readonly IConfiguration _configuration;

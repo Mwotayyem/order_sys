@@ -9,7 +9,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
 
-    public class EmailController : MCEController
+    public class EmailController : Controller
     {
         private UserManager<AppUser> userManager;
         public EmailController(UserManager<AppUser> usrMgr)

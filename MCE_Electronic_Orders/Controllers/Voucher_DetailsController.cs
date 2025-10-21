@@ -10,7 +10,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class Voucher_DetailsController : MCEController
+    public class Voucher_DetailsController : Controller
     {
         private readonly ModelContext _context;
 

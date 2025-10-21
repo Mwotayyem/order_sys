@@ -21,7 +21,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
-    public class OrdersController : MCEController
+    public class OrdersController : Controller
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

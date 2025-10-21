@@ -15,7 +15,7 @@ using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class ReportsController : MCEController
+    public class ReportsController : Controller
     {
         private readonly ModelContext _context;
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();

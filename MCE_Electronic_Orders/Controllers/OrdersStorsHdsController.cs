@@ -15,7 +15,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "market,store,admin")]
     [Authorize]
-    public class OrdersStorsHdsController : MCEController
+    public class OrdersStorsHdsController : Controller
     {
         long Max;
         private readonly ModelContext _context;

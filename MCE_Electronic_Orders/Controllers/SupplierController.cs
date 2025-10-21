@@ -14,7 +14,7 @@
     using System.Threading.Tasks;
     using static MCE_Electronic_Orders.Controllers.ItemData;
 
-    public class SupplierController : MCEController
+    public class SupplierController : Controller
     {
         private readonly IConfiguration _configuration;
         private readonly UserManager<AppUser> _userManager;

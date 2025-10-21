@@ -13,7 +13,7 @@ namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize(Roles = "admin")]
 
-    public class MceStoresController : MCEController
+    public class MceStoresController : Controller
     {
         private readonly ModelContext _context;
 
