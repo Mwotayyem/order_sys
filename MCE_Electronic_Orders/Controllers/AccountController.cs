@@ -24,7 +24,6 @@ namespace MCE_Electronic_Orders.Controllers
             signInManager = signinMgr;
         }
 
-        // تسجيل الدخول التلقائي مع طرق متعددة للحصول على اسم المستخدم
         [AllowAnonymous]
         public async Task<IActionResult> Login(string returnUrl)
         {
@@ -37,159 +36,98 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 string userName = null;
-                string domainName = null;
-                string fullUserName = null;
-                var debugInfo = new Dictionary<string, string>();
 
-                // الطريقة الأولى: من HttpContext.User
-                if (HttpContext.User?.Identity?.IsAuthenticated == true)
-                {
-                    fullUserName = HttpContext.User.Identity.Name;
-                    debugInfo.Add("HttpContext.User.Identity.Name", fullUserName ?? "null");
-                }
+                // 🔹 الطريقة 1: جلب اسم المستخدم من Windows مباشرة
+                string windowsUserName = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
 
-                // الطريقة الثانية: من Server Variables عبر Request.ServerVariables (إذا كان متاحاً)
-                try
+                // سيعطي: MCE\mtaeem
+                if (!string.IsNullOrEmpty(windowsUserName))
                 {
-                    var serverVariables = HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IServerVariablesFeature>();
-                    if (serverVariables != null)
+                    if (windowsUserName.Contains("\\"))
                     {
-                        var remoteUser = serverVariables["REMOTE_USER"];
-                        var authUser = serverVariables["AUTH_USER"];
-                        var logonUser = serverVariables["LOGON_USER"];
-
-                        debugInfo.Add("REMOTE_USER", remoteUser ?? "null");
-                        debugInfo.Add("AUTH_USER", authUser ?? "null");
-                        debugInfo.Add("LOGON_USER", logonUser ?? "null");
-
-                        if (string.IsNullOrEmpty(fullUserName))
-                        {
-                            fullUserName = remoteUser ?? authUser ?? logonUser;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    debugInfo.Add("ServerVariables_Error", ex.Message);
-                }
-
-                // الطريقة الثالثة: من Headers
-                var headers = HttpContext.Request.Headers;
-                var headerKeys = new[] { "REMOTE_USER", "AUTH_USER", "LOGON_USER", "X-FORWARDED-USER", "X-USER" };
-
-                foreach (var key in headerKeys)
-                {
-                    if (headers.ContainsKey(key) && headers[key].Count > 0)
-                    {
-                        var value = headers[key].ToString();
-                        debugInfo.Add($"Header_{key}", value);
-                        if (string.IsNullOrEmpty(fullUserName) && !string.IsNullOrEmpty(value))
-                        {
-                            fullUserName = value;
-                        }
+                        // فصل الدومين عن اليوزر نيم
+                        userName = windowsUserName.Split('\\')[1].ToLower(); // mtaeem
                     }
                     else
                     {
-                        debugInfo.Add($"Header_{key}", "not found");
+                        userName = windowsUserName.ToLower();
                     }
                 }
 
-                // الطريقة الرابعة: من Windows Identity (إذا كان متاحاً)
-                try
-                {
-                    if (HttpContext.User.Identity is System.Security.Principal.WindowsIdentity windowsId)
-                    {
-                        debugInfo.Add("WindowsIdentity.Name", windowsId.Name ?? "null");
-                        debugInfo.Add("WindowsIdentity.AuthenticationType", windowsId.AuthenticationType ?? "null");
-
-                        if (string.IsNullOrEmpty(fullUserName))
-                        {
-                            fullUserName = windowsId.Name;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    debugInfo.Add("WindowsIdentity_Error", ex.Message);
-                }
-
-                // الطريقة الخامسة: من Environment كحل أخير (سيعطي معلومات السيرفر)
-                if (string.IsNullOrEmpty(fullUserName))
-                {
-                    fullUserName = $"{Environment.UserDomainName}\\{Environment.UserName}";
-                    debugInfo.Add("Environment_Warning", "استخدام معلومات السيرفر - قد لا تكون دقيقة");
-                }
-
-                debugInfo.Add("Final_FullUserName", fullUserName ?? "null");
-
-                // تحليل اسم المستخدم
-                if (!string.IsNullOrEmpty(fullUserName))
-                {
-                    if (fullUserName.Contains("\\"))
-                    {
-                        var parts = fullUserName.Split('\\');
-                        domainName = parts[0];
-                        userName = parts[1];
-                    }
-                    else if (fullUserName.Contains("@"))
-                    {
-                        var parts = fullUserName.Split('@');
-                        userName = parts[0];
-                        domainName = parts.Length > 1 ? parts[1] : "";
-                    }
-                    else
-                    {
-                        userName = fullUserName;
-                    }
-                }
-
-                // معلومات إضافية للتصحيح
-                ViewBag.DebugInfo = string.Join(", ", debugInfo.Select(kv => $"{kv.Key}: {kv.Value}"));
-                ViewBag.ServerVariables = debugInfo;
-
+                // 🔹 الطريقة 2: إذا فشلت الطريقة الأولى
                 if (string.IsNullOrEmpty(userName))
                 {
-                    ViewBag.ErrorMessage = "لا يمكن الحصول على معلومات المستخدم من أي مصدر متاح";
-                    ViewBag.TechnicalInfo = "جرب الحلول التالية:\n1. تفعيل Windows Authentication في IIS\n2. التأكد من انضمام الكمبيوتر للدومين\n3. استخدام Internet Explorer";
+                    userName = Environment.UserName.ToLower();
+                }
+
+                // التحقق من وجود اسم المستخدم
+                if (string.IsNullOrEmpty(userName))
+                {
+                    ViewBag.ErrorMessage = "❌ لا يمكن الحصول على اسم المستخدم";
                     return View("AccessDenied");
                 }
 
-                // البحث عن المستخدم في قاعدة البيانات
+                // 🔍 البحث عن المستخدم في قاعدة البيانات AspNetUsers
+                // الطريقة 1: البحث بـ FindByNameAsync (يبحث في NormalizedUserName)
                 AppUser appUser = await userManager.FindByNameAsync(userName);
+
+                // الطريقة 2: إذا لم يجده، ابحث مباشرة في الجدول
+                if (appUser == null)
+                {
+                    var dbContext = userManager.Users;
+                    appUser = dbContext.FirstOrDefault(u =>
+                        u.UserName.ToLower() == userName.ToLower() ||
+                        u.NormalizedUserName.ToLower() == userName.ToLower());
+                }
+
+                // الطريقة 3: جرب مع الـ Domain
+                if (appUser == null && !string.IsNullOrEmpty(windowsUserName))
+                {
+                    var dbContext = userManager.Users;
+                    appUser = dbContext.FirstOrDefault(u =>
+                        u.UserName.ToLower() == windowsUserName.ToLower());
+                }
 
                 if (appUser != null)
                 {
-                    if (appUser.UserName.Equals(userName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await signInManager.SignInAsync(appUser, isPersistent: false);
-                        return Redirect(returnUrl ?? "/");
-                    }
-                    else
-                    {
-                        ViewBag.ErrorMessage = $"عدم تطابق الأسماء! المطلوب: '{userName}' الموجود: '{appUser.UserName}'";
-                        ViewBag.UserName = userName;
-                        ViewBag.DatabaseUserName = appUser.UserName;
-                        ViewBag.FullDomainUser = fullUserName;
-                        ViewBag.DomainName = domainName;
-                        ViewBag.ComputerName = Environment.MachineName;
-                        return View("AccessDenied");
-                    }
+                    // ✅ تسجيل الدخول
+                    await signInManager.SignInAsync(appUser, isPersistent: false);
+                    return Redirect(returnUrl ?? "/");
                 }
                 else
                 {
-                    ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في قاعدة البيانات";
+                    // ❌ المستخدم غير موجود - جمع معلومات للتصحيح
+                    var dbContext = userManager.Users;
+                    var allUsers = dbContext.Select(u => u.UserName).Take(10).ToList();
+
+                    ViewBag.ErrorMessage = $"المستخدم '{userName}' غير موجود في جدول AspNetUsers";
                     ViewBag.UserName = userName;
-                    ViewBag.FullDomainUser = fullUserName;
-                    ViewBag.DomainName = domainName;
-                    ViewBag.ComputerName = Environment.MachineName;
+                    ViewBag.FullUserName = windowsUserName;
+                    ViewBag.ExistingUsers = string.Join(", ", allUsers);
+                    ViewBag.SqlQuery = $@"
+-- تحقق من وجود المستخدم:
+SELECT UserName, NormalizedUserName FROM AspNetUsers WHERE LOWER(UserName) = '{userName.ToLower()}';
+
+-- لإضافة المستخدم:
+INSERT INTO AspNetUsers (
+    Id, UserName, NormalizedUserName, 
+    PhoneNum, BranchId, UserType, 
+    EmailConfirmed, PhoneNumberConfirmed, 
+    TwoFactorEnabled, LockoutEnabled, AccessFailedCount
+) VALUES (
+    SYS_GUID(), 
+    '{userName}', 
+    '{userName.ToUpper()}', 
+    '', '', 1, 
+    0, 0, 0, 0, 0
+);
+COMMIT;";
                     return View("AccessDenied");
                 }
             }
             catch (Exception ex)
             {
-                ViewBag.ErrorMessage = $"حدث خطأ في تسجيل الدخول: {ex.Message}";
-                ViewBag.TechnicalInfo = ex.StackTrace;
-                ViewBag.ComputerName = Environment.MachineName;
+                ViewBag.ErrorMessage = $"❌ خطأ: {ex.Message}";
                 return View("AccessDenied");
             }
         }
