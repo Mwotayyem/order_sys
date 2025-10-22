@@ -1544,7 +1544,7 @@ AND J_NNN IS NOT NULL";
             return View(results);
         }
 
-        //[Authorize(Roles = "admin,div_head,superviser_store,supply_inv,trade,admin")]
+        [Authorize(Roles = "admin,div_head,superviser_store,supply_inv,trade,admin,follow_supply_materials,supply_warehouse_materials")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
             var Userid = User.Identity.GetUserId();
@@ -1553,12 +1553,12 @@ AND J_NNN IS NOT NULL";
             var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
             ViewData["User_Store_Id"] = User_Store_Id;
             var curr_flag = 0;
-            if (User.IsInRole("supply_inv"))
+            if (User.IsInRole("follow_supply_materials"))
             {
                 curr_flag = 1;
             }
 
-            else if (User.IsInRole("superviser_store"))
+            else if (User.IsInRole("supply_warehouse_materials"))
             {
                 curr_flag = 1;
 

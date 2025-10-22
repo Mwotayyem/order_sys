@@ -37,83 +37,147 @@
             var markets = new List<MarketViewModel>();
             var stores = new List<StoreViewModel>();
 
-            using (var conn = new OracleConnection(GetConnectionString()))
+            // ✅ جلب المستخدم الحالي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            string branchId = currentUser.BRANCHID;
+            int userType = currentUser.USERTYPE; // عمود USERTYPE من AspNetUsers
+
+            bool isMarketUser = userType == 1;
+            bool isAdmin = !isMarketUser;
+
+            // ✅ الشرط التجريبي (غيّر إلى 1==2 لتجربة الرفض)
+            if (1 == 1)
             {
-                await conn.OpenAsync();
-
-                // الشركات
-                var supplierQuery = @"
-                    SELECT DISTINCT COMP_CODE SYS_MINOR, COMP_NAME SYS_DESC
-FROM COMMDIV.AGREEMENTS, COMMDIV.AGREEMENT_ITEMS, COMMDIV.ITEMS, COMMDIV.COMPANIES
-WHERE AGREEMENTS.AGRMNT_NO = AGREEMENT_ITEMS.AGRMNT_NO
-AND AGREEMENT_ITEMS.ITEM_CODE = ITEMS.ITEM_CODE
-AND AGREEMENTS.AGRMNT_COMP_CODE = COMPANIES.COMP_CODE
-AND AGREEMENTS.STATUS = 1
-GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
-
-                using (var cmd = new OracleCommand(supplierQuery, conn))
-                using (var reader = await cmd.ExecuteReaderAsync())
+                using (var conn = new OracleConnection(GetConnectionString()))
                 {
-                    while (await reader.ReadAsync())
-                    {
-                        suppliers.Add(new SupplierViewModel
-                        {
-                            SysMinor = Convert.ToInt32(reader["SYS_MINOR"]),
-                            SysDesc = reader["SYS_DESC"].ToString()
-                        });
-                    }
-                }
+                    await conn.OpenAsync();
 
-                // الأسواق
-                var marketQuery = @"
+                    // ========================== الشركات ==========================
+                    string supplierQuery;
+                    if (isAdmin)
+                    {
+                        supplierQuery = @"
+                    SELECT DISTINCT COMP_CODE SYS_MINOR, COMP_NAME SYS_DESC
+                    FROM COMMDIV.AGREEMENTS, COMMDIV.AGREEMENT_ITEMS, COMMDIV.ITEMS, COMMDIV.COMPANIES
+                    WHERE AGREEMENTS.AGRMNT_NO = AGREEMENT_ITEMS.AGRMNT_NO
+                    AND AGREEMENT_ITEMS.ITEM_CODE = ITEMS.ITEM_CODE
+                    AND AGREEMENTS.AGRMNT_COMP_CODE = COMPANIES.COMP_CODE
+                    AND AGREEMENTS.STATUS = 1
+                    GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
+                    }
+                    else
+                    {
+                        supplierQuery = @"
+                    SELECT DISTINCT COMP_CODE SYS_MINOR, COMP_NAME SYS_DESC
+                    FROM COMMDIV.AGREEMENTS, COMMDIV.AGREEMENT_ITEMS, COMMDIV.ITEMS, COMMDIV.COMPANIES
+                    WHERE AGREEMENTS.AGRMNT_NO = AGREEMENT_ITEMS.AGRMNT_NO
+                    AND AGREEMENT_ITEMS.ITEM_CODE = ITEMS.ITEM_CODE
+                    AND AGREEMENTS.AGRMNT_COMP_CODE = COMPANIES.COMP_CODE
+                    AND AGREEMENTS.STATUS = 1
+                    AND AGREEMENTS.AMANAT_FLAG = 1
+                    GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
+                    }
+
+                    using (var cmd = new OracleCommand(supplierQuery, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            suppliers.Add(new SupplierViewModel
+                            {
+                                SysMinor = Convert.ToInt32(reader["SYS_MINOR"]),
+                                SysDesc = reader["SYS_DESC"].ToString()
+                            });
+                        }
+                    }
+
+                    // ========================== الأسواق ==========================
+                    string marketQuery;
+                    if (isAdmin)
+                    {
+                        marketQuery = @"
                     SELECT STORE_CODE, MARKET_NAME
                     FROM ALL_MCE.TBL_MARKETS@warehouse
                     WHERE region_id IS NOT NULL AND ACTIVE_FLAG = 1
                     ORDER BY MARKET_NAME";
-
-                using (var cmd = new OracleCommand(marketQuery, conn))
-                using (var reader = await cmd.ExecuteReaderAsync())
-                {
-                    while (await reader.ReadAsync())
-                    {
-                        markets.Add(new MarketViewModel
-                        {
-                            StoreCode = reader["STORE_CODE"].ToString(),
-                            MarketName = reader["MARKET_NAME"].ToString()
-                        });
                     }
-                }
+                    else
+                    {
+                        marketQuery = @"
+                    SELECT STORE_CODE, MARKET_NAME
+                    FROM ALL_MCE.TBL_MARKETS@warehouse
+                    WHERE region_id IS NOT NULL AND ACTIVE_FLAG = 1
+                    AND STORE_CODE = :BranchId
+                    ORDER BY MARKET_NAME";
+                    }
 
-                // المستودعات
-                var storeQuery = @"
+                    using (var cmd = new OracleCommand(marketQuery, conn))
+                    {
+                        if (!isAdmin)
+                            cmd.Parameters.Add(new OracleParameter("BranchId", branchId));
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                markets.Add(new MarketViewModel
+                                {
+                                    StoreCode = reader["STORE_CODE"].ToString(),
+                                    MarketName = reader["MARKET_NAME"].ToString()
+                                });
+                            }
+                        }
+                    }
+
+                    // ========================== المستودعات ==========================
+                    if (isAdmin)
+                    {
+                        var storeQuery = @"
                     SELECT DISTINCT MSS_STORE AS STORE_CODE, MSS_STORE AS STORE_NAME
                     FROM ARMYINV.MASTER_STORE
                     WHERE MSS_STORE IS NOT NULL
                     ORDER BY MSS_STORE";
 
-                using (var cmd = new OracleCommand(storeQuery, conn))
-                using (var reader = await cmd.ExecuteReaderAsync())
-                {
-                    while (await reader.ReadAsync())
-                    {
-                        stores.Add(new StoreViewModel
+                        using (var cmd = new OracleCommand(storeQuery, conn))
+                        using (var reader = await cmd.ExecuteReaderAsync())
                         {
-                            StoreCode = reader["STORE_CODE"].ToString(),
-                            StoreName = reader["STORE_NAME"].ToString()
-                        });
+                            while (await reader.ReadAsync())
+                            {
+                                stores.Add(new StoreViewModel
+                                {
+                                    StoreCode = reader["STORE_CODE"].ToString(),
+                                    StoreName = reader["STORE_NAME"].ToString()
+                                });
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // مستخدم السوق، المستودع ثابت
+                        stores.Add(new StoreViewModel { StoreCode = "17", StoreName = "17" });
                     }
                 }
+
+                var model = new MainViewModel
+                {
+                    Suppliers = suppliers,
+                    Markets = markets,
+                    Stores = stores
+                };
+
+                ViewBag.IsMarketUser = isMarketUser;
+                return View(model);
             }
-
-            var model = new MainViewModel
+            else
             {
-                Suppliers = suppliers,
-                Markets = markets,
-                Stores = stores
-            };
+                // 🚫 المستخدم لا يملك صلاحية الوصول
+                TempData["AccessDenied"] = "لا يمكن الوصول إلى هذه الصفحة";
 
-            return View(model);
+                // ✅ إعادة التوجيه لصفحة أخرى (مثلاً الرئيسية)
+                return RedirectToAction("AccessDenied", "Home");
+            }
         }
+
 
         [HttpPost]
         public async Task<IActionResult> LoadItems(int supplierId, string storeNo, string marketNo)
@@ -382,7 +446,7 @@ GROUP BY COMP_CODE, COMP_NAME, AGRMNT_END_DATE";
 
 
 
-        [HttpPost]
+        
         [HttpPost]
         public async Task<JsonResult> SaveReceipt([FromBody] SaveReceiptRequest request)
         {

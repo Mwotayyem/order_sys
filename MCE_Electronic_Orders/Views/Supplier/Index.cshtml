@@ -1,6 +1,14 @@
 ﻿@model MCE_Electronic_Orders.Controllers.MainViewModel
 @{
     ViewData["Title"] = "عرض الشركات والأسواق";
+
+
+}
+@if (TempData["AccessDenied"] != null)
+{
+    <div id="accessMessage" class="alert alert-danger text-center" role="alert">
+        @TempData["AccessDenied"]
+    </div>
 }
 
 <div class="container mt-4">
@@ -25,50 +33,68 @@
                 </div>
             </div>
         </div>
-
+        <!-- المستودعات -->
         <div class="col-md-4">
             <div class="card">
                 <div class="card-header">
                     <h5><i class="fas fa-warehouse"></i> المستودعات</h5>
                 </div>
                 <div class="card-body">
-                    <div class="dropdown-search">
-                        <input type="text" id="storeSearch" class="form-control" placeholder="ابحث عن المستودع...">
-                        <input type="hidden" id="storeDropdown" value="">
-                        <div id="storeOptions" class="dropdown-options">
-                            @foreach (var store in Model.Stores)
-                            {
-                                <div class="dropdown-option" data-value="@store.StoreCode">@store.StoreName</div>
-                            }
+                    @if (!(bool)ViewBag.IsMarketUser)
+                    {
+                        <div class="dropdown-search">
+                            <input type="text" id="storeSearch" class="form-control" placeholder="ابحث عن المستودع...">
+                            <input type="hidden" id="storeDropdown" value="">
+                            <div id="storeOptions" class="dropdown-options">
+                                @foreach (var store in Model.Stores)
+                                {
+                                    <div class="dropdown-option" data-value="@store.StoreCode">@store.StoreName</div>
+                                }
+                            </div>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <input type="text" class="form-control" value="17" readonly />
+                        <input type="hidden" id="storeDropdown" value="17" />
+                    }
                 </div>
             </div>
         </div>
 
+        <!-- الأسواق -->
         <div class="col-md-4">
             <div class="card">
                 <div class="card-header">
                     <h5><i class="fas fa-store"></i> الأسواق</h5>
                 </div>
                 <div class="card-body">
-                    <div class="dropdown-search">
-                        <input type="text" id="marketSearch" class="form-control" placeholder="ابحث عن السوق...">
-
-                        <input type="hidden" id="marketDropdown" value="">
-                        <div id="marketOptions" class="dropdown-options">
-                            @foreach (var market in Model.Markets)
-                            {
-                                <div class="dropdown-option" data-value="@market.StoreCode">
-                                    @market.MarketName (@market.StoreCode)
-                                </div>
-                            }
-
+                    @if (!(bool)ViewBag.IsMarketUser)
+                    {
+                        <div class="dropdown-search">
+                            <input type="text" id="marketSearch" class="form-control" placeholder="ابحث عن السوق...">
+                            <input type="hidden" id="marketDropdown" value="">
+                            <div id="marketOptions" class="dropdown-options">
+                                @foreach (var market in Model.Markets)
+                                {
+                                    <div class="dropdown-option" data-value="@market.StoreCode">@market.MarketName (@market.StoreCode)</div>
+                                }
+                            </div>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <input type="text" class="form-control"
+                               value="@(Model.Markets.FirstOrDefault()?.MarketName ?? "") (@(Model.Markets.FirstOrDefault()?.StoreCode ?? ""))"
+                               readonly />
+                        <input type="hidden" id="marketDropdown"
+                               value="@(Model.Markets.FirstOrDefault()?.StoreCode ?? "")" />
+                    }
                 </div>
             </div>
         </div>
+
+
     </div>
 
     <div class="row mt-3">
@@ -81,7 +107,14 @@
             </button>
         </div>
     </div>
-
+    <div id="tempMessageContainer">
+        @if (TempData["AccessDenied"] != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show" role="alert" id="accessMessage">
+                @TempData["AccessDenied"]
+            </div>
+        }
+    </div>
     
     <!-- قسم الاستعلام والطباعة -->
     <div class="row mt-4">
@@ -576,6 +609,16 @@
             $('#marketDropdownForReceipt').attr('title', 'اختر السوق المطلوب للاستعلام');
             $('#searchReceiptBtn').attr('title', 'البحث عن الوصل أو عرض جميع وصولات السوق');
             $('#printReceiptBtn').attr('title', 'طباعة الوصل مباشرة بدون عرض التفاصيل');
+        });
+    </script>
+    <script>
+        $(document).ready(function () {
+            var msg = $('#accessMessage');
+            if (msg.length) {
+                setTimeout(function () {
+                    msg.fadeOut(500); // تختفي تدريجيًا
+                }, 2000); // تبقى ظاهرة لمدة ثانيتين
+            }
         });
     </script>
 }
