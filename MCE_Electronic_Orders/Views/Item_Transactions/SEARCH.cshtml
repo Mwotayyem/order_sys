@@ -2,6 +2,11 @@
 @using System.Data
 @using Microsoft.AspNet.Identity
 @model SearchViewModel
+
+@{
+    var User = new MCEPrincipal(this.User);
+}
+
 <h1> استعلام مبيعات الاسواق</h1>
 <style>
     .form-row {
@@ -511,6 +516,7 @@
                 <!-- Footer للمجاميع -->
                 <tfoot class="table-secondary fw-bold" id="totalsRow">
                     <tr>
+                        <td></td>
                         <td colspan="2">الإجمالي</td>
                         <td></td> <!-- ITEMNO -->
                         <td class="total-netqty"></td>
@@ -521,7 +527,7 @@
                         <td class="total-price-after-refunds"></td>
                         <td class="total-net-after-discount-refund"></td>
                         <td></td>
-                        <td></td>
+                        <td></td> 
                         <td></td>
                     </tr>
                 </tfoot>

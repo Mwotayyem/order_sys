@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {

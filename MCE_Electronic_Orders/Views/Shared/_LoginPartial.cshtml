@@ -1,6 +1,10 @@
 ﻿@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
+@{
+    var User = new MCEPrincipal(this.User);
+}
+
 <style>
     .DDL {
         direction: rtl;
@@ -31,7 +35,6 @@
                                         الصفحة الرئيسية
                                     </a>
                                 </li>
-
                                 <!-- قائمة الطلبيات -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
                                 {
@@ -338,7 +341,7 @@
                                 }
 
                                 <!-- قائمة التقارير والاستعلامات -->
-                                @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("market_sales_inquiry") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("admin") || User.IsInRole("Report_sales")))
+                                @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("market_sales_inquiry") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS")))
                                 {
                                     <li class="nav-item dropdown DDL">
                                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -402,6 +405,11 @@
                                             @if (User.IsInRole("Report_sales") || User.IsInRole("admin"))
                                             {
                                                 <a class="dropdown-item" asp-controller="ConnToMarket" asp-action="Index"> تقارير مبيعات  </a>
+                                            }
+                                            <!-- استعلام عن مبيعات اسواق ايمن -->
+                                            @if (User.IsInRole("LATE_RECEIPTS") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Receipts" asp-action="Index"> الوصولات المتأخرة  </a>
                                             }
                                     
                                         

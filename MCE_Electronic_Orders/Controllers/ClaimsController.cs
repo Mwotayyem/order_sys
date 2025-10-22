@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;

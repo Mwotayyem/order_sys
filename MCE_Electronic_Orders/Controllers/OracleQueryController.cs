@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Linq;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {

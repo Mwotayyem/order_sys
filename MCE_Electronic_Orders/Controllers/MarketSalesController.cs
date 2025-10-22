@@ -12,6 +12,7 @@ using DocumentFormat.OpenXml.EMMA;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Owin.BuilderProperties;
 using Oracle.ManagedDataAccess.Types;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -150,12 +151,12 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 // التحقق من صحة المدخلات
-                if (string.IsNullOrWhiteSpace(marketId) || string.IsNullOrWhiteSpace(groupData))
+                if (string.IsNullOrWhiteSpace(marketId))
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "الرجاء تحديد السوق ومجموعة المنتجات",
+                        message = "الرجاء تحديد السوق",
                         error_code = "INVALID_INPUT"
                     });
                 }
@@ -171,10 +172,18 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-                // تحليل بيانات المجموعة
-                var groupInfo = ParseGroupData(groupData);
+                // إذا كانت قيمة groupData فارغة أو "ALL"، نستخدم null لكل المجموعات
+                string group1 = null, group2 = null, group3 = null;
 
-                var result = GetEoqDataFromDatabase(marketIdInt, groupInfo.Group1, groupInfo.Group2, groupInfo.Group3);
+                if (!string.IsNullOrWhiteSpace(groupData) && groupData != "ALL")
+                {
+                    var groupInfo = ParseGroupData(groupData);
+                    group1 = groupInfo.Group1;
+                    group2 = groupInfo.Group2;
+                    group3 = groupInfo.Group3;
+                }
+
+                var result = GetEoqDataFromDatabase(marketIdInt, group1, group2, group3);
                 return Json(new
                 {
                     success = true,

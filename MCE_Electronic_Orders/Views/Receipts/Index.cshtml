@@ -1,0 +1,173 @@
+﻿@model MCE_Electronic_Orders.Models.SarfModel
+
+@{
+    ViewData["Title"] = "تقرير الوصولات المتأخرة";
+}
+
+<div class="container-fluid mt-4" dir="rtl">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-file-invoice"></i> تقرير الوصولات المتأخرة
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Search" method="post" id="searchForm">
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label asp-for="FromDate" class="form-label fw-bold">من تاريخ:</label>
+                                <input asp-for="FromDate" type="date" class="form-control" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ToDate" class="form-label fw-bold">إلى تاريخ:</label>
+                                <input asp-for="ToDate" type="date" class="form-control" required />
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-success me-2">
+                                    <i class="fas fa-search"></i> بحث
+                                </button>
+                                @if (Model.Results.Any())
+                                {
+                                    <button type="button" class="btn btn-primary" onclick="exportToExcel()">
+                                        <i class="fas fa-file-excel"></i> تصدير Excel
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </form>
+
+                    @if (Model.Results.Any())
+                    {
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <input type="text" id="searchTable" class="form-control" placeholder="بحث في النتائج...">
+                            </div>
+                            <div class="col-md-8 text-start">
+                                <span class="badge bg-info fs-6">عدد النتائج: <span id="resultCount">@Model.Results.Count</span></span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover table-bordered" id="resultsTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>رقم الوصل</th>
+                                      
+                                        <th>تاريخ الطباعة</th>
+                                        <th>تاريخ الوصل </th>
+                                        <th>تاريخ الإدخال</th>
+                                        <th>الملاحظات</th>
+                                        <th>اسم السوق</th>
+                                        <th>اسم الشركة</th>
+                                        <th>المدة المقررة للتسليم</th>
+                                        <th>الفرق بالأيام</th>
+                                        <th>أعلى رقم فاتورة</th>
+                                        <th>إجمالي السعر</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Results)
+                                    {
+                                        <tr>
+                                            <td>@item.RECIPT_NO</td>
+                                            <td>@item.PRINT_DATE?.ToString("dd/MM/yyyy")</td>
+                                            <td>@item.VOUCHER_DATE?.ToString("dd/MM/yyyy")</td>
+                                            <td>@item.ENT_DATE?.ToString("dd/MM/yyyy")</td>
+                                            <td>@item.NOTES</td>
+                                            <td>@item.MARKET_NAME</td>
+                                            <td>@item.COMP_NAME</td>
+                                            <td>@item.RECIVE_TYPE</td>
+                                            <td><span class="badge bg-danger">@item.DIFF</span></td>
+
+                                            <!-- ✅ الحقول الجديدة -->
+                                            <td>@item.MAX_HIS_VOUCHER</td>
+                                            <td>@item.TOTAL_PRICE.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else if (ViewBag.Searched == true)
+                    {
+                        <div class="alert alert-warning text-center">
+                            <i class="fas fa-exclamation-triangle"></i> لا توجد نتائج
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // بحث في الجدول
+        document.getElementById('searchTable')?.addEventListener('keyup', function() {
+            var value = this.value.toLowerCase();
+            var table = document.getElementById('resultsTable');
+            var rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            var visibleCount = 0;
+
+            for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                var text = row.textContent.toLowerCase();
+                if (text.indexOf(value) > -1) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+
+            document.getElementById('resultCount').textContent = visibleCount;
+        });
+
+        // تصدير إلى Excel
+        function exportToExcel() {
+            var fromDate = document.querySelector('input[name="FromDate"]').value;
+            var toDate = document.querySelector('input[name="ToDate"]').value;
+
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportToExcel", "Receipts")';
+
+            var inputFrom = document.createElement('input');
+            inputFrom.type = 'hidden';
+            inputFrom.name = 'fromDate';
+            inputFrom.value = fromDate;
+
+            var inputTo = document.createElement('input');
+            inputTo.type = 'hidden';
+            inputTo.name = 'toDate';
+            inputTo.value = toDate;
+
+            form.appendChild(inputFrom);
+            form.appendChild(inputTo);
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+        }
+    </script>
+}
+
+@section Styles {
+    <style>
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .badge {
+            padding: 0.5em 0.8em;
+        }
+    </style>
+}

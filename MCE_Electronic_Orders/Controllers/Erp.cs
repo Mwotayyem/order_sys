@@ -9,11 +9,12 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Net.Http;
 using System.Net.Http.Json;
+using MCE_Electronic_Orders.Auth;
 
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class Erp : Controller
+    public class Erp : MCEController
     {
         private readonly string _connectionString;
         private readonly ILogger<ItemsController> _logger;

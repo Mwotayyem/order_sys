@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Models;
 using Microsoft.TeamFoundation.Common;
 using System.Linq;
+using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {

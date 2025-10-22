@@ -1,7 +1,7 @@
 ﻿@model MCE_Electronic_Orders.Models.ItemViewModel
 
 @{
-    ViewData["Title"] = "GetItemData";
+    ViewData["Title"] = "   ";
 }
 <!DOCTYPE html>
 <html lang="ar">
@@ -291,7 +291,189 @@
         }
 
         }
+        /* أنماط Modal حياة المادة */
+        .price-history-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            overflow: auto;
+        }
+
+        .price-history-content {
+            background-color: #fff;
+            margin: 3% auto;
+            padding: 0;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 1000px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @@keyframes slideDown {
+            from
+
+        {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        }
+
+        .price-history-header {
+            background: linear-gradient(135deg, #667eea 0%, #06081c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .price-history-header h2 {
+                margin: 0;
+                font-size: 24px;
+            }
+
+        .close-price-history {
+            color: white;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            background: transparent;
+            padding: 0;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .close-price-history:hover {
+                transform: rotate(90deg);
+                opacity: 0.7;
+            }
+
+        .price-history-body {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .price-history-loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+            .price-history-loading .spinner {
+                border: 4px solid #f3f3f3;
+                border-top: 4px solid #667eea;
+                border-radius: 50%;
+                width: 50px;
+                height: 50px;
+                animation: spin 1s linear infinite;
+                margin: 0 auto 20px;
+            }
+
+        .price-history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+            .price-history-table th,
+            .price-history-table td {
+                padding: 12px;
+                text-align: center;
+                border: 1px solid #e0e0e0;
+            }
+
+            .price-history-table th {
+                background: linear-gradient(#1970db 100%);
+                color: white;
+                font-weight: bold;
+                position: sticky;
+                top: 0;
+                z-index: 10;
+            }
+
+            .price-history-table tbody tr:hover {
+                background-color: #f5f7fa;
+                transition: background-color 0.2s;
+            }
+
+            .price-history-table tbody tr:nth-child(even) {
+                background-color: #fafafa;
+            }
+
+        .no-data-message {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 18px;
+        }
+
+        .item-life-button {
+            background: linear-gradient(#4b8ea2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            margin: 10px auto;
+            display: block;
+        }
+
+            .item-life-button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            }
+
+            .item-life-button:active {
+                transform: translateY(0);
+            }
+
+        .price-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+            .price-badge.increase {
+                background-color: #d4edda;
+                color: #155724;
+            }
+
+            .price-badge.decrease {
+                background-color: #f8d7da;
+                color: #721c24;
+            }
+
+            .price-badge.same {
+                background-color: #d1ecf1;
+                color: #0c5460;
+            }
     </style>
+
     <style>
         @@media (max-width: 768px) {
             .price-row
@@ -364,6 +546,7 @@
     {
         @if (!string.IsNullOrEmpty(Model.Message) && Model.Message == "المادة غير موجودة")
         {
+
             <div class="alert">@Model.Message</div>
         }
         else if (!string.IsNullOrEmpty(Model.ItemNo))
@@ -375,7 +558,7 @@
                     @if (Model.HasImage)
                     {
                         <img src="@Url.Action("GetItemImage", "Items", new { itemCode = Model.ItemNo })"
-                             alt="صورة المادة @Model.ItemNo"
+                             alt="صورة الـمادة @Model.ItemNo"
                              class="item-image"
                              onclick="openImageModal(this.src)" />
                     }
@@ -496,8 +679,14 @@
                         <td>@Model.ItemAge</td>
                     </tr>
                 </table>
+              
             </div>
-
+            @if (!string.IsNullOrEmpty(Model.ItemNo))
+            {
+                <button type="button" class="item-life-button" onclick="showPriceHistory('@Model.ItemNo')">
+                    📊 حياة المادة
+                </button>
+            }
             <div class="item-section">
                 <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">جدول المستودعات</h3>
                 @if (Model.StoreData != null && Model.StoreData.Any())
@@ -607,6 +796,8 @@
                     <div class="alert">لا يوجد اتفاقيات</div>
                 }
             </div>
+           
+
         }
 
         @if (!string.IsNullOrEmpty(Model.Message) && Model.Message != "المادة غير موجودة")
@@ -624,6 +815,20 @@
     <!-- صورة اللودر -->
     <div class="loader1" id="loader1">
         <img src="~/img/555.gif" alt="Loading..." />
+    </div>
+    <div id="priceHistoryModal" class="price-history-modal">
+        <div class="price-history-content">
+            <div class="price-history-header">
+                <h2>📊 حياة المادة - سجل الأسعار</h2>
+                <button class="close-price-history" onclick="closePriceHistory()">&times;</button>
+            </div>
+            <div class="price-history-body" id="priceHistoryBody">
+                <div class="price-history-loading">
+                    <div class="spinner"></div>
+                    <p>جاري تحميل سجل الأسعار...</p>
+                </div>
+            </div>
+        </div>
     </div>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -722,6 +927,132 @@
         window.onload = function() {
             document.getElementById('loader1').style.display = 'none';
         };
+    </script>
+    <script>
+        // دالة لفتح Modal حياة المادة
+        function showPriceHistory(itemCode) {
+            if (!itemCode) {
+                alert('رقم المادة غير متوفر');
+                return;
+            }
+
+            const modal = document.getElementById('priceHistoryModal');
+            const modalBody = document.getElementById('priceHistoryBody');
+
+            // إظهار المودال مع حالة التحميل
+            modal.style.display = 'block';
+            modalBody.innerHTML = `
+                <div class="price-history-loading">
+                    <div class="spinner"></div>
+                    <p>جاري تحميل سجل الأسعار...</p>
+                </div>
+            `;
+
+            // جلب البيانات من الـ API
+            fetch(`/Items/GetItemPriceHistory?itemCode=${encodeURIComponent(itemCode)}`)
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success && result.data && result.data.length > 0) {
+                        displayPriceHistory(result.data);
+                    } else {
+                        modalBody.innerHTML = `
+                            <div class="no-data-message">
+                                <p>📭 لا يوجد سجل أسعار لهذه المادة</p>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    modalBody.innerHTML = `
+                        <div class="no-data-message">
+                            <p style="color: #dc3545;">❌ حدث خطأ أثناء تحميل سجل الأسعار</p>
+                        </div>
+                    `;
+                });
+        }
+
+        // دالة لعرض البيانات في الجدول
+        function displayPriceHistory(data) {
+            const modalBody = document.getElementById('priceHistoryBody');
+
+            let tableHTML = `
+                <table class="price-history-table">
+                    <thead>
+                        <tr>
+                            <th>رقم المادة</th>
+                            <th>نوع السعر</th>
+                            <th>سعر البيع</th>
+                            <th>التاريخ</th>
+                            <th>التغيير</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            // إضافة الصفوف
+            for (let i = 0; i < data.length; i++) {
+                const item = data[i];
+                let changeIndicator = '';
+
+                // حساب التغيير في السعر
+                if (i < data.length - 1) {
+                    const currentPrice = parseFloat(item.salePrice.replace(/,/g, ''));
+                    const previousPrice = parseFloat(data[i + 1].salePrice.replace(/,/g, ''));
+                    const priceDiff = currentPrice - previousPrice;
+
+                    if (priceDiff > 0) {
+                        changeIndicator = `<span class="price-badge increase">▲ +${priceDiff.toFixed(2)}</span>`;
+                    } else if (priceDiff < 0) {
+                        changeIndicator = `<span class="price-badge decrease">▼ ${priceDiff.toFixed(2)}</span>`;
+                    } else {
+                        changeIndicator = `<span class="price-badge same">━ لا تغيير</span>`;
+                    }
+                } else {
+                    changeIndicator = `<span class="price-badge same">━ السعر الأول</span>`;
+                }
+
+                tableHTML += `
+                    <tr>
+                        <td>${item.itemCode}</td>
+                        <td>${item.priceType}</td>
+                        <td>${item.salePrice}</td>
+                        <td>${item.date}</td>
+                        <td>${changeIndicator}</td>
+                    </tr>
+                `;
+            }
+
+            tableHTML += `
+                    </tbody>
+                </table>
+                <div style="text-align: center; margin-top: 15px; color: #666; font-size: 14px;">
+                    <p>إجمالي السجلات: ${data.length}</p>
+                </div>
+            `;
+
+            modalBody.innerHTML = tableHTML;
+        }
+
+        // دالة لإغلاق Modal
+        function closePriceHistory() {
+            document.getElementById('priceHistoryModal').style.display = 'none';
+        }
+
+        // إغلاق Modal عند الضغط خارج المحتوى
+        window.onclick = function(event) {
+            const modal = document.getElementById('priceHistoryModal');
+            if (event.target === modal) {
+                closePriceHistory();
+            }
+        }
+
+        // إغلاق Modal عند الضغط على Escape
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closePriceHistory();
+            }
+        });
     </script>
 </body>
 </html>

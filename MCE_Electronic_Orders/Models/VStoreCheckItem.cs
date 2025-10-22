@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 #nullable disable
 
@@ -98,7 +99,8 @@ namespace MCE_Electronic_Orders.Models
         public decimal? CostPriceV { get; set; }
         public string CheckNotes { get; set; }
 
-
+        [NotMapped] // ← أضف هذا السطر
+        public CommdivView CommdivData { get; set; }
         public IEnumerable<VStoreCheckItem> View_Collection { get; set; }
     }
 }

@@ -26,6 +26,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Web.WebPages;
 using System.Globalization;
+using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "store,admin")]
@@ -47,7 +48,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
 
         }
-        [Authorize(Roles = "trade,admin,examin_comm")]
+        [Authorize(Roles = "trade,admin,admin")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
@@ -377,7 +378,7 @@ namespace MCE_Electronic_Orders.Controllers
                 long receipt_ser = long.Parse(_context.OrdarsSerials.Where(m => m.SerUnit.Contains(GetUserBranch().ToString())).Max(o => o.SerV2serial).ToString());
                 if (receipt_ser.ToString().Length > 0)
                 {
-                    return new JsonResult(receipt_ser+1);
+                    return new JsonResult(receipt_ser + 1);
                 }
                 else
                 {
@@ -1543,7 +1544,7 @@ AND J_NNN IS NOT NULL";
             return View(results);
         }
 
-        [Authorize(Roles = "examin_comm,div_head,superviser_store,supply_inv,trade,admin")]
+        [Authorize(Roles = "admin,div_head,superviser_store,supply_inv,trade,admin,follow_supply_materials,supply_warehouse_materials")]
         public IActionResult store_check_accept(Mixed_Header_Details MHD, int type, int code)
         {
             var Userid = User.Identity.GetUserId();
@@ -1552,11 +1553,12 @@ AND J_NNN IS NOT NULL";
             var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
             ViewData["User_Store_Id"] = User_Store_Id;
             var curr_flag = 0;
-            if (User.IsInRole("supply_inv"))
+            if (User.IsInRole("follow_supply_materials"))
             {
                 curr_flag = 1;
             }
-            else if (User.IsInRole("superviser_store"))
+
+            else if (User.IsInRole("supply_warehouse_materials"))
             {
                 curr_flag = 1;
 
@@ -1566,7 +1568,7 @@ AND J_NNN IS NOT NULL";
                 curr_flag = 1;
 
             }
-            else if (User.IsInRole("examin_comm"))
+            else if (User.IsInRole("admin"))
             {
                 curr_flag = 1;
 
@@ -2322,7 +2324,7 @@ AND J_NNN IS NOT NULL";
                 curr_flag = 1;
 
             }
-            else if (User.IsInRole("examin_comm"))
+            else if (User.IsInRole("admin"))
             {
                 curr_flag = 1;
 
@@ -2476,7 +2478,8 @@ AND J_NNN IS NOT NULL";
                     //ItemQty = model.Itemqty,
                     //TransDate = DateTime.Now,
                     //TransStatues = 1
-                };
+                }
+                ;
 
                 // قم بحفظ storeRecycling في قاعدة البيانات هنا
 
@@ -2591,7 +2594,7 @@ AND J_NNN IS NOT NULL";
         {
             string exception1;
             // Validate required fields
-            if (result == null  || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
+            if (result == null || storeCheckItemsHd.Bookdate == null || storeCheckItemsHd.Bookno == null)
             {
                 return Json(new { success = false, message = "يرجى تعبئة الحقول المطلوبة" });
             }
@@ -2722,7 +2725,7 @@ AND J_NNN IS NOT NULL";
                         checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
 
                         // تسجيل الاستعلام والمعاملات
-                      
+
 
                         using var reader = await checkCommand.ExecuteReaderAsync();
                         if (await reader.ReadAsync())
@@ -2836,7 +2839,7 @@ AND J_NNN IS NOT NULL";
                 // Rollback the transaction in case of an error
                 try
                 {
-                await transaction.RollbackAsync();
+                    await transaction.RollbackAsync();
 
                 }
                 catch (Exception)

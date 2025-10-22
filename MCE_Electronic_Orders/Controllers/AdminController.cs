@@ -1,254 +1,216 @@
-﻿using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using Oracle.ManagedDataAccess.Types;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
     [Authorize]
     public class AdminController : Controller
     {
-
         private UserManager<AppUser> userManager;
         private IPasswordHasher<AppUser> passwordHasher;
+        private readonly IConfiguration _configuration;
 
         public ModelContext _context = new ModelContext();
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-
-        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash, ModelContext Commdiv, AppIdentityDbContext iden)
+        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash,
+            ModelContext Commdiv, AppIdentityDbContext iden, IConfiguration configuration)
         {
             userManager = usrMgr;
             passwordHasher = passwordHash;
             _context = Commdiv;
             _contextUsers = iden;
+            _configuration = configuration;
+        }
 
+        // ✅ Method لاستدعاء البروسيجر وجلب الأسواق
+        private List<SelectListItem> GetMarketsFromProcedure()
+        {
+            var marketsList = new List<SelectListItem>();
+            string connectionString = _configuration.GetConnectionString("DefaultConnection");
 
+            using (var connection = new OracleConnection(connectionString))
+            {
+                connection.Open();
+                using (var command = new OracleCommand("COMMDIV.GET_MARKETS_LIST", connection))
+                {
+                    command.CommandType = System.Data.CommandType.StoredProcedure;
+
+                    var outputParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor)
+                    {
+                        Direction = System.Data.ParameterDirection.Output
+                    };
+                    command.Parameters.Add(outputParam);
+
+                    command.ExecuteNonQuery();
+
+                    using (var reader = ((OracleRefCursor)outputParam.Value).GetDataReader())
+                    {
+                        while (reader.Read())
+                        {
+                            string storeCode = reader["STORE_CODE"].ToString();
+                            string marketName = reader["MARKET_NAME"].ToString();
+
+                            marketsList.Add(new SelectListItem
+                            {
+                                Value = storeCode,  // ✅ هذا هو ما سيتم تخزينه
+                                Text = $"{marketName} ({storeCode})"  // ✅ هذا ما سيظهر للمستخدم
+                            });
+                        }
+                    }
+                }
+            }
+
+            return marketsList;
         }
 
         public IActionResult Index()
         {
             return View(userManager.Users);
         }
+
         [AllowAnonymous]
         public IActionResult Create()
         {
-            var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
+            // جلب الشركات
+            var _Companies2 = _context.CommdivViews
+                .Select(o => new { o.CompName, o.AgrmntCompCode })
+                .OrderBy(v => v.CompName)
+                .Distinct();
             ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
-            var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
-            ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
+            // ✅ جلب الأسواق من البروسيجر
+            ViewBag.CompName = GetMarketsFromProcedure();
 
             return View();
         }
+
         [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> Create(User user)
         {
+            // ✅ Helper method لإعادة تحميل القوائم
+            void ReloadDropdowns()
+            {
+                var _Companies2 = _context.CommdivViews
+                    .Select(o => new { o.CompName, o.AgrmntCompCode })
+                    .OrderBy(v => v.CompName)
+                    .Distinct();
+                ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+
+                ViewBag.CompName = GetMarketsFromProcedure();
+            }
+
             if (ModelState.IsValid)
             {
-                var UserBranchNo = user.BRANCHID;
-                if (UserBranchNo == null)
+                // ✅ التحقق من BRANCHID فقط إذا كان نوع المستخدم يحتاج إلى اختيار (سوق أو شركة)
+                var UserBranchNo = user.BRANCHID?.Trim();
+
+                // ✅ التحقق فقط إذا كان المستخدم من نوع سوق (1) أو شركة (2)
+                if (user.USERTYPE == 1 || user.USERTYPE == 2)
                 {
-                    UserBranchNo = "1";
+                    if (string.IsNullOrWhiteSpace(UserBranchNo) ||
+                        UserBranchNo == "--أختر--" ||
+                        UserBranchNo == "--اختر--" ||
+                        UserBranchNo == "")
+                    {
+                        ModelState.AddModelError("BRANCHID", "يجب اختيار السوق أو الشركة");
+                        ReloadDropdowns();
+                        return View(user);
+                    }
                 }
+                else
+                {
+                    // ✅ للأنواع الأخرى، نضع قيمة افتراضية
+                    UserBranchNo = UserBranchNo ?? "1";
+                }
+
+                // ✅ إنشاء المستخدم
                 AppUser appUser = new AppUser
                 {
                     UserName = user.Name,
                     Email = user.Email,
-                    BRANCHID = UserBranchNo,
+                    BRANCHID = UserBranchNo,  // ✅ سيحفظ STORE_CODE
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
                     STORE_ID = user.STORE_ID
-
                 };
+
                 IdentityResult result;
-                var EmailExisit = await userManager.FindByEmailAsync(appUser.Email);
-                if (EmailExisit is null)
-                {
-                    result = await userManager.CreateAsync(appUser, user.Password);
-                }
-                else
+                var EmailExist = await userManager.FindByEmailAsync(appUser.Email);
+
+                if (EmailExist != null)
                 {
                     ModelState.AddModelError("Error", "هذا المستخدم موجود مسبقاً");
-
-                    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
-                    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-
-                    var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
-                    ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
-                    return View();
-
+                    ReloadDropdowns();
+                    return View(user);
                 }
 
-                // uncomment for email confirmation (link - https://www.yogihosting.com/aspnet-core-identity-email-confirmation/)
-                /*if (result.Succeeded)
-                {
-                    var token = await userManager.GenerateEmailConfirmationTokenAsync(appUser);
-                    var confirmationLink = Url.Action("ConfirmEmail", "Email", new { token, email = user.Email }, Request.Scheme);
-                    EmailHelper emailHelper = new EmailHelper();
-                    bool emailResponse = emailHelper.SendEmail(user.Email, confirmationLink);
+                result = await userManager.CreateAsync(appUser, user.Password);
 
-                    if (emailResponse)
-                        return RedirectToAction("Index");
-                    else
-                    {
-                        // log email failed 
-                    }
-                }*/
                 if (result.Succeeded)
                 {
-                    RoleModification model = new RoleModification();
-                    var userid1 = _contextUsers.Users.Select(o => new { o.Id, o.Email }).Where(m => m.Email == user.Email).SingleOrDefault();
+                    var userid1 = _contextUsers.Users
+                        .Where(m => m.Email == user.Email)
+                        .Select(o => new { o.Id, o.Email })
+                        .SingleOrDefault();
 
                     AppUser user2 = await userManager.FindByIdAsync(userid1.Id);
+
                     if (user2 != null)
                     {
-                        if (user.USERTYPE == 1)
+                        string roleName = user.USERTYPE switch
                         {
-                            result = await userManager.AddToRoleAsync(user2, "market");
-                            if (!result.Succeeded)
-                                Errors(result);
+                            1 => "market",
+                            2 => "comp",
+                            3 => "admin",
+                            4 => "trade",
+                            5 => "fin",
+                            6 => "supply_inv",
+                            7 => "superviser_store",
+                            8 => "examin_comm",
+                            9 => "store",
+                            10 => "div_head",
+                            11 => "encoding",
+                            _ => null
+                        };
 
-                        }
-                        else if (user.USERTYPE == 2)
+                        if (roleName != null)
                         {
-                            result = await userManager.AddToRoleAsync(user2, "comp");
-                            if (!result.Succeeded)
-                                Errors(result);
-
-                        }
-                        else if (user.USERTYPE == 3)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "admin");
+                            result = await userManager.AddToRoleAsync(user2, roleName);
                             if (!result.Succeeded)
                                 Errors(result);
                         }
-                        else if (user.USERTYPE == 4)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "trade");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 5)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "fin");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 6)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "supply_inv");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 7)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "superviser_store");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 8)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "examin_comm");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 9)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "store");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 10)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "div_head");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-                        else if (user.USERTYPE == 11)
-                        {
-                            result = await userManager.AddToRoleAsync(user2, "encoding");
-                            if (!result.Succeeded)
-                                Errors(result);
-                        }
-
                     }
-                    //else
-                    //{
-                    //    result = await userManager.AddToRoleAsync(user2, "admin");
-                    //    if (!result.Succeeded)
-                    //        Errors(result);
-
-                    //}
 
                     return RedirectToAction("Index", "Home");
-                    //await userManager.AddToRolesAsync(user,"store");
                 }
                 else
                 {
                     foreach (IdentityError error in result.Errors)
                         ModelState.AddModelError("", error.Description);
 
-
-                    var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
-                    ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-
-                    var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
-                    ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
-
+                    ReloadDropdowns();
                 }
+
                 return View(user);
             }
             else
             {
-
-                var _Companies2 = _context.CommdivViews.Select(o => new { o.CompName, o.AgrmntCompCode }).OrderBy(v => v.CompName).Distinct();
-                ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
-
-                var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();
-                ViewBag.CompName = new SelectList(_market1, "StoreCode", "MarketName");
-
+                ReloadDropdowns();
                 return View(user);
             }
         }
-
-        //public async Task<IActionResult> Update(RoleModification model)
-        //{
-        //    IdentityResult result;
-        //    if (ModelState.IsValid)
-        //    {
-        //        foreach (string userId in model.AddIds ?? new string[] { })
-        //        {
-        //            AppUser user = await userManager.FindByIdAsync(userId);
-        //            if (user != null)
-        //            {
-        //                result = await userManager.AddToRoleAsync(user, model.RoleName);
-        //                if (!result.Succeeded)
-        //                    Errors(result);
-        //            }
-        //        }
-        //        foreach (string userId in model.DeleteIds ?? new string[] { })
-        //        {
-        //            AppUser user = await userManager.FindByIdAsync(userId);
-        //            if (user != null)
-        //            {
-        //                result = await userManager.RemoveFromRoleAsync(user, model.RoleName);
-        //                if (!result.Succeeded)
-        //                    Errors(result);
-        //            }
-        //        }
-        //    }
-
-        //    if (ModelState.IsValid)
-        //        return RedirectToAction(nameof(Index));
-        //    else
-        //        return await Update(model.RoleId);
-        //}
-
 
         public async Task<IActionResult> Update(string id)
         {
@@ -288,6 +250,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ModelState.AddModelError("", "User Not Found");
             return View(user);
         }
+
         [AllowAnonymous]
         private void Errors(IdentityResult result)
         {

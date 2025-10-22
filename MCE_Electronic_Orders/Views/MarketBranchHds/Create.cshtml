@@ -1,6 +1,8 @@
 ﻿@model MCE_Electronic_Orders.Models.Mixed_Header_Details
 
-@{ ViewData["Title"] = "Create"; }
+@{ ViewData["Title"] = "Create"; 
+    var User = new MCEPrincipal(this.User);
+}
 
 <h4>اضافة طلبية جديدة</h4>
 <hr />

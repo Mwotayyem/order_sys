@@ -2,6 +2,7 @@
 @model List<MCE_Electronic_Orders.Controllers.TalabatSalesItem>
 @{
     ViewData["Title"] = "تقرير مبيعات تجميعي";
+    var User = new MCEPrincipal(this.User);
 }
 
 <!-- تحميل المكتبات في الأعلى لتجنب التضارب -->

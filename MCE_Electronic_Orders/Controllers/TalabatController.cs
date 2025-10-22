@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
@@ -34,7 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
     
 }
 
-    public class TalabatController : Controller
+    public class TalabatController : MCEController
     {
         private readonly string _connectionString;
         private readonly ILogger<TalabatController> _logger;

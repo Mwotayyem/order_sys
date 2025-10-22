@@ -2,7 +2,7 @@
 @using Microsoft.AspNet.Identity
 @{
     ViewData["Title"] = "شاشة الاستعلام عن الضبوطات";
-
+    var User = new MCEPrincipal(this.User);
 }
 <style>
     label {

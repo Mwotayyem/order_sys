@@ -1,0 +1,147 @@
+﻿@{
+    ViewData["Title"] = "إدخال وصولات الأمانة";
+}
+
+<div class="container mt-4">
+    <div class="card p-3 shadow-sm">
+
+        <h5 class="text-center text-primary mb-3">شاشة إدخال وصولات الأمانة</h5>
+
+        <div class="row">
+            <!-- أزرار الاستعلام -->
+            <div class="col-md-2 text-center d-flex flex-column justify-content-center">
+                <button class="btn btn-secondary mb-2" id="btnEnterQuery">إدخال الاستعلام</button>
+                <button class="btn btn-success" id="btnExecuteQuery">تنفيذ الاستعلام</button>
+            </div>
+
+            <!-- الحقول -->
+            <div class="col-md-10">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">السوق المصروف له</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="MARKET_NAME" readonly />
+                            <input type="text" class="form-control" id="MARKET_NO" readonly />
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">الشركة</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="SUPPLIER_DESC" readonly />
+                            <input type="text" class="form-control" id="SUPPLIER_NO" readonly />
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">تاريخ الوصل</label>
+                        <input type="date" class="form-control" id="ENT_DATE" readonly />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">رقم الوصل</label>
+                        <input type="text" class="form-control" id="RECIPT_NO" placeholder="أدخل رقم الوصل" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ الجدول -->
+    <div class="card p-3 shadow-sm mt-3">
+        <div style="max-height: 400px; overflow-y: auto;">
+            <table class="table table-bordered text-center align-middle">
+                <thead class="table-primary sticky-top">
+                    <tr>
+                        <th>التسلسل</th>
+                        <th>رقم المادة</th>
+                        <th>اسم المادة</th>
+                        <th>المستودع الصارف</th>
+                        <th>الكمية بالحبة</th>
+                        <th>الكمية بالكرتونة</th>
+                        <th>الرصيد</th>
+                        <th>الكرتنة</th>
+                        <th>تاريخ انتهاء المادة</th>
+                        <th>السعر</th>
+                        <th>سعر العقبة</th>
+                        <th>انتهاء المعاينة</th>
+                        <th>التشغيلة</th>
+                        <th>المجموع</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- البيانات ستُعبأ من قاعدة البيانات لاحقًا -->
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="13" class="text-end">مجموع الفاتورة (بدينار):</th>
+                        <th id="invoiceTotal">0</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- ✅ الأزرار السفلية -->
+    <div class="mt-3 text-center">
+        <button class="btn btn-secondary px-4 me-2" id="btnSearch">🔍 استعلام</button>
+        <button class="btn btn-success px-4 me-2" id="btnSave">💾 حفظ</button>
+        <button class="btn btn-warning px-4 me-2" id="btnSaveAndInvoice">🧾 حفظ وتحويل إلى فاتورة</button>
+        <button class="btn btn-danger px-4" id="btnExit">❌ خروج</button>
+    </div>
+</div>
+
+<script>
+    // زر تنفيذ الاستعلام (محاكاة لجلب بيانات)
+    document.getElementById("btnExecuteQuery").addEventListener("click", () => {
+        const reciptNo = document.getElementById("RECIPT_NO").value.trim();
+        if (reciptNo === "") {
+            alert("الرجاء إدخال رقم الوصل أولاً");
+            return;
+        }
+
+        // ✅ لاحقاً هنا سيتم استدعاء الكنترولر
+        // الآن فقط تعبئة بيانات تجريبية
+        document.getElementById("MARKET_NAME").value = "عمان المركزية";
+        document.getElementById("MARKET_NO").value = "102";
+        document.getElementById("SUPPLIER_DESC").value = "شركة الشرق";
+        document.getElementById("SUPPLIER_NO").value = "2001";
+        document.getElementById("ENT_DATE").value = "2025-10-13";
+
+        // تعبئة الجدول كمثال
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = `
+            <tr>
+                <td>1</td>
+                <td>10023</td>
+                <td>Paracetamol</td>
+                <td>مستودع عمان</td>
+                <td>100</td>
+                <td>10</td>
+                <td>500</td>
+                <td>50</td>
+                <td><input type="date" class="form-control form-control-sm" /></td>
+                <td>2.5</td>
+                <td>2.7</td>
+                <td>2025/12/31</td>
+                <td>B001</td>
+                <td>250</td>
+            </tr>`;
+        document.getElementById("invoiceTotal").textContent = "250.00";
+    });
+
+    // باقي الأزرار
+    document.getElementById("btnExit").addEventListener("click", () => {
+        if (confirm("هل تريد الخروج؟")) window.location.href = "/";
+    });
+
+    document.getElementById("btnSave").addEventListener("click", () => {
+        alert("تم حفظ البيانات بنجاح ✅");
+    });
+
+    document.getElementById("btnSaveAndInvoice").addEventListener("click", () => {
+        alert("تم حفظ وتحويل العملية إلى فاتورة 🧾");
+    });
+</script>

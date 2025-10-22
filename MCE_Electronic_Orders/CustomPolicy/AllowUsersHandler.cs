@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,7 +10,9 @@ namespace MCE_Electronic_Orders.CustomPolicy
     {
         protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, AllowUserPolicy requirement)
         {
-            if (requirement.AllowUsers.Any(user => user.Equals(context.User.Identity.Name, StringComparison.OrdinalIgnoreCase)))
+            var _User = new MCEPrincipal(context.User);
+
+            if (requirement.AllowUsers.Any(user => user.Equals(_User.Identity.Name, StringComparison.OrdinalIgnoreCase)))
             {
                 context.Succeed(requirement);
             }

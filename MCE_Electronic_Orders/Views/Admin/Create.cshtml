@@ -156,7 +156,7 @@
 <h2 style=" font-weight: 800; color: white; background-color: #2c3e50; font-family: Arial; text-align:center; ">انشاء مستخدم جديد</h2>
 
 
-<form method="post">
+<form method="post" class="register-form" id="register-form">
 
     <!-- Sign up form -->
     <section class="signup">
@@ -254,54 +254,32 @@
                             @*<span asp-validation-for="CompNo" class="text-danger"></span>*@
                             @*</div>*@
                             @*</td>*@
+                            <!-- للشركات - بعد التعديل -->
                             <div class="col-12" id="sss" style="display: none">
                                 <td style="text-align: center; padding: 30PX;">
-
-
-                                    <select id="BRANCHID2" asp-for="BRANCHID" class="js-example-basic-single form-control" asp-items="ViewBag.Compno" style="width: 560px;">
-                                        <option>--أختر--</option>
+                                    <select id="BRANCHID2"
+                                            asp-for="BRANCHID"
+                                            class="js-example-basic-single form-control"
+                                            asp-items="ViewBag.Compno"
+                                            style="width: 560px;">
+                                        <option value="">--أختر الشركة--</option>
                                     </select>
-
                                     <span asp-validation-for="BRANCHID" class="text-danger"></span>
                                 </td>
                             </div>
 
-
-
-
-                            @*<div class="col-12" id="sss" style="display: none; margin-top: -38px;">
-                                    <div class="row">
-                                        <input asp-for="BRANCHID" style="visibility:hidden" />
-
-                                        <div class="form-group col-8">
-                                            <label class="control-label"></label>
-                                            <select id="BRANCHID2" class="form-control" filterBarPlaceholder="Search" asp-items="ViewBag.CompNo">
-                                                <option>--أختر--</option>
-                                            </select>
-                                            <span asp-validation-for="BRANCHID" class="text-danger validation"></span>
-
-                                        </div>
-
-
-                                    </div>
-                                </div>*@
-                            @*الاسواق*@
-                            @*<td style="text-align: center;">*@
-                            @*<div class="form-group" style="text-align: center;">*@
-                            @*<label asp-for="CompNo" class="control-label">  </label>*@
-                            @*<input asp-for="BRANCHID" class="form-control" />*@
-                            @*<span asp-validation-for="CompNo" class="text-danger"></span>*@
-                            @*</div>*@
-                            @*</td>*@
-                            @*<td style="text-align: center; padding: 30PX;">*@
-                            <div class="col-12" id="MMMM" style="display: none ; ">
-                                @*<label asp-for="BRANCHID" class="control-label"></label>*@
-                                <select id="StoreCode" asp-for="BRANCHID" style="width: 554px;" class="js-example-basic-single form-control" asp-items="ViewBag.CompName">
-                                    <option>--أختر--</option>
+                            <div class="col-12" id="MMMM">
+                                <select id="StoreCode" asp-for="STORE_ID" class="js-example-basic-single form-control">
+                                    <option value="">--أختر السوق--</option>
+                                    @foreach (var item in ViewBag.CompName)
+                                    {
+                                        <option value="@item.Value">@item.Text</option>
+                                    }
                                 </select>
-
-                                <span asp-validation-for="BRANCHID" class="text-danger"></span>
-                            </div>
+@*                                 <input type="hidden" asp-for="BRANCHID" id="BRANCHIDHidden" />
+ *@
+                                <span asp-validation-for="STORE_ID" class="text-danger"></span>
+                            </div>  
 
 
 
@@ -363,24 +341,17 @@
 
     <script src="~/js/jquery3.3.1.js"></script>
     <script>
-        $("[id$=BRANCHID2]").on('change', function () {
-
+           $("[id$=BRANCHID2]").on('change', function () {
             var BRANCHID = $("#BRANCHID2").val();
-
-            $('#BRANCHID').val(BRANCHID);
-
-
+            $('#BRANCHIDHidden').val(BRANCHID); // ✅ نفس الشيء
         });
 
-        $("[id$=StoreCode]").on('change', function () {
 
+              $("[id$=StoreCode]").on('change', function () {
             var BRANCHID = $("#StoreCode").val();
-
-
-            $('#BRANCHID').val(BRANCHID);
-
-
+            $('#BRANCHIDHidden').val(BRANCHID); // ✅ الحقل الصحيح المربوط بالموديل
         });
+
     </script>
     <script type="text/javascript">
         $(window).on('load', function () {
@@ -538,4 +509,6 @@
 
 
     </script>
+ 
+
 </form>

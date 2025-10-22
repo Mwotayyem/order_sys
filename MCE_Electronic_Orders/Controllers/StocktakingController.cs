@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Linq;
 using MCE_Electronic_Orders;
 using System.Threading.Tasks;
+using MCE_Electronic_Orders.Auth;
 
 public class StocktakingController : Controller
 {

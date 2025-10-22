@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.ViewModels.OfferSearchViewModel
+@model MCE_Electronic_Orders.ViewModels.OfferSearchViewModel
 
 <head>
     <title>البحث عن العروض</title>
@@ -18,7 +18,7 @@
             <td>
                 <div class="form-group">
                     <label for="OfferYear">السنة</label>
-                    <input type="number" class="form-control" id="OfferYear" name="OfferYear" value="@Model.OfferYear" />
+                    <input type="number" class="form-control" id="OfferYear" name="OfferYear" value="@DateTime.Now.Year" />
                 </div>
             </td>
             <td>

@@ -12,6 +12,7 @@ namespace MCE_Electronic_Orders.Models
     {
 
     }
+    // في ملف Users_Metadata
     public class Users_Metadata
     {
         [Required]
@@ -23,17 +24,16 @@ namespace MCE_Electronic_Orders.Models
 
         [Required]
         public string Password { get; set; }
-        [Display(Name="رقم الهاتف")]
+
+        [Display(Name = "رقم الهاتف")]
         [Required(ErrorMessage = "رقم الهاتف مطلوب")]
-        [RegularExpression("^([0-9]*${14})$", ErrorMessage = "خطأ في رقم الهاتف")]
-        [StringLength(13,MinimumLength =10)]
+        [RegularExpression("^[0-9]{10,13}$", ErrorMessage = "خطأ في رقم الهاتف")]
         public string PHONENUM { get; set; }
-        [Required(ErrorMessage = "يجب اختيار الشركة او السوق")]
+
+        // ✅ أزلنا [Required] من هنا
         public string BRANCHID { get; set; }
 
         public int USERTYPE { get; set; }
-
-        public int StoreId { get; set; }
-
+        public int? STORE_ID { get; set; }
     }
 }
