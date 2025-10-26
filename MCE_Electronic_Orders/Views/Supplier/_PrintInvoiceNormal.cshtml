@@ -1,4 +1,7 @@
 ﻿@model MCE_Electronic_Orders.Models.InvoiceViewModel
+@{
+    Layout = null; // ✅ تعطيل Layout لمنع ظهور النافبار
+}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -39,13 +42,14 @@
         }
 
         .invoice-page {
-          
+            width: 210mm;
             height: 297mm;
             background: white;
             position: relative;
             display: flex;
             flex-direction: column;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin: 0 auto;
         }
 
         .corner {
@@ -60,12 +64,36 @@
             z-index: 10;
         }
 
+        /* ✅ إضافة التاريخ والوقت في أعلى اليسار */
+        .datetime-stamp {
+            position: absolute;
+            top: 15mm;
+            left: 15mm;
+            background: #333;
+            color: #fff;
+            padding: 5px 12px;
+            font-size: 11px;
+            border-radius: 3px;
+            z-index: 10;
+            direction: ltr;
+            text-align: left;
+        }
+
+            .datetime-stamp .date {
+                font-weight: bold;
+                margin-bottom: 2px;
+            }
+
+            .datetime-stamp .time {
+                font-size: 10px;
+                opacity: 0.9;
+            }
+
         .header {
             text-align: center;
             border: 2px solid #000;
             padding: 10px;
-            margin-bottom: 10px;
-            margin-top: 35px;
+            margin: 35px 15mm 10px 15mm;
         }
 
             .header h1 {
@@ -87,7 +115,7 @@
         .info-section {
             border: 2px solid #000;
             padding: 10px;
-            margin-bottom: 10px;
+            margin: 0 15mm 10px 15mm;
         }
 
         .info-grid {
@@ -133,8 +161,9 @@
 
         .table-container {
             flex: 1;
-            margin-bottom: 10px;
+            margin: 0 15mm 10px 15mm;
             border: 2px solid #000;
+            overflow: hidden;
         }
 
         table {
@@ -163,9 +192,19 @@
         .total-section {
             border: 2px solid #000;
             padding: 10px;
-            margin-bottom: 10px;
+            margin: 0 15mm 10px 15mm;
             background: #f9f9f9;
         }
+
+            .total-section table {
+                border: none;
+            }
+
+            .total-section td {
+                border: none;
+                padding: 8px;
+                font-size: 12px;
+            }
 
         .total {
             font-weight: bold;
@@ -180,6 +219,7 @@
             text-align: center;
             font-size: 11px;
             padding: 15px 0;
+            margin: 0 15mm;
             border-top: 2px solid #000;
         }
 
@@ -217,7 +257,7 @@
             padding: 8px;
             background: #ffe4b5;
             border: 2px solid #000;
-            margin: 10px 0;
+            margin: 10px 15mm;
             font-size: 13px;
         }
 
@@ -244,6 +284,7 @@
         int itemsPerPage = 20;
         int totalItems = Model.Items?.Count ?? 0;
         int totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
+        DateTime printDateTime = DateTime.Now;
 
         for (int pageNum = 0; pageNum < totalPages; pageNum++)
         {
@@ -253,6 +294,12 @@
 
             <div class="invoice-page @(isLastPage ? "" : "page-break")">
                 <div class="corner">@Model.InvoiceCategory</div>
+
+                @* ✅ عرض التاريخ والوقت في أعلى اليسار *@
+                <div class="datetime-stamp">
+                    <div class="date">@printDateTime.ToString("yyyy-MM-dd")</div>
+                    <div class="time">@printDateTime.ToString("hh:mm:ss tt")</div>
+                </div>
 
                 <div class="header">
                     <h1>المؤسسة الاستهلاكية العسكرية</h1>
@@ -332,17 +379,16 @@
                 @if (isLastPage)
                 {
                     <div class="total-section">
-                        <div class="total">
                         <table>
-                        <tr>
-                            <td>
-                                المجموع الكلي: @Model.TotalAmount.ToString("N3") دينار
-                            </td>
-                            <td>يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة المذكورة</td>
-                                </tr>
-
-                            </table>
-                        </div>
+                            <tr>
+                                <td style="text-align: right; width: 60%;">
+                                    يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة
+                                </td>
+                                <td style="text-align: center; font-weight: bold; font-size: 14px;">
+                                    المجموع الكلي: @Model.TotalAmount.ToString("N3") دينار
+                                </td>
+                            </tr>
+                        </table>
                     </div>
 
                     <div class="signatures">
