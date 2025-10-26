@@ -1,0 +1,397 @@
+﻿@model MCE_Electronic_Orders.Models.InvoiceViewModel
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>فاتورة @Model.InvoiceNo</title>
+    <style>
+        @@media print {
+            @@page {
+                size: A4 portrait;
+                margin: 0;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            .page-break {
+                page-break-after: always;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 0;
+            margin: 0;
+        }
+
+        .invoice-page {
+          
+            height: 297mm;
+            background: white;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .corner {
+            position: absolute;
+            top: 15mm;
+            right: 15mm;
+            background: #000;
+            color: #fff;
+            padding: 5px 15px;
+            font-weight: bold;
+            font-size: 14px;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            border: 2px solid #000;
+            padding: 10px;
+            margin-bottom: 10px;
+            margin-top: 35px;
+        }
+
+            .header h1 {
+                font-size: 18px;
+                margin: 3px 0;
+            }
+
+            .header h2 {
+                font-size: 15px;
+                margin: 3px 0;
+            }
+
+            .header p {
+                font-size: 12px;
+                margin: 3px 0;
+                color: #666;
+            }
+
+        .info-section {
+            border: 2px solid #000;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+            .info-row:last-child {
+                border-bottom: none;
+            }
+
+        .info-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .market-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+            font-size: 12px;
+        }
+
+            .market-info div {
+                padding: 3px 0;
+            }
+
+            .market-info strong {
+                color: #333;
+            }
+
+        .table-container {
+            flex: 1;
+            margin-bottom: 10px;
+            border: 2px solid #000;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #000;
+            padding: 6px 4px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        th {
+            background: #e8e8e8;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .item-name {
+            text-align: right !important;
+            padding-right: 8px !important;
+        }
+
+        .total-section {
+            border: 2px solid #000;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+        }
+
+        .total {
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            text-align: center;
+            font-size: 11px;
+            padding: 15px 0;
+            border-top: 2px solid #000;
+        }
+
+        .sig-box {
+            padding: 10px;
+        }
+
+        .sig-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 13px;
+            text-decoration: underline;
+        }
+
+        .sig-line {
+            margin: 8px 0;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+
+        .page-info {
+            text-align: center;
+            font-size: 10px;
+            color: #666;
+            padding: 5px 0;
+            position: absolute;
+            bottom: 10mm;
+            left: 15mm;
+            right: 15mm;
+        }
+
+        .continued {
+            text-align: center;
+            font-weight: bold;
+            padding: 8px;
+            background: #ffe4b5;
+            border: 2px solid #000;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+
+        /* للطباعة فقط */
+        @@media print {
+            body {
+                background: white;
+            }
+
+            .invoice-page {
+                box-shadow: none;
+                margin: 0;
+                page-break-after: always;
+            }
+
+                .invoice-page:last-child {
+                    page-break-after: auto;
+                }
+        }
+    </style>
+</head>
+<body>
+    @{
+        int itemsPerPage = 20;
+        int totalItems = Model.Items?.Count ?? 0;
+        int totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
+
+        for (int pageNum = 0; pageNum < totalPages; pageNum++)
+        {
+            var pageItems = Model.Items.Skip(pageNum * itemsPerPage).Take(itemsPerPage).ToList();
+            bool isLastPage = (pageNum == totalPages - 1);
+            decimal pageTotal = pageItems.Sum(i => i.TotalPrice);
+
+            <div class="invoice-page @(isLastPage ? "" : "page-break")">
+                <div class="corner">@Model.InvoiceCategory</div>
+
+                <div class="header">
+                    <h1>المؤسسة الاستهلاكية العسكرية</h1>
+                    <h2>المشروعات الرئيسية</h2>
+                    <h2>(@Model.InvoiceType)</h2>
+                    <p>طبع بواسطة: @Model.PrintedBy</p>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-grid">
+                        <div>
+                            <div class="info-row">
+                                <span class="info-label">المستودع:</span>
+                                <span>@Model.StoreNo</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">بواسطة:</span>
+                                <span>@Model.Phone</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">رقم الحركة:</span>
+                                <span>@Model.SerialNo</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="info-row">
+                                <span class="info-label">رقم الفاتورة:</span>
+                                <span>@Model.InvoiceNo</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">التاريخ:</span>
+                                <span>@Model.InvoiceDate.ToString("yyyy-MM-dd")</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">رقم السوق:</span>
+                                <span>@Model.MarketCode</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="market-info">
+                        <div><strong>اسم السوق:</strong> @Model.MarketName</div>
+                        <div><strong>اسم الشركة:</strong> @Model.CompanyName</div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:30px">ت</th>
+                                <th style="width:80px">رقم المادة</th>
+                                <th>اسم المادة</th>
+                                <th style="width:60px">الكمية</th>
+                                <th style="width:60px">السعر</th>
+                                <th style="width:80px">القيمة</th>
+                                <th style="width:70px">ملاحظة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in pageItems)
+                            {
+                                <tr>
+                                    <td>@item.RowNumber</td>
+                                    <td>@item.ItemCode</td>
+                                    <td class="item-name">@item.ItemName</td>
+                                    <td>@item.Quantity.ToString("N2")</td>
+                                    <td>@item.UnitPrice.ToString("N3")</td>
+                                    <td>@item.TotalPrice.ToString("N3")</td>
+                                    <td>-</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (isLastPage)
+                {
+                    <div class="total-section">
+                        <div class="total">
+                        <table>
+                        <tr>
+                            <td>
+                                المجموع الكلي: @Model.TotalAmount.ToString("N3") دينار
+                            </td>
+                            <td>يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة المذكورة</td>
+                                </tr>
+
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="signatures">
+                        <div class="sig-box">
+                            <div class="sig-title">المستلم</div>
+                            <div>الاسم:</div>
+                            <div class="sig-line"></div>
+                            <div style="margin-top:10px">التوقيع:</div>
+                            <div class="sig-line"></div>
+                        </div>
+                        <div class="sig-box">
+                            <div class="sig-title">المدير</div>
+                            <div>الاسم:</div>
+                            <div class="sig-line"></div>
+                            <div style="margin-top:10px">التوقيع:</div>
+                            <div class="sig-line"></div>
+                        </div>
+                        <div class="sig-box">
+                            <div class="sig-title">المراجع</div>
+                            <div>الاسم:</div>
+                            <div class="sig-line"></div>
+                            <div style="margin-top:10px">التوقيع:</div>
+                            <div class="sig-line"></div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="continued">... يتبع في الصفحة التالية ...</div>
+                    <div class="total-section">
+                        <div class="total">
+                            مجموع هذه الصفحة: @pageTotal.ToString("N3") دينار
+                        </div>
+                    </div>
+                }
+
+                <div class="page-info">
+                    صفحة @(pageNum + 1) من @totalPages |
+                    المواد: @((pageNum * itemsPerPage) + 1) - @((pageNum * itemsPerPage) + pageItems.Count) من @totalItems
+                </div>
+            </div>
+        }
+    }
+
+    <script>
+        window.onload = function() {
+            setTimeout(function() { window.print(); }, 300);
+        };
+    </script>
+
+</body>
+</html>
