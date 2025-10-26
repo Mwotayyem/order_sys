@@ -14,6 +14,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? VoucherDate { get; set; } // إضافة هذه الخاصية
         public string StoreNo { get; set; }
         public string Notes { get; set; }
+        public string TrnExdate { get; set; }
         public bool IsConvertedToInvoice => VoucherDate.HasValue; // خاصية للتحقق من التحويل
     }
 }
