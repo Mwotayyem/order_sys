@@ -1,5 +1,6 @@
 ﻿namespace MCE_Electronic_Orders.Controllers
 {
+    using ClosedXML.Excel;
     using MCE_Electronic_Orders.Auth;
     using MCE_Electronic_Orders.Models;
     using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,7 @@
     using System;
     using System.Collections.Generic;
     using System.Data;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using static MCE_Electronic_Orders.Controllers.ItemData;
@@ -1377,7 +1379,364 @@ WHERE RECIPT_NO = :receiptNo";
                 return Content($"خطأ في طباعة الفاتورة: {ex.Message}");
             }
         }
+
+
+
+        [HttpGet]
+        public IActionResult InvoiceReport()
+        {
+            return View();
+        }
+
+
+
+        [HttpPost]
+        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
+        {
+            List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
+
+            try
+            {
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = currentUser.BRANCHID;
+
+                using (var conn = new OracleConnection(GetConnectionString()))
+                {
+                    await conn.OpenAsync();
+
+                    string query = @"
+SELECT 
+    RM.ENT_DATE,
+    RM.PRINT_DATE,
+    RM.NOTES,
+    HT.HIS_VOUCHER,
+    MAX(C.COMP_NAME) AS COMP_NAME,
+    MAX(M.MARKET_NAME) AS MARKET_NAME,
+    MAX(HT.HIS_ENTER_DATE) AS HIS_ENTER_DATE,
+    SUM(HT.HIS_TOT_PRICE) AS TOTAL_PRICE,
+    MAX(
+        DECODE(HT.HIS_DOCID,
+            'G1A', 'فاتورة صرف',
+            'G1G', 'فاتورة صرف وهمي',
+            'F1', 'مرتجع',
+            'H1', 'فاتورة تدوير',
+            'H2', 'تدوير أسواق',
+            'H3', 'تدوير مستودعات',
+            'فاتورة'
+        )
+    ) AS INVOICE_TYPE,
+    MAX(REGEXP_SUBSTR(HT.HIS_PHONE,'[0-9-]+')) AS RECEIPT_NO,
+    MAX(RM.RECIPT_FLAG) AS RECEIPT_FLAG
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.COMPANIES C ON TO_CHAR(HT.HIS_SUPPLIER) = TO_CHAR(C.COMP_CODE)
+LEFT JOIN COMMDIV.MARKETS M ON TO_CHAR(HT.HIS_UNIT) = TO_CHAR(M.STORE_CODE)
+LEFT JOIN BRANCHES.RECIPTS_MASTER RM ON HT.HIS_PHONE LIKE RM.RECIPT_NO || '%'
+WHERE HT.HIS_UNIT = :p_marketCode";
+
+                    if (!string.IsNullOrEmpty(voucher))
+                        query += " AND HT.HIS_VOUCHER = :p_voucher";
+                    else if (fromDate.HasValue && toDate.HasValue)
+                        query += " AND TRUNC(HT.HIS_ENTER_DATE) BETWEEN :d1 AND :d2";
+
+                    query += @"
+GROUP BY HT.HIS_VOUCHER, RM.ENT_DATE, RM.PRINT_DATE, RM.NOTES
+ORDER BY HT.HIS_VOUCHER";
+
+                    using (var cmd = new OracleCommand(query, conn))
+                    {
+                        cmd.Parameters.Add("p_marketCode", branchId);
+                        if (!string.IsNullOrEmpty(voucher)) cmd.Parameters.Add("p_voucher", voucher);
+                        else if (fromDate.HasValue && toDate.HasValue)
+                        {
+                            cmd.Parameters.Add("d1", fromDate.Value);
+                            cmd.Parameters.Add("d2", toDate.Value);
+                        }
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                results.Add(new InvoiceReportViewModel
+                                {
+                                    Voucher = reader["HIS_VOUCHER"]?.ToString(),
+                                    CompanyName = reader["COMP_NAME"]?.ToString(),
+                                    MarketName = reader["MARKET_NAME"]?.ToString(),
+                                    EnterDate = reader["HIS_ENTER_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["HIS_ENTER_DATE"]),
+                                    TotalPrice = reader["TOTAL_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TOTAL_PRICE"]),
+                                    InvoiceType = reader["INVOICE_TYPE"]?.ToString(),
+                                    ReceiptNo = reader["RECEIPT_NO"]?.ToString(),
+                                    ReceiptStatus = reader["RECEIPT_FLAG"] == DBNull.Value ? "-" :
+                                                    reader["RECEIPT_FLAG"].ToString() == "1" ? "مطبوع" :
+                                                    reader["RECEIPT_FLAG"].ToString() == "2" ? "محول إلى فاتورة" :
+                                                    reader["RECEIPT_FLAG"].ToString() == "3" ? "ملغي" : "-",
+                                    ReceiptEnterDate = reader["ENT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["ENT_DATE"]),
+                                    ReceiptPrintDate = reader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PRINT_DATE"]),
+                                    ReceiptNotes = reader["NOTES"]?.ToString()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
+
+            return View(results);
+        }
+
+
+
+
+
+
+
+        public async Task<IActionResult> GetInvoiceItems(string voucher)
+        {
+            List<InvoiceReportViewModel> items = new List<InvoiceReportViewModel>();
+            try
+            {
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = currentUser.BRANCHID;
+
+                using (var conn = new OracleConnection(GetConnectionString()))
+                {
+                    await conn.OpenAsync();
+
+                    string query = @"
+SELECT HIS_STNO AS ItemCode,
+       I.SHORT_NAME AS ItemName,
+       HIS_QTY AS Qty,
+       HIS_PRICE AS Price,
+       HIS_TOT_PRICE AS TotalPrice
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.ITEMS I ON TO_CHAR(HT.HIS_STNO) = TO_CHAR(I.ITEM_CODE)
+WHERE HT.HIS_UNIT = :p_marketCode
+  AND HT.HIS_VOUCHER = :p_voucher
+ORDER BY HT.HIS_SRL";
+
+                    using (var cmd = new OracleCommand(query, conn))
+                    {
+                        cmd.Parameters.Add("p_marketCode", branchId);
+                        cmd.Parameters.Add("p_voucher", voucher);
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                items.Add(new InvoiceReportViewModel
+                                {
+                                    ItemCode = reader["ItemCode"]?.ToString(),
+                                    ItemName = reader["ItemName"]?.ToString(),
+                                    Qty = reader["Qty"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["Qty"]),
+                                    Price = reader["Price"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["Price"]),
+                                    TotalPrice = reader["TotalPrice"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TotalPrice"])
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content($"<div class='alert alert-danger'>خطأ: {ex.Message}</div>");
+            }
+
+            return PartialView("_InvoiceItemsPartial", items);
+        }
+
+
+        public async Task<IActionResult> ExportToExcel(bool withItems = false, string voucher = null, DateTime? fromDate = null, DateTime? toDate = null)
+        {
+            List<InvoiceReportViewModel> invoices = new List<InvoiceReportViewModel>();
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            string branchId = currentUser.BRANCHID;
+
+            using (var conn = new OracleConnection(GetConnectionString()))
+            {
+                await conn.OpenAsync();
+
+                string query = @"
+SELECT 
+    HT.HIS_VOUCHER,
+    MAX(C.COMP_NAME) AS COMP_NAME,
+    MAX(M.MARKET_NAME) AS MARKET_NAME,
+    MAX(HT.HIS_ENTER_DATE) AS HIS_ENTER_DATE,
+    SUM(HT.HIS_TOT_PRICE) AS TOTAL_PRICE,
+    MAX(
+        DECODE(HT.HIS_DOCID,
+            'G1A', 'فاتورة صرف',
+            'G1G', 'فاتورة صرف وهمي',
+            'F1', 'مرتجع',
+            'H1', 'فاتورة تدوير',
+            'H2', 'تدوير أسواق',
+            'H3', 'تدوير مستودعات',
+            'فاتورة'
+        )
+    ) AS INVOICE_TYPE
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.COMPANIES C ON TO_CHAR(HT.HIS_SUPPLIER) = TO_CHAR(C.COMP_CODE)
+LEFT JOIN COMMDIV.MARKETS M ON TO_CHAR(HT.HIS_UNIT) = TO_CHAR(M.STORE_CODE)
+WHERE HT.HIS_UNIT = :p_marketCode";
+
+                if (!string.IsNullOrEmpty(voucher))
+                    query += " AND HT.HIS_VOUCHER = :p_voucher";
+                else if (fromDate.HasValue && toDate.HasValue)
+                    query += " AND TRUNC(HT.HIS_ENTER_DATE) BETWEEN :d1 AND :d2";
+
+                query += " GROUP BY HT.HIS_VOUCHER ORDER BY HT.HIS_VOUCHER";
+
+                using (var cmd = new OracleCommand(query, conn))
+                {
+                    cmd.Parameters.Add("p_marketCode", branchId);
+                    if (!string.IsNullOrEmpty(voucher)) cmd.Parameters.Add("p_voucher", voucher);
+                    if (fromDate.HasValue && toDate.HasValue)
+                    {
+                        cmd.Parameters.Add("d1", fromDate.Value);
+                        cmd.Parameters.Add("d2", toDate.Value);
+                    }
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            invoices.Add(new InvoiceReportViewModel
+                            {
+                                Voucher = reader["HIS_VOUCHER"]?.ToString(),
+                                CompanyName = reader["COMP_NAME"]?.ToString(),
+                                MarketName = reader["MARKET_NAME"]?.ToString(),
+                                EnterDate = reader["HIS_ENTER_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["HIS_ENTER_DATE"]),
+                                TotalPrice = reader["TOTAL_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TOTAL_PRICE"]),
+                                InvoiceType = reader["INVOICE_TYPE"]?.ToString()
+                            });
+                        }
+                    }
+                }
+
+                // تحميل المواد إذا اختار المستخدم
+                Dictionary<string, List<InvoiceReportViewModel>> invoiceItemsDict = new Dictionary<string, List<InvoiceReportViewModel>>();
+                if (withItems)
+                {
+                    foreach (var inv in invoices)
+                    {
+                        string itemQuery = @"
+SELECT HIS_STNO AS ItemCode,
+       I.SHORT_NAME AS ItemName,
+       HIS_QTY AS Qty,
+       HIS_PRICE AS Price,
+       HIS_TOT_PRICE AS TotalPrice
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.ITEMS I ON TO_CHAR(HT.HIS_STNO) = TO_CHAR(I.ITEM_CODE)
+WHERE HT.HIS_UNIT = :p_marketCode
+  AND HT.HIS_VOUCHER = :p_voucher
+ORDER BY HT.HIS_SRL";
+
+                        using (var cmd = new OracleCommand(itemQuery, conn))
+                        {
+                            cmd.Parameters.Add("p_marketCode", branchId);
+                            cmd.Parameters.Add("p_voucher", inv.Voucher);
+
+                            List<InvoiceReportViewModel> items = new List<InvoiceReportViewModel>();
+                            using (var reader = await cmd.ExecuteReaderAsync())
+                            {
+                                while (await reader.ReadAsync())
+                                {
+                                    items.Add(new InvoiceReportViewModel
+                                    {
+                                        ItemCode = reader["ItemCode"]?.ToString(),
+                                        ItemName = reader["ItemName"]?.ToString(),
+                                        Qty = reader["Qty"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["Qty"]),
+                                        Price = reader["Price"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["Price"]),
+                                        TotalPrice = reader["TotalPrice"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TotalPrice"])
+                                    });
+                                }
+                            }
+                            invoiceItemsDict.Add(inv.Voucher, items);
+                        }
+                    }
+                }
+
+                // إنشاء Excel
+                using (var wb = new XLWorkbook())
+                {
+                    var ws = wb.Worksheets.Add("تقرير الفواتير");
+                    ws.Style.Font.FontName = "Tahoma"; // يدعم العربية
+                    ws.RightToLeft = true;
+
+                    int row = 1;
+                    ws.Cell(row, 1).Value = "رقم الفاتورة";
+                    ws.Cell(row, 2).Value = "اسم الشركة";
+                    ws.Cell(row, 3).Value = "السوق";
+                    ws.Cell(row, 4).Value = "تاريخ الإدخال";
+                    ws.Cell(row, 5).Value = "الإجمالي";
+                    ws.Cell(row, 6).Value = "نوع الفاتورة";
+
+                    // تنسيق العنوان
+                    var headerRange = ws.Range(row, 1, row, 6);
+                    headerRange.Style.Font.Bold = true;
+                    headerRange.Style.Fill.BackgroundColor = XLColor.FromArgb(79, 129, 189);
+                    headerRange.Style.Font.FontColor = XLColor.White;
+                    headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    headerRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                    headerRange.Style.Alignment.WrapText = true;
+
+                    row++;
+
+                    foreach (var inv in invoices)
+                    {
+                        ws.Cell(row, 1).Value = inv.Voucher;
+                        ws.Cell(row, 2).Value = inv.CompanyName;
+                        ws.Cell(row, 3).Value = inv.MarketName;
+                        ws.Cell(row, 4).Value = inv.EnterDate?.ToString("dd/MM/yyyy");
+                        ws.Cell(row, 5).Value = inv.TotalPrice;
+                        ws.Cell(row, 6).Value = inv.InvoiceType;
+                        row++;
+
+                        if (withItems && invoiceItemsDict.ContainsKey(inv.Voucher))
+                        {
+                            ws.Cell(row, 2).Value = "رقم المادة";
+                            ws.Cell(row, 3).Value = "اسم المادة";
+                            ws.Cell(row, 4).Value = "الكمية";
+                            ws.Cell(row, 5).Value = "السعر";
+                            ws.Cell(row, 6).Value = "الإجمالي";
+                            row++;
+
+                            foreach (var item in invoiceItemsDict[inv.Voucher])
+                            {
+                                ws.Cell(row, 2).Value = item.ItemCode;
+                                ws.Cell(row, 3).Value = item.ItemName;
+                                ws.Cell(row, 4).Value = item.Qty;
+                                ws.Cell(row, 5).Value = item.Price;
+                                ws.Cell(row, 6).Value = item.TotalPrice;
+                                row++;
+                            }
+                        }
+                    }
+
+                    ws.Columns().AdjustToContents();
+
+                    using (var stream = new MemoryStream())
+                    {
+                        wb.SaveAs(stream);
+                        stream.Position = 0;
+
+                        return File(stream.ToArray(),
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    "InvoiceReport.xlsx");
+                    }
+                }
+            }
+        }
+
+
+
     }
+
+
+
+
+
 
     // ViewModels
     public class SupplierViewModel
