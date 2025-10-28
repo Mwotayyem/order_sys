@@ -1,0 +1,89 @@
+﻿@model List<MCE_Electronic_Orders.Models.ReceiptReportViewModel>
+
+<h3>بحث عن الوصلات</h3>
+
+<form method="post" asp-action="SearchReceipt">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label>رقم الوصل</label>
+            <input type="text" class="form-control" name="receiptNo" />
+        </div>
+        <div class="col-md-3">
+            <label>من تاريخ</label>
+            <input type="date" class="form-control" name="fromDate" />
+        </div>
+        <div class="col-md-3">
+            <label>إلى تاريخ</label>
+            <input type="date" class="form-control" name="toDate" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">بحث</button>
+        </div>
+    </div>
+</form>
+
+@if (Model != null && Model.Count > 0)
+{
+    <h5>بيانات الوصل</h5>
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>رقم الوصل</th>
+                <th>تاريخ الإدخال</th>
+                <th>الحالة</th>
+                <th>عدد الطباعة</th>
+                <th>تاريخ الطباعة</th>
+                <th>تاريخ التحويل لفاتورة</th>
+                <th>الملاحظات</th>
+                <th>المستودع</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>@r.ReceiptNo</td>
+                    <td>@(r.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@r.ReceiptStatus</td>
+                    <td>@r.NumOfPrint</td>
+                    <td>@(r.PrintDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@(r.VoucherDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@r.Notes</td>
+                    <td>@r.Store</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h5>مواد الوصل</h5>
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>رقم الوصل</th>
+                <th>رقم المادة</th>
+                <th>الكمية</th>
+                <th>سعر المادة</th>
+                <th>سعر العقبة</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                foreach (var item in r.Items)
+                {
+                    <tr>
+                        <td>@r.ReceiptNo</td>
+                        <td>@item.ItemCode</td>
+                        <td>@item.ItemQty</td>
+                        <td>@item.ItemSalePrice</td>
+                        <td>@item.ItemAqabaPrice</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+}
+else if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
