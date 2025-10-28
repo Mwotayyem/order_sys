@@ -28,7 +28,7 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpGet]
         public IActionResult Index()
         {
-            return View();
+            return View(new List<ReceiptReportViewModel>());
         }
 
         [HttpPost]
@@ -45,24 +45,36 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    // بيانات الوصل
+                    // ✅ الاستعلام الرئيسي من جدول RECIPTS_MASTER
                     string queryMaster = @"
-SELECT RECIPT_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, VOUCHER_DATE, NOTES, STORE
-FROM BRANCHES.RECIPTS_MASTER
+SELECT 
+    RM.RECIPT_NO, 
+    RM.ENT_DATE, 
+    RM.RECIPT_FLAG, 
+    RM.NUM_OF_PRINT, 
+    RM.PRINT_DATE, 
+    RM.VOUCHER_DATE, 
+    RM.NOTES, 
+    RM.STORE
+FROM BRANCHES.RECIPTS_MASTER RM
 WHERE 1=1";
 
+                    // 🔍 البحث حسب رقم الوصل أو بين تاريخين
                     if (!string.IsNullOrEmpty(receiptNo))
                     {
-                        queryMaster += " AND RECIPT_NO = :p_receiptNo";
+                        queryMaster += " AND RM.RECIPT_NO = :p_receiptNo";
                     }
                     else if (fromDate.HasValue && toDate.HasValue)
                     {
-                        queryMaster += " AND TRUNC(ENT_DATE) BETWEEN :d1 AND :d2";
+                        queryMaster += " AND TRUNC(RM.ENT_DATE) BETWEEN :d1 AND :d2";
                     }
 
                     using (var cmd = new OracleCommand(queryMaster, conn))
                     {
-                        if (!string.IsNullOrEmpty(receiptNo)) cmd.Parameters.Add("p_receiptNo", receiptNo);
+                        if (!string.IsNullOrEmpty(receiptNo))
+                        {
+                            cmd.Parameters.Add("p_receiptNo", receiptNo);
+                        }
                         else if (fromDate.HasValue && toDate.HasValue)
                         {
                             cmd.Parameters.Add("d1", fromDate.Value);
@@ -91,7 +103,7 @@ WHERE 1=1";
                         }
                     }
 
-                    // جلب مواد الوصل لكل وصل موجود
+                    // ✅ جلب مواد الوصل لكل وصل من جدول RECIPTS_DTL
                     foreach (var receipt in results)
                     {
                         string queryItems = @"
@@ -105,10 +117,9 @@ WHERE RECIPT_NO = :p_receiptNo";
 
                             using (var reader = await cmdItems.ExecuteReaderAsync())
                             {
-                                List<ReceiptItemViewModel> items = new List<ReceiptItemViewModel>();
                                 while (await reader.ReadAsync())
                                 {
-                                    items.Add(new ReceiptItemViewModel
+                                    receipt.Items.Add(new ReceiptItemViewModel
                                     {
                                         ItemCode = reader["ITEM_CODE"]?.ToString(),
                                         ItemQty = reader["ITEM_QTY"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_QTY"]),
@@ -116,7 +127,6 @@ WHERE RECIPT_NO = :p_receiptNo";
                                         ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"])
                                     });
                                 }
-                                receipt.Items = items;
                             }
                         }
                     }
