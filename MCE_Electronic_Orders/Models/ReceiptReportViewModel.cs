@@ -9,6 +9,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal ItemQty { get; set; }
         public decimal ItemSalePrice { get; set; }
         public decimal ItemAqabaPrice { get; set; }
+        public decimal ItemTotal { get; set; } // ✅ مجموع المادة (الكمية × السعر)
     }
 
     public class ReceiptReportViewModel
@@ -21,7 +22,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? VoucherDate { get; set; }
         public string Notes { get; set; }
         public string Store { get; set; }
-
+        public decimal TotalAmount { get; set; } // ✅ إجمالي قيمة الوصل
         public List<ReceiptItemViewModel> Items { get; set; } = new List<ReceiptItemViewModel>();
     }
 }

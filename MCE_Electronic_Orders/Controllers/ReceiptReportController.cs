@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Models;
 
@@ -119,16 +120,23 @@ WHERE RECIPT_NO = :p_receiptNo";
                             {
                                 while (await reader.ReadAsync())
                                 {
+                                    var itemQty = reader["ITEM_QTY"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_QTY"]);
+                                    var itemPrice = reader["ITEM_SALE_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+
                                     receipt.Items.Add(new ReceiptItemViewModel
                                     {
                                         ItemCode = reader["ITEM_CODE"]?.ToString(),
-                                        ItemQty = reader["ITEM_QTY"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_QTY"]),
-                                        ItemSalePrice = reader["ITEM_SALE_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_SALE_PRICE"]),
-                                        ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"])
+                                        ItemQty = itemQty,
+                                        ItemSalePrice = itemPrice,
+                                        ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]),
+                                        ItemTotal = itemQty * itemPrice // ✅ حساب المجموع لكل مادة
                                     });
                                 }
                             }
                         }
+
+                        // ✅ حساب إجمالي قيمة الوصل
+                        receipt.TotalAmount = receipt.Items.Sum(i => i.ItemTotal);
                     }
                 }
             }

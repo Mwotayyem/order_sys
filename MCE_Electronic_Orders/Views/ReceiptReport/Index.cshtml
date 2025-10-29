@@ -24,7 +24,7 @@
 
 @if (Model != null && Model.Count > 0)
 {
-    <h5>بيانات الوصل</h5>
+    <h5>بيانات الوصلات</h5>
     <table class="table table-bordered">
         <thead class="table-dark">
             <tr>
@@ -34,8 +34,10 @@
                 <th>عدد الطباعة</th>
                 <th>تاريخ الطباعة</th>
                 <th>تاريخ التحويل لفاتورة</th>
-                <th>الملاحظات</th>
                 <th>المستودع</th>
+                <th>إجمالي القيمة</th>
+                <th>الملاحظات</th>
+                <th>الإجراءات</th>
             </tr>
         </thead>
         <tbody>
@@ -48,37 +50,59 @@
                     <td>@r.NumOfPrint</td>
                     <td>@(r.PrintDate?.ToString("dd/MM/yyyy") ?? "-")</td>
                     <td>@(r.VoucherDate?.ToString("dd/MM/yyyy") ?? "-")</td>
-                    <td>@r.Notes</td>
                     <td>@r.Store</td>
+                    <td class="text-end fw-bold">@r.TotalAmount.ToString("N2")</td>
+                    <td>@r.Notes</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="toggleItems('@r.ReceiptNo')">
+                            <i class="bi bi-eye"></i> عرض المواد
+                        </button>
+                    </td>
                 </tr>
-            }
-        </tbody>
-    </table>
-
-    <h5>مواد الوصل</h5>
-    <table class="table table-bordered">
-        <thead class="table-dark">
-            <tr>
-                <th>رقم الوصل</th>
-                <th>رقم المادة</th>
-                <th>الكمية</th>
-                <th>سعر المادة</th>
-                <th>سعر العقبة</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var r in Model)
-            {
-                foreach (var item in r.Items)
-                {
-                    <tr>
-                        <td>@r.ReceiptNo</td>
-                        <td>@item.ItemCode</td>
-                        <td>@item.ItemQty</td>
-                        <td>@item.ItemSalePrice</td>
-                        <td>@item.ItemAqabaPrice</td>
-                    </tr>
-                }
+                <!-- ✅ صف مخفي يحتوي على مواد الوصل -->
+                <tr id="items_@r.ReceiptNo" style="display: none;">
+                    <td colspan="10" class="bg-white">
+                        <div class="p-3">
+                            <h6 class="mb-3">مواد الوصل رقم: @r.ReceiptNo</h6>
+                            @if (r.Items.Count > 0)
+                            {
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-secondary">
+                                        <tr>
+                                            <th>رقم المادة</th>
+                                            <th>الكمية</th>
+                                            <th>سعر المادة</th>
+                                            <th>سعر العقبة</th>
+                                            <th>المجموع</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in r.Items)
+                                        {
+                                            <tr>
+                                                <td>@item.ItemCode</td>
+                                                <td class="text-center">@item.ItemQty</td>
+                                                <td class="text-end">@item.ItemSalePrice.ToString("N2")</td>
+                                                <td class="text-end">@item.ItemAqabaPrice.ToString("N2")</td>
+                                                <td class="text-end fw-bold">@item.ItemTotal.ToString("N2")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-success">
+                                            <td colspan="4" class="text-start fw-bold">الإجمالي الكلي:</td>
+                                            <td class="text-end fw-bold">@r.TotalAmount.ToString("N2")</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning">لا توجد مواد لهذا الوصل</div>
+                            }
+                        </div>
+                    </td>
+                </tr>
             }
         </tbody>
     </table>
@@ -87,3 +111,18 @@ else if (ViewBag.Error != null)
 {
     <div class="alert alert-danger">@ViewBag.Error</div>
 }
+else
+{
+    <div class="alert alert-info">قم بالبحث لعرض النتائج</div>
+}
+
+<script>
+    function toggleItems(receiptNo) {
+        var itemsRow = document.getElementById('items_' + receiptNo);
+        if (itemsRow.style.display === 'none') {
+            itemsRow.style.display = '';
+        } else {
+            itemsRow.style.display = 'none';
+        }
+    }
+</script>
