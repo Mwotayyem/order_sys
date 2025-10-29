@@ -100,6 +100,7 @@ else
                     @if (canPerformActions)
                     {
                         <th>تعديل</th>
+                        <th>حذف</th>
                     }
                 </tr>
             </thead>
@@ -223,11 +224,20 @@ else
                                     <i class="fas fa-save"></i> حفظ
                                 </button>
                             </td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-danger deleteItemBtn no-loader"
+                                        data-code="@item.ItemCode"
+                                        data-receipt="@item.ReciptNo"
+                                        onclick="confirmDelete('@item.ItemCode', '@item.ReciptNo')">
+                                    <i class="fas fa-trash"></i> حذف
+                                </button>
+                            </td>
                         }
                     </tr>
                 }
             </tbody>
         </table>
+
 
         @if (canPerformActions)
         {
@@ -1011,7 +1021,57 @@ else
         setTimeout(() => $('#newItemCode').focus(), 500);
     });
 </script>
+<script>
+    function confirmDelete(itemCode, receiptNo) {
+            if (confirm('هل أنت متأكد من حذف هذه المادة؟\n\nرقم المادة: ' + itemCode + '\nرقم الوصل: ' + receiptNo)) {
+                deleteItem(itemCode, receiptNo);
+            }
+        }
 
+        function deleteItem(itemCode, receiptNo) {
+            const btn = $('button[data-code="' + itemCode + '"][data-receipt="' + receiptNo + '"].deleteItemBtn');
+            const originalHtml = btn.html();
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحذف...');
+
+            $.ajax({
+                url: '/Supplier/DeleteReceiptItem',
+                type: 'POST',
+                data: {
+                    itemCode: itemCode,
+                    receiptNo: receiptNo
+                },
+                success: function(response) {
+                    if (response.success) {
+                        showAlert('تم حذف المادة بنجاح', 'success');
+
+                        // حذف الصف من الجدول مع تأثير بصري
+                        btn.closest('tr').fadeOut(400, function() {
+                            $(this).remove();
+
+                            // التحقق إذا لم يتبقى أي صفوف
+                            if ($('tbody tr').length === 0) {
+                                setTimeout(function() {
+                                    location.reload();
+                                }, 1000);
+                            }
+                        });
+                    } else {
+                        showAlert('فشل حذف المادة: ' + (response.message || 'خطأ غير معروف'), 'error');
+                        btn.prop('disabled', false).html(originalHtml);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    let errorMsg = 'حدث خطأ أثناء الحذف';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    }
+                    showAlert(errorMsg, 'error');
+                    btn.prop('disabled', false).html(originalHtml);
+                }
+            });
+        }
+</script>
 <style>
     #addNewItemForm .form-control:focus {
         border-color: #0d6efd;

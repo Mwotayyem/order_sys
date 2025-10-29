@@ -1753,7 +1753,45 @@ ORDER BY HT.HIS_VOUCHER";
             return View(results);
         }
 
+        [HttpPost]
+        public JsonResult DeleteReceiptItem(string itemCode, string receiptNo)
+        {
+            try
+            {
+                // ✅ استخدم الـ method بدلاً من string عادي
+                string connectionString = GetConnectionString();
 
+                using (OracleConnection conn = new OracleConnection(connectionString))
+                {
+                    conn.Open();
+
+                    string query = @"DELETE FROM BRANCHES.RECIPTS_DTL 
+                            WHERE ITEM_CODE = :itemCode 
+                            AND RECIPT_NO = :receiptNo";
+
+                    using (OracleCommand cmd = new OracleCommand(query, conn))
+                    {
+                        cmd.Parameters.Add(":itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add(":receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                        int rowsAffected = cmd.ExecuteNonQuery();
+
+                        if (rowsAffected > 0)
+                        {
+                            return Json(new { success = true, message = "تم حذف المادة بنجاح" });
+                        }
+                        else
+                        {
+                            return Json(new { success = false, message = "لم يتم العثور على المادة" });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
 
 
 
