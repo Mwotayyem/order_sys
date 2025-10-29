@@ -1,0 +1,226 @@
+﻿@model List<MCE_Electronic_Orders.Models.InvoiceReportViewModel>
+
+<h3>تقرير الفواتير</h3>
+
+<form method="post" asp-action="InvoiceReport" id="searchForm">
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <label>رقم الفاتورة</label>
+            <input type="text" class="form-control" name="voucher" id="voucher" />
+        </div>
+        <div class="col-md-3">
+            <label>من تاريخ</label>
+            <input type="date" class="form-control" name="fromDate" id="fromDate" />
+        </div>
+        <div class="col-md-3">
+            <label>إلى تاريخ</label>
+            <input type="date" class="form-control" name="toDate" id="toDate" />
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">بحث</button>
+        </div>
+    </div>
+</form>
+
+<div class="mb-3">
+    <button class="btn btn-success" onclick="exportExcelVisible()">تصدير إلى Excel</button>
+    <button class="btn btn-warning" onclick="printReport()">طباعة التقرير</button>
+</div>
+
+@if (Model != null && Model.Count > 0)
+{
+    <div class="mb-3">
+        <input type="text" id="searchInput" class="form-control" placeholder="ابحث في النتائج..." />
+    </div>
+    <table class="table table-bordered table-striped mt-4" id="invoiceTable">
+        <thead class="table-dark">
+            <tr>
+                <th>رقم الفاتورة</th>
+                <th>اسم الشركة</th>
+                <th>تاريخ الفاتورة
+                <th>الإجمالي</th>
+                <th>نوع الفاتورة</th>
+                <th>السوق</th>
+                <th>رقم الوصل</th>
+                <th>حالة الوصل</th>
+                <th>تاريخ ادخال الوصل</th>
+                <th>تاريخ الطباعة</th>
+                <th>ملاحظات الوصل</th>
+                <th>مواد الفاتورة</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var invoice in Model)
+            {
+                <tr>
+                    <td>@invoice.Voucher</td>
+                    <td>@(invoice.CompanyName ?? "-")</td>
+                    <td>@(invoice.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@(invoice.TotalPrice)</td>
+                    <td>@(invoice.InvoiceType ?? "-")</td>
+                    <td>@(invoice.MarketName ?? "-")</td>
+                    <td>@(invoice.ReceiptNo ?? "-")</td>
+                    <td>@(invoice.ReceiptStatus ?? "-")</td>
+                    <td>@(invoice.ReceiptEnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@(invoice.ReceiptPrintDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@(invoice.ReceiptNotes ?? "-")</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" type="button"
+                                onclick="showInvoiceItemsModal('@invoice.Voucher')">
+                            مواد الفاتورة
+                        </button>
+
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <!-- Modal لعرض مواد الفاتورة -->
+    <div class="modal fade" id="invoiceItemsModal" tabindex="-1" aria-labelledby="invoiceItemsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="invoiceItemsModalLabel">مواد الفاتورة</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="invoiceItemsContent">
+                    <div class="text-center">جاري التحميل...</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+else
+{
+    <div class="alert alert-info">لا توجد بيانات للعرض.</div>
+}
+
+<script>
+    // حفظ الحقول بعد إعادة تحميل الصفحة
+    window.addEventListener('DOMContentLoaded', () => {
+        const voucherInput = document.getElementById('voucher');
+        const fromDateInput = document.getElementById('fromDate');
+        const toDateInput = document.getElementById('toDate');
+        voucherInput.value = sessionStorage.getItem('voucher') || '';
+        fromDateInput.value = sessionStorage.getItem('fromDate') || '';
+        toDateInput.value = sessionStorage.getItem('toDate') || '';
+    });
+
+    // تخزين القيم عند البحث
+    document.getElementById('searchForm').addEventListener('submit', () => {
+        sessionStorage.setItem('voucher', document.getElementById('voucher').value);
+        sessionStorage.setItem('fromDate', document.getElementById('fromDate').value);
+        sessionStorage.setItem('toDate', document.getElementById('toDate').value);
+    });
+
+    // البحث داخل الجدول
+    document.getElementById('searchInput').addEventListener('input', function() {
+        let filter = this.value.toLowerCase();
+        let rows = document.querySelectorAll('#invoiceTable tbody tr');
+
+        rows.forEach(row => {
+            let text = row.innerText.toLowerCase();
+            row.style.display = text.includes(filter) ? '' : 'none';
+        });
+    });
+
+    // طباعة التقرير
+    function printReport() {
+        let table = document.getElementById('invoiceTable');
+        let newWin = window.open("");
+        newWin.document.write("<h3>تقرير الفواتير</h3>");
+        newWin.document.write(table.outerHTML);
+        newWin.print();
+        newWin.close();
+    }
+
+    // تصدير النتائج الظاهرة فقط إلى Excel (CSV)
+    function exportExcelVisible() {
+        const rows = document.querySelectorAll('#invoiceTable tbody tr');
+        let data = [];
+
+        rows.forEach(row => {
+            if(row.style.display !== 'none') {
+                const cells = row.querySelectorAll('td');
+                data.push([
+                    cells[0].innerText,
+                    cells[1].innerText,
+                    cells[2].innerText,
+                    cells[3].innerText,
+                    cells[4].innerText,
+                    cells[5].innerText
+                ]);
+            }
+        });
+
+        if(data.length === 0) {
+            alert("لا توجد بيانات للتصدير!");
+            return;
+        }
+
+        let csv = 'رقم الفاتورة,اسم الشركة,تاريخ الإدخال,الإجمالي,نوع الفاتورة,السوق\n';
+        data.forEach(d => {
+            csv += d.join(',') + '\n';
+        });
+
+        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        let link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "InvoiceReport.csv";
+        link.click();
+    }
+
+    // toggle مواد الفاتورة داخل div
+    function toggleItems(voucher) {
+        let container = document.getElementById('items-' + voucher);
+        if(container.style.display === 'none') {
+            fetch('@Url.Action("GetInvoiceItems", "Supplier")?voucher=' + voucher)
+                .then(r => r.text())
+                .then(html => {
+                    container.innerHTML = html;
+                    container.style.display = 'block';
+                }).catch(err => {
+                    container.innerHTML = "<div class='alert alert-danger'>خطأ في تحميل المواد</div>";
+                    container.style.display = 'block';
+                    console.error(err);
+                });
+        } else {
+            container.style.display = 'none';
+        }
+    }
+
+    // فتح مواد الفاتورة في popup
+      function showInvoiceItemsModal(voucher) {
+        let modalContent = document.getElementById('invoiceItemsContent');
+        modalContent.innerHTML = "<div class='text-center'>جاري التحميل...</div>";
+
+        fetch('/Supplier/GetInvoiceItems?voucher=' + voucher)
+            .then(r => r.text())
+            .then(html => {
+                modalContent.innerHTML = html;
+                new bootstrap.Modal(document.getElementById('invoiceItemsModal')).show();
+            })
+            .catch(err => {
+                modalContent.innerHTML = "<div class='alert alert-danger'>حدث خطأ أثناء تحميل المواد</div>";
+                console.error(err);
+            });
+    }
+
+
+    // تعطيل الحقول تلقائيًا حسب الإدخال
+    document.getElementById('voucher').addEventListener('input', () => {
+        const hasVoucher = document.getElementById('voucher').value.trim() !== '';
+        document.getElementById('fromDate').readOnly = hasVoucher;
+        document.getElementById('toDate').readOnly = hasVoucher;
+    });
+    document.getElementById('fromDate').addEventListener('input', disableVoucher);
+    document.getElementById('toDate').addEventListener('input', disableVoucher);
+    function disableVoucher() {
+        const hasDate = document.getElementById('fromDate').value || document.getElementById('toDate').value;
+        document.getElementById('voucher').readOnly = hasDate;
+    }
+</script>

@@ -96,11 +96,33 @@
                                 <!-- شاشة الصرف -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("store_dispensing") || User.IsInRole("admin")))
                                 {
-                                    <li class="nav-item">
-                                        <a class="nav-link" asp-controller="Supplier" asp-action="index">شاشة الصرف</a>
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownStore" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            إدارة الصرف
+                                        </a>
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdownStore">
+
+                                            <!-- شاشة الصرف -->
+                                            @if (User.IsInRole("store_dispensing") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Supplier" asp-action="Index">شاشة الصرف</a>
+                                            }
+
+                                            <!-- تقرير الفواتير -->
+                                            @if (User.IsInRole("store_dispensing") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Supplier" asp-action="InvoiceReport">تقرير الفواتير</a>
+                                            }
+
+                                            <!-- استعلام عن وصولات -->
+                                            @if (User.IsInRole("store_dispensing") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="ReceiptReport" asp-action="Index">استعلام عن وصولات</a>
+                                            }
+
+                                        </div>
                                     </li>
                                 }
-
                                 <!-- قائمة العروض -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("search_offers") || User.IsInRole("inquiry_offers") || User.IsInRole("add_offers") || User.IsInRole("offers_groups_inquiry") || User.IsInRole("offers_report") || User.IsInRole("admin")))
                                 {
