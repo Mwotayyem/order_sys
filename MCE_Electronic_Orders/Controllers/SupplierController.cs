@@ -711,7 +711,6 @@
 
 
 
-        
         [HttpPost]
         public async Task<JsonResult> SaveReceipt([FromBody] SaveReceiptRequest request)
         {
@@ -721,6 +720,13 @@
             var marketNo = request.MarketNo;
             try
             {
+                // ✅ الحصول على نوع المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                int userType = currentUser.USERTYPE;
+
+                // ✅ تحديد رسالة الملاحظات حسب نوع المستخدم
+                string notesMessage = userType == 1 ? "تم طباعته في السوق" : "تم طباعته بالمستودعات";
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
@@ -731,9 +737,9 @@
                             // الحصول على رقم الوصل الجديد
                             string receiptNo = "";
                             var receiptNoQuery = @"
-                        SELECT TO_CHAR(SYSDATE,'YY')||'-'||LPAD(:marketNo,4,'0')||'-'||LPAD(SERIAL+1,6,'0') as RECEIPT_NO
-                        FROM BRANCHES.RECIPT_SERIALS
-                        WHERE MARKET_NO = :marketNo";
+                SELECT TO_CHAR(SYSDATE,'YY')||'-'||LPAD(:marketNo,4,'0')||'-'||LPAD(SERIAL+1,6,'0') as RECEIPT_NO
+                FROM BRANCHES.RECIPT_SERIALS
+                WHERE MARKET_NO = :marketNo";
 
                             using (var cmd = new OracleCommand(receiptNoQuery, conn))
                             {
@@ -763,7 +769,6 @@
                             }
 
                             // إدراج البيانات في جدول RECIPTS_MASTER
-                            // إدراج البيانات في جدول RECIPTS_MASTER
                             var masterInsertQuery = @"
 INSERT INTO BRANCHES.RECIPTS_MASTER  
 (RECIPT_NO, SUPPLIER_NO, ENT_DATE, RECIPT_FLAG, NUM_OF_PRINT, PRINT_DATE, R_ID, NOTES, STORE)
@@ -776,19 +781,18 @@ VALUES
                                 cmd.Parameters.Add(new OracleParameter("receiptNo", receiptNo));
                                 cmd.Parameters.Add(new OracleParameter("supplierNo", supplierId));
                                 cmd.Parameters.Add(new OracleParameter("rId", rId));
-                                cmd.Parameters.Add(new OracleParameter("notes", "تم طباعته بالمستودعات"));
-                                cmd.Parameters.Add(new OracleParameter("store", request.StoreNo)); // هنا نمرر المستودع
+                                cmd.Parameters.Add(new OracleParameter("notes", notesMessage)); // ✅ استخدام الرسالة المناسبة
+                                cmd.Parameters.Add(new OracleParameter("store", request.StoreNo));
 
                                 await cmd.ExecuteNonQueryAsync();
                             }
 
-
                             // إدراج البيانات في جدول RECIPTS_DTL لكل مادة
                             var detailInsertQuery = @"
-                        INSERT INTO BRANCHES.RECIPTS_DTL 
-                        (RECIPT_NO, ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE, R_ID)
-                        VALUES 
-                        (:receiptNo, :itemCode, :itemQty, :itemSalePrice, :itemAqabaPrice, :rId)";
+                INSERT INTO BRANCHES.RECIPTS_DTL 
+                (RECIPT_NO, ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE, R_ID)
+                VALUES 
+                (:receiptNo, :itemCode, :itemQty, :itemSalePrice, :itemAqabaPrice, :rId)";
 
                             foreach (var item in items)
                             {
@@ -808,9 +812,9 @@ VALUES
 
                             // تحديث رقم التسلسل في جدول RECIPT_SERIALS
                             var updateSerialQuery = @"
-                        UPDATE BRANCHES.RECIPT_SERIALS 
-                        SET SERIAL = SERIAL + 1 
-                        WHERE MARKET_NO = :marketNo";
+                UPDATE BRANCHES.RECIPT_SERIALS 
+                SET SERIAL = SERIAL + 1 
+                WHERE MARKET_NO = :marketNo";
 
                             using (var cmd = new OracleCommand(updateSerialQuery, conn))
                             {
