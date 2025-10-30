@@ -2,6 +2,7 @@
 {
     using ClosedXML.Excel;
     using MCE_Electronic_Orders.Auth;
+    using MCE_Electronic_Orders.Helpers;
     using MCE_Electronic_Orders.Models;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Mvc;
@@ -13,6 +14,7 @@
     using System.Data;
     using System.IO;
     using System.Linq;
+    using MCE_Electronic_Orders.Helpers;
     using System.Threading.Tasks;
     using static MCE_Electronic_Orders.Controllers.ItemData;
 
@@ -1440,21 +1442,15 @@ WHERE RECIPT_NO = :receiptNo";
                 }
 
                 // ============================================
-                // 🔒 3. استخراج رقم السوق من رقم الوصل المُرسل والتحقق منه
+                // 3. استخراج رقم السوق من رقم الوصل والتحقق
                 // ============================================
-
-                // استخراج رقم السوق من رقم الوصل المُرسل
-                // صيغة: 25-0213-002014
                 string extractedMarketFromReceipt = "";
-
                 if (!string.IsNullOrEmpty(receiptNo))
                 {
                     string[] parts = receiptNo.Split('-');
-
                     if (parts.Length >= 2)
                     {
-                        // الجزء الثاني يحتوي على رقم السوق (مثل: 0213)
-                        extractedMarketFromReceipt = parts[1].TrimStart('0'); // إزالة الأصفار -> 213
+                        extractedMarketFromReceipt = parts[1].TrimStart('0');
                     }
                     else
                     {
@@ -1462,7 +1458,6 @@ WHERE RECIPT_NO = :receiptNo";
                     }
                 }
 
-                // 🔒 التحقق من تطابق رقم السوق المُرسل مع المستخرج من رقم الوصل
                 if (marketCode != extractedMarketFromReceipt)
                 {
                     return Json(new
@@ -1473,18 +1468,14 @@ WHERE RECIPT_NO = :receiptNo";
                 }
 
                 // ============================================
-                // 4. التحقق من البيانات في قاعدة البيانات
+                // 4. التحقق من بيانات الوصل في قاعدة البيانات
                 // ============================================
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
-                    // جلب بيانات الوصل من قاعدة البيانات
                     string validateQuery = @"
-                SELECT 
-                    STORE,
-                    RECIPT_FLAG,
-                    RECIPT_NO
+                SELECT STORE, RECIPT_FLAG, RECIPT_NO
                 FROM BRANCHES.RECIPTS_MASTER
                 WHERE RECIPT_NO = :receiptNo
                 AND ROWNUM = 1";
@@ -1504,14 +1495,12 @@ WHERE RECIPT_NO = :receiptNo";
                             int reciptFlag = Convert.ToInt32(reader["RECIPT_FLAG"]);
                             string dbReceiptNo = reader["RECIPT_NO"]?.ToString();
 
-                            // التحقق من حالة الوصل
                             if (reciptFlag != 1)
                             {
                                 string flagMessage = reciptFlag == 2 ? "الوصل محول إلى فاتورة مسبقاً" : "الوصل ملغي";
                                 return Json(new { success = false, message = flagMessage });
                             }
 
-                            // 🔒 التحقق من تطابق المستودع
                             if (storeNo != dbStoreNo)
                             {
                                 return Json(new
@@ -1521,7 +1510,6 @@ WHERE RECIPT_NO = :receiptNo";
                                 });
                             }
 
-                            // 🔒 التحقق من تطابق رقم الوصل بالكامل
                             if (receiptNo != dbReceiptNo)
                             {
                                 return Json(new
@@ -1531,7 +1519,6 @@ WHERE RECIPT_NO = :receiptNo";
                                 });
                             }
 
-                            // 🔒 التحقق من رقم السوق المستخرج من قاعدة البيانات
                             string dbExtractedMarket = "";
                             if (!string.IsNullOrEmpty(dbReceiptNo))
                             {
@@ -1540,7 +1527,6 @@ WHERE RECIPT_NO = :receiptNo";
                                 {
                                     dbExtractedMarket = dbParts[1].TrimStart('0');
 
-                                    // التحقق النهائي من رقم السوق
                                     if (marketCode != dbExtractedMarket)
                                     {
                                         return Json(new
@@ -1555,7 +1541,7 @@ WHERE RECIPT_NO = :receiptNo";
                     }
 
                     // ============================================
-                    // 5. استدعاء البروسيجر (بعد التحقق من كل شيء)
+                    // 5. استدعاء البروسيجر
                     // ============================================
                     using (var cmd = new OracleCommand("SP_SAVE_AND_CONVERT_RECEIPT", conn))
                     {
@@ -1581,7 +1567,7 @@ WHERE RECIPT_NO = :receiptNo";
                         await cmd.ExecuteNonQueryAsync();
 
                         // ============================================
-                        // 6. قراءة النتائج
+                        // 6. قراءة النتائج + إنشاء Token مشفر
                         // ============================================
                         int success = Convert.ToInt32(pSuccess.Value.ToString());
                         string message = pMessage.Value?.ToString() ?? "";
@@ -1589,7 +1575,11 @@ WHERE RECIPT_NO = :receiptNo";
 
                         if (success == 1)
                         {
-                            string printUrl = $"/Supplier/PrintInvoice?voucher={voucher}&marketCode={marketCode}&reportType=NORMAL";
+                            // ✅ إنشاء Token مشفر صالح لمدة 5 دقائق
+                            string encryptedToken = EncryptionHelper.CreatePrintToken(voucher, marketCode, validMinutes: 5);
+
+                            // 🔒 رابط الطباعة يحتوي فقط على التوكن
+                            string printUrl = $"/Supplier/PrintInvoice?token={encryptedToken}";
 
                             return Json(new
                             {
@@ -1612,24 +1602,16 @@ WHERE RECIPT_NO = :receiptNo";
             }
             catch (OracleException oex)
             {
-                return Json(new
-                {
-                    success = false,
-                    message = $"خطأ في قاعدة البيانات: {oex.Message}"
-                });
+                return Json(new { success = false, message = $"خطأ في قاعدة البيانات: {oex.Message}" });
             }
             catch (Exception ex)
             {
-                return Json(new
-                {
-                    success = false,
-                    message = $"حدث خطأ: {ex.Message}"
-                });
+                return Json(new { success = false, message = $"حدث خطأ: {ex.Message}" });
             }
         }
 
         [HttpGet]
-        public async Task<IActionResult> PrintInvoice(string voucher, string marketCode, string reportType)
+        public async Task<IActionResult> PrintInvoice(string token)
         {
             try
             {
@@ -1637,75 +1619,59 @@ WHERE RECIPT_NO = :receiptNo";
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 string userName = currentUser?.UserName ?? "SYSTEM";
 
-                if (string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
+                if (string.IsNullOrEmpty(token))
                 {
-                    return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ بيانات غير مكتملة</h2>");
+                    return Content(@"
+                <div style='text-align:center; margin-top:50px; font-family:Arial;'>
+                    <h2 style='color:#dc3545;'>⚠️ رابط غير صالح</h2>
+                    <p style='color:#666;'>Token مفقود</p>
+                    <button onclick='window.close()' style='
+                        background:#007bff; color:white; border:none; 
+                        padding:10px 30px; font-size:16px; cursor:pointer; 
+                        border-radius:5px; margin-top:20px;'>
+                        إغلاق
+                    </button>
+                </div>
+            ");
                 }
 
-                // 🔒 استخراج رقم الوصل من رقم الفاتورة (Voucher)
-                // مثال: voucher = 2521303110
-                // نحتاج معرفة كيفية ربط الـ voucher بـ RECIPT_NO
-                // إذا كان الـ voucher يحتوي على رقم السوق ورقم الوصل، نستخرجه
+                // 🔒 فك تشفير والتحقق من Token
+                var (isValid, voucher, marketCode) = EncryptionHelper.ValidatePrintToken(token);
 
-                string receiptNo = ExtractReceiptNoFromVoucher(voucher, marketCode);
+                if (!isValid || string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
+                {
+                    return Content(@"
+                <div style='text-align:center; margin-top:50px; font-family:Arial;'>
+                    <h2 style='color:#dc3545;'>⚠️ رابط منتهي الصلاحية أو غير صالح</h2>
+                    <p style='color:#666; font-size:16px;'>
+                        هذا الرابط:<br/>
+                        • منتهي الصلاحية (صالح لمدة 5 دقائق فقط)<br/>
+                        • تم التلاعب به<br/>
+                        • تم استخدامه مسبقاً
+                    </p>
+                    <p style='color:#dc3545; font-weight:bold;'>
+                        ⛔ الرجاء إنشاء فاتورة جديدة
+                    </p>
+                    <button onclick='window.close()' style='
+                        background:#007bff; color:white; border:none; 
+                        padding:10px 30px; font-size:16px; cursor:pointer; 
+                        border-radius:5px; margin-top:20px;'>
+                        إغلاق
+                    </button>
+                </div>
+            ");
+                }
+
+                // ============================================
+                // جلب بيانات الفاتورة وطباعتها
+                // ============================================
+                var invoiceData = new InvoiceViewModel();
+                invoiceData.Items = new List<InvoiceItemViewModel>();
+                invoiceData.PrintedBy = userName;
 
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
-
-                    // 🔒 التحقق من عدد مرات الطباعة من RECIPTS_MASTER
-                    if (!string.IsNullOrEmpty(receiptNo))
-                    {
-                        string checkPrintQuery = @"
-                    SELECT NVL(NUM_OF_PRINT, 0) as NUM_OF_PRINT
-                    FROM BRANCHES.RECIPTS_MASTER
-                    WHERE RECIPT_NO = :receiptNo
-                    AND ROWNUM = 1";
-
-                        using (var checkCmd = new OracleCommand(checkPrintQuery, conn))
-                        {
-                            checkCmd.Parameters.Add("receiptNo", OracleDbType.Varchar2).Value = receiptNo;
-
-                            var result = await checkCmd.ExecuteScalarAsync();
-                            int printCount = result != null ? Convert.ToInt32(result) : 0;
-
-                            // 🔒 إذا تم الطباعة أكثر من مرة، منع الطباعة
-                            if (printCount > 1)
-                            {
-                                return Content($@"
-                            <div style='text-align:center; margin-top:50px; font-family:Arial;'>
-                                <h2 style='color:#dc3545;'>⚠️ هذه الفاتورة تم طباعتها مسبقاً</h2>
-                                <p style='color:#666; font-size:18px;'>
-                                    <strong>رقم الفاتورة:</strong> {voucher}<br/>
-                                    <strong>رقم الوصل:</strong> {receiptNo}<br/>
-                                    <strong>عدد مرات الطباعة:</strong> {printCount}
-                                </p>
-                                <p style='color:#dc3545; font-weight:bold;'>
-                                    ⛔ لا يمكن طباعة نفس الفاتورة أكثر من مرة
-                                </p>
-                                <button onclick='window.close()' style='
-                                    background:#007bff; 
-                                    color:white; 
-                                    border:none; 
-                                    padding:10px 30px; 
-                                    font-size:16px; 
-                                    cursor:pointer; 
-                                    border-radius:5px;
-                                    margin-top:20px;'>
-                                    إغلاق
-                                </button>
-                            </div>
-                        ");
-                            }
-                        }
-                    }
-
-                    // ============================================
-                    // جلب بيانات الفاتورة وطباعتها
-                    // ============================================
-                    var invoiceData = new InvoiceViewModel();
-                    invoiceData.Items = new List<InvoiceItemViewModel>();
-                    invoiceData.PrintedBy = userName;
 
                     string query = @"
                 SELECT 
