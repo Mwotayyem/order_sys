@@ -43,38 +43,48 @@
 
         .invoice-page {
             width: 210mm;
-            height: 297mm;
+            min-height: 297mm;
+            max-height: 297mm;
             background: white;
             position: relative;
             display: flex;
             flex-direction: column;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
             margin: 0 auto;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* ✅ الركن العلوي داخل الصندوق */
+        .header {
+            text-align: center;
+            border: 2px solid #000;
+            padding: 8px;
+            margin: 10mm 12mm 5mm 12mm;
+            position: relative;
         }
 
         .corner {
             position: absolute;
-            top: 15mm;
-            right: 15mm;
+            top: 6px;
+            right: 6px;
             background: #000;
             color: #fff;
-            padding: 5px 15px;
+            padding: 4px 12px;
             font-weight: bold;
-            font-size: 14px;
-            z-index: 10;
+            font-size: 13px;
         }
 
-        /* ✅ إضافة التاريخ والوقت في أعلى اليسار */
+        /* ✅ التاريخ والوقت داخل الصندوق */
         .datetime-stamp {
             position: absolute;
-            top: 15mm;
-            left: 15mm;
+            top: 6px;
+            left: 6px;
             background: #333;
             color: #fff;
-            padding: 5px 12px;
-            font-size: 11px;
+            padding: 4px 10px;
+            font-size: 10px;
             border-radius: 3px;
-            z-index: 10;
             direction: ltr;
             text-align: left;
         }
@@ -85,51 +95,44 @@
             }
 
             .datetime-stamp .time {
-                font-size: 10px;
+                font-size: 9px;
                 opacity: 0.9;
             }
 
-        .header {
-            text-align: center;
-            border: 2px solid #000;
-            padding: 10px;
-            margin: 35px 15mm 10px 15mm;
+        .header h1 {
+            font-size: 16px;
+            margin: 2px 0;
         }
 
-            .header h1 {
-                font-size: 18px;
-                margin: 3px 0;
-            }
+        .header h2 {
+            font-size: 14px;
+            margin: 2px 0;
+        }
 
-            .header h2 {
-                font-size: 15px;
-                margin: 3px 0;
-            }
-
-            .header p {
-                font-size: 12px;
-                margin: 3px 0;
-                color: #666;
-            }
+        .header p {
+            font-size: 11px;
+            margin: 2px 0;
+            color: #666;
+        }
 
         .info-section {
             border: 2px solid #000;
-            padding: 10px;
-            margin: 0 15mm 10px 15mm;
+            padding: 8px;
+            margin: 0 12mm 5mm 12mm;
         }
 
         .info-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-bottom: 10px;
-            font-size: 12px;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 11px;
         }
 
         .info-row {
             display: flex;
             justify-content: space-between;
-            padding: 4px 0;
+            padding: 3px 0;
             border-bottom: 1px solid #ddd;
         }
 
@@ -145,25 +148,27 @@
         .market-info {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            padding-top: 10px;
+            gap: 12px;
+            padding-top: 8px;
             border-top: 1px solid #ddd;
-            font-size: 12px;
+            font-size: 11px;
         }
 
             .market-info div {
-                padding: 3px 0;
+                padding: 2px 0;
             }
 
             .market-info strong {
                 color: #333;
             }
 
+        /* ✅ تحسين الجدول ليناسب المساحة المتاحة */
         .table-container {
-            flex: 1;
-            margin: 0 15mm 10px 15mm;
+            margin: 0 12mm 5mm 12mm;
             border: 2px solid #000;
             overflow: hidden;
+            flex-grow: 0;
+            flex-shrink: 0;
         }
 
         table {
@@ -173,93 +178,109 @@
 
         th, td {
             border: 1px solid #000;
-            padding: 6px 4px;
+            padding: 4px 3px;
             text-align: center;
-            font-size: 11px;
+            font-size: 10px;
         }
 
         th {
             background: #e8e8e8;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 11px;
+            padding: 5px 3px;
         }
 
         .item-name {
             text-align: right !important;
-            padding-right: 8px !important;
+            padding-right: 6px !important;
         }
 
         .total-section {
             border: 2px solid #000;
-            padding: 10px;
-            margin: 0 15mm 10px 15mm;
+            padding: 8px;
+            margin: 0 12mm 5mm 12mm;
             background: #f9f9f9;
         }
 
-            .total-section table {
-                border: none;
+            .total-section .note-text {
+                font-size: 11px;
+                text-align: right;
+                padding: 6px;
             }
 
-            .total-section td {
-                border: none;
-                padding: 8px;
-                font-size: 12px;
+            .total-section .total-row {
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 2px solid #000;
             }
 
-        .total {
-            font-weight: bold;
-            font-size: 14px;
-            text-align: center;
+            .total-section .total-label {
+                font-weight: bold;
+                font-size: 13px;
+                text-align: center;
+                min-width: 75px;
+                padding: 6px;
+                border: 2px solid #000;
+                background: #fff;
+            }
+
+        /* ✅ التوقيعات المحسّنة بدون خطوط - دائماً في الأسفل */
+        .signatures-wrapper {
+            margin-top: auto;
+            padding-top: 10px;
         }
 
         .signatures {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 15px;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 8px;
             text-align: center;
-            font-size: 11px;
-            padding: 15px 0;
-            margin: 0 15mm;
+            font-size: 10px;
+            padding: 10px 0;
+            margin: 0 12mm 8mm 12mm;
             border-top: 2px solid #000;
         }
 
         .sig-box {
-            padding: 10px;
+            padding: 12px 3px;
         }
 
         .sig-title {
             font-weight: bold;
-            margin-bottom: 15px;
-            font-size: 13px;
+            margin-bottom: 20px;
+            font-size: 12px;
             text-decoration: underline;
         }
 
-        .sig-line {
-            margin: 8px 0;
-            padding-top: 20px;
-            border-top: 1px solid #333;
+        .sig-field {
+            margin: 12px 0;
+            font-size: 10px;
         }
 
         .page-info {
             text-align: center;
-            font-size: 10px;
+            font-size: 9px;
             color: #666;
-            padding: 5px 0;
+            padding: 4px 0;
             position: absolute;
-            bottom: 10mm;
-            left: 15mm;
-            right: 15mm;
+            bottom: 3mm;
+            left: 12mm;
+            right: 12mm;
         }
 
-        .continued {
-            text-align: center;
-            font-weight: bold;
-            padding: 8px;
-            background: #ffe4b5;
+        .page-total-box {
             border: 2px solid #000;
-            margin: 10px 15mm;
-            font-size: 13px;
+            padding: 8px;
+            margin: 0 12mm 5mm 12mm;
+            background: #e8f4f8;
         }
+
+            .page-total-box .total {
+                font-size: 12px;
+            }
 
         /* للطباعة فقط */
         @@media print {
@@ -271,17 +292,22 @@
                 box-shadow: none;
                 margin: 0;
                 page-break-after: always;
+                page-break-inside: avoid;
             }
 
                 .invoice-page:last-child {
                     page-break-after: auto;
                 }
+
+            .table-container {
+                page-break-inside: avoid;
+            }
         }
     </style>
 </head>
 <body>
     @{
-        int itemsPerPage = 20;
+        int itemsPerPage = 18; // ✅ تقليل عدد المواد من 20 إلى 18 لحل المشكلة
         int totalItems = Model.Items?.Count ?? 0;
         int totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
         DateTime printDateTime = DateTime.Now;
@@ -293,15 +319,15 @@
             decimal pageTotal = pageItems.Sum(i => i.TotalPrice);
 
             <div class="invoice-page @(isLastPage ? "" : "page-break")">
-                <div class="corner">@Model.InvoiceCategory</div>
-
-                @* ✅ عرض التاريخ والوقت في أعلى اليسار *@
-                <div class="datetime-stamp">
-                    <div class="date">@printDateTime.ToString("yyyy-MM-dd")</div>
-                    <div class="time">@printDateTime.ToString("hh:mm:ss tt")</div>
-                </div>
 
                 <div class="header">
+                    <div class="corner">@Model.InvoiceCategory</div>
+
+                    <div class="datetime-stamp">
+                        <div class="date">@printDateTime.ToString("yyyy-MM-dd")</div>
+                        <div class="time">@printDateTime.ToString("hh:mm:ss tt")</div>
+                    </div>
+
                     <h1>المؤسسة الاستهلاكية العسكرية</h1>
                     <h2>المستودعات الرئيسية</h2>
                     <h2>(@Model.InvoiceType)</h2>
@@ -351,12 +377,12 @@
                         <thead>
                             <tr>
                                 <th style="width:30px">ت</th>
-                                <th style="width:80px">رقم المادة</th>
+                                <th style="width:75px">رقم المادة</th>
                                 <th>اسم المادة</th>
-                                <th style="width:60px">الكمية</th>
-                                <th style="width:60px">السعر</th>
-                                <th style="width:80px">القيمة</th>
-                                <th style="width:70px">ملاحظة</th>
+                                <th style="width:55px">الكمية</th>
+                                <th style="width:55px">السعر</th>
+                                <th style="width:75px">القيمة</th>
+                                <th style="width:65px">ملاحظة</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -379,55 +405,76 @@
                 @if (isLastPage)
                 {
                     <div class="total-section">
-                        <table>
-                            <tr>
-                                <td style="text-align: right; width: 60%;">
-                                    يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة
-                                </td>
-                                <td style="text-align: center; font-weight: bold; font-size: 14px;">
-                                    المجموع الكلي: @Model.TotalAmount.ToString("N3") دينار
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="note-text">
+                            يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة
+                        </div>
+                        <div class="total-row">
+                            <div class="total-label">
+                                @Model.TotalAmount.ToString("N3") دينار
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="signatures">
-                        <div class="sig-box">
-                            <div class="sig-title">استلام</div>
-                            <div>الاسم:</div>
-                            <div class="sig-line"></div>
-                            <div style="margin-top:10px">التوقيع:</div>
-                            <div class="sig-line"></div>
-                        </div>
-                        <div class="sig-box">
-                            <div class="sig-title">مسؤول توالف</div>
-                            <div>الاسم:</div>
-                            <div class="sig-line"></div>
-                            <div style="margin-top:10px">التوقيع:</div>
-                            <div class="sig-line"></div>
-                        </div>
-                        <div class="sig-box">
-                            <div class="sig-title">مسؤول بقالة</div>
-                            <div>الاسم:</div>
-                            <div class="sig-line"></div>
-                            <div style="margin-top:10px">التوقيع:</div>
-                            <div class="sig-line"></div>
-                        </div>
-                        <div class="sig-box">
-                            <div class="sig-title"> مدير السوق</div>
-                            <div>الاسم:</div>
-                            <div class="sig-line"></div>
-                            <div style="margin-top:10px">التوقيع:</div>
-                            <div class="sig-line"></div>
+                    <div class="signatures-wrapper">
+                        <div class="signatures">
+                            <div class="sig-box">
+                                <div class="sig-title">استلام</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مسؤول توالف</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مسؤول بقالة</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مدير السوق</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
                         </div>
                     </div>
                 }
                 else
                 {
-                    <div class="continued">... يتبع في الصفحة التالية ...</div>
                     <div class="total-section">
-                        <div class="total">
-                            مجموع هذه الصفحة: @pageTotal.ToString("N3") دينار
+                        <div class="note-text">
+                            يتم ايصال و تسليم البضاعة للسوق المصروف له المادة خلال 24 ساعة من تاريخ الفاتورة وحسب التشغيلة
+                        </div>
+                        <div class="total-row">
+                            <div class="total-label">
+                                @pageTotal.ToString("N3") دينار
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="signatures-wrapper">
+                        <div class="signatures">
+                            <div class="sig-box">
+                                <div class="sig-title">استلام</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مسؤول توالف</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مسؤول بقالة</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
+                            <div class="sig-box">
+                                <div class="sig-title">مدير السوق</div>
+                                <div class="sig-field">الاسم:</div>
+                                <div class="sig-field">التوقيع:</div>
+                            </div>
                         </div>
                     </div>
                 }
