@@ -46,7 +46,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    // ✅ الاستعلام الرئيسي من جدول RECIPTS_MASTER
+                    // ✅ الاستعلام الرئيسي من جدول RECIPTS_MASTER فقط
                     string queryMaster = @"
 SELECT 
     RM.RECIPT_NO, 
@@ -60,7 +60,6 @@ SELECT
 FROM BRANCHES.RECIPTS_MASTER RM
 WHERE 1=1";
 
-                    // 🔍 البحث حسب رقم الوصل أو بين تاريخين
                     if (!string.IsNullOrEmpty(receiptNo))
                     {
                         queryMaster += " AND RM.RECIPT_NO = :p_receiptNo";
@@ -98,45 +97,12 @@ WHERE 1=1";
                                     PrintDate = reader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PRINT_DATE"]),
                                     VoucherDate = reader["VOUCHER_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["VOUCHER_DATE"]),
                                     Notes = reader["NOTES"]?.ToString(),
-                                    Store = reader["STORE"]?.ToString()
+                                    Store = reader["STORE"]?.ToString(),
+                                    // ✅ لا يتم جلب المواد هنا
+                                    Items = new List<ReceiptItemViewModel>()
                                 });
                             }
                         }
-                    }
-
-                    // ✅ جلب مواد الوصل لكل وصل من جدول RECIPTS_DTL
-                    foreach (var receipt in results)
-                    {
-                        string queryItems = @"
-SELECT ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE
-FROM BRANCHES.RECIPTS_DTL
-WHERE RECIPT_NO = :p_receiptNo";
-
-                        using (var cmdItems = new OracleCommand(queryItems, conn))
-                        {
-                            cmdItems.Parameters.Add("p_receiptNo", receipt.ReceiptNo);
-
-                            using (var reader = await cmdItems.ExecuteReaderAsync())
-                            {
-                                while (await reader.ReadAsync())
-                                {
-                                    var itemQty = reader["ITEM_QTY"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_QTY"]);
-                                    var itemPrice = reader["ITEM_SALE_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
-
-                                    receipt.Items.Add(new ReceiptItemViewModel
-                                    {
-                                        ItemCode = reader["ITEM_CODE"]?.ToString(),
-                                        ItemQty = itemQty,
-                                        ItemSalePrice = itemPrice,
-                                        ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]),
-                                        ItemTotal = itemQty * itemPrice // ✅ حساب المجموع لكل مادة
-                                    });
-                                }
-                            }
-                        }
-
-                        // ✅ حساب إجمالي قيمة الوصل
-                        receipt.TotalAmount = receipt.Items.Sum(i => i.ItemTotal);
                     }
                 }
             }
@@ -146,6 +112,59 @@ WHERE RECIPT_NO = :p_receiptNo";
             }
 
             return View("Index", results);
+        }
+
+        // ✅ دالة جديدة لجلب المواد عبر AJAX
+        [HttpGet]
+        public async Task<IActionResult> GetReceiptItems(string receiptNo)
+        {
+            List<ReceiptItemViewModel> items = new List<ReceiptItemViewModel>();
+            decimal totalAmount = 0;
+
+            try
+            {
+                using (var conn = new OracleConnection(GetConnectionString()))
+                {
+                    await conn.OpenAsync();
+
+                    string queryItems = @"
+SELECT ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE
+FROM BRANCHES.RECIPTS_DTL
+WHERE RECIPT_NO = :p_receiptNo";
+
+                    using (var cmd = new OracleCommand(queryItems, conn))
+                    {
+                        cmd.Parameters.Add("p_receiptNo", receiptNo);
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var itemQty = reader["ITEM_QTY"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_QTY"]);
+                                var itemPrice = reader["ITEM_SALE_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+
+                                var item = new ReceiptItemViewModel
+                                {
+                                    ItemCode = reader["ITEM_CODE"]?.ToString(),
+                                    ItemQty = itemQty,
+                                    ItemSalePrice = itemPrice,
+                                    ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]),
+                                    ItemTotal = itemQty * itemPrice
+                                };
+
+                                items.Add(item);
+                                totalAmount += item.ItemTotal;
+                            }
+                        }
+                    }
+                }
+
+                return Json(new { success = true, items = items, totalAmount = totalAmount });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
         }
     }
 }
