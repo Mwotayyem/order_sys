@@ -277,7 +277,7 @@
 
 
 
-
+        // هذه الميثود لاضافة مادة على الووووووصل
 
         [HttpPost]
         public async Task<JsonResult> GetItemDetailsForReceipt(string itemCode, string receiptNo, string storeNo, string marketNo)
