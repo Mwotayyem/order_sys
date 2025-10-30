@@ -46,7 +46,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    // ✅ الاستعلام الرئيسي من جدول RECIPTS_MASTER فقط
+                    // ✅ الاستعلام مع اسم الشركة
                     string queryMaster = @"
 SELECT 
     RM.RECIPT_NO, 
@@ -56,8 +56,11 @@ SELECT
     RM.PRINT_DATE, 
     RM.VOUCHER_DATE, 
     RM.NOTES, 
-    RM.STORE
+    RM.STORE,
+    RM.SUPPLIER_NO,
+    C.COMP_NAME
 FROM BRANCHES.RECIPTS_MASTER RM
+LEFT JOIN COMMDIV.COMPANIES C ON RM.SUPPLIER_NO = C.COMP_CODE
 WHERE 1=1";
 
                     if (!string.IsNullOrEmpty(receiptNo))
@@ -98,7 +101,8 @@ WHERE 1=1";
                                     VoucherDate = reader["VOUCHER_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["VOUCHER_DATE"]),
                                     Notes = reader["NOTES"]?.ToString(),
                                     Store = reader["STORE"]?.ToString(),
-                                    // ✅ لا يتم جلب المواد هنا
+                                    SupplierNo = reader["SUPPLIER_NO"]?.ToString(),
+                                    CompanyName = reader["COMP_NAME"]?.ToString(),
                                     Items = new List<ReceiptItemViewModel>()
                                 });
                             }
@@ -113,6 +117,7 @@ WHERE 1=1";
 
             return View("Index", results);
         }
+
 
         // ✅ دالة جديدة لجلب المواد عبر AJAX
         [HttpGet]

@@ -29,6 +29,8 @@
         <thead class="table-dark">
             <tr>
                 <th>رقم الوصل</th>
+                <th>رقم الشركة</th>
+                <th>اسم الشركة</th>
                 <th>تاريخ الإدخال</th>
                 <th>الحالة</th>
                 <th>عدد الطباعة</th>
@@ -44,6 +46,9 @@
             {
                 <tr>
                     <td>@r.ReceiptNo</td>
+                    <td>@r.SupplierNo</td>
+                    <td>@r.CompanyName</td>
+
                     <td>@(r.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
                     <td>@r.ReceiptStatus</td>
                     <td>@r.NumOfPrint</td>

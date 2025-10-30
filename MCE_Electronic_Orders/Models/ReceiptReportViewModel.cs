@@ -24,5 +24,8 @@ namespace MCE_Electronic_Orders.Models
         public string Store { get; set; }
         public decimal TotalAmount { get; set; } // ✅ إجمالي قيمة الوصل
         public List<ReceiptItemViewModel> Items { get; set; } = new List<ReceiptItemViewModel>();
+        public string SupplierNo { get; set; }
+        public string CompanyName { get; set; }
+
     }
 }
