@@ -1,0 +1,25 @@
+﻿@model List<MCE_Electronic_Orders.Models.InvoiceReportViewModel>
+
+<table class="table table-bordered mt-2">
+    <thead>
+        <tr>
+            <th>رقم المادة</th>
+            <th>اسم المادة</th>
+            <th>الكمية</th>
+            <th>السعر</th>
+            <th>الإجمالي</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ItemCode</td>
+                <td>@item.ItemName</td>
+                <td>@item.Qty</td>
+                <td>@item.Price</td>
+                <td>@item.TotalPrice</td>
+            </tr>
+        }
+    </tbody>
+</table>

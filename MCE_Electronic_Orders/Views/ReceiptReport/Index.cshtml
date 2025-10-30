@@ -1,0 +1,159 @@
+﻿@model List<MCE_Electronic_Orders.Models.ReceiptReportViewModel>
+
+<h3>بحث عن الوصلات</h3>
+
+<form method="post" asp-action="SearchReceipt">
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label>رقم الوصل</label>
+            <input type="text" class="form-control" name="receiptNo" />
+        </div>
+        <div class="col-md-3">
+            <label>من تاريخ</label>
+            <input type="date" class="form-control" name="fromDate" />
+        </div>
+        <div class="col-md-3">
+            <label>إلى تاريخ</label>
+            <input type="date" class="form-control" name="toDate" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100">بحث</button>
+        </div>
+    </div>
+</form>
+
+@if (Model != null && Model.Count > 0)
+{
+    <h5>بيانات الوصلات</h5>
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>رقم الوصل</th>
+                <th>تاريخ الإدخال</th>
+                <th>الحالة</th>
+                <th>عدد الطباعة</th>
+                <th>تاريخ الطباعة</th>
+                <th>تاريخ التحويل لفاتورة</th>
+                <th>المستودع</th>
+                <th>الملاحظات</th>
+                <th>الإجراءات</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>@r.ReceiptNo</td>
+                    <td>@(r.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@r.ReceiptStatus</td>
+                    <td>@r.NumOfPrint</td>
+                    <td>@(r.PrintDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@(r.VoucherDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>@r.Store</td>
+                    <td>@r.Notes</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="loadReceiptItems('@r.ReceiptNo')">
+                            <i class="bi bi-eye"></i> عرض المواد
+                        </button>
+                    </td>
+                </tr>
+                <!-- ✅ صف مخفي سيتم ملؤه عبر AJAX -->
+                <tr id="items_@r.ReceiptNo" style="display: none;">
+                    <td colspan="9" class="bg-white">
+                        <div class="p-3" id="content_@r.ReceiptNo">
+                            <div class="text-center">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">جاري التحميل...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+else
+{
+    <div class="alert alert-info">قم بالبحث لعرض النتائج</div>
+}
+
+<script>
+    // ✅ متابعة الوصلات المحملة لتجنب التحميل المتكرر
+    let loadedReceipts = {};
+
+    function loadReceiptItems(receiptNo) {
+        var itemsRow = document.getElementById('items_' + receiptNo);
+        var contentDiv = document.getElementById('content_' + receiptNo);
+
+        // إذا كان الصف مخفي، نعرضه
+        if (itemsRow.style.display === 'none') {
+            itemsRow.style.display = '';
+
+            // ✅ إذا لم يتم تحميل المواد من قبل، نجلبها
+            if (!loadedReceipts[receiptNo]) {
+                fetch('@Url.Action("GetReceiptItems")?receiptNo=' + receiptNo)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            let html = '<h6 class="mb-3">مواد الوصل رقم: ' + receiptNo + '</h6>';
+
+                            if (data.items.length > 0) {
+                                html += `
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-secondary">
+                                            <tr>
+                                                <th>رقم المادة</th>
+                                                <th>الكمية</th>
+                                                <th>سعر المادة</th>
+                                                <th>سعر العقبة</th>
+                                                <th>المجموع</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+
+                                data.items.forEach(item => {
+                                    html += `
+                                        <tr>
+                                            <td>${item.itemCode}</td>
+                                            <td class="text-center">${item.itemQty}</td>
+                                            <td class="text-end">${item.itemSalePrice.toFixed(2)}</td>
+                                            <td class="text-end">${item.itemAqabaPrice.toFixed(2)}</td>
+                                            <td class="text-end fw-bold">${item.itemTotal.toFixed(2)}</td>
+                                        </tr>`;
+                                });
+
+                                html += `
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="table-success">
+                                                <td colspan="4" class="text-start fw-bold">الإجمالي الكلي:</td>
+                                                <td class="text-end fw-bold">${data.totalAmount.toFixed(2)}</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>`;
+                            } else {
+                                html += '<div class="alert alert-warning">لا توجد مواد لهذا الوصل</div>';
+                            }
+
+                            contentDiv.innerHTML = html;
+                            loadedReceipts[receiptNo] = true; // ✅ نسجل أن الوصل تم تحميله
+                        } else {
+                            contentDiv.innerHTML = '<div class="alert alert-danger">حدث خطأ: ' + data.message + '</div>';
+                        }
+                    })
+                    .catch(error => {
+                        contentDiv.innerHTML = '<div class="alert alert-danger">حدث خطأ في الاتصال</div>';
+                        console.error('Error:', error);
+                    });
+            }
+        } else {
+            // إخفاء الصف
+            itemsRow.style.display = 'none';
+        }
+    }
+</script>

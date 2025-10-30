@@ -434,9 +434,13 @@ padding:1.0pt 0cm 0cm 0cm'>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
                     <!-- النص مع المتغير على اليمين -->
                     <div style="text-align: right; font-family: 'Arial', sans-serif;">
-                        <b>لايعتبر هذا الضبط رسميا ما لم يكن ممهورا بالتوقيع والختم الرسمي لــ </b>
-                        <span dir="LTR">@singleItem.CreatedUserCd</span> <!-- هنا استخدمت المتغير -->
+                        <b>
+                            لا يعتبر هذا الضبط رسميًا ما لم يكن ممهورًا بالتوقيع والختم الرسمي لــ
+                        </b>
+                        <span dir="LTR">@singleItem.CreatedUserCd</span>
+                        <span style="margin-right: 10px;"> | تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy")</span>
                     </div>
+
 
                     <div style="text-align: center;">
                         <p style="margin: 0;">صفحة @(page + 1) من @totalPages</p>
