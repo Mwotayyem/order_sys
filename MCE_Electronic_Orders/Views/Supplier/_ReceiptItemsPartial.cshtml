@@ -1072,6 +1072,38 @@ else
             });
         }
 </script>
+<script>
+    // حماية من التلاعب بالحقول المخفية
+    (function() {
+        const originalStoreNo = '@@firstReceipt.StoreNo';
+        const originalMarketCode = '@marketCode';
+
+        // مراقبة التغييرات على الحقول المخفية
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+                    const element = mutation.target;
+                    if (element.id === 'hiddenStoreNumber' || element.id === 'currentStoreNo') {
+                        if (element.value !== originalStoreNo) {
+                            console.warn('⚠️ محاولة تغيير المستودع - تم منعها');
+                            element.value = originalStoreNo;
+                        }
+                    }
+                }
+            });
+        });
+
+        // مراقبة الحقول المخفية
+        const hiddenStore = document.getElementById('hiddenStoreNumber');
+        const currentStore = document.getElementById('currentStoreNo');
+
+        if (hiddenStore) observer.observe(hiddenStore, { attributes: true });
+        if (currentStore) observer.observe(currentStore, { attributes: true });
+
+        // منع التلاعب بـ data attributes
+        Object.freeze($('#saveAndPrintInvoiceBtn').data());
+    })();
+</script>
 <style>
     #addNewItemForm .form-control:focus {
         border-color: #0d6efd;

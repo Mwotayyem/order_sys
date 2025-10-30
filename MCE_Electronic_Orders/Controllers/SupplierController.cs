@@ -1430,7 +1430,7 @@ WHERE RECIPT_NO = :receiptNo";
                 }
 
                 // ============================================
-                // 2. التحقق من المدخلات
+                // 2. التحقق من المدخلات الأساسية
                 // ============================================
                 if (string.IsNullOrEmpty(receiptNo) ||
                     string.IsNullOrEmpty(marketCode) ||
@@ -1440,12 +1440,123 @@ WHERE RECIPT_NO = :receiptNo";
                 }
 
                 // ============================================
-                // 3. استدعاء البروسيجر
+                // 🔒 3. استخراج رقم السوق من رقم الوصل المُرسل والتحقق منه
+                // ============================================
+
+                // استخراج رقم السوق من رقم الوصل المُرسل
+                // صيغة: 25-0213-002014
+                string extractedMarketFromReceipt = "";
+
+                if (!string.IsNullOrEmpty(receiptNo))
+                {
+                    string[] parts = receiptNo.Split('-');
+
+                    if (parts.Length >= 2)
+                    {
+                        // الجزء الثاني يحتوي على رقم السوق (مثل: 0213)
+                        extractedMarketFromReceipt = parts[1].TrimStart('0'); // إزالة الأصفار -> 213
+                    }
+                    else
+                    {
+                        return Json(new { success = false, message = "⚠️ صيغة رقم الوصل غير صحيحة" });
+                    }
+                }
+
+                // 🔒 التحقق من تطابق رقم السوق المُرسل مع المستخرج من رقم الوصل
+                if (marketCode != extractedMarketFromReceipt)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = $"⚠️ خطأ أمني: رقم السوق المُرسل ({marketCode}) لا يطابق رقم السوق في الوصل ({extractedMarketFromReceipt})"
+                    });
+                }
+
+                // ============================================
+                // 4. التحقق من البيانات في قاعدة البيانات
                 // ============================================
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
+                    // جلب بيانات الوصل من قاعدة البيانات
+                    string validateQuery = @"
+                SELECT 
+                    STORE,
+                    RECIPT_FLAG,
+                    RECIPT_NO
+                FROM BRANCHES.RECIPTS_MASTER
+                WHERE RECIPT_NO = :receiptNo
+                AND ROWNUM = 1";
+
+                    using (var validateCmd = new OracleCommand(validateQuery, conn))
+                    {
+                        validateCmd.Parameters.Add("receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                        using (var reader = await validateCmd.ExecuteReaderAsync())
+                        {
+                            if (!await reader.ReadAsync())
+                            {
+                                return Json(new { success = false, message = "الوصل غير موجود في قاعدة البيانات" });
+                            }
+
+                            string dbStoreNo = reader["STORE"]?.ToString();
+                            int reciptFlag = Convert.ToInt32(reader["RECIPT_FLAG"]);
+                            string dbReceiptNo = reader["RECIPT_NO"]?.ToString();
+
+                            // التحقق من حالة الوصل
+                            if (reciptFlag != 1)
+                            {
+                                string flagMessage = reciptFlag == 2 ? "الوصل محول إلى فاتورة مسبقاً" : "الوصل ملغي";
+                                return Json(new { success = false, message = flagMessage });
+                            }
+
+                            // 🔒 التحقق من تطابق المستودع
+                            if (storeNo != dbStoreNo)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = $"⚠️ خطأ أمني: المستودع المُرسل ({storeNo}) لا يطابق المستودع الأصلي ({dbStoreNo})"
+                                });
+                            }
+
+                            // 🔒 التحقق من تطابق رقم الوصل بالكامل
+                            if (receiptNo != dbReceiptNo)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = "⚠️ خطأ أمني: رقم الوصل غير متطابق"
+                                });
+                            }
+
+                            // 🔒 التحقق من رقم السوق المستخرج من قاعدة البيانات
+                            string dbExtractedMarket = "";
+                            if (!string.IsNullOrEmpty(dbReceiptNo))
+                            {
+                                string[] dbParts = dbReceiptNo.Split('-');
+                                if (dbParts.Length >= 2)
+                                {
+                                    dbExtractedMarket = dbParts[1].TrimStart('0');
+
+                                    // التحقق النهائي من رقم السوق
+                                    if (marketCode != dbExtractedMarket)
+                                    {
+                                        return Json(new
+                                        {
+                                            success = false,
+                                            message = $"⚠️ خطأ أمني: رقم السوق ({marketCode}) لا يطابق السوق في قاعدة البيانات ({dbExtractedMarket})"
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============================================
+                    // 5. استدعاء البروسيجر (بعد التحقق من كل شيء)
+                    // ============================================
                     using (var cmd = new OracleCommand("SP_SAVE_AND_CONVERT_RECEIPT", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
@@ -1467,22 +1578,17 @@ WHERE RECIPT_NO = :receiptNo";
                         var pVoucher = cmd.Parameters.Add("o_voucher", OracleDbType.Varchar2, 50);
                         pVoucher.Direction = ParameterDirection.Output;
 
-                        // تنفيذ البروسيجر
                         await cmd.ExecuteNonQueryAsync();
 
                         // ============================================
-                        // 4. قراءة النتائج
+                        // 6. قراءة النتائج
                         // ============================================
                         int success = Convert.ToInt32(pSuccess.Value.ToString());
                         string message = pMessage.Value?.ToString() ?? "";
                         string voucher = pVoucher.Value?.ToString() ?? "";
 
-                        // ============================================
-                        // 5. إرجاع النتيجة
-                        // ============================================
                         if (success == 1)
                         {
-                            // نجحت العملية - إرجاع رابط الطباعة
                             string printUrl = $"/Supplier/PrintInvoice?voucher={voucher}&marketCode={marketCode}&reportType=NORMAL";
 
                             return Json(new
@@ -1495,7 +1601,6 @@ WHERE RECIPT_NO = :receiptNo";
                         }
                         else
                         {
-                            // فشلت العملية - بدون رابط طباعة
                             return Json(new
                             {
                                 success = false,
@@ -1507,7 +1612,6 @@ WHERE RECIPT_NO = :receiptNo";
             }
             catch (OracleException oex)
             {
-                // أخطاء Oracle محددة
                 return Json(new
                 {
                     success = false,
@@ -1516,7 +1620,6 @@ WHERE RECIPT_NO = :receiptNo";
             }
             catch (Exception ex)
             {
-                // أخطاء عامة
                 return Json(new
                 {
                     success = false,
