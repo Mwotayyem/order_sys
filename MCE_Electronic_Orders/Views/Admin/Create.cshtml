@@ -114,8 +114,8 @@
         var xx = document.getElementById('USERTYPE');
         var Val = xx.value;
         if (Val == 2) {
-            document.getElementById('sss').style.display = 'block';
-            document.getElementById('MMMM').style.display = 'none';
+            document.getElementById('sss').style.display = 'none';
+            document.getElementById('MMMM').style.display = 'block';
         }
 
 
@@ -225,7 +225,7 @@
 
                             </div>
 
-                            <div class="from-group">
+                            @* <div class="from-group">
                                 <label class="form-group" style="display: table-cell;">      نوع المستخدم : </label>
                                 <select asp-for="USERTYPE" onchange="comfun()" required class="form-group" style="height: 51px; text-align: center; width: 100%; border: none; border-bottom: 1px solid #999; padding: 6px 30px; font-family: Poppins; box-sizing: border-box;">
                                     <option value="">--اختر--</option>
@@ -244,9 +244,7 @@
                                     <option value="13">معاينة المواد </option>
                                 </select>
                                 <span asp-validation-for="USERTYPE" class="text-danger validation"></span>
-
-
-                            </div>
+                            </div> *@
                             @*<td style="text-align: center;">*@
                             @*<div class="form-group" style="text-align: center;">*@
                             @*<label asp-for="CompNo" class="control-label">  </label>*@
@@ -255,30 +253,28 @@
                             @*</div>*@
                             @*</td>*@
                             <!-- للشركات - بعد التعديل -->
-                            <div class="col-12" id="sss" style="display: none">
+                            @* <div class="col-12" id="sss" style="display: none">
                                 <td style="text-align: center; padding: 30PX;">
-                                    <select id="BRANCHID2"
+                                    <select id="BRANCHID"
                                             asp-for="BRANCHID"
                                             class="js-example-basic-single form-control"
                                             asp-items="ViewBag.Compno"
                                             style="width: 560px;">
-                                        <option value="">--أختر الشركة--</option>
+                                        <option value="0">--أختر الشركة--</option>
                                     </select>
                                     <span asp-validation-for="BRANCHID" class="text-danger"></span>
                                 </td>
-                            </div>
+                            </div> *@
 
                             <div class="col-12" id="MMMM">
-                                <select id="StoreCode" asp-for="STORE_ID" class="js-example-basic-single form-control">
-                                    <option value="">--أختر السوق--</option>
+                                <select id="StoreCode" asp-for="BRANCHID" class="js-example-basic-single form-control">
+                                    <option value="0">--أختر السوق--</option>
                                     @foreach (var item in ViewBag.CompName)
                                     {
                                         <option value="@item.Value">@item.Text</option>
                                     }
                                 </select>
-@*                                 <input type="hidden" asp-for="BRANCHID" id="BRANCHIDHidden" />
- *@
-                                <span asp-validation-for="STORE_ID" class="text-danger"></span>
+                                <span asp-validation-for="BRANCHID" class="text-danger"></span>
                             </div>  
 
 
@@ -341,8 +337,8 @@
 
     <script src="~/js/jquery3.3.1.js"></script>
     <script>
-           $("[id$=BRANCHID2]").on('change', function () {
-            var BRANCHID = $("#BRANCHID2").val();
+           $("[id$=BRANCHID]").on('change', function () {
+            var BRANCHID = $("#BRANCHID").val();
             $('#BRANCHIDHidden').val(BRANCHID); // ✅ نفس الشيء
         });
 

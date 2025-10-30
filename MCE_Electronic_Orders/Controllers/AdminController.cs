@@ -87,7 +87,7 @@ namespace MCE_Electronic_Orders.Controllers
                 .Select(o => new { o.CompName, o.AgrmntCompCode })
                 .OrderBy(v => v.CompName)
                 .Distinct();
-            ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
+            //ViewBag.CompNo = new SelectList(_Companies2, "AgrmntCompCode", "CompName");
 
             // ✅ جلب الأسواق من البروسيجر
             ViewBag.CompName = GetMarketsFromProcedure();
@@ -114,15 +114,22 @@ namespace MCE_Electronic_Orders.Controllers
             if (ModelState.IsValid)
             {
                 // ✅ التحقق من BRANCHID فقط إذا كان نوع المستخدم يحتاج إلى اختيار (سوق أو شركة)
-                var UserBranchNo = user.BRANCHID?.Trim();
+                var UserBranchNo = user.BRANCHID;//.Trim();
 
                 // ✅ التحقق فقط إذا كان المستخدم من نوع سوق (1) أو شركة (2)
                 if (user.USERTYPE == 1 || user.USERTYPE == 2)
                 {
-                    if (string.IsNullOrWhiteSpace(UserBranchNo) ||
-                        UserBranchNo == "--أختر--" ||
-                        UserBranchNo == "--اختر--" ||
-                        UserBranchNo == "")
+                    //if (string.IsNullOrWhiteSpace(UserBranchNo) ||
+                    //    UserBranchNo == "--أختر--" ||
+                    //    UserBranchNo == "--اختر--" ||
+                    //    UserBranchNo == "")
+                    //{
+                    //    ModelState.AddModelError("BRANCHID", "يجب اختيار السوق أو الشركة");
+                    //    ReloadDropdowns();
+                    //    return View(user);
+                    //}
+
+                    if (user.BRANCHID == null || user.BRANCHID == 0)
                     {
                         ModelState.AddModelError("BRANCHID", "يجب اختيار السوق أو الشركة");
                         ReloadDropdowns();
@@ -132,7 +139,7 @@ namespace MCE_Electronic_Orders.Controllers
                 else
                 {
                     // ✅ للأنواع الأخرى، نضع قيمة افتراضية
-                    UserBranchNo = UserBranchNo ?? "1";
+                    UserBranchNo = UserBranchNo ?? 0;
                 }
 
                 // ✅ إنشاء المستخدم
@@ -140,10 +147,10 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     UserName = user.Name,
                     Email = user.Email,
-                    BRANCHID = UserBranchNo,  // ✅ سيحفظ STORE_CODE
+                    BRANCHID = UserBranchNo.ToString(),  // ✅ سيحفظ STORE_CODE
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
-                    STORE_ID = user.STORE_ID
+                    STORE_ID = 0//user.STORE_ID
                 };
 
                 IdentityResult result;
