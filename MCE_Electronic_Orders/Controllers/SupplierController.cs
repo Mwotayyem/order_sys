@@ -1636,17 +1636,77 @@ WHERE RECIPT_NO = :receiptNo";
                 // ✅ جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 string userName = currentUser?.UserName ?? "SYSTEM";
-                string branchId = currentUser?.BRANCHID ?? "";
 
-                var invoiceData = new InvoiceViewModel();
-                invoiceData.Items = new List<InvoiceItemViewModel>();
-                invoiceData.PrintedBy = userName; // ✅ اسم المستخدم الذي طبع
+                if (string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
+                {
+                    return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ بيانات غير مكتملة</h2>");
+                }
+
+                // 🔒 استخراج رقم الوصل من رقم الفاتورة (Voucher)
+                // مثال: voucher = 2521303110
+                // نحتاج معرفة كيفية ربط الـ voucher بـ RECIPT_NO
+                // إذا كان الـ voucher يحتوي على رقم السوق ورقم الوصل، نستخرجه
+
+                string receiptNo = ExtractReceiptNoFromVoucher(voucher, marketCode);
 
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
-                    // استعلام محسّن لجلب بيانات الفاتورة
+                    // 🔒 التحقق من عدد مرات الطباعة من RECIPTS_MASTER
+                    if (!string.IsNullOrEmpty(receiptNo))
+                    {
+                        string checkPrintQuery = @"
+                    SELECT NVL(NUM_OF_PRINT, 0) as NUM_OF_PRINT
+                    FROM BRANCHES.RECIPTS_MASTER
+                    WHERE RECIPT_NO = :receiptNo
+                    AND ROWNUM = 1";
+
+                        using (var checkCmd = new OracleCommand(checkPrintQuery, conn))
+                        {
+                            checkCmd.Parameters.Add("receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                            var result = await checkCmd.ExecuteScalarAsync();
+                            int printCount = result != null ? Convert.ToInt32(result) : 0;
+
+                            // 🔒 إذا تم الطباعة أكثر من مرة، منع الطباعة
+                            if (printCount > 1)
+                            {
+                                return Content($@"
+                            <div style='text-align:center; margin-top:50px; font-family:Arial;'>
+                                <h2 style='color:#dc3545;'>⚠️ هذه الفاتورة تم طباعتها مسبقاً</h2>
+                                <p style='color:#666; font-size:18px;'>
+                                    <strong>رقم الفاتورة:</strong> {voucher}<br/>
+                                    <strong>رقم الوصل:</strong> {receiptNo}<br/>
+                                    <strong>عدد مرات الطباعة:</strong> {printCount}
+                                </p>
+                                <p style='color:#dc3545; font-weight:bold;'>
+                                    ⛔ لا يمكن طباعة نفس الفاتورة أكثر من مرة
+                                </p>
+                                <button onclick='window.close()' style='
+                                    background:#007bff; 
+                                    color:white; 
+                                    border:none; 
+                                    padding:10px 30px; 
+                                    font-size:16px; 
+                                    cursor:pointer; 
+                                    border-radius:5px;
+                                    margin-top:20px;'>
+                                    إغلاق
+                                </button>
+                            </div>
+                        ");
+                            }
+                        }
+                    }
+
+                    // ============================================
+                    // جلب بيانات الفاتورة وطباعتها
+                    // ============================================
+                    var invoiceData = new InvoiceViewModel();
+                    invoiceData.Items = new List<InvoiceItemViewModel>();
+                    invoiceData.PrintedBy = userName;
+
                     string query = @"
                 SELECT 
                     HT.HIS_VOUCHER,
@@ -1672,15 +1732,7 @@ WHERE RECIPT_NO = :receiptNo";
                         'H2', 'فاتورة تدوير اسواق',
                         'H3', 'فاتورة تدوير مستودعات',
                         'فاتورة'
-                    ) as INVOICE_TYPE,
-                    DECODE(SUBSTR(HT.HIS_DOCID, 1, 2),
-                        'G1', 'صرف',
-                        'F1', 'مرتجع',
-                        'H1', 'تدوير من 17',
-                        'H2', 'تدوير من 17',
-                        'H3', 'تدوير مستودعات',
-                        'صرف'
-                    ) as INVOICE_CATEGORY
+                    ) as INVOICE_TYPE
                 FROM ARMYINV.HIST_TRAN HT
                 LEFT JOIN COMMDIV.COMPANIES C ON HT.HIS_SUPPLIER = C.COMP_CODE
                 LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
@@ -1711,7 +1763,6 @@ WHERE RECIPT_NO = :receiptNo";
                                     invoiceData.SerialNo = reader["HIS_SRL"]?.ToString() ?? "";
                                     invoiceData.CompanyName = reader["COMP_NAME"]?.ToString() ?? "";
                                     invoiceData.InvoiceType = reader["INVOICE_TYPE"]?.ToString() ?? "";
-                                    invoiceData.InvoiceCategory = reader["INVOICE_CATEGORY"]?.ToString() ?? "";
                                     invoiceData.InvoiceDate = reader["HIS_ENTER_DATE"] != DBNull.Value
                                         ? Convert.ToDateTime(reader["HIS_ENTER_DATE"])
                                         : DateTime.Now;
@@ -1738,15 +1789,40 @@ WHERE RECIPT_NO = :receiptNo";
 
                     if (invoiceData.Items.Count == 0)
                     {
-                        return Content("لا توجد بيانات للفاتورة المطلوبة");
+                        return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ لا توجد بيانات للفاتورة المطلوبة</h2>");
                     }
-                }
 
-                return View("_PrintInvoiceNormal", invoiceData);
+                    return View("_PrintInvoiceNormal", invoiceData);
+                }
             }
             catch (Exception ex)
             {
-                return Content($"خطأ في طباعة الفاتورة: {ex.Message}");
+                return Content($"<h2 style='color:red; text-align:center; margin-top:50px;'>❌ خطأ في طباعة الفاتورة: {ex.Message}</h2>");
+            }
+        }
+
+        // 🔒 دالة مساعدة لاستخراج رقم الوصل من رقم الفاتورة
+        private string ExtractReceiptNoFromVoucher(string voucher, string marketCode)
+        {
+            // مثال: voucher = 2521303110
+            // يجب معرفة العلاقة بين voucher و RECIPT_NO
+            // إذا كان voucher يحتوي على السنة + السوق + رقم متسلسل
+            // نحتاج بناء RECIPT_NO بالصيغة: YY-0MMM-NNNNNN
+
+            try
+            {
+                if (string.IsNullOrEmpty(voucher) || voucher.Length < 10)
+                    return "";
+
+                string year = voucher.Substring(0, 2); // 25
+                string market = marketCode.PadLeft(4, '0'); // 0213
+                string serial = voucher.Substring(voucher.Length - 6); // آخر 6 أرقام
+
+                return $"{year}-{market}-{serial}";
+            }
+            catch
+            {
+                return "";
             }
         }
 
