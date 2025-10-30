@@ -1,12 +1,13 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
-using MCE_Electronic_Orders.Models;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -39,50 +40,19 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-                string branchId = currentUser.BRANCHID;
-
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
-                    // ✅ الاستعلام مع اسم الشركة
-                    string queryMaster = @"
-SELECT 
-    RM.RECIPT_NO, 
-    RM.ENT_DATE, 
-    RM.RECIPT_FLAG, 
-    RM.NUM_OF_PRINT, 
-    RM.PRINT_DATE, 
-    RM.VOUCHER_DATE, 
-    RM.NOTES, 
-    RM.STORE,
-    RM.SUPPLIER_NO,
-    C.COMP_NAME
-FROM BRANCHES.RECIPTS_MASTER RM
-LEFT JOIN COMMDIV.COMPANIES C ON RM.SUPPLIER_NO = C.COMP_CODE
-WHERE 1=1";
+                    using (var cmd = new OracleCommand("COMMDIV.SP_SEARCH_RECEIPTS", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                    if (!string.IsNullOrEmpty(receiptNo))
-                    {
-                        queryMaster += " AND RM.RECIPT_NO = :p_receiptNo";
-                    }
-                    else if (fromDate.HasValue && toDate.HasValue)
-                    {
-                        queryMaster += " AND TRUNC(RM.ENT_DATE) BETWEEN :d1 AND :d2";
-                    }
+                        cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = (object)receiptNo ?? DBNull.Value;
+                        cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
+                        cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
 
-                    using (var cmd = new OracleCommand(queryMaster, conn))
-                    {
-                        if (!string.IsNullOrEmpty(receiptNo))
-                        {
-                            cmd.Parameters.Add("p_receiptNo", receiptNo);
-                        }
-                        else if (fromDate.HasValue && toDate.HasValue)
-                        {
-                            cmd.Parameters.Add("d1", fromDate.Value);
-                            cmd.Parameters.Add("d2", toDate.Value);
-                        }
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -102,8 +72,7 @@ WHERE 1=1";
                                     Notes = reader["NOTES"]?.ToString(),
                                     Store = reader["STORE"]?.ToString(),
                                     SupplierNo = reader["SUPPLIER_NO"]?.ToString(),
-                                    CompanyName = reader["COMP_NAME"]?.ToString(),
-                                    Items = new List<ReceiptItemViewModel>()
+                                    CompanyName = reader["COMP_NAME"]?.ToString()
                                 });
                             }
                         }
@@ -117,6 +86,7 @@ WHERE 1=1";
 
             return View("Index", results);
         }
+
 
 
         // ✅ دالة جديدة لجلب المواد عبر AJAX

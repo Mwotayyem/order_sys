@@ -1816,53 +1816,15 @@ WHERE RECIPT_NO = :receiptNo";
                 {
                     await conn.OpenAsync();
 
-                    string query = @"
-SELECT 
-    RM.ENT_DATE,
-    RM.PRINT_DATE,
-    RM.NOTES,
-    HT.HIS_VOUCHER,
-    MAX(C.COMP_NAME) AS COMP_NAME,
-    MAX(M.MARKET_NAME) AS MARKET_NAME,
-    MAX(HT.HIS_ENTER_DATE) AS HIS_ENTER_DATE,
-    SUM(HT.HIS_TOT_PRICE) AS TOTAL_PRICE,
-    MAX(
-        DECODE(HT.HIS_DOCID,
-            'G1A', 'فاتورة صرف',
-            'G1G', 'فاتورة صرف وهمي',
-            'F1', 'مرتجع',
-            'H1', 'فاتورة تدوير',
-            'H2', 'تدوير أسواق',
-            'H3', 'تدوير مستودعات',
-            'فاتورة'
-        )
-    ) AS INVOICE_TYPE,
-    MAX(REGEXP_SUBSTR(HT.HIS_PHONE,'[0-9-]+')) AS RECEIPT_NO,
-    MAX(RM.RECIPT_FLAG) AS RECEIPT_FLAG
-FROM ARMYINV.HIST_TRAN HT
-LEFT JOIN COMMDIV.COMPANIES C ON TO_CHAR(HT.HIS_SUPPLIER) = TO_CHAR(C.COMP_CODE)
-LEFT JOIN COMMDIV.MARKETS M ON TO_CHAR(HT.HIS_UNIT) = TO_CHAR(M.STORE_CODE)
-LEFT JOIN BRANCHES.RECIPTS_MASTER RM ON HT.HIS_PHONE LIKE RM.RECIPT_NO || '%'
-WHERE HT.HIS_UNIT = :p_marketCode";
-
-                    if (!string.IsNullOrEmpty(voucher))
-                        query += " AND HT.HIS_VOUCHER = :p_voucher";
-                    else if (fromDate.HasValue && toDate.HasValue)
-                        query += " AND TRUNC(HT.HIS_ENTER_DATE) BETWEEN :d1 AND :d2";
-
-                    query += @"
-GROUP BY HT.HIS_VOUCHER, RM.ENT_DATE, RM.PRINT_DATE, RM.NOTES
-ORDER BY HT.HIS_VOUCHER";
-
-                    using (var cmd = new OracleCommand(query, conn))
+                    using (var cmd = new OracleCommand("COMMDIV.SP_INVOICE_REPORT", conn))
                     {
-                        cmd.Parameters.Add("p_marketCode", branchId);
-                        if (!string.IsNullOrEmpty(voucher)) cmd.Parameters.Add("p_voucher", voucher);
-                        else if (fromDate.HasValue && toDate.HasValue)
-                        {
-                            cmd.Parameters.Add("d1", fromDate.Value);
-                            cmd.Parameters.Add("d2", toDate.Value);
-                        }
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
+                        cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
+                        cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
+                        cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -1897,6 +1859,7 @@ ORDER BY HT.HIS_VOUCHER";
 
             return View(results);
         }
+
 
         [HttpPost]
         public JsonResult DeleteReceiptItem(string itemCode, string receiptNo)
