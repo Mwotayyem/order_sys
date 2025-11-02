@@ -93,6 +93,25 @@
                                     </li>
                                 }
 
+                                @if (User.Identity.IsAuthenticated && (User.IsInRole("AdminPrintSearch") || User.IsInRole("admin")))
+                                {
+                                    <li class="nav-item dropdown DDL">
+                                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                           اعادة طباعة الفواتير
+                                        </a>
+                                        <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                            <!-- استعلام رفقاء السلاح -->
+                                            @if (User.IsInRole("AdminPrintSearch") || User.IsInRole("admin"))
+                                            {
+                                                <a class="dropdown-item" asp-controller="Supplier" asp-action="AdminPrintSearch">اعادة طباعة الفواتير</a>
+                                            }
+
+                                           
+                  
+                                        </div>
+                                    </li>
+                                }
+
                                 <!-- شاشة الصرف -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("store_dispensing") || User.IsInRole("admin")))
                                 {

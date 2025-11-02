@@ -101,15 +101,26 @@ namespace MCE_Electronic_Orders.Helpers
         }
 
         /// <summary>
-        /// إنشاء Token مشفر للطباعة مع Timestamp
+        /// إنشاء Token مشفر للطباعة العادية (صالح لمدة محددة)
         /// </summary>
         public static string CreatePrintToken(string voucher, string marketCode, int validMinutes = 5)
         {
-            // إنشاء بيانات Token
             long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             long expiryTimestamp = timestamp + (validMinutes * 60);
 
-            string tokenData = $"{voucher}|{marketCode}|{expiryTimestamp}";
+            // نوع Token: USER
+            string tokenData = $"USER|{voucher}|{marketCode}|{expiryTimestamp}";
+
+            return Encrypt(tokenData);
+        }
+
+        /// <summary>
+        /// 🔑 إنشاء Token أدمن (بدون انتهاء صلاحية - صالح دائماً)
+        /// </summary>
+        public static string CreateAdminPrintToken(string voucher, string marketCode)
+        {
+            // نوع Token: ADMIN
+            string tokenData = $"ADMIN|{voucher}|{marketCode}|0";
 
             return Encrypt(tokenData);
         }
@@ -117,35 +128,42 @@ namespace MCE_Electronic_Orders.Helpers
         /// <summary>
         /// التحقق من صحة Token وفك تشفيره
         /// </summary>
-        public static (bool isValid, string voucher, string marketCode) ValidatePrintToken(string token)
+        public static (bool isValid, string voucher, string marketCode, bool isAdmin) ValidatePrintToken(string token)
         {
             try
             {
                 string decryptedData = Decrypt(token);
 
                 if (string.IsNullOrEmpty(decryptedData))
-                    return (false, "", "");
+                    return (false, "", "", false);
 
                 string[] parts = decryptedData.Split('|');
 
-                if (parts.Length != 3)
-                    return (false, "", "");
+                if (parts.Length != 4)
+                    return (false, "", "", false);
 
-                string voucher = parts[0];
-                string marketCode = parts[1];
-                long expiryTimestamp = long.Parse(parts[2]);
+                string tokenType = parts[0]; // USER أو ADMIN
+                string voucher = parts[1];
+                string marketCode = parts[2];
+                long expiryTimestamp = long.Parse(parts[3]);
 
-                // التحقق من انتهاء الصلاحية
+                // 🔑 إذا كان Token أدمن، يعمل دائماً
+                if (tokenType == "ADMIN")
+                {
+                    return (true, voucher, marketCode, true);
+                }
+
+                // Token عادي - التحقق من انتهاء الصلاحية
                 long currentTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
                 if (currentTimestamp > expiryTimestamp)
-                    return (false, "", ""); // منتهي الصلاحية
+                    return (false, "", "", false); // منتهي الصلاحية
 
-                return (true, voucher, marketCode);
+                return (true, voucher, marketCode, false);
             }
             catch
             {
-                return (false, "", "");
+                return (false, "", "", false);
             }
         }
     }
