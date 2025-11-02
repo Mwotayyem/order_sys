@@ -37,13 +37,15 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> SearchReceipt(string receiptNo, DateTime? fromDate, DateTime? toDate)
         {
             List<ReceiptReportViewModel> results = new List<ReceiptReportViewModel>();
-
             try
             {
+                // ✅ الحصول على BRANCHID للمستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = currentUser.BRANCHID;
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
-
                     using (var cmd = new OracleCommand("COMMDIV.SP_SEARCH_RECEIPTS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
@@ -51,7 +53,7 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = (object)receiptNo ?? DBNull.Value;
                         cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
                         cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
-
+                        cmd.Parameters.Add("p_branchId", OracleDbType.Varchar2).Value = (object)branchId ?? DBNull.Value;
                         cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
 
                         using (var reader = await cmd.ExecuteReaderAsync())
