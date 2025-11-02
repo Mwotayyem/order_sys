@@ -18,6 +18,7 @@
     using System.Linq;
     using System.Text;
     using System.Threading.Tasks;
+    using System.Xml.Linq;
     using static MCE_Electronic_Orders.Controllers.ItemData;
 
     public class SupplierController : Controller
@@ -731,15 +732,28 @@
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
-                        // تحويل المواد إلى JSON
-                        string itemsJson = JsonConvert.SerializeObject(request.Items);
+                        // تحويل المواد إلى XML
+                        var xmlDoc = new XDocument(
+                            new XElement("Items",
+                                request.Items.Select(item =>
+                                    new XElement("Item",
+                                        new XElement("ItemCode", item.ItemCode),
+                                        new XElement("Quantity", item.Quantity),
+                                        new XElement("Price", item.Price),
+                                        new XElement("AqabaPrice", item.AqabaPrice)
+                                    )
+                                )
+                            )
+                        );
+
+                        string itemsXml = xmlDoc.ToString();
 
                         // Input Parameters
                         cmd.Parameters.Add("P_SUPPLIER_NO", OracleDbType.Int32).Value = request.SupplierId;
                         cmd.Parameters.Add("P_STORE_NO", OracleDbType.Int32).Value = request.StoreNo;
                         cmd.Parameters.Add("P_MARKET_NO", OracleDbType.Int32).Value = request.MarketNo;
                         cmd.Parameters.Add("P_USER_TYPE", OracleDbType.Int32).Value = userType;
-                        cmd.Parameters.Add("P_ITEMS_JSON", OracleDbType.Clob).Value = itemsJson;
+                        cmd.Parameters.Add("P_ITEMS_XML", OracleDbType.XmlType).Value = itemsXml;
 
                         // Output Parameters
                         var receiptNoParam = cmd.Parameters.Add("P_RECEIPT_NO", OracleDbType.Varchar2, 50);
@@ -1361,9 +1375,10 @@ WHERE RECIPT_NO = :receiptNo";
                 bool isMarketUser = userType == 1;
                 string userId = currentUser.UserName ?? "SYSTEM";
 
-                if (!isMarketUser)
+                // ✅ السماح لـ USERTYPE = 1 (أسواق) و 3 (أدمن)
+                if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3)
                 {
-                    return Json(new { success = false, message = "هذه العملية متاحة فقط لمستخدمي الأسواق" });
+                    return Json(new { success = false, message = "هذه العملية متاحة للأسواق والإدارة فقط" });
                 }
 
                 // ============================================
@@ -1688,9 +1703,7 @@ WHERE RECIPT_NO = :receiptNo";
             }
         }
 
-        /// <summary>
-        /// 🖨️ طباعة مباشرة للأدمن
-        /// </summary>
+       
         [HttpPost]
         public async Task<IActionResult> AdminDirectPrint(string voucher, string marketCode)
         {
