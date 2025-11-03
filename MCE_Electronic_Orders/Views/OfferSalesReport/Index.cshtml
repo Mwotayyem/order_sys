@@ -1,0 +1,336 @@
+﻿@model MCE_Electronic_Orders.Models.OfferSalesReportModel
+
+@{
+    ViewData["Title"] = "تقرير مبيعات العروض";
+}
+
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        direction: rtl;
+    }
+    
+    .report-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .filter-section {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .report-section {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    
+    .report-table thead {
+        background: #667eea;
+        color: white;
+    }
+    
+    .report-table th,
+    .report-table td {
+        padding: 12px;
+        text-align: center;
+        border: 1px solid #ddd;
+    }
+    
+    .report-table tbody tr:hover {
+        background: #f5f5f5;
+    }
+    
+    .report-table tfoot {
+        background: #f8f9fa;
+        font-weight: bold;
+    }
+    
+    .btn-custom {
+        padding: 10px 25px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+    
+    .btn-primary-custom {
+        background: #667eea;
+        color: white;
+    }
+    
+    .btn-primary-custom:hover {
+        background: #5568d3;
+    }
+    
+    .btn-success-custom {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-success-custom:hover {
+        background: #218838;
+    }
+    
+    .search-box {
+        padding: 10px;
+        border: 2px solid #667eea;
+        border-radius: 5px;
+        width: 100%;
+        max-width: 300px;
+        margin-bottom: 15px;
+    }
+    
+    @@media print {
+        .no-print {
+            display: none !important;
+        }
+        
+        .report-section {
+            page-break-inside: avoid;
+        }
+        
+        .report-table {
+            font-size: 12px;
+        }
+        
+        @@page {
+            size: A4;
+            margin: 15mm;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="report-header">
+        <h1 class="text-center mb-0">تقرير مبيعات العروض</h1>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section no-print">
+        <form asp-action="GenerateReport" method="post">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label asp-for="Year" class="form-label">السنة</label>
+                        <input asp-for="Year" class="form-control" type="number" />
+                        <span asp-validation-for="Year" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label asp-for="FromDate" class="form-label">من تاريخ</label>
+                        <input asp-for="FromDate" class="form-control" type="date" />
+                        <span asp-validation-for="FromDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label asp-for="ToDate" class="form-label">إلى تاريخ</label>
+                        <input asp-for="ToDate" class="form-control" type="date" />
+                        <span asp-validation-for="ToDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 text-center">
+                    <button type="submit" class="btn btn-custom btn-primary-custom">
+                        <i class="fas fa-search"></i> إنشاء التقرير
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.MarketReports.Any() || Model.CompanyReports.Any())
+    {
+        <!-- Action Buttons -->
+        <div class="text-center mb-3 no-print">
+            <button onclick="window.print()" class="btn btn-custom btn-primary-custom">
+                <i class="fas fa-print"></i> طباعة التقرير
+            </button>
+            <button onclick="exportToExcel('market')" class="btn btn-custom btn-success-custom">
+                <i class="fas fa-file-excel"></i> تصدير تقرير الأسواق
+            </button>
+            <button onclick="exportToExcel('company')" class="btn btn-custom btn-success-custom">
+                <i class="fas fa-file-excel"></i> تصدير تقرير الشركات
+            </button>
+            <button onclick="exportToExcel('both')" class="btn btn-custom btn-success-custom">
+                <i class="fas fa-file-excel"></i> تصدير كلا التقريرين
+            </button>
+        </div>
+
+        @if (Model.MarketReports.Any())
+        {
+            <!-- Market Report -->
+            <div class="report-section">
+                <h3 class="text-center mb-3">تقرير الأسواق</h3>
+                <input type="text" id="marketSearch" class="search-box no-print" placeholder="بحث في تقرير الأسواق..." onkeyup="filterTable('marketTable', 'marketSearch')" />
+                
+                <table class="report-table" id="marketTable">
+                    <thead>
+                        <tr>
+                            <th>رقم الفرع</th>
+                            <th>اسم الفرع</th>
+                            <th>مجموع قيمة الفرق</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.MarketReports)
+                        {
+                            <tr>
+                                <td>@item.MarketNo</td>
+                                <td>@item.MarketName</td>
+                                <td>@item.TotalDifference.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">المجموع الكلي</td>
+                            <td>@Model.MarketTotalDifference.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+
+        @if (Model.CompanyReports.Any())
+        {
+            <!-- Company Report -->
+            <div class="report-section">
+                <h3 class="text-center mb-3">تقرير الشركات</h3>
+                <input type="text" id="companySearch" class="search-box no-print" placeholder="بحث في تقرير الشركات..." onkeyup="filterTable('companyTable', 'companySearch')" />
+                
+                <table class="report-table" id="companyTable">
+                    <thead>
+                        <tr>
+                            <th>رقم الشركة</th>
+                            <th>اسم الشركة</th>
+                            <th>مجموع قيمة الفرق</th>
+                            <th>مجموع حصة الشركة</th>
+                            <th>مجموع حصة MCE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.CompanyReports)
+                        {
+                            <tr>
+                                <td>@item.CompanyNo</td>
+                                <td>@item.CompanyName</td>
+                                <td>@item.TotalDifference.ToString("N2")</td>
+                                <td>@item.CompanyShare.ToString("N2")</td>
+                                <td>@item.MCEShare.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">المجموع الكلي</td>
+                            <td>@Model.CompanyTotalDifference.ToString("N2")</td>
+                            <td>@Model.CompanyTotalShare.ToString("N2")</td>
+                            <td>@Model.MCETotalShare.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+
+        <!-- Report Info (for print) -->
+        <div class="report-section" style="display:none;" id="printInfo">
+            <p><strong>تاريخ التقرير:</strong> @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p>
+            <p><strong>الفترة:</strong> من @Model.FromDate.ToString("dd/MM/yyyy") إلى @Model.ToDate.ToString("dd/MM/yyyy")</p>
+            <p><strong>السنة:</strong> @Model.Year</p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <script>
+        // Filter table function
+        function filterTable(tableId, searchId) {
+            var input = document.getElementById(searchId);
+            var filter = input.value.toUpperCase();
+            var table = document.getElementById(tableId);
+            var tr = table.getElementsByTagName("tr");
+
+            for (var i = 1; i < tr.length - 1; i++) { // Skip header and footer
+                var found = false;
+                var td = tr[i].getElementsByTagName("td");
+                
+                for (var j = 0; j < td.length; j++) {
+                    if (td[j]) {
+                        var txtValue = td[j].textContent || td[j].innerText;
+                        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                
+                tr[i].style.display = found ? "" : "none";
+            }
+        }
+
+        // Export to Excel function
+        function exportToExcel(reportType) {
+            var year = @Model.Year;
+            var fromDate = '@Model.FromDate.ToString("yyyy-MM-dd")';
+            var toDate = '@Model.ToDate.ToString("yyyy-MM-dd")';
+            
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportToExcel", "OfferSalesReport")';
+            
+            var inputs = [
+                { name: 'year', value: year },
+                { name: 'fromDate', value: fromDate },
+                { name: 'toDate', value: toDate },
+                { name: 'reportType', value: reportType }
+            ];
+            
+            inputs.forEach(function(input) {
+                var hiddenField = document.createElement('input');
+                hiddenField.type = 'hidden';
+                hiddenField.name = input.name;
+                hiddenField.value = input.value;
+                form.appendChild(hiddenField);
+            });
+            
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+        }
+
+        // Show print info when printing
+        window.onbeforeprint = function() {
+            document.getElementById('printInfo').style.display = 'block';
+        };
+        
+        window.onafterprint = function() {
+            document.getElementById('printInfo').style.display = 'none';
+        };
+    </script>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+}

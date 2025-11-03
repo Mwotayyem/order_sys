@@ -62,7 +62,7 @@
                                 <button type="submit" class="btn btn-primary px-4">
                                     <i class="fas fa-search me-2"></i>بحث
                                 </button>
-                              @*   <a href="@Url.Action("ExportToExcel", "ConnToMarket", new { fromDate = fromDate, toDate = toDate, selectedMarket = selectedMarket, closeType = closeType })"
+                                @*   <a href="@Url.Action("ExportToExcel", "ConnToMarket", new { fromDate = fromDate, toDate = toDate, selectedMarket = selectedMarket, closeType = closeType })"
                                    class="btn btn-success px-3">
                                     <i class="fas fa-file-excel me-2"></i>تصدير الى إكسيل
                                 </a> *@
@@ -157,13 +157,139 @@
     </main>
 
     <!-- Footer -->
-   @*  <footer class="bg-dark text-white text-center py-3 mt-auto">
+    @*  <footer class="bg-dark text-white text-center py-3 mt-auto">
         <div class="container">
             <i class="fas fa-copyright me-2"></i>@DateTime.Now.Year - جميع الحقوق محفوظة
         </div>
     </footer> *@
 
 </div>
+
+<script src="~/js/bootstrap.bundle.min.js"></script>
+@section Scripts {
+    <script src="~/js/jquery-3.6.4.min.js"></script>
+    <script src="~/js/xlsx.full.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            // 🔹 تحميل الأسواق
+            function loadMarkets(callback) {
+                $.get('@Url.Action("GetMarketsJson", "ConnToMarket")')
+                    .done(function (data) {
+                        if (data && data.length > 0) {
+                            var html = '';
+                            data.forEach(function (market) {
+                                html += '<a class="dropdown-item market-item" href="#" data-value="' + market.value + '">' + market.text + '</a>';
+                            });
+                            $('#marketsList').html(html);
+                            if (callback) callback();
+                        } else {
+                            $('#marketsList').html('<div class="text-danger">لا توجد أسواق متاحة</div>');
+                        }
+                    })
+                    .fail(function () {
+                        $('#marketsList').html('<div class="text-danger">فشل في الاتصال بالخادم</div>');
+                    });
+            }
+
+            loadMarkets(function () {
+                // ✅ عند تحميل الصفحة، إذا كان هناك سوق محدد مسبقاً فاعرضه في الزر
+                var selectedMarketVal = $('#selectedMarket').val();
+                if (selectedMarketVal && selectedMarketVal !== "") {
+                    var selectedItem = $('.market-item[data-value="' + selectedMarketVal + '"]');
+                    if (selectedItem.length > 0) {
+                        $('#marketDropdown').text(selectedItem.text());
+                    } else {
+                        $('#marketDropdown').text("السوق المحدد: " + selectedMarketVal);
+                    }
+                }
+            });
+
+            // 🔹 البحث داخل الأسواق
+            $('#marketSearch').on('keyup', function () {
+                var value = $(this).val().toLowerCase();
+                $('.market-item').filter(function () {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+                });
+            });
+
+            // 🔹 عند اختيار سوق
+            $(document).on('click', '.market-item', function (e) {
+                e.preventDefault();
+                var selectedText = $(this).text();
+                var selectedValue = $(this).data('value');
+                $('#marketDropdown').text(selectedText);
+                $('#selectedMarket').val(selectedValue);
+            });
+
+            // ✅ تصدير إلى Excel مع اسم السوق الصحيح
+            document.getElementById("exportBtn").addEventListener("click", function () {
+                var table = document.querySelector(".table");
+                if (!table) return;
+
+                var wb = XLSX.utils.book_new();
+                var ws_data = [];
+
+                // 🔹 إضافة صف العنوان (اسم السوق والتاريخ)
+                var marketName = document.getElementById("marketDropdown").innerText.trim();
+                var fromDate = $('input[name="fromDate"]').val();
+                var toDate = $('input[name="toDate"]').val();
+
+
+                ws_data.push(["السوق:", marketName]);
+
+                ws_data.push([]); // صف فارغ للفصل
+
+                // 🔹 إضافة الـ Headers
+                var headers = [];
+                table.querySelectorAll("thead th").forEach(th => headers.push(th.innerText.trim()));
+                ws_data.push(headers);
+
+                var columnSums = new Array(headers.length).fill(0);
+                var columnHasNumbers = new Array(headers.length).fill(false);
+
+                // 🔹 تعبئة البيانات
+                table.querySelectorAll("tbody tr").forEach(tr => {
+                    var row = [];
+                    tr.querySelectorAll("td").forEach((td, colIndex) => {
+                        var text = td.innerText.trim();
+                        var datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+                        if (datePattern.test(text)) row.push("'" + text);
+                        else {
+                            var hasLetters = /[a-zA-Z\u0600-\u06FF]/.test(text);
+                            if (hasLetters) row.push(text);
+                            else {
+                                var cleanText = text.replace(/[^0-9.-]/g, "");
+                                var num = parseFloat(cleanText);
+                                if (!isNaN(num) && cleanText !== "") {
+                                    row.push(num);
+                                    columnSums[colIndex] += num;
+                                    columnHasNumbers[colIndex] = true;
+                                } else row.push(text);
+                            }
+                        }
+                    });
+                    ws_data.push(row);
+                });
+
+                // 🔹 صف المجموع
+                var sumRow = [];
+                for (var i = 0; i < headers.length; i++) {
+                    if (i === 0) sumRow.push("المجموع");
+                    else if (columnHasNumbers[i]) sumRow.push(columnSums[i]);
+                    else sumRow.push("");
+                }
+                ws_data.push(sumRow);
+
+                var ws = XLSX.utils.aoa_to_sheet(ws_data);
+                XLSX.utils.book_append_sheet(wb, ws, "Report");
+                XLSX.writeFile(wb, "تقرير_المبيعات.xlsx");
+            });
+        });
+    </script>
+}
 
 <style>
     .table-row-hover:hover {
@@ -210,152 +336,3 @@
         background-clip: text;
     }
 </style>
-<script src="~/js/bootstrap.bundle.min.js"></script>
-@section Scripts {
-    <script src="~/js/jquery-3.6.4.min.js"></script>
-    <script>
-        $(document).ready(function () {
-
-            function loadMarkets() {
-                $.get('@Url.Action("GetMarketsJson", "ConnToMarket")')
-                    .done(function (data) {
-                        if (data && data.length > 0) {
-                            var html = '';
-                            data.forEach(function (market) {
-                                html += '<a class="dropdown-item market-item" href="#" data-value="' + market.value + '">' + market.text + '</a>';
-                            });
-                            $('#marketsList').html(html);
-                        } else {
-                            $('#marketsList').html('<div class="text-danger">لا توجد أسواق متاحة</div>');
-                        }
-                    })
-                    .fail(function () {
-                        $('#marketsList').html('<div class="text-danger">فشل في الاتصال بالخادم</div>');
-                    });
-            }
-
-            loadMarkets();
-
-            // البحث داخل القائمة
-            $('#marketSearch').on('keyup', function () {
-                var value = $(this).val().toLowerCase();
-                $('.market-item').filter(function () {
-                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
-                });
-            });
-
-            // عند اختيار سوق
-            $(document).on('click', '.market-item', function (e) {
-                e.preventDefault();
-                var selectedText = $(this).text();
-                var selectedValue = $(this).data('value');
-
-                // غير النص على الزر
-                $('#marketDropdown').text(selectedText);
-
-                // ممكن تخزن القيمة المختارة في input مخفي إذا بدك ترجعها مع الفورم
-                if ($('#selectedMarket').length === 0) {
-                    $('<input>').attr({
-                        type: 'hidden',
-                        id: 'selectedMarket',
-                        name: 'selectedMarket',
-                        value: selectedValue
-                    }).appendTo('form');
-                } else {
-                    $('#selectedMarket').val(selectedValue);
-                }
-            });
-
-        });
-    </script>
-    <script src="~/js/xlsx.full.min.js"></script>
-    <script>
-        document.getElementById("exportBtn").addEventListener("click", function () {
-            var table = document.querySelector(".table");
-
-            var wb = XLSX.utils.book_new();
-            var ws_data = [];
-
-            // إضافة الـ Headers
-            var headers = [];
-            table.querySelectorAll("thead th").forEach(th => {
-                headers.push(th.innerText.trim());
-            });
-            ws_data.push(headers);
-
-            var columnSums = new Array(headers.length).fill(0);
-            var columnHasNumbers = new Array(headers.length).fill(false);
-
-            table.querySelectorAll("tbody tr").forEach(tr => {
-                var row = [];
-                tr.querySelectorAll("td").forEach((td, colIndex) => {
-                    var text = td.innerText.trim();
-
-                    // التحقق إذا كان التاريخ بصيغة yyyy-MM-dd
-                    var datePattern = /^\d{4}-\d{2}-\d{2}$/;
-                    var isDate = datePattern.test(text);
-
-                    if (isDate) {
-                        // إضافة علامة اقتباس في البداية لإجبار Excel على التعامل معه كنص
-                        row.push("'" + text);
-                    }
-                    else {
-                        // التحقق إذا كان النص يحتوي على أحرف (نص عادي)
-                        var hasLetters = /[a-zA-Z\u0600-\u06FF]/.test(text);
-
-                        if (hasLetters) {
-                            // إذا كان يحتوي على حروف، يعتبر نص عادي
-                            row.push(text);
-                        } else {
-                            // إزالة أي رموز غير الأرقام والنقاط والسالب
-                            var cleanText = text.replace(/[^0-9.-]/g, "");
-                            var num = parseFloat(cleanText);
-
-                            if (!isNaN(num) && cleanText !== "") {
-                                row.push(num); // الرقم بعد التنظيف
-                                columnSums[colIndex] += num;
-                                columnHasNumbers[colIndex] = true;
-                            } else {
-                                row.push(text); // أي نص آخر يظل كما هو
-                            }
-                        }
-                    }
-                });
-                ws_data.push(row);
-            });
-
-            // إضافة صف المجموع
-            var sumRow = [];
-            for (var i = 0; i < headers.length; i++) {
-                if (i === 0) {
-                    sumRow.push("المجموع");
-                } else if (columnHasNumbers[i]) {
-                    sumRow.push(columnSums[i]);
-                } else {
-                    sumRow.push("");
-                }
-            }
-            ws_data.push(sumRow);
-
-            // إنشاء Worksheet
-            var ws = XLSX.utils.aoa_to_sheet(ws_data);
-
-            // تنسيق صف المجموع
-            var lastRowIndex = ws_data.length - 1;
-            for (var col = 0; col < headers.length; col++) {
-                var cellAddress = XLSX.utils.encode_cell({ r: lastRowIndex, c: col });
-                if (!ws[cellAddress]) continue;
-
-                ws[cellAddress].s = {
-                    font: { bold: true },
-                    fill: { fgColor: { rgb: "FFFF00" } }
-                };
-            }
-
-            XLSX.utils.book_append_sheet(wb, ws, "Report");
-
-            XLSX.writeFile(wb, "Report.xlsx");
-        });
-    </script>
-
-}

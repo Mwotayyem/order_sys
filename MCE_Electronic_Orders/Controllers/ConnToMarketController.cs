@@ -188,8 +188,8 @@ namespace MCE_Electronic_Orders.Controllers
                 //string connString = _configuration.GetConnectionString("DefaultConnection1");
 
                 //using (var conn = new OracleConnection(connString))
-                    //// بناء connection string باستخدام IP_ADDRESS بدلاً من TNS_NAME
-                    string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
+                // بناء connection string باستخدام IP_ADDRESS بدلاً من TNS_NAME
+                string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
 
                 using (var conn = new OracleConnection(connStr))
                 {
@@ -199,52 +199,60 @@ namespace MCE_Electronic_Orders.Controllers
 
                     // ✅ الاستعلام المعدل مع الأعمدة الجديدة
                     string sql1 = @"
-                SELECT 
-                    XZ_DATE AS التاريخ,
-                    USR_NAME AS المستخدم,
-                    XZ_VOUCHER AS رقم_الوصل,
+SELECT 
+    XZ_DATE AS التاريخ,
+    USR_NAME AS المستخدم,
+    XZ_VOUCHER AS رقم_الوصل,
 
-                    -- المبيعات والعمليات
-                    XZ_CASHSALES AS م_النقد,
-                    XZ_INCASHSALES AS مدخل_النقد,
+    -- المبيعات والعمليات
+    XZ_CASHSALES AS مبيع_النقد,
+    XZ_INCASHSALES AS مدخل_النقد,
 
-                    -- ✅ الفيزا
-                    XZ_CREDITSALES AS الفيزا,
+    -- ✅ الفيزا
+    XZ_CREDITSALES AS الفيزا,
 
-                    -- ✅ الكوبونات
-                    XZ_COUPONSALES AS الكوبونات,
+    -- ✅ الكوبونات
+    XZ_COUPONSALES AS الكوبونات,
 
-                    -- ✅ صافي الطلبات
-                    (XZ_TALBATVALUE - XZ_TALBATRETURN) AS صافي_طلبات,
+    -- ✅ المرتجع
+    XZ_RETURNAMOUNT AS المرتجع,
 
-                    -- ✅ الذمم
-                    XZ_RECEIVABLEVALUE AS الذمم,
+    -- ✅ صافي الطلبات
+    (XZ_TALBATVALUE - XZ_TALBATRETURN) AS صافي_طلبات,
 
-                    -- ✅ صافي المبيعات النقدية
-                    (XZ_CASHSALES - XZ_RETURNAMOUNT) AS صافي_المبيعات_النقدية, 
+    -- ✅ الذمم
+    XZ_RECEIVABLEVALUE AS الذمم,
 
-                    -- ✅ اجمالي محسوب (كل القيم مع بعض)
-                    (NVL(XZ_CREDITSALES,0) 
-                     + NVL(XZ_COUPONSALES,0) 
-                     + NVL((XZ_CASHSALES - XZ_RETURNAMOUNT),0) 
-                     + NVL((XZ_TALBATVALUE - XZ_TALBATRETURN),0) 
-                     + NVL(XZ_RECEIVABLEVALUE,0)
-                     + NVL((XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)),0)) AS اجمالي_المبيعات,
+    -- ✅ صافي المبيعات النقدية (مقارنة بين النقد والمدخل)
+    CASE 
+        WHEN (XZ_CASHSALES - XZ_RETURNAMOUNT) > XZ_INCASHSALES 
+        THEN (XZ_CASHSALES - XZ_RETURNAMOUNT)
+        ELSE XZ_INCASHSALES
+    END AS صافي_المبيعات_النقدية, 
 
-                    -- ✅ الفرق
-                    (XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)) AS الفرق,
+    -- ✅ اجمالي محسوب (كل القيم مع بعض)
+    (NVL(XZ_CREDITSALES,0) 
+     + NVL(XZ_COUPONSALES,0) 
+     + NVL((XZ_CASHSALES - XZ_RETURNAMOUNT),0) 
+     + NVL((XZ_TALBATVALUE - XZ_TALBATRETURN),0) 
+     + NVL(XZ_RECEIVABLEVALUE,0)
+     ) AS اجمالي_المبيعات,
 
-                    -- ✅ الحقول الجديدة (فارغة حالياً)
-                    CAST(NULL AS NUMBER) AS النقد_بالوصل,
-                    CAST(NULL AS NUMBER) AS فرق_النقد,
-                    CAST(NULL AS NUMBER) AS اجمالي_الوصل,
-                    CAST(NULL AS NUMBER) AS فرق_الاجمالي
+    -- ✅ الفرق
+    (XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)) AS الفرق,
 
-                FROM ORION.IN_POSXZ
-                LEFT JOIN ORION.SYS_USERS 
-                    ON SYS_USERS.USR_NUMBER = IN_POSXZ.XZ_CASHEIR
-                WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter + @"
-                ORDER BY XZ_SERIAL";
+    -- ✅ الحقول الجديدة (فارغة حالياً)
+    CAST(NULL AS NUMBER) AS النقد_بالوصل,
+    CAST(NULL AS NUMBER) AS فرق_النقد,
+    CAST(NULL AS NUMBER) AS اجمالي_الوصل,
+    CAST(NULL AS NUMBER) AS فرق_الاجمالي
+
+FROM ORION.IN_POSXZ
+LEFT JOIN ORION.SYS_USERS 
+    ON SYS_USERS.USR_NUMBER = IN_POSXZ.XZ_CASHEIR
+WHERE XZ_DATE BETWEEN :fromDate AND :toDate " + closeFilter + @"
+ORDER BY XZ_SERIAL";
+
 
                     // باقي الاستعلامات زي ما هي
                     var queries = new Dictionary<string, string>
@@ -284,7 +292,7 @@ namespace MCE_Electronic_Orders.Controllers
             return ds;
         }
 
-        
+
         [HttpGet]
         public JsonResult CheckTables()
         {

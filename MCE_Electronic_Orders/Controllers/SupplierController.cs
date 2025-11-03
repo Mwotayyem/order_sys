@@ -803,12 +803,14 @@
                 });
             }
         }
+
+
+
         [HttpPost]
         public async Task<IActionResult> SearchReceipt(string last4Digits, string marketCode)
         {
             List<ReceiptItem> results = new List<ReceiptItem>();
 
-            // ✅ جلب نوع المستخدم
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
             int userType = currentUser.USERTYPE;
             bool isMarketUser = userType == 1;
@@ -819,102 +821,64 @@
             {
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
-                    conn.Open();
+                    await conn.OpenAsync();
 
                     string currentYear = DateTime.Now.ToString("yy");
                     bool hasLast4Digits = !string.IsNullOrWhiteSpace(last4Digits);
                     ViewBag.AllowEditing = hasLast4Digits;
 
-                    if (hasLast4Digits)
+                    using (var cmd = new OracleCommand("COMMDIV.SP_SEARCH_RECEIPTS1", conn))
                     {
-                        // البحث عن وصل محدد
-                        string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                        // التأكد من وجود الوصل في RECIPTS_MASTER
-                        using (var checkCmd = conn.CreateCommand())
+                        if (hasLast4Digits)
                         {
-                            checkCmd.CommandText = @"
-                        SELECT 1 
-                        FROM BRANCHES.RECIPTS_MASTER
-                        WHERE RECIPT_NO = :receiptNo";
-                            checkCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
+                            // البحث عن وصل محدد
+                            string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
+                            cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = fullReceiptNo;
+                            cmd.Parameters.Add("p_pattern", OracleDbType.Varchar2).Value = DBNull.Value;
+                        }
+                        else
+                        {
+                            // البحث عن جميع وصولات السوق
+                            string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
+                            cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = DBNull.Value;
+                            cmd.Parameters.Add("p_pattern", OracleDbType.Varchar2).Value = pattern;
+                        }
 
-                            var exists = checkCmd.ExecuteScalar();
-                            if (exists == null)
+                        cmd.Parameters.Add("p_maxRows", OracleDbType.Int32).Value = 20;
+
+                        OracleParameter existsParam = new OracleParameter("p_exists", OracleDbType.Int32);
+                        existsParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(existsParam);
+
+                        cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            int exists = Convert.ToInt32(existsParam.Value.ToString());
+
+                            if (hasLast4Digits && exists == 0)
                             {
                                 ViewBag.ErrorMessage = "الوصل غير موجود";
                                 return PartialView("_ReceiptItemsPartial", results);
                             }
-                        }
 
-                        // جلب تفاصيل الوصل (بدون TRN_EXDATE)
-                        using (var cmd = conn.CreateCommand())
-                        {
-                            cmd.CommandText = @"
-                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, 
-                               d.R_ID, m.RECIPT_FLAG, m.NOTES, m.STORE
-                        FROM BRANCHES.RECIPTS_DTL d
-                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-                        WHERE d.RECIPT_NO = :receiptNo";
-
-                            cmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = fullReceiptNo });
-
-                            using (var reader = cmd.ExecuteReader())
+                            while (await reader.ReadAsync())
                             {
-                                while (reader.Read())
+                                results.Add(new ReceiptItem
                                 {
-                                    results.Add(new ReceiptItem
-                                    {
-                                        ReciptNo = reader["RECIPT_NO"]?.ToString() ?? "",
-                                        ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
-                                        ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
-                                        SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
-                                        AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                        R_ID = reader["R_ID"]?.ToString() ?? "",
-                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0,
-                                        Notes = reader["NOTES"]?.ToString() ?? "",
-                                        StoreNo = reader["STORE"]?.ToString() ?? "",
-                                        TrnExdate = null // سيتم إدخاله يدوياً
-                                    });
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        // البحث عن جميع الوصولات للسوق المحدد
-                        using (var cmd = conn.CreateCommand())
-                        {
-                            cmd.CommandText = @"
-                        SELECT d.RECIPT_NO, d.ITEM_CODE, d.ITEM_QTY, d.ITEM_SALE_PRICE, d.ITEM_AQABA_PRICE, 
-                               d.R_ID, m.RECIPT_FLAG, m.NOTES, m.STORE
-                        FROM BRANCHES.RECIPTS_DTL d
-                        INNER JOIN BRANCHES.RECIPTS_MASTER m ON d.RECIPT_NO = m.RECIPT_NO
-                        WHERE m.RECIPT_NO LIKE :pattern
-                        ORDER BY d.RECIPT_NO DESC
-                        FETCH FIRST 20 ROWS ONLY";
-
-                            string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
-                            cmd.Parameters.Add(new OracleParameter("pattern", OracleDbType.Varchar2) { Value = pattern });
-
-                            using (var reader = cmd.ExecuteReader())
-                            {
-                                while (reader.Read())
-                                {
-                                    results.Add(new ReceiptItem
-                                    {
-                                        ReciptNo = reader["RECIPT_NO"]?.ToString() ?? "",
-                                        ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
-                                        ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
-                                        SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
-                                        AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                        R_ID = reader["R_ID"]?.ToString() ?? "",
-                                        ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0,
-                                        Notes = reader["NOTES"]?.ToString() ?? "",
-                                        StoreNo = reader["STORE"]?.ToString() ?? "",
-                                        TrnExdate = null // سيتم إدخاله يدوياً
-                                    });
-                                }
+                                    ReciptNo = reader["RECIPT_NO"]?.ToString() ?? "",
+                                    ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
+                                    ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
+                                    SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
+                                    AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
+                                    R_ID = reader["R_ID"]?.ToString() ?? "",
+                                    ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0,
+                                    Notes = reader["NOTES"]?.ToString() ?? "",
+                                    StoreNo = reader["STORE"]?.ToString() ?? "",
+                                    TrnExdate = null
+                                });
                             }
                         }
                     }
@@ -999,189 +963,71 @@
             return Json(new { success = false, message = "حدث خطأ غير متوقع" });
         }
 
-
         [HttpPost]
         public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo)
         {
             try
             {
-                // التحقق من وجود البيانات المطلوبة
-                if (string.IsNullOrWhiteSpace(itemCode) || string.IsNullOrWhiteSpace(fullReceiptNo) || string.IsNullOrWhiteSpace(storeNo))
-                {
-                    return Json(new
-                    {
-                        success = false,
-                        message = "البيانات المطلوبة غير مكتملة"
-                    });
-                }
-
-                // التحقق من صحة الكمية الجديدة - يجب أن تكون رقم صحيح موجب
-                if (newQty <= 0)
-                {
-                    return Json(new
-                    {
-                        success = false,
-                        message = "الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر"
-                    });
-                }
-
-           
-               
-
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     conn.Open();
 
-                    // التحقق من وجود الوصل أولاً
-                    using (var existsCmd = conn.CreateCommand())
+                    using (var cmd = new OracleCommand("COMMDIV.SP_UPDATE_RECEIPT_ITEM_QTY", conn))
                     {
-                        existsCmd.CommandText = @"
-                    SELECT RECIPT_FLAG, VOUCHER_DATE 
-                    FROM BRANCHES.RECIPTS_MASTER
-                    WHERE RECIPT_NO = :fullReceiptNo";
-                        existsCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                        using (var reader = existsCmd.ExecuteReader())
+                        // المعاملات الداخلة
+                        cmd.Parameters.Add("p_itemCode", OracleDbType.Varchar2).Value = itemCode ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_newQty", OracleDbType.Int32).Value = newQty;
+                        cmd.Parameters.Add("p_fullReceiptNo", OracleDbType.Varchar2).Value = fullReceiptNo ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_storeNo", OracleDbType.Varchar2).Value = storeNo ?? (object)DBNull.Value;
+
+                        // المعاملات الخارجة
+                        OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Int32);
+                        successParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(successParam);
+
+                        OracleParameter messageParam = new OracleParameter("p_message", OracleDbType.Varchar2, 500);
+                        messageParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(messageParam);
+
+                        OracleParameter availableQtyParam = new OracleParameter("p_availableQty", OracleDbType.Int32);
+                        availableQtyParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(availableQtyParam);
+
+                        // تنفيذ الـ Procedure
+                        cmd.ExecuteNonQuery();
+
+                        // قراءة النتائج
+                        int success = Convert.ToInt32(successParam.Value.ToString());
+                        string message = messageParam.Value.ToString();
+                        int availableQty = availableQtyParam.Value != DBNull.Value ?
+                                           Convert.ToInt32(availableQtyParam.Value.ToString()) : 0;
+
+                        return Json(new
                         {
-                            if (!reader.Read())
-                            {
-                                return Json(new
-                                {
-                                    success = false,
-                                    message = "الوصل غير موجود"
-                                });
-                            }
-
-                            // التحقق من حالة الوصل
-                            var reciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0;
-                            var voucherDate = reader["VOUCHER_DATE"];
-
-                            if (voucherDate != null && voucherDate != DBNull.Value)
-                            {
-                                return Json(new
-                                {
-                                    success = false,
-                                    message = "لا يمكن تعديل هذا الوصل - تم تحويله إلى فاتورة"
-                                });
-                            }
-
-                            if (reciptFlag == 3)
-                            {
-                                return Json(new
-                                {
-                                    success = false,
-                                    message = "لا يمكن تعديل وصل ملغي"
-                                });
-                            }
-
-                            if (reciptFlag != 1)
-                            {
-                                return Json(new
-                                {
-                                    success = false,
-                                    message = "لا يمكن تعديل هذا الوصل - الحالة غير صحيحة"
-                                });
-                            }
-                        }
-                    }
-
-                    // التحقق من وجود المادة في الوصل والحصول على الكمية الحالية
-                    int currentQty = 0;
-                    using (var itemExistsCmd = conn.CreateCommand())
-                    {
-                        itemExistsCmd.CommandText = @"
-                    SELECT ITEM_QTY 
-                    FROM BRANCHES.RECIPTS_DTL
-                    WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode";
-                        itemExistsCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
-                        itemExistsCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
-
-                        var result = itemExistsCmd.ExecuteScalar();
-                        if (result == null)
-                        {
-                            return Json(new
-                            {
-                                success = false,
-                                message = "المادة غير موجودة في هذا الوصل"
-                            });
-                        }
-                        currentQty = Convert.ToInt32(result);
-                    }
-
-                    // التحقق من الكمية المتاحة في المستودع
-                    using (var stockCmd = conn.CreateCommand())
-                    {
-                        stockCmd.CommandText = @"
-                    SELECT MSS_CQTY
-                    FROM ARMYINV.MASTER_STORE
-                    WHERE MSS_STNO = :itemCode
-                      AND MSS_STORE = :storeNo";
-                        stockCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
-                        stockCmd.Parameters.Add(new OracleParameter("storeNo", OracleDbType.Varchar2, storeNo, ParameterDirection.Input));
-
-                        var availableQtyResult = stockCmd.ExecuteScalar();
-
-                        if (availableQtyResult == null || availableQtyResult == DBNull.Value)
-                        {
-                            return Json(new
-                            {
-                                success = false,
-                                message = "لا توجد بيانات للمادة في المستودع المحدد"
-                            });
-                        }
-
-                        int availableQty = Convert.ToInt32(availableQtyResult);
-
-                        // حساب الفرق بين الكمية الجديدة والحالية
-                        int qtyDifference = newQty - availableQty;
-
-                        // التحقق من توفر الكمية المطلوبة
-                        if (availableQty <newQty)
-                        {
-                            return Json(new
-                            {
-                                success = false,
-                                message = $"الكمية المتاحة في المستودع: {availableQty}، والكمية المطلوبة إضافية: {qtyDifference}"
-                            });
-                        }
-                    }
-
-                    // تحديث الكمية
-                    using (var updateCmd = conn.CreateCommand())
-                    {
-                        updateCmd.CommandText = @"
-                    UPDATE BRANCHES.RECIPTS_DTL
-                    SET ITEM_QTY = :newQty
-                    WHERE RECIPT_NO = :fullReceiptNo AND ITEM_CODE = :itemCode
-                       ";
-
-
-                        updateCmd.Parameters.Add(new OracleParameter("newQty", OracleDbType.Int32, newQty, ParameterDirection.Input));
-                        updateCmd.Parameters.Add(new OracleParameter("fullReceiptNo", OracleDbType.Varchar2, fullReceiptNo, ParameterDirection.Input));
-                        updateCmd.Parameters.Add(new OracleParameter("itemCode", OracleDbType.Varchar2, itemCode, ParameterDirection.Input));
-
-                        int rowsAffected = updateCmd.ExecuteNonQuery();
-
-                        if (rowsAffected > 0)
-                        {
-                            return Json(new { success = true, message = "تم حفظ الكمية بنجاح" });
-                        }
-                        else
-                        {
-                            return Json(new { success = false, message = "فشل في تحديث الكمية" });
-                        }
+                            success = success == 1,
+                            message = message,
+                            availableQty = availableQty
+                        });
                     }
                 }
             }
             catch (OracleException oracleEx)
             {
-                // يمكن إضافة logging هنا
-                return Json(new { success = false, message = "خطأ في قاعدة البيانات: " + oracleEx.Message });
+                return Json(new
+                {
+                    success = false,
+                    message = "خطأ في قاعدة البيانات: " + oracleEx.Message
+                });
             }
             catch (Exception ex)
             {
-                // يمكن إضافة logging هنا
-                return Json(new { success = false, message = "حدث خطأ أثناء حفظ الكمية: " + ex.Message });
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ أثناء حفظ الكمية: " + ex.Message
+                });
             }
         }
         // إضافة هذه الـ Actions إلى SupplierController الموجود
@@ -1571,18 +1417,18 @@ WHERE RECIPT_NO = :receiptNo";
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
             if (currentUser == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
 
-            // 🔑 السماح لـ USERTYPE = 1 (أسواق) و USERTYPE = 3 (أدمن)
             if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3)
-            {
                 return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ هذه الصفحة متاحة للمسؤولين والأسواق فقط</h2>");
-            }
+
+            ViewBag.UserType = currentUser.USERTYPE;
+            ViewBag.BranchId = currentUser.BRANCHID;
 
             return View();
         }
+
+
 
 
         [HttpPost]
@@ -1592,10 +1438,16 @@ WHERE RECIPT_NO = :receiptNo";
             {
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
-                // 🔑 السماح لـ USERTYPE = 1 و 3
-                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
+
+    if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
                 {
                     return Json(new { success = false, message = "غير مصرح لك بهذه العملية" });
+                }
+
+                // أي يوزر 1 يجب أن يستخدم سوقه فقط
+                if (currentUser.USERTYPE == 1)
+                {
+                    marketCode = currentUser.BRANCHID; // نجبره على سوقه
                 }
 
                 var invoices = new List<object>();
@@ -1605,22 +1457,33 @@ WHERE RECIPT_NO = :receiptNo";
                     await conn.OpenAsync();
 
                     var queryBuilder = new StringBuilder(@"
-                SELECT DISTINCT
-                    HT.HIS_VOUCHER,
-                    HT.HIS_UNIT,
-                    HT.HIS_ENTER_DATE,
-                    HT.HIS_DOCID,
-                    M.MARKET_NAME,
-                    C.COMP_NAME,
-                    SUM(HT.HIS_TOT_PRICE) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) as TOTAL_AMOUNT,
-                    COUNT(*) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) as ITEMS_COUNT
-                FROM ARMYINV.HIST_TRAN HT
-                LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
-                LEFT JOIN COMMDIV.COMPANIES C ON HT.HIS_SUPPLIER = C.COMP_CODE
-                WHERE 1=1
-            ");
 
-                    var parameters = new List<OracleParameter>();
+
+SELECT DISTINCT
+HT.HIS_VOUCHER,
+HT.HIS_UNIT,
+HT.HIS_ENTER_DATE,
+HT.HIS_DOCID,
+M.MARKET_NAME,
+C.COMP_NAME,
+DECODE(HT.HIS_DOCID,
+'G1A', 'فاتورة صرف',
+'G1G', 'فاتورة صرف وهمي',
+'F1', 'فاتورة مرتجع',
+'H1', 'فاتورة تدوير',
+'H2', 'فاتورة تدوير أسواق',
+'H3', 'فاتورة تدوير مستودعات',
+HT.HIS_DOCID
+) AS INVOICE_TYPE,
+SUM(HT.HIS_TOT_PRICE) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) AS TOTAL_AMOUNT,
+COUNT(*) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) AS ITEMS_COUNT
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.MARKETS M ON to_char (HT.HIS_UNIT) = to_char (M.STORE_CODE)
+LEFT JOIN COMMDIV.COMPANIES C ON to_char (HT.HIS_SUPPLIER) = to_char (C.COMP_CODE)
+WHERE 1=1");
+
+
+        var parameters = new List<OracleParameter>();
 
                     if (!string.IsNullOrEmpty(voucher))
                     {
@@ -1628,8 +1491,12 @@ WHERE RECIPT_NO = :receiptNo";
                         parameters.Add(new OracleParameter("voucher", OracleDbType.Varchar2) { Value = voucher });
                     }
 
-                    if (!string.IsNullOrEmpty(marketCode))
+                    bool isAdmin = currentUser.USERTYPE == 3;
+                    bool showAllMarkets = isAdmin && marketCode?.ToUpper() == "ALL";
+
+                    if (!showAllMarkets)
                     {
+                        // لأي يوزر 1 أو أدمن اختار سوق محدد → نضيف الباراميتر
                         queryBuilder.Append(" AND HT.HIS_UNIT = :marketCode");
                         parameters.Add(new OracleParameter("marketCode", OracleDbType.Varchar2) { Value = marketCode });
                     }
@@ -1646,8 +1513,7 @@ WHERE RECIPT_NO = :receiptNo";
                         parameters.Add(new OracleParameter("dateTo", OracleDbType.Varchar2) { Value = dateTo });
                     }
 
-                    queryBuilder.Append(" ORDER BY HT.HIS_ENTER_DATE DESC");
-                    queryBuilder.Append(" FETCH FIRST 50 ROWS ONLY");
+                    queryBuilder.Append(" ORDER BY HT.HIS_ENTER_DATE DESC FETCH FIRST 50 ROWS ONLY");
 
                     using (var cmd = new OracleCommand(queryBuilder.ToString(), conn))
                     {
@@ -1683,7 +1549,7 @@ WHERE RECIPT_NO = :receiptNo";
                                     itemsCount = reader["ITEMS_COUNT"] != DBNull.Value
                                         ? Convert.ToInt32(reader["ITEMS_COUNT"])
                                         : 0,
-                                    docId = reader["HIS_DOCID"]?.ToString() ?? ""
+                                    invoiceType = reader["INVOICE_TYPE"]?.ToString() ?? ""
                                 });
                             }
                         }
@@ -1701,9 +1567,11 @@ WHERE RECIPT_NO = :receiptNo";
             {
                 return Json(new { success = false, message = $"خطأ: {ex.Message}" });
             }
-        }
 
-       
+}
+
+
+
         [HttpPost]
         public async Task<IActionResult> AdminDirectPrint(string voucher, string marketCode)
         {
@@ -1711,18 +1579,36 @@ WHERE RECIPT_NO = :receiptNo";
             {
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
-                // 🔑 السماح لـ USERTYPE = 1 و 3
+                // ✅ تحقق من السماح فقط للأنواع 1 و 3
                 if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
                 {
                     return Json(new { success = false, message = "غير مصرح لك بهذه العملية" });
                 }
 
-                if (string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
+                // ✅ لو المستخدم من نوع 1، استخدم سوقه الإجباري فقط
+                if (currentUser.USERTYPE == 1)
                 {
-                    return Json(new { success = false, message = "بيانات غير مكتملة" });
+                    marketCode = currentUser.BRANCHID;
                 }
 
+                // ✅ تحقق من البيانات المطلوبة
+                if (string.IsNullOrEmpty(voucher))
+                {
+                    return Json(new { success = false, message = "رقم الفاتورة مطلوب" });
+                }
+
+                // ✅ للأدمن فقط: السوق اختياري، ولكن في الـ Token لازم قيمة
+                if (string.IsNullOrEmpty(marketCode))
+                {
+                    // إذا الإدمن لم يختار سوق، خليه يطبع جميع الأسواق
+                    // أو نرسل رسالة توضيح — هنا نسمح لجميع الأسواق بإرسال قيمة مميزة:
+                    marketCode = "ALL";
+                }
+
+                // 🔑 إنشاء Token مع تمييز أنه أدمن أو لا
+                bool isAdmin = currentUser.USERTYPE == 3;
                 string adminToken = EncryptionHelper.CreateAdminPrintToken(voucher, marketCode);
+
                 string printUrl = $"/Supplier/PrintInvoice?token={adminToken}";
 
                 return Json(new
@@ -1737,6 +1623,7 @@ WHERE RECIPT_NO = :receiptNo";
                 return Json(new { success = false, message = $"خطأ: {ex.Message}" });
             }
         }
+
 
 
 
@@ -1762,25 +1649,32 @@ WHERE RECIPT_NO = :receiptNo";
                 }
 
                 // 🔒 فك تشفير والتحقق من Token (لاحظ: 4 متغيرات الآن)
+                // 🔒 فك تشفير والتحقق من Token
                 var (isValid, voucher, marketCode, isAdmin) = EncryptionHelper.ValidatePrintToken(token);
 
                 if (!isValid || string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
                 {
                     return Content(@"
-                <div style='text-align:center; margin-top:50px; font-family:Arial;'>
-                    <h2 style='color:#dc3545;'>⚠️ رابط منتهي الصلاحية أو غير صالح</h2>
-                    <p style='color:#666; font-size:16px;'>
-                        هذا الرابط منتهي الصلاحية أو تم التلاعب به
-                    </p>
-                    <button onclick='window.close()' style='
-                        background:#007bff; color:white; border:none; 
-                        padding:10px 30px; font-size:16px; cursor:pointer; 
-                        border-radius:5px; margin-top:20px;'>
-                        إغلاق
-                    </button>
-                </div>
-            ");
+        <div style='text-align:center; margin-top:50px; font-family:Arial;'>
+            <h2 style='color:#dc3545;'>⚠️ رابط منتهي الصلاحية أو غير صالح</h2>
+            <p style='color:#666; font-size:16px;'>
+                هذا الرابط منتهي الصلاحية أو تم التلاعب به
+            </p>
+            <button onclick='window.close()' style='
+                background:#007bff; color:white; border:none; 
+                padding:10px 30px; font-size:16px; cursor:pointer; 
+                border-radius:5px; margin-top:20px;'>
+                إغلاق
+            </button>
+        </div>
+    ");
                 }
+                // ✅ لو الإدمن اختار "ALL" يعني كل الأسواق، نحذف شرط السوق من الاستعلام
+                if (marketCode == "ALL" && isAdmin)
+                {
+                    // لاحقًا في الاستعلام سنحذف شرط السوق
+                }
+
 
                 // 🔑 شارة أدمن إذا كان Token أدمن
                 string adminBadge = isAdmin ?
@@ -1799,37 +1693,43 @@ WHERE RECIPT_NO = :receiptNo";
 
                     string query = @"
                 SELECT 
-                    HT.HIS_VOUCHER,
-                    HT.HIS_UNIT,
-                    HT.HIS_STORE,
-                    HT.HIS_PHONE,
-                    HT.HIS_SRL,
-                    HT.HIS_DOCID,
-                    HT.HIS_SUPPLIER,
-                    HT.HIS_STNO,
-                    HT.HIS_QTY,
-                    HT.HIS_PRICE,
-                    HT.HIS_TOT_PRICE,
-                    HT.HIS_ENTER_DATE,
-                    C.COMP_NAME,
-                    M.MARKET_NAME,
-                    I.SHORT_NAME as ITEM_NAME,
-                    DECODE(HT.HIS_DOCID,
-                        'G1A', 'فاتورة صرف',
-                        'G1G', 'فاتورة صرف وهمي',
-                        'F1', 'مرتجع',
-                        'H1', 'فاتورة تدوير',
-                        'H2', 'فاتورة تدوير اسواق',
-                        'H3', 'فاتورة تدوير مستودعات',
-                        'فاتورة'
-                    ) as INVOICE_TYPE
-                FROM ARMYINV.HIST_TRAN HT
-                LEFT JOIN COMMDIV.COMPANIES C ON HT.HIS_SUPPLIER = C.COMP_CODE
-                LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
-                LEFT JOIN COMMDIV.ITEMS I ON HT.HIS_STNO = I.ITEM_CODE
-                WHERE HT.HIS_VOUCHER = :p_voucher
-                AND HT.HIS_UNIT = :p_marketCode
-                ORDER BY HT.HIS_SRL";
+    HT.HIS_VOUCHER,
+    HT.HIS_UNIT,
+    HT.HIS_STORE,
+    HT.HIS_PHONE,
+    HT.HIS_SRL,
+    HT.HIS_DOCID,
+    HT.HIS_SUPPLIER,
+    HT.HIS_STNO,
+    HT.HIS_QTY,
+    HT.HIS_PRICE,
+    HT.HIS_TOT_PRICE,
+    HT.HIS_ENTER_DATE,
+    C.COMP_NAME,
+    M.MARKET_NAME,
+    I.SHORT_NAME as ITEM_NAME,
+    DECODE(HT.HIS_DOCID,
+        'G1A', 'فاتورة صرف',
+        'G1G', 'فاتورة صرف وهمي',
+        'F1', 'مرتجع',
+        'H1', 'فاتورة تدوير',
+        'H2', 'فاتورة تدوير اسواق',
+        'H3', 'فاتورة تدوير مستودعات',
+        'فاتورة'
+    ) as INVOICE_TYPE
+FROM ARMYINV.HIST_TRAN HT
+LEFT JOIN COMMDIV.COMPANIES C ON to_char (HT.HIS_SUPPLIER) = to_char (C.COMP_CODE)
+LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
+LEFT JOIN COMMDIV.ITEMS I ON HT.HIS_STNO = I.ITEM_CODE
+WHERE HT.HIS_VOUCHER = :p_voucher
+AND HT.HIS_UNIT = :p_marketCode
+ORDER BY HT.HIS_SRL";
+                    if (marketCode == "ALL" && isAdmin)
+                    {
+                        // إزالة شرط السوق حتى يجلب كل الفواتير
+                        query = query.Replace("AND HT.HIS_UNIT = :p_marketCode", "");
+                    }
+
 
                     using (var cmd = new OracleCommand(query, conn))
                     {
@@ -1927,6 +1827,64 @@ WHERE RECIPT_NO = :receiptNo";
 
 
 
+
+
+
+        [HttpPost]
+        public JsonResult DeleteReceiptItem(string itemCode, string receiptNo)
+        {
+            try
+            {
+                string connectionString = GetConnectionString();
+                using (OracleConnection conn = new OracleConnection(connectionString))
+                {
+                    conn.Open();
+
+                    using (OracleCommand cmd = new OracleCommand("commdiv.SP_DELETE_RECEIPT_ITEM", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        // إضافة المعاملات الداخلة
+                        cmd.Parameters.Add("p_itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                        // إضافة المعاملات الخارجة
+                        OracleParameter rowsAffectedParam = new OracleParameter("p_rowsAffected", OracleDbType.Int32);
+                        rowsAffectedParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(rowsAffectedParam);
+
+                        OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Int32);
+                        successParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(successParam);
+
+                        OracleParameter messageParam = new OracleParameter("p_message", OracleDbType.Varchar2, 500);
+                        messageParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(messageParam);
+
+                        // تنفيذ الـ Procedure
+                        cmd.ExecuteNonQuery();
+
+                        // قراءة النتائج
+                        int success = Convert.ToInt32(successParam.Value.ToString());
+                        string message = messageParam.Value.ToString();
+                        int rowsAffected = Convert.ToInt32(rowsAffectedParam.Value.ToString());
+
+                        return Json(new
+                        {
+                            success = success == 1,
+                            message = message,
+                            rowsAffected = rowsAffected
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ في الاتصال: {ex.Message}" });
+            }
+        }
+
+
         [HttpPost]
         public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
         {
@@ -1985,51 +1943,6 @@ WHERE RECIPT_NO = :receiptNo";
             return View(results);
         }
 
-
-        [HttpPost]
-        public JsonResult DeleteReceiptItem(string itemCode, string receiptNo)
-        {
-            try
-            {
-                // ✅ استخدم الـ method بدلاً من string عادي
-                string connectionString = GetConnectionString();
-
-                using (OracleConnection conn = new OracleConnection(connectionString))
-                {
-                    conn.Open();
-
-                    string query = @"DELETE FROM BRANCHES.RECIPTS_DTL 
-                            WHERE ITEM_CODE = :itemCode 
-                            AND RECIPT_NO = :receiptNo";
-
-                    using (OracleCommand cmd = new OracleCommand(query, conn))
-                    {
-                        cmd.Parameters.Add(":itemCode", OracleDbType.Varchar2).Value = itemCode;
-                        cmd.Parameters.Add(":receiptNo", OracleDbType.Varchar2).Value = receiptNo;
-
-                        int rowsAffected = cmd.ExecuteNonQuery();
-
-                        if (rowsAffected > 0)
-                        {
-                            return Json(new { success = true, message = "تم حذف المادة بنجاح" });
-                        }
-                        else
-                        {
-                            return Json(new { success = false, message = "لم يتم العثور على المادة" });
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
-
-
-
-
         public async Task<IActionResult> GetInvoiceItems(string voucher)
         {
             List<InvoiceReportViewModel> items = new List<InvoiceReportViewModel>();
@@ -2042,22 +1955,14 @@ WHERE RECIPT_NO = :receiptNo";
                 {
                     await conn.OpenAsync();
 
-                    string query = @"
-SELECT HIS_STNO AS ItemCode,
-       I.SHORT_NAME AS ItemName,
-       HIS_QTY AS Qty,
-       HIS_PRICE AS Price,
-       HIS_TOT_PRICE AS TotalPrice
-FROM ARMYINV.HIST_TRAN HT
-LEFT JOIN COMMDIV.ITEMS I ON TO_CHAR(HT.HIS_STNO) = TO_CHAR(I.ITEM_CODE)
-WHERE HT.HIS_UNIT = :p_marketCode
-  AND HT.HIS_VOUCHER = :p_voucher
-ORDER BY HT.HIS_SRL";
-
-                    using (var cmd = new OracleCommand(query, conn))
+                    using (var cmd = new OracleCommand("commdiv.SP_GET_INVOICE_ITEMS", conn))
                     {
-                        cmd.Parameters.Add("p_marketCode", branchId);
-                        cmd.Parameters.Add("p_voucher", voucher);
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        // إضافة المعاملات
+                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
+                        cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
+                        cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
