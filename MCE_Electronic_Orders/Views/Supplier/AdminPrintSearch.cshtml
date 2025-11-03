@@ -126,7 +126,7 @@
             <div class="admin-header">
                 <i class="fas fa-search-dollar"></i>
                 <h2>🔍 البحث عن الفواتير والطباعة</h2>
-                <p class="text-muted">لوحة تحكم الأدمن - يمكنك البحث عن أي فاتورة وطباعتها</p>
+                <p class="text-muted"> يمكنك البحث عن أي فاتورة وطباعتها</p>
             </div>
 
             <!-- Search Form -->
@@ -146,11 +146,27 @@
                         <label class="form-label">
                             <i class="fas fa-store"></i> رقم السوق
                         </label>
-                        <input type="text"
-                               class="form-control"
-                               id="marketCodeInput"
-                               placeholder="213">
+
+                        @if (ViewBag.UserType == 1)
+                        {
+                            <!-- مستخدم سوق -->
+                            <input type="text"
+                                   class="form-control"
+                                   id="marketCodeInput"
+                                   value="@ViewBag.BranchId"
+                                   readonly />
+                        }
+                        else if (ViewBag.UserType == 3)
+                        {
+                            <!-- أدمن -->
+                            <input type="text"
+                                   class="form-control"
+                                   id="marketCodeInput"
+                                   placeholder="أدخل رقم السوق (اختياري)" />
+                        }
                     </div>
+
+
 
                     <div class="col-md-2">
                         <label class="form-label">
@@ -214,7 +230,7 @@
                             <th>التاريخ</th>
                             <th>عدد المواد</th>
                             <th>المبلغ الإجمالي</th>
-                            <th>نوع الوثيقة</th>
+                            <th>نوع الفاتورة</th>
                             <th>الإجراءات</th>
                         </tr>
                     </thead>
@@ -320,7 +336,7 @@
                             <strong class="text-success">${invoice.totalAmount} د.أ</strong>
                         </td>
                         <td>
-                            <span class="badge badge-custom bg-secondary">${invoice.docId}</span>
+                            <span class="badge badge-custom bg-secondary">${invoice.invoiceType}</span>
                         </td>
                         <td>
                             <button class="print-btn"

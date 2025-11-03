@@ -98,20 +98,21 @@ namespace MCE_Electronic_Orders.Controllers
             List<ReceiptItemViewModel> items = new List<ReceiptItemViewModel>();
             decimal totalAmount = 0;
 
-            try
+try
             {
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
 
-                    string queryItems = @"
-SELECT ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE
-FROM BRANCHES.RECIPTS_DTL
-WHERE RECIPT_NO = :p_receiptNo";
-
-                    using (var cmd = new OracleCommand(queryItems, conn))
+                    using (var cmd = new OracleCommand("commdiv.SP_GET_RECEIPT_ITEMS", conn))
                     {
-                        cmd.Parameters.Add("p_receiptNo", receiptNo);
+                        cmd.CommandType = System.Data.CommandType.StoredProcedure;
+
+                        // Input parameter
+                        cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                        // Output REF CURSOR
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = System.Data.ParameterDirection.Output;
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -126,7 +127,7 @@ WHERE RECIPT_NO = :p_receiptNo";
                                     ItemQty = itemQty,
                                     ItemSalePrice = itemPrice,
                                     ItemAqabaPrice = reader["ITEM_AQABA_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]),
-                                    ItemTotal = itemQty * itemPrice
+                                    ItemTotal = reader["ITEM_TOTAL"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["ITEM_TOTAL"])
                                 };
 
                                 items.Add(item);
@@ -142,6 +143,8 @@ WHERE RECIPT_NO = :p_receiptNo";
             {
                 return Json(new { success = false, message = ex.Message });
             }
-        }
+
+}
+
     }
 }
