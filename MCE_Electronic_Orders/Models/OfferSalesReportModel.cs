@@ -1,91 +1,52 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 
 namespace MCE_Electronic_Orders.Models
 {
-    /// <summary>
-    /// نموذج تقرير مبيعات العروض
-    /// </summary>
-    public class OfferSalesReportModel
+    // Model for Market Report
+    public class MarketReportModel
     {
-        [Display(Name = "رقم السوق")]
         public int MarketNo { get; set; }
-
-        [Display(Name = "اسم السوق")]
         public string MarketName { get; set; }
-
-        [Display(Name = "رقم العرض")]
-        public int OfferId { get; set; }
-
-        [Display(Name = "وصف العرض")]
-        public string OfferDesc { get; set; }
-
-        [Display(Name = "رقم المادة")]
-        public string ItemNo { get; set; }
-
-        [Display(Name = "اسم المادة")]
-        public string ItemName { get; set; }
-
-        [Display(Name = "سعر الأصل")]
-        public decimal OriginalPrice { get; set; }
-
-        [Display(Name = "سعر العرض")]
-        public decimal OfferPrice { get; set; }
-
-        [Display(Name = "رقم الشركة")]
-        public int CompanyNo { get; set; }
-
-        [Display(Name = "اسم الشركة")]
-        public string CompanyName { get; set; }
-
-        [Display(Name = "الكمية")]
-        public decimal Quantity { get; set; }
-
-        [Display(Name = "قيمة المرتجع")]
-        public decimal ReturnValue { get; set; }
-
-        [Display(Name = "نسبة الشركة")]
-        public decimal CompanyShare { get; set; }
-
-        [Display(Name = "نسبة المؤسسة")]
-        public decimal MceShare { get; set; }
-
-        [Display(Name = "تاريخ بداية العرض")]
-        public DateTime OfferStartDate { get; set; }
-
-        [Display(Name = "تاريخ نهاية العرض")]
-        public DateTime OfferEndDate { get; set; }
-
-        [Display(Name = "تاريخ أول عملية بيع")]
-        public DateTime FirstSaleDate { get; set; }
-
-        [Display(Name = "تاريخ آخر عملية بيع")]
-        public DateTime LastSaleDate { get; set; }
+        public decimal TotalDifference { get; set; }
     }
 
-    /// <summary>
-    /// نموذج معايير البحث
-    /// </summary>
-    public class OfferSalesSearchCriteria
+    // Model for Company Report
+    public class CompanyReportModel
     {
-        [Display(Name = "السنة")]
-        [Required(ErrorMessage = "السنة مطلوبة")]
-        public int Year { get; set; }
+        public int CompanyNo { get; set; }
+        public string CompanyName { get; set; }
+        public decimal TotalDifference { get; set; }
+        public decimal CompanyShare { get; set; }
+        public decimal MCEShare { get; set; }
+    }
 
-        [Display(Name = "من تاريخ")]
+    // Main Model for the View
+    public class OfferSalesReportModel
+    {
+        [Required(ErrorMessage = "السنة مطلوبة")]
+        [Range(2000, 2100, ErrorMessage = "السنة يجب أن تكون بين 2000 و 2100")]
+        public int Year { get; set; } = DateTime.Now.Year;
+
         [Required(ErrorMessage = "تاريخ البداية مطلوب")]
         [DataType(DataType.Date)]
-        public DateTime FromDate { get; set; }
+        public DateTime FromDate { get; set; } = DateTime.Now.AddMonths(-1);
 
-        [Display(Name = "إلى تاريخ")]
         [Required(ErrorMessage = "تاريخ النهاية مطلوب")]
         [DataType(DataType.Date)]
-        public DateTime ToDate { get; set; }
+        public DateTime ToDate { get; set; } = DateTime.Now;
 
-        [Display(Name = "رقم الفرع")]
-        public int? BranchNo { get; set; }
+        public List<MarketReportModel> MarketReports { get; set; } = new List<MarketReportModel>();
+        public List<CompanyReportModel> CompanyReports { get; set; } = new List<CompanyReportModel>();
 
-        [Display(Name = "رقم العرض")]
-        public int? OfferId { get; set; }
+        // Totals for Market Report
+        public decimal MarketTotalDifference => MarketReports.Sum(x => x.TotalDifference);
+
+        // Totals for Company Report
+        public decimal CompanyTotalDifference => CompanyReports.Sum(x => x.TotalDifference);
+        public decimal CompanyTotalShare => CompanyReports.Sum(x => x.CompanyShare);
+        public decimal MCETotalShare => CompanyReports.Sum(x => x.MCEShare);
     }
 }
