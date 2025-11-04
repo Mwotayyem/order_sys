@@ -1183,7 +1183,7 @@ WHERE RECIPT_NO = :receiptNo";
                     // جلب اسم المستخدم الحالي
                     var user = await _userManager.GetUserAsync(User);
                     ViewBag.CurrentUser = user?.UserName ?? "غير معروف";
-
+                    ViewBag.UserType = user?.USERTYPE ?? 0;
                     Console.WriteLine($"Returning print view with {printData.Items.Count} items");
                     if (MarketName.Contains("عقبه") || MarketName.Contains("عقبة"))
                     {
@@ -1211,7 +1211,6 @@ WHERE RECIPT_NO = :receiptNo";
                 // 1. التحقق من المستخدم
                 // ============================================
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-
 
                 if (currentUser == null)
                 {
@@ -1272,10 +1271,10 @@ WHERE RECIPT_NO = :receiptNo";
                     await conn.OpenAsync();
 
                     string validateQuery = @"
-                SELECT STORE, RECIPT_FLAG, RECIPT_NO
-                FROM BRANCHES.RECIPTS_MASTER
-                WHERE RECIPT_NO = :receiptNo
-                AND ROWNUM = 1";
+          SELECT STORE, RECIPT_FLAG, RECIPT_NO
+          FROM BRANCHES.RECIPTS_MASTER
+          WHERE RECIPT_NO = :receiptNo
+          AND ROWNUM = 1";
 
                     using (var validateCmd = new OracleCommand(validateQuery, conn))
                     {
@@ -1383,8 +1382,7 @@ WHERE RECIPT_NO = :receiptNo";
                                 success = true,
                                 message = message,
                                 printUrl = printUrl,
-                                voucher = voucher,
-                                userType = userType  // ✅ إضافة نوع المستخدم
+                                voucher = voucher
                             });
                         }
                         else
@@ -1407,7 +1405,6 @@ WHERE RECIPT_NO = :receiptNo";
                 return Json(new { success = false, message = $"حدث خطأ: {ex.Message}" });
             }
         }
-
 
 
         /// <summary>
@@ -1743,10 +1740,8 @@ ORDER BY HT.HIS_SRL";
                     {
                         return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ لا توجد بيانات للفاتورة</h2>");
                     }
-                    ViewBag.UserType = currentUser?.USERTYPE ?? 0;
-                    ViewBag.CurrentUser = userName;
+
                     ViewBag.AdminBadge = adminBadge;
-                   
                     return View("_PrintInvoiceNormal", invoiceData);
                 }
             }
