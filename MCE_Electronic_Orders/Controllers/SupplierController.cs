@@ -1438,8 +1438,7 @@ WHERE RECIPT_NO = :receiptNo";
             {
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
-
-    if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
+                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
                 {
                     return Json(new { success = false, message = "غير مصرح لك بهذه العملية" });
                 }
@@ -1456,88 +1455,47 @@ WHERE RECIPT_NO = :receiptNo";
                 {
                     await conn.OpenAsync();
 
-                    var queryBuilder = new StringBuilder(@"
-
-
-SELECT DISTINCT
-HT.HIS_VOUCHER,
-HT.HIS_UNIT,
-HT.HIS_ENTER_DATE,
-HT.HIS_DOCID,
-M.MARKET_NAME,
-C.COMP_NAME,
-DECODE(HT.HIS_DOCID,
-'G1A', 'فاتورة صرف',
-'G1G', 'فاتورة صرف وهمي',
-'F1', 'فاتورة مرتجع',
-'H1', 'فاتورة تدوير',
-'H2', 'فاتورة تدوير أسواق',
-'H3', 'فاتورة تدوير مستودعات',
-HT.HIS_DOCID
-) AS INVOICE_TYPE,
-SUM(HT.HIS_TOT_PRICE) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) AS TOTAL_AMOUNT,
-COUNT(*) OVER (PARTITION BY HT.HIS_VOUCHER, HT.HIS_UNIT) AS ITEMS_COUNT
-FROM ARMYINV.HIST_TRAN HT
-LEFT JOIN COMMDIV.MARKETS M ON to_char (HT.HIS_UNIT) = to_char (M.STORE_CODE)
-LEFT JOIN COMMDIV.COMPANIES C ON to_char (HT.HIS_SUPPLIER) = to_char (C.COMP_CODE)
-WHERE 1=1");
-
-
-        var parameters = new List<OracleParameter>();
-
-                    if (!string.IsNullOrEmpty(voucher))
+                    using (var cmd = new OracleCommand("SP_SEARCH_INVOICES", conn))
                     {
-                        queryBuilder.Append(" AND HT.HIS_VOUCHER = :voucher");
-                        parameters.Add(new OracleParameter("voucher", OracleDbType.Varchar2) { Value = voucher });
-                    }
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                    bool isAdmin = currentUser.USERTYPE == 3;
-                    bool showAllMarkets = isAdmin && marketCode?.ToUpper() == "ALL";
+                        // إضافة البارامترات
+                        cmd.Parameters.Add("P_VOUCHER", OracleDbType.Varchar2).Value =
+                            string.IsNullOrEmpty(voucher) ? (object)DBNull.Value : voucher;
 
-                    if (!showAllMarkets)
-                    {
-                        // لأي يوزر 1 أو أدمن اختار سوق محدد → نضيف الباراميتر
-                        queryBuilder.Append(" AND HT.HIS_UNIT = :marketCode");
-                        parameters.Add(new OracleParameter("marketCode", OracleDbType.Varchar2) { Value = marketCode });
-                    }
+                        bool isAdmin = currentUser.USERTYPE == 3;
+                        bool showAllMarkets = isAdmin && marketCode?.ToUpper() == "ALL";
 
-                    if (!string.IsNullOrEmpty(dateFrom))
-                    {
-                        queryBuilder.Append(" AND TRUNC(HT.HIS_ENTER_DATE) >= TO_DATE(:dateFrom, 'YYYY-MM-DD')");
-                        parameters.Add(new OracleParameter("dateFrom", OracleDbType.Varchar2) { Value = dateFrom });
-                    }
+                        cmd.Parameters.Add("P_MARKET_CODE", OracleDbType.Varchar2).Value =
+                            showAllMarkets ? (object)DBNull.Value : marketCode;
 
-                    if (!string.IsNullOrEmpty(dateTo))
-                    {
-                        queryBuilder.Append(" AND TRUNC(HT.HIS_ENTER_DATE) <= TO_DATE(:dateTo, 'YYYY-MM-DD')");
-                        parameters.Add(new OracleParameter("dateTo", OracleDbType.Varchar2) { Value = dateTo });
-                    }
+                        cmd.Parameters.Add("P_DATE_FROM", OracleDbType.Varchar2).Value =
+                            string.IsNullOrEmpty(dateFrom) ? (object)DBNull.Value : dateFrom;
 
-                    queryBuilder.Append(" ORDER BY HT.HIS_ENTER_DATE DESC FETCH FIRST 50 ROWS ONLY");
+                        cmd.Parameters.Add("P_DATE_TO", OracleDbType.Varchar2).Value =
+                            string.IsNullOrEmpty(dateTo) ? (object)DBNull.Value : dateTo;
 
-                    using (var cmd = new OracleCommand(queryBuilder.ToString(), conn))
-                    {
-                        cmd.Parameters.AddRange(parameters.ToArray());
+                        cmd.Parameters.Add("P_SHOW_ALL", OracleDbType.Int32).Value =
+                            showAllMarkets ? 1 : 0;
 
-                        using (var reader = await cmd.ExecuteReaderAsync())
+                        // بارامتر الخروج (Cursor)
+                        var resultParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor)
                         {
-                            var processedVouchers = new HashSet<string>();
+                            Direction = ParameterDirection.Output
+                        };
+                        cmd.Parameters.Add(resultParam);
 
+                        await cmd.ExecuteNonQueryAsync();
+
+                        // قراءة النتائج من الـ Cursor
+                        using (var reader = ((OracleRefCursor)resultParam.Value).GetDataReader())
+                        {
                             while (await reader.ReadAsync())
                             {
-                                string voucherNo = reader["HIS_VOUCHER"]?.ToString() ?? "";
-                                string market = reader["HIS_UNIT"]?.ToString() ?? "";
-                                string voucherKey = $"{voucherNo}_{market}";
-
-                                if (processedVouchers.Contains(voucherKey))
-                                    continue;
-
-                                processedVouchers.Add(voucherKey);
-
                                 invoices.Add(new
                                 {
-                                    voucher = voucherNo,
-                                    marketCode = market,
+                                    voucher = reader["HIS_VOUCHER"]?.ToString() ?? "",
+                                    marketCode = reader["HIS_UNIT"]?.ToString() ?? "",
                                     marketName = reader["MARKET_NAME"]?.ToString() ?? "",
                                     companyName = reader["COMP_NAME"]?.ToString() ?? "",
                                     date = reader["HIS_ENTER_DATE"] != DBNull.Value
@@ -1563,13 +1521,15 @@ WHERE 1=1");
 
                 return Json(new { success = true, data = invoices });
             }
+            catch (OracleException oex)
+            {
+                return Json(new { success = false, message = $"خطأ في قاعدة البيانات: {oex.Message}" });
+            }
             catch (Exception ex)
             {
                 return Json(new { success = false, message = $"خطأ: {ex.Message}" });
             }
-
-}
-
+        }
 
 
         [HttpPost]

@@ -11,7 +11,7 @@ using System.IO;
 using MCE_Electronic_Orders.Models;
 using System.Linq;
 
-namespace YourNamespace.Controllers
+namespace MCE_Electronic_Orders.Controllers
 {
     public class OfferSalesReportController : Controller
     {
