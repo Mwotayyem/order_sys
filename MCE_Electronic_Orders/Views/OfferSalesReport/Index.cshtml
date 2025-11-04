@@ -98,6 +98,60 @@
         margin-bottom: 15px;
     }
     
+    /* Loading Spinner */
+    .loading-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .loading-overlay.active {
+        display: flex;
+    }
+    
+    .spinner-container {
+        text-align: center;
+        background: white;
+        padding: 40px;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    
+    .spinner {
+        border: 5px solid #f3f3f3;
+        border-top: 5px solid #667eea;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+    }
+    
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .loading-text {
+        color: #667eea;
+        font-size: 18px;
+        font-weight: bold;
+        margin-top: 10px;
+    }
+    
+    .loading-subtext {
+        color: #666;
+        font-size: 14px;
+        margin-top: 10px;
+    }
+    
     @@media print {
         .no-print {
             display: none !important;
@@ -118,6 +172,15 @@
     }
 </style>
 
+<!-- Loading Overlay -->
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner-container">
+        <div class="spinner"></div>
+        <div class="loading-text">جاري تحميل التقرير...</div>
+        <div class="loading-subtext">يرجى الانتظار، قد يستغرق هذا بضع دقائق</div>
+    </div>
+</div>
+
 <div class="container-fluid">
     <div class="report-header">
         <h1 class="text-center mb-0">تقرير مبيعات العروض</h1>
@@ -125,7 +188,7 @@
 
     <!-- Filter Section -->
     <div class="filter-section no-print">
-        <form asp-action="GenerateReport" method="post">
+        <form asp-action="GenerateReport" method="post" id="reportForm">
             <div class="row">
                 <div class="col-md-4">
                     <div class="form-group">
@@ -152,7 +215,7 @@
             <div class="row mt-3">
                 <div class="col-12 text-center">
                     <button type="submit" class="btn btn-custom btn-primary-custom">
-                        <i class="fas fa-search"></i> إنشاء التقرير
+                        إنشاء التقرير
                     </button>
                 </div>
             </div>
@@ -164,16 +227,16 @@
         <!-- Action Buttons -->
         <div class="text-center mb-3 no-print">
             <button onclick="window.print()" class="btn btn-custom btn-primary-custom">
-                <i class="fas fa-print"></i> طباعة التقرير
+                طباعة التقرير
             </button>
             <button onclick="exportToExcel('market')" class="btn btn-custom btn-success-custom">
-                <i class="fas fa-file-excel"></i> تصدير تقرير الأسواق
+                تصدير تقرير الأسواق
             </button>
             <button onclick="exportToExcel('company')" class="btn btn-custom btn-success-custom">
-                <i class="fas fa-file-excel"></i> تصدير تقرير الشركات
+                تصدير تقرير الشركات
             </button>
             <button onclick="exportToExcel('both')" class="btn btn-custom btn-success-custom">
-                <i class="fas fa-file-excel"></i> تصدير كلا التقريرين
+                تصدير كلا التقريرين
             </button>
         </div>
 
@@ -263,8 +326,13 @@
 </div>
 
 @section Scripts {
-    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
     <script>
+        // Show loading on form submit
+        document.getElementById('reportForm').addEventListener('submit', function(e) {
+            console.log('Form submitted - showing loading overlay');
+            document.getElementById('loadingOverlay').classList.add('active');
+        });
+        
         // Filter table function
         function filterTable(tableId, searchId) {
             var input = document.getElementById(searchId);
@@ -272,7 +340,7 @@
             var table = document.getElementById(tableId);
             var tr = table.getElementsByTagName("tr");
 
-            for (var i = 1; i < tr.length - 1; i++) { // Skip header and footer
+            for (var i = 1; i < tr.length - 1; i++) {
                 var found = false;
                 var td = tr[i].getElementsByTagName("td");
                 
@@ -296,6 +364,9 @@
             var fromDate = '@Model.FromDate.ToString("yyyy-MM-dd")';
             var toDate = '@Model.ToDate.ToString("yyyy-MM-dd")';
             
+            // Show loading
+            document.getElementById('loadingOverlay').classList.add('active');
+            
             var form = document.createElement('form');
             form.method = 'POST';
             form.action = '@Url.Action("ExportToExcel", "OfferSalesReport")';
@@ -317,7 +388,12 @@
             
             document.body.appendChild(form);
             form.submit();
-            document.body.removeChild(form);
+            
+            // Hide loading after a delay (file download)
+            setTimeout(function() {
+                document.getElementById('loadingOverlay').classList.remove('active');
+                document.body.removeChild(form);
+            }, 3000);
         }
 
         // Show print info when printing
@@ -328,9 +404,12 @@
         window.onafterprint = function() {
             document.getElementById('printInfo').style.display = 'none';
         };
+        
+        // Hide loading on page load (in case of errors)
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                document.getElementById('loadingOverlay').classList.remove('active');
+            }, 500);
+        });
     </script>
-}
-
-@section Styles {
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
 }
