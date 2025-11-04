@@ -2,6 +2,11 @@
 
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
+
+        
+
+
+
 <head>
     <meta charset="utf-8">
     <title>طباعة الوصل</title>
@@ -220,11 +225,20 @@
 
 
         // أنواع النسخ
+        // ✅ تحديد عدد النسخ بناءً على نوع المستخدم
+        int numberOfCopies = 3; // القيمة الافتراضية
+        int userType = ViewBag.UserType ?? 0;
+
+        if (userType == 1)
+        {
+            numberOfCopies = 1; // نسخة واحدة فقط لمستخدمي الأسواق
+        }
+
         var copyTypes = new string[] { "نسخة المستودعات", "نسخة الشركة", "نسخة السوق" };
     }
 
     @* طباعة 3 نسخ للوثيقة كاملة *@
-    @for (int copyIndex = 0; copyIndex < 3; copyIndex++)
+    @for (int copyIndex = 0; copyIndex < numberOfCopies; copyIndex++)
     {
         @for (int pageIndex = 0; pageIndex < totalPages; pageIndex++)
         {

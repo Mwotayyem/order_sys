@@ -1212,6 +1212,7 @@ WHERE RECIPT_NO = :receiptNo";
                 // ============================================
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
+
                 if (currentUser == null)
                 {
                     return Json(new { success = false, message = "الرجاء تسجيل الدخول" });
@@ -1382,7 +1383,8 @@ WHERE RECIPT_NO = :receiptNo";
                                 success = true,
                                 message = message,
                                 printUrl = printUrl,
-                                voucher = voucher
+                                voucher = voucher,
+                                userType = userType  // ✅ إضافة نوع المستخدم
                             });
                         }
                         else
@@ -1741,8 +1743,10 @@ ORDER BY HT.HIS_SRL";
                     {
                         return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ لا توجد بيانات للفاتورة</h2>");
                     }
-
+                    ViewBag.UserType = currentUser?.USERTYPE ?? 0;
+                    ViewBag.CurrentUser = userName;
                     ViewBag.AdminBadge = adminBadge;
+                   
                     return View("_PrintInvoiceNormal", invoiceData);
                 }
             }
