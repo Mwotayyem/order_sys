@@ -1,0 +1,152 @@
+﻿@model List<MCE_Electronic_Orders.Controllers.DifferenceReportController.CompanyDifferenceReport>
+
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="utf-8" />
+    <title>تقرير فروقات الشركات</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            direction: rtl;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #333;
+            padding-bottom: 15px;
+        }
+        .header h1 {
+            margin: 0;
+            color: #333;
+        }
+        .info-section {
+            margin: 20px 0;
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .info-section p {
+            margin: 5px 0;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background-color: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .totals {
+            background-color: #e3f2fd;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+        @@media print {
+            .no-print {
+                display: none;
+            }
+            body {
+                padding: 0;
+            }
+        }
+        .print-button {
+            background-color: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+        }
+        .print-button:hover {
+            background-color: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button no-print" onclick="window.print()">
+        طباعة التقرير
+    </button>
+
+    <div class="header">
+        <h1>تقرير فروقات الشركات</h1>
+    </div>
+
+    <div class="info-section">
+        <p>السنة: @ViewBag.Year</p>
+        <p>من تاريخ: @ViewBag.FromDate</p>
+        <p>إلى تاريخ: @ViewBag.ToDate</p>
+        <p>تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>رقم الشركة</th>
+                <th>اسم الشركة</th>
+                <th>مجموع قيمة الفرق</th>
+                <th>مجموع حصة الشركة</th>
+                <th>مجموع حصة MCE</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                decimal totalDiff = 0;
+                decimal totalCompanyShare = 0;
+                decimal totalMCEShare = 0;
+            }
+            @foreach (var item in Model)
+            {
+                totalDiff += item.TotalDifference;
+                totalCompanyShare += item.CompanyShare;
+                totalMCEShare += item.MCEShare;
+
+                <tr>
+                    <td>@item.CompanyNumber</td>
+                    <td>@item.CompanyName</td>
+                    <td>@item.TotalDifference.ToString("N2")</td>
+                    <td>@item.CompanyShare.ToString("N2")</td>
+                    <td>@item.MCEShare.ToString("N2")</td>
+                </tr>
+            }
+            <tr class="totals">
+                <td colspan="2">المجموع الكلي</td>
+                <td>@totalDiff.ToString("N2")</td>
+                <td>@totalCompanyShare.ToString("N2")</td>
+                <td>@totalMCEShare.ToString("N2")</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <p>عدد الشركات: @Model.Count</p>
+        <p>© @DateTime.Now.Year - MCE Electronic Orders</p>
+    </div>
+
+    <script>
+        // طباعة تلقائية عند فتح الصفحة (اختياري)
+        // window.onload = function() { window.print(); }
+    </script>
+</body>
+</html>
