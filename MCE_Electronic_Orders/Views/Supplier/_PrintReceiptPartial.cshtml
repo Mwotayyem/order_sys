@@ -164,30 +164,27 @@
         }
 
         @@media print {
-            body
+            body {
+                margin: 0;
+                padding: 0;
+            }
 
-        {
-            margin: 0;
-            padding: 0;
-        }
+            .no-print {
+                display: none;
+            }
 
-        .no-print {
-            display: none;
-        }
+            .page {
+                padding: 5px 15px;
+                margin: 0;
+            }
 
-        .page {
-            padding: 5px 15px;
-            margin: 0;
-        }
+            .signatures {
+                bottom: 40px;
+            }
 
-        .signatures {
-            bottom: 40px;
-        }
-
-        .page-footer {
-            bottom: 5px;
-        }
-
+            .page-footer {
+                bottom: 5px;
+            }
         }
     </style>
 
@@ -220,11 +217,20 @@
 
 
         // أنواع النسخ
+        int numberOfCopies = 3; // القيمة الافتراضية
+        int userType = ViewBag.UserType ?? 0;
+
+        if (userType == 1)
+        {
+            numberOfCopies = 1; // نسخة واحدة فقط لمستخدمي الأسواق
+        }
+
         var copyTypes = new string[] { "نسخة المستودعات", "نسخة الشركة", "نسخة السوق" };
+
     }
 
     @* طباعة 3 نسخ للوثيقة كاملة *@
-    @for (int copyIndex = 0; copyIndex < 3; copyIndex++)
+    @for (int copyIndex = 0; copyIndex < numberOfCopies; copyIndex++)
     {
         @for (int pageIndex = 0; pageIndex < totalPages; pageIndex++)
         {

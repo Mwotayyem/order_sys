@@ -369,8 +369,8 @@
             if (!currentItemData) return;
 
             // التحقق من الحد الأقصى للمسموح
-            if (selectedItems.length >= 20) {
-                alert('لا يمكن إضافة أكثر من 20 مادة للطلب');
+            if (selectedItems.length >= 18) {
+                alert('لا يمكن إضافة أكثر من 18 مادة للطلب');
                 return;
             }
 
@@ -394,7 +394,7 @@
 
             const existingIndex = selectedItems.findIndex(item => item.itemCode === currentItemData.itemCode);
             if (existingIndex !== -1) {
-                if (confirm('هذه المادة موجودة بالفعل. هل تريد تحديث الكمية؟')) {
+                if (confirm('هذه المادة موجودة بالفعل. !!')) {
                     selectedItems[existingIndex] = itemData;
                 } else {
                     return;

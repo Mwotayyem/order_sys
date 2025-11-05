@@ -42,10 +42,7 @@
                 <th>نوع الفاتورة</th>
                 <th>السوق</th>
                 <th>رقم الوصل</th>
-                <th>حالة الوصل</th>
-                <th>تاريخ ادخال الوصل</th>
-                <th>تاريخ الطباعة</th>
-                <th>ملاحظات الوصل</th>
+           
                 <th>مواد الفاتورة</th>
             </tr>
         </thead>
@@ -60,10 +57,7 @@
                     <td>@(invoice.InvoiceType ?? "-")</td>
                     <td>@(invoice.MarketName ?? "-")</td>
                     <td>@(invoice.ReceiptNo ?? "-")</td>
-                    <td>@(invoice.ReceiptStatus ?? "-")</td>
-                    <td>@(invoice.ReceiptEnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
-                    <td>@(invoice.ReceiptPrintDate?.ToString("dd/MM/yyyy") ?? "-")</td>
-                    <td>@(invoice.ReceiptNotes ?? "-")</td>
+                   
                     <td>
                         <button class="btn btn-sm btn-primary" type="button"
                                 onclick="showInvoiceItemsModal('@invoice.Voucher')">

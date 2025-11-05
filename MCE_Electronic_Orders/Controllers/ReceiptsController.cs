@@ -158,6 +158,11 @@ namespace MCE_Electronic_Orders.Controllers
 
             return receipts;
         }
+
+
+
+
+
         private decimal GetSafeDecimal(DbDataReader reader, string columnName)
         {
             try
