@@ -30,6 +30,12 @@ namespace MCE_Electronic_Orders.Controllers
             return View(login);
         }
 
+        //[AllowAnonymous]
+        //public IActionResult ResetPassword()
+        //{
+        //    return View();
+        //}
+
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
@@ -195,8 +201,17 @@ namespace MCE_Electronic_Orders.Controllers
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
             var link = Url.Action("ResetPassword", "Account", new { token, email = user.Email }, Request.Scheme);
 
+            var msg = $"يرجى اعادة ضبط كلمة السر من خلال الرابط/n" +
+                $"{link}\n" +
+                $"يرجى عدم مشاركة الرابط مع اي طرف اخر";
+
+            if (user.PHONENUM.StartsWith("00"))
+            {
+                user.PHONENUM = "+" + user.PHONENUM.Substring(2);
+            }
+
             EmailHelper emailHelper = new EmailHelper();
-            bool emailResponse = emailHelper.SendEmailPasswordReset(user.Email, link);
+            bool emailResponse = await emailHelper.SendSMSPasswordReset(user.PHONENUM, msg);
 
             if (emailResponse)
                 return RedirectToAction("ForgotPasswordConfirmation");
@@ -205,7 +220,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ModelState.AddModelError("Error", "يوجد خلل في رسال الرابط");
 
             }
-            return View(email);
+            return View();
         }
 
         [AllowAnonymous]

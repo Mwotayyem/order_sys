@@ -1,5 +1,9 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
+using System;
+using System.Net.Http;
 using System.Net.Mail;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Models
 {
@@ -87,5 +91,15 @@ namespace MCE_Electronic_Orders.Models
             }
             return false;
         }
+
+        public async Task<bool> SendSMSPasswordReset(string mobileNum, string msg)
+        {
+            using HttpClient http = new HttpClient();
+            var content = new StringContent("", Encoding.UTF8, "application/json");
+            var response = await http.PostAsync($"http://192.168.30.80:82/SendSMS?MobNo={mobileNum}&Message={msg}", content);
+
+            return response.StatusCode == System.Net.HttpStatusCode.OK;
+        }
+
     }
 }
