@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -15,7 +16,7 @@ using static MCE_Electronic_Orders.Controllers.MarketSalesController;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    public class Erp : MCEController
+    public class Erp : Controller
     {
         private readonly string _connectionString;
         private readonly ILogger<ItemsController> _logger;
@@ -37,8 +38,8 @@ namespace MCE_Electronic_Orders.Controllers
         private async Task ErpRequest()
         {
             const int batchSize = 10_000;
-            int totalCount = 0;
-            var batch = new List<Dictionary<string, object?>>();
+            int totalCount = 1;
+            var batch = new List<Dictionary<string, object>>();
 
             using var client = new HttpClient();
             client.DefaultRequestHeaders.Add("Authorization", "Basic NzNlYjg1N2NiMDNkZjg4OmQ2NDE3MjY4NWNiNzMxNg==");
@@ -82,45 +83,44 @@ namespace MCE_Electronic_Orders.Controllers
                                         WHERE pos.BRANCHNO = 140
                                           AND pos.CURYEAR = 2024";
 
-
-
-
-
                 using var reader = await command.ExecuteReaderAsync();
 
                 while (await reader.ReadAsync())
                 {
                     var row = new Dictionary<string, object>();
+
+                    row["count"] = totalCount;
+
                     for (int i = 0; i < reader.FieldCount; i++)
                     {
                         row[reader.GetName(i).ToLower()] = reader.IsDBNull(i) ? null : reader.GetValue(i);
-                        batch.Add(row);
-                        totalCount++;
-                        Console.WriteLine($"✅ Sent batch of {batch.Count} rows. Total so far: {totalCount}");
                     }
-                        
-                    
 
-                    if (batch.Count >= batchSize)
+                    batch.Add(row);
+
+                    totalCount++;
+                }
+
+                var count = Math.Ceiling((decimal)batch.Count / batchSize);
+
+                Console.WriteLine($"✅ batch is {batch.Count} to {count}");
+
+                for (int i = 0; i <= count; i++)
+                {
+                    var chunk = batch
+                        .Skip(i * batchSize)
+                        .Take(batchSize)
+                        .ToList();
+
+                    var body = SetContent(chunk);
+                    if (await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_integration", body))
                     {
-                        var body = SetContent(batch);
-                        await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_integration", body);
-
-                        Console.WriteLine($"✅ Sent batch of {batch.Count} rows. Total so far: {totalCount}");
-                        batch.Clear();
+                        Console.WriteLine($"✅ Sent batch of {chunk.Count} rows. Total so far: {chunk[0]["count"]}");
                     }
                 }
 
                 var content = SetContent("{}");
-                await Task.Delay(60000);
                 await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content);
-
-                // send remaining rows
-                //if (batch.Count > 0)
-                //{
-                //    await SendBatchAsync(batch);
-                //    Console.WriteLine($"✅ Sent final batch of {batch.Count} rows. Total sent: {totalCount}");
-                //}
             }
 
 
@@ -131,54 +131,34 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-        private async Task SendBatchAsync(/*List<Dictionary<string, object>> batch,*/ string uri, StringContent content)
+        private async Task<bool> SendBatchAsync(string uri, StringContent content)
         {
             using var client = new HttpClient();
 
-            //var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
-            //{
-            //    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            //    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-            //});
-
-            //var content = new StringContent(json, Encoding.UTF8, "application/json");
-            //var content2 = new StringContent("{}", Encoding.UTF8, "application/json");
-
             var response = await client.PostAsync(uri, content);
-            //var response2 = await client.PostAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content2);
 
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync();
                 Console.WriteLine($"❌ Failed batch: {response.StatusCode} - {error}");
             }
+
+            return response.IsSuccessStatusCode;
         }
 
         private StringContent SetContent(List<Dictionary<string, object>> batch)
         {
-            //using var client = new HttpClient();
-
             var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
             });
 
-            //var content = new StringContent(json, Encoding.UTF8, "application/json");
             return new StringContent(json, Encoding.UTF8, "application/json");
         }
 
         private StringContent SetContent(string batch)
         {
-            //using var client = new HttpClient();
-
-            //var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
-            //{
-            //    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            //    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-            //});
-
-            //var content = new StringContent(json, Encoding.UTF8, "application/json");
             return new StringContent(batch, Encoding.UTF8, "application/json");
         }
     }
