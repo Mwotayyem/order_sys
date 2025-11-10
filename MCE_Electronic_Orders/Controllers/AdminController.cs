@@ -258,6 +258,34 @@ namespace MCE_Electronic_Orders.Controllers
             return View(user);
         }
 
+
+        [Authorize(Roles = "admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPasswords_ForType1_PwdZero()
+        {
+            string defaultPassword = "P@ssw0rd";
+            int updatedCount = 0;
+
+            var users = userManager.Users
+                        .Where(u => u.USERTYPE == 1 && (u.PasswordHash == "0" || u.PasswordHash == null || u.PasswordHash == ""))
+                        .ToList();
+
+            foreach (var user in users)
+            {
+                user.PasswordHash = passwordHasher.HashPassword(user, defaultPassword);
+                var result = await userManager.UpdateAsync(user);
+                if (result.Succeeded)
+                    updatedCount++;
+            }
+
+            TempData["SuccessMessage"] = $"✅ تم تحديث كلمة المرور لـ {updatedCount} مستخدمين (USERTYPE=1, PasswordHash=0)";
+
+            // إعادة التوجيه للـ Index لعرض الرسالة
+            return RedirectToAction("Index");
+        }
+
+
         [AllowAnonymous]
         private void Errors(IdentityResult result)
         {
