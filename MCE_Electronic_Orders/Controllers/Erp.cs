@@ -1,16 +1,17 @@
-﻿using MCE_Electronic_Orders.Models;
+using DocumentFormat.OpenXml.Math;
+using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using System.Net.Http;
-using System.Net.Http.Json;
-using MCE_Electronic_Orders.Auth;
-
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using static MCE_Electronic_Orders.Controllers.MarketSalesController;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -19,23 +20,28 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly string _connectionString;
         private readonly ILogger<ItemsController> _logger;
         private readonly ModelContext _context;
-        public Erp  (IConfiguration configuration, ILogger<ItemsController> logger, ModelContext context)
+
+        public Erp(IConfiguration configuration, ILogger<ItemsController> logger, ModelContext context)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
             _context = context;
         }
+
         public async Task<IActionResult> Index()
         {
-           await ErpRequest();
+            await ErpRequest();
             return View();
         }
+
         private async Task ErpRequest()
-        
         {
+            const int batchSize = 10_000;
+            int totalCount = 0;
+            var batch = new List<Dictionary<string, object?>>();
+
             using var client = new HttpClient();
-            client.DefaultRequestHeaders.Add("Authorization", "Basic ZmE1MjQ1Yzc2MWRlZjI1OmJlMzg5NDliNWMzODk2Zg==");
-           // client.DefaultRequestHeaders.Add("Content-Type", "application/json");
+            client.DefaultRequestHeaders.Add("Authorization", "Basic NzNlYjg1N2NiMDNkZjg4OmQ2NDE3MjY4NWNiNzMxNg==");
 
             try
             {
@@ -43,143 +49,137 @@ namespace MCE_Electronic_Orders.Controllers
                 await connection.OpenAsync();
 
                 using var command = connection.CreateCommand();
-                command.CommandText = @"
-SELECT  
-    1 AS col1,
-    'Cash Customer' AS customer_name,
-    (pos.BRANCHNO || '-' || pos.POSNO) AS pos_profile,
-    'mshdiefat@jaf.mil.jo' AS email,
-    1 AS col5,
-    MAX(dtl.RECEIPTNO) AS custom_mce_ref,
-    TRUNC(pos.CREATED_DATE) AS posting_date,
-    TO_CHAR(pos.CREATED_DATE, 'HH24:MI:SS') AS posting_time,
-    1 AS col9,
-    TRUNC(pos.CREATED_DATE) AS col10,
-    'مجمع طارق التجاري - MCE' AS location,
-    1 AS col12,
-    pos.TOTAL AS total_amount,
-    'cash' AS payment_type,
-    pos.TOTAL AS total_amount2,
-    '11335846' AS col16,
-    1 AS col17,
-    pos.TOTAL AS col18,
-    'مجمع طارق التجاري - MCE' AS col19,
-    'POS Invoice' AS invoice_type
-FROM all_mce.TBL_IN_POSRECEIPT@warehouse pos
-INNER JOIN all_mce.TBL_IN_POSRECEIPTDTL@warehouse dtl
-    ON pos.BRANCHNO = dtl.BRANCHNO
-   AND pos.CURYEAR = dtl.CURYEAR
-   AND pos.POSNO = dtl.POSNO
-   AND pos.RECEIPTNO = dtl.RECEIPTNO
-WHERE ( pos.BRANCHNO = 233)
-  AND ( pos.CURYEAR = 2025)
-  AND ROWNUM < 10
-GROUP BY 
-    pos.BRANCHNO,
-    pos.POSNO,
-    TRUNC(pos.CREATED_DATE),
-    TO_CHAR(pos.CREATED_DATE, 'HH24:MI:SS'),
-    pos.TOTAL";
+                command.CommandText = @"SELECT  
+                                            pos.BRANCHNO AS market_id,
+                                            'MCC001' AS nielsen_code,
+                                            'مجمع اسواق السلام' AS market_description,
+                                            TO_CHAR(pos.CREATED_DATE, 'yyyy-mm-dd HH24:MI:SS') AS date_timestamp,  
+                                            'الاثنين' AS day,
+                                            dtl.RECEIPTNO AS receipt_no, 
+                                            pos.POSNO AS pos_no,
+                                            dtl.ITEMNO AS item_code,
+                                            dtl.BARCODE AS barcode,
+                                            dtl.ITEMSHORTNAME AS item_description,
+                                            dtl.ITEMPRICE AS sales_price,
+                                            dtl.ITEMQTY AS quantity,
+                                            ROUND(dtl.DISCOUNT / (dtl.TOTAL_PRICE * 100), 3) AS discount_percent,
+                                            dtl.DISCOUNT AS discount_value,
+                                            dtl.ITEMPRICE * dtl.ITEMQTY AS total_price,
+                                            pos.TOTAL AS invoice_total,
+                                            pos.TOTALQTY AS total_quantity,
+                                            CASE
+                                                WHEN pos.PAYVISATYPE LIKE '%VISA%' THEN 'VISA'
+                                                ELSE 'CASH'
+                                            END AS payment_method,
+                                            '19-اغسطس -24' AS date_description,
+                                            'InStore' AS billing_type
+                                        FROM all_mce.TBL_IN_POSRECEIPT@warehouse pos
+                                        INNER JOIN all_mce.TBL_IN_POSRECEIPTDTL@warehouse dtl
+                                            ON pos.BRANCHNO = dtl.BRANCHNO
+                                           AND pos.CURYEAR = dtl.CURYEAR
+                                           AND pos.POSNO = dtl.POSNO
+                                           AND pos.RECEIPTNO = dtl.RECEIPTNO
+                                        WHERE pos.BRANCHNO = 140
+                                          AND pos.CURYEAR = 2024";
 
 
-              
+
 
 
                 using var reader = await command.ExecuteReaderAsync();
+
                 while (await reader.ReadAsync())
                 {
-                    var invoice = new Root
+                    var row = new Dictionary<string, object>();
+                    for (int i = 0; i < reader.FieldCount; i++)
                     {
-                        data = new InvoiceData
-                        {
-                            docstatus = 1,
-                            customer = reader["CUSTOMER_NAME"].ToString(),
-                            pos_profile = reader["POS_PROFILE"].ToString(),
-                            user = "mshdiefat@jaf.mil.jo",
-                            is_pos = 1,
-                            custom_mce_ref = reader["CUSTOM_MCE_REF"].ToString(),
-                            posting_date = reader["POSTING_DATE"].ToString(),
-                            Posting_time = reader["POSTING_TIME"].ToString(),
-                            set_posting_time = 1,
-                            due_date = reader["POSTING_DATE"].ToString(),
-                            set_warehouse = "مجمع طارق التجاري - MCE",
-                            update_stock = 1,
-                            paid_amount = Convert.ToDecimal(reader["TOTAL_AMOUNT"]),
-                            payments = new List<Payment>
-                    {
-                        new Payment
-                        {
-                            mode_of_payment = "cash",
-                            amount = Convert.ToDecimal(reader["TOTAL_AMOUNT"])
-                        }
-                    },
-                            items = new List<Item>
-                    {
-                        new Item
-                        {
-                            item_code = "11335846",
-                            qty = 1,
-                            rate = Convert.ToDecimal(reader["COL18"]) / 4,
-                            amount = Convert.ToDecimal(reader["TOTAL_AMOUNT"]) / 4,
-                            Warehouse = reader["COL19"].ToString()
-                        }
-                    },
-                            doctype = "POS Invoice"
-                        }
-                    };
+                        row[reader.GetName(i).ToLower()] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                        batch.Add(row);
+                        totalCount++;
+                        Console.WriteLine($"✅ Sent batch of {batch.Count} rows. Total so far: {totalCount}");
+                    }
+                        
+                    
 
-                    var response = await client.PostAsJsonAsync("https://192.168.70.64/api/resource/POS%20Invoice", invoice);
-                    var result = await response.Content.ReadAsStringAsync();
-                    Console.WriteLine(result);
+                    if (batch.Count >= batchSize)
+                    {
+                        var body = SetContent(batch);
+                        await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_integration", body);
+
+                        Console.WriteLine($"✅ Sent batch of {batch.Count} rows. Total so far: {totalCount}");
+                        batch.Clear();
+                    }
                 }
+
+                var content = SetContent("{}");
+                await Task.Delay(60000);
+                await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content);
+
+                // send remaining rows
+                //if (batch.Count > 0)
+                //{
+                //    await SendBatchAsync(batch);
+                //    Console.WriteLine($"✅ Sent final batch of {batch.Count} rows. Total sent: {totalCount}");
+                //}
             }
+
+
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                var x = totalCount++;
+                Console.WriteLine($"❌ Error: {ex.Message}");
             }
         }
 
-
-        public class Payment
+        private async Task SendBatchAsync(/*List<Dictionary<string, object>> batch,*/ string uri, StringContent content)
         {
-            public string mode_of_payment { get; set; }
-            public decimal amount { get; set; }
+            using var client = new HttpClient();
+
+            //var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
+            //{
+            //    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            //    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            //});
+
+            //var content = new StringContent(json, Encoding.UTF8, "application/json");
+            //var content2 = new StringContent("{}", Encoding.UTF8, "application/json");
+
+            var response = await client.PostAsync(uri, content);
+            //var response2 = await client.PostAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content2);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"❌ Failed batch: {response.StatusCode} - {error}");
+            }
         }
 
-        public class Item
+        private StringContent SetContent(List<Dictionary<string, object>> batch)
         {
-            public string item_code { get; set; }
-            public int qty { get; set; }
-            public decimal rate { get; set; }
-            public decimal amount { get; set; }
-            public string Warehouse { get; set; }
+            //using var client = new HttpClient();
+
+            var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            });
+
+            //var content = new StringContent(json, Encoding.UTF8, "application/json");
+            return new StringContent(json, Encoding.UTF8, "application/json");
         }
 
-        public class InvoiceData
+        private StringContent SetContent(string batch)
         {
-            public int docstatus { get; set; }
-            public string customer { get; set; }
-            public string pos_profile { get; set; }
-            public string user { get; set; }
-            public int is_pos { get; set; }
-            public string custom_mce_ref { get; set; }
-            public string posting_date { get; set; }
-            public string Posting_time { get; set; }
-            public int set_posting_time { get; set; }
-            public string due_date { get; set; }
-            public string set_warehouse { get; set; }
-            public int update_stock { get; set; }
-            public decimal paid_amount { get; set; }
-            public List<Payment> payments { get; set; }
-            public List<Item> items { get; set; }
+            //using var client = new HttpClient();
 
-            public string doctype { get; set; }
+            //var json = JsonSerializer.Serialize(batch, new JsonSerializerOptions
+            //{
+            //    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            //    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            //});
+
+            //var content = new StringContent(json, Encoding.UTF8, "application/json");
+            return new StringContent(batch, Encoding.UTF8, "application/json");
         }
-
-        public class Root
-        {
-            public InvoiceData data { get; set; }
-        }
-
     }
 }
