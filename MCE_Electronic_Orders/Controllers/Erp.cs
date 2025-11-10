@@ -105,7 +105,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                 Console.WriteLine($"✅ batch is {batch.Count} to {count}");
 
-                for (int i = 0; i <= count; i++)
+                for (int i = 0; i < count; i++)
                 {
                     var chunk = batch
                         .Skip(i * batchSize)
@@ -120,10 +120,12 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 var content = SetContent("{}");
-                await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content);
+
+                if (!await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content))
+                {
+                    Console.WriteLine($"✅ Success");
+                }
             }
-
-
             catch (Exception ex)
             {
                 var x = totalCount++;
@@ -136,12 +138,6 @@ namespace MCE_Electronic_Orders.Controllers
             using var client = new HttpClient();
 
             var response = await client.PostAsync(uri, content);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var error = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"❌ Failed batch: {response.StatusCode} - {error}");
-            }
 
             return response.IsSuccessStatusCode;
         }
