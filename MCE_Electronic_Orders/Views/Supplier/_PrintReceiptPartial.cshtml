@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Controllers.PrintReceiptViewModel
+@model MCE_Electronic_Orders.Controllers.PrintReceiptViewModel
 
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
@@ -217,7 +217,7 @@
 
 
         // أنواع النسخ
-        int numberOfCopies = 3; // القيمة الافتراضية
+        int numberOfCopies = 1; // القيمة الافتراضية
         int userType = ViewBag.UserType ?? 0;
 
         if (userType == 1)
