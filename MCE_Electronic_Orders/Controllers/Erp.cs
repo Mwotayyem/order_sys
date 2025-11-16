@@ -119,6 +119,8 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
 
+                await Task.Delay(120000);
+
                 var content = SetContent("{}");
 
                 if (!await SendBatchAsync("http://192.168.70.100/api/method/masar_mce_integration.api.pos_data_execution", content))
