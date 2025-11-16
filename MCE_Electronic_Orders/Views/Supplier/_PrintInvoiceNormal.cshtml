@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.InvoiceViewModel
+@model MCE_Electronic_Orders.Models.InvoiceViewModel
 @{
     Layout = null; // ✅ تعطيل Layout لمنع ظهور النافبار
 }
@@ -307,7 +307,7 @@
 </head>
 <body>
     @{
-        int itemsPerPage = 18; // ✅ تقليل عدد المواد من 20 إلى 18 لحل المشكلة
+        int itemsPerPage = 20; // ✅ تقليل عدد المواد من 20 إلى 18 لحل المشكلة
         int totalItems = Model.Items?.Count ?? 0;
         int totalPages = (int)Math.Ceiling((double)totalItems / itemsPerPage);
         DateTime printDateTime = DateTime.Now;
