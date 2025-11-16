@@ -150,7 +150,7 @@ namespace MCE_Electronic_Orders.Controllers
                     BRANCHID = UserBranchNo.ToString(),  // ✅ سيحفظ STORE_CODE
                     PHONENUM = user.PHONENUM,
                     USERTYPE = user.USERTYPE,
-                    STORE_ID = 0//user.STORE_ID
+                    //STORE_ID = 0//user.STORE_ID
                 };
 
                 IdentityResult result;

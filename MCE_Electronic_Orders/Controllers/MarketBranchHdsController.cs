@@ -629,7 +629,7 @@ AND J_NNN IS NOT NULL";
 
             var User_Store_Id = _contextUsers.Users
                 .Where(m => m.Id == Userid)
-                .Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID })
+                .Select(o => new { o.Id, o.BRANCHID, o.Email/*, o.STORE_ID*/ })
                 .SingleOrDefault();
 
             ViewData["User_Store_Id"] = User_Store_Id;
@@ -1550,7 +1550,7 @@ AND J_NNN IS NOT NULL";
             var Userid = User.Identity.GetUserId();
             //var user = userManager.FindByIdAsync(Userid.ToString()).ToString();
             //var role = userManager.GetRolesAsync(user);
-            var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email, o.STORE_ID }).Where(m => m.Id == Userid).SingleOrDefault();
+            var User_Store_Id = _contextUsers.Users.Select(o => new { o.Id, o.BRANCHID, o.Email }).Where(m => m.Id == Userid).SingleOrDefault();
             ViewData["User_Store_Id"] = User_Store_Id;
             var curr_flag = 0;
             if (User.IsInRole("follow_supply_materials"))

@@ -117,8 +117,6 @@
             document.getElementById('sss').style.display = 'none';
             document.getElementById('MMMM').style.display = 'block';
         }
-
-
         else if (Val == 1) {
             document.getElementById('MMMM').style.display = 'block';
             document.getElementById('sss').style.display = 'none';
@@ -225,10 +223,9 @@
 
                             </div>
 
-                            @* <div class="from-group">
+                            <div class="from-group">
                                 <label class="form-group" style="display: table-cell;">      نوع المستخدم : </label>
                                 <select asp-for="USERTYPE" onchange="comfun()" required class="form-group" style="height: 51px; text-align: center; width: 100%; border: none; border-bottom: 1px solid #999; padding: 6px 30px; font-family: Poppins; box-sizing: border-box;">
-                                    <option value="">--اختر--</option>
                                     <option value="1">سوق</option>
                                     <option value="2">شركة</option>
                                     <option value="3">مدير النظام</option>
@@ -244,7 +241,7 @@
                                     <option value="13">معاينة المواد </option>
                                 </select>
                                 <span asp-validation-for="USERTYPE" class="text-danger validation"></span>
-                            </div> *@
+                            </div>
                             @*<td style="text-align: center;">*@
                             @*<div class="form-group" style="text-align: center;">*@
                             @*<label asp-for="CompNo" class="control-label">  </label>*@
@@ -276,10 +273,6 @@
                                 </select>
                                 <span asp-validation-for="BRANCHID" class="text-danger"></span>
                             </div>  
-
-
-
-
                             @*<div class="col-12" id="MMMM" style="display: none;">
                                     <div class="row">
 
