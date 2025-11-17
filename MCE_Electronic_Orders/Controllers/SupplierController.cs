@@ -55,44 +55,48 @@
 
             string digits = Regex.Match(currentUser.Email, @"^\d+(?=@)").Value;
             string res;
-            if (!string.IsNullOrEmpty(digits))
+
+            if (currentUser.Email != "admin@admin.com")
             {
-                var parse = Convert.ToInt64(digits);
-                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
+                if (!string.IsNullOrEmpty(digits))
                 {
-                    cmd.Connection = conn;
-                    cmd.CommandText = "COMMDIV.GetUserBranch";
-                    cmd.CommandType = CommandType.StoredProcedure;
-
-                    // VERY IMPORTANT!!!
-                    cmd.BindByName = true;
-
-                    // 1. Return value MUST be added FIRST for Oracle function calls
-                    var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
+                    var parse = Convert.ToInt64(digits);
+                    using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                    using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
                     {
-                        Direction = ParameterDirection.ReturnValue
-                    };
-                    cmd.Parameters.Add(ret);
+                        cmd.Connection = conn;
+                        cmd.CommandText = "COMMDIV.GetUserBranch";
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                    // 2. Input parameter
-                    cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
+                        // VERY IMPORTANT!!!
+                        cmd.BindByName = true;
 
-                    await conn.OpenAsync();
-                    await cmd.ExecuteNonQueryAsync();
+                        // 1. Return value MUST be added FIRST for Oracle function calls
+                        var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
+                        {
+                            Direction = ParameterDirection.ReturnValue
+                        };
+                        cmd.Parameters.Add(ret);
 
-                    res = Convert.ToString(ret.Value);
-                }
+                        // 2. Input parameter
+                        cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
 
-                if (res != "990")
-                    if (res != branchId)
-                    {
-                        return RedirectToAction("Error","Home", new { message = "رقم السوق غير مطابق للمستخدم" });
+                        await conn.OpenAsync();
+                        await cmd.ExecuteNonQueryAsync();
+
+                        res = Convert.ToString(ret.Value);
                     }
-            }
-            else
-            {
-                return RedirectToAction("Error", "Home", new { message = "يوجد خطأ في اسم المستخدم المدخل" });
+
+                    if (res != "990")
+                        if (res != branchId)
+                        {
+                            return RedirectToAction("Error", "Home", new { message = "رقم السوق غير مطابق للمستخدم" });
+                        }
+                }
+                else
+                {
+                    return RedirectToAction("Error", "Home", new { message = "يوجد خطأ في اسم المستخدم المدخل" });
+                }
             }
 
             // ✅ الشرط التجريبي (غيّر إلى 1==2 لتجربة الرفض)
@@ -1234,7 +1238,7 @@ WHERE RECIPT_NO = :receiptNo";
                     }
                     else
 
-                    return PartialView("_PrintReceiptPartial", printData);
+                        return PartialView("_PrintReceiptPartial", printData);
                 }
             }
             catch (Exception ex)
@@ -2250,7 +2254,7 @@ ORDER BY HT.HIS_SRL";
             public int SupplierId { get; set; }
             public string StoreNo { get; set; }
             public string MarketNo { get; set; }
-            
+
         }
 
     }
