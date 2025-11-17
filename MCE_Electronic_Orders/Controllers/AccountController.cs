@@ -84,11 +84,12 @@ namespace MCE_Electronic_Orders.Controllers
                         res = Convert.ToString(ret.Value);
                     }
 
-                    if (res != appUser.BRANCHID)
-                    {
-                        ModelState.AddModelError("رقم السوق", "رقم السوق غير مطابق للمستخدم");
-                        return View();
-                    }
+                    if (res != "990")
+                        if (res != appUser.BRANCHID)
+                        {
+                            ModelState.AddModelError("رقم السوق", "رقم السوق غير مطابق للمستخدم");
+                            return View();
+                        }
 
                 }
 
