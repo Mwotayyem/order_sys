@@ -17,6 +17,7 @@
     using System.IO;
     using System.Linq;
     using System.Text;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
     using System.Xml.Linq;
     using static MCE_Electronic_Orders.Controllers.ItemData;
@@ -51,6 +52,45 @@
 
             bool isMarketUser = userType == 1;
             bool isAdmin = !isMarketUser;
+
+            string digits = Regex.Match(currentUser.Email, @"^\d+(?=@)").Value;
+            string res;
+            if (!string.IsNullOrEmpty(digits))
+            {
+                var parse = Convert.ToInt64(digits);
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
+                {
+                    cmd.Connection = conn;
+                    cmd.CommandText = "COMMDIV.GetUserBranch";
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // VERY IMPORTANT!!!
+                    cmd.BindByName = true;
+
+                    // 1. Return value MUST be added FIRST for Oracle function calls
+                    var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
+                    {
+                        Direction = ParameterDirection.ReturnValue
+                    };
+                    cmd.Parameters.Add(ret);
+
+                    // 2. Input parameter
+                    cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
+
+                    await conn.OpenAsync();
+                    await cmd.ExecuteNonQueryAsync();
+
+                    res = Convert.ToString(ret.Value);
+                }
+
+                if (res != "990")
+                    if (res != branchId)
+                    {
+                        return RedirectToAction("Error","Home", new { message = "رقم السوق غير مطابق للمستخدم" });
+                    }
+
+            }
 
             // ✅ الشرط التجريبي (غيّر إلى 1==2 لتجربة الرفض)
             if (1 == 1)
