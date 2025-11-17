@@ -89,7 +89,10 @@
                     {
                         return RedirectToAction("Error","Home", new { message = "رقم السوق غير مطابق للمستخدم" });
                     }
-
+            }
+            else
+            {
+                return RedirectToAction("Error", "Home", new { message = "يوجد خطأ في اسم المستخدم المدخل" });
             }
 
             // ✅ الشرط التجريبي (غيّر إلى 1==2 لتجربة الرفض)
