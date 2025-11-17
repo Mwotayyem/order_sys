@@ -1,4 +1,4 @@
-﻿@model List<MCE_Electronic_Orders.Models.ReceiptItem>
+@model List<MCE_Electronic_Orders.Models.ReceiptItem>
 
 @{
     bool isMarketUser = ViewBag.IsMarketUser ?? false;
@@ -515,19 +515,19 @@ else
                 let allDatesValid = true;
                 let missingDateItem = '';
 
-                $('.expiryDateInput').each(function() {
+                @* $('.expiryDateInput').each(function() {
                     if (!$(this).val() || $(this).val().trim() === '') {
                         allDatesValid = false;
                         missingDateItem = $(this).data('code');
                         return false;
                     }
-                });
+                }); *@
 
-                if (!allDatesValid) {
+                @* if (!allDatesValid) {
                     showAlert('الرجاء تحديد تاريخ انتهاء المادة: ' + missingDateItem, 'error');
                     $('.expiryDateInput[data-code="' + missingDateItem + '"]').focus();
                     return;
-                }
+                } *@
 
                 if (!confirm("هل أنت متأكد من حفظ وطباعة الفاتورة؟\n\n⚠️ ملاحظة: بعد التحويل لن تتمكن من التعديل على الوصل")) {
                     return;
