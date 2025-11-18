@@ -1,4 +1,4 @@
-﻿namespace MCE_Electronic_Orders.Controllers
+namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
     using MCE_Electronic_Orders.Auth;
@@ -1465,8 +1465,8 @@ WHERE RECIPT_NO = :receiptNo";
             if (currentUser == null)
                 return RedirectToAction("Login", "Account");
 
-            if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3)
-                return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ هذه الصفحة متاحة للمسؤولين والأسواق فقط</h2>");
+            //if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3)
+            //    return Content("<h2 style='color:red; text-align:center; margin-top:50px;'>⚠️ هذه الصفحة متاحة للمسؤولين والأسواق فقط</h2>");
 
             ViewBag.UserType = currentUser.USERTYPE;
             ViewBag.BranchId = currentUser.BRANCHID;
