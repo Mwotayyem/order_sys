@@ -210,7 +210,7 @@ public class ItemsController : Controller
     }
 
 
-    [HttpGet("GetCouponInfoBySerial")]
+    [HttpGet("GetCouponInfoBySerial")] 
     public async Task<IActionResult> GetCouponInfoBySerial(string serial, string batchNo, string company)
     {
         // Modified to handle either serial or just company
