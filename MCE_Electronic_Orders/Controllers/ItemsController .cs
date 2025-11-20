@@ -3,7 +3,6 @@ using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.TeamFoundation.Common;
@@ -20,25 +19,21 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+[Route("Items")]
 public class ItemsController : Controller
 {
     private readonly string _connectionString;
     private readonly ILogger<ItemsController> _logger;
     private readonly ModelContext _context;
-    private readonly IMemoryCache _cache; // ✅ إضافة Cache
 
-    public ItemsController(
-        IConfiguration configuration,
-        ILogger<ItemsController> logger,
-        ModelContext context,
-        IMemoryCache cache) // ✅ حقن IMemoryCache
+
+
+    public ItemsController(IConfiguration configuration, ILogger<ItemsController> logger, ModelContext context)
     {
         _connectionString = configuration.GetConnectionString("DefaultConnection");
         _logger = logger;
         _context = context;
-        _cache = cache;
     }
-
     [HttpGet("CouponInfo")]
     public async Task<IActionResult> CouponInfo()
     {
@@ -729,267 +724,19 @@ public class ItemsController : Controller
     }
 
 
-    private async Task<IActionResult> SearchByCodeOrBarcode(string searchTerm, ItemViewModel viewModel)
-    {
-        // ✅ محاولة الحصول من Cache أولاً
-        var cacheKey = $"Item_{searchTerm}";
-
-        if (_cache.TryGetValue(cacheKey, out ItemViewModel cachedItem))
-        {
-            _logger.LogInformation("Loading item {SearchTerm} from cache", searchTerm);
-
-            // ✅ تحديث الأسعار فقط (لأنها تتغير بسرعة)
-            using (var connection = new OracleConnection(_connectionString))
-            {
-                await connection.OpenAsync();
-
-                // تحديث الأسعار بشكل متوازي
-                var priceTask1 = FetchOrionPrice(connection, cachedItem.ItemNo);
-                var priceTask2 = FetchAqabaBranchPrice(connection, cachedItem.ItemNo);
-
-                await Task.WhenAll(priceTask1, priceTask2);
-
-                cachedItem.OrionPrice = await priceTask1;
-                cachedItem.AqabaBranchPrice = await priceTask2;
-            }
-
-            viewModel.Groups = await GetGroupsAsync(); // إعادة تعيين المجموعات
-            return View("GetItemData", cachedItem);
-        }
-
-        // ✅ إذا لم يكن في Cache، نجلب البيانات
-        using (var connection = new OracleConnection(_connectionString))
-        {
-            await connection.OpenAsync();
-
-            var itemCommand = new OracleCommand(@"
-                SELECT 
-                    A.ITEM_CODE, 
-                    A.SHORT_NAME, 
-                    B.ITEM_PRICE_TYPE, 
-                    B.ITEM_BARCODE, 
-                    B.ITEM_SALE_PRICE,
-                    C.START_DATE,
-                    C.END_DATE
-                FROM ITEMS A 
-                JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
-                LEFT JOIN (
-                    SELECT D.ITEMNO, C.START_DATE, C.END_DATE,
-                           ROW_NUMBER() OVER (PARTITION BY D.ITEMNO ORDER BY C.END_DATE DESC) as RN
-                    FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
-                    JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
-                ) C ON A.ITEM_CODE = C.ITEMNO AND C.RN = 1
-                WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm", connection);
-
-            itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
-
-            using (var reader = await itemCommand.ExecuteReaderAsync())
-            {
-                bool foundItem = false;
-
-                while (await reader.ReadAsync())
-                {
-                    if (!foundItem)
-                    {
-                        viewModel.ItemNo = reader["ITEM_CODE"].ToString();
-                        viewModel.ItemCode = reader["ITEM_BARCODE"].ToString();
-                        viewModel.ItemName = reader["SHORT_NAME"].ToString();
-
-                        var costData = _context.CommdivViews
-                            .AsNoTracking()
-                            .Where(i => i.ItemCode == viewModel.ItemNo)
-                            .OrderByDescending(i => i.AgrmntEndDate)
-                            .Select(i => i.COST_PRICE)
-                            .FirstOrDefault();
-
-                        viewModel.CostPrice = costData ?? 0;
-
-                        var startDate = reader["START_DATE"] as DateTime?;
-                        var endDate = reader["END_DATE"] as DateTime?;
-
-                        if (startDate.HasValue && endDate.HasValue)
-                        {
-                            viewModel.ItemAge = CalculateItemAge(startDate.Value, endDate.Value);
-                        }
-                        else
-                        {
-                            viewModel.ItemAge = "—";
-                        }
-
-                        foundItem = true;
-                    }
-
-                    decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
-                    decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
-
-                    if (itemPriceType != 8)
-                    {
-                        viewModel.ItemPrice = itemSalePrice;
-                    }
-                    else if (itemPriceType == 8)
-                    {
-                        viewModel.AqabaPrice = itemSalePrice;
-                    }
-                }
-
-                if (foundItem)
-                {
-                    // ✅ تنفيذ العمليات بشكل متوازي لتسريع البحث
-                    var tasks = new List<Task>
-                    {
-                        FetchOffersData(connection, searchTerm, viewModel),
-                        FetchAgreementsData(connection, searchTerm, viewModel),
-                        FetchMohData(connection, viewModel.ItemNo, viewModel),
-                        FetchLastSaleDate(connection, viewModel.ItemNo, viewModel),
-                        FetchStoreData(connection, viewModel.ItemNo, viewModel)
-                    };
-
-                    await Task.WhenAll(tasks);
-
-                    // العمليات المتبقية
-                    var lastTransactionTask = FetchLastTransactionDates(connection, new List<string> { viewModel.ItemNo });
-                    var orionPriceTask = FetchOrionPrice(connection, viewModel.ItemNo);
-                    var aqabaPriceTask = FetchAqabaBranchPrice(connection, viewModel.ItemNo);
-                    var hasImageTask = CheckItemImageExists(connection, viewModel.ItemNo);
-
-                    await Task.WhenAll(lastTransactionTask, orionPriceTask, aqabaPriceTask, hasImageTask);
-
-                    var lastTransactionDates = await lastTransactionTask;
-                    if (lastTransactionDates.TryGetValue(viewModel.ItemNo, out DateTime lastDate))
-                    {
-                        viewModel.LastTransactionDate = lastDate;
-                    }
-
-                    viewModel.OrionPrice = await orionPriceTask;
-                    viewModel.AqabaBranchPrice = await aqabaPriceTask;
-                    viewModel.HasImage = await hasImageTask;
-
-                    // ✅ حفظ في Cache لمدة 3 دقائق
-                    var cacheOptions = new MemoryCacheEntryOptions()
-                        .SetAbsoluteExpiration(TimeSpan.FromMinutes(3))
-                        .SetPriority(CacheItemPriority.Normal);
-
-                    _cache.Set(cacheKey, viewModel, cacheOptions);
-
-                    _logger.LogInformation("Item {SearchTerm} cached successfully", searchTerm);
-
-                    return View("GetItemData", viewModel);
-                }
-            }
-        }
-
-        // إذا لم يتم العثور على المادة، ابحث بالاسم
-        var searchResults = await SearchByName(searchTerm);
-        return View("SearchResults", searchResults);
-    }
-
-
-    //private async Task<List<SelectListItem>> GetGroupsWithCacheAsync()
-    //{
-    //    const string cacheKey = "ItemGroups";
-
-    //    if (!_cache.TryGetValue(cacheKey, out List<SelectListItem> groups))
-    //    {
-    //        groups = await GetGroupsAsync();
-
-    //        var cacheOptions = new MemoryCacheEntryOptions()
-    //            .SetAbsoluteExpiration(TimeSpan.FromHours(4)); // Cache لمدة 4 ساعات
-
-    //        _cache.Set(cacheKey, groups, cacheOptions);
-    //    }
-
-    //    return groups;
-    //}
-
-
-
-
-    private async Task<IActionResult> SearchByAgreement(string agreementNo, ItemViewModel viewModel)
-    {
-        var agreementHeader = _context.CommdivViews
-            .AsNoTracking()
-            .Where(m => m.AgrmntNo == agreementNo)
-            .Select(o => new
-            {
-                AgreementNo = o.AgrmntNo,
-                CompanyCode = o.AgrmntCompCode,
-                CompanyName = o.CompName,
-                StartDate = o.AgrmntStartDate,
-                EndDate = o.AgrmntEndDate
-            })
-            .FirstOrDefault();
-
-        if (agreementHeader == null)
-        {
-            return View("GetItemData", viewModel);
-        }
-
-        var items = _context.CommdivViews
-            .AsNoTracking()
-            .Where(i => i.AgrmntNo == agreementHeader.AgreementNo)
-            .Select(i => new AgreementItemViewModel
-            {
-                ItemCode = i.ItemCode,
-                Barcode = i.Barcode,
-                FullName = i.FullName,
-                SalesPrice = i.ItemSalesPrice ?? 0,
-                CostPrice = i.COST_PRICE ?? 0,
-                Country = i.Country,
-                VolumeUnit = i.VolumeUnit,
-                VolumeCapacity = i.VolumeCapicity,
-                BrandName = i.BrandName
-            })
-            .ToList();
-
-        using (var connection = new OracleConnection(_connectionString))
-        {
-            await connection.OpenAsync();
-            var itemCodes = items.Select(i => i.ItemCode).Distinct().ToList();
-
-            // ✅ تنفيذ بشكل متوازي
-            var lastTransactionTask = FetchLastTransactionDates(connection, itemCodes);
-
-            // معالجة باقي البيانات
-            var lastTransactionDates = await lastTransactionTask;
-
-            foreach (var item in items)
-            {
-                if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastTransactionDate))
-                {
-                    item.LastTransactionDate = lastTransactionDate;
-                }
-
-                var tempViewModel = new ItemViewModel();
-                await FetchLastSaleDate(connection, item.ItemCode, tempViewModel);
-                item.LastSaleDate = tempViewModel.LastSaleDate;
-            }
-        }
-
-        var agreementData = new AgreementViewModel
-        {
-            AgreementNo = agreementHeader.AgreementNo,
-            CompanyCode = agreementHeader.CompanyCode,
-            CompanyName = agreementHeader.CompanyName,
-            StartDate = agreementHeader.StartDate,
-            EndDate = agreementHeader.EndDate,
-            Items = items
-        };
-
-        return View("AgreementDetails", agreementData);
-    }
     [HttpGet("SearchItems")]
     public async Task<IActionResult> SearchItems(string searchTerm, string selectedGroup)
     {
         var viewModel = new ItemViewModel();
+        viewModel.Groups = await GetGroupsAsync();
 
-        // ✅ استخدام Cache للمجموعات - بدون تغيير النوع
-        viewModel.Groups = await GetGroupsAsync(); // نفس الدالة القديمة
-
+        // إذا كان هناك مجموعة محددة ولا يوجد نص بحث
         if (!string.IsNullOrWhiteSpace(selectedGroup) && string.IsNullOrWhiteSpace(searchTerm))
         {
             return await SearchByGroup(selectedGroup, viewModel);
         }
 
+        // إذا كان حقل البحث فارغ والمجموعة فارغة
         if (string.IsNullOrWhiteSpace(searchTerm) && string.IsNullOrWhiteSpace(selectedGroup))
         {
             return View("GetItemData", viewModel);
@@ -997,18 +744,181 @@ public class ItemsController : Controller
 
         try
         {
-            // البحث بالاتفاقية (10 أرقام)
+            // باقي الكود الموجود للبحث العادي...
+            // أولاً نتحقق إذا كان المدخل رقم اتفاقية (10 أرقام)
             if (!string.IsNullOrWhiteSpace(searchTerm) && searchTerm.Length == 10 && long.TryParse(searchTerm, out long agreementNo))
             {
-                return await SearchByAgreement(agreementNo.ToString(), viewModel);
+                // نفس الكود الموجود للبحث بالاتفاقية...
+                var agreementHeader = _context.CommdivViews
+                    .Where(m => m.AgrmntNo == agreementNo.ToString())
+                    .Select(o => new
+                    {
+                        AgreementNo = o.AgrmntNo,
+                        CompanyCode = o.AgrmntCompCode,
+                        CompanyName = o.CompName,
+                        StartDate = o.AgrmntStartDate,
+                        EndDate = o.AgrmntEndDate
+                    })
+                    .FirstOrDefault();
+
+                if (agreementHeader != null)
+                {
+                    // نفس الكود الموجود...
+                    var items = _context.CommdivViews
+                        .Where(i => i.AgrmntNo == agreementHeader.AgreementNo)
+                        .Select(i => new AgreementItemViewModel
+                        {
+                            ItemCode = i.ItemCode,
+                            Barcode = i.Barcode,
+                            FullName = i.FullName,
+                            SalesPrice = i.ItemSalesPrice ?? 0,
+                            CostPrice = i.COST_PRICE ?? 0,
+                            Country = i.Country,
+                            VolumeUnit = i.VolumeUnit,
+                            VolumeCapacity = i.VolumeCapicity,
+                            BrandName = i.BrandName
+                        })
+                        .ToList();
+
+                    using (var connection = new OracleConnection(_connectionString))
+                    {
+                        await connection.OpenAsync();
+                        var itemCodes = items.Select(i => i.ItemCode).Distinct().ToList();
+                        var lastTransactionDates = await FetchLastTransactionDates(connection, itemCodes);
+
+                        foreach (var item in items)
+                        {
+                            if (lastTransactionDates.TryGetValue(item.ItemCode, out DateTime lastTransactionDate))
+                            {
+                                item.LastTransactionDate = lastTransactionDate;
+                            }
+
+                            var tempViewModel = new ItemViewModel();
+                            await FetchLastSaleDate(connection, item.ItemCode, tempViewModel);
+                            item.LastSaleDate = tempViewModel.LastSaleDate;
+                        }
+                    }
+
+                    var agreementData = new AgreementViewModel
+                    {
+                        AgreementNo = agreementHeader.AgreementNo,
+                        CompanyCode = agreementHeader.CompanyCode,
+                        CompanyName = agreementHeader.CompanyName,
+                        StartDate = agreementHeader.StartDate,
+                        EndDate = agreementHeader.EndDate,
+                        Items = items
+                    };
+
+                    return View("AgreementDetails", agreementData);
+                }
             }
 
             // البحث العادي بالكود أو الباركود
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                return await SearchByCodeOrBarcode(searchTerm, viewModel);
-            }
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
 
+                    var itemCommand = new OracleCommand(@"
+        SELECT 
+            A.ITEM_CODE, 
+            A.SHORT_NAME, 
+            B.ITEM_PRICE_TYPE, 
+            B.ITEM_BARCODE, 
+            B.ITEM_SALE_PRICE,
+            C.START_DATE,
+            C.END_DATE
+        FROM ITEMS A 
+        JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
+        LEFT JOIN (
+            SELECT D.ITEMNO, C.START_DATE, C.END_DATE,
+                   ROW_NUMBER() OVER (PARTITION BY D.ITEMNO ORDER BY C.END_DATE DESC) as RN
+            FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
+            JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL C ON D.SEQ = C.SEQ_DTL
+        ) C ON A.ITEM_CODE = C.ITEMNO AND C.RN = 1
+        WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm", connection);
+
+                    itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
+
+                    using (var reader = await itemCommand.ExecuteReaderAsync())
+                    {
+                        bool foundItem = false;
+
+                        while (await reader.ReadAsync())
+                        {
+                            if (!foundItem)
+                            {
+                                viewModel.ItemNo = reader["ITEM_CODE"].ToString();
+                                viewModel.ItemCode = reader["ITEM_BARCODE"].ToString();
+                                viewModel.ItemName = reader["SHORT_NAME"].ToString();
+
+                                // جلب سعر التكلفة من CommdivViews
+                                var costData = _context.CommdivViews
+                                    .AsNoTracking()
+                                    .Where(i => i.ItemCode == viewModel.ItemNo)
+                                    .OrderByDescending(i => i.AgrmntEndDate)
+                                    .Select(i => i.COST_PRICE)
+                                    .FirstOrDefault();
+
+                                viewModel.CostPrice = costData ?? 0;
+
+                                // حساب عمر المادة من نتائج الاستعلام الرئيسي
+                                var startDate = reader["START_DATE"] as DateTime?;
+                                var endDate = reader["END_DATE"] as DateTime?;
+
+                                if (startDate.HasValue && endDate.HasValue)
+                                {
+                                    viewModel.ItemAge = CalculateItemAge(startDate.Value, endDate.Value);
+                                }
+                                else
+                                {
+                                    viewModel.ItemAge = "—";
+                                }
+
+                                foundItem = true;
+                            }
+
+                            decimal itemPriceType = Convert.ToDecimal(reader["ITEM_PRICE_TYPE"]);
+                            decimal itemSalePrice = Convert.ToDecimal(reader["ITEM_SALE_PRICE"]);
+
+                            if (itemPriceType != 8)
+                            {
+                                viewModel.ItemPrice = itemSalePrice;
+                            }
+                            else if (itemPriceType == 8)
+                            {
+                                viewModel.AqabaPrice = itemSalePrice;
+                            }
+                        }
+
+                        if (foundItem)
+                        {
+                            await FetchOffersData(connection, searchTerm, viewModel);
+                            await FetchAgreementsData(connection, searchTerm, viewModel);
+                            await FetchMohData(connection, viewModel.ItemNo, viewModel);
+
+                            var lastTransactionDates = await FetchLastTransactionDates(connection, new List<string> { viewModel.ItemNo });
+                            if (lastTransactionDates.TryGetValue(viewModel.ItemNo, out DateTime lastDate))
+                            {
+                                viewModel.LastTransactionDate = lastDate;
+                            }
+
+                            await FetchLastSaleDate(connection, viewModel.ItemNo, viewModel);
+                            await FetchStoreData(connection, viewModel.ItemNo, viewModel);
+
+                            viewModel.OrionPrice = await FetchOrionPrice(connection, viewModel.ItemNo);
+                            viewModel.AqabaBranchPrice = await FetchAqabaBranchPrice(connection, viewModel.ItemNo);
+
+                            viewModel.HasImage = await CheckItemImageExists(connection, viewModel.ItemNo);
+                            return View("GetItemData", viewModel);
+                        }
+                    }
+                }
+
+                var searchResults = await SearchByName(searchTerm);
+                return View("SearchResults", searchResults);
+            }
             return View("GetItemData", viewModel);
         }
         catch (Exception ex)
@@ -1018,19 +928,7 @@ public class ItemsController : Controller
             return View("GetItemData", viewModel);
         }
     }
-    [HttpPost("ClearCache")]
-    public IActionResult ClearCache(string itemCode = null)
-    {
-        if (!string.IsNullOrEmpty(itemCode))
-        {
-            _cache.Remove($"Item_{itemCode}");
-            return Json(new { success = true, message = $"تم مسح cache للمادة {itemCode}" });
-        }
-
-        // في حالة مسح كل الـ cache (يحتاج صلاحيات إدارية)
-        return Json(new { success = true, message = "يجب تحديد رقم المادة" });
-    }
-
+    // إضافة هذه الدوال إلى الكنترولر
     private string CalculateItemAge(DateTime start, DateTime end)
     {
         int years = end.Year - start.Year;

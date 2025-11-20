@@ -244,27 +244,24 @@
             }
 
         @@media (max-width: 768px) {
-            .search-row
+            .search-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
 
-        {
-            flex-direction: column;
-            align-items: stretch;
-        }
+            input[type="text"], select {
+                width: 100%;
+            }
 
-        input[type="text"], select {
-            width: 100%;
-        }
+            .item-image {
+                max-width: 250px;
+                max-height: 250px;
+            }
 
-        .item-image {
-            max-width: 250px;
-            max-height: 250px;
-        }
-
-        .no-image {
-            width: 250px;
-            height: 180px;
-        }
-
+            .no-image {
+                width: 250px;
+                height: 180px;
+            }
         }
     </style>
     <style>
@@ -280,16 +277,13 @@
         }
 
         @@keyframes spin {
-            0%
+            0% {
+                transform: rotate(0deg);
+            }
 
-        {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-
+            100% {
+                transform: rotate(360deg);
+            }
         }
         /* أنماط Modal حياة المادة */
         .price-history-modal {
@@ -316,18 +310,15 @@
         }
 
         @@keyframes slideDown {
-            from
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
 
-        {
-            transform: translateY(-50px);
-            opacity: 0;
-        }
-
-        to {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
         }
 
         .price-history-header {
@@ -476,17 +467,14 @@
 
     <style>
         @@media (max-width: 768px) {
-            .price-row
+            .price-row {
+                flex-direction: column !important;
+                gap: 10px !important;
+            }
 
-        {
-            flex-direction: column !important;
-            gap: 10px !important;
-        }
-
-        .price-separator {
-            display: none !important;
-        }
-
+            .price-separator {
+                display: none !important;
+            }
         }
     </style>
 </head>
@@ -679,7 +667,7 @@
                         <td>@Model.ItemAge</td>
                     </tr>
                 </table>
-              
+
             </div>
             @if (!string.IsNullOrEmpty(Model.ItemNo))
             {
@@ -796,7 +784,7 @@
                     <div class="alert">لا يوجد اتفاقيات</div>
                 }
             </div>
-           
+
 
         }
 
@@ -838,46 +826,7 @@
                 loadItemPrices(itemCode);
             }
         });
-                // ✅ إضافة Debouncing للبحث
-        // let searchTimeout;
-        // const searchInput = document.querySelector('input[name="searchTerm"]');
 
-        // if (searchInput) {
-        //     searchInput.addEventListener('input', function() {
-        //         clearTimeout(searchTimeout);
-
-        //         // إظهار مؤشر البحث
-        //         const loader = document.getElementById('loader1');
-        //         if (loader) {
-        //             loader.style.display = 'block';
-        //         }
-
-        //         searchTimeout = setTimeout(() => {
-        //             // تنفيذ البحث بعد 500ms من آخر حرف
-        //             if (this.value.length >= 3) {
-        //                 this.form.submit();
-        //             }
-        //         }, 500);
-        //     });
-        // }
-
-                const searchForm = document.querySelector('form');
-        if (searchForm) {
-            searchForm.addEventListener('submit', function(e) {
-                const searchInput = this.querySelector('input[name="searchTerm"]');
-                if (!searchInput || searchInput.value.length < 3) {
-                    e.preventDefault(); // منع إرسال الفورم إذا أقل من 3 أحرف
-                    alert('يرجى إدخال 3 أحرف على الأقل للبحث');
-                    return;
-                }
-
-                const submitBtn = this.querySelector('button[type="submit"]');
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> جاري البحث...';
-                }
-            });
-        }
         // دالة لعرض اللودنج أثناء البحث
         function showPriceLoadings() {
             document.getElementById('orion-price-loading').style.display = 'inline-block';
@@ -894,95 +843,30 @@
         async function loadItemPrices(itemCode) {
             if (!itemCode) return;
 
-            const orionLoading = document.getElementById('orion-price-loading');
-            const aqabaLoading = document.getElementById('aqaba-branch-price-loading');
+            // إظهار اللودنج فقط للأسعار الجديدة
+            document.getElementById('orion-price-loading').style.display = 'inline-block';
+            document.getElementById('aqaba-branch-price-loading').style.display = 'inline-block';
 
-            if (orionLoading) orionLoading.style.display = 'inline-block';
-            if (aqabaLoading) aqabaLoading.style.display = 'inline-block';
+            try {
+                const response = await fetch(`/ItemsController/GetItemPrices?itemCode=${encodeURIComponent(itemCode)}`);
+                const data = await response.json();
 
-            let retries = 3;
-
-            while (retries > 0) {
-                try {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 seconds timeout
-
-                    const response = await fetch(
-                        `/Items/GetItemPrices?itemCode=${encodeURIComponent(itemCode)}`,
-                        { signal: controller.signal }
-                    );
-
-                    clearTimeout(timeoutId);
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-
-                    const data = await response.json();
-
-                    if (data.success) {
-                        const orionValue = document.getElementById('orion-price-value');
-                        const aqabaValue = document.getElementById('aqaba-branch-price-value');
-
-                        if (orionValue) orionValue.textContent = data.orionPrice.toFixed(2);
-                        if (aqabaValue) aqabaValue.textContent = data.aqabaBranchPrice.toFixed(2);
-
-                        break; // نجح، اخرج من الحلقة
-                    } else {
-                        console.error('Error loading prices:', data.message);
-                        retries--;
-                    }
-                } catch (error) {
-                    console.error('Error loading prices (attempt ' + (4 - retries) + '):', error);
-                    retries--;
-
-                    if (retries === 0) {
-                        // آخر محاولة فشلت، أظهر رسالة خطأ
-                        const orionValue = document.getElementById('orion-price-value');
-                        const aqabaValue = document.getElementById('aqaba-branch-price-value');
-
-                        if (orionValue) orionValue.textContent = 'خطأ';
-                        if (aqabaValue) aqabaValue.textContent = 'خطأ';
-                    } else {
-                        // انتظر قليلاً قبل إعادة المحاولة
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
+                if (data.success) {
+                    // تحديث القيم
+                    document.getElementById('orion-price-value').textContent = data.orionPrice.toFixed(2);
+                    document.getElementById('aqaba-branch-price-value').textContent = data.aqabaBranchPrice.toFixed(2);
+                } else {
+                    console.error('Error loading prices:', data.message);
                 }
+            } catch (error) {
+                console.error('Error loading prices:', error);
+            } finally {
+                // إخفاء اللودنج
+                document.getElementById('orion-price-loading').style.display = 'none';
+                document.getElementById('aqaba-branch-price-loading').style.display = 'none';
             }
-
-            if (orionLoading) orionLoading.style.display = 'none';
-            if (aqabaLoading) aqabaLoading.style.display = 'none';
         }
-
-
-                function preloadImage(itemCode) {
-            const img = new Image();
-            img.src = `/Items/GetItemImage/${itemCode}`;
-        }
-
-                document.addEventListener('DOMContentLoaded', function() {
-            const itemCode = '@Model.ItemNo';
-            if (itemCode) {
-                loadItemPrices(itemCode);
-                preloadImage(itemCode);
-            }
-        });
-
-
-        const searchForm = document.querySelector('form');
-if (searchForm) {
-    searchForm.addEventListener('submit', function() {
-        const submitBtn = this.querySelector('button[type="submit"]');
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> جاري البحث...';
-        }
-    });
-}
-
-
-
-                        </script>
+    </script>
     <script>
         function showLoader() {
             document.getElementById('loader1').style.display = 'block';
