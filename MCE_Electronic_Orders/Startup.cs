@@ -36,6 +36,8 @@ namespace MCE_Electronic_Orders
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
+            // ✅ أضف هذا السطر في البداية
+            services.AddMemoryCache();
             services.AddScoped<DatabaseConnectionChecker>();
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
