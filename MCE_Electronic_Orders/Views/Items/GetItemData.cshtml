@@ -839,25 +839,43 @@
             }
         });
                 // ✅ إضافة Debouncing للبحث
-        let searchTimeout;
-        const searchInput = document.querySelector('input[name="searchTerm"]');
+        // let searchTimeout;
+        // const searchInput = document.querySelector('input[name="searchTerm"]');
 
-        if (searchInput) {
-            searchInput.addEventListener('input', function() {
-                clearTimeout(searchTimeout);
+        // if (searchInput) {
+        //     searchInput.addEventListener('input', function() {
+        //         clearTimeout(searchTimeout);
 
-                // إظهار مؤشر البحث
-                const loader = document.getElementById('loader1');
-                if (loader) {
-                    loader.style.display = 'block';
+        //         // إظهار مؤشر البحث
+        //         const loader = document.getElementById('loader1');
+        //         if (loader) {
+        //             loader.style.display = 'block';
+        //         }
+
+        //         searchTimeout = setTimeout(() => {
+        //             // تنفيذ البحث بعد 500ms من آخر حرف
+        //             if (this.value.length >= 3) {
+        //                 this.form.submit();
+        //             }
+        //         }, 500);
+        //     });
+        // }
+
+                const searchForm = document.querySelector('form');
+        if (searchForm) {
+            searchForm.addEventListener('submit', function(e) {
+                const searchInput = this.querySelector('input[name="searchTerm"]');
+                if (!searchInput || searchInput.value.length < 3) {
+                    e.preventDefault(); // منع إرسال الفورم إذا أقل من 3 أحرف
+                    alert('يرجى إدخال 3 أحرف على الأقل للبحث');
+                    return;
                 }
 
-                searchTimeout = setTimeout(() => {
-                    // تنفيذ البحث بعد 500ms من آخر حرف
-                    if (this.value.length >= 3) {
-                        this.form.submit();
-                    }
-                }, 500);
+                const submitBtn = this.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> جاري البحث...';
+                }
             });
         }
         // دالة لعرض اللودنج أثناء البحث
