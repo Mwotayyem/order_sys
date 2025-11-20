@@ -326,6 +326,13 @@
                     <div class="datetime-stamp">
                         <div class="date">@printDateTime.ToString("yyyy-MM-dd")</div>
                         <div class="time">@printDateTime.ToString("hh:mm:ss tt")</div>
+                        <div>
+                            عدد مراتالطباعة: @Model.PrintCount
+                            @if (Model.PrintCount > 1)
+                            {
+                                <span style="font-size: 0.85em;"></span>
+                            }
+                        </div>
                     </div>
 
                     <h1>المؤسسة الاستهلاكية العسكرية</h1>
@@ -333,7 +340,7 @@
                     <h2>(@Model.InvoiceType)</h2>
                     <p>طبع بواسطة: @Model.PrintedBy</p>
                 </div>
-
+               
                 <div class="info-section">
                     <div class="info-grid">
                         <div>
@@ -393,7 +400,12 @@
                                     <td>@item.ItemCode</td>
                                     <td class="item-name">@item.ItemName</td>
                                     <td>@item.Quantity.ToString("N2")</td>
-                                    <td>@item.UnitPrice.ToString("N3")</td>
+
+                                    <td>
+                                        @(Model.MarketCode == "507" ? item.AqabaPrice.ToString("N3") : item.UnitPrice.ToString("N3"))
+                                    </td>
+
+
                                     <td>@item.TotalPrice.ToString("N3")</td>
                                     <td>-</td>
                                 </tr>

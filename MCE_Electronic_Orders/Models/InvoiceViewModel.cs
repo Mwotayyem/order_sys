@@ -16,10 +16,11 @@ namespace MCE_Electronic_Orders.Models
         public string InvoiceType { get; set; } // فاتورة صرف وهمي
         public string InvoiceCategory { get; set; } // صرف
         public string BranchName { get; set; } // اسم الطابق - جديد
+        public int PrintCount { get; set; } // ⭐ جديد
         public List<InvoiceItemViewModel> Items { get; set; }
         public decimal TotalAmount { get; set; }
         public string PrintedBy { get; set; }
-
+       
     }
 
     public class InvoiceItemViewModel
@@ -29,7 +30,9 @@ namespace MCE_Electronic_Orders.Models
         public string ItemName { get; set; }
         public decimal Quantity { get; set; }
         public decimal UnitPrice { get; set; }
+        public decimal AqabaPrice { get; set; } // هنا سعر العقبة
         public decimal TotalPrice { get; set; }
         public string PrintedBy { get; set; }
+        public int PrintCount { get; set; }
     }
 }

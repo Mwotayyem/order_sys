@@ -101,17 +101,15 @@
             height: 60px;
             animation: spin 1s linear infinite;
         }
+
         @@keyframes spin {
-            0%
+            0% {
+                transform: rotate(0deg);
+            }
 
-        {
-            transform: rotate(0deg);
-        }
-
-        100% {
-            transform: rotate(360deg);
-        }
-
+            100% {
+                transform: rotate(360deg);
+            }
         }
     </style>
 </head>
@@ -121,69 +119,48 @@
     </div>
 
     <div class="admin-container">
-        <!-- Header -->
         <div class="search-card">
             <div class="admin-header">
                 <i class="fas fa-search-dollar"></i>
                 <h2>🔍 البحث عن الفواتير والطباعة</h2>
-                <p class="text-muted"> يمكنك البحث عن أي فاتورة وطباعتها</p>
+                <p class="text-muted">يمكنك البحث عن أي فاتورة وطباعتها</p>
             </div>
 
-            <!-- Search Form -->
             <form id="searchForm">
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label">
                             <i class="fas fa-file-invoice"></i> رقم الفاتورة
                         </label>
-                        <input type="text"
-                               class="form-control"
-                               id="voucherInput"
-                               placeholder="2521303110">
+                        <input type="text" class="form-control" id="voucherInput" placeholder="2521303110">
                     </div>
 
                     <div class="col-md-3">
                         <label class="form-label">
                             <i class="fas fa-store"></i> رقم السوق
                         </label>
-
                         @if (ViewBag.UserType == 1)
                         {
-                            <!-- مستخدم سوق -->
-                            <input type="text"
-                                   class="form-control"
-                                   id="marketCodeInput"
-                                   value="@ViewBag.BranchId"
-                                   readonly />
+                            <input type="text" class="form-control" id="marketCodeInput" value="@ViewBag.BranchId" readonly />
                         }
                         else if (ViewBag.UserType == 3)
                         {
-                            <!-- أدمن -->
-                            <input type="text"
-                                   class="form-control"
-                                   id="marketCodeInput"
-                                   placeholder="أدخل رقم السوق (اختياري)" />
+                            <input type="text" class="form-control" id="marketCodeInput" placeholder="أدخل رقم السوق (اختياري)" />
                         }
                     </div>
-
-
 
                     <div class="col-md-2">
                         <label class="form-label">
                             <i class="fas fa-calendar-alt"></i> من تاريخ
                         </label>
-                        <input type="date"
-                               class="form-control"
-                               id="dateFromInput">
+                        <input type="date" class="form-control" id="dateFromInput" readonly>
                     </div>
 
                     <div class="col-md-2">
                         <label class="form-label">
                             <i class="fas fa-calendar-check"></i> إلى تاريخ
                         </label>
-                        <input type="date"
-                               class="form-control"
-                               id="dateToInput">
+                        <input type="date" class="form-control" id="dateToInput" readonly>
                     </div>
 
                     <div class="col-md-2 d-flex align-items-end">
@@ -200,67 +177,62 @@
                         </button>
                         <small class="text-muted ms-3">
                             <i class="fas fa-info-circle"></i>
-                            يمكنك البحث باستخدام حقل واحد أو أكثر
+                            البحث محدد بتاريخ اليوم فقط
                         </small>
                     </div>
                 </div>
             </form>
-        </div>
 
-        <!-- Results Table -->
-        <div class="results-table" id="resultsTable">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4>
-                    <i class="fas fa-list"></i> نتائج البحث
-                    <span class="badge bg-primary" id="resultsCount">0</span>
-                </h4>
-                <button class="btn btn-sm btn-outline-secondary" onclick="exportResults()">
-                    <i class="fas fa-file-excel"></i> تصدير Excel
-                </button>
-            </div>
+            <div class="results-table" id="resultsTable">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>
+                        <i class="fas fa-list"></i> نتائج البحث
+                        <span class="badge bg-primary" id="resultsCount">0</span>
+                    </h4>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="exportResults()">
+                        <i class="fas fa-file-excel"></i> تصدير Excel
+                    </button>
+                </div>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>#</th>
-                            <th>رقم الفاتورة</th>
-                            <th>السوق</th>
-                            <th>الشركة</th>
-                            <th>التاريخ</th>
-                            <th>عدد المواد</th>
-                            <th>المبلغ الإجمالي</th>
-                            <th>نوع الفاتورة</th>
-                            <th>الإجراءات</th>
-                        </tr>
-                    </thead>
-                    <tbody id="resultsBody">
-                        <!-- سيتم ملؤها ديناميكياً -->
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>رقم الفاتورة</th>
+                                <th>السوق</th>
+                                <th>الشركة</th>
+                                <th>التاريخ</th>
+                                <th>عدد المواد</th>
+                                <th>المبلغ الإجمالي</th>
+                                <th>نوع الفاتورة</th>
+                                <th>عدد الطباعات</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 
     <script src="~/js/jquery-3.6.0.min.js"></script>
-
     <script src="~/dashboard/js/bootstrap/js/bootstrap.bundle.min.js"></script>
 
     <script>
         $(document).ready(function() {
-            // تعيين تاريخ اليوم كافتراضي
             const today = new Date().toISOString().split('T')[0];
+            $('#dateFromInput').val(today);
             $('#dateToInput').val(today);
 
-            // البحث عند الضغط على Enter
-            $('input').keypress(function(e) {
+            $('input:not([readonly])').keypress(function(e) {
                 if (e.which === 13) {
                     e.preventDefault();
                     $('#searchForm').submit();
                 }
             });
 
-            // معالجة نموذج البحث
             $('#searchForm').on('submit', function(e) {
                 e.preventDefault();
                 searchInvoices();
@@ -273,7 +245,6 @@
             const dateFrom = $('#dateFromInput').val();
             const dateTo = $('#dateToInput').val();
 
-            // التحقق من إدخال حقل واحد على الأقل
             if (!voucher && !marketCode && !dateFrom && !dateTo) {
                 showAlert('⚠️ الرجاء إدخال معيار بحث واحد على الأقل', 'warning');
                 return;
@@ -295,7 +266,13 @@
                         displayResults(response.data);
                         showAlert(`✅ تم العثور على ${response.data.length} فاتورة`, 'success');
                     } else {
-                        showAlert(response.message, 'warning');
+                        if (response.isOldInvoice) {
+                            showAlert(response.message, 'warning');
+                        } else if (response.isNotFound) {
+                            showAlert(response.message, 'error');
+                        } else {
+                            showAlert(response.message, 'info');
+                        }
                         $('#resultsTable').slideUp();
                     }
                 },
@@ -315,10 +292,21 @@
         function displayResults(data) {
             const tbody = $('#resultsBody');
             tbody.empty();
-
             $('#resultsCount').text(data.length);
 
             data.forEach((invoice, index) => {
+                // التأكد من وجود printCount وإلا استخدام 0
+                const printCount = invoice.printCount !== undefined ? invoice.printCount : 0;
+
+                // تحديد لون عداد الطباعة
+                let printBadgeClass = 'bg-success';
+
+                if (printCount > 0 && printCount <= 5) {
+                    printBadgeClass = 'bg-warning text-dark';
+                } else if (printCount > 5) {
+                    printBadgeClass = 'bg-danger';
+                }
+
                 const row = `
                     <tr class="invoice-row">
                         <td>${index + 1}</td>
@@ -339,8 +327,13 @@
                             <span class="badge badge-custom bg-secondary">${invoice.invoiceType}</span>
                         </td>
                         <td>
+                            <span class="badge ${printBadgeClass}" title="عدد مرات الطباعة">
+                                ${printCount}
+                            </span>
+                        </td>
+                        <td>
                             <button class="print-btn"
-                                    onclick="printInvoice('${invoice.voucher}', '${invoice.marketCode}')">
+                                    onclick="printInvoice('${invoice.voucher}', '${invoice.marketCode}', ${printCount})">
                                 <i class="fas fa-print"></i> طباعة
                             </button>
                         </td>
@@ -352,7 +345,14 @@
             $('#resultsTable').slideDown();
         }
 
-        function printInvoice(voucher, marketCode) {
+        function printInvoice(voucher, marketCode, currentPrintCount) {
+            if (currentPrintCount > 0) {
+                const confirmMsg = `⚠️ تنبيه: هذه الفاتورة تم طباعتها ${currentPrintCount} مرة سابقاً.\n\nهل تريد طباعتها مرة أخرى؟`;
+                if (!confirm(confirmMsg)) {
+                    return;
+                }
+            }
+
             showLoading(true);
 
             $.ajax({
@@ -364,7 +364,6 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        // فتح صفحة الطباعة في نافذة جديدة
                         const printWindow = window.open(
                             response.printUrl,
                             'printInvoice',
@@ -376,7 +375,12 @@
                             window.open(response.printUrl, '_blank');
                         }
 
-                        showAlert('✅ تم فتح صفحة الطباعة', 'success');
+                        const newCount = currentPrintCount + 1;
+                        showAlert(`✅ تم فتح صفحة الطباعة - سيتم احتساب الطباعة رقم ${newCount}`, 'success');
+
+                        setTimeout(() => {
+                            searchInvoices();
+                        }, 1000);
                     } else {
                         showAlert(response.message, 'error');
                     }
@@ -395,13 +399,13 @@
         }
 
         function clearSearch() {
-            $('#searchForm')[0].reset();
+            $('#voucherInput').val('');
+            $('#marketCodeInput').val('');
             $('#resultsTable').slideUp();
             showAlert('تم مسح البحث', 'info');
         }
 
         function exportResults() {
-            // يمكنك إضافة وظيفة التصدير إلى Excel هنا
             showAlert('🚧 ميزة التصدير قيد التطوير', 'info');
         }
 

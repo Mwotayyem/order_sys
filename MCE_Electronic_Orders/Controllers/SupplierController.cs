@@ -1492,10 +1492,15 @@ WHERE RECIPT_NO = :receiptNo";
                 // أي يوزر 1 يجب أن يستخدم سوقه فقط
                 if (currentUser.USERTYPE == 1)
                 {
-                    marketCode = currentUser.BRANCHID; // نجبره على سوقه
+                    marketCode = currentUser.BRANCHID;
                 }
 
                 var invoices = new List<object>();
+                bool invoiceFound = false;
+                bool hasOldInvoice = false;
+                string oldInvoiceDate = "";
+                string oldInvoiceVoucher = "";
+                bool isVoucherSearch = !string.IsNullOrEmpty(voucher);
 
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
@@ -1505,7 +1510,6 @@ WHERE RECIPT_NO = :receiptNo";
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
-                        // إضافة البارامترات
                         cmd.Parameters.Add("P_VOUCHER", OracleDbType.Varchar2).Value =
                             string.IsNullOrEmpty(voucher) ? (object)DBNull.Value : voucher;
 
@@ -1515,16 +1519,26 @@ WHERE RECIPT_NO = :receiptNo";
                         cmd.Parameters.Add("P_MARKET_CODE", OracleDbType.Varchar2).Value =
                             showAllMarkets ? (object)DBNull.Value : marketCode;
 
-                        cmd.Parameters.Add("P_DATE_FROM", OracleDbType.Varchar2).Value =
-                            string.IsNullOrEmpty(dateFrom) ? (object)DBNull.Value : dateFrom;
+                        // إذا كان البحث برقم فاتورة محدد، لا نحدد التاريخ للبروسيجر
+                        // لكي نستطيع إيجاد الفاتورة حتى لو كانت بتاريخ سابق
+                        if (isVoucherSearch)
+                        {
+                            cmd.Parameters.Add("P_DATE_FROM", OracleDbType.Varchar2).Value = DBNull.Value;
+                            cmd.Parameters.Add("P_DATE_TO", OracleDbType.Varchar2).Value = DBNull.Value;
+                        }
+                        else
+                        {
+                            // إذا كان البحث بالتاريخ أو السوق، نستخدم التواريخ المحددة
+                            cmd.Parameters.Add("P_DATE_FROM", OracleDbType.Varchar2).Value =
+                                string.IsNullOrEmpty(dateFrom) ? (object)DBNull.Value : dateFrom;
 
-                        cmd.Parameters.Add("P_DATE_TO", OracleDbType.Varchar2).Value =
-                            string.IsNullOrEmpty(dateTo) ? (object)DBNull.Value : dateTo;
+                            cmd.Parameters.Add("P_DATE_TO", OracleDbType.Varchar2).Value =
+                                string.IsNullOrEmpty(dateTo) ? (object)DBNull.Value : dateTo;
+                        }
 
                         cmd.Parameters.Add("P_SHOW_ALL", OracleDbType.Int32).Value =
                             showAllMarkets ? 1 : 0;
 
-                        // بارامتر الخروج (Cursor)
                         var resultParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor)
                         {
                             Direction = ParameterDirection.Output
@@ -1533,19 +1547,37 @@ WHERE RECIPT_NO = :receiptNo";
 
                         await cmd.ExecuteNonQueryAsync();
 
-                        // قراءة النتائج من الـ Cursor
                         using (var reader = ((OracleRefCursor)resultParam.Value).GetDataReader())
                         {
                             while (await reader.ReadAsync())
                             {
+                                invoiceFound = true;
+
+                                DateTime invoiceDate = reader["HIS_ENTER_DATE"] != DBNull.Value
+                                    ? Convert.ToDateTime(reader["HIS_ENTER_DATE"])
+                                    : DateTime.MinValue;
+
+                                string currentVoucher = reader["HIS_VOUCHER"]?.ToString() ?? "";
+
+                                // التحقق إذا كان البحث بواسطة رقم فاتورة محدد وكانت بتاريخ سابق
+                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-2))
+                                {
+                                    hasOldInvoice = true;
+                                    oldInvoiceDate = invoiceDate.ToString("yyyy-MM-dd");
+                                    oldInvoiceVoucher = currentVoucher;
+                                    // لا نضيف الفاتورة للقائمة
+                                    continue;
+                                }
+
+                                // إضافة الفاتورة إذا كانت بتاريخ اليوم
                                 invoices.Add(new
                                 {
-                                    voucher = reader["HIS_VOUCHER"]?.ToString() ?? "",
+                                    voucher = currentVoucher,
                                     marketCode = reader["HIS_UNIT"]?.ToString() ?? "",
                                     marketName = reader["MARKET_NAME"]?.ToString() ?? "",
                                     companyName = reader["COMP_NAME"]?.ToString() ?? "",
-                                    date = reader["HIS_ENTER_DATE"] != DBNull.Value
-                                        ? Convert.ToDateTime(reader["HIS_ENTER_DATE"]).ToString("yyyy-MM-dd HH:mm")
+                                    date = invoiceDate != DateTime.MinValue
+                                        ? invoiceDate.ToString("yyyy-MM-dd HH:mm")
                                         : "",
                                     totalAmount = reader["TOTAL_AMOUNT"] != DBNull.Value
                                         ? Convert.ToDecimal(reader["TOTAL_AMOUNT"]).ToString("N2")
@@ -1560,12 +1592,60 @@ WHERE RECIPT_NO = :receiptNo";
                     }
                 }
 
-                if (invoices.Count == 0)
+                // الحالة 1: البحث بواسطة رقم فاتورة محدد
+                if (isVoucherSearch)
+                {
+                    // الفاتورة موجودة لكن بتاريخ سابق
+                    if (hasOldInvoice)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = $"⚠️ رقم الفاتورة ({oldInvoiceVoucher}) التي تبحث عنها بتاريخ سابق ({oldInvoiceDate}) - لا يمكن طباعتها مجدداً",
+                            isOldInvoice = true,
+                            invoiceDate = oldInvoiceDate,
+                            voucherNumber = oldInvoiceVoucher
+                        });
+                    }
+
+                    // الفاتورة غير موجودة أصلاً
+                    if (!invoiceFound)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = $"❌ الفاتورة رقم ({voucher}) غير موجودة",
+                            isNotFound = true
+                        });
+                    }
+
+                    // الفاتورة موجودة وبتاريخ اليوم - كل شيء طبيعي
+                    if (invoices.Count > 0)
+                    {
+                        return Json(new
+                        {
+                            success = true,
+                            data = invoices
+                        });
+                    }
+                }
+
+                // الحالة 2: البحث بواسطة التواريخ أو السوق (بدون رقم فاتورة محدد)
+                if (!invoiceFound)
                 {
                     return Json(new { success = false, message = "لا توجد نتائج للبحث" });
                 }
 
-                return Json(new { success = true, data = invoices });
+                if (invoices.Count == 0)
+                {
+                    return Json(new { success = false, message = "لا توجد فواتير بتاريخ اليوم" });
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    data = invoices
+                });
             }
             catch (OracleException oex)
             {
@@ -1576,7 +1656,6 @@ WHERE RECIPT_NO = :receiptNo";
                 return Json(new { success = false, message = $"خطأ: {ex.Message}" });
             }
         }
-
 
         [HttpPost]
         public async Task<IActionResult> AdminDirectPrint(string voucher, string marketCode)
@@ -1654,41 +1733,32 @@ WHERE RECIPT_NO = :receiptNo";
             ");
                 }
 
-                // 🔒 فك تشفير والتحقق من Token (لاحظ: 4 متغيرات الآن)
-                // 🔒 فك تشفير والتحقق من Token
+                // فك تشفير والتحقق من Token
                 var (isValid, voucher, marketCode, isAdmin) = EncryptionHelper.ValidatePrintToken(token);
 
                 if (!isValid || string.IsNullOrEmpty(voucher) || string.IsNullOrEmpty(marketCode))
                 {
                     return Content(@"
-        <div style='text-align:center; margin-top:50px; font-family:Arial;'>
-            <h2 style='color:#dc3545;'>⚠️ رابط منتهي الصلاحية أو غير صالح</h2>
-            <p style='color:#666; font-size:16px;'>
-                هذا الرابط منتهي الصلاحية أو تم التلاعب به
-            </p>
-            <button onclick='window.close()' style='
-                background:#007bff; color:white; border:none; 
-                padding:10px 30px; font-size:16px; cursor:pointer; 
-                border-radius:5px; margin-top:20px;'>
-                إغلاق
-            </button>
-        </div>
-    ");
-                }
-                // ✅ لو الإدمن اختار "ALL" يعني كل الأسواق، نحذف شرط السوق من الاستعلام
-                if (marketCode == "ALL" && isAdmin)
-                {
-                    // لاحقًا في الاستعلام سنحذف شرط السوق
+                <div style='text-align:center; margin-top:50px; font-family:Arial;'>
+                    <h2 style='color:#dc3545;'>⚠️ رابط منتهي الصلاحية أو غير صالح</h2>
+                    <p style='color:#666; font-size:16px;'>
+                        هذا الرابط منتهي الصلاحية أو تم التلاعب به
+                    </p>
+                    <button onclick='window.close()' style='
+                        background:#007bff; color:white; border:none; 
+                        padding:10px 30px; font-size:16px; cursor:pointer; 
+                        border-radius:5px; margin-top:20px;'>
+                        إغلاق
+                    </button>
+                </div>
+            ");
                 }
 
-
-                // 🔑 شارة أدمن إذا كان Token أدمن
                 string adminBadge = isAdmin ?
                     "<div style='background:#28a745; color:white; padding:10px; text-align:center; font-weight:bold;'>" +
                     "🔑 طباعة بصلاحية الأدمن - رابط دائم" +
                     "</div>" : "";
 
-                // باقي الكود لجلب البيانات...
                 var invoiceData = new InvoiceViewModel();
                 invoiceData.Items = new List<InvoiceItemViewModel>();
                 invoiceData.PrintedBy = userName + (isAdmin ? " (أدمن)" : "");
@@ -1697,50 +1767,59 @@ WHERE RECIPT_NO = :receiptNo";
                 {
                     await conn.OpenAsync();
 
+                    // 📊 أولاً: زيادة عداد الطباعة وجلب العدد الحالي
+                    int printCount = await IncrementPrintCounter(conn, voucher, marketCode, isAdmin);
+                    invoiceData.PrintCount = printCount;
+
+                    // جلب بيانات الفاتورة
                     string query = @"
-                SELECT 
-    HT.HIS_VOUCHER,
-    HT.HIS_UNIT,
-    HT.HIS_STORE,
-    HT.HIS_PHONE,
-    HT.HIS_SRL,
-    HT.HIS_DOCID,
-    HT.HIS_SUPPLIER,
-    HT.HIS_STNO,
-    HT.HIS_QTY,
-    HT.HIS_PRICE,
-    HT.HIS_TOT_PRICE,
-    HT.HIS_ENTER_DATE,
-    C.COMP_NAME,
-    M.MARKET_NAME,
-    I.SHORT_NAME as ITEM_NAME,
-    DECODE(HT.HIS_DOCID,
-        'G1A', 'فاتورة صرف',
-        'G1G', 'فاتورة صرف وهمي',
-        'F1', 'مرتجع',
-        'H1', 'فاتورة تدوير',
-        'H2', 'فاتورة تدوير اسواق',
-        'H3', 'فاتورة تدوير مستودعات',
-        'فاتورة'
-    ) as INVOICE_TYPE
-FROM ARMYINV.HIST_TRAN HT
-LEFT JOIN COMMDIV.COMPANIES C ON to_char (HT.HIS_SUPPLIER) = to_char (C.COMP_CODE)
-LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
-LEFT JOIN COMMDIV.ITEMS I ON HT.HIS_STNO = I.ITEM_CODE
-WHERE HT.HIS_VOUCHER = :p_voucher
-AND HT.HIS_UNIT = :p_marketCode
-ORDER BY HT.HIS_SRL";
-                    if (marketCode == "ALL" && isAdmin)
+                 SELECT 
+     HT.HIS_VOUCHER,
+     HT.HIS_UNIT,
+     HT.HIS_STORE,
+     HT.HIS_PHONE,
+     HT.HIS_SRL,
+     HT.HIS_DOCID,
+     HT.HIS_SUPPLIER,
+     HT.HIS_STNO,
+     HT.HIS_QTY,
+     HT.HIS_PRICE,
+     ht.HIS_COST,
+     HT.HIS_TOT_PRICE,
+     HT.HIS_ENTER_DATE,
+     C.COMP_NAME,
+     M.MARKET_NAME,
+     I.SHORT_NAME as ITEM_NAME,
+     DECODE(HT.HIS_DOCID,
+         'G1A', 'فاتورة صرف',
+         'G1G', 'فاتورة صرف وهمي',
+         'F1', 'مرتجع',
+         'H1', 'فاتورة تدوير',
+         'H2', 'فاتورة تدوير اسواق',
+         'H3', 'فاتورة تدوير مستودعات',
+         'فاتورة'
+     ) as INVOICE_TYPE
+ FROM ARMYINV.HIST_TRAN HT
+ LEFT JOIN COMMDIV.COMPANIES C ON to_char(HT.HIS_SUPPLIER) = to_char(C.COMP_CODE)
+ LEFT JOIN COMMDIV.MARKETS M ON HT.HIS_UNIT = M.STORE_CODE
+ LEFT JOIN COMMDIV.ITEMS I ON HT.HIS_STNO = I.ITEM_CODE
+ WHERE HT.HIS_VOUCHER = :p_voucher";
+
+                    if (marketCode != "ALL" || !isAdmin)
                     {
-                        // إزالة شرط السوق حتى يجلب كل الفواتير
-                        query = query.Replace("AND HT.HIS_UNIT = :p_marketCode", "");
+                        query += " AND HT.HIS_UNIT = :p_marketCode";
                     }
 
+                    query += " ORDER BY HT.HIS_SRL";
 
                     using (var cmd = new OracleCommand(query, conn))
                     {
                         cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
-                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = marketCode;
+
+                        if (marketCode != "ALL" || !isAdmin)
+                        {
+                            cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = marketCode;
+                        }
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -1771,8 +1850,13 @@ ORDER BY HT.HIS_SRL";
                                     ItemName = reader["ITEM_NAME"]?.ToString() ?? "",
                                     Quantity = reader["HIS_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_QTY"]) : 0,
                                     UnitPrice = reader["HIS_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_PRICE"]) : 0,
-                                    TotalPrice = reader["HIS_TOT_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_TOT_PRICE"]) : 0
+                                    AqabaPrice = reader["HIS_COST"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_COST"]) : 0,
+                                    TotalPrice = (marketCode == "507"
+                  ? ((reader["HIS_COST"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_COST"]) : 0) * (reader["HIS_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_QTY"]) : 0))
+                  : (reader["HIS_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_PRICE"]) : 0) * (reader["HIS_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["HIS_QTY"]) : 0))
                                 };
+
+
 
                                 totalAmount += item.TotalPrice;
                                 invoiceData.Items.Add(item);
@@ -1795,6 +1879,64 @@ ORDER BY HT.HIS_SRL";
             catch (Exception ex)
             {
                 return Content($"<h2 style='color:red; text-align:center; margin-top:50px;'>❌ خطأ: {ex.Message}</h2>");
+            }
+        }
+
+
+        private async Task<int> IncrementPrintCounter(OracleConnection conn, string voucher, string marketCode, bool isAdmin)
+        {
+            try
+            {
+                string updateQuery = @"
+            UPDATE ARMYINV.HIST_MASTER 
+            SET HIS_FLAG = NVL(HIS_FLAG, 0) + 1
+            WHERE HIS_VOUCHER = :p_voucher";
+
+                if (marketCode != "ALL" || !isAdmin)
+                {
+                    updateQuery += " AND HIS_UNIT = :p_marketCode";
+                }
+
+                using (var updateCmd = new OracleCommand(updateQuery, conn))
+                {
+                    updateCmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
+
+                    if (marketCode != "ALL" || !isAdmin)
+                    {
+                        updateCmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = marketCode;
+                    }
+
+                    await updateCmd.ExecuteNonQueryAsync();
+                }
+
+                // جلب العدد الحالي بعد الزيادة
+                string selectQuery = @"
+            SELECT NVL(HIS_FLAG, 0) as PRINT_COUNT
+            FROM ARMYINV.HIST_MASTER 
+            WHERE HIS_VOUCHER = :p_voucher";
+
+                if (marketCode != "ALL" || !isAdmin)
+                {
+                    selectQuery += " AND HIS_UNIT = :p_marketCode";
+                }
+
+                using (var selectCmd = new OracleCommand(selectQuery, conn))
+                {
+                    selectCmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
+
+                    if (marketCode != "ALL" || !isAdmin)
+                    {
+                        selectCmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = marketCode;
+                    }
+
+                    var result = await selectCmd.ExecuteScalarAsync();
+                    return result != null ? Convert.ToInt32(result) : 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                // في حالة الخطأ، نرجع 0
+                return 0;
             }
         }
 

@@ -1,1155 +1,1155 @@
-@model List<MCE_Electronic_Orders.Models.ReceiptItem>
+    @model List<MCE_Electronic_Orders.Models.ReceiptItem>
 
-@{
-    bool isMarketUser = ViewBag.IsMarketUser ?? false;
-    string marketCode = ViewBag.MarketCode ?? "";
-}
-
-@if (!Model.Any())
-{
-    <div id="searchError" data-msg="@ViewBag.ErrorMessage">
-        <div class="alert alert-warning">
-            @(ViewBag.ErrorMessage ?? "لا يوجد بيانات لعرضها")
-        </div>
-    </div>
-}
-else
-{
-    var firstReceipt = Model.First();
-    bool canPerformActions = firstReceipt.ReciptFlag == 1 && (ViewBag.AllowEditing == true);
-    bool showStatusColumn = ViewBag.AllowEditing == false;
-
-    string statusMessage = "";
-    string statusClass = "";
-
-    if (firstReceipt.ReciptFlag == 2)
-    {
-        statusMessage = "الوصل محول إلى فاتورة";
-        statusClass = "text-danger";
-    }
-    else if (firstReceipt.ReciptFlag == 3)
-    {
-        statusMessage = "الوصل ملغي مسبقاً";
-        statusClass = "text-danger";
+    @{
+        bool isMarketUser = ViewBag.IsMarketUser ?? false;
+        string marketCode = ViewBag.MarketCode ?? "";
     }
 
-    if (!canPerformActions && !string.IsNullOrEmpty(statusMessage) && !showStatusColumn)
+    @if (!Model.Any())
     {
-        <h2 style="color: #dc3545; text-align: center; margin-bottom: 20px; font-weight: bold;">
-            <i class="fas fa-exclamation-triangle"></i> @statusMessage
-        </h2>
-    }
-
-    if (ViewBag.AllowEditing == false)
-    {
-        <div class="alert alert-info">
-            <i class="fas fa-info-circle"></i>
-            يتم عرض آخر 20 وصل للسوق (للإطلاع فقط). لإجراء تعديلات، يرجى إدخال رقم الوصل كاملاً.
-        </div>
-    }
-
-    @if (canPerformActions)
-    {
-        <div class="mb-3">
-            <div class="row">
-                <!-- 👇 إخفاء حقل المستودع - سيتم استخدام القيمة من الجدول -->
-                <input type="hidden" id="hiddenStoreNumber" value="@firstReceipt.StoreNo">
-
-                <div class="col-md-12 d-flex align-items-end gap-2">
-                    <button id="deleteReceiptBtn"
-                            class="btn btn-danger"
-                            data-receipt="@firstReceipt.ReciptNo"
-                            data-rid="@firstReceipt.R_ID">
-                        <i class="fas fa-trash"></i> الغاء الوصل
-                    </button>
-
-                    @if (isMarketUser)
-                    {
-                        <button id="saveAndPrintInvoiceBtn"
-                                class="btn btn-success"
-                                data-receipt="@firstReceipt.ReciptNo"
-                                data-market="@marketCode"
-                                data-store="@firstReceipt.StoreNo">
-                            <i class="fas fa-save"></i> <i class="fas fa-print"></i> حفظ وطباعة الفاتورة
-                        </button>
-                    }
-                </div>
+        <div id="searchError" data-msg="@ViewBag.ErrorMessage">
+            <div class="alert alert-warning">
+                @(ViewBag.ErrorMessage ?? "لا يوجد بيانات لعرضها")
             </div>
         </div>
     }
+    else
+    {
+        var firstReceipt = Model.First();
+        bool canPerformActions = firstReceipt.ReciptFlag == 1 && (ViewBag.AllowEditing == true);
+        bool showStatusColumn = ViewBag.AllowEditing == false;
 
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover">
-            <thead class="table-dark">
-                <tr>
-                    <th>رقم الوصل</th>
-                    <th>رقم المادة</th>
-                    <th>الكمية</th>
-                    <th>سعر البيع</th>
-                    <th>سعر العقبة</th>
-                    <th>الملاحظات</th>
-                    <th>المستودع</th>
-                    @if (isMarketUser)
-                    {
-                        <th style="min-width: 180px;">تاريخ انتهاء المادة</th>
-                    }
-                    @if (showStatusColumn)
-                    {
-                        <th>الحالة</th>
-                    }
-                    @if (canPerformActions)
-                    {
-                        <th>تعديل</th>
-                        <th>حذف</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
-                    <tr>
-                        <td>@item.ReciptNo</td>
-                        <td>@item.ItemCode</td>
-                        <td>
-                            @if (canPerformActions)
-                            {
-                                <input type="text"
-                                       class="form-control qtyInput"
-                                       data-code="@item.ItemCode"
-                                       data-receipt="@item.ReciptNo"
-                                       data-store="@item.StoreNo"
-                                       value="@item.ItemQty" />
-                            }
-                            else
-                            {
-                                <span class="form-control-plaintext text-center">@item.ItemQty</span>
-                            }
-                        </td>
-                        <td>@item.SalePrice.ToString("N2")</td>
-                        <td>@item.AqabaPrice.ToString("N2")</td>
-                        <td>@(string.IsNullOrEmpty(item.Notes) ? "-" : item.Notes)</td>
-                        <td>@item.StoreNo</td>
+        string statusMessage = "";
+        string statusClass = "";
+
+        if (firstReceipt.ReciptFlag == 2)
+        {
+            statusMessage = "الوصل محول إلى فاتورة";
+            statusClass = "text-danger";
+        }
+        else if (firstReceipt.ReciptFlag == 3)
+        {
+            statusMessage = "الوصل ملغي مسبقاً";
+            statusClass = "text-danger";
+        }
+
+        if (!canPerformActions && !string.IsNullOrEmpty(statusMessage) && !showStatusColumn)
+        {
+            <h2 style="color: #dc3545; text-align: center; margin-bottom: 20px; font-weight: bold;">
+                <i class="fas fa-exclamation-triangle"></i> @statusMessage
+            </h2>
+        }
+
+        if (ViewBag.AllowEditing == false)
+        {
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                يتم عرض آخر 20 وصل للسوق (للإطلاع فقط). لإجراء تعديلات، يرجى إدخال رقم الوصل كاملاً.
+            </div>
+        }
+
+        @if (canPerformActions)
+        {
+            <div class="mb-3">
+                <div class="row">
+                    <!-- 👇 إخفاء حقل المستودع - سيتم استخدام القيمة من الجدول -->
+                    <input type="hidden" id="hiddenStoreNumber" value="@firstReceipt.StoreNo">
+
+                    <div class="col-md-12 d-flex align-items-end gap-2">
+                        <button id="deleteReceiptBtn"
+                                class="btn btn-danger"
+                                data-receipt="@firstReceipt.ReciptNo"
+                                data-rid="@firstReceipt.R_ID">
+                            <i class="fas fa-trash"></i> الغاء الوصل
+                        </button>
+
                         @if (isMarketUser)
                         {
+                            <button id="saveAndPrintInvoiceBtn"
+                                    class="btn btn-success"
+                                    data-receipt="@firstReceipt.ReciptNo"
+                                    data-market="@marketCode"
+                                    data-store="@firstReceipt.StoreNo">
+                                <i class="fas fa-save"></i> <i class="fas fa-print"></i> حفظ وطباعة الفاتورة
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>رقم الوصل</th>
+                        <th>رقم المادة</th>
+                        <th>الكمية</th>
+                        <th>سعر البيع</th>
+                        <th>سعر العقبة</th>
+                        <th>الملاحظات</th>
+                        <th>المستودع</th>
+                        @if (isMarketUser)
+                        {
+                            <th style="min-width: 180px;">تاريخ انتهاء المادة</th>
+                        }
+                        @if (showStatusColumn)
+                        {
+                            <th>الحالة</th>
+                        }
+                        @if (canPerformActions)
+                        {
+                            <th>تعديل</th>
+                            <th>حذف</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ReciptNo</td>
+                            <td>@item.ItemCode</td>
                             <td>
                                 @if (canPerformActions)
                                 {
-                                    <input type="date"
-                                           class="form-control expiryDateInput"
+                                    <input type="text"
+                                           class="form-control qtyInput"
                                            data-code="@item.ItemCode"
                                            data-receipt="@item.ReciptNo"
-                                           value="@(string.IsNullOrEmpty(item.TrnExdate) ? "" : DateTime.Parse(item.TrnExdate).ToString("yyyy-MM-dd"))"
-                                           placeholder="اختر التاريخ" />
+                                           data-store="@item.StoreNo"
+                                           value="@item.ItemQty" />
                                 }
                                 else
                                 {
-                                    @if (!string.IsNullOrEmpty(item.TrnExdate))
+                                    <span class="form-control-plaintext text-center">@item.ItemQty</span>
+                                }
+                            </td>
+                            <td>@item.SalePrice.ToString("N2")</td>
+                            <td>@item.AqabaPrice.ToString("N2")</td>
+                            <td>@(string.IsNullOrEmpty(item.Notes) ? "-" : item.Notes)</td>
+                            <td>@item.StoreNo</td>
+                            @if (isMarketUser)
+                            {
+                                <td>
+                                    @if (canPerformActions)
                                     {
-                                        try
+                                        <input type="date"
+                                               class="form-control expiryDateInput"
+                                               data-code="@item.ItemCode"
+                                               data-receipt="@item.ReciptNo"
+                                               value="@(string.IsNullOrEmpty(item.TrnExdate) ? "" : DateTime.Parse(item.TrnExdate).ToString("yyyy-MM-dd"))"
+                                               placeholder="اختر التاريخ" />
+                                    }
+                                    else
+                                    {
+                                        @if (!string.IsNullOrEmpty(item.TrnExdate))
                                         {
-                                            var exDate = DateTime.Parse(item.TrnExdate);
-                                            if (exDate.Year > 1900)
+                                            try
                                             {
-                                                var now = DateTime.Now;
-                                                var daysUntilExpiry = (exDate - now).Days;
+                                                var exDate = DateTime.Parse(item.TrnExdate);
+                                                if (exDate.Year > 1900)
+                                                {
+                                                    var now = DateTime.Now;
+                                                    var daysUntilExpiry = (exDate - now).Days;
 
-                                                if (daysUntilExpiry < 0)
-                                                {
-                                                    <span class="badge bg-danger">
-                                                        <i class="fas fa-times-circle"></i> منتهي
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                    </span>
-                                                }
-                                                else if (daysUntilExpiry <= 30)
-                                                {
-                                                    <span class="badge bg-warning text-dark">
-                                                        <i class="fas fa-exclamation-triangle"></i> قريب الانتهاء
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                        <br /><small>(@daysUntilExpiry يوم متبقي)</small>
-                                                    </span>
+                                                    if (daysUntilExpiry < 0)
+                                                    {
+                                                        <span class="badge bg-danger">
+                                                            <i class="fas fa-times-circle"></i> منتهي
+                                                            <br />@exDate.ToString("yyyy/MM/dd")
+                                                        </span>
+                                                    }
+                                                    else if (daysUntilExpiry <= 30)
+                                                    {
+                                                        <span class="badge bg-warning text-dark">
+                                                            <i class="fas fa-exclamation-triangle"></i> قريب الانتهاء
+                                                            <br />@exDate.ToString("yyyy/MM/dd")
+                                                            <br /><small>(@daysUntilExpiry يوم متبقي)</small>
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check-circle"></i> صالح
+                                                            <br />@exDate.ToString("yyyy/MM/dd")
+                                                        </span>
+                                                    }
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge bg-success">
-                                                        <i class="fas fa-check-circle"></i> صالح
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                    </span>
+                                                    <span class="badge bg-secondary">غير محدد</span>
                                                 }
                                             }
-                                            else
+                                            catch
                                             {
                                                 <span class="badge bg-secondary">غير محدد</span>
                                             }
                                         }
-                                        catch
+                                        else
                                         {
                                             <span class="badge bg-secondary">غير محدد</span>
                                         }
+                                    }
+                                </td>
+                            }
+                            @if (showStatusColumn)
+                            {
+                                <td class="text-center">
+                                    @if (item.ReciptFlag == 1)
+                                    {
+                                        <span class="badge bg-success">نشط</span>
+                                    }
+                                    else if (item.ReciptFlag == 2)
+                                    {
+                                        <span class="badge bg-warning text-dark">محول إلى فاتورة</span>
+                                    }
+                                    else if (item.ReciptFlag == 3)
+                                    {
+                                        <span class="badge bg-danger">ملغي</span>
                                     }
                                     else
                                     {
                                         <span class="badge bg-secondary">غير محدد</span>
                                     }
-                                }
-                            </td>
-                        }
-                        @if (showStatusColumn)
-                        {
-                            <td class="text-center">
-                                @if (item.ReciptFlag == 1)
-                                {
-                                    <span class="badge bg-success">نشط</span>
-                                }
-                                else if (item.ReciptFlag == 2)
-                                {
-                                    <span class="badge bg-warning text-dark">محول إلى فاتورة</span>
-                                }
-                                else if (item.ReciptFlag == 3)
-                                {
-                                    <span class="badge bg-danger">ملغي</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">غير محدد</span>
-                                }
-                            </td>
-                        }
-                        @if (canPerformActions)
-                        {
-                            <td class="text-center">
-                                <button class="btn btn-sm btn-success saveQtyBtn"
-                                        data-code="@item.ItemCode"
-                                        data-receipt="@item.ReciptNo"
-                                        data-store="@item.StoreNo">
-                                    <i class="fas fa-save"></i> حفظ
-                                </button>
-                            </td>
-                            <td class="text-center">
-                                <button class="btn btn-sm btn-danger deleteItemBtn no-loader"
-                                        data-code="@item.ItemCode"
-                                        data-receipt="@item.ReciptNo"
-                                        onclick="confirmDelete('@item.ItemCode', '@item.ReciptNo')">
-                                    <i class="fas fa-trash"></i> حذف
-                                </button>
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+                                </td>
+                            }
+                            @if (canPerformActions)
+                            {
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-success saveQtyBtn"
+                                            data-code="@item.ItemCode"
+                                            data-receipt="@item.ReciptNo"
+                                            data-store="@item.StoreNo">
+                                        <i class="fas fa-save"></i> حفظ
+                                    </button>
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-danger deleteItemBtn no-loader"
+                                            data-code="@item.ItemCode"
+                                            data-receipt="@item.ReciptNo"
+                                            onclick="confirmDelete('@item.ItemCode', '@item.ReciptNo')">
+                                        <i class="fas fa-trash"></i> حذف
+                                    </button>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
 
 
-        @if (canPerformActions)
-        {
-            <div class="card mt-4 border-primary">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0">
-                        <i class="fas fa-plus-circle"></i> إضافة مادة جديدة للوصل
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
-                        يمكنك إضافة مادة من نفس الشركة للوصل الحالي
+            @if (canPerformActions)
+            {
+                <div class="card mt-4 border-primary">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-plus-circle"></i> إضافة مادة جديدة للوصل
+                        </h5>
                     </div>
-
-                    <form id="addNewItemForm">
-                        <input type="hidden" id="currentReceiptNo" value="@firstReceipt.ReciptNo">
-                        <input type="hidden" id="currentStoreNo" value="@firstReceipt.StoreNo">
-                        <input type="hidden" id="currentMarketNo" value="@marketCode">
-
-                        <div class="row g-3">
-                            <div class="col-md-3">
-                                <label for="newItemCode" class="form-label">رقم المادة *</label>
-                                <input type="text"
-                                       class="form-control form-control-lg"
-                                       id="newItemCode"
-                                       placeholder="8 أرقام"
-                                       maxlength="8"
-                                       required>
-                                <small class="text-muted">أدخل 8 أرقام</small>
-                            </div>
-
-                            <div class="col-md-2 d-flex align-items-end">
-                                <button type="button"
-                                        id="fetchItemBtn"
-                                        class="btn btn-info btn-lg w-100"
-                                        disabled>
-                                    <i class="fas fa-search"></i> جلب البيانات
-                                </button>
-                            </div>
-
-                            <div class="col-12" id="itemDetailsSection" style="display: none;">
-                                <table class="table table-bordered border-success align-middle text-center">
-                                    <thead class="bg-success text-white">
-                                        <tr>
-                                            <th colspan="6" class="text-center">
-                                                <strong>تفاصيل المادة</strong>
-                                            </th>
-                                        </tr>
-                                        <tr class="table-light">
-                                            <th>اسم المادة</th>
-                                            <th>الكمية المتاحة</th>
-                                            <th>الاتفاقية</th>
-                                            <th>تاريخ الانتهاء</th>
-                                            <th>سعر البيع</th>
-                                            <th>سعر العقبة</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td><span id="displayItemName">-</span></td>
-                                            <td><span id="displayAvailableQty" class="badge bg-info">-</span></td>
-                                            <td><span id="displayAgreement">-</span></td>
-                                            <td><span id="displayExpiryDate" class="badge bg-secondary">-</span></td>
-                                            <td><span id="displaySalePrice">-</span> دينار</td>
-                                            <td><span id="displayAqabaPrice">-</span> دينار</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div class="col-md-3" id="quantitySection" style="display: none;">
-                                <label for="newItemQty" class="form-label">الكمية *</label>
-                                <input type="number"
-                                       class="form-control form-control-lg"
-                                       id="newItemQty"
-                                       placeholder="الكمية"
-                                       min="1"
-                                       step="1"
-                                       required>
-                                <small id="qtyValidationMsg" class="text-muted">أدخل الكمية</small>
-                            </div>
-
-                            <div class="col-md-3" id="addButtonSection" style="display: none;">
-                                <label class="form-label">&nbsp;</label>
-                                <button type="button"
-                                        id="addItemToReceiptBtn"
-                                        class="btn btn-success btn-lg w-100"
-                                        disabled>
-                                    <i class="fas fa-plus"></i> إضافة المادة
-                                </button>
-                            </div>
-
-                            <div class="col-md-2" id="resetSection" style="display: none;">
-                                <label class="form-label">&nbsp;</label>
-                                <button type="button"
-                                        id="resetAddItemForm"
-                                        class="btn btn-secondary btn-lg w-100">
-                                    <i class="fas fa-redo"></i> إعادة
-                                </button>
-                            </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            يمكنك إضافة مادة من نفس الشركة للوصل الحالي
                         </div>
-                    </form>
+
+                        <form id="addNewItemForm">
+                            <input type="hidden" id="currentReceiptNo" value="@firstReceipt.ReciptNo">
+                            <input type="hidden" id="currentStoreNo" value="@firstReceipt.StoreNo">
+                            <input type="hidden" id="currentMarketNo" value="@marketCode">
+
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="newItemCode" class="form-label">رقم المادة *</label>
+                                    <input type="text"
+                                           class="form-control form-control-lg"
+                                           id="newItemCode"
+                                           placeholder="8 أرقام"
+                                           maxlength="8"
+                                           required>
+                                    <small class="text-muted">أدخل 8 أرقام</small>
+                                </div>
+
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button"
+                                            id="fetchItemBtn"
+                                            class="btn btn-info btn-lg w-100"
+                                            disabled>
+                                        <i class="fas fa-search"></i> جلب البيانات
+                                    </button>
+                                </div>
+
+                                <div class="col-12" id="itemDetailsSection" style="display: none;">
+                                    <table class="table table-bordered border-success align-middle text-center">
+                                        <thead class="bg-success text-white">
+                                            <tr>
+                                                <th colspan="6" class="text-center">
+                                                    <strong>تفاصيل المادة</strong>
+                                                </th>
+                                            </tr>
+                                            <tr class="table-light">
+                                                <th>اسم المادة</th>
+                                                <th>الكمية المتاحة</th>
+                                                <th>الاتفاقية</th>
+                                                <th>تاريخ الانتهاء</th>
+                                                <th>سعر البيع</th>
+                                                <th>سعر العقبة</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><span id="displayItemName">-</span></td>
+                                                <td><span id="displayAvailableQty" class="badge bg-info">-</span></td>
+                                                <td><span id="displayAgreement">-</span></td>
+                                                <td><span id="displayExpiryDate" class="badge bg-secondary">-</span></td>
+                                                <td><span id="displaySalePrice">-</span> دينار</td>
+                                                <td><span id="displayAqabaPrice">-</span> دينار</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="col-md-3" id="quantitySection" style="display: none;">
+                                    <label for="newItemQty" class="form-label">الكمية *</label>
+                                    <input type="number"
+                                           class="form-control form-control-lg"
+                                           id="newItemQty"
+                                           placeholder="الكمية"
+                                           min="1"
+                                           step="1"
+                                           required>
+                                    <small id="qtyValidationMsg" class="text-muted">أدخل الكمية</small>
+                                </div>
+
+                                <div class="col-md-3" id="addButtonSection" style="display: none;">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button type="button"
+                                            id="addItemToReceiptBtn"
+                                            class="btn btn-success btn-lg w-100"
+                                            disabled>
+                                        <i class="fas fa-plus"></i> إضافة المادة
+                                    </button>
+                                </div>
+
+                                <div class="col-md-2" id="resetSection" style="display: none;">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button type="button"
+                                            id="resetAddItemForm"
+                                            class="btn btn-secondary btn-lg w-100">
+                                        <i class="fas fa-redo"></i> إعادة
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
 
-<script>
-    $(document).ready(function() {
+    <script>
+        $(document).ready(function() {
 
-        // دالة للتحقق من أن القيمة رقم صحيح فقط
-        function isValidInteger(value) {
-            return /^[1-9]\d*$/.test(value);
-        }
-
-        // 👇 دالة للحصول على رقم المستودع من الحقل المخفي أو من data attribute
-        function getStoreNumber(element) {
-            // محاولة الحصول على القيمة من data-store الخاص بالعنصر
-            let storeNo = $(element).data('store');
-
-            // إذا لم توجد، جلبها من الحقل المخفي
-            if (!storeNo) {
-                storeNo = $('#hiddenStoreNumber').val();
+            // دالة للتحقق من أن القيمة رقم صحيح فقط
+            function isValidInteger(value) {
+                return /^[1-9]\d*$/.test(value);
             }
 
-            return storeNo;
-        }
+            // 👇 دالة للحصول على رقم المستودع من الحقل المخفي أو من data attribute
+            function getStoreNumber(element) {
+                // محاولة الحصول على القيمة من data-store الخاص بالعنصر
+                let storeNo = $(element).data('store');
 
-        // 👇 التعامل مع حقل تاريخ الانتهاء
-        $('.expiryDateInput').on('change', function() {
-            const dateValue = $(this).val();
-            const itemCode = $(this).data('code');
-            const receiptNo = $(this).data('receipt');
+                // إذا لم توجد، جلبها من الحقل المخفي
+                if (!storeNo) {
+                    storeNo = $('#hiddenStoreNumber').val();
+                }
 
-            if (dateValue) {
-                const selectedDate = new Date(dateValue);
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
+                return storeNo;
+            }
 
-                if (selectedDate < today) {
-                    if (!confirm('التاريخ المختار في الماضي. هل تريد المتابعة؟')) {
-                        $(this).val('');
+            // 👇 التعامل مع حقل تاريخ الانتهاء
+            $('.expiryDateInput').on('change', function() {
+                const dateValue = $(this).val();
+                const itemCode = $(this).data('code');
+                const receiptNo = $(this).data('receipt');
+
+                if (dateValue) {
+                    const selectedDate = new Date(dateValue);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+
+                    if (selectedDate < today) {
+                        if (!confirm('التاريخ المختار في الماضي. هل تريد المتابعة؟')) {
+                            $(this).val('');
+                            return;
+                        }
+                    }
+
+                    $(this).addClass('is-valid').removeClass('is-invalid');
+                } else {
+                    $(this).removeClass('is-valid is-invalid');
+                }
+            });
+
+            // 👇 حفظ الكمية - بدون الحاجة لحقل المستودع
+            if ($('.saveQtyBtn').length > 0) {
+                $('.saveQtyBtn').click(function () {
+                    const itemCode = $(this).data('code');
+                    const fullReceiptNo = $(this).data('receipt');
+                    const storeNo = $(this).data('store'); // 👈 جلب رقم المستودع من data attribute
+
+                    const qtyInputElement = $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
+                    const qtyValue = qtyInputElement.val().trim();
+
+                    // التحقق من أن القيمة رقم صحيح فقط
+                    if (!isValidInteger(qtyValue)) {
+                        showAlert('الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر', 'error');
+                        qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
                         return;
                     }
-                }
 
-                $(this).addClass('is-valid').removeClass('is-invalid');
-            } else {
-                $(this).removeClass('is-valid is-invalid');
+                    const newQty = parseInt(qtyValue);
+
+                    if (newQty > 999999) {
+                        showAlert('الكمية كبيرة جداً', 'error');
+                        qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
+                        return;
+                    }
+
+                    // جلب تاريخ الانتهاء إذا كان موجوداً
+                    const expiryDateInput = $('.expiryDateInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
+                    const expiryDate = expiryDateInput.length > 0 ? expiryDateInput.val() : null;
+
+                    const btn = $(this);
+                    const originalText = btn.html();
+                    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
+
+                    $.ajax({
+                        url: '/Supplier/UpdateQty',
+                        method: 'POST',
+                        data: {
+                            itemCode: itemCode,
+                            newQty: newQty,
+                            fullReceiptNo: fullReceiptNo,
+                            storeNo: storeNo, // 👈 استخدام القيمة من data attribute
+                            expiryDate: expiryDate
+                        },
+                        success: function (response) {
+                            if (response.success) {
+                                showAlert(response.message, 'success');
+                                qtyInputElement.addClass('is-valid').removeClass('is-invalid');
+                                if (expiryDateInput.length > 0 && expiryDate) {
+                                    expiryDateInput.addClass('is-valid').removeClass('is-invalid');
+                                }
+                            } else {
+                                showAlert(response.message, 'error');
+                                qtyInputElement.addClass('is-invalid').removeClass('is-valid');
+                            }
+                        },
+                        error: function () {
+                            showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
+                            qtyInputElement.addClass('is-invalid').removeClass('is-valid');
+                        },
+                        complete: function () {
+                            btn.prop('disabled', false).html(originalText);
+                        }
+                    });
+                });
             }
+
+            // حذف الوصل
+            if ($('#deleteReceiptBtn').length > 0) {
+                $('#deleteReceiptBtn').click(function () {
+                    const receiptNo = $(this).data('receipt');
+                    const rid = $(this).data('rid');
+                    const btn = $(this);
+
+                    if (!confirm("هل أنت متأكد أنك تريد حذف هذا الوصل بالكامل؟")) {
+                        return;
+                    }
+
+                    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحذف...');
+
+                    $.ajax({
+                        url: '/Supplier/DeleteReceipt',
+                        method: 'POST',
+                        data: { receiptNo: receiptNo, rid: rid },
+                        success: function (response) {
+                            if (response.success) {
+                                showAlert(response.message, 'success');
+                                $('#itemsContainer').fadeOut();
+                            } else {
+                                showAlert(response.message, 'error');
+                            }
+                        },
+                        error: function () {
+                            showAlert('حدث خطأ أثناء حذف الوصل', 'error');
+                        },
+                        complete: function () {
+                            btn.prop('disabled', false).html('حذف الوصل');
+                        }
+                    });
+                });
+            }
+
+            // 👇 زر حفظ وطباعة الفاتورة - بدون الحاجة لحقل المستودع
+            if ($('#saveAndPrintInvoiceBtn').length > 0) {
+                $('#saveAndPrintInvoiceBtn').click(function () {
+                    const receiptNo = $(this).data('receipt');
+                    const marketCode = $(this).data('market');
+                    const storeNo = $(this).data('store'); // 👈 جلب رقم المستودع من data attribute
+                    const btn = $(this);
+
+                    if (!marketCode) {
+                        showAlert('خطأ: رمز السوق غير موجود', 'error');
+                        return;
+                    }
+
+                    if (!storeNo) {
+                        showAlert('خطأ: رقم المستودع غير موجود', 'error');
+                        return;
+                    }
+
+                    // التحقق من إدخال تاريخ الانتهاء لجميع المواد
+                    let allDatesValid = true;
+                    let missingDateItem = '';
+
+                    @* $('.expiryDateInput').each(function() {
+                        if (!$(this).val() || $(this).val().trim() === '') {
+                            allDatesValid = false;
+                            missingDateItem = $(this).data('code');
+                            return false;
+                        }
+                    }); *@
+
+                    @* if (!allDatesValid) {
+                        showAlert('الرجاء تحديد تاريخ انتهاء المادة: ' + missingDateItem, 'error');
+                        $('.expiryDateInput[data-code="' + missingDateItem + '"]').focus();
+                        return;
+                    } *@
+
+                    if (!confirm("هل أنت متأكد من حفظ وطباعة الفاتورة؟\n\n⚠️ ملاحظة: بعد التحويل لن تتمكن من التعديل على الوصل")) {
+                        return;
+                    }
+
+                    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...');
+
+                    // جمع بيانات تواريخ الانتهاء
+                    const expiryDates = {};
+                    $('.expiryDateInput').each(function() {
+                        const itemCode = $(this).data('code');
+                        const expiryDate = $(this).val();
+                        expiryDates[itemCode] = expiryDate;
+                    });
+
+                    $.ajax({
+                        url: '/Supplier/SaveAndPrintInvoice',
+                        method: 'POST',
+                        data: {
+                            receiptNo: receiptNo,
+                            marketCode: marketCode,
+                            storeNo: storeNo, // 👈 استخدام القيمة من data attribute
+                            expiryDates: JSON.stringify(expiryDates)
+                        },
+                        success: function (response) {
+                            if (response.success) {
+                                showAlert(response.message, 'success');
+
+                                if (response.printUrl) {
+                                    const printWindow = window.open('', 'printInvoice', 'width=900,height=700,scrollbars=yes,resizable=yes');
+
+                                    if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
+                                        showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة لطباعة الفاتورة', 'warning');
+
+                                        setTimeout(function() {
+                                            if (confirm('هل تريد فتح صفحة الطباعة في نافذة جديدة؟')) {
+                                                window.location.href = response.printUrl;
+                                            } else {
+                                                location.reload();
+                                            }
+                                        }, 1000);
+                                    } else {
+                                        printWindow.document.write(`
+                                            <!DOCTYPE html>
+                                            <html>
+                                            <head>
+                                                <meta charset="UTF-8">
+                                                <title>جاري التحميل...</title>
+                                                <style>
+                                                    body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; background: #f5f5f5; }
+                                                    .loader { text-align: center; }
+                                                    .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+                                                    @@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                                                    h2 { color: #333; margin: 10px 0; }
+                                                    p { color: #666; }
+                                                </style>
+                                            </head>
+                                            <body>
+                                                <div class="loader">
+                                                    <div class="spinner"></div>
+                                                    <h2>جاري تحميل الفاتورة...</h2>
+                                                    <p>الرجاء الانتظار</p>
+                                                </div>
+                                            </body>
+                                            </html>
+                                        `);
+                                        printWindow.document.close();
+
+                                        setTimeout(function() {
+                                            printWindow.location.href = response.printUrl;
+                                        }, 500);
+
+                                        setTimeout(function() {
+                                            location.reload();
+                                        }, 3000);
+                                    }
+                                } else {
+                                    setTimeout(function() {
+                                        location.reload();
+                                    }, 2000);
+                                }
+                            } else {
+                                showAlert(response.message || 'حدث خطأ أثناء الحفظ', 'error');
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            let errorMsg = 'حدث خطأ أثناء حفظ الفاتورة';
+
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                                errorMsg = xhr.responseJSON.message;
+                            }
+
+                            showAlert(errorMsg, 'error');
+                        },
+                        complete: function () {
+                            btn.prop('disabled', false).html('<i class="fas fa-save"></i> <i class="fas fa-print"></i> حفظ وطباعة الفاتورة');
+                        }
+                    });
+                });
+            }
+
+            // التحقق من صحة البيانات أثناء الكتابة
+            $('.qtyInput').on('input', function() {
+                const value = $(this).val();
+                $(this).removeClass('is-valid is-invalid');
+
+                if (isValidInteger(value)) {
+                    const intValue = parseInt(value);
+                    if (intValue > 999999) {
+                        $(this).addClass('is-invalid');
+                    } else {
+                        $(this).addClass('is-valid');
+                    }
+                } else {
+                    $(this).addClass('is-invalid');
+                }
+            });
+
+            // منع إدخال أي شيء عدا الأرقام
+            $('.qtyInput').on('keypress', function(e) {
+                const char = String.fromCharCode(e.which);
+                if (!/[0-9]/.test(char) && e.which !== 8 && e.which !== 0 && e.which !== 13) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            $('.qtyInput').keypress(function(e) {
+                if (e.which === 13) {
+                    const itemCode = $(this).data('code');
+                    const receiptNo = $(this).data('receipt');
+                    $('.saveQtyBtn[data-code="' + itemCode + '"][data-receipt="' + receiptNo + '"]').click();
+                }
+            });
+
+            $('<style>')
+                .prop('type', 'text/css')
+                .html(`
+                    .qtyInput.is-valid, .expiryDateInput.is-valid {
+                        border-color: #198754 !important;
+                        box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
+                    }
+                    .qtyInput.is-invalid, .expiryDateInput.is-invalid {
+                        border-color: #dc3545 !important;
+                        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+                    }
+                    .saveQtyBtn:disabled {
+                        opacity: 0.65;
+                        cursor: not-allowed;
+                    }
+                    .table tr:hover {
+                        background-color: rgba(0,0,0,0.05);
+                    }
+                    .expiryDateInput {
+                        min-width: 150px;
+                    }
+                `)
+                .appendTo('head');
         });
 
-        // 👇 حفظ الكمية - بدون الحاجة لحقل المستودع
-        if ($('.saveQtyBtn').length > 0) {
-            $('.saveQtyBtn').click(function () {
-                const itemCode = $(this).data('code');
-                const fullReceiptNo = $(this).data('receipt');
-                const storeNo = $(this).data('store'); // 👈 جلب رقم المستودع من data attribute
+        function showAlert(message, type) {
+            const alertTypes = {
+                'success': 'alert-success',
+                'error': 'alert-danger',
+                'warning': 'alert-warning',
+                'info': 'alert-info'
+            };
 
-                const qtyInputElement = $('.qtyInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
-                const qtyValue = qtyInputElement.val().trim();
+            const alertClass = alertTypes[type] || 'alert-info';
+            const icons = {
+                'success': 'fas fa-check-circle',
+                'error': 'fas fa-exclamation-triangle',
+                'warning': 'fas fa-exclamation-circle',
+                'info': 'fas fa-info-circle'
+            };
 
-                // التحقق من أن القيمة رقم صحيح فقط
-                if (!isValidInteger(qtyValue)) {
-                    showAlert('الكمية يجب أن تكون رقماً صحيحاً أكبر من صفر', 'error');
-                    qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
+            const icon = icons[type] || 'fas fa-info-circle';
+
+            const alertHtml = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <i class="${icon}"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+
+            $('.alert:not(h2)').remove();
+            $('body').prepend(alertHtml);
+
+            setTimeout(function() {
+                $('.alert.alert-dismissible').fadeOut('slow', function() {
+                    $(this).remove();
+                });
+            }, 5000);
+        }
+    </script>
+    <script>
+        $(document).ready(function() {
+            let currentItemData = null;
+            let validationTimeout = null;
+
+            // السماح بأرقام فقط في حقل رقم المادة
+            $('#newItemCode').on('input', function() {
+                let value = $(this).val().replace(/\D/g, '');
+                if (value.length > 8) value = value.substring(0, 8);
+                $(this).val(value);
+
+                // تفعيل زر الجلب عند إدخال 8 أرقام
+                if (value.length === 8) {
+                    $('#fetchItemBtn').prop('disabled', false);
+                } else {
+                    $('#fetchItemBtn').prop('disabled', true);
+                }
+            });
+
+            // جلب البيانات عند الضغط على Enter
+            $('#newItemCode').keypress(function(e) {
+                if (e.which === 13 && !$('#fetchItemBtn').prop('disabled')) {
+                    e.preventDefault();
+                    $('#fetchItemBtn').click();
+                }
+            });
+
+            // جلب تفاصيل المادة
+            $('#fetchItemBtn').click(function() {
+                const itemCode = $('#newItemCode').val().trim();
+
+                if (itemCode.length !== 8) {
+                    showAlert('يجب إدخال 8 أرقام', 'warning');
                     return;
                 }
-
-                const newQty = parseInt(qtyValue);
-
-                if (newQty > 999999) {
-                    showAlert('الكمية كبيرة جداً', 'error');
-                    qtyInputElement.addClass('is-invalid').removeClass('is-valid').focus();
-                    return;
-                }
-
-                // جلب تاريخ الانتهاء إذا كان موجوداً
-                const expiryDateInput = $('.expiryDateInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
-                const expiryDate = expiryDateInput.length > 0 ? expiryDateInput.val() : null;
 
                 const btn = $(this);
-                const originalText = btn.html();
-                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الجلب...');
+
+                // جلب البيانات المخفية
+                const receiptNo = $('#currentReceiptNo').val();
+                const storeNo = $('#currentStoreNo').val();
+                const marketNo = $('#currentMarketNo').val();
 
                 $.ajax({
-                    url: '/Supplier/UpdateQty',
+                    url: '/Supplier/GetItemDetailsForReceipt',
                     method: 'POST',
                     data: {
                         itemCode: itemCode,
-                        newQty: newQty,
-                        fullReceiptNo: fullReceiptNo,
-                        storeNo: storeNo, // 👈 استخدام القيمة من data attribute
-                        expiryDate: expiryDate
+                        receiptNo: receiptNo,
+                        storeNo: storeNo,
+                        marketNo: marketNo
                     },
-                    success: function (response) {
+                    success: function(response) {
                         if (response.success) {
-                            showAlert(response.message, 'success');
-                            qtyInputElement.addClass('is-valid').removeClass('is-invalid');
-                            if (expiryDateInput.length > 0 && expiryDate) {
-                                expiryDateInput.addClass('is-valid').removeClass('is-invalid');
-                            }
+                            currentItemData = response.data;
+                            displayItemData(response.data);
+
+                            // إظهار الأقسام المخفية
+                            $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
+
+                            // التركيز على حقل الكمية
+                            setTimeout(() => $('#newItemQty').focus(), 100);
+
+                            showAlert('تم جلب بيانات المادة بنجاح', 'success');
                         } else {
                             showAlert(response.message, 'error');
-                            qtyInputElement.addClass('is-invalid').removeClass('is-valid');
+                            resetAddItemForm();
                         }
                     },
-                    error: function () {
-                        showAlert('حدث خطأ أثناء حفظ الكمية', 'error');
-                        qtyInputElement.addClass('is-invalid').removeClass('is-valid');
+                    error: function(xhr) {
+                        let errorMsg = 'حدث خطأ أثناء جلب بيانات المادة';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+                        showAlert(errorMsg, 'error');
                     },
-                    complete: function () {
-                        btn.prop('disabled', false).html(originalText);
+                    complete: function() {
+                        btn.prop('disabled', false).html('<i class="fas fa-search"></i> جلب البيانات');
                     }
                 });
             });
-        }
 
-        // حذف الوصل
-        if ($('#deleteReceiptBtn').length > 0) {
-            $('#deleteReceiptBtn').click(function () {
-                const receiptNo = $(this).data('receipt');
-                const rid = $(this).data('rid');
-                const btn = $(this);
+            // عرض بيانات المادة
+            function displayItemData(data) {
+                $('#displayItemName').text(data.itemName);
+                $('#displayAvailableQty').text(parseFloat(data.trnBqty).toFixed(2));
+                $('#displaySalePrice').text(parseFloat(data.itemSalePrice).toFixed(3));
+                $('#displayAqabaPrice').text(parseFloat(data.itemAqabaPrice).toFixed(3));
+                $('#displayCarton').text(parseFloat(data.trnCap).toFixed(2));
+                $('#displayAgreement').text(data.agreementDesc || 'غير محدد');
+                $('#displayItemType').text(data.itemType || 'مادة عادية');
 
-                if (!confirm("هل أنت متأكد أنك تريد حذف هذا الوصل بالكامل؟")) {
+                // تاريخ الانتهاء
+                if (data.trnExdate && data.trnExdate !== '0001-01-01') {
+                    const exDate = new Date(data.trnExdate);
+                    const now = new Date();
+                    const daysUntilExpiry = Math.floor((exDate - now) / (1000 * 60 * 60 * 24));
+
+                    if (daysUntilExpiry < 0) {
+                        $('#displayExpiryDate').removeClass('bg-secondary bg-success bg-warning')
+                            .addClass('bg-danger').text('منتهي: ' + exDate.toLocaleDateString('ar'));
+                    } else if (daysUntilExpiry <= 30) {
+                        $('#displayExpiryDate').removeClass('bg-secondary bg-success bg-danger')
+                            .addClass('bg-warning').text('قريب الانتهاء: ' + exDate.toLocaleDateString('ar'));
+                    } else {
+                        $('#displayExpiryDate').removeClass('bg-secondary bg-warning bg-danger')
+                            .addClass('bg-success').text('صالح: ' + exDate.toLocaleDateString('ar'));
+                    }
+                } else {
+                    $('#displayExpiryDate').removeClass('bg-success bg-warning bg-danger')
+                        .addClass('bg-secondary').text('غير محدد');
+                }
+
+                // تعيين الحد الأقصى للكمية
+                $('#newItemQty').attr('max', data.trnBqty);
+            }
+
+            // التحقق من الكمية عند الإدخال
+            $('#newItemQty').on('input', function() {
+                const quantity = parseFloat($(this).val()) || 0;
+
+                // مسح التايمر السابق
+                if (validationTimeout) {
+                    clearTimeout(validationTimeout);
+                }
+
+                $(this).removeClass('is-valid is-invalid');
+                $('#addItemToReceiptBtn').prop('disabled', true);
+                $('#qtyValidationMsg').removeClass('text-success text-danger text-warning').addClass('text-muted');
+
+                if (quantity <= 0) {
+                    $('#qtyValidationMsg').text('يرجى إدخال كمية صحيحة');
                     return;
                 }
+
+                $('#qtyValidationMsg').html('<i class="fas fa-spinner fa-spin"></i> جاري التحقق...')
+                    .removeClass('text-muted').addClass('text-info');
+
+                // تأخير التحقق
+                validationTimeout = setTimeout(() => {
+                    validateNewItemQuantity(quantity);
+                }, 800);
+            });
+
+            // التحقق من الكمية
+            function validateNewItemQuantity(quantity) {
+                if (!currentItemData) return;
+
+                const storeNo = $('#currentStoreNo').val();
+                const marketNo = $('#currentMarketNo').val();
+
+                $.ajax({
+                    url: '/Supplier/ValidateQuantity',
+                    method: 'POST',
+                    data: {
+                        itemCode: currentItemData.itemCode,
+                        quantity: quantity,
+                        supplierNo: currentItemData.supplierId.toString(), // رقم الشركة من البيانات المجلوبة
+                        storeNo: storeNo,
+                        marketNo: marketNo,
+                        trnExdate: currentItemData.trnExdate
+                    },
+                    success: function(response) {
+                        const qtyInput = $('#newItemQty');
+                        const validationMsg = $('#qtyValidationMsg');
+                        const addBtn = $('#addItemToReceiptBtn');
+
+                        if (response.isValid) {
+                            addBtn.prop('disabled', false);
+                            qtyInput.addClass('is-valid').removeClass('is-invalid');
+
+                            let infoText = `✓ تم التحقق`;
+                            if (response.capCount > 0) {
+                                infoText += ` - عدد الكراتين: ${response.capCount}`;
+                            }
+
+                            validationMsg.html(infoText)
+                                .removeClass('text-muted text-danger text-warning text-info')
+                                .addClass('text-success');
+                        } else {
+                            if (response.clearFields) {
+                                qtyInput.val('').removeClass('is-valid is-invalid');
+                                validationMsg.html('❌ ' + response.message)
+                                    .removeClass('text-muted text-success text-warning text-info')
+                                    .addClass('text-danger');
+                            } else if (response.needsConfirmation) {
+                                if (confirm(`${response.message}\nهل تريد المتابعة؟`)) {
+                                    addBtn.prop('disabled', false);
+                                    qtyInput.addClass('is-valid').removeClass('is-invalid');
+                                    validationMsg.html('✓ تم التأكيد')
+                                        .removeClass('text-muted text-success text-danger text-info')
+                                        .addClass('text-warning');
+                                } else {
+                                    qtyInput.addClass('is-invalid').removeClass('is-valid');
+                                    validationMsg.html(response.message)
+                                        .removeClass('text-muted text-success text-warning text-info')
+                                        .addClass('text-danger');
+                                }
+                            } else {
+                                addBtn.prop('disabled', true);
+                                qtyInput.addClass('is-invalid').removeClass('is-valid');
+                                validationMsg.html(`❌ ${response.message}`)
+                                    .removeClass('text-muted text-success text-warning text-info')
+                                    .addClass('text-danger');
+                            }
+                        }
+                    },
+                    error: function() {
+                        $('#addItemToReceiptBtn').prop('disabled', true);
+                        $('#newItemQty').addClass('is-invalid').removeClass('is-valid');
+                        $('#qtyValidationMsg').html('❌ حدث خطأ أثناء التحقق')
+                            .removeClass('text-muted text-success text-warning text-info')
+                            .addClass('text-danger');
+                    }
+                });
+            }
+
+            // إضافة المادة للوصل
+            $('#addItemToReceiptBtn').click(function() {
+                if (!currentItemData) return;
+
+                const receiptNo = $('#currentReceiptNo').val();
+                const quantity = parseFloat($('#newItemQty').val());
+
+                if (!quantity || quantity <= 0) {
+                    showAlert('يرجى إدخال كمية صحيحة', 'warning');
+                    return;
+                }
+
+                if (!confirm('هل أنت متأكد من إضافة هذه المادة للوصل؟')) {
+                    return;
+                }
+
+                const btn = $(this);
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الإضافة...');
+
+                $.ajax({
+                    url: '/Supplier/AddItemToExistingReceipt',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        receiptNo: receiptNo,
+                        itemCode: currentItemData.itemCode,
+                        quantity: quantity,
+                        salePrice: currentItemData.itemSalePrice,
+                        aqabaPrice: currentItemData.itemAqabaPrice
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            showAlert(response.message, 'success');
+
+                            // إعادة تحميل الوصل
+                            setTimeout(function() {
+                                location.reload();
+                            }, 1500);
+                        } else {
+                            showAlert(response.message, 'error');
+                            btn.prop('disabled', false).html('<i class="fas fa-plus"></i> إضافة المادة');
+                        }
+                    },
+                    error: function(xhr) {
+                        let errorMsg = 'حدث خطأ أثناء إضافة المادة';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            errorMsg = xhr.responseJSON.message;
+                        }
+                        showAlert(errorMsg, 'error');
+                        btn.prop('disabled', false).html('<i class="fas fa-plus"></i> إضافة المادة');
+                    }
+                });
+            });
+
+            // إعادة التعيين
+            $('#resetAddItemForm').click(function() {
+                resetAddItemForm();
+            });
+
+            function resetAddItemForm() {
+                $('#addNewItemForm')[0].reset();
+                $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').hide();
+                $('#fetchItemBtn').prop('disabled', true);
+                $('#newItemCode').removeClass('is-valid is-invalid');
+                $('#newItemQty').removeClass('is-valid is-invalid');
+                currentItemData = null;
+                $('#newItemCode').focus();
+            }
+
+            // Enter في حقل الكمية
+            $('#newItemQty').keypress(function(e) {
+                if (e.which === 13 && !$('#addItemToReceiptBtn').prop('disabled')) {
+                    $('#addItemToReceiptBtn').click();
+                }
+            });
+
+            // التركيز التلقائي على حقل رقم المادة
+            setTimeout(() => $('#newItemCode').focus(), 500);
+        });
+    </script>
+    <script>
+        function confirmDelete(itemCode, receiptNo) {
+                if (confirm('هل أنت متأكد من حذف هذه المادة؟\n\nرقم المادة: ' + itemCode + '\nرقم الوصل: ' + receiptNo)) {
+                    deleteItem(itemCode, receiptNo);
+                }
+            }
+
+            function deleteItem(itemCode, receiptNo) {
+                const btn = $('button[data-code="' + itemCode + '"][data-receipt="' + receiptNo + '"].deleteItemBtn');
+                const originalHtml = btn.html();
 
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحذف...');
 
                 $.ajax({
-                    url: '/Supplier/DeleteReceipt',
-                    method: 'POST',
-                    data: { receiptNo: receiptNo, rid: rid },
-                    success: function (response) {
-                        if (response.success) {
-                            showAlert(response.message, 'success');
-                            $('#itemsContainer').fadeOut();
-                        } else {
-                            showAlert(response.message, 'error');
-                        }
-                    },
-                    error: function () {
-                        showAlert('حدث خطأ أثناء حذف الوصل', 'error');
-                    },
-                    complete: function () {
-                        btn.prop('disabled', false).html('حذف الوصل');
-                    }
-                });
-            });
-        }
-
-        // 👇 زر حفظ وطباعة الفاتورة - بدون الحاجة لحقل المستودع
-        if ($('#saveAndPrintInvoiceBtn').length > 0) {
-            $('#saveAndPrintInvoiceBtn').click(function () {
-                const receiptNo = $(this).data('receipt');
-                const marketCode = $(this).data('market');
-                const storeNo = $(this).data('store'); // 👈 جلب رقم المستودع من data attribute
-                const btn = $(this);
-
-                if (!marketCode) {
-                    showAlert('خطأ: رمز السوق غير موجود', 'error');
-                    return;
-                }
-
-                if (!storeNo) {
-                    showAlert('خطأ: رقم المستودع غير موجود', 'error');
-                    return;
-                }
-
-                // التحقق من إدخال تاريخ الانتهاء لجميع المواد
-                let allDatesValid = true;
-                let missingDateItem = '';
-
-                @* $('.expiryDateInput').each(function() {
-                    if (!$(this).val() || $(this).val().trim() === '') {
-                        allDatesValid = false;
-                        missingDateItem = $(this).data('code');
-                        return false;
-                    }
-                }); *@
-
-                @* if (!allDatesValid) {
-                    showAlert('الرجاء تحديد تاريخ انتهاء المادة: ' + missingDateItem, 'error');
-                    $('.expiryDateInput[data-code="' + missingDateItem + '"]').focus();
-                    return;
-                } *@
-
-                if (!confirm("هل أنت متأكد من حفظ وطباعة الفاتورة؟\n\n⚠️ ملاحظة: بعد التحويل لن تتمكن من التعديل على الوصل")) {
-                    return;
-                }
-
-                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...');
-
-                // جمع بيانات تواريخ الانتهاء
-                const expiryDates = {};
-                $('.expiryDateInput').each(function() {
-                    const itemCode = $(this).data('code');
-                    const expiryDate = $(this).val();
-                    expiryDates[itemCode] = expiryDate;
-                });
-
-                $.ajax({
-                    url: '/Supplier/SaveAndPrintInvoice',
-                    method: 'POST',
+                    url: '/Supplier/DeleteReceiptItem',
+                    type: 'POST',
                     data: {
-                        receiptNo: receiptNo,
-                        marketCode: marketCode,
-                        storeNo: storeNo, // 👈 استخدام القيمة من data attribute
-                        expiryDates: JSON.stringify(expiryDates)
+                        itemCode: itemCode,
+                        receiptNo: receiptNo
                     },
-                    success: function (response) {
+                    success: function(response) {
                         if (response.success) {
-                            showAlert(response.message, 'success');
+                            showAlert('تم حذف المادة بنجاح', 'success');
 
-                            if (response.printUrl) {
-                                const printWindow = window.open('', 'printInvoice', 'width=900,height=700,scrollbars=yes,resizable=yes');
+                            // حذف الصف من الجدول مع تأثير بصري
+                            btn.closest('tr').fadeOut(400, function() {
+                                $(this).remove();
 
-                                if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
-                                    showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة لطباعة الفاتورة', 'warning');
-
-                                    setTimeout(function() {
-                                        if (confirm('هل تريد فتح صفحة الطباعة في نافذة جديدة؟')) {
-                                            window.location.href = response.printUrl;
-                                        } else {
-                                            location.reload();
-                                        }
-                                    }, 1000);
-                                } else {
-                                    printWindow.document.write(`
-                                        <!DOCTYPE html>
-                                        <html>
-                                        <head>
-                                            <meta charset="UTF-8">
-                                            <title>جاري التحميل...</title>
-                                            <style>
-                                                body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; background: #f5f5f5; }
-                                                .loader { text-align: center; }
-                                                .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
-                                                @@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                                h2 { color: #333; margin: 10px 0; }
-                                                p { color: #666; }
-                                            </style>
-                                        </head>
-                                        <body>
-                                            <div class="loader">
-                                                <div class="spinner"></div>
-                                                <h2>جاري تحميل الفاتورة...</h2>
-                                                <p>الرجاء الانتظار</p>
-                                            </div>
-                                        </body>
-                                        </html>
-                                    `);
-                                    printWindow.document.close();
-
-                                    setTimeout(function() {
-                                        printWindow.location.href = response.printUrl;
-                                    }, 500);
-
+                                // التحقق إذا لم يتبقى أي صفوف
+                                if ($('tbody tr').length === 0) {
                                     setTimeout(function() {
                                         location.reload();
-                                    }, 3000);
+                                    }, 1000);
                                 }
-                            } else {
-                                setTimeout(function() {
-                                    location.reload();
-                                }, 2000);
-                            }
+                            });
                         } else {
-                            showAlert(response.message || 'حدث خطأ أثناء الحفظ', 'error');
+                            showAlert('فشل حذف المادة: ' + (response.message || 'خطأ غير معروف'), 'error');
+                            btn.prop('disabled', false).html(originalHtml);
                         }
                     },
-                    error: function (xhr, status, error) {
-                        let errorMsg = 'حدث خطأ أثناء حفظ الفاتورة';
-
+                    error: function(xhr, status, error) {
+                        let errorMsg = 'حدث خطأ أثناء الحذف';
                         if (xhr.responseJSON && xhr.responseJSON.message) {
                             errorMsg = xhr.responseJSON.message;
                         }
-
                         showAlert(errorMsg, 'error');
-                    },
-                    complete: function () {
-                        btn.prop('disabled', false).html('<i class="fas fa-save"></i> <i class="fas fa-print"></i> حفظ وطباعة الفاتورة');
+                        btn.prop('disabled', false).html(originalHtml);
+                    }
+                });
+            }
+    </script>
+    <script>
+        // حماية من التلاعب بالحقول المخفية
+        (function() {
+            const originalStoreNo = '@@firstReceipt.StoreNo';
+            const originalMarketCode = '@marketCode';
+
+            // مراقبة التغييرات على الحقول المخفية
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+                        const element = mutation.target;
+                        if (element.id === 'hiddenStoreNumber' || element.id === 'currentStoreNo') {
+                            if (element.value !== originalStoreNo) {
+                                console.warn('⚠️ محاولة تغيير المستودع - تم منعها');
+                                element.value = originalStoreNo;
+                            }
+                        }
                     }
                 });
             });
+
+            // مراقبة الحقول المخفية
+            const hiddenStore = document.getElementById('hiddenStoreNumber');
+            const currentStore = document.getElementById('currentStoreNo');
+
+            if (hiddenStore) observer.observe(hiddenStore, { attributes: true });
+            if (currentStore) observer.observe(currentStore, { attributes: true });
+
+            // منع التلاعب بـ data attributes
+            Object.freeze($('#saveAndPrintInvoiceBtn').data());
+        })();
+    </script>
+    <style>
+        #addNewItemForm .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
         }
 
-        // التحقق من صحة البيانات أثناء الكتابة
-        $('.qtyInput').on('input', function() {
-            const value = $(this).val();
-            $(this).removeClass('is-valid is-invalid');
-
-            if (isValidInteger(value)) {
-                const intValue = parseInt(value);
-                if (intValue > 999999) {
-                    $(this).addClass('is-invalid');
-                } else {
-                    $(this).addClass('is-valid');
-                }
-            } else {
-                $(this).addClass('is-invalid');
-            }
-        });
-
-        // منع إدخال أي شيء عدا الأرقام
-        $('.qtyInput').on('keypress', function(e) {
-            const char = String.fromCharCode(e.which);
-            if (!/[0-9]/.test(char) && e.which !== 8 && e.which !== 0 && e.which !== 13) {
-                e.preventDefault();
-                return false;
-            }
-        });
-
-        $('.qtyInput').keypress(function(e) {
-            if (e.which === 13) {
-                const itemCode = $(this).data('code');
-                const receiptNo = $(this).data('receipt');
-                $('.saveQtyBtn[data-code="' + itemCode + '"][data-receipt="' + receiptNo + '"]').click();
-            }
-        });
-
-        $('<style>')
-            .prop('type', 'text/css')
-            .html(`
-                .qtyInput.is-valid, .expiryDateInput.is-valid {
-                    border-color: #198754 !important;
-                    box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25) !important;
-                }
-                .qtyInput.is-invalid, .expiryDateInput.is-invalid {
-                    border-color: #dc3545 !important;
-                    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
-                }
-                .saveQtyBtn:disabled {
-                    opacity: 0.65;
-                    cursor: not-allowed;
-                }
-                .table tr:hover {
-                    background-color: rgba(0,0,0,0.05);
-                }
-                .expiryDateInput {
-                    min-width: 150px;
-                }
-            `)
-            .appendTo('head');
-    });
-
-    function showAlert(message, type) {
-        const alertTypes = {
-            'success': 'alert-success',
-            'error': 'alert-danger',
-            'warning': 'alert-warning',
-            'info': 'alert-info'
-        };
-
-        const alertClass = alertTypes[type] || 'alert-info';
-        const icons = {
-            'success': 'fas fa-check-circle',
-            'error': 'fas fa-exclamation-triangle',
-            'warning': 'fas fa-exclamation-circle',
-            'info': 'fas fa-info-circle'
-        };
-
-        const icon = icons[type] || 'fas fa-info-circle';
-
-        const alertHtml = `
-            <div class="alert ${alertClass} alert-dismissible fade show" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
-                <i class="${icon}"></i> ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        `;
-
-        $('.alert:not(h2)').remove();
-        $('body').prepend(alertHtml);
-
-        setTimeout(function() {
-            $('.alert.alert-dismissible').fadeOut('slow', function() {
-                $(this).remove();
-            });
-        }, 5000);
-    }
-</script>
-<script>
-    $(document).ready(function() {
-        let currentItemData = null;
-        let validationTimeout = null;
-
-        // السماح بأرقام فقط في حقل رقم المادة
-        $('#newItemCode').on('input', function() {
-            let value = $(this).val().replace(/\D/g, '');
-            if (value.length > 8) value = value.substring(0, 8);
-            $(this).val(value);
-
-            // تفعيل زر الجلب عند إدخال 8 أرقام
-            if (value.length === 8) {
-                $('#fetchItemBtn').prop('disabled', false);
-            } else {
-                $('#fetchItemBtn').prop('disabled', true);
-            }
-        });
-
-        // جلب البيانات عند الضغط على Enter
-        $('#newItemCode').keypress(function(e) {
-            if (e.which === 13 && !$('#fetchItemBtn').prop('disabled')) {
-                e.preventDefault();
-                $('#fetchItemBtn').click();
-            }
-        });
-
-        // جلب تفاصيل المادة
-        $('#fetchItemBtn').click(function() {
-            const itemCode = $('#newItemCode').val().trim();
-
-            if (itemCode.length !== 8) {
-                showAlert('يجب إدخال 8 أرقام', 'warning');
-                return;
-            }
-
-            const btn = $(this);
-            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الجلب...');
-
-            // جلب البيانات المخفية
-            const receiptNo = $('#currentReceiptNo').val();
-            const storeNo = $('#currentStoreNo').val();
-            const marketNo = $('#currentMarketNo').val();
-
-            $.ajax({
-                url: '/Supplier/GetItemDetailsForReceipt',
-                method: 'POST',
-                data: {
-                    itemCode: itemCode,
-                    receiptNo: receiptNo,
-                    storeNo: storeNo,
-                    marketNo: marketNo
-                },
-                success: function(response) {
-                    if (response.success) {
-                        currentItemData = response.data;
-                        displayItemData(response.data);
-
-                        // إظهار الأقسام المخفية
-                        $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
-
-                        // التركيز على حقل الكمية
-                        setTimeout(() => $('#newItemQty').focus(), 100);
-
-                        showAlert('تم جلب بيانات المادة بنجاح', 'success');
-                    } else {
-                        showAlert(response.message, 'error');
-                        resetAddItemForm();
-                    }
-                },
-                error: function(xhr) {
-                    let errorMsg = 'حدث خطأ أثناء جلب بيانات المادة';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errorMsg = xhr.responseJSON.message;
-                    }
-                    showAlert(errorMsg, 'error');
-                },
-                complete: function() {
-                    btn.prop('disabled', false).html('<i class="fas fa-search"></i> جلب البيانات');
-                }
-            });
-        });
-
-        // عرض بيانات المادة
-        function displayItemData(data) {
-            $('#displayItemName').text(data.itemName);
-            $('#displayAvailableQty').text(parseFloat(data.trnBqty).toFixed(2));
-            $('#displaySalePrice').text(parseFloat(data.itemSalePrice).toFixed(3));
-            $('#displayAqabaPrice').text(parseFloat(data.itemAqabaPrice).toFixed(3));
-            $('#displayCarton').text(parseFloat(data.trnCap).toFixed(2));
-            $('#displayAgreement').text(data.agreementDesc || 'غير محدد');
-            $('#displayItemType').text(data.itemType || 'مادة عادية');
-
-            // تاريخ الانتهاء
-            if (data.trnExdate && data.trnExdate !== '0001-01-01') {
-                const exDate = new Date(data.trnExdate);
-                const now = new Date();
-                const daysUntilExpiry = Math.floor((exDate - now) / (1000 * 60 * 60 * 24));
-
-                if (daysUntilExpiry < 0) {
-                    $('#displayExpiryDate').removeClass('bg-secondary bg-success bg-warning')
-                        .addClass('bg-danger').text('منتهي: ' + exDate.toLocaleDateString('ar'));
-                } else if (daysUntilExpiry <= 30) {
-                    $('#displayExpiryDate').removeClass('bg-secondary bg-success bg-danger')
-                        .addClass('bg-warning').text('قريب الانتهاء: ' + exDate.toLocaleDateString('ar'));
-                } else {
-                    $('#displayExpiryDate').removeClass('bg-secondary bg-warning bg-danger')
-                        .addClass('bg-success').text('صالح: ' + exDate.toLocaleDateString('ar'));
-                }
-            } else {
-                $('#displayExpiryDate').removeClass('bg-success bg-warning bg-danger')
-                    .addClass('bg-secondary').text('غير محدد');
-            }
-
-            // تعيين الحد الأقصى للكمية
-            $('#newItemQty').attr('max', data.trnBqty);
+        #addNewItemForm .form-control.is-valid {
+            border-color: #198754 !important;
+            box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25) !important;
         }
 
-        // التحقق من الكمية عند الإدخال
-        $('#newItemQty').on('input', function() {
-            const quantity = parseFloat($(this).val()) || 0;
-
-            // مسح التايمر السابق
-            if (validationTimeout) {
-                clearTimeout(validationTimeout);
-            }
-
-            $(this).removeClass('is-valid is-invalid');
-            $('#addItemToReceiptBtn').prop('disabled', true);
-            $('#qtyValidationMsg').removeClass('text-success text-danger text-warning').addClass('text-muted');
-
-            if (quantity <= 0) {
-                $('#qtyValidationMsg').text('يرجى إدخال كمية صحيحة');
-                return;
-            }
-
-            $('#qtyValidationMsg').html('<i class="fas fa-spinner fa-spin"></i> جاري التحقق...')
-                .removeClass('text-muted').addClass('text-info');
-
-            // تأخير التحقق
-            validationTimeout = setTimeout(() => {
-                validateNewItemQuantity(quantity);
-            }, 800);
-        });
-
-        // التحقق من الكمية
-        function validateNewItemQuantity(quantity) {
-            if (!currentItemData) return;
-
-            const storeNo = $('#currentStoreNo').val();
-            const marketNo = $('#currentMarketNo').val();
-
-            $.ajax({
-                url: '/Supplier/ValidateQuantity',
-                method: 'POST',
-                data: {
-                    itemCode: currentItemData.itemCode,
-                    quantity: quantity,
-                    supplierNo: currentItemData.supplierId.toString(), // رقم الشركة من البيانات المجلوبة
-                    storeNo: storeNo,
-                    marketNo: marketNo,
-                    trnExdate: currentItemData.trnExdate
-                },
-                success: function(response) {
-                    const qtyInput = $('#newItemQty');
-                    const validationMsg = $('#qtyValidationMsg');
-                    const addBtn = $('#addItemToReceiptBtn');
-
-                    if (response.isValid) {
-                        addBtn.prop('disabled', false);
-                        qtyInput.addClass('is-valid').removeClass('is-invalid');
-
-                        let infoText = `✓ تم التحقق`;
-                        if (response.capCount > 0) {
-                            infoText += ` - عدد الكراتين: ${response.capCount}`;
-                        }
-
-                        validationMsg.html(infoText)
-                            .removeClass('text-muted text-danger text-warning text-info')
-                            .addClass('text-success');
-                    } else {
-                        if (response.clearFields) {
-                            qtyInput.val('').removeClass('is-valid is-invalid');
-                            validationMsg.html('❌ ' + response.message)
-                                .removeClass('text-muted text-success text-warning text-info')
-                                .addClass('text-danger');
-                        } else if (response.needsConfirmation) {
-                            if (confirm(`${response.message}\nهل تريد المتابعة؟`)) {
-                                addBtn.prop('disabled', false);
-                                qtyInput.addClass('is-valid').removeClass('is-invalid');
-                                validationMsg.html('✓ تم التأكيد')
-                                    .removeClass('text-muted text-success text-danger text-info')
-                                    .addClass('text-warning');
-                            } else {
-                                qtyInput.addClass('is-invalid').removeClass('is-valid');
-                                validationMsg.html(response.message)
-                                    .removeClass('text-muted text-success text-warning text-info')
-                                    .addClass('text-danger');
-                            }
-                        } else {
-                            addBtn.prop('disabled', true);
-                            qtyInput.addClass('is-invalid').removeClass('is-valid');
-                            validationMsg.html(`❌ ${response.message}`)
-                                .removeClass('text-muted text-success text-warning text-info')
-                                .addClass('text-danger');
-                        }
-                    }
-                },
-                error: function() {
-                    $('#addItemToReceiptBtn').prop('disabled', true);
-                    $('#newItemQty').addClass('is-invalid').removeClass('is-valid');
-                    $('#qtyValidationMsg').html('❌ حدث خطأ أثناء التحقق')
-                        .removeClass('text-muted text-success text-warning text-info')
-                        .addClass('text-danger');
-                }
-            });
+        #addNewItemForm .form-control.is-invalid {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25) !important;
         }
 
-        // إضافة المادة للوصل
-        $('#addItemToReceiptBtn').click(function() {
-            if (!currentItemData) return;
-
-            const receiptNo = $('#currentReceiptNo').val();
-            const quantity = parseFloat($('#newItemQty').val());
-
-            if (!quantity || quantity <= 0) {
-                showAlert('يرجى إدخال كمية صحيحة', 'warning');
-                return;
-            }
-
-            if (!confirm('هل أنت متأكد من إضافة هذه المادة للوصل؟')) {
-                return;
-            }
-
-            const btn = $(this);
-            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الإضافة...');
-
-            $.ajax({
-                url: '/Supplier/AddItemToExistingReceipt',
-                method: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify({
-                    receiptNo: receiptNo,
-                    itemCode: currentItemData.itemCode,
-                    quantity: quantity,
-                    salePrice: currentItemData.itemSalePrice,
-                    aqabaPrice: currentItemData.itemAqabaPrice
-                }),
-                success: function(response) {
-                    if (response.success) {
-                        showAlert(response.message, 'success');
-
-                        // إعادة تحميل الوصل
-                        setTimeout(function() {
-                            location.reload();
-                        }, 1500);
-                    } else {
-                        showAlert(response.message, 'error');
-                        btn.prop('disabled', false).html('<i class="fas fa-plus"></i> إضافة المادة');
-                    }
-                },
-                error: function(xhr) {
-                    let errorMsg = 'حدث خطأ أثناء إضافة المادة';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errorMsg = xhr.responseJSON.message;
-                    }
-                    showAlert(errorMsg, 'error');
-                    btn.prop('disabled', false).html('<i class="fas fa-plus"></i> إضافة المادة');
-                }
-            });
-        });
-
-        // إعادة التعيين
-        $('#resetAddItemForm').click(function() {
-            resetAddItemForm();
-        });
-
-        function resetAddItemForm() {
-            $('#addNewItemForm')[0].reset();
-            $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').hide();
-            $('#fetchItemBtn').prop('disabled', true);
-            $('#newItemCode').removeClass('is-valid is-invalid');
-            $('#newItemQty').removeClass('is-valid is-invalid');
-            currentItemData = null;
-            $('#newItemCode').focus();
+        .card-header h5 {
+            margin: 0;
         }
 
-        // Enter في حقل الكمية
-        $('#newItemQty').keypress(function(e) {
-            if (e.which === 13 && !$('#addItemToReceiptBtn').prop('disabled')) {
-                $('#addItemToReceiptBtn').click();
-            }
-        });
-
-        // التركيز التلقائي على حقل رقم المادة
-        setTimeout(() => $('#newItemCode').focus(), 500);
-    });
-</script>
-<script>
-    function confirmDelete(itemCode, receiptNo) {
-            if (confirm('هل أنت متأكد من حذف هذه المادة؟\n\nرقم المادة: ' + itemCode + '\nرقم الوصل: ' + receiptNo)) {
-                deleteItem(itemCode, receiptNo);
-            }
+        #itemDetailsSection {
+            animation: slideDown 0.3s ease;
         }
 
-        function deleteItem(itemCode, receiptNo) {
-            const btn = $('button[data-code="' + itemCode + '"][data-receipt="' + receiptNo + '"].deleteItemBtn');
-            const originalHtml = btn.html();
+        @@keyframes slideDown {
+            from
 
-            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحذف...');
-
-            $.ajax({
-                url: '/Supplier/DeleteReceiptItem',
-                type: 'POST',
-                data: {
-                    itemCode: itemCode,
-                    receiptNo: receiptNo
-                },
-                success: function(response) {
-                    if (response.success) {
-                        showAlert('تم حذف المادة بنجاح', 'success');
-
-                        // حذف الصف من الجدول مع تأثير بصري
-                        btn.closest('tr').fadeOut(400, function() {
-                            $(this).remove();
-
-                            // التحقق إذا لم يتبقى أي صفوف
-                            if ($('tbody tr').length === 0) {
-                                setTimeout(function() {
-                                    location.reload();
-                                }, 1000);
-                            }
-                        });
-                    } else {
-                        showAlert('فشل حذف المادة: ' + (response.message || 'خطأ غير معروف'), 'error');
-                        btn.prop('disabled', false).html(originalHtml);
-                    }
-                },
-                error: function(xhr, status, error) {
-                    let errorMsg = 'حدث خطأ أثناء الحذف';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errorMsg = xhr.responseJSON.message;
-                    }
-                    showAlert(errorMsg, 'error');
-                    btn.prop('disabled', false).html(originalHtml);
-                }
-            });
+        {
+            opacity: 0;
+            transform: translateY(-10px);
         }
-</script>
-<script>
-    // حماية من التلاعب بالحقول المخفية
-    (function() {
-        const originalStoreNo = '@@firstReceipt.StoreNo';
-        const originalMarketCode = '@marketCode';
 
-        // مراقبة التغييرات على الحقول المخفية
-        const observer = new MutationObserver(function(mutations) {
-            mutations.forEach(function(mutation) {
-                if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
-                    const element = mutation.target;
-                    if (element.id === 'hiddenStoreNumber' || element.id === 'currentStoreNo') {
-                        if (element.value !== originalStoreNo) {
-                            console.warn('⚠️ محاولة تغيير المستودع - تم منعها');
-                            element.value = originalStoreNo;
-                        }
-                    }
-                }
-            });
-        });
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-        // مراقبة الحقول المخفية
-        const hiddenStore = document.getElementById('hiddenStoreNumber');
-        const currentStore = document.getElementById('currentStoreNo');
+        }
 
-        if (hiddenStore) observer.observe(hiddenStore, { attributes: true });
-        if (currentStore) observer.observe(currentStore, { attributes: true });
+        #displayItemName {
+            font-weight: bold;
+            color: #0d6efd;
+        }
 
-        // منع التلاعب بـ data attributes
-        Object.freeze($('#saveAndPrintInvoiceBtn').data());
-    })();
-</script>
-<style>
-    #addNewItemForm .form-control:focus {
-        border-color: #0d6efd;
-        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-    }
-
-    #addNewItemForm .form-control.is-valid {
-        border-color: #198754 !important;
-        box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25) !important;
-    }
-
-    #addNewItemForm .form-control.is-invalid {
-        border-color: #dc3545 !important;
-        box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25) !important;
-    }
-
-    .card-header h5 {
-        margin: 0;
-    }
-
-    #itemDetailsSection {
-        animation: slideDown 0.3s ease;
-    }
-
-    @@keyframes slideDown {
-        from
-
-    {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    }
-
-    #displayItemName {
-        font-weight: bold;
-        color: #0d6efd;
-    }
-
-    .badge {
-        font-size: 0.9rem;
-        padding: 0.35em 0.65em;
-    }
-</style>
+        .badge {
+            font-size: 0.9rem;
+            padding: 0.35em 0.65em;
+        }
+    </style>
