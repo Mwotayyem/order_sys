@@ -1560,7 +1560,7 @@ WHERE RECIPT_NO = :receiptNo";
                                 string currentVoucher = reader["HIS_VOUCHER"]?.ToString() ?? "";
 
                                 // التحقق إذا كان البحث بواسطة رقم فاتورة محدد وكانت بتاريخ سابق
-                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-2))
+                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-4))
                                 {
                                     hasOldInvoice = true;
                                     oldInvoiceDate = invoiceDate.ToString("yyyy-MM-dd");
@@ -2063,20 +2063,20 @@ WHERE RECIPT_NO = :receiptNo";
                             {
                                 results.Add(new InvoiceReportViewModel
                                 {
-                                    Voucher = reader["HIS_VOUCHER"]?.ToString(),
-                                    CompanyName = reader["COMP_NAME"]?.ToString(),
-                                    MarketName = reader["MARKET_NAME"]?.ToString(),
-                                    EnterDate = reader["HIS_ENTER_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["HIS_ENTER_DATE"]),
-                                    TotalPrice = reader["TOTAL_PRICE"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TOTAL_PRICE"]),
-                                    InvoiceType = reader["INVOICE_TYPE"]?.ToString(),
-                                    ReceiptNo = reader["RECEIPT_NO"]?.ToString(),
-                                    ReceiptStatus = reader["RECEIPT_FLAG"] == DBNull.Value ? "-" :
-                                                    reader["RECEIPT_FLAG"].ToString() == "1" ? "مطبوع" :
-                                                    reader["RECEIPT_FLAG"].ToString() == "2" ? "محول إلى فاتورة" :
-                                                    reader["RECEIPT_FLAG"].ToString() == "3" ? "ملغي" : "-",
-                                    ReceiptEnterDate = reader["ENT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["ENT_DATE"]),
-                                    ReceiptPrintDate = reader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(reader["PRINT_DATE"]),
-                                    ReceiptNotes = reader["NOTES"]?.ToString()
+                                    // الأعمدة الثلاثة الأولى NULL
+                                    ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
+                                    ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
+                                    ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
+
+                                    // الأعمدة الحقيقية
+                                    Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
+                                    CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
+                                    MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
+                                    EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
+                                    TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
+                                    InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
+                                    ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
+                                    ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
                                 });
                             }
                         }
