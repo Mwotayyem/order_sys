@@ -67,6 +67,17 @@
                     </td>
                 </tr>
             }
+            @{
+                var totalInvoices = Model.Count;
+                var totalSum = Model.Sum(x => x.TotalPrice);
+            }
+
+            <tr class="table-warning fw-bold">
+                <td colspan="2">عدد الفواتير: @totalInvoices</td>
+                <td colspan="2">مجموع الإجمالي: @totalSum</td>
+                <td colspan="4"></td>
+            </tr>
+
         </tbody>
     </table>
     <!-- Modal لعرض مواد الفاتورة -->

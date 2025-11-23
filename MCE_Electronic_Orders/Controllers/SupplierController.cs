@@ -1558,16 +1558,16 @@ WHERE RECIPT_NO = :receiptNo";
                                     : DateTime.MinValue;
 
                                 string currentVoucher = reader["HIS_VOUCHER"]?.ToString() ?? "";
+                                int maxOldDays = _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxOldInvoiceDays");
 
-                                // التحقق إذا كان البحث بواسطة رقم فاتورة محدد وكانت بتاريخ سابق
-                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-4))
+                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-maxOldDays))
                                 {
                                     hasOldInvoice = true;
                                     oldInvoiceDate = invoiceDate.ToString("yyyy-MM-dd");
                                     oldInvoiceVoucher = currentVoucher;
-                                    // لا نضيف الفاتورة للقائمة
                                     continue;
                                 }
+
 
                                 // إضافة الفاتورة إذا كانت بتاريخ اليوم
                                 invoices.Add(new
