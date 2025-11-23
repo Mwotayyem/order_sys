@@ -1318,10 +1318,10 @@ WHERE RECIPT_NO = :receiptNo";
                     await conn.OpenAsync();
 
                     string validateQuery = @"
-          SELECT STORE, RECIPT_FLAG, RECIPT_NO
-          FROM BRANCHES.RECIPTS_MASTER
-          WHERE RECIPT_NO = :receiptNo
-          AND ROWNUM = 1";
+    SELECT STORE, RECIPT_FLAG, RECIPT_NO
+    FROM BRANCHES.RECIPTS_MASTER
+    WHERE RECIPT_NO = :receiptNo
+    AND ROWNUM = 1";
 
                     using (var validateCmd = new OracleCommand(validateQuery, conn))
                     {
@@ -1379,6 +1379,61 @@ WHERE RECIPT_NO = :receiptNo";
                                         });
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // ============================================
+                    // 4.5. فحص الأسعار قبل التحويل 🆕
+                    // ============================================
+                    string priceCheckQuery = @"
+    SELECT 
+        rd.ITEM_CODE,
+        rd.ITEM_SALE_PRICE AS RECEIPT_PRICE,
+        ms.MSS_PRICE AS MASTER_PRICE,
+        ms.MSS_STORE AS MASTER_STORE,
+        rm.STORE AS RECEIPT_STORE
+    FROM BRANCHES.RECIPTS_DTL rd
+    INNER JOIN BRANCHES.RECIPTS_MASTER rm 
+        ON rd.RECIPT_NO = rm.RECIPT_NO
+    LEFT JOIN ARMYINV.MASTER_STORE ms 
+        ON rd.ITEM_CODE = ms.MSS_STNO 
+        AND rm.STORE = ms.MSS_STORE
+    WHERE rd.RECIPT_NO = :receiptNo
+    AND (rd.ITEM_SALE_PRICE != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
+
+                    using (var priceCheckCmd = new OracleCommand(priceCheckQuery, conn))
+                    {
+                        priceCheckCmd.Parameters.Add("receiptNo", OracleDbType.Varchar2).Value = receiptNo;
+
+                        using (var priceReader = await priceCheckCmd.ExecuteReaderAsync())
+                        {
+                            var priceErrors = new List<string>();
+
+                            while (await priceReader.ReadAsync())
+                            {
+                                string itemCode = priceReader["ITEM_CODE"]?.ToString();
+                                decimal receiptPrice = Convert.ToDecimal(priceReader["RECEIPT_PRICE"]);
+
+                                if (priceReader["MASTER_PRICE"] == DBNull.Value)
+                                {
+                                    priceErrors.Add($"المادة رقم ({itemCode}) غير موجودة في جدول الأسعار الرئيسي");
+                                }
+                                else
+                                {
+                                    decimal masterPrice = Convert.ToDecimal(priceReader["MASTER_PRICE"]);
+                                    priceErrors.Add($"المادة رقم ({itemCode}): سعر الوصل {receiptPrice} لا يطابق السعر الرئيسي {masterPrice}");
+                                }
+                            }
+
+                            if (priceErrors.Count > 0)
+                            {
+                                string errorMessage = "⚠️ خطأ في الأسعار:\n" + string.Join("\n", priceErrors);
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = errorMessage
+                                });
                             }
                         }
                     }
