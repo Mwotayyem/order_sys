@@ -840,7 +840,7 @@
         }
 
         // دالة لتحميل الأسعار بشكل غير متزامن
-        async function loadItemPrices(itemCode) {
+             async function loadItemPrices(itemCode) {
             if (!itemCode) return;
 
             // إظهار اللودنج فقط للأسعار الجديدة
@@ -848,7 +848,13 @@
             document.getElementById('aqaba-branch-price-loading').style.display = 'inline-block';
 
             try {
-                const response = await fetch(`/ItemsController/GetItemPrices?itemCode=${encodeURIComponent(itemCode)}`);
+                const response = await fetch(`/Items/GetItemData?itemCode=${encodeURIComponent(itemCode)}`);
+
+                // ✅ التحقق من حالة الاستجابة
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
                 const data = await response.json();
 
                 if (data.success) {
@@ -857,9 +863,15 @@
                     document.getElementById('aqaba-branch-price-value').textContent = data.aqabaBranchPrice.toFixed(2);
                 } else {
                     console.error('Error loading prices:', data.message);
+                    // ✅ عرض قيم افتراضية في حالة الفشل
+                    document.getElementById('orion-price-value').textContent = '0.00';
+                    document.getElementById('aqaba-branch-price-value').textContent = '0.00';
                 }
             } catch (error) {
                 console.error('Error loading prices:', error);
+                // ✅ عرض قيم افتراضية في حالة الخطأ
+                document.getElementById('orion-price-value').textContent = '0.00';
+                document.getElementById('aqaba-branch-price-value').textContent = '0.00';
             } finally {
                 // إخفاء اللودنج
                 document.getElementById('orion-price-loading').style.display = 'none';

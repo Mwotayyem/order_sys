@@ -342,7 +342,7 @@
 
     </script>
     @section Scripts {
-        <script>
+      @*   <script>
             // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
             setInterval(function() {
                 fetch('/api/heartbeat')
@@ -353,7 +353,7 @@
                     })
                     .catch(error => console.error("خطأ في طلب الخفقان:", error));
             }, 5 * 60 * 1000); // 5 دقائق بالمللي ثانية
-        </script>
+        </script> *@
     }
     @*<script src="~/js/jquery-1.12.4.min.js"></script>*@
     <script src="~/js/jquery.validate.min.js"></script>

@@ -499,7 +499,7 @@
     // فحص إذا كان المستخدم مسجل دخول (عن طريق وجود عنصر العد التنازلي)
     var countdownElement = document.getElementById("sessionCountdown");
 
-    if (countdownElement) {
+@*     if (countdownElement) {
         var sessionTimeout = @((Context.Session.GetInt32("SessionTimeout") ?? 5) * 60); // الوقت بالثواني
         var countdownInterval; // Store reference to interval
 
@@ -531,7 +531,8 @@
         // Store the interval reference
         countdownInterval = setInterval(updateCountdown, 1000);
     }
-    @section Scripts {
+ *@   
+ @section Scripts {
                 <script>
                     // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
                     setInterval(function() {
