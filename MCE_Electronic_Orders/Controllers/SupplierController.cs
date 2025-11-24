@@ -1386,21 +1386,26 @@ WHERE RECIPT_NO = :receiptNo";
                     // ============================================
                     // 4.5. فحص الأسعار قبل التحويل 🆕
                     // ============================================
-                    string priceCheckQuery = @"
-    SELECT 
-        rd.ITEM_CODE,
-        rd.ITEM_SALE_PRICE AS RECEIPT_PRICE,
-        ms.MSS_PRICE AS MASTER_PRICE,
-        ms.MSS_STORE AS MASTER_STORE,
-        rm.STORE AS RECEIPT_STORE
-    FROM BRANCHES.RECIPTS_DTL rd
-    INNER JOIN BRANCHES.RECIPTS_MASTER rm 
-        ON rd.RECIPT_NO = rm.RECIPT_NO
-    LEFT JOIN ARMYINV.MASTER_STORE ms 
-        ON rd.ITEM_CODE = ms.MSS_STNO 
-        AND rm.STORE = ms.MSS_STORE
-    WHERE rd.RECIPT_NO = :receiptNo
-    AND (rd.ITEM_SALE_PRICE != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
+                    // نحدد الأعمدة والمستودع حسب السوق
+                    bool isAqabaMarket = marketCode == "507";
+                    string priceColumn = isAqabaMarket ? "rd.ITEM_AQABA_PRICE" : "rd.ITEM_SALE_PRICE";
+                    string masterStoreCondition = isAqabaMarket ? "33" : "rm.STORE";
+
+                    string priceCheckQuery = $@"
+SELECT 
+    rd.ITEM_CODE,
+    {priceColumn} AS RECEIPT_PRICE,
+    ms.MSS_PRICE AS MASTER_PRICE,
+    ms.MSS_STORE AS MASTER_STORE,
+    rm.STORE AS RECEIPT_STORE
+FROM BRANCHES.RECIPTS_DTL rd
+INNER JOIN BRANCHES.RECIPTS_MASTER rm 
+    ON rd.RECIPT_NO = rm.RECIPT_NO
+LEFT JOIN ARMYINV.MASTER_STORE ms 
+    ON rd.ITEM_CODE = ms.MSS_STNO 
+    AND ms.MSS_STORE = {masterStoreCondition}
+WHERE rd.RECIPT_NO = :receiptNo
+AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
                     using (var priceCheckCmd = new OracleCommand(priceCheckQuery, conn))
                     {
@@ -1437,7 +1442,6 @@ WHERE RECIPT_NO = :receiptNo";
                             }
                         }
                     }
-
                     // ============================================
                     // 5. استدعاء البروسيجر
                     // ============================================
