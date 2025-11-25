@@ -649,7 +649,7 @@
                     {
                         <tr>
                             <td colspan="2">
-                                <div class="alert">لا يوجد معلومات في جدول الصرف</div>
+                                <div class="alert"> معلومات  جدول الصرف</div>
                             </td>
                         </tr>
                     }
@@ -927,7 +927,7 @@
                 const data = await response.json();
 
                 if (data.success && data.data && data.data.length > 0) {
-                    let html = '<table><tr><th style="background-color: #e9f0f5;">J_LINLKNO</th><th style="background-color: #e9f0f5;">J_NNN</th><th style="background-color: #e9f0f5;">حالة المعاينة</th></tr>';
+                    let html = '<table><tr><th style="background-color: #e9f0f5;">رقم الاتفاقية</th><th style="background-color: #e9f0f5;">رقم التشغيلة</th><th style="background-color: #e9f0f5;">حالة المعاينة</th></tr>';
 
                     data.data.forEach(item => {
                         html += `<tr>
