@@ -126,11 +126,11 @@ namespace MCE_Electronic_Orders.Controllers
         }
         [HttpPost]
 
-        //public IActionResult ResetTimeout()
-        //{
-        //    HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
-        //    return Json(new { timeout = 480 });
-        //}
+        public IActionResult ResetTimeout()
+        {
+            HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
+            return Json(new { timeout = 480 });
+        }
         public async Task<IActionResult> Logout()
         {
             await signInManager.SignOutAsync();
@@ -182,18 +182,18 @@ namespace MCE_Electronic_Orders.Controllers
                 return AccessDenied();
             }
         }
-        //[Route("api/[controller]")]
-        //[ApiController]
-        //[Authorize]
-        //public class HeartbeatController : ControllerBase
-        //{
-        //    [HttpGet]
-        //    public IActionResult Get()
-        //    {
-        //        // يمكن إضافة أي منطق إضافي هنا مثل تسجيل آخر نشاط للمستخدم
-        //        return Ok(new { status = "alive" });
-        //    }
-        //}
+        [Route("api/[controller]")]
+        [ApiController]
+        [Authorize]
+        public class HeartbeatController : ControllerBase
+        {
+            [HttpGet]
+            public IActionResult Get()
+            {
+                // يمكن إضافة أي منطق إضافي هنا مثل تسجيل آخر نشاط للمستخدم
+                return Ok(new { status = "alive" });
+            }
+        }
         [AllowAnonymous]
         public async Task<IActionResult> LoginTwoStep(string email, string returnUrl)
         {
