@@ -305,11 +305,11 @@ namespace MCE_Electronic_Orders.Controllers
                     ModelState.AddModelError(error.Code, error.Description);
                 return View();
             }
-
+             
             return RedirectToAction("ResetPasswordConfirmation");
         }
 
-        public IActionResult ResetPasswordConfirmation() 
+        public IActionResult ResetPasswordConfirmation()  
         {
             return View();
         }
