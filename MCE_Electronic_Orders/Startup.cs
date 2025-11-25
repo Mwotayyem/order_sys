@@ -43,7 +43,7 @@ namespace MCE_Electronic_Orders
             services.Configure<FormOptions>(options =>
             {
                 options.ValueLengthLimit = int.MaxValue;
-                options.MultipartBodyLengthLimit = 104857600; // 100 MB
+                options.MultipartBodyLengthLimit = 524288000; // 500 MB - لدعم رفع كميات كبيرة من الصور
                 options.MultipartHeadersLengthLimit = int.MaxValue;
                 options.BufferBodyLengthLimit = int.MaxValue;
                 options.MemoryBufferThreshold = int.MaxValue;
@@ -53,7 +53,7 @@ namespace MCE_Electronic_Orders
             // إعداد Kestrel لدعم الملفات الكبيرة
             services.Configure<IISServerOptions>(options =>
             {
-                options.MaxRequestBodySize = 104857600; // 100 MB للـ IIS
+                options.MaxRequestBodySize = 524288000; // 500 MB للـ IIS
             });
             // ===== نهاية إعدادات رفع الملفات =====
 

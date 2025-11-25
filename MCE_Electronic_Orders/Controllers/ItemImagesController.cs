@@ -597,18 +597,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View("Create", itemImage);
         }
 
-
-
-        
-
-
-
-
-
-
-
-
-        // GET: ItemImages/Edit/5
+         // GET: ItemImages/Edit/5
         public async Task<IActionResult> Edit(long? id)
         {
             if (id == null)
