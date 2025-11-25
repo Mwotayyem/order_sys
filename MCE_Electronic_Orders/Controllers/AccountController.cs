@@ -309,7 +309,7 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("ResetPasswordConfirmation");
         }
 
-        public IActionResult ResetPasswordConfirmation()
+        public IActionResult ResetPasswordConfirmation() 
         {
             return View();
         }
