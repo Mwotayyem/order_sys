@@ -30,11 +30,11 @@
                             <ul class="navbar-nav mr-auto text-right">
 
                                 <!-- الصفحة الرئيسية - متاحة لجميع المستخدمين المسجلين -->
-                                <li class="nav-item active" style="font-weight:bold">
+                              @*   <li class="nav-item active" style="font-weight:bold">
                                     <a class="nav-link active" asp-controller="Home" asp-action="index">
                                         الصفحة الرئيسية
                                     </a>
-                                </li>
+                                </li> *@
                                 <!-- قائمة الطلبيات -->
                                 @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
                                 {
@@ -473,9 +473,9 @@
                 @Html.ActionLink("Hello " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage", style = "color: white;" })
                 <a class="btn btn-danger" href="/Account/Logout">تسجيل خروج</a>
 
-                <div id="sessionCountdown" style="background: bottom; color: white; padding: 5px; border-radius: 5px;">
+             @*    <div id="sessionCountdown" style="background: bottom; color: white; padding: 5px; border-radius: 5px;">
                     الوقت المتبقي للجلسة: 480 دقيقة
-                </div>
+                </div> *@
             }
         </div>
 

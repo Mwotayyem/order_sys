@@ -558,7 +558,24 @@
                     }
                 </div>
             </div>
-
+            <div class="item-section">
+                <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">جدول المستودعات</h3>
+                <div id="store-data-container">
+                    <div style="text-align: center; padding: 20px;">
+                        <span class="loading-spinner"></span>
+                        <p>جاري تحميل بيانات المستودعات...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="item-section">
+                <h3 style="text-align: center; background-color: dodgerblue; color: white; padding: 10px; margin: 0;">معلومات الصرف</h3>
+                <div id="moh-data-container">
+                    <div style="text-align: center; padding: 20px;">
+                        <span class="loading-spinner"></span>
+                        <p>جاري تحميل معلومات الصرف...</p>
+                    </div>
+                </div>
+            </div>
             <div class="item-section">
                 <h2 style="text-align: center;background-color: dodgerblue; color: white; padding: 10px; margin: 0;">معلومات المادة</h2>
                 <table>
@@ -638,28 +655,14 @@
                     }
                     <tr>
                         <td>تاريخ آخر صرف</td>
-                        <td>
-                            @if (Model.LastTransactionDate.HasValue)
-                            {
-                                @Model.LastTransactionDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
-                            }
-                            else
-                            {
-                                <span>لا يوجد سجل في الجدول</span>
-                            }
+                        <td data-last-transaction>
+                            <span class="loading-spinner"></span> جاري التحميل...
                         </td>
                     </tr>
                     <tr>
                         <td>تاريخ آخر بيع</td>
-                        <td>
-                            @if (Model.LastSaleDate.HasValue)
-                            {
-                                @Model.LastSaleDate.Value.ToString("dd/MM/yyyy hh:mm:ss tt", new System.Globalization.CultureInfo("ar-JO"))
-                            }
-                            else
-                            {
-                                <span>لا يوجد سجل بيع في النظام</span>
-                            }
+                        <td data-last-sale>
+                            <span class="loading-spinner"></span> جاري التحميل...
                         </td>
                     </tr>
                     <tr>
@@ -819,38 +822,42 @@
         </div>
     </div>
     <script>
+        // ✅ تحديد المتغيرات في أعلى الصفحة
+             @{
+                var itemCodeValue = Model?.ItemNo ?? "";
+                var agreementNoValue = Model?.ItemAgreements?.FirstOrDefault()?.AggAgrmntNo.ToString() ?? "";
+                // ✅ إزالة ? من قبل ToString() لأن AggAgrmntNo ليس nullable
+        }
+
+        // ✅ دالة واحدة فقط لـ DOMContentLoaded
         document.addEventListener('DOMContentLoaded', function() {
-            // تحميل الأسعار إذا لم تكن محملة
-            const itemCode = '@Model.ItemNo';
+            const itemCode = '@itemCodeValue';
+            const agreementNo = '@agreementNoValue';
+
             if (itemCode) {
                 loadItemPrices(itemCode);
+
+                //✅ أزل التعليق لتفعيل Lazy Loading الكامل
+                 loadStoreData(itemCode);
+                 loadLastDates(itemCode);
+                loadItemImage(itemCode);
+
+                if (agreementNo) {
+                   loadMohData(itemCode, agreementNo);
+                 }
             }
         });
 
-        // دالة لعرض اللودنج أثناء البحث
-        function showPriceLoadings() {
-            document.getElementById('orion-price-loading').style.display = 'inline-block';
-            document.getElementById('aqaba-branch-price-loading').style.display = 'inline-block';
-        }
-
-        function hidePriceLoadings() {
-            document.querySelectorAll('.loading-spinner').forEach(spinner => {
-                spinner.style.display = 'none';
-            });
-        }
-
-        // دالة لتحميل الأسعار بشكل غير متزامن
-             async function loadItemPrices(itemCode) {
+        // دالة تحميل الأسعار
+        async function loadItemPrices(itemCode) {
             if (!itemCode) return;
 
-            // إظهار اللودنج فقط للأسعار الجديدة
             document.getElementById('orion-price-loading').style.display = 'inline-block';
             document.getElementById('aqaba-branch-price-loading').style.display = 'inline-block';
 
             try {
-                const response = await fetch(`/Items/GetItemData?itemCode=${encodeURIComponent(itemCode)}`);
+                const response = await fetch(`/Items/GetItemPricesAsync?itemCode=${encodeURIComponent(itemCode)}`);
 
-                // ✅ التحقق من حالة الاستجابة
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
@@ -858,44 +865,141 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    // تحديث القيم
-                    document.getElementById('orion-price-value').textContent = data.orionPrice.toFixed(2);
-                    document.getElementById('aqaba-branch-price-value').textContent = data.aqabaBranchPrice.toFixed(2);
+                    document.getElementById('orion-price-value').textContent = data.orionPrice;
+                    document.getElementById('aqaba-branch-price-value').textContent = data.aqabaBranchPrice;
                 } else {
                     console.error('Error loading prices:', data.message);
-                    // ✅ عرض قيم افتراضية في حالة الفشل
                     document.getElementById('orion-price-value').textContent = '0.00';
                     document.getElementById('aqaba-branch-price-value').textContent = '0.00';
                 }
             } catch (error) {
                 console.error('Error loading prices:', error);
-                // ✅ عرض قيم افتراضية في حالة الخطأ
                 document.getElementById('orion-price-value').textContent = '0.00';
                 document.getElementById('aqaba-branch-price-value').textContent = '0.00';
             } finally {
-                // إخفاء اللودنج
                 document.getElementById('orion-price-loading').style.display = 'none';
                 document.getElementById('aqaba-branch-price-loading').style.display = 'none';
             }
         }
+
+        // ✅ دوال Lazy Loading (اختياري)
+        async function loadStoreData(itemCode) {
+            const container = document.getElementById('store-data-container');
+            if (!container) return;
+
+            container.innerHTML = '<div style="text-align:center;"><span class="loading-spinner"></span> جاري التحميل...</div>';
+
+            try {
+                const response = await fetch(`/Items/GetStoreDataAsync?itemCode=${encodeURIComponent(itemCode)}`);
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.length > 0) {
+                    let html = '<table><tr><th style="background-color: #e9f0f5;">رقم الاتفاقية</th><th style="background-color: #e9f0f5;">الكمية</th><th style="background-color: #e9f0f5;">المستودع</th><th style="background-color: #e9f0f5;">حالة المادة</th></tr>';
+
+                    data.data.forEach(item => {
+                        html += `<tr>
+                            <td>${item.linkNo}</td>
+                            <td>${item.quantity}</td>
+                            <td>${item.store}</td>
+                            <td>${item.status}</td>
+                        </tr>`;
+                    });
+
+                    html += '</table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="alert">لا يوجد معلومات في جدول المستودعات</div>';
+                }
+            } catch (error) {
+                console.error('Error loading store data:', error);
+                container.innerHTML = '<div class="alert" style="background-color: #f8d7da;">خطأ في تحميل البيانات</div>';
+            }
+        }
+
+        async function loadMohData(itemCode, agreementNo) {
+            const container = document.getElementById('moh-data-container');
+            if (!container) return;
+
+            container.innerHTML = '<div style="text-align:center;"><span class="loading-spinner"></span> جاري التحميل...</div>';
+
+            try {
+                const response = await fetch(`/Items/GetMohDataAsync?itemCode=${encodeURIComponent(itemCode)}&agreementNo=${agreementNo}`);
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.length > 0) {
+                    let html = '<table><tr><th style="background-color: #e9f0f5;">J_LINLKNO</th><th style="background-color: #e9f0f5;">J_NNN</th><th style="background-color: #e9f0f5;">حالة المعاينة</th></tr>';
+
+                    data.data.forEach(item => {
+                        html += `<tr>
+                            <td>${item.linkNo}</td>
+                            <td>${item.nnn}</td>
+                            <td>${item.status}</td>
+                        </tr>`;
+                    });
+
+                    html += '</table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="alert">لا يوجد معلومات في جدول الصرف</div>';
+                }
+            } catch (error) {
+                console.error('Error loading MOH data:', error);
+                container.innerHTML = '<div class="alert" style="background-color: #f8d7da;">خطأ في تحميل البيانات</div>';
+            }
+        }
+
+        async function loadLastDates(itemCode) {
+            try {
+                const response = await fetch(`/Items/GetLastDatesAsync?itemCode=${encodeURIComponent(itemCode)}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const transactionCell = document.querySelector('[data-last-transaction]');
+                    const saleCell = document.querySelector('[data-last-sale]');
+
+                    if (transactionCell) transactionCell.textContent = data.lastTransactionDate;
+                    if (saleCell) saleCell.textContent = data.lastSaleDate;
+                }
+            } catch (error) {
+                console.error('Error loading last dates:', error);
+            }
+        }
+
+        async function loadItemImage(itemCode) {
+            const container = document.querySelector('.item-image-container');
+            if (!container) return;
+
+            try {
+                const response = await fetch(`/Items/CheckItemImageAsync?itemCode=${encodeURIComponent(itemCode)}`);
+                const data = await response.json();
+
+                if (data.success && data.hasImage) {
+                    const imageUrl = `/Items/GetItemImage/${itemCode}`;
+                    container.innerHTML = `<img src="${imageUrl}" alt="صورة المادة ${itemCode}" class="item-image" onclick="openImageModal(this.src)" />`;
+                } else {
+                    container.innerHTML = '<div class="no-image"><span>لا توجد صورة متاحة</span></div>';
+                }
+            } catch (error) {
+                console.error('Error loading image:', error);
+                container.innerHTML = '<div class="no-image"><span>خطأ في تحميل الصورة</span></div>';
+            }
+        }
     </script>
+
     <script>
         function showLoader() {
             document.getElementById('loader1').style.display = 'block';
         }
 
         function showSearchSection(type) {
-            // إخفاء جميع الأقسام
             document.querySelectorAll('.search-section').forEach(section => {
                 section.classList.remove('active');
             });
 
-            // إزالة الكلاس النشط من جميع الأزرار
             document.querySelectorAll('.search-type-btn').forEach(btn => {
                 btn.classList.remove('active');
             });
 
-            // إظهار القسم المحدد
             if (type === 'text') {
                 document.getElementById('textSearch').classList.add('active');
                 document.querySelector('[onclick="showSearchSection(\'text\')"]').classList.add('active');
@@ -905,31 +1009,28 @@
             }
         }
 
-        // فتح الصورة في modal
         function openImageModal(imageSrc) {
             document.getElementById('imageModal').style.display = 'block';
             document.getElementById('modalImage').src = imageSrc;
         }
 
-        // إغلاق modal الصورة
         function closeImageModal() {
             document.getElementById('imageModal').style.display = 'none';
         }
 
-        // إغلاق modal عند الضغط على Escape
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') {
                 closeImageModal();
+                closePriceHistory();
             }
         });
 
-        // إخفاء اللودر بعد تحميل البيانات
         window.onload = function() {
             document.getElementById('loader1').style.display = 'none';
         };
     </script>
+
     <script>
-        // دالة لفتح Modal حياة المادة
         function showPriceHistory(itemCode) {
             if (!itemCode) {
                 alert('رقم المادة غير متوفر');
@@ -939,7 +1040,6 @@
             const modal = document.getElementById('priceHistoryModal');
             const modalBody = document.getElementById('priceHistoryBody');
 
-            // إظهار المودال مع حالة التحميل
             modal.style.display = 'block';
             modalBody.innerHTML = `
                 <div class="price-history-loading">
@@ -948,7 +1048,6 @@
                 </div>
             `;
 
-            // جلب البيانات من الـ API
             fetch(`/Items/GetItemPriceHistory?itemCode=${encodeURIComponent(itemCode)}`)
                 .then(response => response.json())
                 .then(result => {
@@ -972,7 +1071,6 @@
                 });
         }
 
-        // دالة لعرض البيانات في الجدول
         function displayPriceHistory(data) {
             const modalBody = document.getElementById('priceHistoryBody');
 
@@ -990,12 +1088,10 @@
                     <tbody>
             `;
 
-            // إضافة الصفوف
             for (let i = 0; i < data.length; i++) {
                 const item = data[i];
                 let changeIndicator = '';
 
-                // حساب التغيير في السعر
                 if (i < data.length - 1) {
                     const currentPrice = parseFloat(item.salePrice.replace(/,/g, ''));
                     const previousPrice = parseFloat(data[i + 1].salePrice.replace(/,/g, ''));
@@ -1034,25 +1130,16 @@
             modalBody.innerHTML = tableHTML;
         }
 
-        // دالة لإغلاق Modal
         function closePriceHistory() {
             document.getElementById('priceHistoryModal').style.display = 'none';
         }
 
-        // إغلاق Modal عند الضغط خارج المحتوى
         window.onclick = function(event) {
             const modal = document.getElementById('priceHistoryModal');
             if (event.target === modal) {
                 closePriceHistory();
             }
         }
-
-        // إغلاق Modal عند الضغط على Escape
-        document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closePriceHistory();
-            }
-        });
     </script>
 </body>
 </html>
