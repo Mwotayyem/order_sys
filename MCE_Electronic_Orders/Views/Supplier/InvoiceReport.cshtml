@@ -221,7 +221,7 @@ else
         const hasVoucher = document.getElementById('voucher').value.trim() !== '';
         document.getElementById('fromDate').readOnly = hasVoucher;
         document.getElementById('toDate').readOnly = hasVoucher;
-    });
+    }); 
     document.getElementById('fromDate').addEventListener('input', disableVoucher);
     document.getElementById('toDate').addEventListener('input', disableVoucher);
     function disableVoucher() {
