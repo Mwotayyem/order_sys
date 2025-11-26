@@ -32,7 +32,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return View(new List<ReceiptReportViewModel>());
         }
-
+        //ش
         [HttpPost]
         public async Task<IActionResult> SearchReceipt(string receiptNo, DateTime? fromDate, DateTime? toDate)
         {
