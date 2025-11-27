@@ -193,7 +193,6 @@ namespace MCE_Electronic_Orders.Controllers
             [HttpGet]
             public IActionResult Get()
             {
-                // ???? ????? ?? ???? ????? ??? ??? ????? ??? ???? ????????
                 return Ok(new { status = "alive" });
             }
         }
@@ -271,7 +270,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return RedirectToAction("ForgotPasswordConfirmation");
             else
             {
-                ModelState.AddModelError("Error", "???? ??? ?? ???? ??????");
+                ModelState.AddModelError("Error", "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
 
             }
             return View();
@@ -342,24 +341,24 @@ namespace MCE_Electronic_Orders.Controllers
             var user = await userManager.GetUserAsync(User);
             if (user == null)
             {
-                return Json(new { success = false, message = "???????? ??? ?????" });
+                return Json(new { success = false, message = "المستخدم غير موجود" });
             }
 
             if (string.IsNullOrEmpty(user.PHONENUM))
             {
-                return Json(new { success = false, message = "??? ?????? ??? ???? ?? ??????" });
+                return Json(new { success = false, message = "رقم الهاتف غير مسجل في النظام" });
             }
 
             var canRequest = await _otpService.CanRequestNewOtpAsync(user.Id);
             if (!canRequest)
             {
-                return Json(new { success = false, message = "???? ???????? ????? ????? ??? ??? ??? ????" });
+                return Json(new { success = false, message = "يرجى الانتظار دقيقة واحدة قبل طلب رمز جديد" });
             }
 
             var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
             if (isBlocked)
             {
-                return Json(new { success = false, message = "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????" });
+                return Json(new { success = false, message = "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة" });
             }
 
             var otpCode = _otpService.GenerateOtp();
@@ -369,11 +368,11 @@ namespace MCE_Electronic_Orders.Controllers
             
             if (smsSent)
             {
-                return Json(new { success = true, message = "?? ????? ??? ?????? ??? ??? ????? ??????" });
+                return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
             }
             else
             {
-                return Json(new { success = false, message = "??? ??? ????? ????? ??? ??????. ???? ???????? ??????" });
+                return Json(new { success = false, message = "حدث خطأ أثناء إرسال رمز التحقق. يرجى المحاولة لاحقاً" });
             }
         }
 
@@ -396,7 +395,7 @@ namespace MCE_Electronic_Orders.Controllers
             var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
             if (isBlocked)
             {
-                ModelState.AddModelError("", "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????");
+                ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
                 return View(model);
             }
 
@@ -409,11 +408,11 @@ namespace MCE_Electronic_Orders.Controllers
 
                 if (remainingAttempts > 0)
                 {
-                    ModelState.AddModelError("OtpCode", $"??? ?????? ??? ????. ????????? ????????: {remainingAttempts}");
+                    ModelState.AddModelError("OtpCode", $"رمز التحقق غير صحيح. المحاولات المتبقية: {remainingAttempts}");
                 }
                 else
                 {
-                    ModelState.AddModelError("", "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????");
+                    ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
                 }
                 
                 model.PhoneNumber = user.PHONENUM;
@@ -423,7 +422,7 @@ namespace MCE_Electronic_Orders.Controllers
             var passwordCheck = await userManager.CheckPasswordAsync(user, model.CurrentPassword);
             if (!passwordCheck)
             {
-                ModelState.AddModelError("CurrentPassword", "???? ?????? ??????? ??? ?????");
+                ModelState.AddModelError("CurrentPassword", "كلمة المرور الحالية غير صحيحة");
                 model.PhoneNumber = user.PHONENUM;
                 return View(model);
             }
@@ -434,7 +433,7 @@ namespace MCE_Electronic_Orders.Controllers
                 await _otpService.ResetFailedAttemptsAsync(user.Id);
                 await signInManager.RefreshSignInAsync(user);
                 
-                TempData["SuccessMessage"] = "?? ????? ???? ?????? ?????";
+                TempData["SuccessMessage"] = "تم تغيير كلمة المرور بنجاح";
                 return RedirectToAction("Index", "Home");
             }
 
