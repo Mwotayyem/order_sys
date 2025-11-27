@@ -4,32 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - نظام الطلبيات</title>
-    @*<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />*@
     <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 
-   
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/modern-navbar.css" />
     <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon" />
     @RenderSection("Styles", required: false)
 
-    @*<link href="~/css/bootstrap.min.css" rel="stylesheet" />*@
-
     <style>
-        .bg-light {
-            /* background-color: #2c4660!important; */
-            direction: rtl;
-            background-image: linear-gradient(to left, #26446a,#0e6237) !important;
-        }
-
-        .navbar-light .navbar-nav .active > .nav-link, .navbar-light .navbar-nav .nav-link.active, .navbar-light .navbar-nav .nav-link.show, .navbar-light .navbar-nav .show > .nav-link {
-            color: rgb(255 255 255 / 90%);
-        }
-
-        .navbar-light .navbar-nav .nav-link {
-            color: rgb(255 255 255);
-        }
-
         .loader {
             position: fixed;
             left: 0;
@@ -50,17 +33,11 @@
             padding: 10px 20px; /* مسافة داخلية لتنسيق المحتوى */
             border-top: 1px solid #e7e7e7; /* خط علوي */
         }
-
     </style>
 </head>
 <body>
-
-
     <partial name="_LoginPartial" />
-
-
     <div class="container">
-        <!-- Loader Image Global -->
         <div id="global-loader" style="
     display: none;
     position: fixed;
