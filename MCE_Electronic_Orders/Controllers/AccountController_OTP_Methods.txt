@@ -1,0 +1,145 @@
+// هذه الوظائف يجب إضافتها إلى AccountController.cs قبل الإغلاق النهائي للـ class
+
+// 1. إضافة هذا الحقل في بداية الـ class:
+// private readonly IOtpService _otpService;
+
+// 2. تحديث الـ constructor ليكون:
+// public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService)
+// {
+//     userManager = userMgr;
+//     signInManager = signinMgr;
+//     _configuration = configuration;
+//     _otpService = otpService;
+// }
+
+// 3. إضافة هذه الوظائف الثلاث قبل إغلاق الـ class:
+
+        // تغيير كلمة المرور مع OTP
+        [Authorize]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var model = new ChangePasswordWithOtpViewModel
+            {
+                PhoneNumber = user.PHONENUM
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> RequestOtp()
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return Json(new { success = false, message = "المستخدم غير موجود" });
+            }
+
+            if (string.IsNullOrEmpty(user.PHONENUM))
+            {
+                return Json(new { success = false, message = "رقم الهاتف غير مسجل في النظام" });
+            }
+
+            var canRequest = await _otpService.CanRequestNewOtpAsync(user.Id);
+            if (!canRequest)
+            {
+                return Json(new { success = false, message = "يرجى الانتظار دقيقة واحدة قبل طلب رمز جديد" });
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                return Json(new { success = false, message = "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة" });
+            }
+
+            var otpCode = _otpService.GenerateOtp();
+            await _otpService.StoreOtpAsync(user.Id, otpCode);
+
+            var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+            
+            if (smsSent)
+            {
+                return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
+            }
+            else
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء إرسال رمز التحقق. يرجى المحاولة لاحقاً" });
+            }
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePasswordWithOtpViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
+                return View(model);
+            }
+
+            var isOtpValid = await _otpService.ValidateOtpAsync(user.Id, model.OtpCode);
+            if (!isOtpValid)
+            {
+                await _otpService.IncrementFailedAttemptsAsync(user.Id);
+                var failedAttempts = await _otpService.GetFailedAttemptsAsync(user.Id);
+                var remainingAttempts = 3 - failedAttempts;
+
+                if (remainingAttempts > 0)
+                {
+                    ModelState.AddModelError("OtpCode", $"رمز التحقق غير صحيح. المحاولات المتبقية: {remainingAttempts}");
+                }
+                else
+                {
+                    ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
+                }
+                
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var passwordCheck = await userManager.CheckPasswordAsync(user, model.CurrentPassword);
+            if (!passwordCheck)
+            {
+                ModelState.AddModelError("CurrentPassword", "كلمة المرور الحالية غير صحيحة");
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var result = await userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+            if (result.Succeeded)
+            {
+                await _otpService.ResetFailedAttemptsAsync(user.Id);
+                await signInManager.RefreshSignInAsync(user);
+                
+                TempData["SuccessMessage"] = "تم تغيير كلمة المرور بنجاح";
+                return RedirectToAction("Index", "Home");
+            }
+
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError("", error.Description);
+            }
+
+            model.PhoneNumber = user.PHONENUM;
+            return View(model);
+        }

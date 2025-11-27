@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -21,12 +22,14 @@ namespace MCE_Electronic_Orders.Controllers
         private UserManager<AppUser> userManager;
         private SignInManager<AppUser> signInManager;
         private readonly IConfiguration _configuration;
+        private readonly IOtpService _otpService;
 
-        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration)
+        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService)
         {
             userManager = userMgr;
             signInManager = signinMgr;
             _configuration = configuration;
+            _otpService = otpService;
         }
 
         [AllowAnonymous]
@@ -87,7 +90,7 @@ namespace MCE_Electronic_Orders.Controllers
                 //    if (res != "990")
                 //        if (res != appUser.BRANCHID)
                 //        {
-                //            ModelState.AddModelError("رقم السوق", "رقم السوق غير مطابق للمستخدم");
+                //            ModelState.AddModelError("??? ?????", "??? ????? ??? ????? ????????");
                 //            return View();
                 //        }
 
@@ -119,7 +122,7 @@ namespace MCE_Electronic_Orders.Controllers
                         ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
                 }
 
-                ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
+                ModelState.AddModelError(nameof(login.Email), "??? ?? ????? ?????? : ??????? ?? ???? ?????? ??? ?????");
             }
 
             return View(login);
@@ -128,7 +131,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult ResetTimeout()
         {
-            HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
+            HttpContext.Session.SetInt32("SessionTimeout", 480); // ????? ??? ?????? ??? 480 ?????
             return Json(new { timeout = 480 });
         }
         public async Task<IActionResult> Logout()
@@ -190,7 +193,7 @@ namespace MCE_Electronic_Orders.Controllers
             [HttpGet]
             public IActionResult Get()
             {
-                // يمكن إضافة أي منطق إضافي هنا مثل تسجيل آخر نشاط للمستخدم
+                // ???? ????? ?? ???? ????? ??? ??? ????? ??? ???? ????????
                 return Ok(new { status = "alive" });
             }
         }
@@ -245,16 +248,16 @@ namespace MCE_Electronic_Orders.Controllers
             if (user == null)
             {
                 //return RedirectToAction(nameof(ForgotPasswordConfirmation));
-                ModelState.AddModelError("Error", "اسم المستخدم غير موجود في قاعدة البيانات");
+                ModelState.AddModelError("Error", "??? ???????? ??? ????? ?? ????? ????????");
                 return View();
             }
 
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
             var link = Url.Action("ResetPassword", "Account", new { token, email = user.Email }, Request.Scheme);
 
-            var msg = $"يرجى اعادة ضبط كلمة السر من خلال الرابط/n" +
+            var msg = $"???? ????? ??? ???? ???? ?? ???? ??????/n" +
                 $"{link}\n" +
-                $"يرجى عدم مشاركة الرابط مع اي طرف اخر";
+                $"???? ??? ?????? ?????? ?? ?? ??? ???";
 
             if (user.PHONENUM.StartsWith("00"))
             {
@@ -268,7 +271,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return RedirectToAction("ForgotPasswordConfirmation");
             else
             {
-                ModelState.AddModelError("Error", "يوجد خلل في رسال الرابط");
+                ModelState.AddModelError("Error", "???? ??? ?? ???? ??????");
 
             }
             return View();
@@ -312,6 +315,136 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult ResetPasswordConfirmation()  
         {
             return View();
+        }
+    
+        // ????? ???? ?????? ?? OTP
+        [Authorize]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var model = new ChangePasswordWithOtpViewModel
+            {
+                PhoneNumber = user.PHONENUM
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> RequestOtp()
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return Json(new { success = false, message = "???????? ??? ?????" });
+            }
+
+            if (string.IsNullOrEmpty(user.PHONENUM))
+            {
+                return Json(new { success = false, message = "??? ?????? ??? ???? ?? ??????" });
+            }
+
+            var canRequest = await _otpService.CanRequestNewOtpAsync(user.Id);
+            if (!canRequest)
+            {
+                return Json(new { success = false, message = "???? ???????? ????? ????? ??? ??? ??? ????" });
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                return Json(new { success = false, message = "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????" });
+            }
+
+            var otpCode = _otpService.GenerateOtp();
+            await _otpService.StoreOtpAsync(user.Id, otpCode);
+
+            var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+            
+            if (smsSent)
+            {
+                return Json(new { success = true, message = "?? ????? ??? ?????? ??? ??? ????? ??????" });
+            }
+            else
+            {
+                return Json(new { success = false, message = "??? ??? ????? ????? ??? ??????. ???? ???????? ??????" });
+            }
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePasswordWithOtpViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var user = await userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                ModelState.AddModelError("", "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????");
+                return View(model);
+            }
+
+            var isOtpValid = await _otpService.ValidateOtpAsync(user.Id, model.OtpCode);
+            if (!isOtpValid)
+            {
+                await _otpService.IncrementFailedAttemptsAsync(user.Id);
+                var failedAttempts = await _otpService.GetFailedAttemptsAsync(user.Id);
+                var remainingAttempts = 3 - failedAttempts;
+
+                if (remainingAttempts > 0)
+                {
+                    ModelState.AddModelError("OtpCode", $"??? ?????? ??? ????. ????????? ????????: {remainingAttempts}");
+                }
+                else
+                {
+                    ModelState.AddModelError("", "?? ??? ????? ?????? ???? ????????? ??????? ????????. ???? ???????? ??? 15 ?????");
+                }
+                
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var passwordCheck = await userManager.CheckPasswordAsync(user, model.CurrentPassword);
+            if (!passwordCheck)
+            {
+                ModelState.AddModelError("CurrentPassword", "???? ?????? ??????? ??? ?????");
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var result = await userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+            if (result.Succeeded)
+            {
+                await _otpService.ResetFailedAttemptsAsync(user.Id);
+                await signInManager.RefreshSignInAsync(user);
+                
+                TempData["SuccessMessage"] = "?? ????? ???? ?????? ?????";
+                return RedirectToAction("Index", "Home");
+            }
+
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError("", error.Description);
+            }
+
+            model.PhoneNumber = user.PHONENUM;
+            return View(model);
         }
     }
 }

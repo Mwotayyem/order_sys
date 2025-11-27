@@ -37,6 +37,11 @@ namespace MCE_Electronic_Orders
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddScoped<DatabaseConnectionChecker>();
+            
+            // ????? ???? OTP
+            services.AddHttpClient();
+            services.AddMemoryCache();
+            services.AddScoped<MCE_Electronic_Orders.Services.IOtpService, MCE_Electronic_Orders.Services.OtpService>();
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
             // ===== إضافة إعدادات رفع الملفات =====

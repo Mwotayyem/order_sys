@@ -459,6 +459,7 @@
 
                     <div class="user-profile-section">
                         @Html.ActionLink("مرحباً " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
+                        <a class="btn btn-sm btn-warning" href="@Url.Action("ChangePassword", "Account")" style="margin: 0 5px; padding: 4px 10px; font-size: 0.82rem;">تغيير كلمة المرور</a>
                         <a class="btn-logout" href="/Account/Logout">تسجيل خروج</a>
                     </div>
                 }
