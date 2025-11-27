@@ -122,7 +122,7 @@ namespace MCE_Electronic_Orders.Controllers
                         ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
                 }
 
-                ModelState.AddModelError(nameof(login.Email), "??? ?? ????? ?????? : ??????? ?? ???? ?????? ??? ?????");
+                ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
             }
 
             return View(login);
@@ -131,7 +131,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         public IActionResult ResetTimeout()
         {
-            HttpContext.Session.SetInt32("SessionTimeout", 480); // ????? ??? ?????? ??? 480 ?????
+            HttpContext.Session.SetInt32("SessionTimeout", 480); // إعادة ضبط الجلسة إلى 480 دقيقة
             return Json(new { timeout = 480 });
         }
         public async Task<IActionResult> Logout()
@@ -247,16 +247,16 @@ namespace MCE_Electronic_Orders.Controllers
             if (user == null)
             {
                 //return RedirectToAction(nameof(ForgotPasswordConfirmation));
-                ModelState.AddModelError("Error", "??? ???????? ??? ????? ?? ????? ????????");
+                ModelState.AddModelError("Error", "اسم المستخدم غير موجود في قاعدة البيانات");
                 return View();
             }
 
             var token = await userManager.GeneratePasswordResetTokenAsync(user);
             var link = Url.Action("ResetPassword", "Account", new { token, email = user.Email }, Request.Scheme);
 
-            var msg = $"???? ????? ??? ???? ???? ?? ???? ??????/n" +
+            var msg = $"يرجى اعادة ضبط كلمة السر من خلال الرابط/n" +
                 $"{link}\n" +
-                $"???? ??? ?????? ?????? ?? ?? ??? ???";
+                $"يرجى عدم مشاركة الرابط مع اي طرف اخر";
 
             if (user.PHONENUM.StartsWith("00"))
             {
