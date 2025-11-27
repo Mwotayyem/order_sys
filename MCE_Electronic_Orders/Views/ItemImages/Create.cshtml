@@ -182,9 +182,9 @@
                                 <label class="control-label">حجم الدفعة</label>
                                 <select id="batchSize" class="form-control">
                                     <option value="10">10 صور</option>
-                                    <option value="20" selected>20 صورة</option>
-                                    <option value="30">30 صورة</option>
-                                    <option value="50">50 صورة</option>
+                                    <option value="20" selected>20 صور</option>
+                                    <option value="30">30 صور</option>
+                                    <option value="50">50 صور</option>
                                 </select>
                                 <small class="text-muted">عدد الصور في كل دفعة</small>
                             </div>
@@ -477,23 +477,35 @@
         async function uploadSingleFile(file) {
             const formData = new FormData();
 
-            // إضافة الملف
-            formData.append('Files', file);
+            // إضافة الملف بنفس الاسم المتوقع في الـ Controller
+            formData.append('IM.Files', file);
 
             // استخراج الباركود من اسم الملف
             const barcode = file.name.split('.')[0];
             formData.append('Barcode', barcode);
 
             try {
+                // الحصول على التوكن للحماية
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                const headers = {};
+                if (token) {
+                    headers['RequestVerificationToken'] = token;
+                }
+
                 const response = await fetch('/ItemImages/Create', {
                     method: 'POST',
-                    body: formData
+                    body: formData,
+                    headers: headers
                 });
 
                 if (response.ok) {
                     return { success: true };
+                } else if (response.status === 413) {
+                    return {
+                        success: false,
+                        error: `خطأ HTTP 413: الصورة كبيرة جداً`
+                    };
                 } else {
-                    const errorText = await response.text();
                     return {
                         success: false,
                         error: `خطأ في الخادم (${response.status})`
