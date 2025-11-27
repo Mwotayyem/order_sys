@@ -11,8 +11,114 @@
         margin: 0px 0% 0 2%;
     }
 </style>
-    <nav class="navbar navbar-expand-lg navbar-custom ignorForPdf">
-        <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">المؤسسة الاستهلاكية العسكرية</a>
+<style>
+    .navbar-custom {
+        flex-direction: column;
+    }
+
+    .navbar-brand {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .navbar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .DDL {
+        direction: rtl;
+        margin: 0px 5px;
+    }
+
+    .dropdown-item {
+        display: flex;
+    }
+
+    <style >
+    .navbar-custom {
+        flex-direction: column;
+    }
+
+    .navbar-brand {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .navbar-nav {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: space-around;
+    }
+
+    .DDL {
+        direction: rtl;
+        margin: 0px 10px;
+    }
+
+    .dropdown-item {
+        display: flex;
+    }
+
+    .user-profile-section {
+        margin-right: auto;
+    }
+
+</style>
+<style>
+    .navbar-custom {
+        flex-direction: column;
+    }
+
+    .navbar-brand {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .navbar-nav {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: space-around;
+    }
+
+        .navbar-nav .nav-link {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .navbar-nav .nav-item {
+            font-weight: bold;
+        }
+
+    .DDL {
+        direction: rtl;
+        margin: 0px 10px;
+    }
+
+    .dropdown-item {
+        display: flex;
+        font-size: 1rem;
+    }
+
+    .user-profile-section {
+        margin-right: auto;
+        font-weight: bold;
+    }
+</style>
+<nav class="navbar navbar-expand-lg navbar-custom ignorForPdf">
+    <div style="width: 100%;">
+        <!-- اسم المؤسسة في المنتصف -->
+        <div style="text-align: center; padding: 10px 0;">
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index" style="display: inline-block; margin: 0;">
+                المؤسسة الاستهلاكية العسكرية
+            </a>
+        </div>
+
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -23,8 +129,9 @@
                 using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", style = "width: 100%; display: flex; align-items: center;" }))
                 {
                     @Html.AntiForgeryToken()
-                    
-                    <ul class="navbar-nav mr-auto text-right" style="flex-grow: 1;">
+
+                    <ul class="navbar-nav text-right" style="flex-grow: 1; width: 100%;">
+                        <!-- باقي القوائم كما هي -->
 
                         <!-- الصفحة الرئيسية - متاحة لجميع المستخدمين المسجلين -->
                         @*   <li class="nav-item active" style="font-weight:bold">
