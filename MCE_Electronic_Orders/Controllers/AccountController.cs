@@ -246,34 +246,14 @@ namespace MCE_Electronic_Orders.Controllers
             var user = await userManager.FindByEmailAsync(email);
             if (user == null)
             {
-                //return RedirectToAction(nameof(ForgotPasswordConfirmation));
                 ModelState.AddModelError("Error", "اسم المستخدم غير موجود في قاعدة البيانات");
                 return View();
             }
 
-            var token = await userManager.GeneratePasswordResetTokenAsync(user);
-            var link = Url.Action("ResetPassword", "Account", new { token, email = user.Email }, Request.Scheme);
+            // التوجيه إلى صفحة إعادة تعيين كلمة المرور مع OTP
+            return RedirectToAction("ResetPasswordWithOtp", new { userId = user.Id });
 
-            var msg = $"يرجى اعادة ضبط كلمة السر من خلال الرابط/n" +
-                $"{link}\n" +
-                $"يرجى عدم مشاركة الرابط مع اي طرف اخر";
 
-            if (user.PHONENUM.StartsWith("00"))
-            {
-                user.PHONENUM = "+" + user.PHONENUM.Substring(2);
-            }
-
-            EmailHelper emailHelper = new EmailHelper();
-            bool emailResponse = await emailHelper.SendSMSPasswordReset(user.PHONENUM, msg);
-
-            if (emailResponse)
-                return RedirectToAction("ForgotPasswordConfirmation");
-            else
-            {
-                ModelState.AddModelError("Error", "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
-
-            }
-            return View();
         }
 
         [AllowAnonymous]
@@ -307,15 +287,15 @@ namespace MCE_Electronic_Orders.Controllers
                     ModelState.AddModelError(error.Code, error.Description);
                 return View();
             }
-              
+
             return RedirectToAction("ResetPasswordConfirmation");
         }
 
-        public IActionResult ResetPasswordConfirmation()  
+        public IActionResult ResetPasswordConfirmation()
         {
             return View();
         }
-    
+
         // ????? ???? ?????? ?? OTP
         [Authorize]
         public async Task<IActionResult> ChangePassword()
@@ -365,7 +345,7 @@ namespace MCE_Electronic_Orders.Controllers
             await _otpService.StoreOtpAsync(user.Id, otpCode);
 
             var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
-            
+
             if (smsSent)
             {
                 return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
@@ -414,7 +394,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
                 }
-                
+
                 model.PhoneNumber = user.PHONENUM;
                 return View(model);
             }
@@ -432,9 +412,145 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 await _otpService.ResetFailedAttemptsAsync(user.Id);
                 await signInManager.RefreshSignInAsync(user);
-                
+
                 TempData["SuccessMessage"] = "تم تغيير كلمة المرور بنجاح";
                 return RedirectToAction("Index", "Home");
+            }
+
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError("", error.Description);
+            }
+
+            model.PhoneNumber = user.PHONENUM;
+            return View(model);
+        }
+    
+
+
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> ResetPasswordWithOtp(string userId)
+        {
+            if (string.IsNullOrEmpty(userId))
+            {
+                return RedirectToAction("Login");
+            }
+
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var model = new ResetPasswordWithOtpViewModel
+            {
+                UserId = userId,
+                PhoneNumber = user.PHONENUM
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        public async Task<IActionResult> RequestResetOtp(string userId)
+        {
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Json(new { success = false, message = "المستخدم غير موجود" });
+            }
+
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return Json(new { success = false, message = "المستخدم غير موجود" });
+            }
+
+            if (string.IsNullOrEmpty(user.PHONENUM))
+            {
+                return Json(new { success = false, message = "رقم الهاتف غير مسجل في النظام" });
+            }
+
+            var canRequest = await _otpService.CanRequestNewOtpAsync(user.Id);
+            if (!canRequest)
+            {
+                return Json(new { success = false, message = "يرجى الانتظار دقيقة واحدة قبل طلب رمز جديد" });
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                return Json(new { success = false, message = "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة" });
+            }
+
+            var otpCode = _otpService.GenerateOtp();
+            await _otpService.StoreOtpAsync(user.Id, otpCode);
+
+            var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+            
+            if (smsSent)
+            {
+                return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
+            }
+            else
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء إرسال رمز التحقق. يرجى المحاولة لاحقاً" });
+            }
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPasswordWithOtp(ResetPasswordWithOtpViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var user = await userManager.FindByIdAsync(model.UserId);
+            if (user == null)
+            {
+                return RedirectToAction("Login");
+            }
+
+            var isBlocked = await _otpService.IsUserBlockedAsync(user.Id);
+            if (isBlocked)
+            {
+                ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var isOtpValid = await _otpService.ValidateOtpAsync(user.Id, model.OtpCode);
+            if (!isOtpValid)
+            {
+                await _otpService.IncrementFailedAttemptsAsync(user.Id);
+                var failedAttempts = await _otpService.GetFailedAttemptsAsync(user.Id);
+                var remainingAttempts = 3 - failedAttempts;
+
+                if (remainingAttempts > 0)
+                {
+                    ModelState.AddModelError("OtpCode", $"رمز التحقق غير صحيح. المحاولات المتبقية: {remainingAttempts}");
+                }
+                else
+                {
+                    ModelState.AddModelError("", "تم حظر حسابك مؤقتاً بسبب المحاولات الفاشلة المتكررة. يرجى المحاولة بعد 15 دقيقة");
+                }
+                
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            var token = await userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await userManager.ResetPasswordAsync(user, token, model.NewPassword);
+
+            if (result.Succeeded)
+            {
+                await _otpService.ResetFailedAttemptsAsync(user.Id);
+                TempData["SuccessMessage"] = "تم إعادة تعيين كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول.";
+                return RedirectToAction("Login");
             }
 
             foreach (var error in result.Errors)
