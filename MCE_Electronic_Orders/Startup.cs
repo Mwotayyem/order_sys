@@ -38,10 +38,14 @@ namespace MCE_Electronic_Orders
         {
             services.AddScoped<DatabaseConnectionChecker>();
             
-            // ????? ???? OTP
+            // تسجيل خدمة OTP
             services.AddHttpClient();
             services.AddMemoryCache();
             services.AddScoped<MCE_Electronic_Orders.Services.IOtpService, MCE_Electronic_Orders.Services.OtpService>();
+            
+            // تسجيل خدمة EmailHelper
+            services.AddScoped<EmailHelper>();
+            
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 
             // ===== إضافة إعدادات رفع الملفات =====

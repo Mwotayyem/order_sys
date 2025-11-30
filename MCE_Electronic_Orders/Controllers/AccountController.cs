@@ -23,13 +23,15 @@ namespace MCE_Electronic_Orders.Controllers
         private SignInManager<AppUser> signInManager;
         private readonly IConfiguration _configuration;
         private readonly IOtpService _otpService;
+        private readonly EmailHelper _emailHelper;
 
-        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService)
+        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService, EmailHelper emailHelper)
         {
             userManager = userMgr;
             signInManager = signinMgr;
             _configuration = configuration;
             _otpService = otpService;
+            _emailHelper = emailHelper;
         }
 
         [AllowAnonymous]
@@ -203,8 +205,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             var token = await userManager.GenerateTwoFactorTokenAsync(user, "Email");
 
-            EmailHelper emailHelper = new EmailHelper();
-            bool emailResponse = emailHelper.SendEmailTwoFactorCode(user.Email, token);
+            bool emailResponse = _emailHelper.SendEmailTwoFactorCode(user.Email, token);
 
             return View();
         }

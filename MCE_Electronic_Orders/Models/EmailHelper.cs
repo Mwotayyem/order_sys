@@ -1,4 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Wordprocessing;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Net.Http;
 using System.Net.Mail;
@@ -9,6 +10,13 @@ namespace MCE_Electronic_Orders.Models
 {
     public class EmailHelper
     {
+        private readonly IConfiguration _configuration;
+
+        public EmailHelper(IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
+
         public bool SendEmailTwoFactorCode(string userEmail, string code)
         {
             MailMessage mailMessage = new MailMessage();
@@ -94,9 +102,18 @@ namespace MCE_Electronic_Orders.Models
 
         public async Task<bool> SendSMSPasswordReset(string mobileNum, string msg)
         {
+            // Get SMS API URL from appsettings.json
+            var smsApiUrl = _configuration["SmsSettings:ApiUrl"];
+            var smsEnabled = _configuration.GetValue<bool>("SmsSettings:Enabled", true);
+
+            if (!smsEnabled || string.IsNullOrEmpty(smsApiUrl))
+            {
+                return false;
+            }
+
             using HttpClient http = new HttpClient();
             var content = new StringContent("", Encoding.UTF8, "application/json");
-            var response = await http.PostAsync($"http://192.168.30.80:82/SendSMS?MobNo={mobileNum}&Message={msg}", content);
+            var response = await http.PostAsync($"{smsApiUrl}?MobNo={mobileNum}&Message={msg}", content);
 
             return response.StatusCode == System.Net.HttpStatusCode.OK;
         }
