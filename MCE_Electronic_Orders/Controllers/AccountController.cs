@@ -296,7 +296,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
         }
 
-        // ????? ???? ?????? ?? OTP
+     //OTP
         [Authorize]
         public async Task<IActionResult> ChangePassword()
         {
