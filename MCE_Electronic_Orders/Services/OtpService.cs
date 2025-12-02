@@ -4,22 +4,26 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Models;
 
+using Microsoft.Extensions.Configuration;
+
 namespace MCE_Electronic_Orders.Services
 {
     public class OtpService : IOtpService
     {
         private readonly IMemoryCache _cache;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
         private const int OTP_LENGTH = 6;
         private const int OTP_EXPIRY_MINUTES = 5;
         private const int REQUEST_COOLDOWN_SECONDS = 60;
         private const int MAX_FAILED_ATTEMPTS = 3;
         private const int BLOCK_DURATION_MINUTES = 15;
 
-        public OtpService(IMemoryCache cache, IHttpClientFactory httpClientFactory)
+        public OtpService(IMemoryCache cache, IHttpClientFactory httpClientFactory, IConfiguration configuration)
         {
             _cache = cache;
             _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
         }
 
         public string GenerateOtp()
@@ -89,14 +93,25 @@ namespace MCE_Electronic_Orders.Services
                 client.Timeout = TimeSpan.FromSeconds(30); // تحديد مهلة زمنية
                 
                 var message = $"رمز التحقق الخاص بك لتغيير كلمة المرور: {otpCode}";
-                var smsUrl = $"http://192.168.30.80:82/SendSMS?MobNo={phoneNumber}&Message={message}";
+                
+                // الحصول على الرابط من الإعدادات
+                var baseUrl = _configuration["SmsSettings:ApiUrl"];
+                if (string.IsNullOrEmpty(baseUrl))
+                {
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        "خطأ في إعدادات النظام",
+                        "SmsSettings:ApiUrl is missing or empty in appsettings.json"
+                    );
+                }
+                
+                var smsUrl = $"{baseUrl}?MobNo={phoneNumber}&Message={message}";
                 
                 var content = new StringContent("", System.Text.Encoding.UTF8, "application/json");
 
                 // المرحلة 3: الاتصال بخادم SMS
                 currentStage = "الاتصال بخادم SMS";
                 HttpResponseMessage response;
-                
                 try
                 {
                     response = await client.PostAsync(smsUrl, content);
