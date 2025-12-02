@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using MCE_Electronic_Orders.Models;
 
 namespace MCE_Electronic_Orders.Services
 {
@@ -20,9 +21,9 @@ namespace MCE_Electronic_Orders.Services
         Task<bool> ValidateOtpAsync(string userId, string otpCode);
 
         /// <summary>
-        /// إرسال OTP عبر SMS
+        /// إرسال OTP عبر SMS مع تتبع مفصل للأخطاء
         /// </summary>
-        Task<bool> SendOtpSmsAsync(string phoneNumber, string otpCode);
+        Task<OtpSmsResult> SendOtpSmsAsync(string phoneNumber, string otpCode);
 
         /// <summary>
         /// التحقق من إمكانية طلب OTP جديد (منع الطلبات المتكررة)

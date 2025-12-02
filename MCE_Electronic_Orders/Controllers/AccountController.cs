@@ -345,15 +345,25 @@ namespace MCE_Electronic_Orders.Controllers
             var otpCode = _otpService.GenerateOtp();
             await _otpService.StoreOtpAsync(user.Id, otpCode);
 
-            var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+            var smsResult = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
 
-            if (smsSent)
+            if (smsResult.Success)
             {
-                return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
+                return Json(new { 
+                    success = true, 
+                    message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" 
+                });
             }
             else
             {
-                return Json(new { success = false, message = "حدث خطأ أثناء إرسال رمز التحقق. يرجى المحاولة لاحقاً" });
+                // إرجاع رسالة خطأ مفصلة
+                return Json(new { 
+                    success = false, 
+                    message = $"فشل في مرحلة: {smsResult.Stage}",
+                    errorDetails = smsResult.ErrorMessage,
+                    technicalDetails = smsResult.TechnicalDetails,
+                    httpStatusCode = smsResult.HttpStatusCode
+                });
             }
         }
 
@@ -488,15 +498,25 @@ namespace MCE_Electronic_Orders.Controllers
             var otpCode = _otpService.GenerateOtp();
             await _otpService.StoreOtpAsync(user.Id, otpCode);
 
-            var smsSent = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+            var smsResult = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
             
-            if (smsSent)
+            if (smsResult.Success)
             {
-                return Json(new { success = true, message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" });
+                return Json(new { 
+                    success = true, 
+                    message = "تم إرسال رمز التحقق إلى رقم هاتفك المسجل" 
+                });
             }
             else
             {
-                return Json(new { success = false, message = "حدث خطأ أثناء إرسال رمز التحقق. يرجى المحاولة لاحقاً" });
+                // إرجاع رسالة خطأ مفصلة
+                return Json(new { 
+                    success = false, 
+                    message = $"فشل في مرحلة: {smsResult.Stage}",
+                    errorDetails = smsResult.ErrorMessage,
+                    technicalDetails = smsResult.TechnicalDetails,
+                    httpStatusCode = smsResult.HttpStatusCode
+                });
             }
         }
 

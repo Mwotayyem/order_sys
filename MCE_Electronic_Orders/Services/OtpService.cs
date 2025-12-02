@@ -2,6 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 using System;
 using System.Net.Http;
 using System.Threading.Tasks;
+using MCE_Electronic_Orders.Models;
 
 namespace MCE_Electronic_Orders.Services
 {
@@ -57,25 +58,99 @@ namespace MCE_Electronic_Orders.Services
             return Task.FromResult(false);
         }
 
-        public async Task<bool> SendOtpSmsAsync(string phoneNumber, string otpCode)
+        public async Task<OtpSmsResult> SendOtpSmsAsync(string phoneNumber, string otpCode)
         {
+            string currentStage = "التحقق من البيانات";
+            
             try
             {
+                // المرحلة 1: التحقق من البيانات
+                if (string.IsNullOrEmpty(phoneNumber))
+                {
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        "رقم الهاتف غير صالح",
+                        "Phone number is null or empty"
+                    );
+                }
+
+                if (string.IsNullOrEmpty(otpCode))
+                {
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        "رمز OTP غير صالح",
+                        "OTP code is null or empty"
+                    );
+                }
+
+                // المرحلة 2: تكوين الطلب
+                currentStage = "تكوين الطلب";
                 var client = _httpClientFactory.CreateClient();
+                client.Timeout = TimeSpan.FromSeconds(30); // تحديد مهلة زمنية
+                
                 var message = $"رمز التحقق الخاص بك لتغيير كلمة المرور: {otpCode}";
+                var smsUrl = $"http://192.168.30.80:82/SendSMS?MobNo={phoneNumber}&Message={message}";
                 
                 var content = new StringContent("", System.Text.Encoding.UTF8, "application/json");
-                var response = await client.PostAsync(
-                    $"http://192.168.30.80:82/SendSMS?MobNo={phoneNumber}&Message={message}", 
-                    content
-                );
+
+                // المرحلة 3: الاتصال بخادم SMS
+                currentStage = "الاتصال بخادم SMS";
+                HttpResponseMessage response;
                 
-                return response.StatusCode == System.Net.HttpStatusCode.OK;
+                try
+                {
+                    response = await client.PostAsync(smsUrl, content);
+                }
+                catch (HttpRequestException httpEx)
+                {
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        "فشل الاتصال بخادم SMS",
+                        $"HttpRequestException: {httpEx.Message}\nURL: {smsUrl}",
+                        null
+                    );
+                }
+                catch (TaskCanceledException timeoutEx)
+                {
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        "انتهت مهلة الاتصال بخادم SMS (30 ثانية)",
+                        $"TaskCanceledException: {timeoutEx.Message}\nURL: {smsUrl}",
+                        null
+                    );
+                }
+
+                // المرحلة 4: معالجة الاستجابة
+                currentStage = "معالجة استجابة الخادم";
+                var statusCode = (int)response.StatusCode;
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    // قراءة محتوى الاستجابة للتحقق
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    
+                    return OtpSmsResult.CreateSuccess();
+                }
+                else
+                {
+                    var responseContent = await response.Content.ReadAsStringAsync();
+                    
+                    return OtpSmsResult.CreateError(
+                        currentStage,
+                        $"خادم SMS أرجع خطأ (HTTP {statusCode})",
+                        $"Status Code: {statusCode}\nResponse: {responseContent}\nURL: {smsUrl}",
+                        statusCode
+                    );
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"خطأ في إرسال SMS: {ex.Message}");
-                return false;
+                return OtpSmsResult.CreateError(
+                    currentStage,
+                    "حدث خطأ غير متوقع",
+                    $"Exception Type: {ex.GetType().Name}\nMessage: {ex.Message}\nStackTrace: {ex.StackTrace}",
+                    null
+                );
             }
         }
 
