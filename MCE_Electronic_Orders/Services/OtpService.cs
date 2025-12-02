@@ -106,7 +106,7 @@ namespace MCE_Electronic_Orders.Services
                     return OtpSmsResult.CreateError(
                         currentStage,
                         "فشل الاتصال بخادم SMS",
-                        $"HttpRequestException: {httpEx.Message}\nURL: {smsUrl}",
+                        $"🔍 شرح الخطأ:\nلم يتمكن النظام من الوصول إلى خادم الرسائل. قد يكون الخادم متوقفاً عن العمل، أو يوجد مشكلة في الشبكة، أو أن الرابط غير صحيح.\n\n🔧 التفاصيل التقنية:\nHttpRequestException: {httpEx.Message}\nURL: {smsUrl}",
                         null
                     );
                 }
@@ -115,7 +115,7 @@ namespace MCE_Electronic_Orders.Services
                     return OtpSmsResult.CreateError(
                         currentStage,
                         "انتهت مهلة الاتصال بخادم SMS (30 ثانية)",
-                        $"TaskCanceledException: {timeoutEx.Message}\nURL: {smsUrl}",
+                        $"🔍 شرح الخطأ:\nتأخر الخادم في الاستجابة لأكثر من 30 ثانية. هذا يعني عادةً أن الخادم يعمل ولكنه بطيء جداً، أو أن هناك جدار ناري (Firewall) يمنع الاستجابة، أو مشاكل في الشبكة تسبب بطء الاتصال.\n\n🔧 التفاصيل التقنية:\nTaskCanceledException: {timeoutEx.Message}\nURL: {smsUrl}",
                         null
                     );
                 }
@@ -138,7 +138,7 @@ namespace MCE_Electronic_Orders.Services
                     return OtpSmsResult.CreateError(
                         currentStage,
                         $"خادم SMS أرجع خطأ (HTTP {statusCode})",
-                        $"Status Code: {statusCode}\nResponse: {responseContent}\nURL: {smsUrl}",
+                        $"🔍 شرح الخطأ:\nتم الاتصال بالخادم بنجاح، لكنه رفض الطلب. قد يكون السبب نقص صلاحيات، أو خطأ في البيانات المرسلة، أو مشكلة داخلية في خادم الرسائل.\n\n🔧 التفاصيل التقنية:\nStatus Code: {statusCode}\nResponse: {responseContent}\nURL: {smsUrl}",
                         statusCode
                     );
                 }
@@ -148,7 +148,7 @@ namespace MCE_Electronic_Orders.Services
                 return OtpSmsResult.CreateError(
                     currentStage,
                     "حدث خطأ غير متوقع",
-                    $"Exception Type: {ex.GetType().Name}\nMessage: {ex.Message}\nStackTrace: {ex.StackTrace}",
+                    $"🔍 شرح الخطأ:\nحدث خطأ غير متوقع في النظام أثناء معالجة الطلب.\n\n🔧 التفاصيل التقنية:\nException Type: {ex.GetType().Name}\nMessage: {ex.Message}\nStackTrace: {ex.StackTrace}",
                     null
                 );
             }
