@@ -6,6 +6,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Helpers;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -22,7 +23,11 @@ namespace MCE_Electronic_Orders.Controllers
             userManager = userMrg;
         }
 
-        public IActionResult Index() => View(roleManager.Roles);
+        public IActionResult Index()
+        {
+            ViewBag.RoleScreenMap = RoleScreenMapping.GetRoleScreenMap();
+            return View(roleManager.Roles);
+        }
 
         private void Errors(IdentityResult result)
         {
