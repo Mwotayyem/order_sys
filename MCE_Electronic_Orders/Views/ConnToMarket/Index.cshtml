@@ -114,12 +114,12 @@
                                                 if ((colName.ToLower().Contains("فرق") || colName.ToLower().Contains("difference")) && item is decimal dec)
                                                 {
                                                     <td class="text-end fw-semibold" style="color:@(dec < 0 ? "#dc3545" : "#198754")">
-                                                        @(dec < 0 ? "▼" : "▲") @dec.ToString("N2")
+                                                        @(dec < 0 ? "▼" : "▲") @dec.ToString("N3")
                                                     </td>
                                                 }
                                                 else if (item is decimal d)
                                                 {
-                                                    <td class="text-end">@d.ToString("N2")</td>
+                                                    <td class="text-end">@d.ToString("N3")</td>
                                                 }
                                                 else if (item is DateTime dt)
                                                 {
