@@ -1,0 +1,121 @@
+@model List<MCE_Electronic_Orders.Models.UserViewModel>
+
+@{
+    ViewData["Title"] = "المستخدمين";
+}
+
+<div class="container-fluid mt-4" dir="rtl">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">
+                <i class="fas fa-users"></i> قائمة المستخدمين
+            </h3>
+        </div>
+        <div class="card-body">
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i> @ViewBag.Error
+                </div>
+            }
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <input type="text" id="searchTable" class="form-control" placeholder="بحث في المستخدمين...">
+                </div>
+                <div class="col-md-8 text-start">
+                    <span class="badge bg-info fs-6">عدد المستخدمين: <span id="userCount">@Model.Count</span></span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-bordered" id="usersTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>اسم المستخدم</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>رقم الهاتف</th>
+                            <th>السوق</th>
+                            <th>نوع المستخدم</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <td>@user.UserName</td>
+                                <td>@user.Email</td>
+                                <td>@user.PhoneNum</td>
+                                <td>
+                                    <span class="badge bg-secondary">@user.BranchId</span>
+                                    @user.MarketName
+                                </td>
+                                <td>
+                                    @switch(user.UserType)
+                                    {
+                                        case 1:
+                                            <span class="badge bg-success">سوق</span>
+                                            break;
+                                        case 2:
+                                            <span class="badge bg-warning text-dark">موظف</span>
+                                            break;
+                                        case 3:
+                                            <span class="badge bg-danger">مدير</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@user.UserType</span>
+                                            break;
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // بحث في الجدول
+        document.getElementById('searchTable')?.addEventListener('keyup', function() {
+            var value = this.value.toLowerCase();
+            var table = document.getElementById('usersTable');
+            var rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            var visibleCount = 0;
+
+            for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                var text = row.textContent.toLowerCase();
+                if (text.indexOf(value) > -1) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+
+            document.getElementById('userCount').textContent = visibleCount;
+        });
+    </script>
+}
+
+@section Styles {
+    <style>
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .badge {
+            padding: 0.5em 0.8em;
+        }
+    </style>
+}
