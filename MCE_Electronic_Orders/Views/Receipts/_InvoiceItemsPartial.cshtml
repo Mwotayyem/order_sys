@@ -1,0 +1,38 @@
+@model List<MCE_Electronic_Orders.Models.InvoiceReportViewModel>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-warning text-center">
+        <i class="fas fa-exclamation-triangle"></i> لا توجد مواد لهذه الفاتورة
+    </div>
+}
+else
+{
+    <table class="table table-bordered table-striped mt-2">
+        <thead class="table-dark">
+            <tr>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>السعر</th>
+                <th>الإجمالي</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.ItemCode</td>
+                    <td>@item.ItemName</td>
+                    <td>@item.Price.ToString("N2")</td>
+                    <td><strong>@item.TotalPrice.ToString("N2")</strong></td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr class="table-info">
+                <td colspan="3" class="text-end"><strong>المجموع الكلي:</strong></td>
+                <td><strong>@Model.Sum(x => x.TotalPrice).ToString("N2")</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+}

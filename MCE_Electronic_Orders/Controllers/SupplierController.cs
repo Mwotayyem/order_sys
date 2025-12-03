@@ -2092,63 +2092,63 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
         }
 
 
-        [HttpPost]
-        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
-        {
-            List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
-
-            try
+            [HttpPost]
+            public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
             {
-                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-                string branchId = currentUser.BRANCHID;
+                List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
 
-                using (var conn = new OracleConnection(GetConnectionString()))
+                try
                 {
-                    await conn.OpenAsync();
+                    AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                    string branchId = currentUser.BRANCHID;
 
-                    using (var cmd = new OracleCommand("COMMDIV.SP_INVOICE_REPORT", conn))
+                    using (var conn = new OracleConnection(GetConnectionString()))
                     {
-                        cmd.CommandType = CommandType.StoredProcedure;
+                        await conn.OpenAsync();
 
-                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
-                        cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
-                        cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
-                        cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
-                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
-
-                        using (var reader = await cmd.ExecuteReaderAsync())
+                        using (var cmd = new OracleCommand("COMMDIV.SP_INVOICE_REPORT", conn))
                         {
-                            while (await reader.ReadAsync())
-                            {
-                                results.Add(new InvoiceReportViewModel
-                                {
-                                    // الأعمدة الثلاثة الأولى NULL
-                                    ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
-                                    ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                                    ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
+                            cmd.CommandType = CommandType.StoredProcedure;
 
-                                    // الأعمدة الحقيقية
-                                    Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
-                                    CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
-                                    MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
-                                    TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
-                                    InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
-                                    ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
-                                    ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
-                                });
+                            cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
+                            cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
+                            cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
+                            cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
+                            cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
+
+                            using (var reader = await cmd.ExecuteReaderAsync())
+                            {
+                                while (await reader.ReadAsync())
+                                {
+                                    results.Add(new InvoiceReportViewModel
+                                    {
+                                        // الأعمدة الثلاثة الأولى NULL
+                                        ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
+                                        ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
+                                        ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
+
+                                        // الأعمدة الحقيقية
+                                        Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
+                                        CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
+                                        MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
+                                        EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
+                                        TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
+                                        InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
+                                        ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
+                                        ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
+                                    });
+                                }
                             }
                         }
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                ViewBag.Error = ex.Message;
-            }
+                catch (Exception ex)
+                {
+                    ViewBag.Error = ex.Message;
+                }
 
-            return View(results);
-        }
+                return View(results);
+            }
 
         public async Task<IActionResult> GetInvoiceItems(string voucher)
         {

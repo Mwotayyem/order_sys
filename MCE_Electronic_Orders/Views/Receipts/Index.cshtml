@@ -10,7 +10,7 @@
             <div class="card shadow">
                 <div class="card-header bg-primary text-white">
                     <h3 class="mb-0">
-                        <i class="fas fa-file-invoice"></i> تقرير الوصولات المتأخرة
+                        <i class="fas fa-file-invoice"></i> تقرير الفاتير المتأخرة
                     </h3>
                 </div>
                 <div class="card-body">
@@ -65,6 +65,7 @@
                                         <th>الفرق بالأيام</th>
                                         <th> رقم فاتورة</th>
                                         <th>إجمالي السعر</th>
+                                        <th>الإجراءات</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -84,6 +85,16 @@
                                             <!-- ✅ الحقول الجديدة -->
                                             <td>@item.MAX_HIS_VOUCHER</td>
                                             <td>@item.TOTAL_PRICE.ToString("N2")</td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(item.MAX_HIS_VOUCHER))
+                                                {
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-info" 
+                                                            onclick="showInvoiceItems('@item.MAX_HIS_VOUCHER')">
+                                                        <i class="fas fa-list"></i> مواد الفاتورة
+                                                    </button>
+                                                }
+                                            </td>
                                         </tr>
                                     }
                                 </tbody>
@@ -96,6 +107,27 @@
                             <i class="fas fa-exclamation-triangle"></i> لا توجد نتائج
                         </div>
                     }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal لعرض مواد الفاتورة -->
+    <div class="modal fade" id="invoiceItemsModal" tabindex="-1" aria-labelledby="invoiceItemsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" id="invoiceItemsModalLabel">
+                        <i class="fas fa-list"></i> مواد الفاتورة رقم: <span id="modalVoucherNumber"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="invoiceItemsContent">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">جاري التحميل...</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -149,6 +181,48 @@
             document.body.appendChild(form);
             form.submit();
             document.body.removeChild(form);
+        }
+
+        // عرض مواد الفاتورة
+        function showInvoiceItems(voucher) {
+            if (!voucher) {
+                alert('رقم الفاتورة غير موجود');
+                return;
+            }
+            
+            // استخدام Bootstrap 5 Modal API
+            var modalElement = document.getElementById('invoiceItemsModal');
+            var modal = new bootstrap.Modal(modalElement);
+            
+            document.getElementById('modalVoucherNumber').textContent = voucher;
+            
+            // عرض Loading
+            document.getElementById('invoiceItemsContent').innerHTML = `
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">جاري التحميل...</span>
+                    </div>
+                </div>
+            `;
+            
+            // فتح الـ Modal
+            modal.show();
+            
+            // جلب البيانات باستخدام fetch
+            fetch('@Url.Action("GetInvoiceItems", "Receipts")?voucher=' + encodeURIComponent(voucher))
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.text();
+                })
+                .then(data => {
+                    document.getElementById('invoiceItemsContent').innerHTML = data;
+                })
+                .catch(error => {
+                    document.getElementById('invoiceItemsContent').innerHTML = 
+                        '<div class="alert alert-danger">حدث خطأ أثناء تحميل البيانات: ' + error.message + '</div>';
+                });
         }
     </script>
 }

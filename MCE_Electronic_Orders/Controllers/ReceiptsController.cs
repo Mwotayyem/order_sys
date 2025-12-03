@@ -1,5 +1,6 @@
 ﻿using ClosedXML.Excel;
 using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
@@ -15,10 +16,12 @@ namespace MCE_Electronic_Orders.Controllers
     public class ReceiptsController : Controller
     {
         private readonly string _connectionString;
+        private readonly UserManager<AppUser> _userManager;
 
-        public ReceiptsController(IConfiguration configuration)
+        public ReceiptsController(IConfiguration configuration, UserManager<AppUser> userManager)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _userManager = userManager;
         }
 
         public IActionResult Index()
@@ -216,6 +219,49 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return 0;
             }
+        }
+
+        // جلب مواد الفاتورة
+        [HttpGet]
+        public async Task<IActionResult> GetInvoiceItems(string voucher)
+        {
+            List<InvoiceReportViewModel> items = new List<InvoiceReportViewModel>();
+            try
+            {
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+
+                    using (var cmd = new OracleCommand("COMMDIV.GET_VOUCHER_ITEMS", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        // إضافة المعاملات
+                        cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
+                        cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                items.Add(new InvoiceReportViewModel
+                                {
+                                    ItemCode = reader["ItemCode"]?.ToString(),
+                                    ItemName = reader["ItemName"]?.ToString(),
+                                    Price = reader["Price"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["Price"]),
+                                    TotalPrice = reader["TotalPrice"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["TotalPrice"])
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content($"<div class='alert alert-danger'>خطأ: {ex.Message}</div>");
+            }
+
+            return PartialView("_InvoiceItemsPartial", items);
         }
 
        
