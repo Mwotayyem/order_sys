@@ -1,0 +1,540 @@
+﻿@using System.Data
+@model System.Data.DataTable
+@{
+    ViewData["Title"] = "Voucher Receipt";
+}
+
+<h2> إستلام الفواتير (لجنة الإستلام)  </h2>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <strong>خطأ:</strong> @ViewBag.Error
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+}
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info alert-dismissible fade show">
+        <pre style="white-space: pre-wrap; margin: 0; background: transparent; border: none;">@TempData["Message"]</pre>
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+}
+
+@if (TempData["DebugInfo"] != null)
+{
+    <div class="alert alert-secondary alert-dismissible fade show">
+        @TempData["DebugInfo"]
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+}
+
+<!-- أزرار التحكم بالفواتير -->
+<div class="card mb-3">
+    <div class="card-body">
+        <button type="button" class="btn btn-primary" id="btnProcessReceipt">
+            <i class="fa fa-check-circle"></i> ترحيل الفواتير المحددة
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnSelectAll">
+            <i class="fa fa-check-square"></i> تحديد الكل
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnDeselectAll">
+            <i class="fa fa-square"></i> إلغاء التحديد
+        </button>
+        <span class="badge badge-info ml-3" style="font-size: 14px; padding: 8px 15px;">
+            عدد الفواتير: @(Model?.Rows.Count ?? 0)
+        </span>
+        <span class="badge badge-secondary ml-2" id="selectedCount" style="font-size: 14px; padding: 8px 15px;">
+            المحدد: 0
+        </span>
+    </div>
+</div>
+<form asp-action="LoadStoreInvoice" method="post">
+    <input type="hidden" name="dayNo" value="1" />
+    <button type="submit" class="btn btn-success">
+        <i class="fa fa-sync-alt"></i> تحديث الفواتير
+    </button>
+</form>
+
+
+<!-- شريط البحث -->
+<div class="mb-3">
+    <input type="text" id="tableSearch" class="form-control" placeholder="ابحث برقم الفاتورة أو التاريخ أو الهاتف..." />
+</div>
+
+<!-- نموذج الفواتير -->
+<form id="invoiceForm" method="post" asp-action="ProcessInvoiceReceipt">
+    <div class="table-responsive">
+        <table id="voucherTable" class="table table-bordered table-striped table-hover text-center align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 50px;">
+                        <input type="checkbox" id="chkSelectAllHeader" style="width: 18px; height: 18px; cursor: pointer;" />
+                    </th>
+                    <th>نوع الفاتورة</th>
+                    <th>تاريخ الفاتورة</th>
+                    <th>رقم الفاتورة</th>
+                    <th>بواسطة</th>
+                    <th>المجموع</th>
+                    <th>الكمية</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Rows.Count > 0)
+                {
+                    foreach (DataRow row in Model.Rows)
+                    {
+                        <tr>
+                            <td>
+                                <input type="checkbox"
+                                       name="selectedVouchers"
+                                       value="@row["HIS_VOUCHER"]"
+                                       class="voucher-checkbox"
+                                       style="width: 18px; height: 18px; cursor: pointer;" />
+                            </td>
+                            <td>@row["HIS_DOCDesc"]</td>
+                            <td>@Convert.ToDateTime(row["HIS_ENTER_DATE"]).ToString("dd/MM/yyyy")</td>
+                            <td><strong>@row["HIS_VOUCHER"]</strong></td>
+                            <td>@row["HIS_PHONE"]</td>
+                            <td class="text-end">@string.Format("{0:N2}", row["HIS_TOT_PRICE"])</td>
+                            <td class="text-end">@string.Format("{0:N0}", row["Qty_Tot"])</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7">
+                            <div class="alert alert-warning mb-0">
+                                <i class="fa fa-info-circle"></i>
+                                لا توجد بيانات لعرضها. الرجاء الضغط على "تحديث الفواتير" لجلب البيانات.
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model != null && Model.Rows.Count > 0)
+            {
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="5" class="text-end"><strong>الإجمالي:</strong></td>
+                        <td class="text-end">
+                            <strong>@string.Format("{0:N2}", Model.AsEnumerable().Sum(r => Convert.ToDecimal(r["HIS_TOT_PRICE"])))</strong>
+                        </td>
+                        <td class="text-end">
+                            <strong>@string.Format("{0:N0}", Model.AsEnumerable().Sum(r => Convert.ToDecimal(r["Qty_Tot"])))</strong>
+                        </td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</form>
+
+<!-- نافذة الانتظار -->
+<div class="modal fade" id="waitModal" data-backdrop="static" data-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="sr-only">جاري المعالجة...</span>
+                </div>
+                <h5 class="mt-3">جاري معالجة الفواتير...</h5>
+                <p class="text-muted">الرجاء الانتظار ولا تغلق الصفحة</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(function() {
+            var table = null;
+
+            // helper: تحقق إذا الصف الأول هو رسالة "لا توجد بيانات"
+            function hasDataRows() {
+                var rows = $('#voucherTable tbody tr');
+                if (rows.length === 0) return false;
+                // اذا الصف الوحيد يحوي رسالة تنبيه نعتبر لا بيانات
+                if (rows.length === 1) {
+                    var firstCellText = $.trim(rows.eq(0).find('td').text());
+                    if (firstCellText.indexOf('لا توجد بيانات') !== -1) return false;
+                }
+                return true;
+            }
+
+            // تهيئة DataTable إذا فيه بيانات
+            if (hasDataRows()) {
+                try {
+                    table = $('#voucherTable').DataTable({
+                        "language": {
+                            "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/ar.json"
+                        },
+                        "paging": false,
+                        "info": false,
+                        "lengthChange": false,
+                        "searching": true,
+                        "order": [], // إلغاء أي ترتيب إجباري - يترك للمستخدم
+                        "columnDefs": [
+                            { "orderable": false, "targets": 0 } // فقط عمود checkbox بدون فرز
+                        ],
+                        "autoWidth": false,
+                        "drawCallback": function(settings) {
+                            // بعد كل رسم حدث: تأكد من تحديث حالات الشيك بوكس وعداد المحدد
+                            updateSelectedCount();
+                        }
+                    });
+                } catch (err) {
+                    console.warn("DataTable init failed, falling back to plain table. Error:", err);
+                    table = null;
+                }
+            }
+
+            // ربط شريط البحث مع DataTable أو الفلتر اليدوي إذا لم تتفعل DataTable
+            $('#tableSearch').on('input', function () {
+                var q = $(this).val() || '';
+                if (table) {
+                    table.search(q).draw();
+                } else {
+                    manualFilter(q);
+                }
+            });
+
+            // فلترة يدوية للجدول (fallback) عندما لا تكون DataTable متاحة
+            function manualFilter(query) {
+                query = $.trim(query).toLowerCase();
+                $('#voucherTable tbody tr').each(function() {
+                    var tr = $(this);
+                    // لا نحاول فلترة صف رسالة "لا توجد بيانات"
+                    if (tr.find('td').length === 1) return;
+                    var text = tr.text().toLowerCase();
+                    if (text.indexOf(query) !== -1) {
+                        tr.show();
+                    } else {
+                        tr.hide();
+                    }
+                });
+                updateSelectedCount();
+            }
+
+            // select all header checkbox
+            $('#chkSelectAllHeader').on('change', function () {
+                var isChecked = $(this).is(':checked');
+                if (table) {
+                    table.$('.voucher-checkbox').prop('checked', isChecked);
+                } else {
+                    $('.voucher-checkbox').prop('checked', isChecked);
+                }
+                updateSelectedCount();
+            });
+
+            // زر تحديد الكل
+            $('#btnSelectAll').on('click', function () {
+                if (table) {
+                    table.$('.voucher-checkbox').prop('checked', true);
+                } else {
+                    $('.voucher-checkbox').prop('checked', true);
+                }
+                $('#chkSelectAllHeader').prop('checked', true);
+                updateSelectedCount();
+            });
+
+            // زر إلغاء التحديد
+            $('#btnDeselectAll').on('click', function () {
+                if (table) {
+                    table.$('.voucher-checkbox').prop('checked', false);
+                } else {
+                    $('.voucher-checkbox').prop('checked', false);
+                }
+                $('#chkSelectAllHeader').prop('checked', false);
+                updateSelectedCount();
+            });
+
+            // تحديث العدد عند تغيير أي checkbox
+            $(document).on('change', '.voucher-checkbox', function () {
+                updateSelectedCount();
+
+                // تحديث حالة header checkbox (إذا كلهم محددين يصبح مفعل)
+                var totalCheckboxes, checkedCheckboxes;
+                if (table) {
+                    totalCheckboxes = table.$('.voucher-checkbox').length;
+                    checkedCheckboxes = table.$('.voucher-checkbox:checked').length;
+                } else {
+                    totalCheckboxes = $('.voucher-checkbox').length;
+                    checkedCheckboxes = $('.voucher-checkbox:checked').length;
+                }
+                $('#chkSelectAllHeader').prop('checked', totalCheckboxes > 0 && totalCheckboxes === checkedCheckboxes);
+            });
+
+            // حساب وتحديث عداد المحدد مع تبديل الألوان
+            function updateSelectedCount() {
+                var count;
+                if (table) {
+                    count = table.$('.voucher-checkbox:checked').length;
+                } else {
+                    count = $('.voucher-checkbox:checked').length;
+                }
+
+                $('#selectedCount').text('المحدد: ' + count);
+
+                $('#selectedCount').removeClass('badge-success badge-warning badge-danger badge-info badge-secondary');
+                if (count === 0) {
+                    $('#selectedCount').addClass('badge-secondary');
+                } else if (count < 5) {
+                    $('#selectedCount').addClass('badge-success');
+                } else if (count < 10) {
+                    $('#selectedCount').addClass('badge-warning');
+                } else {
+                    $('#selectedCount').addClass('badge-danger');
+                }
+            }
+
+            // زر المعالجة
+            $('#btnProcessReceipt').on('click', function (e) {
+                e.preventDefault();
+
+                var selectedElements;
+                if (table) {
+                    selectedElements = table.$('.voucher-checkbox:checked');
+                } else {
+                    selectedElements = $('.voucher-checkbox:checked');
+                }
+
+                if (selectedElements.length === 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'تحذير',
+                        text: 'الرجاء اختيار فاتورة واحدة على الأقل',
+                        confirmButtonText: 'حسناً'
+                    });
+                    return false;
+                }
+
+                var confirmMessage = 'هل أنت متأكد من ترحيل الفواتير المحددة (' + selectedElements.length + ' فاتورة)؟';
+                Swal.fire({
+                    title: 'تأكيد العملية',
+                    text: confirmMessage,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'نعم، ترحيل',
+                    cancelButtonText: 'إلغاء',
+                    confirmButtonColor: '#007bff',
+                    cancelButtonColor: '#6c757d'
+                }).then((result) => {
+                    if (result.isConfirmed) submitForm();
+                });
+
+                return false;
+            });
+
+            // دالة إرسال النموذج (تضيف hidden inputs لكل قيمة محددة ثم submit)
+            function submitForm() {
+                // عرض نافذة الانتظار
+                showWaitModal();
+
+                // تعطيل الزر وتغيير النص
+                $('#btnProcessReceipt').prop('disabled', true)
+                    .html('<i class="fa fa-spinner fa-spin"></i> جاري المعالجة...');
+
+                // اجمع القيم المختارة
+                var selectedValues = [];
+                if (table) {
+                    table.$('.voucher-checkbox:checked').each(function() {
+                        selectedValues.push($(this).val());
+                    });
+                } else {
+                    $('.voucher-checkbox:checked').each(function() {
+                        selectedValues.push($(this).val());
+                    });
+                }
+
+                // ازالة أي inputs مخفية قديمة
+                $('#invoiceForm input[name="selectedVouchers"]').remove();
+
+                // إضافة inputs مخفية جديدة
+                selectedValues.forEach(function(val) {
+                    $('<input>').attr({
+                        type: 'hidden',
+                        name: 'selectedVouchers',
+                        value: val
+                    }).appendTo('#invoiceForm');
+                });
+
+                // إرسال النموذج بعد تأخير صغير ليظهر الـ modal
+                setTimeout(function() {
+                    $('#invoiceForm').submit();
+                }, 300);
+            }
+
+            // عرض Modal الانتظار (بدون الاعتماد على JS الخاص بــ Bootstrap)
+            function showWaitModal() {
+                $('#waitModal').addClass('show').css('display', 'block');
+                $('body').addClass('modal-open');
+                if ($('.modal-backdrop').length === 0) {
+                    $('<div class="modal-backdrop fade show"></div>').appendTo('body');
+                }
+            }
+
+            // لو الجدول يستخدم DataTable، تأكد من تحديث حالة header عند كل redraw
+            if (table) {
+                table.on('draw', function () {
+                    updateSelectedCount();
+                    var totalCheckboxes = table.$('.voucher-checkbox').length;
+                    var checkedCheckboxes = table.$('.voucher-checkbox:checked').length;
+                    $('#chkSelectAllHeader').prop('checked', totalCheckboxes > 0 && totalCheckboxes === checkedCheckboxes);
+                });
+            }
+
+            // تهيئة العد الأولي
+            updateSelectedCount();
+        });
+    </script>
+
+    <style>
+        /* تحسينات CSS */
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        thead.thead-dark {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #343a40;
+        }
+
+        .voucher-checkbox,
+        #chkSelectAllHeader {
+            cursor: pointer;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .badge {
+            font-size: 14px;
+            padding: 8px 15px;
+        }
+
+        .spinner-border {
+            animation: spinner-border 0.75s linear infinite;
+        }
+
+        keyframes spinner-border {
+            to
+
+        {
+            transform: rotate(360deg);
+        }
+
+        }
+
+        /* تحسين شكل الأزرار */
+        .btn {
+            margin: 2px;
+            transition: all 0.3s ease;
+        }
+
+            .btn:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            }
+
+            .btn:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+
+        /* تحسين المظهر العام */
+        .card {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        .alert pre {
+            background-color: transparent;
+            border: none;
+            font-family: inherit;
+            padding: 0;
+        }
+
+        /* RTL Support */
+        [dir="rtl"] .text-right {
+            text-align: left !important;
+        }
+
+        /* تحسين عرض الأرقام */
+        td.text-right {
+            font-family: 'Courier New', monospace;
+            font-weight: 500;
+        }
+
+        /* تحسين Modal */
+        .modal-content {
+            border-radius: 10px;
+        }
+
+        /* إضافة CSS لـ Modal بدون Bootstrap JS */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1050;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            outline: 0;
+        }
+
+            .modal.show {
+                display: block;
+            }
+
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1040;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            opacity: 0.5;
+        }
+
+            .modal-backdrop.show {
+                opacity: 0.5;
+            }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-dialog {
+            position: relative;
+            width: auto;
+            margin: 1.75rem auto;
+            max-width: 500px;
+        }
+
+        .modal-dialog-centered {
+            display: flex;
+            align-items: center;
+            min-height: calc(100% - 3.5rem);
+        }
+
+        /* تحسين الجدول */
+        .table {
+            margin-bottom: 0;
+        }
+
+            .table thead th {
+                border-bottom: 2px solid #dee2e6;
+                font-weight: 600;
+            }
+    </style>
+}

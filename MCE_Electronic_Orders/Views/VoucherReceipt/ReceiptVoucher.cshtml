@@ -1,0 +1,103 @@
+﻿@model System.Data.DataTable
+@{
+    ViewData["Title"] = "فواتير الاستلام (014)";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-3 text-center text-primary">فواتير الاستلام</h2>
+
+    <form method="post" asp-action="ReceiveVouchers" class="mb-3">
+        <div class="input-group mb-3">
+            <input type="text" name="search" class="form-control" placeholder="بحث برقم الفاتورة أو الفرع أو المخزن..." value="@Context.Request.Query["search"]" />
+            <button type="submit" class="btn btn-primary">بحث</button>
+        </div>
+
+        @if (Model != null && Model.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover text-center align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th><input type="checkbox" id="selectAll" /></th>
+                            <th>الرقم التسلسلي</th>
+                            <th>السنة</th>
+                            <th>رقم الفاتورة</th>
+                            <th>رقم الفرع</th>
+                            <th>اسم الفرع</th>
+                            <th>المخزن</th>
+                            <th>الكمية</th>
+                            <th>المجموع</th>
+                            <th>الحالة</th>
+                            <th>تاريخ الإدخال</th>
+                            <th>مطبوعة؟</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.Rows)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="selectedSerials" value="@row["VCHT_SERIAL"]" />
+                                </td>
+                                <td>@row["VCHT_SERIAL"]</td>
+                                <td>@row["VCHT_YEAR"]</td>
+                                <td>@row["VCHT_BRANCH_INVOICE_NO"]</td>
+                                <td>@row["VCHT_BRANCHNO"]</td>
+                                <td>@row["BranchName"]</td>
+                                <td>@row["VCHT_STORE"]</td>
+                                <td>@row["VCHT_TOTAL_QTY"]</td>
+                                <td>@row["VCHT_INVOICE_SUM"]</td>
+                                <td>@row["StatusDesc"]</td>
+                                <td>@Convert.ToDateTime(row["VCHT_CURRENTDATE"]).ToString("yyyy-MM-dd")</td>
+                                <td>@(Convert.ToInt32(row["VCHT_PRINTED"]) == 1 ? "نعم" : "لا")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="submit" class="btn btn-success mt-3">صرف الفواتير المحددة</button>
+        }
+        else
+        {
+            <div class="alert alert-warning text-center">لا توجد فواتير مطابقة لبحثك</div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('selectAll').addEventListener('click', function () {
+            var checkboxes = document.querySelectorAll('input[name="selectedSerials"]');
+            checkboxes.forEach(cb => cb.checked = this.checked);
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            @if (TempData["SuccessMessage"] != null)
+            {
+                            <text>
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'تم بنجاح',
+                                text: '@TempData["SuccessMessage"]',
+                                confirmButtonText: 'حسناً'
+                            });
+                            </text>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                            <text>
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'خطأ',
+                                text: '@TempData["ErrorMessage"]',
+                                confirmButtonText: 'موافق'
+                            });
+                            </text>
+            }
+        });
+    </script>
+}
