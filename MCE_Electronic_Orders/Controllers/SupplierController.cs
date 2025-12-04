@@ -1276,11 +1276,12 @@ WHERE RECIPT_NO = :receiptNo";
                 int userType = currentUser.USERTYPE;
                 bool isMarketUser = userType == 1;
                 string userId = currentUser.UserName ?? "SYSTEM";
+                string branchId = currentUser.BRANCHID; // ✅ جلب BRANCHID
 
-                // ✅ السماح لـ USERTYPE = 1 (أسواق) و 3 (أدمن)
-                if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3)
+                // ✅ السماح لـ USERTYPE = 1 (أسواق) و 3 (أدمن) والمستودعات (BRANCHID = 990)
+                if (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3 && branchId != "990")
                 {
-                    return Json(new { success = false, message = "هذه العملية متاحة للأسواق والإدارة فقط" });
+                    return Json(new { success = false, message = "هذه العملية متاحة للأسواق والإدارة والمستودعات فقط" });
                 }
 
                 // ============================================
