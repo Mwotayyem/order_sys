@@ -2,6 +2,8 @@
 
     @{
         bool isMarketUser = ViewBag.IsMarketUser ?? false;
+        bool isWarehouseUser = ViewBag.IsWarehouseUser ?? false; // ✅ جديد: فحص إذا كان من المستودعات
+        bool hasStore17 = ViewBag.HasStore17 ?? false; // ✅ جديد: فحص إذا كان الوصل يحتوي على مستودع 17
         string marketCode = ViewBag.MarketCode ?? "";
     }
 
@@ -63,7 +65,8 @@
                             <i class="fas fa-trash"></i> الغاء الوصل
                         </button>
 
-                        @if (isMarketUser)
+                        @* ✅ الزر يظهر فقط إذا كان المستخدم من المستودعات (990) ولا يحتوي الوصل على مستودع 17 *@
+                        @if (isWarehouseUser && !hasStore17)
                         {
                             <button id="saveAndPrintInvoiceBtn"
                                     class="btn btn-success"

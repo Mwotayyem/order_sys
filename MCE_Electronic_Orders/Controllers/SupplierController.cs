@@ -220,6 +220,7 @@ namespace MCE_Electronic_Orders.Controllers
                 };
 
                 ViewBag.IsMarketUser = isMarketUser;
+                ViewBag.IsWarehouseUser = (branchId == "990"); // ✅ تحديد إذا كان المستخدم من المستودعات
                 return View(model);
             }
             else
@@ -930,11 +931,19 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
+
+                // ✅ فحص إذا كان الوصل يحتوي على مستودع 17
+                bool hasStore17 = results.Any(r => r.StoreNo == "17");
+                ViewBag.HasStore17 = hasStore17;
             }
             catch (Exception ex)
             {
                 ViewBag.ErrorMessage = "حدث خطأ أثناء البحث: " + ex.Message;
             }
+
+            // ✅ جلب معلومات المستخدم لتحديد إذا كان من المستودعات
+            AppUser user = await _userManager.GetUserAsync(HttpContext.User);
+            ViewBag.IsWarehouseUser = (user.BRANCHID == "990");
 
             return PartialView("_ReceiptItemsPartial", results);
         }
