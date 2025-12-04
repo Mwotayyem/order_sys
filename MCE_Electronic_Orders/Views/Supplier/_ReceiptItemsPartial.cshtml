@@ -65,8 +65,11 @@
                             <i class="fas fa-trash"></i> الغاء الوصل
                         </button>
 
-                        @* ✅ الزر يظهر فقط إذا كان المستخدم من المستودعات (990) ولا يحتوي الوصل على مستودع 17 *@
-                        @if (isWarehouseUser && !hasStore17)
+                        @* ✅ الزر يظهر في حالتين:
+                            1. المستخدم ليس من المستودعات (غير 990) → يظهر دائماً
+                            2. المستخدم من المستودعات (990) → يظهر فقط إذا لم يكن هناك مستودع 17
+                        *@
+                        @if (!isWarehouseUser || (isWarehouseUser && !hasStore17))
                         {
                             <button id="saveAndPrintInvoiceBtn"
                                     class="btn btn-success"
