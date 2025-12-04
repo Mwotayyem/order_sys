@@ -2102,63 +2102,62 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
         }
 
 
-            [HttpPost]
-            public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
+        [HttpPost]
+        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
+        {
+            List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
+            try
             {
-                List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = currentUser.BRANCHID;
 
-                try
+                using (var conn = new OracleConnection(GetConnectionString()))
                 {
-                    AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-                    string branchId = currentUser.BRANCHID;
-
-                    using (var conn = new OracleConnection(GetConnectionString()))
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.SP_INVOICE_REPORT", conn))
                     {
-                        await conn.OpenAsync();
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                        using (var cmd = new OracleCommand("COMMDIV.SP_INVOICE_REPORT", conn))
+                        // Parameters
+                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
+                        cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
+                        cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
+                        cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
                         {
-                            cmd.CommandType = CommandType.StoredProcedure;
-
-                            cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
-                            cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
-                            cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
-                            cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
-                            cmd.Parameters.Add("p_result", OracleDbType.RefCursor, ParameterDirection.Output);
-
-                            using (var reader = await cmd.ExecuteReaderAsync())
+                            while (await reader.ReadAsync())
                             {
-                                while (await reader.ReadAsync())
+                                results.Add(new InvoiceReportViewModel
                                 {
-                                    results.Add(new InvoiceReportViewModel
-                                    {
-                                        // الأعمدة الثلاثة الأولى NULL
-                                        ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
-                                        ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                                        ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
+                                    // بيانات الإيصال من RECIPTS_MASTER (قد تكون NULL)
+                                    ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
+                                    ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
+                                    ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
 
-                                        // الأعمدة الحقيقية
-                                        Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
-                                        CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
-                                        MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                        EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
-                                        TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
-                                        InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
-                                        ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
-                                        ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
-                                    });
-                                }
+                                    // بيانات الفاتورة من HIST_TRAN
+                                    Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
+                                    CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
+                                    MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
+                                    EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
+                                    TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
+                                    InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
+                                    ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
+                                    ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
+                                });
                             }
                         }
                     }
                 }
-                catch (Exception ex)
-                {
-                    ViewBag.Error = ex.Message;
-                }
-
-                return View(results);
             }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
+
+            return View(results);
+        }
 
         public async Task<IActionResult> GetInvoiceItems(string voucher)
         {
