@@ -8,6 +8,9 @@
 }
 
 <h1> استعلام مبيعات الاسواق</h1>
+<div class="alert alert-warning mt-3" role="alert" style="direction: rtl;">
+    ⚠️ تنبيه: يرجى الانتباه لتوقيت البيانات والاعتماد على آخر توقيت للمبيعات
+   </div>
 <style>
     .form-row {
         display: flex;
@@ -279,6 +282,19 @@
         .table tbody tr[style*="display: none"] {
             opacity: 0;
         }
+
+    /* تمييز العمود القابل للفرز */
+    .sortable-date {
+        cursor: pointer;
+        position: relative;
+    }
+
+        .sortable-date::after {
+            content: "⇅";
+            font-size: 11px;
+            color: #ccc;
+            margin-right: 6px;
+        }
 </style>
 
 
@@ -418,7 +434,8 @@
                     <tr>
                         @foreach (DataColumn col in Model.Results.Columns)
                         {
-                            <th>
+                            var isLastSaleCol = col.ColumnName.ToUpper() == "LAST_SALE_DATE";
+                            <th data-col="@col.ColumnName" class="@(isLastSaleCol ? "sortable-date" : "")">
                                 @{
                                     string columnDisplayName = "";
                                     switch (col.ColumnName.ToUpper())
@@ -557,6 +574,68 @@ else if (ViewBag.SearchPerformed == true)
     // تمرير البيانات من Model إلى JavaScript
     var tableData = @Html.Raw(Json.Serialize(Model.Results));
     var currentUserName = '@User.Identity.Name';
+</script>
+<script>
+    // فرز عمود تاريخ آخر بيع بشكل افتراضي تنازلي مع إمكانية إعادة الفرز
+    function parseDateValue(value) {
+        if (!value) return 0;
+        const str = value.toString().trim();
+        // تنسيق dd/MM/yyyy
+        if (str.includes('/')) {
+            const [d, m, y] = str.split('/');
+            const parsed = new Date(`${y}-${m}-${d}`);
+            return parsed.getTime() || 0;
+        }
+        // تنسيقات أخرى مقروءة من Date
+        const parsed = new Date(str);
+        return parsed.getTime() || 0;
+    }
+
+    function sortByLastSaleDate(descending = true) {
+        const table = document.querySelector('.table');
+        if (!table) return;
+
+        const headerCells = table.querySelectorAll('thead th');
+        let targetIndex = -1;
+        headerCells.forEach((th, idx) => {
+            if ((th.dataset.col || '').toUpperCase() === 'LAST_SALE_DATE') {
+                targetIndex = idx;
+            }
+        });
+        if (targetIndex === -1) return;
+
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        rows.sort((a, b) => {
+            const aVal = a.children[targetIndex]?.textContent || '';
+            const bVal = b.children[targetIndex]?.textContent || '';
+            const aTime = parseDateValue(aVal);
+            const bTime = parseDateValue(bVal);
+            return descending ? bTime - aTime : aTime - bTime;
+        });
+
+        rows.forEach(r => tbody.appendChild(r));
+
+        // تحديث المجاميع بعد الفرز
+        if (typeof recalculateAllTotals === 'function') {
+            recalculateAllTotals();
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const lastSaleTh = document.querySelector('th[data-col="LAST_SALE_DATE"]');
+        if (lastSaleTh) {
+            let descending = true;
+            lastSaleTh.addEventListener('click', function () {
+                descending = !descending;
+                sortByLastSaleDate(descending);
+            });
+            // فرز افتراضي تنازلياً عند التحميل
+            sortByLastSaleDate(true);
+        }
+    });
 </script>
 <script>
     // تعريف اسم المستخدم الحالي
