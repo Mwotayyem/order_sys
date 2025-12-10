@@ -34,6 +34,9 @@ public class ItemsController : Controller
         _connectionString = configuration.GetConnectionString("DefaultConnection");
         _logger = logger;
         _context = context;
+        
+        // Set EPPlus license context (required for EPPlus 5.0+)
+        ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
     }
     [HttpGet("CouponInfo")]
     public async Task<IActionResult> CouponInfo()
@@ -573,17 +576,21 @@ public class ItemsController : Controller
                         };
                         cmd.Parameters.Add(refCursor);
 
-                        using (OracleDataReader reader = cmd.ExecuteReader())
+                        // Execute the stored procedure
+                        cmd.ExecuteNonQuery();
+
+                        // Read from the RefCursor
+                        using (var reader = ((OracleRefCursor)refCursor.Value).GetDataReader())
                         {
                             while (reader.Read())
                             {
                                 results.Add(new
                                 {
-                                    ItemName = reader["ItemName"].ToString(),
-                                    MarketName = reader["MARKET_NAME"].ToString(),
-                                    ItemCode = reader["ItemCode"].ToString(),
-                                    NetQuantity = Convert.ToDecimal(reader["NetQuantity"]),
-                                    AveragePrice = Convert.ToDecimal(reader["AveragePrice"])
+                                    ItemName = SafeGetString(reader, "ITEMNAME"),
+                                    MarketName = SafeGetString(reader, "MARKETNAME"),
+                                    ItemCode = SafeGetString(reader, "ITEMCODE"),
+                                    NetQuantity = SafeGetDecimal(reader, "NETQUANTITY"),
+                                    AveragePrice = SafeGetDecimal(reader, "AVERAGEPRICE")
                                 });
                             }
                         }
