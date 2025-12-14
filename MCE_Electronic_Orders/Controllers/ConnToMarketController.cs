@@ -242,10 +242,12 @@ SELECT
     (XZ_INCASHSALES - (XZ_CASHSALES - XZ_RETURNAMOUNT)) AS الفرق,
 
     -- ✅ الحقول الجديدة (فارغة حالياً)
-    CAST(NULL AS NUMBER) AS النقد_بالوصل,
-    CAST(NULL AS NUMBER) AS فرق_النقد,
-    CAST(NULL AS NUMBER) AS اجمالي_الوصل,
-    CAST(NULL AS NUMBER) AS فرق_الاجمالي
+   0 AS النقد_بالوصل,
+    0 AS فرق_النقد,
+    0 AS اجمالي_الوصل,
+   0 AS فرق_الاجمالي
+
+
 
 FROM ORION.IN_POSXZ
 LEFT JOIN ORION.SYS_USERS 

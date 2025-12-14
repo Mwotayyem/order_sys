@@ -1,4 +1,7 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models; // AppUser
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
@@ -7,43 +10,114 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Text;
-
+using System.Threading.Tasks;
 namespace back_office.Controllers
 {
     public class VoucherReceiptController : Controller
     {
-        private readonly string _connOrion;
         private readonly string _connCommdiv;
+        private readonly UserManager<AppUser> _userManager;
         private string _tmpErrorMsg = "";
 
-        public VoucherReceiptController(IConfiguration configuration)
+        // متغير للاتصال الديناميكي بناءً على IP السوق
+        private string _dynamicConnOrion;
+
+        public VoucherReceiptController(
+            IConfiguration configuration,
+            UserManager<AppUser> userManager)
         {
-            _connOrion = configuration.GetConnectionString("DefaultConnection1");
+            // القيمة الافتراضية للاتصال (سيتم تحديثها ديناميكياً في Index)
+            _dynamicConnOrion = configuration.GetConnectionString("DefaultConnection1");
             _connCommdiv = configuration.GetConnectionString("DefaultConnection");
+            _userManager = userManager;
         }
 
         // GET: VoucherReceipt/Index
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            // ✅ جلب المستخدم الحالي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+
+            if (currentUser == null)
+                return RedirectToAction("Login", "Account");
+
+            string branchId = currentUser.BRANCHID;
+            int userType = currentUser.USERTYPE;
+
+            bool isMarketUser = userType == 1;
+            bool isAdmin = !isMarketUser;
+
+            // ✅ جلب IP السوق وبناء الاتصال الديناميكي
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+            }
+
+            // إذا بدك تستخدمهم لاحقًا
+            ViewBag.BranchId = branchId;
+            ViewBag.IsMarketUser = isMarketUser;
+            ViewBag.MarketIP = marketIp; // لعرض الـ IP في الصفحة إن أردت
+
             return LoadVoucherData();
         }
+
+        // 📌 جلب IP السوق من جدول COMMDIV.MARKETS
+        private string GetMarketIpAddress(string storeCode)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(storeCode))
+                    return null;
+
+                string sql = @"
+                    SELECT IP_ADDRESS 
+                    FROM COMMDIV.MARKETS 
+                    WHERE STORE_CODE = :storeCode 
+                    AND ACTIVE_FLAG = 1
+                    AND ROWNUM = 1";
+
+                using var conn = new OracleConnection(_connCommdiv);
+                conn.Open();
+                using var cmd = new OracleCommand(sql, conn);
+                cmd.Parameters.Add("storeCode", OracleDbType.Varchar2).Value = storeCode;
+
+                object result = cmd.ExecuteScalar();
+                return result?.ToString();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ خطأ في جلب IP السوق: {ex.Message}");
+                return null;
+            }
+        }
+
+        // 📌 بناء Connection String ديناميكي بناءً على IP
+        private string BuildDynamicConnectionString(string ipAddress)
+        {
+            return $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
+        }
+
 
         // POST: VoucherReceipt/LoadStoreInvoice
         [HttpPost]
         public IActionResult LoadStoreInvoice(int dayNo)
         {
+            OracleConnection conn = null;
+            OracleTransaction tx = null;
+
             try
             {
-                // التحقق من Database Link أولاً
+                // 0) تحقق من DB LINK كما في الكود السابق
                 if (!CheckDatabaseLink())
                 {
                     TempData["Message"] = "❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام.";
                     return RedirectToAction("Index");
                 }
 
-                // 1) حساب التواريخ بنفس VB
-                DateTime dat1 = DateTime.Now.AddMonths(-1);   // قبل شهر كامل
-                DateTime dat2 = DateTime.Now.AddHours(-10);   // ناقص 10 ساعات
+                // 1) حساب التواريخ مطابقة لسلوك VB (يستخدم dayNo)
+                DateTime dat1 = DateTime.Now.AddMonths(-1);
+                DateTime dat2 = DateTime.Now.AddHours(-10);
 
                 string dat1Str = dat1.ToString("dd/MM/yyyy");
                 string dat2Str = dat2.ToString("dd/MM/yyyy HH:mm:ss");
@@ -56,101 +130,166 @@ namespace back_office.Controllers
 
                 TempData["DebugInfo"] = $"📅 الفترة: {dat1Str} إلى {dat2Str} | الفرع: {vBrId}";
 
-                // 2) تحقق من وجود بيانات في المصدر
-                string sqlCheckSource = $@"
-            SELECT COUNT(*) 
+                // -------------------------
+                // 2) GroupInvoice (مثل VB) - تجميع من المصدر قبل أي إدراج
+                // -------------------------
+                string sqlGroup = $@"
+            SELECT HIS_DOCID, HIS_VOUCHER, SUM(HIS_TOT_PRICE) AS SUM_TOT, HIS_STORE, HIS_UNIT, HIS_ERC
             FROM ARMYINV.HIST_TRAN@Commdiv
             WHERE (HIS_UNIT = {vBrId} OR HIS_STORE = {vBrId})
               AND HIS_ENTER_DATE {dateFilter}
-              AND (HIS_ERC IS NULL OR (HIS_ERC <> {vBrId}))";
+              AND (HIS_ERC IS NULL OR HIS_ERC <> {vBrId})
+            GROUP BY HIS_DOCID, HIS_VOUCHER, HIS_STORE, HIS_UNIT, HIS_ERC
+            ORDER BY HIS_VOUCHER";
 
-                int sourceCount = GetScalarValueSafe<int>(sqlCheckSource, _connOrion);
+                DataTable groupInvoice = GetDataTable(sqlGroup, _dynamicConnOrion); // افترضت وجود هذه الدالة
 
-                if (sourceCount == 0)
+                // -------------------------
+                // 3) فحص الفروقات قبل الإدراج (مثل VB)
+                // -------------------------
+                string sqlDiff = $@"
+            SELECT COUNT(*) FROM (
+                SELECT t.HIS_VOUCHER,
+                       SUM(t.HIS_TOT_PRICE) AS TARGET_TOTAL,
+                       SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
+                FROM ORION.IN_HIST_TRAN t
+                JOIN ARMYINV.HIST_TRAN@Commdiv s ON t.HIS_VOUCHER = s.HIS_VOUCHER
+                WHERE (s.HIS_UNIT = {vBrId} OR s.HIS_STORE = {vBrId})
+                  AND s.HIS_ENTER_DATE {dateFilter}
+                GROUP BY t.HIS_VOUCHER
+                HAVING SUM(t.HIS_TOT_PRICE) <> SUM(s.HIS_TOT_PRICE)
+            )";
+
+                int diffBefore = GetScalarValueSafe<int>(sqlDiff, _dynamicConnOrion);
+
+                // إذا ما في فواتير (groupInvoice فارغ) نحتاج نتحقق من الفروقات فقط مثل VB
+                if (groupInvoice.Rows.Count == 0)
                 {
-                    TempData["Message"] = $"⚠️ لا توجد بيانات في المصدر للفترة المحددة. الفرع: {vBrId}";
+                    if (diffBefore > 0)
+                    {
+                        RunNotEquale_Voucher(vBrId, dat1Str, dat2Str);
+                        TempData["Message"] = $"⚠️ لم توجد فواتير جديدة للنقل. لكن وُجِدت فروقات: {diffBefore} فاتورة.";
+                    }
+                    else
+                    {
+                        TempData["Message"] = $"ℹ️ لا توجد فواتير جديدة أو فروقات للفترة المحددة. الفرع: {vBrId}";
+                    }
+
                     return RedirectToAction("Index");
                 }
 
-                // 3) إدراج البيانات الجديدة إلى ORION
+                // -------------------------
+                // 4) افتح اتصال وابدأ Transaction (لضمان سلوك VB)
+                // -------------------------
+                conn = new OracleConnection(_dynamicConnOrion);
+                conn.Open();
+                tx = conn.BeginTransaction();
+
+                // -------------------------
+                // 5) INSERT كما في VB — مع NOT EXISTS يقارن الـ 13 حقل
+                // -------------------------
                 string sqlInsert = $@"
 INSERT INTO ORION.IN_HIST_TRAN
 (HIS_DOCID, HIS_STNO, HIS_VOUCHER, HIS_PHONE, HIS_QTY, HIS_CAP,
  HIS_PRICE, HIS_TOT_PRICE, HIS_STORE, HIS_UNIT, HIS_ENTER_DATE, HIS_FLAG)
 SELECT HIS_DOCID, HIS_STNO, HIS_VOUCHER, HIS_PHONE, HIS_QTY,
-       NVL(HIS_CAP,9999), HIS_PRICE, HIS_TOT_PRICE, HIS_STORE, HIS_UNIT, HIS_ENTER_DATE, '0'
+       NVL(HIS_CAP,9999), HIS_PRICE, HIS_TOT_PRICE, HIS_STORE, HIS_UNIT, HIS_ENTER_DATE, '0' AS HIS_FLAG
 FROM ARMYINV.HIST_TRAN@Commdiv src
 WHERE (src.HIS_UNIT = {vBrId} OR src.HIS_STORE = {vBrId})
   AND src.HIS_ENTER_DATE {dateFilter}
   AND (src.HIS_ERC IS NULL OR (src.HIS_ERC <> {vBrId}))
   AND NOT EXISTS (
-      SELECT 1 FROM ORION.IN_HIST_TRAN dest
-      WHERE dest.HIS_VOUCHER = src.HIS_VOUCHER
-        AND dest.HIS_DOCID = src.HIS_DOCID
-        AND dest.HIS_ENTER_DATE = src.HIS_ENTER_DATE
-        AND dest.HIS_STORE = src.HIS_STORE
-        AND dest.HIS_UNIT = src.HIS_UNIT
-)";
+      SELECT 1 FROM ORION.IN_HIST_TRAN t
+      WHERE t.HIS_VOUCHER = src.HIS_VOUCHER
+        AND t.HIS_DOCID = src.HIS_DOCID
+        AND t.HIS_STNO = src.HIS_STNO
+        AND NVL(t.HIS_PHONE,'NULL') = NVL(src.HIS_PHONE,'NULL')
+        AND t.HIS_QTY = src.HIS_QTY
+        AND NVL(t.HIS_CAP,9999) = NVL(src.HIS_CAP,9999)
+        AND t.HIS_PRICE = src.HIS_PRICE
+        AND t.HIS_TOT_PRICE = src.HIS_TOT_PRICE
+        AND t.HIS_STORE = src.HIS_STORE
+        AND t.HIS_UNIT = src.HIS_UNIT
+        AND t.HIS_ENTER_DATE = src.HIS_ENTER_DATE
+  )";
 
-                int rowsInserted = ExecuteNonQuery(sqlInsert, _connOrion);
+                // نفذ الإدراج داخل الترانزاكشن
+                int rowsInserted;
+                using (var cmdInsert = new OracleCommand(sqlInsert, conn))
+                {
+                    cmdInsert.Transaction = tx;
+                    rowsInserted = cmdInsert.ExecuteNonQuery();
+                }
 
-                // 4) تحديث المصدر (وسم HIS_ERC)
+                // -------------------------
+                // 6) إذا تم ادراج سجلات نحدّث HIS_ERC بنفس منطق VB (DECODE على H1)
+                // -------------------------
                 if (rowsInserted > 0)
                 {
                     string sqlUpdate = $@"
 UPDATE ARMYINV.HIST_TRAN@Commdiv
-SET HIS_ERC = 1
+SET HIS_ERC = DECODE(HIS_DOCID,
+                     'H1', DECODE(HIS_ERC, NULL, {vBrId}, 1),
+                     1)
 WHERE (HIS_UNIT = {vBrId} OR HIS_STORE = {vBrId})
   AND HIS_ENTER_DATE {dateFilter}
-  AND (HIS_ERC IS NULL OR HIS_ERC <> 1)";
+  AND (HIS_ERC IS NULL OR (HIS_ERC <> {vBrId} AND HIS_ERC <> 1))";
 
-                    ExecuteNonQuery(sqlUpdate, _connOrion);
+                    using (var cmdUpdate = new OracleCommand(sqlUpdate, conn))
+                    {
+                        cmdUpdate.Transaction = tx;
+                        cmdUpdate.ExecuteNonQuery();
+                    }
                 }
 
-                // 5) فحص الفروقات بين المصدر والهدف
-                string sqlDiff = $@"
-SELECT COUNT(*) 
-FROM (
-    SELECT t.HIS_VOUCHER,
-           SUM(t.HIS_TOT_PRICE) AS TARGET_TOTAL,
-           SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
-    FROM ORION.IN_HIST_TRAN t
-    JOIN ARMYINV.HIST_TRAN@Commdiv s ON t.HIS_VOUCHER = s.HIS_VOUCHER
-    WHERE (s.HIS_UNIT = {vBrId} OR s.HIS_STORE = {vBrId})
-      AND s.HIS_ENTER_DATE {dateFilter}
-    GROUP BY t.HIS_VOUCHER
-    HAVING SUM(t.HIS_TOT_PRICE) <> SUM(s.HIS_TOT_PRICE)
-)";
+                // -------------------------
+                // 7) Commit الترانزاكشن
+                // -------------------------
+                tx.Commit();
+                conn.Close();
+                tx = null;
+                conn = null;
 
-                int diffCount = GetScalarValueSafe<int>(sqlDiff, _connOrion);
+                // -------------------------
+                // 8) فحص الفروقات بعد الإدراج (مثل VB)
+                // -------------------------
+                int diffAfter = GetScalarValueSafe<int>(sqlDiff, _dynamicConnOrion);
 
-                if (diffCount > 0)
+                if (diffAfter > 0)
                 {
                     RunNotEquale_Voucher(vBrId, dat1Str, dat2Str);
                 }
 
+                // -------------------------
+                // 9) رسالة النهاية مع تفاصيل
+                // -------------------------
                 TempData["Message"] = $@"
 ✅ تمت العملية بنجاح:
-📊 البيانات في المصدر: {sourceCount}
+📊 عدد مجموعات الفواتير (GroupInvoice): {groupInvoice.Rows.Count}
 ➕ تم إدراج: {rowsInserted} سجل
-⚠️ فروقات وجدت: {diffCount} فاتورة";
+⚠️ فروقات قبل الإدراج: {diffBefore}
+⚠️ فروقات بعد الإدراج: {diffAfter}";
+
+                return RedirectToAction("Index");
             }
-            catch (OracleException ex) when (ex.Number == 2019)
+            catch (OracleException oex) when (oex.Number == 2019)
             {
+                // Database link missing أو خطأ شبيه
+                tx?.Rollback();
                 TempData["Message"] = "❌ خطأ في الاتصال: Database Link غير موجود أو غير صحيح. يرجى التحقق من إعدادات قاعدة البيانات.";
-            }
-            catch (OracleException ex)
-            {
-                TempData["Message"] = $"❌ خطأ في قاعدة البيانات: {ex.Message} (كود الخطأ: {ex.Number})";
+                return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
+                tx?.Rollback();
                 TempData["Message"] = $"❌ خطأ عام: {ex.Message}";
+                return RedirectToAction("Index");
             }
-
-            return RedirectToAction("Index");
+            finally
+            {
+                try { conn?.Close(); } catch { }
+            }
         }
-
 
         // 📌 دالة حفظ بيانات الفاتورة
         // POST: VoucherReceipt/ProcessInvoiceReceipt - معدل حسب كود VB
@@ -181,7 +320,7 @@ FROM (
                     FROM ORION.IN_VCHHDR_TRANS 
                     WHERE VCHT_BRANCH_INVOICE_NO = '{voucher}'";
 
-                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _connOrion);
+                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _dynamicConnOrion);
 
                         if (duplicateCount > 0)
                         {
@@ -197,7 +336,7 @@ FROM (
                     WHERE HIS_VOUCHER = '{voucher}' 
                     AND ROWNUM = 1";
 
-                        string unit = GetScalarValue<string>(sqlGetUnit, _connOrion) ?? "";
+                        string unit = GetScalarValue<string>(sqlGetUnit, _dynamicConnOrion) ?? "";
 
                         if (string.IsNullOrEmpty(unit))
                         {
@@ -221,7 +360,7 @@ FROM (
                         HAVING SUM(t.HIS_TOT_PRICE) <> SUM(s.HIS_TOT_PRICE)
                     )";
 
-                        int notEqual = GetScalarValueSafe<int>(checkSumSql, _connOrion);
+                        int notEqual = GetScalarValueSafe<int>(checkSumSql, _dynamicConnOrion);
 
                         if (notEqual > 0)
                         {
@@ -237,7 +376,7 @@ FROM (
                     WHERE HIS_VOUCHER = '{voucher}' 
                     AND HIS_FLAG = 1";
 
-                        int flaggedCount = GetScalarValueSafe<int>(checkFlagSql, _connOrion);
+                        int flaggedCount = GetScalarValueSafe<int>(checkFlagSql, _dynamicConnOrion);
 
                         if (flaggedCount > 0)
                         {
@@ -255,14 +394,14 @@ FROM (
                     WHERE HIS_VOUCHER = '{voucher}'
                     GROUP BY HIS_DOCID, HIS_VOUCHER, HIS_PHONE, HIS_UNIT, HIS_STORE, HIS_ENTER_DATE";
 
-                        DataTable headerData = GetDataTable(sqlHeader, _connOrion);
+                        DataTable headerData = GetDataTable(sqlHeader, _dynamicConnOrion);
 
                         string sqlItems = $@"
                     SELECT * 
                     FROM ORION.IN_HIST_TRAN 
                     WHERE HIS_VOUCHER = '{voucher}'";
 
-                        DataTable itemsData = GetDataTable(sqlItems, _connOrion);
+                        DataTable itemsData = GetDataTable(sqlItems, _dynamicConnOrion);
 
                         // 6. حفظ البيانات
                         if (SaveInvoiceDataImproved(headerData, itemsData, voucher))
@@ -275,7 +414,7 @@ FROM (
                         SET HIS_FLAG = 1 
                         WHERE HIS_VOUCHER = '{voucher}'";
 
-                            int updateResult = ExecuteNonQuery(updateFlagSql, _connOrion);
+                            int updateResult = ExecuteNonQuery(updateFlagSql, _dynamicConnOrion);
 
                             if (updateResult == 0)
                             {
@@ -330,11 +469,11 @@ FROM (
                     return false;
                 }
 
-                conn = new OracleConnection(_connOrion);
+                conn = new OracleConnection(_dynamicConnOrion);
                 conn.Open();
                 transaction = conn.BeginTransaction(IsolationLevel.ReadCommitted);
 
-                int branchNo = GetBranchNo();
+                int branchNo = GetBranchNo1();
                 int currentYear = DateTime.Now.Year;
                 int stationNo = GetStationNo();
                 int userId = GetUserId();
@@ -352,33 +491,41 @@ FROM (
                 string storeTo = stores.Item2;
 
                 decimal totalQty = 0;
+                decimal totalInvoiceSum = 0;
                 if (itemsData != null && itemsData.Rows.Count > 0)
                 {
                     foreach (DataRow item in itemsData.Rows)
                     {
-                        totalQty += Convert.ToDecimal(item["HIS_QTY"]);
+                        decimal qty = Convert.ToDecimal(item["HIS_QTY"]);
+                        decimal price = Convert.ToDecimal(item["HIS_PRICE"]);
+                        totalQty += qty;
+                        totalInvoiceSum += (qty * price); // حساب إجمالي كل صنف
                     }
                 }
 
-                // ✅ 1. إدراج بيانات الرأس
+                // ============================================================
+                // 1) INSERT HEADER
+                // ============================================================
+
                 string sqlInsertHeader = @"
-        INSERT INTO ORION.IN_VCHHDR_TRANS (
-            VCHT_TYPE, VCHT_YEAR, VCHT_SERIAL, VCHT_BRANCHNO, VCHT_BRANCHNO_TO,
-            VCHT_CURRENTDATE, VCHT_INVOICE_DATE, VCHT_STATUS, VCHT_STATION_NO,
-            VCHT_INVOICE_SUM, VCHT_STORE, VCHT_STORE_TO, VCHT_PRINT_COUNT,
-            VCHT_PRINTED, VCHT_TOTAL_QTY, VCHT_ISTRANS, CREATED_DATE,
-            CREATED_USER, VCHT_BRANCH_INVOICE_NO, VCHT_BY, VCHT_RECEIVED, VCHT_BYTYPE
-        ) VALUES (
-            :vchtType, :vchtYear, :vchtSerial, :vchtBranchNo, :vchtBranchNoTo,
-            :vchtCurrentDate, :vchtInvoiceDate, :vchtStatus, :vchtStationNo,
-            :vchtInvoiceSum, :vchtStore, :vchtStoreTo, :vchtPrintCount,
-            :vchtPrinted, :vchtTotalQty, :vchtIsTrans, :createdDate,
-            :createdUser, :vchtBranchInvoiceNo, :vchtBy, :vchtReceived, :vchtByType
-        )";
+INSERT INTO ORION.IN_VCHHDR_TRANS (
+    VCHT_TYPE, VCHT_YEAR, VCHT_SERIAL, VCHT_BRANCHNO, VCHT_BRANCHNO_TO,
+    VCHT_CURRENTDATE, VCHT_INVOICE_DATE, VCHT_STATUS, VCHT_STATION_NO, MODIFIED_DATE,
+    VCHT_INVOICE_SUM, VCHT_STORE, VCHT_STORE_TO, VCHT_PRINT_COUNT,
+    VCHT_PRINTED, VCHT_TOTAL_QTY, VCHT_ISTRANS, CREATED_DATE,
+    CREATED_USER, VCHT_BRANCH_INVOICE_NO, VCHT_BY,  VCHT_BYTYPE
+) VALUES (
+    :vchtType, :vchtYear, :vchtSerial, :vchtBranchNo, :vchtBranchNoTo,
+    :vchtCurrentDate, :vchtInvoiceDate, :vchtStatus, :vchtStationNo, :modifiedDate,
+    :vchtInvoiceSum, :vchtStore, :vchtStoreTo, :vchtPrintCount,
+    :vchtPrinted, :vchtTotalQty, :vchtIsTrans, :createdDate,
+    :createdUser, :vchtBranchInvoiceNo, :vchtBy,  :vchtByType
+)";
 
                 using (var cmd = new OracleCommand(sqlInsertHeader, conn))
                 {
                     cmd.Transaction = transaction;
+
                     cmd.Parameters.Add("vchtType", OracleDbType.Varchar2).Value = voucherType;
                     cmd.Parameters.Add("vchtYear", OracleDbType.Int32).Value = currentYear;
                     cmd.Parameters.Add("vchtSerial", OracleDbType.Int32).Value = serial;
@@ -388,7 +535,8 @@ FROM (
                     cmd.Parameters.Add("vchtInvoiceDate", OracleDbType.Date).Value = Convert.ToDateTime(headerRow["HIS_ENTER_DATE"]);
                     cmd.Parameters.Add("vchtStatus", OracleDbType.Int32).Value = 0;
                     cmd.Parameters.Add("vchtStationNo", OracleDbType.Int32).Value = stationNo;
-                    cmd.Parameters.Add("vchtInvoiceSum", OracleDbType.Decimal).Value = Convert.ToDecimal(headerRow["HIS_TOT_PRICE"]);
+                    cmd.Parameters.Add("modifiedDate", OracleDbType.Date).Value = DateTime.Now;
+                    cmd.Parameters.Add("vchtInvoiceSum", OracleDbType.Decimal).Value = totalInvoiceSum;
                     cmd.Parameters.Add("vchtStore", OracleDbType.Varchar2).Value = storeFrom;
                     cmd.Parameters.Add("vchtStoreTo", OracleDbType.Varchar2).Value = storeTo;
                     cmd.Parameters.Add("vchtPrintCount", OracleDbType.Int32).Value = 0;
@@ -399,23 +547,27 @@ FROM (
                     cmd.Parameters.Add("createdUser", OracleDbType.Int32).Value = userId;
                     cmd.Parameters.Add("vchtBranchInvoiceNo", OracleDbType.Varchar2).Value = invoiceNumber;
                     cmd.Parameters.Add("vchtBy", OracleDbType.Varchar2).Value = headerRow["HIS_PHONE"].ToString();
-                    cmd.Parameters.Add("vchtReceived", OracleDbType.Int32).Value = 1;
-                    cmd.Parameters.Add("vchtByType", OracleDbType.Int32).Value = 1;
+
+                    cmd.Parameters.Add("vchtByType", OracleDbType.Int32).Value = 0;
 
                     cmd.ExecuteNonQuery();
                 }
 
-                // ✅ 2. إدراج التفاصيل
+
+                // ============================================================
+                // 2) INSERT DETAILS
+                // ============================================================
+
                 string sqlInsertDetail = @"
-        INSERT INTO ORION.IN_VCHDTL_TRANS (
-            VDTT_TYPE, VDTT_YEAR, VDTT_NUMBER, VDTT_BRANCHNO, VDTT_SERIAL,
-            VDTT_ITMCODE, VDTT_STORE, VDTT_STORE_TO, VDTT_UNIT, VDTT_QTY,
-            VDTT_PRICE, VDTT_TOTALROW, CREATED_DATE, CREATED_USER, VDTT_CARTON
-        ) VALUES (
-            :vdttType, :vdttYear, :vdttNumber, :vdttBranchNo, :vdttSerial,
-            :vdttItmCode, :vdttStore, :vdttStoreTo, :vdttUnit, :vdttQty,
-            :vdttPrice, :vdttTotalRow, :createdDate, :createdUser, :vdttCarton
-        )";
+            INSERT INTO ORION.IN_VCHDTL_TRANS (
+                VDTT_TYPE, VDTT_YEAR, VDTT_NUMBER, VDTT_BRANCHNO, VDTT_SERIAL,
+                VDTT_ITMCODE, VDTT_STORE, VDTT_STORE_TO, VDTT_UNIT, VDTT_QTY,
+                VDTT_PRICE, VDTT_TOTALROW, CREATED_DATE, CREATED_USER, VDTT_CARTON
+            ) VALUES (
+                :vdttType, :vdttYear, :vdttNumber, :vdttBranchNo, :vdttSerial,
+                :vdttItmCode, :vdttStore, :vdttStoreTo, :vdttUnit, :vdttQty,
+                :vdttPrice, :vdttTotalRow, :createdDate, :createdUser, :vdttCarton
+            )";
 
                 int detailSerial = 1;
                 foreach (DataRow item in itemsData.Rows)
@@ -441,17 +593,58 @@ FROM (
                         cmd.ExecuteNonQuery();
                     }
 
-                    // ✅ 3. تحديث المخزون (نفس منطق VB)
+                    // UPDATE STOCK (كما هو)
                     decimal qty = Convert.ToDecimal(item["HIS_QTY"]);
                     string itmCode = item["HIS_STNO"].ToString();
 
-                    // التحقق من وجود الصنف في المخزن
-
                     UpdateOrInsertItemQty(conn, transaction, storeTo, itmCode, "1", qty);
-                    // إضافة للمستقبل
                 }
 
-                // ✅ 4. تحديث العداد
+                // ============================================================
+                // 3) نفس منطق VB → إضافة VCHT_TELEGRAM
+                // ============================================================
+
+                int tranSerial = GetScalarValue<int?>($@"
+    SELECT NVL(MAX(
+        CASE 
+            WHEN VCHT_TELEGRAM NOT LIKE '%,%' 
+                THEN TO_NUMBER(VCHT_TELEGRAM)
+            ELSE (
+                SELECT MAX(TO_NUMBER(REGEXP_SUBSTR(VCHT_TELEGRAM, '[0-9]+', 1, LEVEL)))
+                FROM dual
+                CONNECT BY REGEXP_SUBSTR(VCHT_TELEGRAM, '[0-9]+', 1, LEVEL) IS NOT NULL
+            )
+        END
+    ), 0) + 1
+    FROM ORION.IN_VCHHDR_TRANS
+    WHERE VCHT_TYPE IN ('007')
+      AND VCHT_YEAR = {currentYear}
+", _dynamicConnOrion) ?? 1;
+
+
+                string sqlUpdateTelegram = @"
+            UPDATE ORION.IN_VCHHDR_TRANS
+               SET VCHT_TELEGRAM = :tranSerial
+             WHERE VCHT_TYPE = :vchtType
+               AND VCHT_YEAR = :vchtYear
+               AND VCHT_SERIAL = :vchtSerial
+               AND VCHT_BRANCHNO = :vchtBranchNo";
+
+                using (var cmd = new OracleCommand(sqlUpdateTelegram, conn))
+                {
+                    cmd.Transaction = transaction;
+                    cmd.Parameters.Add("tranSerial", OracleDbType.Int32).Value = tranSerial;
+                    cmd.Parameters.Add("vchtType", OracleDbType.Varchar2).Value = voucherType;
+                    cmd.Parameters.Add("vchtYear", OracleDbType.Int32).Value = currentYear;
+                    cmd.Parameters.Add("vchtSerial", OracleDbType.Int32).Value = serial;
+                    cmd.Parameters.Add("vchtBranchNo", OracleDbType.Int32).Value = branchNo;
+                    cmd.ExecuteNonQuery();
+                }
+
+                // ============================================================
+                // 4) UPDATE SERIAL COUNTER
+                // ============================================================
+
                 SetNewSerial(voucherType, currentYear, branchNo);
 
                 transaction.Commit();
@@ -527,10 +720,10 @@ FROM (
             {
                 case "G1A":
                 case "G1G":
-                    return "014";
+                    return "007";
                 case "H1":
                     if (hisUnit == branchId.ToString())
-                        return "014";
+                        return "007";
                     else if (hisStore == branchId.ToString())
                         return "012";
                     break;
@@ -546,23 +739,23 @@ FROM (
             string storeFrom = "";
             string storeTo = "";
 
-            if (voucherType == "014")
+            if (voucherType == "007")
             {
                 storeFrom = GetScalarValue<string>(
                     "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1",
-                    _connOrion) ?? "";
+                    _dynamicConnOrion) ?? "";
                 storeTo = GetScalarValue<string>(
-                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 0",
-                    _connOrion) ?? "";
+                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0",
+                    _dynamicConnOrion) ?? "";
             }
             else if (voucherType == "012")
             {
                 storeFrom = GetScalarValue<string>(
                     "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 1",
-                    _connOrion) ?? "";
+                    _dynamicConnOrion) ?? "";
                 storeTo = GetScalarValue<string>(
                     "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1",
-                    _connOrion) ?? "";
+                    _dynamicConnOrion) ?? "";
             }
 
             return (storeFrom, storeTo);
@@ -582,6 +775,23 @@ FROM (
             {
                 return 1;
             }
+        }
+
+
+        private int GetBranchNo1()
+        {
+            try
+            {
+                if (HttpContext.Session.GetInt32("BranchNo").HasValue)
+                    return HttpContext.Session.GetInt32("BranchNo").Value;
+                string sql = @" SELECT DISTINCT VTS_Location
+FROM ORION.IN_VchTypeSerialsBranch
+WHERE ROWNUM = 1 ORDER BY VTS_Location";
+                var result = GetScalarValue<int?>(sql, _dynamicConnOrion);
+                return result ?? 1;
+            }
+            catch (Exception ex)
+            { Console.WriteLine($"خطأ في جلب رقم الفرع: {ex.Message}"); return 1; }
         }
 
         // 📌 الحصول على معرف المستخدم
@@ -606,7 +816,7 @@ FROM (
             try
             {
                 string sql = "SELECT COUNT(*) FROM ALL_DB_LINKS WHERE UPPER(DB_LINK) LIKE '%COMMDIV%'";
-                int linkCount = GetScalarValue<int>(sql, _connOrion);
+                int linkCount = GetScalarValue<int>(sql, _dynamicConnOrion);
 
                 if (linkCount == 0)
                 {
@@ -615,7 +825,7 @@ FROM (
                 }
 
                 string testSql = "SELECT 1 FROM DUAL@Commdiv";
-                GetScalarValue<int>(testSql, _connOrion);
+                GetScalarValue<int>(testSql, _dynamicConnOrion);
 
                 Console.WriteLine("✅ Database Link يعمل بشكل صحيح");
                 return true;
@@ -666,7 +876,7 @@ FROM (
         // 📌 استعلام يرجع DataTable
         private DataTable GetDataTable(string sql, string connectionString = null)
         {
-            connectionString ??= _connOrion;
+            connectionString ??= _dynamicConnOrion;
 
             using var conn = new OracleConnection(connectionString);
             using var cmd = new OracleCommand(sql, conn);
@@ -680,7 +890,7 @@ FROM (
         // 📌 تنفيذ أمر بدون نتيجة
         private int ExecuteNonQuery(string sql, string connectionString = null)
         {
-            connectionString ??= _connOrion;
+            connectionString ??= _dynamicConnOrion;
 
             using var conn = new OracleConnection(connectionString);
             conn.Open();
@@ -726,17 +936,33 @@ FROM (
         {
             try
             {
+                int branchNo;
+
+                // 1) أولاً من السيشن إذا موجود
                 if (HttpContext.Session.GetInt32("BranchNo").HasValue)
-                    return HttpContext.Session.GetInt32("BranchNo").Value;
+                    branchNo = HttpContext.Session.GetInt32("BranchNo").Value;
+                else
+                {
+                    // 2) إذا مش موجود بالسيشن → جلبه من قاعدة البيانات
+                    string sql = @"
+                SELECT DISTINCT VTS_Location 
+                FROM ORION.IN_VchTypeSerialsBranch 
+                WHERE ROWNUM = 1 
+                ORDER BY VTS_Location";
 
-                string sql = @"
-                    SELECT DISTINCT VTS_Location 
-                    FROM ORION.IN_VchTypeSerialsBranch 
-                    WHERE ROWNUM = 1 
-                    ORDER BY VTS_Location";
+                    branchNo = GetScalarValue<int?>(sql, _dynamicConnOrion) ?? 1;
+                }
 
-                var result = GetScalarValue<int?>(sql, _connOrion);
-                return result ?? 1;
+                // 3) تحويل الرقم حسب الخريطة
+                switch (branchNo)
+                {
+                    case 2: return 216;
+                    case 3: return 202;
+                    case 4: return 100;
+                    case 7: return 225;
+                    case 8: return 132;
+                    default: return branchNo;
+                }
             }
             catch (Exception ex)
             {
@@ -744,6 +970,7 @@ FROM (
                 return 1;
             }
         }
+
 
         // 📌 الحصول على الرقم التسلسلي الجديد
         private int GetNewSerial(string vtsCode, int vtsYear, int branchNo)
@@ -757,7 +984,7 @@ FROM (
                       AND VTS_YEAR = {vtsYear} 
                       AND VTS_Location = {branchNo}";
 
-                var result = GetScalarValue<int?>(sql, _connOrion);
+                var result = GetScalarValue<int?>(sql, _dynamicConnOrion);
                 return result ?? 1;
             }
             catch (Exception ex)
@@ -779,7 +1006,7 @@ FROM (
                       AND VTS_YEAR = :vtsYear 
                       AND VTS_Location = :branchNo";
 
-                using var conn = new OracleConnection(_connOrion);
+                using var conn = new OracleConnection(_dynamicConnOrion);
                 conn.Open();
                 using var cmd = new OracleCommand(sql, conn);
 
@@ -805,7 +1032,7 @@ FROM (
                 string logMessage = $"🚨 اختلاف مجاميع في الفرع {branchId} بين {dat1} و {dat2}";
 
                 string checkTableSql = "SELECT COUNT(*) FROM USER_TABLES WHERE TABLE_NAME = 'SYSTEM_LOGS'";
-                int tableExists = GetScalarValue<int>(checkTableSql, _connOrion);
+                int tableExists = GetScalarValue<int>(checkTableSql, _dynamicConnOrion);
 
                 if (tableExists > 0)
                 {
@@ -813,7 +1040,7 @@ FROM (
                         INSERT INTO SYSTEM_LOGS (LOG_DATE, LOG_TYPE, LOG_MESSAGE, BRANCH_ID)
                         VALUES (SYSDATE, 'VOUCHER_DIFF', :message, :branchId)";
 
-                    using var conn = new OracleConnection(_connOrion);
+                    using var conn = new OracleConnection(_dynamicConnOrion);
                     conn.Open();
                     using var cmd = new OracleCommand(sqlLog, conn);
                     cmd.Parameters.Add("message", OracleDbType.Varchar2).Value = logMessage;
@@ -835,7 +1062,7 @@ FROM (
         {
             try
             {
-                using (OracleConnection conn = new OracleConnection(_connOrion))
+                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
 
@@ -914,7 +1141,7 @@ FROM (
             int currentYear = DateTime.Now.Year;
             DateTime currentDate = DateTime.Now;
 
-            using (OracleConnection conn = new OracleConnection(_connOrion))
+            using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
             {
                 conn.Open();
                 using (OracleTransaction trans = conn.BeginTransaction(IsolationLevel.ReadCommitted))
@@ -1229,7 +1456,7 @@ FROM (
                 AND T.VCHT_CURRENTDATE BETWEEN :StartDate AND :EndDate
                 ORDER BY T.VCHT_SERIAL DESC";
 
-            using (var conn = new OracleConnection(_connOrion))
+            using (var conn = new OracleConnection(_dynamicConnOrion))
             using (var cmd = new OracleCommand(sql, conn))
             using (var da = new OracleDataAdapter(cmd))
             {
@@ -1265,7 +1492,7 @@ FROM (
         {
             DataSet ds = new DataSet();
 
-            using (var conn = new OracleConnection(_connOrion))
+            using (var conn = new OracleConnection(_dynamicConnOrion))
             {
                 conn.Open();
 
