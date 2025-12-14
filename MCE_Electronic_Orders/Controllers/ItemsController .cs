@@ -52,7 +52,7 @@ public class ItemsController : Controller
     {
         List<SelectListItem> companyList = new List<SelectListItem>();
 
-        try
+        try  
         {
             using (var connection = new OracleConnection(_connectionString))
             {
