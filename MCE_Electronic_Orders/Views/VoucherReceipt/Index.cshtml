@@ -94,7 +94,7 @@
                                        style="width: 18px; height: 18px; cursor: pointer;" />
                             </td>
                             <td>@row["HIS_DOCDesc"]</td>
-                            <td>@Convert.ToDateTime(row["HIS_ENTER_DATE"]).ToString("dd/MM/yyyy")</td>
+                            <td>@row["HIS_ENTER_DATE"]</td>
                             <td><strong>@row["HIS_VOUCHER"]</strong></td>
                             <td>@row["HIS_PHONE"]</td>
                             <td class="text-end">@string.Format("{0:N2}", row["HIS_TOT_PRICE"])</td>
@@ -148,7 +148,7 @@
 </div>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="~/js/sweetalert.js"></script>
     <script>
         $(function() {
             var table = null;

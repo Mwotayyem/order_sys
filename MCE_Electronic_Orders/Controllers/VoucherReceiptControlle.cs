@@ -34,6 +34,7 @@ namespace back_office.Controllers
 
         // GET: VoucherReceipt/Index
         public async Task<IActionResult> Index()
+
         {
             // ✅ جلب المستخدم الحالي
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);

@@ -132,7 +132,6 @@
 
                     <ul class="navbar-nav text-right" style="flex-grow: 1; width: 100%;">
                         <!-- باقي القوائم كما هي -->
-
                         <!-- الصفحة الرئيسية - متاحة لجميع المستخدمين المسجلين -->
                         @*   <li class="nav-item active" style="font-weight:bold">
                             <a class="nav-link active" asp-controller="Home" asp-action="index">
@@ -210,10 +209,10 @@
                                         <a class="dropdown-item" asp-controller="Supplier" asp-action="AdminPrintSearch">اعادة طباعة الفواتير</a>
                                     }
 
-                                    
-            
+
+
                                 </div>
-                            </li> 
+                            </li>
                         }
 
                         <!-- شاشة الصرف -->
@@ -371,6 +370,29 @@
                                     @if (User.IsInRole("delete_voucher") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="Voucher_Masters" asp-action="Delete">حذف ضبط</a>
+                                    }
+                                </div>
+                            </li>
+                        }
+
+                        <!-- إيصالات الفواتير -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("voucher_receipt") || User.IsInRole("admin")))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    إيصالات الفواتير
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
+                                    <!-- عرض إيصالات الفواتير -->
+                                    @if (User.IsInRole("voucher_receipt") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="Index">عرض الإيصالات</a>
+                                    }
+
+                                    <!-- الفواتير المستلمة -->
+                                    @if (User.IsInRole("voucher_receipt") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ReceiptVoucher">الفواتير المستلمة</a>
                                     }
                                 </div>
                             </li>
@@ -557,8 +579,8 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Receipts" asp-action="Index"> الوصولات المتأخرة  </a>
                                     }
-                            
-                                
+
+
                                 </div>
                             </li>
                         }
@@ -573,7 +595,7 @@
                 }
             }
         </div>
-    </nav>
+</nav>
 
 <script src="~/lib/jquery/dist/jquery.js"></script>
 <style>
@@ -588,4 +610,4 @@
         display: flex;
     }
 </style>
-    
+
