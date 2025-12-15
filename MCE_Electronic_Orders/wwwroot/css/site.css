@@ -62,7 +62,7 @@ html {
 body {
     /* Margin bottom by footer height */
     margin-bottom: 60px;
-    font-family: Poppins !important;
+    font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Cairo', sans-serif !important;
 }
 
 .footer {
