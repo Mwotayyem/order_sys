@@ -102,15 +102,26 @@ namespace back_office.Controllers
 
         // POST: VoucherReceipt/LoadStoreInvoice
         [HttpPost]
-        public IActionResult LoadStoreInvoice(int dayNo)
+        public async Task<IActionResult> LoadStoreInvoice(int dayNo)
         {
             OracleConnection conn = null;
             OracleTransaction tx = null;
 
             try
             {
+                // ✅ جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return RedirectToAction("Login", "Account");
+
+                string branchId = currentUser.BRANCHID;
+
                 // 0) تحقق من DB LINK كما في الكود السابق
-               
+                if (!CheckDatabaseLink())
+                {
+                    TempData["Message"] = "❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام.";
+                    return RedirectToAction("Index");
+                }
 
                 // 1) حساب التواريخ مطابقة لسلوك VB (يستخدم dayNo)
                 DateTime dat1 = DateTime.Now.AddMonths(-1);
@@ -123,9 +134,7 @@ namespace back_office.Controllers
                     $" BETWEEN TO_DATE('{dat1Str} 00:00:00','dd/mm/yyyy HH24:mi:ss') " +
                     $"AND TO_DATE('{dat2Str}','dd/mm/yyyy HH24:mi:ss')";
 
-                int vBrId = GetBranchNo();
-
-                TempData["DebugInfo"] = $"📅 الفترة: {dat1Str} إلى {dat2Str} | الفرع: {vBrId}";
+                TempData["DebugInfo"] = $"📅 الفترة: {dat1Str} إلى {dat2Str} | الفرع: {branchId}";
 
                 // -------------------------
                 // 2) GroupInvoice (مثل VB) - تجميع من المصدر قبل أي إدراج
@@ -133,9 +142,9 @@ namespace back_office.Controllers
                 string sqlGroup = $@"
             SELECT HIS_DOCID, HIS_VOUCHER, SUM(HIS_TOT_PRICE) AS SUM_TOT, HIS_STORE, HIS_UNIT, HIS_ERC
             FROM ARMYINV.HIST_TRAN@Commdiv
-            WHERE (HIS_UNIT = {vBrId} OR HIS_STORE = {vBrId})
+            WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
               AND HIS_ENTER_DATE {dateFilter}
-              AND (HIS_ERC IS NULL OR HIS_ERC <> {vBrId})
+              AND (HIS_ERC IS NULL OR HIS_ERC <> '{branchId}')
             GROUP BY HIS_DOCID, HIS_VOUCHER, HIS_STORE, HIS_UNIT, HIS_ERC
             ORDER BY HIS_VOUCHER";
 
@@ -151,7 +160,7 @@ namespace back_office.Controllers
                        SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
                 FROM ORION.IN_HIST_TRAN t
                 JOIN ARMYINV.HIST_TRAN@Commdiv s ON t.HIS_VOUCHER = s.HIS_VOUCHER
-                WHERE (s.HIS_UNIT = {vBrId} OR s.HIS_STORE = {vBrId})
+                WHERE (s.HIS_UNIT = '{branchId}' OR s.HIS_STORE = '{branchId}')
                   AND s.HIS_ENTER_DATE {dateFilter}
                 GROUP BY t.HIS_VOUCHER
                 HAVING SUM(t.HIS_TOT_PRICE) <> SUM(s.HIS_TOT_PRICE)
@@ -164,12 +173,12 @@ namespace back_office.Controllers
                 {
                     if (diffBefore > 0)
                     {
-                        RunNotEquale_Voucher(vBrId, dat1Str, dat2Str);
+                        RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
                         TempData["Message"] = $"⚠️ لم توجد فواتير جديدة للنقل. لكن وُجِدت فروقات: {diffBefore} فاتورة.";
                     }
                     else
                     {
-                        TempData["Message"] = $"ℹ️ لا توجد فواتير جديدة أو فروقات للفترة المحددة. الفرع: {vBrId}";
+                        TempData["Message"] = $"ℹ️ لا توجد فواتير جديدة أو فروقات للفترة المحددة. الفرع: {branchId}";
                     }
 
                     return RedirectToAction("Index");
@@ -192,9 +201,9 @@ INSERT INTO ORION.IN_HIST_TRAN
 SELECT HIS_DOCID, HIS_STNO, HIS_VOUCHER, HIS_PHONE, HIS_QTY,
        NVL(HIS_CAP,9999), HIS_PRICE, HIS_TOT_PRICE, HIS_STORE, HIS_UNIT, HIS_ENTER_DATE, '0' AS HIS_FLAG
 FROM ARMYINV.HIST_TRAN@Commdiv src
-WHERE (src.HIS_UNIT = {vBrId} OR src.HIS_STORE = {vBrId})
+WHERE (src.HIS_UNIT = '{branchId}' OR src.HIS_STORE = '{branchId}')
   AND src.HIS_ENTER_DATE {dateFilter}
-  AND (src.HIS_ERC IS NULL OR (src.HIS_ERC <> {vBrId}))
+  AND (src.HIS_ERC IS NULL OR (src.HIS_ERC <> '{branchId}'))
   AND NOT EXISTS (
       SELECT 1 FROM ORION.IN_HIST_TRAN t
       WHERE t.HIS_VOUCHER = src.HIS_VOUCHER
@@ -226,11 +235,11 @@ WHERE (src.HIS_UNIT = {vBrId} OR src.HIS_STORE = {vBrId})
                     string sqlUpdate = $@"
 UPDATE ARMYINV.HIST_TRAN@Commdiv
 SET HIS_ERC = DECODE(HIS_DOCID,
-                     'H1', DECODE(HIS_ERC, NULL, {vBrId}, 1),
+                     'H1', DECODE(HIS_ERC, NULL, '{branchId}', 1),
                      1)
-WHERE (HIS_UNIT = {vBrId} OR HIS_STORE = {vBrId})
+WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
   AND HIS_ENTER_DATE {dateFilter}
-  AND (HIS_ERC IS NULL OR (HIS_ERC <> {vBrId} AND HIS_ERC <> 1))";
+  AND (HIS_ERC IS NULL OR (HIS_ERC <> '{branchId}' AND HIS_ERC <> 1))";
 
                     using (var cmdUpdate = new OracleCommand(sqlUpdate, conn))
                     {
@@ -254,7 +263,7 @@ WHERE (HIS_UNIT = {vBrId} OR HIS_STORE = {vBrId})
 
                 if (diffAfter > 0)
                 {
-                    RunNotEquale_Voucher(vBrId, dat1Str, dat2Str);
+                    RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
                 }
 
                 // -------------------------
@@ -1022,7 +1031,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         }
 
         // 📌 معالجة الفروقات
-        private void RunNotEquale_Voucher(int branchId, string dat1, string dat2)
+        private void RunNotEquale_Voucher(string branchId, string dat1, string dat2)
         {
             try
             {
@@ -1041,7 +1050,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                     conn.Open();
                     using var cmd = new OracleCommand(sqlLog, conn);
                     cmd.Parameters.Add("message", OracleDbType.Varchar2).Value = logMessage;
-                    cmd.Parameters.Add("branchId", OracleDbType.Int32).Value = branchId;
+                    cmd.Parameters.Add("branchId", OracleDbType.Varchar2).Value = branchId;
                     cmd.ExecuteNonQuery();
                 }
 
