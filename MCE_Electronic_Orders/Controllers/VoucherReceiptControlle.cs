@@ -110,11 +110,7 @@ namespace back_office.Controllers
             try
             {
                 // 0) تحقق من DB LINK كما في الكود السابق
-                if (!CheckDatabaseLink())
-                {
-                    TempData["Message"] = "❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام.";
-                    return RedirectToAction("Index");
-                }
+               
 
                 // 1) حساب التواريخ مطابقة لسلوك VB (يستخدم dayNo)
                 DateTime dat1 = DateTime.Now.AddMonths(-1);
