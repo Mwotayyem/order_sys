@@ -1,0 +1,43 @@
+Controller Name,Stored Procedure Name,Method Name,Parameters,Status
+AccountController.cs,COMMDIV.GetUserBranch,Login,"RETURN_VALUE (Return), V_PPI_SCC_NO (Input)",Inactive
+AdminController.cs,COMMDIV.GET_MARKETS_LIST,GetMarketsFromProcedure,P_RESULT (RefCursor Output),Active
+DifferenceReportController.cs,COMMDIV.GET_AGREEMENTS_WITH_COMPANIES,,SP used in Helper,Active
+DifferenceReportController.cs,COMMDIV.GET_ALL_MARKETS,,SP used in Helper,Active
+ElDstpOrderHdsController.cs,MARKETSDATA.GetSaleQty,ExecuteStoredProcedure,,Active
+ItemsController .cs,COMMDIV.GET_TRANSACTION_DETAILS,"GetTransactionDetails, ExportTransactionToExcel","P_ITEMCODE, P_FROMDATE, P_TODATE, P_MARKETCODE, CUR",Active
+ItemsController .cs,GET_TRANSACTION_DETAILS,ExportTransactionToExcel,"P_ITEMCODE, P_FROMDATE, P_TODATE, P_MARKETCODE, CUR",Active
+Item_TransactionsController.cs,COMMDIV.GET_LAST_DATA_UPDATE,GetLastDataUpdateAsync,,Active
+Item_TransactionsController.cs,COMMDIV.SP_SALES_REPORT_MULTIPLE,,,Active
+Item_TransactionsController.cs,COMMDIV.GET_AGREEMENT_SALES_MULTIPLE,,,Active
+Item_TransactionsController.cs,COMMDIV.MARKETS_SALESNEW,,,Active
+MarketSalesController.cs,COMMDIV.Get_eoq3_Data,,,Active
+mepsController.cs,COMMDIV.SP_GET_PERCENTAGE,,,Active
+mepsController.cs,COMMDIV.GET_LAST_DATA_UPDATE,,,Active
+mepsController.cs,COMMDIV.SP_GET_INVOICE_DETAILS,,,Active
+OfferRepoController.cs,COMMDIV.GET_LAST_DATA_UPDATE,,,Active
+OfferRepoController.cs,COMMDIV.GET_OFFER_REPORT_DATA,,,Active
+OfferRepoController.cs,COMMDIV.GET_COMPANY_REPORT_DATA,,,Active
+OfferReportsController.cs,COMMDIV.get_offer_report,,,Active
+OfferSalesReportController.cs,COMMDIV.SP_GET_OFFER_SALES_BY_MARKET,TestProcedure,,Inactive
+OfferSalesReportController.cs,COMMDIV.SP_GET_OFFER_SALES_BY_COMPANY,,,Inactive
+OrdersController.cs,ORDERS_MARKET_BRANCH,FinishOrder,BRANCH_ORDER_NO (Int64),Inactive
+ReceiptsController.cs,SP_GET_LATE_RECEIPTS,,,Active
+ReceiptsController.cs,COMMDIV.GET_VOUCHER_ITEMS,,,Active
+ReceiptReportController.cs,COMMDIV.SP_SEARCH_RECEIPTS,,,Active
+ReceiptReportController.cs,COMMDIV.SP_GET_RECEIPT_ITEMS,,,Active
+StorsMixedOrdersController.cs,ORDERS_STORES_TRANSACTION,FinishOrder,ORDER_NO (Int64),Active
+StoreCheckItemsReceivedDtlsController.cs,ORDERS_STORE_CHECK_ITEMS,Create,"ORDER_NO (Int64), STORE_ID1 (Int64)",Active
+SupplierController.cs,COMMDIV.GetUserBranch,,,Active
+SupplierController.cs,COMMDIV.GET_SUPPLIER_ITEMS,,,Active
+SupplierController.cs,BRANCHES.SP_SAVE_RECEIPT,,,Active
+SupplierController.cs,COMMDIV.SP_SEARCH_RECEIPTS1,,,Active
+SupplierController.cs,COMMDIV.SP_UPDATE_RECEIPT_ITEM_QTY,,,Active
+SupplierController.cs,SP_SAVE_AND_CONVERT_RECEIPT,,,Active
+SupplierController.cs,SP_SEARCH_INVOICES,,,Active
+SupplierController.cs,COMMDIV.SP_DELETE_RECEIPT_ITEM,,,Active
+SupplierController.cs,COMMDIV.SP_INVOICE_REPORT,,,Active
+SupplierController.cs,COMMDIV.SP_GET_INVOICE_ITEMS,,,Active
+TalabatController.cs,COMMDIV.GET_LAST_DATA_UPDATE,,,Active
+TalabatController.cs,COMMDIV.SP_TALBATSALES_REPORT,,,Active
+Voucher_MastersController.cs,ORDERS_VOUCHERS,Edit_Flag,VOUCHER_NO (Int64),Active
+StocktakingController.cs,COMMDIV.GET_ALL_MARKETS,,,Active
