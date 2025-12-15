@@ -1942,6 +1942,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                     }
 
                     ViewBag.AdminBadge = adminBadge;
+                    ViewBag.UserBranchId = currentUser?.BRANCHID;
                     return View("_PrintInvoiceNormal", invoiceData);
                 }
             }
