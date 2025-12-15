@@ -6,14 +6,11 @@
 }
 
 <style>
-    .DDL {
-        direction: rtl;
-        margin: 0px 0% 0 2%;
-    }
-</style>
-<style>
+    /* Consolidated Layout Styles - Enforced */
     .navbar-custom {
         flex-direction: column;
+        display: flex;
+        width: 100%;
     }
 
     .navbar-brand {
@@ -21,53 +18,55 @@
         font-weight: bold;
     }
 
-    .navbar-nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-
-    .DDL {
-        direction: rtl;
-        margin: 0px 5px;
-    }
-
-    .dropdown-item {
-        display: flex;
-    }
-
-    <style >
-    .navbar-custom {
-        flex-direction: column;
-    }
-
-    .navbar-brand {
-        font-size: 1.5rem;
-        font-weight: bold;
-    }
-
+    /* Enforce Horizontal Layout for Menu Items Globally */
     .navbar-nav {
         display: flex;
-        flex-direction: row;
+        flex-direction: row !important; /* Force row layout even if overridden by external CSS */
         flex-wrap: wrap;
         width: 100%;
-        justify-content: space-around;
+        justify-content: flex-start;
+        padding-right: 0;
+    }
+
+    .navbar-nav .nav-link {
+        font-size: 1.1rem;
+        font-weight: bold;
+        white-space: nowrap;
+    }
+
+    .navbar-nav .nav-item {
+        font-weight: bold;
+    }
+
+    /* Dropdown Menus - Absolute Formatting */
+    .navbar-nav .dropdown-menu {
+        position: absolute !important;
+        z-index: 1000;
+        right: 0; 
     }
 
     .DDL {
         direction: rtl;
-        margin: 0px 10px;
+        margin: 0px 15px; /* Consistent spacing */
     }
 
     .dropdown-item {
         display: flex;
+        font-size: 1rem;
     }
 
+    /* Force Profile to Left */
     .user-profile-section {
-        margin-right: auto;
+        margin-right: auto !important;
+        font-weight: bold;
     }
-
 </style>
+
+
+
+
+
+
 <style>
     .navbar-custom {
         flex-direction: column;
@@ -127,12 +126,7 @@
                 {
                     @Html.AntiForgeryToken()
                     <!-- User Profile Section Moved Here -->
-                    <style>
-                        /* Prevent background expansion when opening dropdowns */
-                        .navbar-nav .dropdown-menu {
-                            position: absolute !important;
-                        }
-                    </style>
+
                     <div class="user-profile-section"
                          style="display: flex; margin-right: auto; margin-left: 0; gap: 10px; padding: 5px; margin-bottom: 5px;">
 
