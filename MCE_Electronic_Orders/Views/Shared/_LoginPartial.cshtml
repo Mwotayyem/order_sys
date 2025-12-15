@@ -110,7 +110,7 @@
         font-weight: bold;
     }
 </style>
-<nav class="navbar navbar-expand-lg navbar-custom ignorForPdf">
+<nav class="navbar navbar-custom ignorForPdf">
     <div style="width: 100%;">
         <!-- اسم المؤسسة في المنتصف -->
         <div style="text-align: center; padding: 10px 0;">
@@ -119,16 +119,41 @@
             </a>
         </div>
 
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
 
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <div id="navbarSupportedContent" style="width: 100%;">
             @if (User.Identity.IsAuthenticated)
             {
-                using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", style = "width: 100%; display: flex; align-items: center;" }))
+                using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", style = "width: 100%; display: flex; flex-direction: column;" }))
                 {
                     @Html.AntiForgeryToken()
+                    <!-- User Profile Section Moved Here -->
+                    <style>
+                        /* Prevent background expansion when opening dropdowns */
+                        .navbar-nav .dropdown-menu {
+                            position: absolute !important;
+                        }
+                    </style>
+                    <div class="user-profile-section"
+                         style="display: flex; margin-right: auto; margin-left: 0; gap: 10px; padding: 5px; margin-bottom: 5px;">
+
+                        @Html.ActionLink(
+                        "مرحباً " + User.Identity.GetUserName() + "!",
+                                "", "",
+                                routeValues: null,
+                                htmlAttributes: new { title = "Manage", style = "color: #007bff; font-weight: bold;" }
+                                )
+
+                <a class="btn btn-sm btn-warning"
+                   href="@Url.Action("ChangePassword", "Account")"
+                   style="padding: 4px 10px; font-size: 0.82rem;">
+                    تغيير كلمة المرور
+                </a>
+
+                <a class="btn-logout" href="/Account/Logout">
+                    تسجيل خروج
+                </a>
+            </div>
+
 
                     <ul class="navbar-nav text-right" style="flex-grow: 1; width: 100%;">
                         <!-- باقي القوائم كما هي -->
@@ -587,11 +612,7 @@
 
                     </ul>
 
-                    <div class="user-profile-section">
-                        @Html.ActionLink("مرحباً " + User.Identity.GetUserName() + "!", "", "", routeValues: null, htmlAttributes: new { title = "Manage" })
-                        <a class="btn btn-sm btn-warning" href="@Url.Action("ChangePassword", "Account")" style="margin: 0 5px; padding: 4px 10px; font-size: 0.82rem;">تغيير كلمة المرور</a>
-                        <a class="btn-logout" href="/Account/Logout">تسجيل خروج</a>
-                    </div>
+
                 }
             }
         </div>
