@@ -12,9 +12,11 @@ using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Types;
 using System.Text;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "offers_report,admin")]
     public class OfferRepoController : Controller
     {
         private readonly string _connectionString;

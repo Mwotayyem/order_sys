@@ -25,7 +25,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "create_electronic_distribution,view_distributions,view_market_distributions,inquiry_distributions,admin")]
     public class ElDstpOrderHdsController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -41,7 +41,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-        [Authorize(Roles = "trade,admin")]
+        [Authorize(Roles = "exchange_order,admin")]
         public IActionResult Create(Mixed_Dstp_HD_DTL des, int type, int code)
         {
             return View(Get_Header_Details(des, type, code, 0,1));
@@ -83,7 +83,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "trade,admin")]
+        [Authorize(Roles = "exchange_order,admin")]
         public async Task<IActionResult> Create(ElDstpOrderHd elDstpOrderHd, Mixed_Dstp_HD_DTL MHD, int type, int code)
         {
             long orderNo;
@@ -278,6 +278,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        [Authorize(Roles = "delete_exchange_order,admin")]
         public async Task<IActionResult> Delete(decimal? id)
         {
             if (id == null)
@@ -390,6 +391,7 @@ namespace MCE_Electronic_Orders.Controllers
         // POST: ElDstpOrderHds/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "delete_exchange_order,admin")]
         public async Task<IActionResult> DeleteConfirmed(long id)
         {
             var elDstpOrderHd = await _context.ElDstpOrderHds.FindAsync(id);
@@ -462,6 +464,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         //Stores ////////////////////////////////////////////// المستودعات
 
+        [Authorize(Roles = "inquiry_exchange_order,admin")]
         public ActionResult Index(Mixed_Dstp_HD_DTL DTL, int type, int code)
         {
 

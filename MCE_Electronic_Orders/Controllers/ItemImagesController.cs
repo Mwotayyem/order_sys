@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-
+    [Authorize(Roles = "attach_images,admin")]
     public class ItemImagesController : Controller
     {
         private readonly ModelContext _context;

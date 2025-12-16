@@ -13,8 +13,11 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Oracle.ManagedDataAccess.Client;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
     public class ReportsController : Controller
     {
         private readonly ModelContext _context;

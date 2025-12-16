@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public class AdminController : Controller
     {
         private UserManager<AppUser> userManager;
@@ -79,7 +79,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(userManager.Users);
         }
 
-        [AllowAnonymous]
+
         public IActionResult Create()
         {
             // جلب الشركات
@@ -95,7 +95,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
         }
 
-        [AllowAnonymous]
+
         [HttpPost]
         public async Task<IActionResult> Create(User user)
         {
@@ -286,7 +286,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        [AllowAnonymous]
+
         private void Errors(IdentityResult result)
         {
             foreach (IdentityError error in result.Errors)

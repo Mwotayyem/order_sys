@@ -17,7 +17,7 @@ using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "fin,market,trade,admin")]
-    [Authorize]
+    [Authorize(Roles = "enter_voucher,transferred_vouchers,inquiry_voucher,delete_voucher,admin")]
     public class Voucher_MastersController : Controller
     {
         private readonly ModelContext _context;
@@ -43,7 +43,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(Get_Master_Details_ForReport(id));
         }
 
-        [Authorize(Roles = "market,fin,trade,admin")]
+        [Authorize(Roles = "transferred_vouchers,admin")]
 
         public IActionResult Voucher_TransToFin(Mixed_Vouchers_HD VHD)
         {
@@ -51,7 +51,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "fin,trade,admin")]
+        [Authorize(Roles = "transferred_vouchers,admin")]
 
 
         public IActionResult Voucher_TransToFin(string PayNo)
@@ -61,7 +61,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-        [Authorize(Roles = "market,trade,fin,admin")]
+        [Authorize(Roles = "inquiry_voucher,admin")]
         public IActionResult Voucher_Query(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
@@ -70,7 +70,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        [Authorize(Roles = "market,trade,fin,admin")]
+        [Authorize(Roles = "inquiry_voucher,admin")]
         public IActionResult Voucher_Query()
         {
             Response.Cookies.Delete("VoucherNo");
@@ -218,7 +218,7 @@ namespace MCE_Electronic_Orders.Controllers
         //}
 
         // GET: Voucher_Masters/Create
-        [Authorize(Roles = "market,admin")]
+        [Authorize(Roles = "enter_voucher,admin")]
         public IActionResult Create(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
@@ -229,7 +229,7 @@ namespace MCE_Electronic_Orders.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "market,admin")]
+        [Authorize(Roles = "enter_voucher,admin")]
         public async Task<IActionResult> Create([Bind("MasterSeq,MarketNo,MarketDesc,SupplierNo,SupplierDesc,TotalVal,DateTrn,UserMan,VoucherNo,SumCostVal,SumPriceVal,VoucherNote,VoucherStatus,VoucherType,CircleFlag,PayNo,ToTradeUser,ToTradeDate,ToFincUser,ToFincDate,UpdateFlag,SupplierNatId,CompVouno")] OrdersVoucherMaster VM, Mixed_Vouchers_HD VHD)
         {
             try
@@ -482,7 +482,7 @@ namespace MCE_Electronic_Orders.Controllers
         //}
 
         // GET: Voucher_Masters/Delete/5
-        [Authorize(Roles = "trade,admin")]
+        [Authorize(Roles = "delete_voucher,admin")]
         public IActionResult Delete(Mixed_Vouchers_HD VHD)
         {
             return View(Get_Master_Details_Companies(VHD));
@@ -491,7 +491,7 @@ namespace MCE_Electronic_Orders.Controllers
         //POST: Voucher_Masters/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "trade,admin")]
+        [Authorize(Roles = "delete_voucher,admin")]
         public IActionResult DeleteConfirmed(string id, [Bind("VoucherNo,VoucherStatus,CircleFlag,Usernamedeleted,Datedeleted,Deletenote")] OrdersVoucherMaster ordersFinMaster, Mixed_Vouchers_HD Mixed_Vouchers_HDS)
         {
             id = Request.Form["VoucherNo"].First();

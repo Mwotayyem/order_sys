@@ -11,8 +11,11 @@ using Oracle.ManagedDataAccess.Client;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Auth;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize]
     public class StoreCheckItemsCheckDtlsController : Controller
     {
         private readonly ModelContext _context;

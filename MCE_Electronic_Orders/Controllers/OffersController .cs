@@ -16,8 +16,11 @@ using MCE_Electronic_Orders.ViewModels;
 using MCE_Electronic_Orders.Auth;
 
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "search_offers,inquiry_offers,admin")]
     public class OffersController : Controller
     {
         private readonly IConfiguration _configuration;

@@ -20,7 +20,7 @@ using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "view_orders,view_finished_orders,admin")]
     public class OrdersController : Controller
     {
         private readonly ModelContext _context;
@@ -34,13 +34,13 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
         }
 
-        [Authorize(Roles = "comp,admin")]
+        [Authorize(Roles = "view_orders,admin")]
         public ActionResult Index()
         {
             return View(GetHeaderDetails2());
         }
 
-        [Authorize(Roles = "market,admin")]
+        [Authorize(Roles = "view_finished_orders,admin")]
         public ActionResult getfinshedorders()
         {
 

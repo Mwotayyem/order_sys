@@ -11,8 +11,11 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-namespace back_office.Controllers
+using Microsoft.AspNetCore.Authorization;
+
+namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "view_voucher_receipts,admin")]
     public class VoucherReceiptController : Controller
     {
         private readonly string _connCommdiv;

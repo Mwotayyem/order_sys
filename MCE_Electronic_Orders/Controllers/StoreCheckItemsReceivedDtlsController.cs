@@ -11,8 +11,11 @@ using System.Data;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Auth;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize]
     public class StoreCheckItemsReceivedDtlsController : Controller
     {
         private readonly ModelContext _context;

@@ -7,9 +7,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MCE_Electronic_Orders.Models;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize]
     public class OrdersStoreDtlsController : Controller
     {
         private readonly ModelContext _context;

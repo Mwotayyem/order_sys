@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -35,6 +36,7 @@ namespace MCE_Electronic_Orders.Controllers
     
 }
 
+    [Authorize(Roles = "aggregate_sales_report,admin")]
     public class TalabatController : MCEController
     {
         private readonly string _connectionString;

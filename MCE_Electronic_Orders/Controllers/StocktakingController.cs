@@ -12,6 +12,9 @@ using MCE_Electronic_Orders;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Auth;
 
+using Microsoft.AspNetCore.Authorization;
+
+[Authorize(Roles = "inventory_search,admin")]
 public class StocktakingController : Controller
 {
     private readonly IConfiguration _configuration;

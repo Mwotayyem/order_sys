@@ -17,7 +17,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "offers_groups_inquiry,admin")]
     public class OfferReportsController : Controller
     {
         private readonly IConfiguration _configuration;

@@ -20,7 +20,7 @@ using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-
+    [Authorize(Roles = "market_sales_inquiry,admin")]
     public class Item_TransactionsController : Controller
     {
         private readonly ILoggerFactory _loggerFactory;

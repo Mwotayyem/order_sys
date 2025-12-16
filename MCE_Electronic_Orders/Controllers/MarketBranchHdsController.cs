@@ -30,7 +30,7 @@ using MCE_Electronic_Orders.Auth;
 namespace MCE_Electronic_Orders.Controllers
 {
     //[Authorize(Roles = "store,admin")]
-    [Authorize]
+    [Authorize(Roles = "add_order,view_orders,view_finished_orders,supply_warehouse_materials,inquiry_materials_balance,follow_supply_materials,samples_examination_result,rotate_warehouse_materials,warehouse_materials,inquiry_rotation_materials,admin")]
     public class MarketBranchHdsController : Controller
     {
         long Max;
@@ -48,7 +48,7 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
 
         }
-        [Authorize(Roles = "trade,admin,admin")]
+        [Authorize(Roles = "supply_warehouse_materials,admin")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Mixed_Check_Hd_Dtl(Mixed_Header_Details MHD, int type, int code)
         {
@@ -74,6 +74,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         // GET: MarketBranchHds/Create
+        [Authorize(Roles = "add_order,admin")]
         public IActionResult Create(Mixed_Header_Details MHD)
         {
 
@@ -2195,6 +2196,7 @@ AND J_NNN IS NOT NULL";
 
         }
 
+        [Authorize(Roles = "samples_examination_result,admin")]
         public IActionResult result(Mixed_Check_Hd_Dtl MHD, int type, int code)
         {
             return View("result", Get_Header_Detailss(MHD));
@@ -2357,6 +2359,7 @@ AND J_NNN IS NOT NULL";
             return View(model);
 
         }
+        [Authorize(Roles = "rotate_warehouse_materials,admin")]
         public IActionResult recycling(Mixed_Header_Details MHD, int type, int code, int itemqty, string itemCode)
         {
             var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
@@ -2374,6 +2377,7 @@ AND J_NNN IS NOT NULL";
             return View();
 
         }
+        [Authorize(Roles = "inquiry_materials_balance,admin")]
         public IActionResult recycling2(Mixed_Header_Details MHD, int type, int code, int itemqty, string itemCode)
         {
             var store = _context.MceStores.Select(o => new { o.StoreNo, o.StoreDesc }).Distinct();
@@ -2510,6 +2514,7 @@ AND J_NNN IS NOT NULL";
             return Json(netQty);
         }
 
+        [Authorize(Roles = "warehouse_materials,admin")]
         public IActionResult store_recycling()
         {
             var storeRecyclings = _context.StoreRecyclings.Where(c => c.TransStatues == 1 || c.TransStatues == 2).OrderByDescending(v => v.TransDate).ToList();
@@ -2577,6 +2582,7 @@ AND J_NNN IS NOT NULL";
             // إعادة النموذج مع العناصر المحدثة
             return View("store_recycling", receivedItems);
         }
+        [Authorize(Roles = "inquiry_rotation_materials,admin")]
         public IActionResult AllItems(string Barcode, long Storeid, long Comp_No, string itemo)
         {
             var allItems = _context.StoreRecyclings.ToList();

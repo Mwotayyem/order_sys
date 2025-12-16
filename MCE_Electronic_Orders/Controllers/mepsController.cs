@@ -1,4 +1,5 @@
-﻿using MCE_Electronic_Orders.Auth;
+﻿using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -20,6 +21,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "comrades_inquiry,orange_comrades_inquiry,receive_comrades,sales_invoices_inquiry,admin")]
     public class MepsController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -59,6 +61,7 @@ namespace MCE_Electronic_Orders.Controllers
         //    return View(viewModel);
         //}
         [HttpGet]
+        [Authorize(Roles = "sales_invoices_inquiry,admin")]
         public async Task<IActionResult> Search()
         {
             // استدعاء الأسواق باستخدام MarketHelper
@@ -114,6 +117,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = "sales_invoices_inquiry,admin")]
         public async Task<JsonResult> SearchResults(MepsSearchViewModel model)
         {
             if (!ModelState.IsValid)
@@ -295,6 +299,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = "store_dispensing,admin")]
         public async Task<JsonResult> GetInvoiceDetails(MepsSearchViewModel model)
         {
             if (!ModelState.IsValid)
@@ -507,6 +512,7 @@ namespace MCE_Electronic_Orders.Controllers
         //    return results;
         //}
         // GET: Meps
+        [Authorize(Roles = "comrades_inquiry,admin")]
         public async Task<IActionResult> Index()
         {
             var logger = _loggerFactory.CreateLogger<MarketHelper>();
@@ -528,6 +534,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = "comrades_inquiry,admin")]
         public async Task<IActionResult> Index(decimal natNo)
         {
             if (natNo.ToString().Length == 10)
@@ -964,6 +971,7 @@ namespace MCE_Electronic_Orders.Controllers
             return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError };
         }
         [HttpGet]
+        [Authorize(Roles = "orange_comrades_inquiry,admin")]
         public IActionResult BeneficiariesComrades()
         {
             var beneficiaries = GetAllBeneficiaries();
@@ -1408,6 +1416,8 @@ namespace MCE_Electronic_Orders.Controllers
             public string Message { get; set; }
             public List<Transaction> Transactions { get; set; }
         }
+        [HttpPost]
+        [Authorize(Roles = "receive_comrades,admin")]
         public async Task<IActionResult> AddCardToSession([FromBody] string cardSequence)
         {
             try
@@ -1454,6 +1464,7 @@ namespace MCE_Electronic_Orders.Controllers
 
         // إضافة endpoint جديد للحصول على جميع البطاقات من قاعدة البيانات للتحقق في JavaScript
         [HttpGet]
+        [Authorize(Roles = "receive_comrades,admin")]
         public async Task<IActionResult> GetAllCardsFromDatabase()
         {
             try
@@ -1473,6 +1484,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
+        [Authorize(Roles = "receive_comrades,admin")]
         public async Task<IActionResult> SaveCards()
         {
             try
@@ -1630,6 +1642,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "receive_comrades,admin")]
         public async Task<IActionResult> CARDSWAP()
         {
             var sessionCards = GetCardsFromSession();
@@ -1637,6 +1650,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "receive_comrades,admin")]
         public IActionResult GetSessionCards()
         {
             try
@@ -1651,6 +1665,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "receive_comrades,admin")]
         public IActionResult ClearSessionCards()
         {
             try

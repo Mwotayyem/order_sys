@@ -7,8 +7,11 @@ using System.Collections.Generic;
 using System.Data;
 using System.Threading.Tasks;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
     public class UsersController : Controller
     {
         private readonly string _connectionString;
@@ -18,6 +21,7 @@ namespace MCE_Electronic_Orders.Controllers
             _connectionString = configuration.GetConnectionString("DefaultConnection");
         }
 
+        [Authorize(Roles = "users_privileges,admin")]
         public async Task<IActionResult> Index()
         {
             var users = new List<UserViewModel>();

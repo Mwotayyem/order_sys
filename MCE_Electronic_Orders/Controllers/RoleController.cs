@@ -10,8 +10,7 @@ using MCE_Electronic_Orders.Helpers;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    //[Authorize]
-
+    [Authorize(Roles = "admin")]
     public class RoleController : Controller
     {
         private RoleManager<IdentityRole> roleManager;

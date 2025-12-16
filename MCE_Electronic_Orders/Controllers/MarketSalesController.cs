@@ -13,9 +13,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Owin.BuilderProperties;
 using Oracle.ManagedDataAccess.Types;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "market_inventory_report,admin")]
     public class MarketSalesController : Controller
     {
         private readonly IConfiguration _configuration;

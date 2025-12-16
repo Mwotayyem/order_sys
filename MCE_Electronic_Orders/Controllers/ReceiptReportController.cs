@@ -9,8 +9,11 @@ using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "store_dispensing,admin")]
     public class ReceiptReportController : Controller
     {
         private readonly IConfiguration _configuration;

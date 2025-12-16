@@ -47,7 +47,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "delete_voucher", "حذف ضبط" },
 
                 // إيصالات الفواتير
-                { "voucher_receipt", "إيصالات الفواتير (عرض الإيصالات / الفواتير المستلمة)" },
+                { "view_voucher_receipts", "إيصالات الفواتير (عرض الإيصالات / الفواتير المستلمة)" },
 
                 // التوزيعة الإلكترونية
                 { "create_electronic_distribution", "إنشاء التوزيعة الإلكترونية" },

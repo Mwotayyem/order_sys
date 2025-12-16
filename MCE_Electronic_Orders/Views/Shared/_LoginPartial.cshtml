@@ -395,7 +395,7 @@
                         }
 
                         <!-- إيصالات الفواتير -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("voucher_receipt") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -403,13 +403,13 @@
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
-                                    @if (User.IsInRole("voucher_receipt") || User.IsInRole("admin"))
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="Index">عرض الإيصالات</a>
                                     }
 
                                     <!-- الفواتير المستلمة -->
-                                    @if (User.IsInRole("voucher_receipt") || User.IsInRole("admin"))
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ReceiptVoucher">الفواتير المستلمة</a>
                                     }

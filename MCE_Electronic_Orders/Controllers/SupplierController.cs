@@ -1,6 +1,7 @@
 namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
+    using Microsoft.AspNetCore.Authorization;
     using MCE_Electronic_Orders.Auth;
     using MCE_Electronic_Orders.Helpers;
     using MCE_Electronic_Orders.Helpers;
@@ -22,6 +23,7 @@ namespace MCE_Electronic_Orders.Controllers
     using System.Xml.Linq;
     using static MCE_Electronic_Orders.Controllers.ItemData;
 
+    [Authorize(Roles = "store_dispensing,AdminPrintSearch,admin")]
     public class SupplierController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -39,6 +41,7 @@ namespace MCE_Electronic_Orders.Controllers
             return _configuration.GetConnectionString("DefaultConnection");
         }
 
+        [Authorize(Roles = "store_dispensing,admin")]
         public async Task<IActionResult> Index()
         {
             var suppliers = new List<SupplierViewModel>();
@@ -1527,6 +1530,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
         /// 🔑 صفحة البحث والطباعة للأدمن
         /// </summary>
         [HttpGet]
+        [Authorize(Roles = "AdminPrintSearch,admin")]
         public async Task<IActionResult> AdminPrintSearch()
         {
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -1547,6 +1551,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
 
         [HttpPost]
+        [Authorize(Roles = "AdminPrintSearch,admin")]
         public async Task<IActionResult> AdminSearchInvoices(string voucher, string marketCode, string dateFrom, string dateTo)
         {
             try
@@ -1727,6 +1732,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
         }
 
         [HttpPost]
+        [Authorize(Roles = "AdminPrintSearch,admin")]
         public async Task<IActionResult> AdminDirectPrint(string voucher, string marketCode)
         {
             try
@@ -2038,6 +2044,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
 
         [HttpGet]
+        [Authorize(Roles = "store_dispensing,admin")]
         public IActionResult InvoiceReport()
         {
             return View();
@@ -2104,6 +2111,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
 
         [HttpPost]
+        [Authorize(Roles = "store_dispensing,admin")]
         public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
         {
             List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();

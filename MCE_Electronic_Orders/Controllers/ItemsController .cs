@@ -1,5 +1,6 @@
 ﻿using MCE_Electronic_Orders;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -21,6 +22,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 [Route("Items")]
+[Authorize(Roles = "enter_materials,attach_images,edit_prices,approve_prices,inquiry_market_materials,market_analysis,inquiry_materials,dispensed_quantities_report,coupons_inquiry,admin")]
 public class ItemsController : Controller
 {
     private readonly string _connectionString;
@@ -39,6 +41,7 @@ public class ItemsController : Controller
         ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
     }
     [HttpGet("CouponInfo")]
+    [Authorize(Roles = "coupons_inquiry,admin")]
     public async Task<IActionResult> CouponInfo()
     {
         // Fetch company list for dropdown
@@ -85,6 +88,7 @@ public class ItemsController : Controller
     }
 
     [HttpGet("GetItemData")]
+    [Authorize(Roles = "inquiry_materials,admin")]
     public async Task<IActionResult> GetItemData()
     {
         var viewModel = new ItemViewModel();
@@ -93,6 +97,7 @@ public class ItemsController : Controller
     }
 
     [HttpGet("/Items/Offers")]
+    [Authorize(Roles = "inquiry_market_materials,admin")]
     public IActionResult Offers()
     {
         return View();
@@ -360,6 +365,7 @@ public class ItemsController : Controller
 
 
     [HttpGet("TransactionHistory")]
+    [Authorize(Roles = "dispensed_quantities_report,admin")]
     public async Task<IActionResult> TransactionHistory()
     {
         var helper = new MarketHelper(_connectionString, _logger);

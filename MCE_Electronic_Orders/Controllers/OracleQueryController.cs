@@ -8,8 +8,11 @@ using System.Text.RegularExpressions;
 using System.Linq;
 using MCE_Electronic_Orders.Auth;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "admin")]
     public class OracleQueryController : Controller
     {
         private readonly string _connectionString;

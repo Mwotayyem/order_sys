@@ -11,9 +11,12 @@ using MCE_Electronic_Orders.Models;
 using Microsoft.TeamFoundation.Common;
 using System.Linq;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "agreements_analysis,admin")]
     public class AgreementAnalysis : Controller
     {
         private readonly string _connectionString;

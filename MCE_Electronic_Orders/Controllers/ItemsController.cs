@@ -10,10 +10,12 @@ using Oracle.ManagedDataAccess.Client;
 using System.Data;
 using Microsoft.Extensions.Configuration;
 using System.Data.SqlClient;
+using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Auth;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "enter_materials,attach_images,edit_prices,approve_prices,inquiry_market_materials,market_analysis,inquiry_materials,dispensed_quantities_report,coupons_inquiry,admin")]
     public class ItemsController : Controller
     {
         //List<ItemActive> ItemActive1 = new List<ItemActive>();
@@ -35,11 +37,13 @@ namespace MCE_Electronic_Orders.Controllers
         public List<SelectListItem> _market1 { get; set; }
 
         // GET: Items
+        [Authorize(Roles = "edit_prices,admin")]
         public async Task<IActionResult> items_sales_new_price()
         {
             return View();
 
         }
+        [Authorize(Roles = "inquiry_market_materials,admin")]
         public async Task<IActionResult> Enquiry()
         {
 
@@ -92,6 +96,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(item);
         }
 
+        [Authorize(Roles = "enter_materials,admin")]
         public IActionResult Create(senter MHD, Item Item, int CValue, int CCode)
         {
             //Item _Item21 = new Item();
@@ -692,6 +697,7 @@ namespace MCE_Electronic_Orders.Controllers
             return (model);
 
         }
+        [Authorize(Roles = "approve_prices,admin")]
         public IActionResult Approved()
         {
             var marketItems = new List<senter>();
@@ -1593,6 +1599,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
         }
+            [Authorize(Roles = "inquiry_materials,admin")]
             public IActionResult GetData(int itemPriceType)
             {
                 try
@@ -1653,6 +1660,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
 
+        [Authorize(Roles = "market_analysis,admin")]
         public IActionResult DASHBORD()
         {
             var _market1 = _context.OrdersMarkets.Select(o => new { o.MarketName, o.StoreCode }).OrderBy(v => v.MarketName).Distinct();

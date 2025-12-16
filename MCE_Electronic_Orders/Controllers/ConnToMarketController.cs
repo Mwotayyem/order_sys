@@ -7,9 +7,11 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "Report_sales,admin")]
     public class ConnToMarket : Controller
     {
         private readonly IConfiguration _configuration;

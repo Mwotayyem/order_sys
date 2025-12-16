@@ -12,8 +12,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Http;
 using MCE_Electronic_Orders.Auth;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize]
     public class ItemsMarketsController : Controller
     {
         CookieOptions co = new CookieOptions();

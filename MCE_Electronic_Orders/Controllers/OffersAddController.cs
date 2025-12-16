@@ -10,9 +10,11 @@ using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.TeamFoundation.Common;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "add_offers,admin")]
     public class OffersAddController : Controller
     {
         private readonly ModelContext _context;

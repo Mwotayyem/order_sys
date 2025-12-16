@@ -11,8 +11,11 @@ using System.Data.Common;
 using System.IO;
 using System.Threading.Tasks;
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize(Roles = "LATE_RECEIPTS,admin")]
     public class ReceiptsController : Controller
     {
         private readonly string _connectionString;
