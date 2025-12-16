@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Rewrite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
@@ -209,6 +210,12 @@ namespace MCE_Electronic_Orders
                 app.UseHsts();
             }
             // app.UseHttpsRedirection();
+            
+            // تصحيح الرابط الخاطئ Accunt -> Account
+            var options = new RewriteOptions()
+                .AddRewrite("^Accunt/(.*)", "Account/$1", skipRemainingRules: true);
+            app.UseRewriter(options);
+
             app.UseStaticFiles();
             app.UseSession();
 
