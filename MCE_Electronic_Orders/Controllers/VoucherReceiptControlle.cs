@@ -129,11 +129,11 @@ namespace back_office.Controllers
                 }
 
                 // 0) تحقق من DB LINK كما في الكود السابق
-                if (!CheckDatabaseLink())
-                {
-                    TempData["Message"] = $"❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام. (رقم السوق: {branchId})";
-                    return RedirectToAction("Index");
-                }
+                //if (!CheckDatabaseLink())
+                //{
+                //    TempData["Message"] = $"❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام. (رقم السوق: {branchId})";
+                //    return RedirectToAction("Index");
+                //}
 
                 // 1) حساب التواريخ مطابقة لسلوك VB (يستخدم dayNo)
                 DateTime dat1 = DateTime.Now.AddMonths(-1);
@@ -186,7 +186,7 @@ namespace back_office.Controllers
                     if (diffBefore > 0)
                     {
                         RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
-                        TempData["Message"] = $"⚠️ لم توجد فواتير جديدة للنقل. لكن وُجِدت فروقات: {diffBefore} فاتورة.";
+                        TempData["Message"] = $"⚠️ لم توجد فواتير جديدة للنقل. لكن وُجِدت فروقات: {diffBefore} فاتورة{branchId}.";
                     }
                     else
                     {
