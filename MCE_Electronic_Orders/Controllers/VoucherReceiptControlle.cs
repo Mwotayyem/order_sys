@@ -116,10 +116,22 @@ namespace back_office.Controllers
 
                 string branchId = currentUser.BRANCHID;
 
+                // ✅ جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    TempData["Message"] = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                    return RedirectToAction("Index");
+                }
+
                 // 0) تحقق من DB LINK كما في الكود السابق
                 if (!CheckDatabaseLink())
                 {
-                    TempData["Message"] = "❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام.";
+                    TempData["Message"] = $"❌ خطأ: Database Link غير متوفر. يرجى التواصل مع مدير النظام. (رقم السوق: {branchId})";
                     return RedirectToAction("Index");
                 }
 
@@ -300,8 +312,25 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
         // 📌 دالة حفظ بيانات الفاتورة
         // POST: VoucherReceipt/ProcessInvoiceReceipt - معدل حسب كود VB
         [HttpPost]
-        public IActionResult ProcessInvoiceReceipt([FromForm] List<string> selectedVouchers)
+        public async Task<IActionResult> ProcessInvoiceReceipt([FromForm] List<string> selectedVouchers)
         {
+            // ✅ تهيئة الاتصال الديناميكي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            if (currentUser == null) return RedirectToAction("Login", "Account");
+            
+            string branchId = currentUser.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+            }
+            else
+            {
+                TempData["Message"] = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                return RedirectToAction("Index");
+            }
+
             int processedCount = 0;
             int skippedCount = 0;
             string currentVoucher = "";
@@ -1064,10 +1093,27 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         ///////////////////////////////////////الفواتير المستلمة///////////////////////////
         // صفحة العرض الرئيسية
-        public IActionResult ReceiptVoucher(string vchtType = "014", string? search = null)
+        public async Task<IActionResult> ReceiptVoucher(string vchtType = "014", string? search = null)
         {
             try
             {
+                // ✅ تهيئة الاتصال الديناميكي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                    return View("Error");
+                }
+
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
@@ -1135,11 +1181,28 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         }
 
         [HttpPost]
-        public IActionResult ReceiveVouchers(string storeTo, [FromForm] List<int> selectedSerials)
+        public async Task<IActionResult> ReceiveVouchers(string storeTo, [FromForm] List<int> selectedSerials)
         {
             if (selectedSerials == null || selectedSerials.Count == 0)
             {
                 TempData["ErrorMessage"] = "لا توجد فواتير مختارة للصرف";
+                return RedirectToAction("ReceiptVoucher");
+            }
+
+            // ✅ تهيئة الاتصال الديناميكي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            if (currentUser == null) return RedirectToAction("Login", "Account");
+
+            string branchId = currentUser.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+            }
+            else
+            {
+                TempData["ErrorMessage"] = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
                 return RedirectToAction("ReceiptVoucher");
             }
 
@@ -1424,8 +1487,27 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         /////////////////////////////////شاشة كرت المادة////////////////////////////
 
-        public IActionResult TransferVouchers(DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> TransferVouchers(DateTime? startDate, DateTime? endDate)
         {
+            // ✅ تهيئة الاتصال الديناميكي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            if (currentUser == null) return RedirectToAction("Login", "Account");
+
+            string branchId = currentUser.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+            }
+            else
+            {
+                // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
+                // لكن الأفضل عرض رسالة
+                 ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                 return View("Error");
+            }
+
             if (!startDate.HasValue) startDate = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
             if (!endDate.HasValue) endDate = DateTime.Now;
 
