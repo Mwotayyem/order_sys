@@ -421,6 +421,11 @@
                         $('html, body').animate({ scrollTop: $('#itemsContainer').offset().top - 20 }, 500);
                     },
                     error: function (xhr, status, error) {
+                        if (xhr.status === 401 || xhr.status === 403) {
+                            showAlert('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى', 'warning');
+                            setTimeout(function() { window.location.href = '/Identity/Account/Login'; }, 2000);
+                            return;
+                        }
                         console.error('Error loading items:', error);
                         $('#itemsContainer').html(`
                             <div class="alert alert-danger">
@@ -521,7 +526,14 @@
 
                         $('html, body').animate({ scrollTop: $('#itemsContainer').offset().top - 20 }, 500);
                     },
-                    error: function () { showAlert('حدث خطأ أثناء الاستعلام', 'error'); },
+                    error: function (xhr) {
+                        if (xhr.status === 401 || xhr.status === 403) {
+                            showAlert('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى', 'warning');
+                            setTimeout(function() { window.location.href = '/Identity/Account/Login'; }, 2000);
+                        } else {
+                            showAlert('حدث خطأ أثناء الاستعلام', 'error');
+                        }
+                    },
                     complete: function () { btn.prop('disabled', false).html('<i class="fas fa-search"></i> استعلام عن الوصل'); }
                 });
             });

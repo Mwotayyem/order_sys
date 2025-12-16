@@ -18,7 +18,7 @@ body.login-page {
     line-height: 1.8;
     color: #222;
     font-weight: 400;
-    font-family: Poppins;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     /* Full-page background image */
     background-image:
         linear-gradient(to bottom,
