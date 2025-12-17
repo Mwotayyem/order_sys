@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "admin")]
+    [Authorize(Roles = "admin,follow_supply_materials")]
     public class ReportsController : Controller
     {
         private readonly ModelContext _context;
