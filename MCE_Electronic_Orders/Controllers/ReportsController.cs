@@ -342,6 +342,8 @@ namespace MCE_Electronic_Orders.Controllers
         //        }
 
         [HttpPost]
+        [Authorize(Roles = "admin,follow_supply_materials")]
+
         public IActionResult Goods_Inspection_Form(
     [FromForm] string[] itemNos,
     [FromForm] string[] batchNos,
