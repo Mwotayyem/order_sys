@@ -18,14 +18,16 @@
         font-weight: bold;
     }
 
-    /* Enforce Horizontal Layout for Menu Items Globally */
-    .navbar-nav {
-        display: flex;
-        flex-direction: row !important; /* Force row layout even if overridden by external CSS */
-        flex-wrap: wrap;
-        width: 100%;
-        justify-content: flex-start;
-        padding-right: 0;
+    /* Enforce Horizontal Layout for Menu Items Globally - Only on large screens */
+    @@media (min-width: 992px) {
+        .navbar-nav {
+            display: flex;
+            flex-direction: row-reverse !important; /* Reverse to compensate for RTL direction */
+            flex-wrap: wrap;
+            width: 100%;
+            justify-content: flex-start;
+            padding-right: 0;
+        }
     }
 
     .navbar-nav .nav-link {
@@ -77,12 +79,14 @@
         font-weight: bold;
     }
 
-    .navbar-nav {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        width: 100%;
-        justify-content: flex-start; /* تغيير من space-around إلى flex-start */
+    @@media (min-width: 992px) {
+        .navbar-nav {
+            display: flex;
+            flex-direction: row-reverse; /* Reverse to compensate for RTL direction */
+            flex-wrap: wrap;
+            width: 100%;
+            justify-content: flex-start; /* تغيير من space-around إلى flex-start */
+        }
     }
 
         .navbar-nav .nav-link {
@@ -109,17 +113,21 @@
         font-weight: bold;
     }
 </style>
-<nav class="navbar navbar-custom ignorForPdf">
+<nav class="navbar navbar-expand-lg navbar-custom ignorForPdf">
     <div style="width: 100%;">
         <!-- اسم المؤسسة في المنتصف -->
-        <div style="text-align: center; padding: 10px 0;">
+        <div style="text-align: center; padding: 10px 0; position: relative;">
+            <!-- Burger Menu Toggle Button - Visible on small screens -->
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
             <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index" style="display: inline-block; margin: 0;">
                 المؤسسة الاستهلاكية العسكرية
             </a>
         </div>
 
 
-        <div id="navbarSupportedContent" style="width: 100%;">
+        <div class="collapse navbar-collapse" id="navbarSupportedContent" style="width: 100%;">
             @if (User.Identity.IsAuthenticated)
             {
                 using (Html.BeginForm("Login", "Account", FormMethod.Post, new { id = "logoutForm", style = "width: 100%; display: flex; flex-direction: column;" }))
