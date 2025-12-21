@@ -30,6 +30,9 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم الاتفاقية")]
         public string AgreementNumber1 { get; set; }
 
+        [Display(Name = "نوع المبيعات")]
+        public string SalesType { get; set; } // null أو "" = كلاهما، 1 = كاش، 2 = أونلاين
+
         public DataTable Results { get; set; }
         // خاصية للتحقق من صحة البيانات
         public bool IsValid()

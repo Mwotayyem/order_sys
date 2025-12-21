@@ -437,6 +437,11 @@ namespace MCE_Electronic_Orders.Controllers
                 cmd.Connection = con;
                 cmd.CommandType = CommandType.StoredProcedure;
 
+                // تحديد نوع المبيعات (null أو "" = كلاهما، 1 = كاش، 2 = أونلاين)
+                string custType = string.IsNullOrWhiteSpace(model.SalesType) 
+                    ? null 
+                    : model.SalesType;
+
                 if (!string.IsNullOrEmpty(model.ItemNumber))
                 {
                     // البحث بناءً على رقم المادة - استدعاء واحد لجميع الأسواق
@@ -450,6 +455,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     cmd.Parameters.Add("p_branch_nos", OracleDbType.Varchar2).Value = marketIds;
                     cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemNumber;
+                    cmd.Parameters.Add("p_custtype", OracleDbType.Varchar2).Value = custType ?? (object)DBNull.Value;
                     cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
                 else if (!string.IsNullOrEmpty(model.AgreementNumber1))
@@ -461,6 +467,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
                     cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
                     cmd.Parameters.Add("p_agr", OracleDbType.Varchar2).Value = model.AgreementNumber1;
+                    cmd.Parameters.Add("p_custtype", OracleDbType.Varchar2).Value = custType ?? (object)DBNull.Value;
                     cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
                 else
@@ -472,6 +479,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("p_market_ids", OracleDbType.Varchar2).Value = marketIds;
                     cmd.Parameters.Add("p_from_date", OracleDbType.Date).Value = model.FromDate.Value.Date;
                     cmd.Parameters.Add("p_to_date", OracleDbType.Date).Value = model.ToDate.Value.Date;
+                    cmd.Parameters.Add("p_custtype", OracleDbType.Varchar2).Value = custType ?? (object)DBNull.Value;
                     cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
                 }
 
