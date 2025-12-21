@@ -13,6 +13,7 @@ using System.Data;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -24,14 +25,16 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly IConfiguration _configuration;
         private readonly IOtpService _otpService;
         private readonly EmailHelper _emailHelper;
+        private readonly ILogger<AccountController> _logger;
 
-        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService, EmailHelper emailHelper)
+        public AccountController(UserManager<AppUser> userMgr, SignInManager<AppUser> signinMgr, IConfiguration configuration, IOtpService otpService, EmailHelper emailHelper, ILogger<AccountController> logger)
         {
             userManager = userMgr;
             signInManager = signinMgr;
             _configuration = configuration;
             _otpService = otpService;
             _emailHelper = emailHelper;
+            _logger = logger;
         }
 
         [AllowAnonymous]
@@ -54,77 +57,85 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(Login login)
         {
-            if (ModelState.IsValid)
+            try
             {
-                AppUser appUser = await userManager.FindByEmailAsync(login.Email);
-
-                //string digits = Regex.Match(login.Email, @"^\d+(?=@)").Value;
-                //string res;
-                //if (!string.IsNullOrEmpty(digits))
-                //{
-                //    var parse = Convert.ToInt64(digits);
-                //    using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                //    using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
-                //    {
-                //        cmd.Connection = conn;
-                //        cmd.CommandText = "COMMDIV.GetUserBranch";
-                //        cmd.CommandType = CommandType.StoredProcedure;
-
-                //        // VERY IMPORTANT!!!
-                //        cmd.BindByName = true;
-
-                //        // 1. Return value MUST be added FIRST for Oracle function calls
-                //        var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
-                //        {
-                //            Direction = ParameterDirection.ReturnValue
-                //        };
-                //        cmd.Parameters.Add(ret);
-
-                //        // 2. Input parameter
-                //        cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
-
-                //        await conn.OpenAsync();
-                //        await cmd.ExecuteNonQueryAsync();
-
-                //        res = Convert.ToString(ret.Value);
-                //    }
-
-                //    if (res != "990")
-                //        if (res != appUser.BRANCHID)
-                //        {
-                //            ModelState.AddModelError("??? ?????", "??? ????? ??? ????? ????????");
-                //            return View();
-                //        }
-
-                //}
-
-                if (appUser != null)
+                if (ModelState.IsValid)
                 {
-                    await signInManager.SignOutAsync();
-                    var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
+                    AppUser appUser = await userManager.FindByEmailAsync(login.Email);
 
-                    if (result.Succeeded)
-                        return Redirect(login.ReturnUrl ?? "/");
+                    //string digits = Regex.Match(login.Email, @"^\d+(?=@)").Value;
+                    //string res;
+                    //if (!string.IsNullOrEmpty(digits))
+                    //{
+                    //    var parse = Convert.ToInt64(digits);
+                    //    using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                    //    using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
+                    //    {
+                    //        cmd.Connection = conn;
+                    //        cmd.CommandText = "COMMDIV.GetUserBranch";
+                    //        cmd.CommandType = CommandType.StoredProcedure;
+    
+                    //        // VERY IMPORTANT!!!
+                    //        cmd.BindByName = true;
+    
+                    //        // 1. Return value MUST be added FIRST for Oracle function calls
+                    //        var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
+                    //        {
+                    //            Direction = ParameterDirection.ReturnValue
+                    //        };
+                    //        cmd.Parameters.Add(ret);
+    
+                    //        // 2. Input parameter
+                    //        cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
+    
+                    //        await conn.OpenAsync();
+                    //        await cmd.ExecuteNonQueryAsync();
+    
+                    //        res = Convert.ToString(ret.Value);
+                    //    }
+    
+                    //    if (res != "990")
+                    //        if (res != appUser.BRANCHID)
+                    //        {
+                    //            ModelState.AddModelError("??? ?????", "??? ????? ??? ????? ????????");
+                    //            return View();
+                    //        }
+    
+                    //}
 
-                    // uncomment Two Factor Authentication https://www.yogihosting.com/aspnet-core-identity-two-factor-authentication/
-                    /*if (result.RequiresTwoFactor)
+                    if (appUser != null)
                     {
-                        return RedirectToAction("LoginTwoStep", new { appUser.Email, login.ReturnUrl });
-                    }*/
+                        await signInManager.SignOutAsync();
+                        var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
 
-                    // Uncomment Email confirmation https://www.yogihosting.com/aspnet-core-identity-email-confirmation/
-                    /*bool emailStatus = await userManager.IsEmailConfirmedAsync(appUser);
-                    if (emailStatus == false)
-                    {
-                        ModelState.AddModelError(nameof(login.Email), "Email is unconfirmed, please confirm it first");
-                    }*/
+                        if (result.Succeeded)
+                            return Redirect(login.ReturnUrl ?? "/");
 
-                    // Uncomment user lockout https://www.yogihosting.com/aspnet-core-identity-user-lockout/
-                    /*if (result.IsLockedOut)
-                        ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
+                        // uncomment Two Factor Authentication https://www.yogihosting.com/aspnet-core-identity-two-factor-authentication/
+                        /*if (result.RequiresTwoFactor)
+                        {
+                            return RedirectToAction("LoginTwoStep", new { appUser.Email, login.ReturnUrl });
+                        }*/
+
+                        // Uncomment Email confirmation https://www.yogihosting.com/aspnet-core-identity-email-confirmation/
+                        /*bool emailStatus = await userManager.IsEmailConfirmedAsync(appUser);
+                        if (emailStatus == false)
+                        {
+                            ModelState.AddModelError(nameof(login.Email), "Email is unconfirmed, please confirm it first");
+                        }*/
+
+                        // Uncomment user lockout https://www.yogihosting.com/aspnet-core-identity-user-lockout/
+                        /*if (result.IsLockedOut)
+                            ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
+                    }
+
+                    ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
                 }
-
-                ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during login for email {Email}", login.Email);
+                ModelState.AddModelError("", "حدث خطأ غير متوقع: " + ex.Message);
             }
 
             return View(login);
