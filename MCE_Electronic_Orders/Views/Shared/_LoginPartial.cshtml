@@ -5,114 +5,14 @@
     var User = new MCEPrincipal(this.User);
 }
 
-<style>
-    /* NAVBAR BASE */
-    .navbar-custom {
-        width: 100%;
-        max-width: 100%;
-        background: linear-gradient(to left, #26446a, #0e6237);
-        overflow: hidden; /* لا سكرول على الخلفية */
-        position: relative;
-    }
-
-        /* SCROLLABLE MENU */
-        .navbar-custom .navbar-nav {
-            display: flex;
-            flex-direction: row-reverse; /* RTL */
-            flex-wrap: nowrap;
-            overflow-x: auto; /* السكرول هنا */
-            overflow-y: hidden;
-            white-space: nowrap;
-            width: 100%;
-        }
-
-    /* REMOVE PAGE SCROLL */
-    html, body {
-        overflow-x: hidden;
-    }
-
-    /* NAV ITEMS */
-    .navbar-nav .nav-link {
-        font-size: 1.05rem;
-        font-weight: bold;
-        white-space: nowrap;
-    }
-
-    /* LARGE SCREENS */
-    @@media (min-width: 992px) {
-        .navbar-custom .navbar-nav
-
-    {
-        overflow-x: auto; /* ❗ لا visible */
-        flex-wrap: nowrap; /* ❗ لا wrap */
-    }
-
-    }
-
-    /* DROPDOWN */
-    .navbar-nav .dropdown-menu {
-        position: absolute;
-        right: 0;
-        z-index: 1000;
-    }
-
-    /* PROFILE */
-    .user-profile-section {
-        margin-right: auto;
-        font-weight: bold;
-    }
-
-</style>
 
 
 
 
 
 
-<style>
-    .navbar-custom {
-        flex-direction: column;
-    }
 
-    .navbar-brand {
-        font-size: 1.5rem;
-        font-weight: bold;
-    }
 
-    @@media (min-width: 992px) {
-        .navbar-nav {
-            display: flex;
-            flex-direction: row-reverse; /* Reverse to compensate for RTL direction */
-            flex-wrap: wrap;
-            width: 100%;
-            justify-content: flex-start; /* تغيير من space-around إلى flex-start */
-        }
-    }
-
-        .navbar-nav .nav-link {
-            font-size: 1.1rem;
-            font-weight: bold;
-        }
-
-        .navbar-nav .nav-item {
-            font-weight: bold;
-        }
-
-    .DDL {
-        direction: rtl;
-        margin: 0px 8px; /* مسافة مخفضة بين القوائم */
-    }
-
-    .dropdown-item {
-        display: flex;
-        font-size: 1rem;
-    }
-
-    .user-profile-section {
-        margin-right: auto;
-        font-weight: bold;
-    }
-</style>
 <nav class="navbar navbar-expand-lg navbar-custom ignorForPdf">
     <div style="width: 100%;">
         <!-- اسم المؤسسة في المنتصف -->
