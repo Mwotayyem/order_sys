@@ -5,6 +5,16 @@
     padding: 0.4rem 0.8rem;
     direction: rtl;
     transition: all 0.3s ease;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Prevent horizontal scrollbar on navbar */
+.navbar-custom,
+.navbar-custom * {
+    box-sizing: border-box;
 }
 
 .navbar-custom .navbar-brand {
@@ -31,8 +41,8 @@
 .navbar-custom .nav-link {
     color: rgba(255, 255, 255, 0.9) !important;
     font-weight: 700;
-    font-size: 1.02rem;
-    padding: 0.35rem 0.5rem !important;
+    font-size: 1.1rem;
+    padding: 0.45rem 0.7rem !important;
     transition: all 0.2s ease;
     border-radius: 6px;
     margin: 0 1px;
@@ -65,7 +75,7 @@
 
 .navbar-custom .dropdown-item {
     border-radius: 8px;
-    padding: 0.7rem 1rem;
+    padding: 0.9rem 1.2rem;
     color: #2c4660;
     font-weight: 700;
     transition: all 0.2s ease;
@@ -157,12 +167,24 @@
 /* Optimize navbar layout to fit all menus */
 .navbar-custom .navbar-collapse {
     justify-content: flex-start;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
 }
 
-/* Prevent wrapping by default - fit all in one line */
+/* Allow wrapping to prevent horizontal scrollbar */
 .navbar-custom .navbar-nav {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     flex-direction: row-reverse !important; /* Reverse to compensate for RTL direction */
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    max-width: 100%;
+}
+
+/* Ensure navbar container doesn't create scrollbar */
+.navbar-custom > div {
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    max-width: 100%;
 }
 
 /* Ensure nav items maintain their original order */
