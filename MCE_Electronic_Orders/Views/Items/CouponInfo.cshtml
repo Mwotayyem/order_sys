@@ -18,31 +18,11 @@
                     <div id="resultContainer" style="display: none;">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped">
-                                <thead class="table-primary">
-                                    <tr>
-                                        <th class="text-center">الشركة</th>
-                                        <th class="text-center">رقم الدفعة</th>
-                                        <th class="text-center">قيمة الكوبون</th>
-                                        <th class="text-center">حالة الكوبون</th>
-                                        <th class="text-center">حالة البيع</th>
-                                        <th class="text-center">السوق</th>
-                                        <th class="text-center">التاريخ</th>
-                                        <th class="text-center">رقم الفاتورة</th>
-                                        <th class="text-center">رقم النقطة</th>
-                                    </tr>
+                                <thead class="table-primary" id="singleResultHead">
+                                    <!-- Dynamic Headers -->
                                 </thead>
-                                <tbody>
-                                    <tr>
-                                        <td class="text-center" id="company"></td>
-                                        <td class="text-center" id="batchNo"></td>
-                                        <td class="text-center" id="amount"></td>
-                                        <td class="text-center" id="status"></td>
-                                        <td class="text-center" id="saleStatus"></td>
-                                        <td class="text-center" id="market"></td>
-                                        <td class="text-center" id="transactionDate"></td>
-                                        <td class="text-center" id="receiptNo"></td>
-                                        <td class="text-center" id="posNo"></td>
-                                    </tr>
+                                <tbody id="singleResultBody">
+                                    <!-- Dynamic Body -->
                                 </tbody>
                             </table>
                         </div>
@@ -115,20 +95,8 @@
     </div>
     <div class="table-responsive">
         <table class="table table-bordered table-striped" id="searchResultsTable">
-            <thead class="table-primary">
-                <tr>
-                    <th class="text-center">الشركة</th>
-                    <th class="text-center">رقم الدفعة</th>
-                    <th class="text-center">الرقم التسلسلي</th>
-                    <th class="text-center">قيمة الكوبون</th>
-                    <th class="text-center">حالة الكوبون</th>
-                    <th class="text-center">حالة البيع</th>
-                    <th class="text-center">السوق</th>
-                    <th class="text-center">التاريخ</th>
-                    <th class="text-center">رقم الفاتورة</th>
-                    <th class="text-center">رقم النقطة</th>
-                    <th class="text-center">الباركود</th>
-                </tr>
+            <thead class="table-primary" id="searchResultsHead">
+                <!-- Dynamic Headers -->
             </thead>
             <tbody id="searchResultsBody">
                 <!-- سيتم ملء النتائج هنا ديناميكياً -->
@@ -301,21 +269,13 @@
                 }
 
                 // تصفية النتائج حسب النص المدخل
+                // تصفية النتائج حسب النص المدخل
                 allSearchResults.forEach(item => {
-                    // البحث في جميع الحقول
-                    const searchableText = [
-                        item.company,
-                        item.batchNo,
-                        item.serial,
-                        item.amount ? item.amount.toString() : '',
-                        item.status,
-                        item.saleStatus,
-                        item.market,
-                        item.transactionDate,
-                        item.receiptNo,
-                        item.posNo,
-                        item.barcode
-                    ].join(' ').toLowerCase();
+                    // البحث في جميع الحقول ديناميكياً
+                    const values = Object.values(item).map(val => 
+                        val ? val.toString().toLowerCase() : ''
+                    );
+                    const searchableText = values.join(' ');
 
                     if (searchText === '' || searchableText.includes(searchText)) {
                         filteredResults.push(item);
@@ -364,26 +324,46 @@
                 }
             }
 
-                   function displayCouponInfo(data) {
-            document.getElementById('company').textContent = data.company || '-';
-            document.getElementById('batchNo').textContent = data.batchNo || '-';
-            document.getElementById('amount').textContent = data.amount ? data.amount.toFixed(2) + ' دينار' : '-';
-            document.getElementById('status').textContent = data.status || '-';
-            document.getElementById('saleStatus').textContent = data.saleStatus || '-';
-            document.getElementById('market').textContent = data.market || '-';
+        function displayCouponInfo(data) {
+            const thead = document.getElementById('singleResultHead');
+            const tbody = document.getElementById('singleResultBody');
+            
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
 
-            // إصلاح تنسيق التاريخ هنا
-            document.getElementById('transactionDate').textContent = formatDate(data.transactionDate);
+            if (!data) return;
 
-            document.getElementById('receiptNo').textContent = data.receiptNo || '-';
-            document.getElementById('posNo').textContent = data.posNo || '-';
+            // Generate Headers
+            const headerRow = document.createElement('tr');
+            const keys = Object.keys(data);
+            keys.forEach(key => {
+                const th = document.createElement('th');
+                th.className = 'text-center';
+                th.textContent = key;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
 
-            const statusElement = document.getElementById('status');
-            const saleStatusElement = document.getElementById('saleStatus');
+            // Generate Body
+            const row = document.createElement('tr');
+            keys.forEach(key => {
+                const td = document.createElement('td');
+                td.className = 'text-center';
+                let val = data[key];
+                
+                // Color Logic based on value content (Generic approach)
+                if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
+                if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
 
-            // تطبيق ألوان مختلفة حسب الحالة
-            statusElement.className = 'text-center ' + (data.status === 'فعـال' ? 'text-success' : 'text-danger');
-            saleStatusElement.className = 'text-center ' + (data.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger');
+                // Date formatting check (simple heuristic or relying on DB formatted string)
+                // If DB returns formatted string (as requested), just display it.
+                // Or try to detect if it looks like a raw date.
+                // Since user modified DB to return formatted, we assume standard string.
+                 
+                td.textContent = val !== null ? val : '-';
+                row.appendChild(td);
+            });
+            tbody.appendChild(row);
 
             resultContainer.style.display = 'block';
         }
@@ -460,26 +440,37 @@
 
             function displaySerialSearchResults(data) {
                 const searchResultsBody = document.getElementById('searchResultsBody');
-                searchResultsBody.innerHTML = ''; // مسح النتائج السابقة
+                const searchResultsHead = document.getElementById('searchResultsHead');
+                searchResultsBody.innerHTML = ''; 
+                searchResultsHead.innerHTML = '';
+                
                 const tableSearchInput = document.getElementById('tableSearchInput');
-                tableSearchInput.value = ''; // إعادة ضبط حقل البحث في الجدول
+                tableSearchInput.value = ''; 
 
-                // تخزين البيانات للاستخدام في البحث والترقيم
+                // Ensure data is array
                 allSearchResults = Array.isArray(data) ? data : [data];
 
-                // إعادة تعيين رقم الصفحة الحالية
+                // Check if we have data to build headers
+                if (allSearchResults.length > 0) {
+                     const headerRow = document.createElement('tr');
+                     const keys = Object.keys(allSearchResults[0]);
+                     keys.forEach(key => {
+                         const th = document.createElement('th');
+                         th.className = 'text-center';
+                         th.textContent = key;
+                         headerRow.appendChild(th);
+                     });
+                     searchResultsHead.appendChild(headerRow);
+                }
+
+                // Reset Page
                 currentPage = 1;
 
-                // تحديث أزرار التنقل
                 updatePagination(allSearchResults);
-
-                // عرض الصفحة الأولى
                 renderPage(allSearchResults);
 
-                // إظهار نتائج البحث وزر التصدير
                 document.getElementById('serialSearchResult').style.display = 'block';
 
-                // إظهار زر التصدير فقط إذا كانت هناك نتائج
                 if (allSearchResults.length > 0) {
                     document.getElementById('exportButtonContainer').style.display = 'block';
                     document.getElementById('pagination').style.display = allSearchResults.length > rowsPerPage ? 'flex' : 'none';
@@ -602,23 +593,22 @@
                 });
             }
 
-                   function addRowToResultsTable(item) {
+        function addRowToResultsTable(item) {
             const searchResultsBody = document.getElementById('searchResultsBody');
             const row = document.createElement('tr');
 
-            row.innerHTML = `
-                <td class="text-center">${item.company || '-'}</td>
-                <td class="text-center">${item.batchNo || '-'}</td>
-                <td class="text-center">${item.serial || '-'}</td>
-                <td class="text-center">${item.amount ? item.amount.toFixed(2) + ' دينار' : '-'}</td>
-                <td class="text-center ${item.status === 'فعـال' ? 'text-success' : 'text-danger'}">${item.status || '-'}</td>
-                <td class="text-center ${item.saleStatus === 'غير مبـاع' ? 'text-success' : 'text-danger'}">${item.saleStatus || '-'}</td>
-                <td class="text-center">${item.market || '-'}</td>
-                <td class="text-center">${formatDate(item.transactionDate)}</td>
-                <td class="text-center">${item.receiptNo || '-'}</td>
-                <td class="text-center">${item.posNo || '-'}</td>
-                <td class="text-center">${item.barcode || '-'}</td>
-            `;
+            const keys = Object.keys(item);
+            keys.forEach(key => {
+                const td = document.createElement('td');
+                td.className = 'text-center';
+                let val = item[key];
+
+                if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
+                if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
+
+                td.textContent = val !== null ? val : '-';
+                row.appendChild(td);
+            });
 
             searchResultsBody.appendChild(row);
         }
@@ -647,38 +637,17 @@
 
             if (searchText) {
                 filteredResults = allSearchResults.filter(item => {
-                    const searchableText = [
-                        item.company,
-                        item.batchNo,
-                        item.serial,
-                        item.amount ? item.amount.toString() : '',
-                        item.status,
-                        item.saleStatus,
-                        item.market,
-                        formatDate(item.transactionDate), // استخدام التاريخ المصحح
-                        item.receiptNo,
-                        item.posNo,
-                        item.barcode
-                    ].join(' ').toLowerCase();
-
+                    const values = Object.values(item).map(val => 
+                        val ? val.toString().toLowerCase() : ''
+                    );
+                    const searchableText = values.join(' ');
                     return searchableText.includes(searchText);
                 });
             }
 
             filteredResults.forEach(item => {
-                rows.push([
-                    item.company || '-',
-                    item.batchNo || '-',
-                    item.serial || '-',
-                    item.amount ? item.amount.toFixed(2) + ' دينار' : '-',
-                    item.status || '-',
-                    item.saleStatus || '-',
-                    item.market || '-',
-                    formatDate(item.transactionDate), // تصحيح التاريخ في التصدير أيضاً
-                    item.receiptNo || '-',
-                    item.posNo || '-',
-                    item.barcode || '-'
-                ]);
+                // Dynamic Row for Export
+                rows.push(Object.values(item).map(val => val !== null ? val : '-'));
             });
 
             // باقي كود التصدير...
