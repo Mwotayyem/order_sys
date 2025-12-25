@@ -2140,20 +2140,14 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                             {
                                 results.Add(new InvoiceReportViewModel
                                 {
-                                    // بيانات الإيصال من RECIPTS_MASTER (قد تكون NULL)
-                                    ReceiptEnterDate = reader.IsDBNull(0) ? null : reader.GetDateTime(0),
-                                    ReceiptPrintDate = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                                    ReceiptNotes = reader.IsDBNull(2) ? null : reader.GetString(2),
-
-                                    // بيانات الفاتورة من HIST_TRAN
-                                    Voucher = reader.IsDBNull(3) ? null : reader.GetString(3),
-                                    CompanyName = reader.IsDBNull(4) ? null : reader.GetString(4),
-                                    MarketName = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    EnterDate = reader.IsDBNull(6) ? null : reader.GetDateTime(6),
-                                    TotalPrice = reader.IsDBNull(7) ? 0 : reader.GetDecimal(7),
-                                    InvoiceType = reader.IsDBNull(8) ? null : reader.GetString(8),
-                                    ReceiptNo = reader.IsDBNull(9) ? null : reader.GetString(9),
-                                    ReceiptStatus = reader.IsDBNull(10) ? "-" : reader.GetString(10)
+                                    // بيانات الفاتورة من البروسيجر الجديدة
+                                    Voucher = reader.IsDBNull(0) ? null : reader.GetString(0),        // HIS_VOUCHER
+                                    CompanyName = reader.IsDBNull(1) ? null : reader.GetString(1),    // COMP_NAME
+                                    MarketName = reader.IsDBNull(2) ? null : reader.GetString(2),     // MARKET_NAME
+                                    EnterDate = reader.IsDBNull(3) ? null : reader.GetDateTime(3),    // HIS_ENTER_DATE
+                                    TotalPrice = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4),       // TOTAL_PRICE
+                                    InvoiceType = reader.IsDBNull(5) ? null : reader.GetString(5),    // INVOICE_TYPE
+                                    ReceiptNo = reader.IsDBNull(6) ? null : reader.GetString(6)       // RECEIPT_NO (HTM.HIS_PHONE)
                                 });
                             }
                         }

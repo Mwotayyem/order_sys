@@ -143,52 +143,74 @@ else
         newWin.close();
     }
 
-    // تصدير النتائج الظاهرة فقط إلى Excel (CSV)
+    // تصدير النتائج الظاهرة    // تصدير إلى Excel
     function exportExcelVisible() {
-        const rows = document.querySelectorAll('#invoiceTable tbody tr');
-        let data = [];
+        var rows = document.querySelectorAll('#invoiceTable tbody tr');
+        var data = [];
 
-        rows.forEach(row => {
-            if(row.style.display !== 'none') {
-                const cells = row.querySelectorAll('td');
-                data.push([
-                    cells[0].innerText,
-                    cells[1].innerText,
-                    cells[2].innerText,
-                    cells[3].innerText,
-                    cells[4].innerText,
-                    cells[5].innerText
-                ]);
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            // تجاهل الصفوف المخفية وصف الإحصائيات
+            if (row.style.display !== 'none' && !row.classList.contains('table-warning')) {
+                var cells = row.querySelectorAll('td');
+                // نتأكد أن الصف يحتوي على بيانات كافية
+                if (cells.length >= 7) {
+                    data.push([
+                        cells[0].innerText, // Voucher
+                        cells[1].innerText, // Company
+                        cells[2].innerText, // Date
+                        cells[3].innerText, // Total
+                        cells[4].innerText, // Type
+                        cells[5].innerText, // Market
+                        cells[6].innerText  // Receipt
+                    ]);
+                }
             }
-        });
+        }
 
-        if(data.length === 0) {
+        if (data.length === 0) {
             alert("لا توجد بيانات للتصدير!");
             return;
         }
 
-        let csv = 'رقم الفاتورة,اسم الشركة,تاريخ الإدخال,الإجمالي,نوع الفاتورة,السوق\n';
-        data.forEach(d => {
-            csv += d.join(',') + '\n';
-        });
+        // إنشاء CSV مع BOM للتوافق مع Excel
+        var csv = '\uFEFF' + 'رقم الفاتورة,اسم الشركة,تاريخ الفاتورة,الإجمالي,نوع الفاتورة,السوق,رقم الوصل\n';
 
-        let blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        let link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "InvoiceReport.csv";
-        link.click();
+        for (var j = 0; j < data.length; j++) {
+            var cleanedRow = [];
+            for (var k = 0; k < data[j].length; k++) {
+                var cell = data[j][k] || '';
+                // هروب علامات التنصيص المزدوجة بوضع واحدة أخرى
+                var escaped = cell.replace(/"/g, '""');
+                // وضع القيمة بين علامتي تنصيص
+                cleanedRow.push('"' + escaped + '"');
+            }
+            csv += cleanedRow.join(',') + '\n';
+        }
+
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var link = document.createElement("a");
+        if (link.download !== undefined) {
+             var url = URL.createObjectURL(blob);
+             link.setAttribute("href", url);
+             link.setAttribute("download", "InvoiceReport_" + new Date().toISOString().slice(0, 10) + ".csv");
+             link.style.visibility = 'hidden';
+             document.body.appendChild(link);
+             link.click();
+             document.body.removeChild(link);
+        }
     }
 
     // toggle مواد الفاتورة داخل div
     function toggleItems(voucher) {
-        let container = document.getElementById('items-' + voucher);
-        if(container.style.display === 'none') {
+        var container = document.getElementById('items-' + voucher);
+        if (container.style.display === 'none') {
             fetch('@Url.Action("GetInvoiceItems", "Supplier")?voucher=' + voucher)
-                .then(r => r.text())
-                .then(html => {
+                .then(function(r) { return r.text(); })
+                .then(function(html) {
                     container.innerHTML = html;
                     container.style.display = 'block';
-                }).catch(err => {
+                }).catch(function(err) {
                     container.innerHTML = "<div class='alert alert-danger'>خطأ في تحميل المواد</div>";
                     container.style.display = 'block';
                     console.error(err);
@@ -204,12 +226,12 @@ else
         modalContent.innerHTML = "<div class='text-center'>جاري التحميل...</div>";
 
         fetch('/Supplier/GetInvoiceItems?voucher=' + voucher)
-            .then(r => r.text())
-            .then(html => {
+            .then(function(r) { return r.text(); })
+            .then(function(html) {
                 modalContent.innerHTML = html;
                 new bootstrap.Modal(document.getElementById('invoiceItemsModal')).show();
             })
-            .catch(err => {
+            .catch(function(err) {
                 modalContent.innerHTML = "<div class='alert alert-danger'>حدث خطأ أثناء تحميل المواد</div>";
                 console.error(err);
             });
@@ -217,8 +239,8 @@ else
 
 
     // تعطيل الحقول تلقائيًا حسب الإدخال
-    document.getElementById('voucher').addEventListener('input', () => {
-        const hasVoucher = document.getElementById('voucher').value.trim() !== '';
+    document.getElementById('voucher').addEventListener('input', function() {
+        var hasVoucher = document.getElementById('voucher').value.trim() !== '';
         document.getElementById('fromDate').readOnly = hasVoucher;
         document.getElementById('toDate').readOnly = hasVoucher;
     }); 
