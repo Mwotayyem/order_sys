@@ -144,6 +144,7 @@
             const resultContainer = document.getElementById('resultContainer');
             const errorMessage = document.getElementById('errorMessage');
             let allSearchResults = []; // لتخزين جميع النتائج الأصلية
+            let totalCouponAmount = 0; // لتخزين المجموع الكلي للمبلغ المستخدم من الكوبون
 
             // متغيرات للتحكم في الصفحات
             let currentPage = 1;
@@ -284,8 +285,16 @@
 
                 // تحديث تقسيم الصفحات وعرض النتائج
                 currentPage = 1; // إعادة البدء من الصفحة الأولى عند تطبيق فلتر جديد
+
+                // حساب المجموع للنتائج المفلترة
+                let filteredTotalCouponAmount = 0;
+                filteredResults.forEach(item => {
+                    const amount = parseFloat(item['المبلغ المستخدم من الكوبون']) || 0;
+                    filteredTotalCouponAmount += amount;
+                });
+
                 updatePagination(filteredResults);
-                renderPage(filteredResults);
+                renderPage(filteredResults, filteredTotalCouponAmount);
 
                 // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
                 if (filteredResults.length === 0) {
@@ -450,6 +459,13 @@
                 // Ensure data is array
                 allSearchResults = Array.isArray(data) ? data : [data];
 
+                // حساب المجموع الكلي للمبلغ المستخدم من الكوبون
+                totalCouponAmount = 0;
+                allSearchResults.forEach(item => {
+                    const amount = parseFloat(item['المبلغ المستخدم من الكوبون']) || 0;
+                    totalCouponAmount += amount;
+                });
+
                 // Check if we have data to build headers
                 if (allSearchResults.length > 0) {
                      const headerRow = document.createElement('tr');
@@ -467,7 +483,7 @@
                 currentPage = 1;
 
                 updatePagination(allSearchResults);
-                renderPage(allSearchResults);
+                renderPage(allSearchResults, totalCouponAmount);
 
                 document.getElementById('serialSearchResult').style.display = 'block';
 
@@ -480,8 +496,9 @@
             }
 
             // عرض صفحة معينة من النتائج
-            function renderPage(filteredData = null) {
+            function renderPage(filteredData = null, totalAmount = null) {
                 const data = filteredData || allSearchResults;
+                const currentTotal = totalAmount !== null ? totalAmount : totalCouponAmount;
                 const searchResultsBody = document.getElementById('searchResultsBody');
                 searchResultsBody.innerHTML = '';
 
@@ -497,6 +514,11 @@
                 // عرض البيانات للصفحة الحالية فقط
                 for (let i = startIndex; i < endIndex; i++) {
                     addRowToResultsTable(data[i]);
+                }
+
+                // إضافة صف المجموع إذا كانت هذه الصفحة الأخيرة
+                if (currentPage === totalPages && currentTotal > 0) {
+                    addTotalRowToResultsTable(data[0], currentTotal); // استخدم أول عنصر للحصول على الأعمدة
                 }
 
                 // تحديث معلومات الترقيم
@@ -617,6 +639,28 @@
                 if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
 
                 td.textContent = val !== null ? val : '-';
+                row.appendChild(td);
+            });
+
+            searchResultsBody.appendChild(row);
+        }
+
+        function addTotalRowToResultsTable(sampleItem, totalAmount) {
+            const searchResultsBody = document.getElementById('searchResultsBody');
+            const row = document.createElement('tr');
+            row.className = 'table-info font-weight-bold'; // جعل الصف مميز
+
+            const keys = Object.keys(sampleItem);
+            keys.forEach(key => {
+                const td = document.createElement('td');
+                td.className = 'text-center';
+                if (key === 'المبلغ المستخدم من الكوبون') {
+                    td.textContent = totalAmount.toFixed(2); // عرض المجموع مع خانتين عشريتين
+                } else if (key === 'باركود الكوبون' || key === 'الرقم التسلسلي') {
+                    td.textContent = 'المجموع'; // نص للعمود الأول
+                } else {
+                    td.textContent = '-'; // فارغ للأعمدة الأخرى
+                }
                 row.appendChild(td);
             });
 

@@ -1,6 +1,7 @@
 using MCE_Electronic_Orders.Controllers;
 using MCE_Electronic_Orders.CustomPolicy;
 using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Authorization;
@@ -46,6 +47,9 @@ namespace MCE_Electronic_Orders
             
             // تسجيل خدمة EmailHelper
             services.AddScoped<EmailHelper>();
+            
+            // تسجيل خدمة ShiftService
+            services.AddScoped<ShiftService>();
             
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 

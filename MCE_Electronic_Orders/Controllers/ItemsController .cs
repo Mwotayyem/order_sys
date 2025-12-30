@@ -2492,31 +2492,40 @@ STORED PROCEDURES DEFINITIONS (For Reference)
 ==================================================================================
 
 -- 1. GetCouponInfo
-CREATE OR REPLACE PROCEDURE GetCouponInfo (
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponInfo (
     P_BARCODE IN VARCHAR2,
     P_CURSOR OUT SYS_REFCURSOR
 ) AS
 BEGIN
     OPEN P_CURSOR FOR
         SELECT 
-            MCECARD.GetComDesc(CH_COMPANY) AS "الشركة",
-            CH_BATCH_NO AS "رقم الدفعة",
-            To_number(CH_AMOUNT) AS "قيمة الكوبون",
-            DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS "حالة الكوبون",
-            DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS "حالة البيع",
-            DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS "السوق",
-            TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS "التاريخ",
+            A.CH_BARCODE AS "باركود الكوبون",
+            MCECARD.GetComDesc(A.CH_COMPANY) AS "الشركة",
+            A.CH_BATCH_NO AS "رقم الدفعة",
+            A.CH_SERIAL AS "الرقم التسلسلي",
+            TO_NUMBER(A.CH_AMOUNT) AS "قيمة الكوبون الأصلية",
+            DECODE(B.AC_ISACTIVE, 1, 'فعّال', 'غير فعّال') AS "حالة الكوبون",
+            C.CURDATETIME AS "تاريخ العملية",
             C.RECEIPTNO AS "رقم الفاتورة",
-            C.POSNO AS "رقم النقطة"
-        FROM MCECARD.CHARITY_CARDS A 
-        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
-        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
-        WHERE CH_BARCODE = P_BARCODE;
+            C.POSNO AS "رقم النقطة",
+            NVL(C.PAYVALUECHECK, 0) AS "المبلغ المستخدم من الكوبون",
+            TO_NUMBER(B.AC_BALANCE) AS "الرصيد المتبقي",
+            CASE 
+                WHEN C.PAYVALUECHECKNUMBER IS NOT NULL THEN 'كوبون'
+                ELSE 'كاش'
+            END AS "نوع الدفع"
+        FROM MCECARD.CHARITY_CARDS A
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_INFO B
+            ON B.AC_ID = A.CH_BARCODE
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C
+            ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+        WHERE A.CH_BARCODE = P_BARCODE
+        ORDER BY C.CURDATETIME ASC;
 END;
 /
 
 -- 2. GetCouponInfoBySerial
-CREATE OR REPLACE PROCEDURE GetCouponInfoBySerial (
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponInfoBySerial (
     P_SERIAL IN VARCHAR2,
     P_BATCHNO IN VARCHAR2,
     P_COMPANY IN VARCHAR2,
@@ -2525,23 +2534,32 @@ CREATE OR REPLACE PROCEDURE GetCouponInfoBySerial (
 BEGIN
     OPEN P_CURSOR FOR
         SELECT 
-            MCECARD.GetComDesc(CH_COMPANY) AS "الشركة",
-            CH_BATCH_NO AS "رقم الدفعة",
-            CH_SERIAL AS "الرقم التسلسلي",
-            To_number(CH_AMOUNT) AS "قيمة الكوبون",
-            DECODE(AC_ISACTIVE, 1, 'فعـال', 'غير فعـال') AS "حالة الكوبون",
-            DECODE(AC_CHKINMARKET, 1, 'غير مبـاع', 'مبـاع') AS "حالة البيع",
-            DECODE(AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS "السوق",
-            TO_CHAR(TO_DATE(C.CURDATETIME, 'DD/MM/YYYY'), 'DD/MM/YYYY') AS "التاريخ",
+            A.CH_BARCODE AS "باركود الكوبون",
+            MCECARD.GetComDesc(A.CH_COMPANY) AS "الشركة",
+            A.CH_BATCH_NO AS "رقم الدفعة",
+            A.CH_SERIAL AS "الرقم التسلسلي",
+            TO_NUMBER(A.CH_AMOUNT) AS "قيمة الكوبون الأصلية",
+            DECODE(B.AC_ISACTIVE, 1, 'فعّال', 'غير فعّال') AS "حالة الكوبون",
+            DECODE(B.AC_CHKINMARKET, 1, 'غير مباع', 'مباع') AS "حالة البيع",
+            DECODE(B.AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS "السوق",
+            TO_CHAR(C.CURDATETIME, 'DD/MM/YYYY') AS "التاريخ",
             C.RECEIPTNO AS "رقم الفاتورة",
             C.POSNO AS "رقم النقطة",
-            CH_BARCODE AS "الباركود"
+            NVL(C.PAYVALUECHECK, 0) AS "المبلغ المستخدم من الكوبون",
+            TO_NUMBER(B.AC_BALANCE) AS "الرصيد المتبقي",
+            CASE 
+                WHEN C.PAYVALUECHECKNUMBER IS NOT NULL THEN 'كوبون'
+                ELSE 'كاش'
+            END AS "نوع الدفع"
         FROM MCECARD.CHARITY_CARDS A 
-        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO B ON B.AC_ID = A.CH_BARCODE
-        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
-        WHERE CH_COMPANY = P_COMPANY
-          AND (CH_BATCH_NO = P_BATCHNO OR P_BATCHNO IS NULL)
-          AND (P_SERIAL IS NULL OR CH_SERIAL = P_SERIAL);
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_INFO B 
+            ON B.AC_ID = A.CH_BARCODE
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C 
+            ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+        WHERE LTRIM(A.CH_COMPANY, '0') = P_COMPANY
+          AND (A.CH_BATCH_NO = P_BATCHNO OR P_BATCHNO IS NULL)
+          AND (P_SERIAL IS NULL OR A.CH_SERIAL = P_SERIAL)
+        ORDER BY C.CURDATETIME ASC;
 END;
 /
 ==================================================================================
