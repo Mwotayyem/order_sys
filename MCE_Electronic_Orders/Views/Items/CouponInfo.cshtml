@@ -499,8 +499,14 @@
                     addRowToResultsTable(data[i]);
                 }
 
-                // تحديث مؤشر الصفحة في أزرار التنقل
-                updatePaginationIndicator();
+                // تحديث معلومات الترقيم
+                const currentRangeSpan = document.getElementById('currentRange');
+                const totalItemsSpan = document.getElementById('totalItems');
+                currentRangeSpan.textContent = `${startIndex + 1}-${endIndex}`;
+                totalItemsSpan.textContent = data.length;
+
+                // تحديث أزرار تقسيم الصفحات
+                updatePagination(data);
 
                 // تمكين/تعطيل أزرار التالي/السابق
                 document.getElementById('prevPage').classList.toggle('disabled', currentPage === 1);
@@ -513,8 +519,24 @@
                 const paginationNumbers = document.getElementById('paginationNumbers');
                 paginationNumbers.innerHTML = '';
 
-                // الحد الأقصى لعدد أزرار الصفحات المعروضة
-                const maxVisiblePages = 5;
+                // إذا كان عدد الصفحات قليل، عرض جميعها
+                if (totalPages <= 10) {
+                    for (let i = 1; i <= totalPages; i++) {
+                        const pageItem = document.createElement('li');
+                        pageItem.className = 'page-item' + (i === currentPage ? ' active' : '');
+                        pageItem.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+                        pageItem.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            currentPage = i;
+                            renderPage(data);
+                        });
+                        paginationNumbers.appendChild(pageItem);
+                    }
+                    return;
+                }
+
+                // الحد الأقصى لعدد أزرار الصفحات المعروضة عندما تكون كثيرة
+                const maxVisiblePages = 7;
 
                 // حساب نطاق الصفحات المعروضة
                 let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
@@ -579,18 +601,6 @@
                     });
                     paginationNumbers.appendChild(lastPageItem);
                 }
-            }
-
-            // تحديث مؤشر الصفحة النشطة
-            function updatePaginationIndicator() {
-                const pageItems = document.querySelectorAll('#paginationNumbers .page-item');
-                pageItems.forEach(item => {
-                    item.classList.remove('active');
-                    const pageNumber = parseInt(item.querySelector('.page-link').textContent);
-                    if (pageNumber === currentPage) {
-                        item.classList.add('active');
-                    }
-                });
             }
 
         function addRowToResultsTable(item) {
