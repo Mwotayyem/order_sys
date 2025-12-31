@@ -48,8 +48,7 @@ namespace MCE_Electronic_Orders
             // تسجيل خدمة EmailHelper
             services.AddScoped<EmailHelper>();
             
-            // تسجيل خدمة ShiftService
-            services.AddScoped<ShiftService>();
+           
             
             services.AddSingleton<HtmlEncoder>(HtmlEncoder.Create(allowedRanges: new[] { UnicodeRanges.BasicLatin, UnicodeRanges.Arabic }));
 

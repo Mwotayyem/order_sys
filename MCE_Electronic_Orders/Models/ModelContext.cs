@@ -64,8 +64,6 @@ namespace MCE_Electronic_Orders.Models
         public virtual DbSet<MepsDetail> MepsDetails { get; set; }
         public virtual DbSet<MepsMaster> MepsMasters { get; set; }
         public DbSet<MCECARDSWAP> MCECARDSWAP { get; set; }
-        public virtual DbSet<Person> Persons { get; set; }
-        public virtual DbSet<ShiftAssignment> ShiftAssignments { get; set; }
 
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
