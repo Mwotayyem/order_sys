@@ -383,5 +383,15 @@
         });
     </script>
 
+    <footer class="footer text-muted" style="position: fixed; bottom: 0; width: 100%; background-color: #f8f9fa; padding: 10px; text-align: center; border-top: 1px solid #e7e7e7;">
+        <div class="container">
+            &copy; تم الإصدار بواسطة شعبة تكنولوجيا المعلومات - المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
+            @{
+                var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "غير محدد";
+            }
+            <span> | إصدار التطبيق: @version</span>
+        </div>
+    </footer>
+
 </body>
 </html>

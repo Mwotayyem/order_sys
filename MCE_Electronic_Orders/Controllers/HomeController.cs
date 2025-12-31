@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -26,6 +27,10 @@ namespace MCE_Electronic_Orders.Controllers
             // تسجيل معلومات المستخدم الحالي للتأكد من عمل التسجيل التلقائي
             _logger.LogInformation($"المستخدم الحالي: {User.Identity.Name}");
             _logger.LogInformation($"اسم الكمبيوتر: {Environment.MachineName}");
+
+            // الحصول على إصدار التطبيق
+            var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "غير محدد";
+            ViewData["AppVersion"] = version;
 
             return View();
         }

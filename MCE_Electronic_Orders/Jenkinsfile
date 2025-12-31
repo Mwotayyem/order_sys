@@ -1,0 +1,58 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://your-repo-url.git'
+            }
+        }
+
+        stage('Install GitVersion') {
+            steps {
+                sh 'dotnet tool install --global GitVersion.Tool --version 6.5.1'
+            }
+        }
+
+        stage('Determine Version') {
+            steps {
+                script {
+                    def version = sh(script: 'dotnet-gitversion /showvariable SemVer', returnStdout: true).trim()
+                    env.VERSION = version
+                    echo "Version: ${env.VERSION}"
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'dotnet build --configuration Release'
+            }
+        }
+
+        stage('Tag Release') {
+            steps {
+                script {
+                    // إنشاء tag تلقائياً إذا كان الإصدار رسمياً (بدون alpha/beta)
+                    if (!env.VERSION.contains('alpha') && !env.VERSION.contains('beta')) {
+                        sh "git tag v${env.VERSION}"
+                        sh "git push origin v${env.VERSION}"
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                // خطوات النشر هنا، مثل نشر إلى live
+                echo 'Deploying to live...'
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Pipeline completed.'
+        }
+    }
+}
