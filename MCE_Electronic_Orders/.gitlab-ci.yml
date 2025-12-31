@@ -1,0 +1,43 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+build:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:6.0  # استخدم إصدار مناسب لـ .NET 5 أو 6
+  before_script:
+    - dotnet tool install --global GitVersion.Tool --version 6.5.1
+  script:
+    - export VERSION=$(dotnet-gitversion /showvariable SemVer)
+    - echo "Version: $VERSION"
+    - dotnet build --configuration Release
+    # حفظ الإصدار للاستخدام في deploy
+    - echo $VERSION > version.txt
+  artifacts:
+    paths:
+      - bin/Release/net5.0/  # مسار الملفات المبنية
+      - version.txt
+    expire_in: 1 hour
+  only:
+    - main  # شغل على branch main فقط
+
+deploy:
+  stage: deploy
+  image: mcr.microsoft.com/dotnet/sdk:6.0
+  script:
+    - export VERSION=$(cat version.txt)
+    - echo "Deploying version: $VERSION"
+    # خطوات النشر: استبدل هذا بأوامر النشر الفعلية
+    # مثال: نسخ الملفات إلى خادم live عبر SCP
+    # - scp -r bin/Release/net5.0/ user@live-server:/path/to/app/
+    # أو استخدم rsync أو أدوات أخرى
+    - echo "Deploying to live server..."
+  environment:
+    name: production
+    url: https://your-live-url.com
+  only:
+    - main
+  when: manual  # شغل يدوياً للنشر إلى live
