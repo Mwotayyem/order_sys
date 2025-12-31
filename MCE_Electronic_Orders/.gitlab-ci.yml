@@ -1,5 +1,6 @@
 stages:
   - build
+  - tag
   - deploy
 
 variables:
@@ -22,7 +23,22 @@ build:
       - version.txt
     expire_in: 1 hour
   only:
-    - main  # شغل على branch main فقط
+    - development  # شغل على branch development
+    - main  # وأيضاً على main
+
+tag:
+  stage: tag
+  image: mcr.microsoft.com/dotnet/sdk:6.0
+  script:
+    - export VERSION=$(cat version.txt)
+    - echo "Tagging version: $VERSION"
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+    - git tag "v$VERSION"
+    - git push origin "v$VERSION"
+  only:
+    - development  # أنشئ tag فقط في development
+  when: manual  # شغل يدوياً بعد build
 
 deploy:
   stage: deploy
@@ -37,7 +53,7 @@ deploy:
     - echo "Deploying to live server..."
   environment:
     name: production
-    url: https://your-live-url.com
+    url: https://your-live-url.com  # استبدل برابط live
   only:
-    - main
+    - main  # نشر فقط من main
   when: manual  # شغل يدوياً للنشر إلى live
