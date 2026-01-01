@@ -12,13 +12,30 @@
             </h5>
         </div>
         <div class="card-body">
+            <!-- Market Selection (For Admin) -->
+            @if (ViewBag.Markets != null)
+            {
+                <div class="mb-3">
+                    <label class="form-label fw-bold">اختر السوق:</label>
+                    <select id="marketSelect" class="form-select" asp-items="ViewBag.Markets">
+                         <option value="">-- اختر السوق لعرض البيانات --</option>
+                    </select>
+                </div>
+            }
+
             <!-- Search Input (Live Search) -->
             <div class="mb-4">
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0">
                         <i class="fas fa-search text-muted"></i>
                     </span>
-                    <input type="text" id="searchInput" class="form-control border-start-0" placeholder="بحث برقم السوق، اسم السوق، رقم النقطة، أو الإصدار..." autocomplete="off">
+                    <input type="text" id="searchInput" class="form-control border-start-0" placeholder="بحث برقم النقطة، أو الإصدار..." autocomplete="off">
+                </div>
+                <div id="loader" class="text-center mt-2" style="display:none;">
+                     <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <span>جاري جلب البيانات...</span>
                 </div>
             </div>
 
@@ -46,23 +63,37 @@
     <script>
         $(document).ready(function () {
             var debounceTimer;
-            $('#searchInput').on('input', function () {
-                var term = $(this).val();
+
+            function performSearch() {
+                var term = $('#searchInput').val();
+                var market = $('#marketSelect').val(); // Can be undefined/null if user is normal user
                 
+                $('#loader').show();
+                // $('#searchResults').css('opacity', '0.5'); // Optional visual cue
+
+                $.ajax({
+                    url: '@Url.Action("SearchPos", "Pos")',
+                    type: 'GET',
+                    data: { searchTerm: term, marketId: market },
+                    success: function (result) {
+                        $('#searchResults').html(result);
+                        $('#loader').hide();
+                        // $('#searchResults').css('opacity', '1');
+                    },
+                    error: function () {
+                        console.error('Error fetching search results');
+                        $('#loader').hide();
+                    }
+                });
+            }
+
+            $('#searchInput').on('input', function () {
                 clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(function () {
-                    $.ajax({
-                        url: '@Url.Action("SearchPos", "Pos")',
-                        type: 'GET',
-                        data: { searchTerm: term },
-                        success: function (result) {
-                            $('#searchResults').html(result);
-                        },
-                        error: function () {
-                            console.error('Error fetching search results');
-                        }
-                    });
-                }, 300); // Wait 300ms after user stops typing
+                debounceTimer = setTimeout(performSearch, 500); // 500ms delay
+            });
+
+            $('#marketSelect').on('change', function() {
+                performSearch();
             });
             
             // Prevent Enter key form submission (just in case)
@@ -71,6 +102,31 @@
                     e.preventDefault();
                 }
             });
+
+            // Auto-load all markets data on page load for Admin (if table is empty)
+            @if (User.IsInRole("admin") && Model.Count() == 0)
+            {
+                <text>
+                // Show loader immediately
+                $('#loader').show();
+                
+                // Load all markets data
+                $.ajax({
+                    url: '@Url.Action("SearchPos", "Pos")',
+                    type: 'GET',
+                    data: { searchTerm: '', marketId: null },
+                    success: function (result) {
+                        $('#searchResults').html(result);
+                        $('#loader').hide();
+                    },
+                    error: function () {
+                        console.error('Error loading initial data');
+                        $('#loader').hide();
+                        $('#searchResults').html('<tr><td colspan="4" class="text-center text-danger">حدث خطأ أثناء تحميل البيانات</td></tr>');
+                    }
+                });
+                </text>
+            }
         });
     </script>
 }

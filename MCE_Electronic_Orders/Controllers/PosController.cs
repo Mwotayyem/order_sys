@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
@@ -12,6 +13,7 @@ using MCE_Electronic_Orders.Models;
 
 namespace MCE_Electronic_Orders.Controllers
 {
+    [Authorize]
     [Authorize]
     public class PosController : Controller
     {
@@ -31,67 +33,82 @@ namespace MCE_Electronic_Orders.Controllers
             public string Ip { get; set; }
         }
 
-        // Get Central Connection String
-        private string GetConnectionString()
+        // للاتصال بقاعدة البيانات المركزية (جدول MARKETS)
+        private string GetCentralConnectionString()
+        {
+            return _configuration.GetConnectionString("DefaultConnection");
+        }
+
+        // للاتصال بقواعد بيانات الأسواق الفردية
+        private string GetMarketConnectionString()
         {
             return _configuration.GetConnectionString("DefaultConnection1");
         }
 
         public async Task<IActionResult> Index(string searchTerm)
         {
-            // Initial load - fetch data using the logic
-            var posList = await GetPosData(searchTerm);
+            // 1. Get Active Markets for Dropdown
+            var markets = await GetActiveMarkets();
+            ViewBag.Markets = new SelectList(markets, "Id", "Name");
+
+            // 2. Check User Type
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            if (currentUser.USERTYPE == 1) // Market User
+            {
+                // Fetch data for their specific branch only
+                int branchId = 0;
+                int.TryParse(currentUser.BRANCHID, out branchId);
+                var posList = await GetPosData(searchTerm, branchId);
+                ViewBag.SearchTerm = searchTerm;
+                return View(posList);
+            }
+
+            // Admin: Return empty - data will be loaded via AJAX for speed
             ViewBag.SearchTerm = searchTerm;
-            return View(posList);
+            return View(new List<PosViewModel>());
         }
 
         [HttpGet]
-        public async Task<IActionResult> SearchPos(string searchTerm)
+        public async Task<IActionResult> SearchPos(string searchTerm, int? marketId)
         {
-            // AJAX search
-            var posList = await GetPosData(searchTerm);
+            var posList = await GetPosData(searchTerm, marketId);
             return PartialView("_PosListPartial", posList);
         }
 
-        private async Task<List<PosViewModel>> GetPosData(string searchTerm)
+        private async Task<List<PosViewModel>> GetPosData(string searchTerm, int? marketId)
         {
             var results = new System.Collections.Concurrent.ConcurrentBag<PosViewModel>();
             
-            // 1. Get Current User
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
             bool isMarketUser = currentUser.USERTYPE == 1;
 
-            // 2. Fetch All Active Markets from Central DB
+            // Fetch Markets
             List<MarketInfo> markets = await GetActiveMarkets();
 
-            // 3. Filter Markets if User is Market User
+            // Filter Markets to Process
             if (isMarketUser)
             {
                 markets = markets.Where(m => m.Id.ToString() == currentUser.BRANCHID).ToList();
             }
+            else if (marketId.HasValue)
+            {
+                // Admin selected a specific market from dropdown
+                markets = markets.Where(m => m.Id == marketId.Value).ToList();
+            }
+            // else: Admin wants ALL markets (marketId is null)
 
-            // 4. Query Each Market Server in Parallel
-            // We create a list of tasks, one for each market
             var tasks = markets.Select(async market =>
             {
-                // Optimization: If search term matches a SPECIFIC market name, 
-                // we could skip others, but since we need to search POS_NO/VERSION globally,
-                // we generally have to search all. 
-                // We will filter *results* later, but we could filter *processing* if specific enough.
-                // For now, robust approach: Query All, then Filter.
-
                 if (string.IsNullOrEmpty(market.Ip)) return;
 
                 try
                 {
-                    // Build Connection String for this Market
-                    string marketConnStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={market.Ip})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;Connection Timeout=5;";
+                    // استخدام IP للاتصال المباشر بقاعدة بيانات السوق (Live Mode)
+                    string marketConnStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={market.Ip})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;Connection Timeout=2;";
+                    System.Diagnostics.Debug.WriteLine($"Connecting to market {market.Name} ({market.Ip}) using IP address");
 
                     using (var conn = new OracleConnection(marketConnStr))
                     {
-                        // Use a short timeout to avoid hanging page if a branch is offline
-                        // Note: Connection Timeout in string handles the connect phase.
-                        
                         await conn.OpenAsync();
 
                         string query = @"
@@ -99,30 +116,43 @@ namespace MCE_Electronic_Orders.Controllers
                                 POS_NO, 
                                 BRANCHNO, 
                                 POS_VERSION 
-                            FROM ORION.IN_POS";
+                            FROM ORION.IN_POS
+                            WHERE BRANCHNO = :currBranch";
+
+                        // Add Search Term Filter if exists
+                        if (!string.IsNullOrEmpty(searchTerm))
+                        {
+                            query += " AND (CAST(POS_NO AS VARCHAR2(20)) LIKE :searchTerm OR POS_VERSION LIKE :searchTerm)";
+                        }
 
                         using (var cmd = new OracleCommand(query, conn))
                         {
+                            cmd.Parameters.Add(new OracleParameter("currBranch", market.Id));
+
+                            if (!string.IsNullOrEmpty(searchTerm))
+                            {
+                                cmd.Parameters.Add(new OracleParameter("searchTerm", $"%{searchTerm}%"));
+                            }
+
                             using (var reader = await cmd.ExecuteReaderAsync())
                             {
                                 while (await reader.ReadAsync())
                                 {
-                                    var pos = new PosViewModel
+                                    results.Add(new PosViewModel
                                     {
                                         PosNo = reader["POS_NO"] != DBNull.Value ? Convert.ToInt32(reader["POS_NO"]) : 0,
-                                        BranchNo = market.Id, // Use our trusted Market ID
+                                        BranchNo = market.Id,
                                         BranchName = market.Name,
                                         PosVersion = reader["POS_VERSION"] != DBNull.Value ? reader["POS_VERSION"].ToString() : "N/A"
-                                    };
-                                    results.Add(pos);
+                                    });
                                 }
                             }
                         }
                     }
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // If connection fails, mark as offline
+                    System.Diagnostics.Debug.WriteLine($"Error connecting to market {market.Name} ({market.Ip}): {ex.Message}");
                     results.Add(new PosViewModel 
                     { 
                         BranchNo = market.Id,
@@ -133,24 +163,9 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             });
 
-            // Wait for all market queries to complete
             await Task.WhenAll(tasks);
 
-            var finalPosList = results.ToList();
-
-            // 5. Apply Search Filter in Memory
-            if (!string.IsNullOrEmpty(searchTerm))
-            {
-                string lowerTerm = searchTerm.ToLower();
-                finalPosList = finalPosList.Where(p => 
-                    p.BranchName.Contains(searchTerm) || 
-                    p.BranchNo.ToString().Contains(searchTerm) || 
-                    p.PosNo.ToString().Contains(searchTerm) || 
-                    (p.PosVersion != null && p.PosVersion.ToLower().Contains(lowerTerm))
-                ).ToList();
-            }
-
-            return finalPosList.OrderBy(p => p.BranchNo).ThenBy(p => p.PosNo).ToList();
+            return results.OrderBy(p => p.BranchNo).ThenBy(p => p.PosNo).ToList();
         }
 
         private async Task<List<MarketInfo>> GetActiveMarkets()
@@ -158,10 +173,15 @@ namespace MCE_Electronic_Orders.Controllers
             var list = new List<MarketInfo>();
             try
             {
-                using (var conn = new OracleConnection(GetConnectionString()))
+                // استخدام DefaultConnection لجلب قائمة الأسواق
+                string connStr = GetCentralConnectionString();
+                System.Diagnostics.Debug.WriteLine($"Central Connection String: {connStr}");
+                
+                using (var conn = new OracleConnection(connStr))
                 {
                     await conn.OpenAsync();
-                    // Query sourced from ConnToMarketController logic
+                    System.Diagnostics.Debug.WriteLine("Connection opened successfully");
+                    
                     string query = @"
                         SELECT MARKET_ID, MARKET_NAME, IP_ADDRESS 
                         FROM MARKETS 
@@ -172,22 +192,28 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
+                            int count = 0;
                             while (await reader.ReadAsync())
                             {
-                                list.Add(new MarketInfo
+                                var market = new MarketInfo
                                 {
                                     Id = reader["MARKET_ID"] != DBNull.Value ? Convert.ToInt32(reader["MARKET_ID"]) : 0,
                                     Name = reader["MARKET_NAME"]?.ToString(),
                                     Ip = reader["IP_ADDRESS"]?.ToString()
-                                });
+                                };
+                                list.Add(market);
+                                count++;
+                                System.Diagnostics.Debug.WriteLine($"Market {count}: ID={market.Id}, Name={market.Name}, IP={market.Ip}");
                             }
+                            System.Diagnostics.Debug.WriteLine($"Total markets loaded: {count}");
                         }
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Handle central DB failure if needed
+                System.Diagnostics.Debug.WriteLine($"Error in GetActiveMarkets: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Stack Trace: {ex.StackTrace}");
             }
             return list;
         }
