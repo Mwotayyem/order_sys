@@ -126,10 +126,9 @@
                 <div class="card-body">
                     <div class="row align-items-end">
                         <div class="col-md-3">
-                            <label for="receiptInput" class="form-label">آخر 6أرقام من رقم الوصل:</label>
+                            <label for="receiptInput" class="form-label">آخر 6 أرقام من رقم الوصل:</label>
                             <input type="text" id="receiptInput" class="form-control" placeholder="مثال: 012345" maxlength="6">
                             <small class="text-muted">أدخل من رقم واحد حتى 6 أرقام</small>
-
                         </div>
                         <div class="col-md-3">
                             <label for="marketDropdownForReceipt" class="form-label">السوق:</label>
@@ -141,14 +140,18 @@
                                 }
                             </select>
                         </div>
-
-                        <div class="col-md-3">
-                            <button id="searchReceiptBtn" class="btn btn-info w-100" disabled>
-                                <i class="fas fa-search"></i> استعلام عن الوصل
-                            </button>
+                        <div class="col-md-2">
+                            <label for="yearDropdown" class="form-label">السنة:</label>
+                            <select id="yearDropdown" class="form-control">
+                                <!-- Options populated by JS -->
+                            </select>
                         </div>
-                        <div class="col-md-3">
-                            <button id="printReceiptBtn" class="btn btn-success w-100" disabled>
+
+                        <div class="col-md-4 d-flex gap-2">
+                            <button id="searchReceiptBtn" class="btn btn-info flex-fill" disabled>
+                                <i class="fas fa-search"></i> استعلام
+                            </button>
+                            <button id="printReceiptBtn" class="btn btn-success flex-fill" disabled>
                                 <i class="fas fa-print"></i> طباعة مباشرة
                             </button>
                         </div>
@@ -178,6 +181,17 @@
 
     <script>
         $(function () {
+            // ==========================
+            // تعبئة قائمة السنوات (سنتين قبل + سنة بعد)
+            // ==========================
+            const currentYear = new Date().getFullYear();
+            const $yearDropdown = $('#yearDropdown');
+            for (let i = -2; i <= 1; i++) {
+                const year = currentYear + i;
+                const option = $('<option></option>').val(year).text(year);
+                if (year === currentYear) option.prop('selected', true);
+                $yearDropdown.append(option);
+            }
             // ==========================
             // CSS تحسينات تُضاف ديناميكياً
             // ==========================
@@ -490,6 +504,7 @@
             $('#searchReceiptBtn').off('click').on('click', function () {
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
+                const year = $('#yearDropdown').val();
 
                 if (!market) { showAlert('يرجى اختيار السوق', 'warning'); return; }
                 if (receipt && (receipt.length < 1 || receipt.length > 6)) { showAlert('أدخل رقم الوصل بين 1 و 6 أرقام أو اتركه فارغاً للبحث في كل الوصولات', 'warning'); return; }
@@ -501,7 +516,7 @@
                 $.ajax({
                     url: '/Supplier/SearchReceipt',
                     type: 'POST',
-                    data: { last4Digits: receipt || '', marketCode: market },
+                    data: { last4Digits: receipt || '', marketCode: market, selectedYear: year },
                     success: function (html) {
                         $('#itemsContainer').html(html);
 
@@ -543,6 +558,7 @@
                 const receipt = $('#receiptInput').val();
                 const market = $('#marketDropdownForReceipt').val();
                 const storeNo = $('#storeDropdown').val();
+                const year = $('#yearDropdown').val();
 
                 if (!market) { showAlert('يرجى اختيار السوق', 'warning'); return; }
                 if (receipt && (receipt.length < 1 || receipt.length > 6)) { showAlert('أدخل رقم الوصل من 1 إلى 6 أرقام أو اتركه فارغاً', 'warning'); return; }
@@ -553,7 +569,7 @@
                 $.ajax({
                     url: '/Supplier/PrintReceipt',
                     type: 'POST',
-                    data: { receiptNo: receipt || '', marketCode: market, storeNo: storeNo },
+                    data: { receiptNo: receipt || '', marketCode: market, storeNo: storeNo, selectedYear: year },
                     success: function (html) {
                         if (html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
                             $('#itemsContainer').html(html);

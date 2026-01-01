@@ -858,7 +858,7 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> SearchReceipt(string last4Digits, string marketCode)
+        public async Task<IActionResult> SearchReceipt(string last4Digits, string marketCode, string selectedYear)
         {
             List<ReceiptItem> results = new List<ReceiptItem>();
 
@@ -874,7 +874,9 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    string currentYear = DateTime.Now.ToString("yy");
+                    string yearPrefix = !string.IsNullOrEmpty(selectedYear) ? selectedYear.Substring(2, 2) : DateTime.Now.ToString("yy");
+                    string currentYear = selectedYear ?? DateTime.Now.Year.ToString();
+
                     bool hasLast4Digits = !string.IsNullOrWhiteSpace(last4Digits);
                     ViewBag.AllowEditing = hasLast4Digits;
 
@@ -885,14 +887,14 @@ namespace MCE_Electronic_Orders.Controllers
                         if (hasLast4Digits)
                         {
                             // البحث عن وصل محدد
-                            string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
+                            string fullReceiptNo = $"{yearPrefix}-{marketCode.PadLeft(4, '0')}-{last4Digits.PadLeft(6, '0')}";
                             cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = fullReceiptNo;
                             cmd.Parameters.Add("p_pattern", OracleDbType.Varchar2).Value = DBNull.Value;
                         }
                         else
                         {
                             // البحث عن جميع وصولات السوق
-                            string pattern = $"{currentYear}-{marketCode.PadLeft(4, '0')}-%";
+                            string pattern = $"{yearPrefix}-{marketCode.PadLeft(4, '0')}-%";
                             cmd.Parameters.Add("p_receiptNo", OracleDbType.Varchar2).Value = DBNull.Value;
                             cmd.Parameters.Add("p_pattern", OracleDbType.Varchar2).Value = pattern;
                         }
@@ -1092,7 +1094,7 @@ namespace MCE_Electronic_Orders.Controllers
         // إضافة هذه الـ Actions إلى SupplierController الموجود
 
         [HttpPost]
-        public async Task<IActionResult> PrintReceipt(string receiptNo, string marketCode, string storeNo)
+        public async Task<IActionResult> PrintReceipt(string receiptNo, string marketCode, string storeNo, string selectedYear)
         {
             try
             {
@@ -1104,8 +1106,8 @@ namespace MCE_Electronic_Orders.Controllers
                     await conn.OpenAsync();
 
                     // بناء رقم الوصل الكامل مسبقاً
-                    string currentYear = DateTime.Now.ToString("yy");
-                    string fullReceiptNo = $"{currentYear}-{marketCode.PadLeft(4, '0')}-{receiptNo.PadLeft(6, '0')}";
+                    string yearPrefix = !string.IsNullOrEmpty(selectedYear) ? selectedYear.Substring(2, 2) : DateTime.Now.ToString("yy");
+                    string fullReceiptNo = $"{yearPrefix}-{marketCode.PadLeft(4, '0')}-{receiptNo.PadLeft(6, '0')}";
 
                     Console.WriteLine($"Full receipt number: {fullReceiptNo}");
 
