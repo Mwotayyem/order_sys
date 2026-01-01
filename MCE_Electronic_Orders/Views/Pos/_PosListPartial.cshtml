@@ -9,7 +9,14 @@
             <td>@item.BranchNo</td>
             <td>@item.BranchName</td>
             <td>
-                @item.PosVersion
+                @if (item.PosVersion != null && (item.PosVersion.Contains("Offline") || item.PosVersion.Contains("غير متصل")))
+                {
+                    <span class="badge bg-danger">@item.PosVersion</span>
+                }
+                else
+                {
+                    @item.PosVersion
+                }
             </td>
         </tr>
     }
