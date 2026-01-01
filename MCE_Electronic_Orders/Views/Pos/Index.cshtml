@@ -1,0 +1,76 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.PosViewModel>
+
+@{
+    ViewData["Title"] = "مراقبة نقاط البيع (POS)";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-desktop"></i>   اصدار نقاط البيع     
+            </h5>
+        </div>
+        <div class="card-body">
+            <!-- Search Input (Live Search) -->
+            <div class="mb-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="fas fa-search text-muted"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control border-start-0" placeholder="بحث برقم السوق، اسم السوق، رقم النقطة، أو الإصدار..." autocomplete="off">
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th>رقم النقطة</th>
+                            <th>رقم السوق </th>
+                            <th>اسم السوق</th>
+                            <th>الإصدار </th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchResults">
+                        <partial name="_PosListPartial" model="Model" />
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/font-awesome.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var debounceTimer;
+            $('#searchInput').on('input', function () {
+                var term = $(this).val();
+                
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    $.ajax({
+                        url: '@Url.Action("SearchPos", "Pos")',
+                        type: 'GET',
+                        data: { searchTerm: term },
+                        success: function (result) {
+                            $('#searchResults').html(result);
+                        },
+                        error: function () {
+                            console.error('Error fetching search results');
+                        }
+                    });
+                }, 300); // Wait 300ms after user stops typing
+            });
+            
+            // Prevent Enter key form submission (just in case)
+            $('#searchInput').on('keypress', function(e) {
+                if(e.which == 13) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+}

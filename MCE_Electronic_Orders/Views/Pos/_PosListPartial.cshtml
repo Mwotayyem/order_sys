@@ -1,0 +1,22 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.PosViewModel>
+
+@if (Model.Any())
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.PosNo</td>
+            <td>@item.BranchNo</td>
+            <td>@item.BranchName</td>
+            <td>
+                @item.PosVersion
+            </td>
+        </tr>
+    }
+}
+else
+{
+    <tr>
+        <td colspan="4" class="text-muted">لا توجد بيانات لعرضها</td>
+    </tr>
+}

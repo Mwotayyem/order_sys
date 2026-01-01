@@ -472,6 +472,17 @@
                             </li>
                         }
 
+
+                        <!-- مراقبة نقاط البيع -->
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Pos" asp-action="Index">
+                                   اصدار نقاط البيع
+                                </a>
+                            </li>
+                        }
+
                         <!-- قائمة الإعدادات - للإدارة فقط -->
                         @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
