@@ -1997,11 +1997,11 @@ AND J_NNN IS NOT NULL";
                     }
                 }
 
-                TempData["Message"] = "تم الحفظ بنجاح";
+                ViewBag.Message = "تم الحفظ بنجاح";
             }
             else
             {
-                TempData["Message"] = "رقم التشغيلة مختلف";
+                ViewBag.Message = "رقم التشغيلة مختلف";
             }
 
             return View("Insert_Result", Get_Header_Detailss(MHD));
@@ -2105,7 +2105,11 @@ AND J_NNN IS NOT NULL";
                 catch (OracleException ex)
                 {
                     Console.WriteLine($"Oracle error code: {ex.ErrorCode}");
-                    Console.WriteLine($"Oracle error message: {ex.InnerException.ToString()}");
+                    Console.WriteLine($"Oracle error message: {ex.Message}");
+                    if (ex.InnerException != null)
+                    {
+                        Console.WriteLine($"Inner exception: {ex.InnerException.ToString()}");
+                    }
                     // يمكنك طباعة استعلام الإدخال أو المعاملات لمعرفة أي عمود يسبب الخطأ
                     Console.WriteLine($"Query: {upsertQuery}");
                     // قد ترغب أيضًا في طباعة القيم المستخدمة في المعاملات
@@ -2189,7 +2193,8 @@ AND J_NNN IS NOT NULL";
                 //ElD_HD_Collection = query2.AsEnumerable(),
                 DTLS_Collection = query.AsEnumerable(),
                 //Market_Collection = _context.OrdersMarkets.ToList(),
-                OrdersLookupTables = _context.OrdersLookupTables.ToList()
+                OrdersLookupTables = _context.OrdersLookupTables.ToList(),
+                TestResultSelectList = new SelectList(_resulttype, "Code", "Descertion")
 
             };
             return (model);
@@ -2292,6 +2297,7 @@ AND J_NNN IS NOT NULL";
 
             };
 
+            model.TestResultSelectList = new SelectList(model.OrdersLookupTables, "Code", "Descertion");
 
             return model;
 
@@ -2656,7 +2662,7 @@ AND J_NNN IS NOT NULL";
                 catch (Exception ex)
                 {
                     exception1 = "failed to add to storeCheckItemsHd ";
-                    return Json(new { success = false, exception1, ex.Message });
+                    return Json(new { success = false, exception1 = exception1, message = ex.Message });
                 }
 
 
@@ -2680,7 +2686,7 @@ AND J_NNN IS NOT NULL";
                 catch (Exception ex)
                 {
                     exception1 = "failed to add to StoreCheckItemsDtls ";
-                    return Json(new { success = false, message = exception1, ex.Message });
+                    return Json(new { success = false, exception1 = exception1, message = ex.Message });
 
                 }
                 string agrmntStartDate = "";
@@ -2791,7 +2797,7 @@ AND J_NNN IS NOT NULL";
                                 catch (Exception ex)
                                 {
                                     exception1 = "failed to update ";
-                                    return Json(new { success = false, message = exception1, ex.Message });
+                                    return Json(new { success = false, exception1 = exception1, message = ex.Message });
 
                                 }
 
@@ -2854,7 +2860,7 @@ AND J_NNN IS NOT NULL";
 
 
                 }
-                return Json(new { success = false, exception1, ex.Message });
+                return Json(new { success = false, exception1 = exception1, message = ex.Message });
             }
 
 
