@@ -1981,7 +1981,7 @@ public class ItemsController : Controller
                 await connection.OpenAsync();
 
                 var storeCommand = new OracleCommand(@"
-        SELECT MSS_LINKNO, MSS_CQTY, MSS_STORE, MSS_STOP
+        SELECT MSS_LINKNO, MSS_QTY, MSS_STORE, MSS_STOP
         FROM ARMYINV.MASTER_STORE 
         WHERE MSS_STNO = :itemCode", connection);
 
@@ -1994,8 +1994,8 @@ public class ItemsController : Controller
                         viewModel.StoreData.Add(new StoreViewModel
                         {
                             MssLinkno = reader["MSS_LINKNO"]?.ToString(),
-                            MssCqty = reader["MSS_CQTY"] != DBNull.Value
-                                ? Convert.ToDecimal(reader["MSS_CQTY"])
+                            MssCqty = reader["MSS_QTY"] != DBNull.Value
+                                ? Convert.ToDecimal(reader["MSS_QTY"])
                                 : 0,
                             store = reader["MSS_STORE"] != DBNull.Value
                                 ? Convert.ToDecimal(reader["MSS_STORE"])
