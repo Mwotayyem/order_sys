@@ -264,6 +264,7 @@ namespace MCE_Electronic_Orders.Controllers
                         using (var command = new OracleCommand("COMMDIV.GET_OFFER_REPORT_DATA", connection))
                         {
                             command.CommandType = CommandType.StoredProcedure;
+                            command.BindByName = true;
 
                             // إضافة المعاملات
                             command.Parameters.Add(new OracleParameter("p_offer", OracleDbType.Int32)
