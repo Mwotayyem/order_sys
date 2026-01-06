@@ -27,6 +27,15 @@ namespace MCE_Electronic_Orders.Controllers
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
         }
+        public class DetailedErrorInfo
+        {
+            public int RowNumber { get; set; }
+            public string ColumnName { get; set; }
+            public object RawValue { get; set; }
+            public string RawValueType { get; set; }
+            public string ErrorMessage { get; set; }
+            public string ExpectedType { get; set; }
+        }
 
         public async Task<IActionResult> Index(int? offer = null, int v_year = 0, List<int> branchNos = null,
               string from_date = null, string to_date = null)
