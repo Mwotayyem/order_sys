@@ -180,7 +180,7 @@ namespace MCE_Electronic_Orders.Controllers
                 ViewBag.QueryToDate = searchModel.to_date;
                 ViewBag.TodayDate = DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-                return PartialView("_OfferDataPartial", allData);
+                return PartialView("~/Views/OfferRepo/_OfferDataPartial.cshtml", allData);
             }
             catch (Exception ex)
             {
