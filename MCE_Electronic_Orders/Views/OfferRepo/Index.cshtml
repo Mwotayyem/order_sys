@@ -63,9 +63,9 @@
                                     @foreach (var market in Model.Markets)
                                     {
                                         <div class="form-check market-item">
-                                            <input type="checkbox" class="form-check-input market-checkbox" name="BranchNos" id="market_@market.STORE_CODE" value="@market.STORE_CODE"
-                                            @(Model.BranchNos.Contains(market.STORE_CODE) ? "checked" : "")>
-                                            <label class="form-check-label" for="market_@market.STORE_CODE">@market.MARKET_NAME (@market.STORE_CODE)</label>
+                                            <input type="checkbox" class="form-check-input market-checkbox" name="BranchNos" id="market_@market.Value" value="@market.Value"
+                                            @(Model.BranchNos.Contains(int.Parse(market.Value)) ? "checked" : "")>
+                                            <label class="form-check-label" for="market_@market.Value">@market.Text</label>
                                         </div>
                                     }
                                 </div>

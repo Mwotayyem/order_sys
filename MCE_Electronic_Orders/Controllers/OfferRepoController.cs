@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Types;
 using System.Text;
 using MCE_Electronic_Orders.Auth;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -189,43 +190,10 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
-        private async Task<List<Markets>> GetMarkets()
+        private async Task<List<SelectListItem>> GetMarkets()
         {
-            var markets = new List<Markets>();
-
-            try
-            {
-                using (var connection = new OracleConnection(_connectionString))
-                {
-                    await connection.OpenAsync();
-
-                    using (var command = new OracleCommand("GET_ALL_MARKETS", connection))
-                    {
-                        command.CommandType = CommandType.StoredProcedure;
-
-                        // إعداد الباراميتر الخارج (REF CURSOR)
-                        command.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
-
-                        using (var reader = await command.ExecuteReaderAsync())
-                        {
-                            while (await reader.ReadAsync())
-                            {
-                                markets.Add(new Markets
-                                {
-                                    STORE_CODE = reader.GetInt32(0),
-                                    MARKET_NAME = reader.GetString(1)
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving markets from stored procedure");
-            }
-
-            return markets;
+            var helper = new MarketHelper(_connectionString, _logger);
+            return await helper.GetMarketsAsync();
         }
 
         // إضافة دالة جديدة لجلب آخر تاريخ إيصال
