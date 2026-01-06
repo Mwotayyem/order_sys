@@ -79,6 +79,15 @@
 		<Content Update="Views\Admin\Update.cshtml">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
+		<Content Update="Views\OfferRepo\_OfferDataPartial.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Update="Views\OfferRepo\_CompanyDataPartial.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Update="Views\OfferRepo\Index.cshtml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
 		<Content Update="wwwroot\js\xlsx.full.min.js">
 			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
 		</Content>
