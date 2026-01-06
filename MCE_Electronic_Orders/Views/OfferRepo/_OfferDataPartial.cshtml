@@ -565,7 +565,7 @@ $(document).ready(function() {
                 var container = document.getElementById('marketReportsContainer');
                 if (!container || container.children.length === 0) {
                     alert("لا توجد بيانات للتصدير");
-                    return;
+                    return; 
                 }
 
                 var wb = XLSX.utils.table_to_book(container, {
