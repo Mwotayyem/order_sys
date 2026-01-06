@@ -118,12 +118,12 @@
                               .OrderBy(x => x.OFFER_NO)
                               .ToList();
 
-    // الحصول على تواريخ الاستعلام
+    @* الحصول على تواريخ الاستعلام *@
     var queryFromDate = ViewBag.QueryFromDate;
     var queryToDate = ViewBag.QueryToDate;
     var todayDate = ViewBag.TodayDate;
 
-    // تجميع العروض حسب حالتها الحالية (بناءً على تاريخ اليوم)
+    @* تجميع العروض حسب حالتها الحالية (بناءً على تاريخ اليوم) *@
     var currentActiveOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.Active).ToList();
     var currentEndedOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.Ended).ToList();
     var currentNotStartedOffers = Model.Where(x => x.CurrentStatus == MCE_Electronic_Orders.Models.OfferStatus.NotStarted).ToList();
@@ -160,7 +160,7 @@
         </div>
     </div>
 
-    // عرض ملخص حالة العروض (حسب تاريخ اليوم)
+    @* عرض ملخص حالة العروض (حسب تاريخ اليوم) *@
     <div class="card mb-4 no-print">
         <div class="card-header bg-info text-white">
             <h5 class="mb-0">ملخص حالة العروض (حسب التاريخ الحالي: @todayDate)</h5>
