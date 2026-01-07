@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MCE_Electronic_Orders.Models
 {
@@ -35,14 +34,14 @@ namespace MCE_Electronic_Orders.Models
         [Required(ErrorMessage = "الرجاء إدخال تاريخ النهاية")]
         public string ToDate { get; set; }
 
-        public List<SelectListItem> Markets { get; set; }
+        public List<Markets> Markets { get; set; }
         public List<OfferRepoData> Data { get; set; }
 
         public OfferRepoViewModel()
         {
             BranchNos = new List<int>();
             Data = new List<OfferRepoData>();
-            Markets = new List<SelectListItem>();
+            Markets = new List<Markets>();
         }
     }
 

@@ -40,8 +40,8 @@ namespace MCE_Electronic_Orders
                             {
                                 markets.Add(new SelectListItem
                                 {
-                                    Value = Convert.ToInt32(reader["STORE_CODE"]).ToString(),
-                                    Text = $"{reader["MARKET_NAME"]} ({reader["STORE_CODE"]})"
+                                    Value = reader.GetInt32(0).ToString(),
+                                    Text = $"{reader.GetString(1)} ({reader.GetInt32(0)})"
                                 });
                             }
                         }
