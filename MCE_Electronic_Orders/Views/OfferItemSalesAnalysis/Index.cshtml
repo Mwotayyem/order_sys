@@ -1,0 +1,94 @@
+@model MCE_Electronic_Orders.Models.OfferItemSalesAnalysisSearchModel
+@{
+    ViewData["Title"] = "تحليل مبيعات أصناف العروض";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0"><i class="fas fa-chart-line"></i> تحليل مبيعات أصناف العروض</h4>
+    </div>
+    <div class="card-body">
+        <form id="searchForm">
+            <div class="row">
+                <div class="col-md-2 form-group">
+                    <label>السنة</label>
+                    <input type="number" class="form-control" asp-for="Year" required />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>الفرع</label>
+                    <select class="form-control" asp-for="BranchNo" asp-items="Model.Markets" required>
+                        <option value="">اختر الفرع...</option>
+                    </select>
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>من تاريخ</label>
+                    <input type="text" class="form-control datepicker" asp-for="FromDate" required autocomplete="off" />
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>إلى تاريخ</label>
+                    <input type="text" class="form-control datepicker" asp-for="ToDate" required autocomplete="off" />
+                </div>
+                <div class="col-md-2 form-group">
+                    <label>رقم العرض (اختياري)</label>
+                    <input type="number" class="form-control" asp-for="OfferId" placeholder="الكل" />
+                </div>
+                <div class="col-md-1 form-group d-flex align-items-end">
+                    <button type="button" id="btnSearch" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> عرض
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        <div id="resultsContainer">
+            <div class="alert alert-info text-center">
+                الرجاء اختيار معايير البحث والضغط على زر عرض
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // تفعيل منتقي التاريخ إذا كان مستخدماً في المشروع
+            // $('.datepicker').datepicker({ format: 'dd/mm/yyyy' });
+
+            $('#btnSearch').click(function () {
+                var form = $('#searchForm');
+                
+                // تحقق بسيط
+                if (!$('#BranchNo').val()) {
+                    alert('الرجاء اختيار الفرع');
+                    return;
+                }
+
+                var data = {
+                    Year: parseInt($('#Year').val()),
+                    BranchNo: parseInt($('#BranchNo').val()),
+                    FromDate: $('#FromDate').val(),
+                    ToDate: $('#ToDate').val(),
+                    OfferId: $('#OfferId').val() ? parseInt($('#OfferId').val()) : null
+                };
+
+                $('#resultsContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin fa-3x"></i><br>جاري التحميل...</div>');
+
+                $.ajax({
+                    url: '@Url.Action("GetReportData", "OfferItemSalesAnalysis")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (response) {
+                        $('#resultsContainer').html(response);
+                    },
+                    error: function (xhr) {
+                        $('#resultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء جلب البيانات: ' + xhr.responseText + '</div>');
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,93 @@
+@model List<MCE_Electronic_Orders.Models.OfferItemSalesAnalysisViewModel>
+@using System.Globalization
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-warning text-center">
+        لا توجد بيانات للعرض
+    </div>
+}
+else
+{
+    var culture = new CultureInfo("en-US"); // For number formatting
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover table-sm" id="reportTable">
+            <thead class="thead-dark text-center">
+                <tr>
+                    <th>رقم السوق</th>
+                    <th>اسم السوق</th>
+                     <th>رقم العرض</th>
+                    <th>وصف العرض</th>
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>سعر الأصل</th>
+                     <th>سعر العرض</th>
+                    <th>رقم الشركة</th>
+                    <th>اسم الشركة</th>
+                    <th>الكمية</th>
+                    <th>قيمة المرتجع</th>
+                    <th>نسبة الشركة</th>
+                    <th>نسبة المؤسسة</th>
+                    <th>تاريخ بداية العرض</th>
+                    <th>تاريخ نهاية العرض</th>
+                    <th>أول مبيع</th>
+                    <th>آخر مبيع</th>
+
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.BranchNo</td>
+                        <td>@item.MarketName</td>
+                        <td>@item.OfferId</td>
+                         <td>@item.OfferDesc</td>
+                         <td>@item.ItemNo</td>
+                         <td>@item.ItemName</td>
+                        <td>@item.OriginalPrice.ToString("N3", culture)</td>
+                        <td>@item.OfferPrice.ToString("N3", culture)</td>
+                        <td>@item.CompanyNo</td>
+                        <td>@item.CompanyName</td>
+                         <td>@item.Quantity.ToString("N0")</td>
+                         <td>@item.ReturnValue.ToString("N3", culture)</td>
+                         <td>@item.CompanyShare.ToString("N3", culture)</td>
+                         <td>@item.MceShare.ToString("N3", culture)</td>
+                        <td>@(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td>@(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                         <td>@(item.FirstSaleDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td>@(item.LastSaleDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="font-weight-bold bg-light">
+                 <tr>
+                    <td colspan="10" class="text-center">المجموع</td>
+                     <td>@Model.Sum(x => x.Quantity).ToString("N0")</td>
+                     <td>@Model.Sum(x => x.ReturnValue).ToString("N3", culture)</td>
+                     <td>@Model.Sum(x => x.CompanyShare).ToString("N3", culture)</td>
+                     <td>@Model.Sum(x => x.MceShare).ToString("N3", culture)</td>
+                    <td colspan="4"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+             // Optional: Initialize DataTable if available in the project
+             if ($.fn.DataTable) {
+                $('#reportTable').DataTable({
+                    "language": {
+                        "url": "//cdn.datatables.net/plug-ins/1.10.20/i18n/Arabic.json"
+                    },
+                    dom: 'Bfrtip',
+                    buttons: [
+                        'copy', 'csv', 'excel', 'print'
+                    ]
+                });
+             }
+        });
+    </script>
+}
