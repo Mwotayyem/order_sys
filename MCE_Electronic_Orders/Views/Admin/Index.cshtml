@@ -30,6 +30,7 @@
         <th>ID</th>
         <th>Name</th>
         <th>Email</th>
+        <th>إدارة الصلاحيات</th>
         <th>Update</th>
         <th>Delete</th>
     </tr>
@@ -39,6 +40,11 @@
             <td>@user.Id</td>
             <td>@user.UserName</td>
             <td>@user.Email</td>
+            <td>
+                <a class="btn btn-sm btn-info" asp-action="ManageUserRoles" asp-route-id="@user.Id">
+                    <i class="fas fa-user-shield"></i> إدارة الصلاحيات
+                </a>
+            </td>
             <td>
                 <a class="btn btn-sm btn-primary" asp-action="Update" asp-route-id="@user.Id">
                     Update
