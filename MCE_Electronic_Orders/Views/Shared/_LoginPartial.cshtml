@@ -313,6 +313,12 @@
                                     {
                                         <a class="dropdown-item" asp-controller="OfferRepo" asp-action="Index">تقرير العروض</a>
                                     }
+
+                                    <!-- سحب العروض (تحليل المبيعات) -->
+                                    @if (User.IsInRole("offers_report") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="OfferItemSalesAnalysis" asp-action="Index">سحب العروض</a>
+                                    }
                                 </div>
                             </li>
                         }
