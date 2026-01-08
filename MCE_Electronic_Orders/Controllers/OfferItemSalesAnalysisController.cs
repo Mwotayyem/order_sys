@@ -212,37 +212,41 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var reader = await command.ExecuteReaderAsync())
                     {
                         while (await reader.ReadAsync())
-                        {
-                            results.Add(new OfferItemSalesAnalysisViewModel
-                            {
-                                BranchNo = reader.IsDBNull(reader.GetOrdinal("Branchno")) ? 0 : reader.GetInt32(reader.GetOrdinal("Branchno")),
-                                MarketName = reader.IsDBNull(reader.GetOrdinal("MarketName")) ? "-" : reader.GetString(reader.GetOrdinal("MarketName")),
-                                OfferId = reader.IsDBNull(reader.GetOrdinal("OfferId")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("OfferId"))),
-                                OfferDesc = reader.IsDBNull(reader.GetOrdinal("OfferDesc")) ? "-" : reader.GetString(reader.GetOrdinal("OfferDesc")),
-                                
-                                // Map Item columns (always present in this SP)
-                                ItemNo = !reader.IsDBNull(reader.GetOrdinal("ItemNo")) ? reader.GetString(reader.GetOrdinal("ItemNo")) : "-",
-                                ItemName = !reader.IsDBNull(reader.GetOrdinal("ItemName")) ? reader.GetString(reader.GetOrdinal("ItemName")) : "-",
-                                OriginalPrice = !reader.IsDBNull(reader.GetOrdinal("OriginalPrice")) ? reader.GetDecimal(reader.GetOrdinal("OriginalPrice")) : 0,
-                                OfferPrice = !reader.IsDBNull(reader.GetOrdinal("OfferPrice")) ? reader.GetDecimal(reader.GetOrdinal("OfferPrice")) : 0,
-                                
-                                CompanyNo = reader.IsDBNull(reader.GetOrdinal("CompanyNo")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("CompanyNo"))),
-                                CompanyName = reader.IsDBNull(reader.GetOrdinal("CompanyName")) ? "-" : reader.GetString(reader.GetOrdinal("CompanyName")),
-                                Quantity = reader.IsDBNull(reader.GetOrdinal("Quantity")) ? 0 : reader.GetDecimal(reader.GetOrdinal("Quantity")),
-                                ReturnValue = reader.IsDBNull(reader.GetOrdinal("ReturnValue")) ? 0 : reader.GetDecimal(reader.GetOrdinal("ReturnValue")),
-                                CompanyShare = reader.IsDBNull(reader.GetOrdinal("CompanyShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("CompanyShare")),
-                                MceShare = reader.IsDBNull(reader.GetOrdinal("MceShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("MceShare")),
-                                OfferStartDate = reader.IsDBNull(reader.GetOrdinal("OfferStartDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferStartDate")),
-                                OfferEndDate = reader.IsDBNull(reader.GetOrdinal("OfferEndDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferEndDate")),
-                                FirstSaleDate = reader.IsDBNull(reader.GetOrdinal("FirstSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("FirstSaleDate")),
-                                LastSaleDate = reader.IsDBNull(reader.GetOrdinal("LastSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("LastSaleDate"))
-                            });
-                        }
-                    }
+                {
+                    results.Add(new OfferItemSalesAnalysisViewModel
+                    {
+                        // Use Convert.To... for safer type handling (prevents Cast Exceptions with Oracle Number types)
+                        BranchNo = reader["Branchno"] != DBNull.Value ? Convert.ToInt32(reader["Branchno"]) : 0,
+                        MarketName = reader["MarketName"] != DBNull.Value ? reader["MarketName"].ToString() : "-",
+                        
+                        OfferId = reader["OfferId"] != DBNull.Value ? Convert.ToInt32(reader["OfferId"]) : 0,
+                        OfferDesc = reader["OfferDesc"] != DBNull.Value ? reader["OfferDesc"].ToString() : "-",
+                        
+                        ItemNo = reader["ItemNo"] != DBNull.Value ? reader["ItemNo"].ToString() : "-",
+                        ItemName = reader["ItemName"] != DBNull.Value ? reader["ItemName"].ToString() : "-",
+                        
+                        OriginalPrice = reader["OriginalPrice"] != DBNull.Value ? Convert.ToDecimal(reader["OriginalPrice"]) : 0,
+                        OfferPrice = reader["OfferPrice"] != DBNull.Value ? Convert.ToDecimal(reader["OfferPrice"]) : 0,
+                        
+                        CompanyNo = reader["CompanyNo"] != DBNull.Value ? Convert.ToInt32(reader["CompanyNo"]) : 0,
+                        CompanyName = reader["CompanyName"] != DBNull.Value ? reader["CompanyName"].ToString() : "-",
+                        
+                        Quantity = reader["Quantity"] != DBNull.Value ? Convert.ToDecimal(reader["Quantity"]) : 0,
+                        ReturnValue = reader["ReturnValue"] != DBNull.Value ? Convert.ToDecimal(reader["ReturnValue"]) : 0,
+                        CompanyShare = reader["CompanyShare"] != DBNull.Value ? Convert.ToDecimal(reader["CompanyShare"]) : 0,
+                        MceShare = reader["MceShare"] != DBNull.Value ? Convert.ToDecimal(reader["MceShare"]) : 0,
+                        
+                        OfferStartDate = reader["OfferStartDate"] != DBNull.Value ? Convert.ToDateTime(reader["OfferStartDate"]) : (DateTime?)null,
+                        OfferEndDate = reader["OfferEndDate"] != DBNull.Value ? Convert.ToDateTime(reader["OfferEndDate"]) : (DateTime?)null,
+                        FirstSaleDate = reader["FirstSaleDate"] != DBNull.Value ? Convert.ToDateTime(reader["FirstSaleDate"]) : (DateTime?)null,
+                        LastSaleDate = reader["LastSaleDate"] != DBNull.Value ? Convert.ToDateTime(reader["LastSaleDate"]) : (DateTime?)null
+                    });
                 }
-             }
-             return results;
+            }
         }
+    }
+    return results;
+}
 
         [HttpPost]
         public async Task<IActionResult> ExportToExcel(OfferItemSalesAnalysisSearchModel searchModel)

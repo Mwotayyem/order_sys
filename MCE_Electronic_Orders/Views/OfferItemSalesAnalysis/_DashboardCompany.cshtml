@@ -91,6 +91,15 @@
                         </tr>
                     }
                 </tbody>
+                <tfoot class="bg-dark text-white font-weight-bold">
+                    <tr>
+                         <td colspan="3" class="text-center">المجموع الكلي للشركات</td>
+                         <td>@Model.TotalReturn.ToString("N3")</td>
+                         <td>@Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N3")</td>
+                         <td>@Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N3")</td>
+                         <td></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
