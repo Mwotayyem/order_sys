@@ -1,0 +1,124 @@
+@model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
+
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">تقرير الشركات</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="mainCompanyTable">
+                <thead class="thead-light text-center">
+                    <tr>
+                        <th>رقم الشركة</th>
+                        <th>اسم الشركة</th>
+                        <th>عدد العروض</th>
+                        <th>إجمالي المرتجعات</th>
+                        <th>نسبة الشركة</th>
+                        <th>نسبة المؤسسة</th>
+                        <th>تفاصيل</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model.CompanySummaries)
+                    {
+                        <tr>
+                            <td>@item.CompanyNo</td>
+                            <td>@item.CompanyName</td>
+                            <td class="text-center">@item.OfferCount</td>
+                            <td class="font-weight-bold text-primary">@item.TotalReturn.ToString("N3")</td>
+                            <td>@item.TotalCompanyShare.ToString("N3")</td>
+                            <td>@item.TotalMceShare.ToString("N3")</td>
+                             <td class="text-center">
+                                 <button class="btn btn-sm btn-outline-primary btn-expand-company" 
+                                         data-target="#comp_rows_@item.CompanyNo">
+                                     <i class="fas fa-list"></i> التفاصيل
+                                 </button>
+                             </td>
+                        </tr>
+                        <!-- Hidden Row containing the list of offers for this company -->
+                        <tr id="comp_rows_@item.CompanyNo" class="d-none bg-light">
+                             <td colspan="7" class="p-4">
+                                 <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-secondary text-white">
+                                        عروض شركة: @item.CompanyName
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <table class="table table-sm table-bordered mb-0 text-center">
+                                            <thead class="bg-light">
+                                                <tr>
+                                                    <th>رقم العرض</th>
+                                                    <th>وصف العرض</th>
+                                                    <th>فترة العرض</th>
+                                                    <th>الحالة</th>
+                                                    <th>قيمة المرتجع</th>
+                                                    <th>نسبة المؤسسة</th>
+                                                    <th>نسبة الشركة</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach(var offer in item.CompanyOffers) {
+                                                    // Per instructions: ReturnValue for Company View details is (CompanyShare + MceShare)
+                                                    var totalShareReturn = offer.CompanyShare + offer.MceShare;
+
+                                                    <tr>
+                                                        <td>@offer.OfferId</td>
+                                                        <td>@offer.OfferDesc</td>
+                                                        <td>
+                                                            @((offer.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-") + " - " + (offer.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-"))
+                                                        </td>
+                                                        <td>
+                                                            @if(offer.OfferStatus == "نشط") { <span class="badge badge-success">نشط</span> }
+                                                            else { <span class="badge badge-danger">منتهي</span> }
+                                                        </td>
+                                                        <td class="font-weight-bold">@totalShareReturn.ToString("N3")</td>
+                                                        <td>@offer.MceShare.ToString("N3")</td>
+                                                        <td>@offer.CompanyShare.ToString("N3")</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                            <tfoot class="bg-secondary text-white font-weight-bold">
+                                                <tr>
+                                                    <td colspan="4" class="text-center">المجموع الكلي</td>
+                                                    <td>@item.TotalReturn.ToString("N3")</td>
+                                                    <td>@item.TotalMceShare.ToString("N3")</td>
+                                                    <td>@item.TotalCompanyShare.ToString("N3")</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                             </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        if ($.fn.DataTable && !$.fn.DataTable.isDataTable('#mainCompanyTable')) {
+             $('#mainCompanyTable').DataTable({
+                "language": { "url": "//cdn.datatables.net/plug-ins/1.10.20/i18n/Arabic.json" },
+                dom: 'Bfrtip',
+                buttons: ['copy', 'excel', 'print']
+            });
+        }
+
+        // Expanded Company Row (Client Side)
+        $('.btn-expand-company').off('click').on('click', function() {
+            var btn = $(this);
+            var targetId = btn.data('target');
+            var targetRow = $(targetId);
+
+            if (targetRow.hasClass('d-none')) {
+                targetRow.removeClass('d-none');
+                btn.html('<i class="fas fa-minus"></i> إخفاء');
+            } else {
+                targetRow.addClass('d-none');
+                btn.html('<i class="fas fa-list"></i> التفاصيل');
+            }
+        });
+    });
+</script>

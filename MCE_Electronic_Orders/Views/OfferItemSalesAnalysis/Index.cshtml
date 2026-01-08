@@ -17,7 +17,7 @@
                 </div>
                 <div class="col-md-3 form-group">
                     <label>الفرع</label>
-                    <select class="form-control" asp-for="BranchNo" asp-items="Model.Markets" required>
+                    <select class="form-control select2" asp-for="BranchNo" asp-items="Model.Markets" required>
                         <option value="">اختر الفرع...</option>
                     </select>
                 </div>
@@ -29,13 +29,36 @@
                     <label>إلى تاريخ</label>
                     <input type="text" class="form-control datepicker" asp-for="ToDate" required autocomplete="off" />
                 </div>
-                <div class="col-md-2 form-group">
+                <div class="col-md-3 form-group">
                     <label>رقم العرض (اختياري)</label>
                     <input type="number" class="form-control" asp-for="OfferId" placeholder="الكل" />
+                    <input type="hidden" asp-for="CompanyId" />
                 </div>
-                <div class="col-md-1 form-group d-flex align-items-end">
+            </div>
+            <div class="row align-items-center mt-2">
+                 <div class="col-md-6 form-group">
+                    <label class="d-block">نوع التقرير</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" asp-for="ReportType" id="typeSummary" value="1" checked>
+                        <label class="form-check-label" for="typeSummary">ملخص (بالعرض)</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" asp-for="ReportType" id="typeDetail" value="2">
+                        <label class="form-check-label" for="typeDetail">تفصيلي (بالمادة)</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" asp-for="ReportType" id="typeCompany" value="3">
+                        <label class="form-check-label" for="typeCompany">ملخص (بالشركات)</label>
+                    </div>
+                </div>
+                <div class="col-md-2 form-group">
                     <button type="button" id="btnSearch" class="btn btn-primary w-100">
                         <i class="fas fa-search"></i> عرض
+                    </button>
+                </div>
+                <div class="col-md-2 form-group">
+                    <button type="button" id="btnExport" class="btn btn-success w-100">
+                        <i class="fas fa-file-excel"></i> تصدير Excel
                     </button>
                 </div>
             </div>
@@ -51,16 +74,52 @@
     </div>
 </div>
 
+<!-- Modal for Drill-down Details -->
+<div class="modal fade" id="detailModal" tabindex="-1" role="dialog" aria-labelledby="detailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailModalLabel">تفاصيل</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="detailModalBody">
+                <div class="text-center">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i> جاري التحميل...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         $(document).ready(function () {
-            // تفعيل منتقي التاريخ إذا كان مستخدماً في المشروع
-            // $('.datepicker').datepicker({ format: 'dd/mm/yyyy' });
+             // تفعيل البحث في القائمة المنسدلة
+            $('.select2').select2({
+                width: '100%',
+                placeholder: 'اختر الفرع...',
+                allowClear: true,
+                language: {
+                    noResults: function () {
+                        return "لا توجد نتائج";
+                    }
+                }
+            });
 
+            // إعادة تعيين CompanyId عند تغيير نوع التقرير يدوياً
+            $('input[name="ReportType"]').change(function() {
+                 $('#CompanyId').val('');
+            });
+
+            // زر البحث
             $('#btnSearch').click(function () {
                 var form = $('#searchForm');
                 
-                // تحقق بسيط
                 if (!$('#BranchNo').val()) {
                     alert('الرجاء اختيار الفرع');
                     return;
@@ -71,7 +130,9 @@
                     BranchNo: parseInt($('#BranchNo').val()),
                     FromDate: $('#FromDate').val(),
                     ToDate: $('#ToDate').val(),
-                    OfferId: $('#OfferId').val() ? parseInt($('#OfferId').val()) : null
+                    OfferId: $('#OfferId').val() ? parseInt($('#OfferId').val()) : null,
+                    CompanyId: $('#CompanyId').val() ? parseInt($('#CompanyId').val()) : null,
+                    ReportType: parseInt($('input[name="ReportType"]:checked').val())
                 };
 
                 $('#resultsContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin fa-3x"></i><br>جاري التحميل...</div>');
@@ -88,6 +149,31 @@
                         $('#resultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء جلب البيانات: ' + xhr.responseText + '</div>');
                     }
                 });
+            });
+
+            // زر التصدير
+            $('#btnExport').click(function () {
+                if (!$('#BranchNo').val()) {
+                    alert('الرجاء اختيار الفرع');
+                    return;
+                }
+
+                var form = $('<form>', {
+                    action: '@Url.Action("ExportToExcel", "OfferItemSalesAnalysis")',
+                    method: 'POST'
+                });
+
+                form.append($('<input>', { type: 'hidden', name: 'Year', value: $('#Year').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'BranchNo', value: $('#BranchNo').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'FromDate', value: $('#FromDate').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'ToDate', value: $('#ToDate').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'OfferId', value: $('#OfferId').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'CompanyId', value: $('#CompanyId').val() }));
+                form.append($('<input>', { type: 'hidden', name: 'ReportType', value: $('input[name="ReportType"]:checked').val() }));
+
+                $('body').append(form);
+                form.submit();
+                form.remove();
             });
         });
     </script>

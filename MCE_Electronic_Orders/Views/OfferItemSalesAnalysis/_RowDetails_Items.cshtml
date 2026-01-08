@@ -1,0 +1,41 @@
+@model List<MCE_Electronic_Orders.Models.OfferItemSalesAnalysisViewModel>
+
+<div class="card card-body bg-white border-info">
+    <h6 class="text-info border-bottom pb-2">تفاصيل المواد للعرض: @(Model.FirstOrDefault()?.OfferDesc ?? "-")</h6>
+    
+    <table class="table table-sm table-bordered">
+        <thead class="thead-light">
+            <tr>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>سعر العرض</th>
+                <th>الكمية</th>
+                <th>قيمة المرتجع</th>
+                <th>نسبة الشركة</th>
+                <th>نسبة المؤسسة</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach(var item in Model) {
+                <tr>
+                    <td>@item.ItemNo</td>
+                    <td>@item.ItemName</td>
+                    <td>@item.OfferPrice.ToString("N3")</td>
+                    <td>@item.Quantity.ToString("N0")</td>
+                    <td>@item.ReturnValue.ToString("N3")</td>
+                    <td>@item.CompanyShare.ToString("N3")</td>
+                    <td>@item.MceShare.ToString("N3")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot class="bg-light font-weight-bold">
+            <tr>
+                <td colspan="3" class="text-center">المجموع</td>
+                <td>@Model.Sum(x => x.Quantity).ToString("N0")</td>
+                <td>@Model.Sum(x => x.ReturnValue).ToString("N3")</td>
+                <td>@Model.Sum(x => x.CompanyShare).ToString("N3")</td>
+                <td>@Model.Sum(x => x.MceShare).ToString("N3")</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

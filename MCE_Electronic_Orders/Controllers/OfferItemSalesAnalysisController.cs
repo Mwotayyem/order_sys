@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -40,67 +41,276 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public async Task<IActionResult> GetReportData([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
         {
-            if (searchModel == null)
-            {
-                return BadRequest("Invalid search parameters.");
-            }
-
-            var results = new List<OfferItemSalesAnalysisViewModel>();
+            if (searchModel == null) return BadRequest("Invalid search parameters.");
 
             try
             {
-                using (var connection = new OracleConnection(_connectionString))
+                var rawItems = await FetchDataFromSp(searchModel);
+
+                if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
                 {
-                    await connection.OpenAsync();
-
-                                    using (var command = new OracleCommand("GET_OFFER_SALES_ANALYSIS", connection))
-                    {
-                        command.CommandType = CommandType.StoredProcedure;
-                        command.BindByName = true;
-
-                        command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
-                        command.Parameters.Add("P_BRANCH", OracleDbType.Int32).Value = searchModel.BranchNo;
-                        command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
-                        command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
-                        command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
-                        command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-
-                        using (var reader = await command.ExecuteReaderAsync())
-                        {
-                            while (await reader.ReadAsync())
-                            {
-                                results.Add(new OfferItemSalesAnalysisViewModel
-                                {
-                                    BranchNo = reader.IsDBNull(reader.GetOrdinal("Branchno")) ? 0 : reader.GetInt32(reader.GetOrdinal("Branchno")),
-                                    MarketName = reader.IsDBNull(reader.GetOrdinal("MarketName")) ? "-" : reader.GetString(reader.GetOrdinal("MarketName")),
-                                    OfferId = reader.IsDBNull(reader.GetOrdinal("OfferId")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("OfferId"))),
-                                    OfferDesc = reader.IsDBNull(reader.GetOrdinal("OfferDesc")) ? "-" : reader.GetString(reader.GetOrdinal("OfferDesc")),
-                                    ItemNo = reader.IsDBNull(reader.GetOrdinal("ItemNo")) ? "-" : reader.GetString(reader.GetOrdinal("ItemNo")),
-                                    ItemName = reader.IsDBNull(reader.GetOrdinal("ItemName")) ? "-" : reader.GetString(reader.GetOrdinal("ItemName")),
-                                    OriginalPrice = reader.IsDBNull(reader.GetOrdinal("OriginalPrice")) ? 0 : reader.GetDecimal(reader.GetOrdinal("OriginalPrice")),
-                                    OfferPrice = reader.IsDBNull(reader.GetOrdinal("OfferPrice")) ? 0 : reader.GetDecimal(reader.GetOrdinal("OfferPrice")),
-                                    CompanyNo = reader.IsDBNull(reader.GetOrdinal("CompanyNo")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("CompanyNo"))),
-                                    CompanyName = reader.IsDBNull(reader.GetOrdinal("CompanyName")) ? "-" : reader.GetString(reader.GetOrdinal("CompanyName")),
-                                    Quantity = reader.IsDBNull(reader.GetOrdinal("Quantity")) ? 0 : reader.GetDecimal(reader.GetOrdinal("Quantity")),
-                                    ReturnValue = reader.IsDBNull(reader.GetOrdinal("ReturnValue")) ? 0 : reader.GetDecimal(reader.GetOrdinal("ReturnValue")),
-                                    CompanyShare = reader.IsDBNull(reader.GetOrdinal("CompanyShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("CompanyShare")),
-                                    MceShare = reader.IsDBNull(reader.GetOrdinal("MceShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("MceShare")),
-                                    OfferStartDate = reader.IsDBNull(reader.GetOrdinal("OfferStartDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferStartDate")),
-                                    OfferEndDate = reader.IsDBNull(reader.GetOrdinal("OfferEndDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferEndDate")),
-                                    FirstSaleDate = reader.IsDBNull(reader.GetOrdinal("FirstSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("FirstSaleDate")),
-                                    LastSaleDate = reader.IsDBNull(reader.GetOrdinal("LastSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("LastSaleDate"))
-                                });
-                            }
-                        }
-                    }
+                    rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
                 }
 
-                return PartialView("_ReportTable", results);
+                // Aggregate Items into Offers
+                var aggregatedOffers = rawItems
+                    .GroupBy(x => new { x.OfferId, x.BranchNo })
+                    .Select(g => 
+                    {
+                        var first = g.First();
+                        var offer = new OfferItemSalesAnalysisViewModel
+                        {
+                            BranchNo = first.BranchNo,
+                            MarketName = first.MarketName,
+                            OfferId = first.OfferId,
+                            OfferDesc = first.OfferDesc,
+                            CompanyNo = first.CompanyNo,
+                            CompanyName = first.CompanyName,
+                            OfferStartDate = first.OfferStartDate,
+                            OfferEndDate = first.OfferEndDate,
+                            FirstSaleDate = g.Min(i => i.FirstSaleDate),
+                            LastSaleDate = g.Max(i => i.LastSaleDate),
+                            
+                            Quantity = g.Sum(i => i.Quantity),
+                            // Market View Return Value logic: (Sum(ItemQty) * (CurrPrice - OfferPrice))
+                            // This matches the SP's "ReturnValue" calculation logic which was per item.
+                            ReturnValue = g.Sum(i => i.ReturnValue),
+                            CompanyShare = g.Sum(i => i.CompanyShare),
+                            MceShare = g.Sum(i => i.MceShare),
+                        };
+
+                        // Logic for Statuses
+                        // 1. Offer Status (Time Based)
+                        if (offer.OfferEndDate.HasValue && offer.OfferEndDate.Value.Date >= DateTime.Now.Date)
+                            offer.OfferStatus = "نشط";
+                        else
+                            offer.OfferStatus = "منتهي";
+
+                        // 2. Sales Status (Transaction Based)
+                        if (offer.OfferEndDate.HasValue && offer.LastSaleDate.HasValue && offer.LastSaleDate.Value.Date > offer.OfferEndDate.Value.Date)
+                            offer.SalesStatus = "بيع بعد انتهاء العرض";
+                        else
+                            offer.SalesStatus = "طبيعي";
+
+                        return offer;
+                    })
+                    .ToList();
+
+
+                var dashboard = new OfferSalesDashboardViewModel();
+                dashboard.AllOffers = aggregatedOffers;
+
+                // Stats
+                dashboard.TotalOffers = aggregatedOffers.Count;
+                dashboard.ActiveOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "نشط");
+                dashboard.EndedOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "منتهي");
+
+                dashboard.TotalReturn = aggregatedOffers.Sum(x => x.ReturnValue); // Global Total Return
+
+                // Market Groups (For Market View Table Grouping)
+                dashboard.MarketGroups = aggregatedOffers
+                    .GroupBy(x => x.MarketName)
+                    .Select(g => new MarketGroup 
+                    { 
+                        MarketName = g.Key, 
+                        Offers = g.OrderBy(o => o.OfferId).ToList() 
+                    })
+                    .OrderBy(m => m.MarketName)
+                    .ToList();
+
+                // Market Summaries (Bottom Table)
+                dashboard.MarketSummaries = aggregatedOffers
+                    .GroupBy(x => x.MarketName)
+                    .Select(g => new MarketSummary
+                    {
+                        MarketName = g.Key,
+                        OfferCount = g.Count(),
+                        TotalReturn = g.Sum(x => x.ReturnValue)
+                    }).ToList();
+
+                // Company Summaries
+                dashboard.CompanySummaries = aggregatedOffers
+                    .GroupBy(x => new { x.CompanyNo, x.CompanyName })
+                    .Select(g => new CompanySummary
+                    {
+                        CompanyNo = g.Key.CompanyNo,
+                        CompanyName = g.Key.CompanyName,
+                        OfferCount = g.Count(),
+                        TotalQuantity = g.Sum(x => x.Quantity),
+                        TotalCompanyShare = g.Sum(x => x.CompanyShare),
+                        TotalMceShare = g.Sum(x => x.MceShare),
+                        // TotalReturn for Company View = Share + Share as requested
+                        TotalReturn = g.Sum(x => x.CompanyShare + x.MceShare), 
+                        CompanyOffers = g.OrderBy(o => o.OfferId).ToList()
+                    })
+                    .OrderBy(c => c.CompanyName)
+                    .ToList();
+
+                // Global Summary
+                dashboard.GlobalSummary = new GlobalSummary
+                {
+                    MarketCount = dashboard.MarketSummaries.Count,
+                    OfferCount = dashboard.TotalOffers,
+                    TotalReturn = dashboard.TotalReturn
+                };
+
+                // Late Offers for Warning Table
+                dashboard.LateOffers = aggregatedOffers.Where(x => x.SalesStatus == "بيع بعد انتهاء العرض").ToList();
+
+                ViewBag.ReportType = searchModel.ReportType;
+                
+                if (searchModel.ReportType == 3)
+                    return PartialView("_DashboardCompany", dashboard);
+                else
+                    return PartialView("_DashboardMarket", dashboard);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error fetching offer item sales analysis data.");
-                return StatusCode(500, "Error fetching data: " + ex.Message);
+                _logger.LogError(ex, "Error fetching offer item analysis data.");
+                return StatusCode(500, "Error: " + ex.Message);
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> GetOfferDetails([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
+        {
+            // Just Filter the SP by OfferId. The SP returns Items.
+            if (!searchModel.OfferId.HasValue || searchModel.OfferId <= 0) return BadRequest("Offer Id Required");
+            
+            // Calls the same SP, but with Offer ID logic to get items for specific offer
+            var list = await FetchDataFromSp(searchModel);
+            return PartialView("_RowDetails_Items", list);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> GetCompanyOffers([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
+        {
+             return BadRequest("Client side toggle used.");
+        }
+
+        private async Task<List<OfferItemSalesAnalysisViewModel>> FetchDataFromSp(OfferItemSalesAnalysisSearchModel searchModel)
+        {
+             var results = new List<OfferItemSalesAnalysisViewModel>();
+             using (var connection = new OracleConnection(_connectionString))
+             {
+                await connection.OpenAsync();
+                using (var command = new OracleCommand("GET_OFFER_SALES_ANALYSIS", connection))
+                {
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.BindByName = true;
+                    // Bind ONLY the parameters the User's SQL accepts
+                    command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
+                    command.Parameters.Add("P_BRANCH", OracleDbType.Int32).Value = searchModel.BranchNo;
+                    command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
+                    command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
+                    command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
+                    
+                    // Removed P_REPORT_TYPE and P_COMPANY_ID
+                    
+                    command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            results.Add(new OfferItemSalesAnalysisViewModel
+                            {
+                                BranchNo = reader.IsDBNull(reader.GetOrdinal("Branchno")) ? 0 : reader.GetInt32(reader.GetOrdinal("Branchno")),
+                                MarketName = reader.IsDBNull(reader.GetOrdinal("MarketName")) ? "-" : reader.GetString(reader.GetOrdinal("MarketName")),
+                                OfferId = reader.IsDBNull(reader.GetOrdinal("OfferId")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("OfferId"))),
+                                OfferDesc = reader.IsDBNull(reader.GetOrdinal("OfferDesc")) ? "-" : reader.GetString(reader.GetOrdinal("OfferDesc")),
+                                
+                                // Map Item columns (always present in this SP)
+                                ItemNo = !reader.IsDBNull(reader.GetOrdinal("ItemNo")) ? reader.GetString(reader.GetOrdinal("ItemNo")) : "-",
+                                ItemName = !reader.IsDBNull(reader.GetOrdinal("ItemName")) ? reader.GetString(reader.GetOrdinal("ItemName")) : "-",
+                                OriginalPrice = !reader.IsDBNull(reader.GetOrdinal("OriginalPrice")) ? reader.GetDecimal(reader.GetOrdinal("OriginalPrice")) : 0,
+                                OfferPrice = !reader.IsDBNull(reader.GetOrdinal("OfferPrice")) ? reader.GetDecimal(reader.GetOrdinal("OfferPrice")) : 0,
+                                
+                                CompanyNo = reader.IsDBNull(reader.GetOrdinal("CompanyNo")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("CompanyNo"))),
+                                CompanyName = reader.IsDBNull(reader.GetOrdinal("CompanyName")) ? "-" : reader.GetString(reader.GetOrdinal("CompanyName")),
+                                Quantity = reader.IsDBNull(reader.GetOrdinal("Quantity")) ? 0 : reader.GetDecimal(reader.GetOrdinal("Quantity")),
+                                ReturnValue = reader.IsDBNull(reader.GetOrdinal("ReturnValue")) ? 0 : reader.GetDecimal(reader.GetOrdinal("ReturnValue")),
+                                CompanyShare = reader.IsDBNull(reader.GetOrdinal("CompanyShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("CompanyShare")),
+                                MceShare = reader.IsDBNull(reader.GetOrdinal("MceShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("MceShare")),
+                                OfferStartDate = reader.IsDBNull(reader.GetOrdinal("OfferStartDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferStartDate")),
+                                OfferEndDate = reader.IsDBNull(reader.GetOrdinal("OfferEndDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferEndDate")),
+                                FirstSaleDate = reader.IsDBNull(reader.GetOrdinal("FirstSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("FirstSaleDate")),
+                                LastSaleDate = reader.IsDBNull(reader.GetOrdinal("LastSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("LastSaleDate"))
+                            });
+                        }
+                    }
+                }
+             }
+             return results;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ExportToExcel(OfferItemSalesAnalysisSearchModel searchModel)
+        {
+            if (searchModel == null) return BadRequest("Invalid parameters");
+            
+            // Note: If you want Excel to show Aggregated offers, you need to aggregate here too.
+            // For now, I will export the Raw Items as that seems more useful for "One Procedure" approach?
+            // Or I should replicate aggregation.
+            // Let's stick to simple raw list for now unless user asks otherwise. 
+            // Actually, usually user expects what they see on screen.
+            // But let's export raw data for flexibility if we use "Everything" procedure.
+            
+            var results = await FetchDataFromSp(searchModel);
+            
+            try
+            {
+                 using (var workbook = new ClosedXML.Excel.XLWorkbook())
+                {
+                    var worksheet = workbook.Worksheets.Add("SalesAnalysis");
+                    
+                    int col = 1;
+                    worksheet.Cell(1, col++).Value = "السوق";
+                    worksheet.Cell(1, col++).Value = "رقم العرض";
+                    worksheet.Cell(1, col++).Value = "وصف العرض";
+                    worksheet.Cell(1, col++).Value = "رقم المادة";
+                    worksheet.Cell(1, col++).Value = "اسم المادة";
+                    worksheet.Cell(1, col++).Value = "السعر";
+                    worksheet.Cell(1, col++).Value = "الشركة";
+                    worksheet.Cell(1, col++).Value = "الكمية";
+                    worksheet.Cell(1, col++).Value = "المرتجع";
+                    worksheet.Cell(1, col++).Value = "حصة الشركة";
+                    worksheet.Cell(1, col++).Value = "حصة المؤسسة";
+                    worksheet.Cell(1, col++).Value = "بداية العرض";
+                    worksheet.Cell(1, col++).Value = "نهاية العرض";
+
+                    int row = 2;
+                    foreach (var item in results)
+                    {
+                        col = 1;
+                        worksheet.Cell(row, col++).Value = item.MarketName;
+                        worksheet.Cell(row, col++).Value = item.OfferId;
+                        worksheet.Cell(row, col++).Value = item.OfferDesc;
+                        worksheet.Cell(row, col++).Value = item.ItemNo;
+                        worksheet.Cell(row, col++).Value = item.ItemName;
+                        worksheet.Cell(row, col++).Value = item.OfferPrice;
+                        worksheet.Cell(row, col++).Value = item.CompanyName;
+                        worksheet.Cell(row, col++).Value = item.Quantity;
+                        worksheet.Cell(row, col++).Value = item.ReturnValue;
+                        worksheet.Cell(row, col++).Value = item.CompanyShare;
+                        worksheet.Cell(row, col++).Value = item.MceShare;
+                        worksheet.Cell(row, col++).Value = item.OfferStartDate?.ToString("dd/MM/yyyy");
+                        worksheet.Cell(row, col++).Value = item.OfferEndDate?.ToString("dd/MM/yyyy");
+                        row++;
+                    }
+
+                    using (var stream = new System.IO.MemoryStream())
+                    {
+                        workbook.SaveAs(stream);
+                        var content = stream.ToArray();
+                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "OfferSalesAnalysis.xlsx");
+                    }
+                }
+            }
+             catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error exporting to excel");
+                return StatusCode(500, ex.Message);
             }
         }
     }

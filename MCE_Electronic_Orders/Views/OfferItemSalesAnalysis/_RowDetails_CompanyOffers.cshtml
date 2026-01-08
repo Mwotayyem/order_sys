@@ -1,0 +1,99 @@
+@model List<MCE_Electronic_Orders.Models.OfferItemSalesAnalysisViewModel>
+
+<div class="card card-body bg-white">
+    <h6 class="text-primary border-bottom pb-2">عروض الشركة</h6>
+    
+    <table class="table table-sm table-bordered">
+        <thead class="bg-light">
+            <tr>
+                <th>رقم العرض</th>
+                <th>وصف العرض</th>
+                <th>فترة العرض</th>
+                <th>الحالة</th>
+                <th>قيمة المرتجع</th>
+                <th>نسبة الشركة</th>
+                <th>نسبة المؤسسة</th>
+                <th>تفاصيل</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach(var item in Model) {
+                <tr>
+                    <td>@item.OfferId</td>
+                    <td>@item.OfferDesc</td>
+                    <td>
+                        <small>
+                        @((item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-") + " - " + (item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-"))
+                        </small>
+                    </td>
+                    <td>
+                         @if (item.OfferStatus == "نشط") { <span class="badge badge-success">نشط</span> }
+                         else { <span class="badge badge-danger">منتهي</span> }
+                    </td>
+                    <td>@item.ReturnValue.ToString("N3")</td>
+                    <td>@item.CompanyShare.ToString("N3")</td>
+                    <td>@item.MceShare.ToString("N3")</td>
+                     <td class="text-center">
+                         <button class="btn btn-sm btn-outline-info btn-nest-expand"
+                                 data-offerid="@item.OfferId"
+                                 data-target="#nest_details_@item.OfferId">
+                             <i class="fas fa-eye"></i>
+                         </button>
+                     </td>
+                </tr>
+                 <tr id="nest_details_@item.OfferId" class="d-none">
+                     <td colspan="8" class="p-2">
+                         <div class="nest-container text-center">
+                             <i class="fas fa-spinner fa-spin"></i>
+                         </div>
+                     </td>
+                 </tr>
+            }
+        </tbody>
+        <tfoot class="font-weight-bold">
+            <tr class="bg-light">
+                <td colspan="4" class="text-center">المجموع</td>
+                <td>@Model.Sum(x => x.ReturnValue).ToString("N3")</td>
+                <td>@Model.Sum(x => x.CompanyShare).ToString("N3")</td>
+                <td>@Model.Sum(x => x.MceShare).ToString("N3")</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<script>
+    // Nested Expansion for Company -> Offer -> Items
+    $('.btn-nest-expand').click(function() {
+        var btn = $(this);
+        var targetId = btn.data('target');
+        var targetRow = $(targetId);
+        var offerId = btn.data('offerid');
+        var container = targetRow.find('.nest-container');
+
+        if (targetRow.hasClass('d-none')) {
+            targetRow.removeClass('d-none');
+            
+            var data = {
+                Year: parseInt($('#Year').val()),
+                BranchNo: parseInt($('#BranchNo').val()),
+                FromDate: $('#FromDate').val(),
+                ToDate: $('#ToDate').val(),
+                OfferId: offerId,
+                ReportType: 2 // DETAIL
+            };
+
+            $.ajax({
+                url: '@Url.Action("GetOfferDetails", "OfferItemSalesAnalysis")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(html) {
+                    container.html(html);
+                }
+            });
+        } else {
+            targetRow.addClass('d-none');
+        }
+    });
+</script>

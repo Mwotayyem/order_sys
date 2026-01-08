@@ -1,0 +1,244 @@
+@model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
+
+<style>
+    .card-stat { text-align: center; padding: 15px; border-radius: 8px; color: white; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .bg-active { background: linear-gradient(45deg, #28a745, #218838); }
+    .bg-ended { background: linear-gradient(45deg, #dc3545, #c82333); }
+    
+    .market-header { background-color: #343a40; color: white; padding: 10px 15px; border-radius: 5px 5px 0 0; margin-top: 20px; }
+    .market-table th { background-color: #f8f9fa; font-weight: bold; font-size: 0.9em; }
+    
+    .badge-offer-active { background-color: #28a745; color: white; padding: 5px 10px; border-radius: 4px; font-size: 0.85em; }
+    .badge-offer-ended { background-color: #dc3545; color: white; padding: 5px 10px; border-radius: 4px; font-size: 0.85em; }
+    
+    .sales-status-late { color: #dc3545; font-weight: bold; }
+    .sales-status-normal { color: #28a745; font-weight: bold; }
+    
+    .note-box { background-color: #fff3cd; border-left: 5px solid #ffc107; padding: 10px; margin-bottom: 20px; font-weight: bold; color: #856404; }
+</style>
+
+<!-- Top Statistics -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card-stat bg-active">
+            <h3>@Model.ActiveOffersCount</h3>
+            <div>العروض النشطة</div>
+            <small>(تاريخ الانتهاء > اليوم)</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-stat bg-ended">
+            <h3>@Model.EndedOffersCount</h3>
+            <div>العروض المنتهية</div>
+             <small>(تاريخ الانتهاء < اليوم)</small>
+        </div>
+    </div>
+</div>
+
+<div class="note-box">
+    <i class="fas fa-info-circle"></i> ملاحظة: قد تختلف فترة الاستعلام عن فترة سريان العروض
+</div>
+
+<!-- Warning for Late Sales -->
+@if(Model.LateOffers.Any())
+{
+    <div class="card border-danger mb-4">
+        <div class="card-header bg-danger text-white">
+            <i class="fas fa-exclamation-triangle"></i> تحذير: عروض تم بيعها بعد انتهاء المدة
+        </div>
+        <div class="card-body p-0">
+             <div class="table-responsive">
+                <table class="table table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>رقم العرض</th>
+                            <th>وصف العرض</th>
+                            <th>اسم السوق</th>
+                            <th>تاريخ النهاية</th>
+                            <th>آخر بيع</th>
+                            <th>أيام التأخير</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var late in Model.LateOffers)
+                        {
+                            var delay = (late.LastSaleDate.Value.Date - late.OfferEndDate.Value.Date).Days;
+                            <tr>
+                                <td>@late.OfferId</td>
+                                <td>@late.OfferDesc</td>
+                                <td>@late.MarketName</td>
+                                <td>@late.OfferEndDate?.ToString("dd/MM/yyyy")</td>
+                                <td>@late.LastSaleDate?.ToString("dd/MM/yyyy")</td>
+                                <td class="text-danger font-weight-bold">@delay يوم</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Main Tables (Grouped by Market) -->
+@foreach(var marketGroup in Model.MarketGroups)
+{
+    <div class="market-header">
+        <h5 class="mb-0">سوق: @marketGroup.MarketName</h5>
+    </div>
+    <div class="table-responsive shadow-sm">
+        <table class="table table-bordered table-hover market-table mb-0">
+            <thead>
+                <tr>
+                    <th>رقم العرض</th>
+                    <th>وصف العرض</th>
+                    <th>قيمة المرتجعات</th>
+                    <th>بداية العرض</th>
+                    <th>نهاية العرض</th>
+                    <th>أول بيع</th>
+                    <th>آخر بيع</th>
+                    <th class="text-center">حالة العرض</th>
+                    <th class="text-center">حالة المبيعات</th>
+                    <th>تفاصيل</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach(var item in marketGroup.Offers)
+                {
+                    <tr>
+                        <td>@item.OfferId</td>
+                        <td>@item.OfferDesc</td>
+                        <td>@item.ReturnValue.ToString("N3")</td>
+                        <td>@item.OfferStartDate?.ToString("dd/MM/yyyy")</td>
+                        <td>@item.OfferEndDate?.ToString("dd/MM/yyyy")</td>
+                        <td>@item.FirstSaleDate?.ToString("dd/MM/yyyy")</td>
+                        <td>@item.LastSaleDate?.ToString("dd/MM/yyyy")</td>
+                        <td class="text-center">
+                            @if(item.OfferStatus == "نشط") { <span class="badge-offer-active">نشط</span> }
+                            else { <span class="badge-offer-ended">منتهي</span> }
+                        </td>
+                         <td class="text-center">
+                            @if(item.SalesStatus == "طبيعي") { <span class="sales-status-normal">طبيعي</span> }
+                            else { <span class="sales-status-late">بيع بعد الانتهاء</span> }
+                        </td>
+                        <td class="text-center">
+                             <button class="btn btn-sm btn-info btn-expand-row" 
+                                     data-offerid="@item.OfferId" 
+                                     data-target="#row_details_@item.OfferId">
+                                 <i class="fas fa-plus"></i> تفاصيل
+                             </button>
+                        </td>
+                    </tr>
+                    <!-- Drill Down Container -->
+                    <tr id="row_details_@item.OfferId" class="d-none bg-light">
+                         <td colspan="10" class="p-3">
+                             <div class="detail-container text-center">
+                                 <i class="fas fa-spinner fa-spin"></i> جاري التحميل...
+                             </div>
+                         </td>
+                     </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<!-- Summaries Section -->
+<div class="row mt-5">
+    <!-- Market Summary Table -->
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">ملخص الأسواق</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0 text-center">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>السوق</th>
+                            <th>عدد العروض</th>
+                            <th>إجمالي المرتجعات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var sum in Model.MarketSummaries) {
+                            <tr>
+                                <td>@sum.MarketName</td>
+                                <td>@sum.OfferCount</td>
+                                <td>@sum.TotalReturn.ToString("N3")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Summary Table -->
+    <div class="col-md-6">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">إجمالي كل الأسواق</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0 text-center">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>عدد الأسواق</th>
+                            <th>عدد العروض</th>
+                             <th>إجمالي المرتجعات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>@Model.GlobalSummary.MarketCount</td>
+                            <td>@Model.GlobalSummary.OfferCount</td>
+                             <td>@Model.GlobalSummary.TotalReturn.ToString("N3")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Expand/Collapse Details (Matches previous working logic)
+        $('.btn-expand-row').off('click').on('click', function() {
+            var btn = $(this);
+            var targetId = btn.data('target');
+            var targetRow = $(targetId);
+            var offerId = btn.data('offerid');
+            var container = targetRow.find('.detail-container');
+
+            if (targetRow.hasClass('d-none')) {
+                // Expand
+                targetRow.removeClass('d-none');
+                btn.html('<i class="fas fa-minus"></i> إخفاء');
+                
+                 if (container.html().includes('جاري التحميل')) {
+                    var data = {
+                        Year: parseInt($('#Year').val()),
+                        BranchNo: parseInt($('#BranchNo').val()),
+                        FromDate: $('#FromDate').val(),
+                        ToDate: $('#ToDate').val(),
+                        OfferId: offerId,
+                        ReportType: 2 // DETAIL
+                    };
+
+                    $.ajax({
+                        url: '@Url.Action("GetOfferDetails", "OfferItemSalesAnalysis")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(data),
+                        success: function(html) {
+                            container.html(html);
+                        },
+                        error: function() {
+                            container.html('<div class="text-danger">خطأ في تحميل التفاصيل</div>');
+                        }
+                    });
+                }
+            } else {
+                targetRow.addClass('d-none');
+                btn.html('<i class="fas fa-plus"></i> تفاصيل');
+            }
+        });
+    });
+</script>
