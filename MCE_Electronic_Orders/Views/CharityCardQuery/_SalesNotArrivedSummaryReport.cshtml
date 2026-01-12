@@ -1,0 +1,61 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.CharityCard.SalesNotArrivedSummaryViewModel>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">تقرير المبيعات غير الواردة - ملخص (@ViewBag.FromDate - @ViewBag.ToDate)</h5>
+        <div>
+            <button onclick="printReport()" class="btn btn-light btn-sm">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            <button onclick="exportToExcel('SalesNotArrivedSummary')" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="printableArea">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-striped">
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th>رقم الفرع</th>
+                        <th>اسم السوق</th>
+                        <th>العدد</th>
+                        <th>المجموع</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        int totalCount = 0;
+                        decimal totalAmount = 0;
+                        
+                        foreach (var item in Model)
+                        {
+                            totalCount += item.Count;
+                            totalAmount += item.Total;
+                            
+                            <tr>
+                                <td class="text-center">@item.BranchNo</td>
+                                <td>@item.MarketName</td>
+                                <td class="text-center">@item.Count.ToString("N0")</td>
+                                <td class="text-end">@item.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                        
+                        <tr class="table-danger fw-bold">
+                            <td colspan="2" class="text-center">الإجمالي</td>
+                            <td class="text-center">@totalCount.ToString("N0")</td>
+                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">لا توجد مبيعات غير واردة</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

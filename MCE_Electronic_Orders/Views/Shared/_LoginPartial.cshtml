@@ -611,6 +611,13 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Items" asp-action="CouponInfo">استعلام عن الكوبونات</a>
                                     }
+                                    
+                                    <!-- استعلامات بطاقات الخيرية -->
+                                    @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index">استعلامات بطاقات الخيرية</a>
+                                    }
+                                    
                                     <!-- استعلام عن مبيعات اسواق ايمن -->
                                     @if (User.IsInRole("Report_sales") || User.IsInRole("admin"))
                                     {

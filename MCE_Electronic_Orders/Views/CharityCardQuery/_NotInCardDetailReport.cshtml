@@ -1,0 +1,62 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.CharityCard.NotInCardDetailViewModel>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">تقرير البطاقات غير المدخلة (تفصيلي)</h5>
+        <div>
+            <button onclick="printReport()" class="btn btn-light btn-sm">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            <button onclick="exportToExcel('NotInCardDetail')" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="printableArea">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-striped">
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th>اسم الشركة</th>
+                        <th>رقم الدفعة</th>
+                        <th>الرقم التسلسلي</th>
+                        <th>المبلغ</th>
+                        <th>المبلغ المتبقي</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        decimal totalAmount = 0, totalRemaining = 0;
+                        
+                        foreach (var item in Model)
+                        {
+                            totalAmount += item.Amount;
+                            totalRemaining += item.RemainingAmount;
+                            
+                            <tr>
+                                <td>@item.CompanyName</td>
+                                <td class="text-center">@item.BatchNo</td>
+                                <td class="text-center">@item.Serial</td>
+                                <td class="text-end">@item.Amount.ToString("N2")</td>
+                                <td class="text-end">@item.RemainingAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                        
+                        <tr class="table-warning fw-bold">
+                            <td colspan="3" class="text-center">الإجمالي</td>
+                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td class="text-end">@totalRemaining.ToString("N2")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">لا توجد بطاقات غير مدخلة</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,63 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.CharityCard.BetweenDatesViewModel>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">تقرير البطاقات بين تاريخين (@ViewBag.FromDate - @ViewBag.ToDate)</h5>
+        <div>
+            <button onclick="printReport()" class="btn btn-light btn-sm">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            <button onclick="exportToExcel('BetweenDates')" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="printableArea">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-striped table-sm">
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th>الشركة</th>
+                        <th>اسم الشركة</th>
+                        <th>الدفعة</th>
+                        <th>قيمة الكوبونات</th>
+                        <th>رمز</th>
+                        <th>المبلغ</th>
+                        <th>السوق</th>
+                        <th>اسم السوق</th>
+                        <th>رقم الدفتر</th>
+                        <th>تاريخ الدفتر</th>
+                        <th>تاريخ الإدخال</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center">@item.CompanyId</td>
+                                <td>@item.CompanyName</td>
+                                <td class="text-center">@item.BatchNo</td>
+                                <td class="text-end fw-bold text-primary">@item.CouponAmount.ToString("N2")</td>
+                                <td class="text-center">@item.BarcodeSubstring</td>
+                                <td class="text-end">@item.TotalAmount.ToString("N2")</td>
+                                <td class="text-center">@item.MarketId</td>
+                                <td>@item.MarketName</td>
+                                <td class="text-center">@item.BookNo</td>
+                                <td class="text-center">@item.BookDate.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">@item.EnterDate.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="11" class="text-center text-muted">لا توجد بيانات</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
