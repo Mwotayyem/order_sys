@@ -1,0 +1,57 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.CharityCard.SumByBatchNoViewModel>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">البطاقات الصادره حسب السنه مجمع</h5>
+        <div>
+            <button onclick="printReport()" class="btn btn-light btn-sm">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            <button onclick="exportToExcel('SumByBatchNo')" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="printableArea">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover table-striped">
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th>رقم الشركة</th>
+                        <th>اسم الشركة</th>
+                        <th>عدد الصادر</th>
+                        <th>مجموع الصادر</th>
+                        <th>عدد الوارد</th>
+                        <th>مجموع الوارد</th>
+                        <th>المتبقي عدد</th>
+                        <th>المتبقي مبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center">@item.CompanyId</td>
+                                <td>@item.CompanyName</td>
+                                <td class="text-center">@item.CountOut.ToString("N0")</td>
+                                <td class="text-end">@item.SumOut.ToString("N2")</td>
+                                <td class="text-center">@item.CountIn.ToString("N0")</td>
+                                <td class="text-end">@item.SumIn.ToString("N2")</td>
+                                <td class="text-center fw-bold">@item.RemainingCount.ToString("N0")</td>
+                                <td class="text-end fw-bold">@item.RemainingAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">لا توجد بيانات</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

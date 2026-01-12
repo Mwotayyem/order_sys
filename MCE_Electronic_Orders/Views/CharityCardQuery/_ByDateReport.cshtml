@@ -1,0 +1,69 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.CharityCard.ByDateViewModel>
+
+<div class="card shadow-sm mt-3">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">تقرير مطابقة الكوبونات حتى تاريخ معين</h5>
+        <div>
+            <button onclick="printReport()" class="btn btn-light btn-sm">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+            <button onclick="exportToExcel('ByDate')" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="printableArea">
+        <div class="alert alert-info mb-3 text-center">
+            <strong>تاريخ التقرير:</strong> @ViewBag.ReportDate
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-dark">
+                    <tr class="text-center">
+                        <th rowspan="2" class="align-middle">الشركة</th>
+                        <th rowspan="2" class="align-middle">الدفعة</th>
+                        <th colspan="2">الصادر (Cards)</th>
+                        <th colspan="2">الوارد (Check)</th>
+                        <th colspan="2">المتبقي</th>
+                    </tr>
+                    <tr class="text-center">
+                        <th>العدد</th>
+                        <th>المبلغ</th>
+                        <th>العدد</th>
+                        <th>المبلغ</th>
+                        <th>العدد</th>
+                        <th>المبلغ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            var remainingCount = item.CountOut - item.CountIn;
+                            var remainingAmount = item.SumOut - item.SumIn;
+                            
+                            <tr>
+                                <td>@item.CompanyName</td>
+                                <td class="text-center">@item.BatchNo</td>
+                                <td class="text-center">@item.CountOut.ToString("N0")</td>
+                                <td class="text-end">@item.SumOut.ToString("N2")</td>
+                                <td class="text-center">@item.CountIn.ToString("N0")</td>
+                                <td class="text-end">@item.SumIn.ToString("N2")</td>
+                                <td class="text-center fw-bold @(remainingCount < 0 ? "text-danger" : "text-success")">@remainingCount.ToString("N0")</td>
+                                <td class="text-end fw-bold @(remainingAmount < 0 ? "text-danger" : "text-success")">@remainingAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">لا توجد بيانات</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
