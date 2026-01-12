@@ -80,7 +80,9 @@ namespace MCE_Electronic_Orders.Helpers
                 { "inventory_search", "بحث سجل الجرد" },
                 { "coupons_inquiry", "استعلام عن الكوبونات" },
                 { "Report_sales", "تقارير مبيعات" },
-                { "LATE_RECEIPTS", "الوصولات المتأخرة" }
+                { "LATE_RECEIPTS", "الوصولات المتأخرة" },
+                { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" }
+
             };
         }
 

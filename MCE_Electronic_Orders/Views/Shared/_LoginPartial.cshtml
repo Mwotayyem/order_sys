@@ -634,6 +634,10 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Receipts" asp-action="Index"> الوصولات المتأخرة  </a>
                                     }
+                                    @if (User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index"> استعلامات بطاقات الخيرية  </a>
+                                    }
 
 
                                 </div>

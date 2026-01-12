@@ -1264,13 +1264,31 @@ namespace MCE_Electronic_Orders.Controllers
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
-                var query = "SELECT COUNT(*) FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId";
+
+                string query;
+                var command = new OracleCommand();
+                command.Connection = connection;
+
+                // إذا كان هناك رقم مستثنى (حالة التحديث)، نفحص الجدول الأساسي فقط
                 if (!string.IsNullOrEmpty(excludeNationalId))
-                    query += " AND NATIONAL_ID != :excludeNationalId";
-                var command = new OracleCommand(query, connection);
-                command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
-                if (!string.IsNullOrEmpty(excludeNationalId))
+                {
+                    query = "SELECT COUNT(*) FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId AND NATIONAL_ID != :excludeNationalId";
+                    command.CommandText = query;
+                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":excludeNationalId", OracleDbType.Varchar2).Value = excludeNationalId;
+                }
+                else
+                {
+                    // في حالة الإضافة، نفحص الجدولين (الأساسي والاحتياطي)
+                    query = @"SELECT COUNT(*) FROM (
+                                SELECT NATIONAL_ID FROM COMMDIV.ORANGE_CARDS
+                                UNION ALL
+                                SELECT NATIONAL_ID FROM COMMDIV.ORANGE_CARDS_BACKUP
+                              ) WHERE NATIONAL_ID = :nationalId";
+                    command.CommandText = query;
+                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+                }
+
                 var count = Convert.ToInt32(command.ExecuteScalar());
                 return count > 0;
             }
