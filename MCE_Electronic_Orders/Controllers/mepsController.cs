@@ -990,59 +990,26 @@ namespace MCE_Electronic_Orders.Controllers
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
-                
-                // ✅ محاولة استخدام ID أولاً، وإذا فشل استخدم ROWNUM
-                string query = @"
-                SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+                // ✅ استخدام ROWNUM كـ ID لأن الجدول لا يحتوي على عمود ID
+                var command = new OracleCommand(@"
+                SELECT ROWNUM AS ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
                 FROM COMMDIV.ORANGE_CARDS 
-                ORDER BY CREATED_DATE DESC";
-                
-                var command = new OracleCommand(query, connection);
+                ORDER BY CREATED_DATE DESC", connection);
 
-                try
+                using (var reader = command.ExecuteReader())
                 {
-                    using (var reader = command.ExecuteReader())
+                    while (reader.Read())
                     {
-                        while (reader.Read())
+                        beneficiaries.Add(new BeneficiaryComrade
                         {
-                            beneficiaries.Add(new BeneficiaryComrade
-                            {
-                                Id = Convert.ToInt32(reader["ID"]),
-                                NationalId = reader["NATIONAL_ID"].ToString(),
-                                Phone = reader["PHONE"]?.ToString(),
-                                Name = reader["NAME"].ToString(),
-                                Category = reader["CATEGORY"].ToString(),
-                                CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
-                                ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
-                            });
-                        }
-                    }
-                }
-                catch (OracleException ex) when (ex.Number == 904) // ORA-00904: invalid identifier
-                {
-                    // ⚠️ عمود ID غير موجود، استخدم ROWNUM كبديل مؤقت
-                    beneficiaries.Clear();
-                    string fallbackQuery = @"
-                    SELECT ROWNUM AS ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
-                    FROM COMMDIV.ORANGE_CARDS 
-                    ORDER BY CREATED_DATE DESC";
-                    
-                    var fallbackCommand = new OracleCommand(fallbackQuery, connection);
-                    using (var reader = fallbackCommand.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            beneficiaries.Add(new BeneficiaryComrade
-                            {
-                                Id = Convert.ToInt32(reader["ID"]),
-                                NationalId = reader["NATIONAL_ID"].ToString(),
-                                Phone = reader["PHONE"]?.ToString(),
-                                Name = reader["NAME"].ToString(),
-                                Category = reader["CATEGORY"].ToString(),
-                                CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
-                                ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
-                            });
-                        }
+                            Id = Convert.ToInt32(reader["ID"]),
+                            NationalId = reader["NATIONAL_ID"].ToString(),
+                            Phone = reader["PHONE"]?.ToString(),
+                            Name = reader["NAME"].ToString(),
+                            Category = reader["CATEGORY"].ToString(),
+                            CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
+                            ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
+                        });
                     }
                 }
             }
@@ -1189,61 +1156,62 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث مستفيد
         [HttpPost]
-        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category, string deadPersonNationalId = null)
+        public IActionResult UpdateBeneficiary(string currentNationalId, string nationalId, string phone, string name, string category, string deadPersonNationalId = null)
         {
             try
             {
                 // التحقق من وجود المستفيد
-                var currentNationalId = GetCurrentNationalId(id);
-                if (currentNationalId == null)
+                if (string.IsNullOrEmpty(currentNationalId))
                 {
-                    return Json(new { success = false, message = "لم يتم العثور على المستفيد" });
+                    return Json(new { success = false, message = "الرقم الوطني الحالي مطلوب" });
                 }
 
                 // إذا تم تغيير الرقم الوطني، التحقق منه
-                var apiResult = CheckNationalIdAsync(nationalId).Result;
-
-                // إذا موجود في النظام الخارجي نمنع
-                if (apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null)
+                if (currentNationalId != nationalId)
                 {
-                    return Json(new
-                    {
-                        success = false,
-                        message = $"الرقم الوطني موجود في النظام الخارجي - الاسم: {apiResult.Data.Name}"
-                    });
-                }
+                    var apiResult = CheckNationalIdAsync(nationalId).Result;
 
-                // إذا الاستعلام فشل أو أعطى خطأ غير NotFound
-                else if (apiResult == null || apiResult.Status != CheckNationalIdResult.NotFound)
-                {
-                    return Json(new
+                    // إذا موجود في النظام الخارجي نمنع
+                    if (apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null)
                     {
-                        success = false,
-                        message = $"تعذر الاتصال بالنظام الخارجي للتحقق من الرقم الوطني (الخطأ: {apiResult?.Status.ToString() ?? "null"})"
-                    });
-                }
+                        return Json(new
+                        {
+                            success = false,
+                            message = $"الرقم الوطني موجود في النظام الخارجي - الاسم: {apiResult.Data.Name}"
+                        });
+                    }
 
+                    // إذا الاستعلام فشل أو أعطى خطأ غير NotFound
+                    else if (apiResult == null || apiResult.Status != CheckNationalIdResult.NotFound)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            message = $"تعذر الاتصال بالنظام الخارجي للتحقق من الرقم الوطني (الخطأ: {apiResult?.Status.ToString() ?? "null"})"
+                        });
+                    }
+                }
 
                 // تحديث البيانات
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-    UPDATE COMMDIV.orange_cards 
+    UPDATE COMMDIV.ORANGE_CARDS 
     SET NATIONAL_ID = :nationalId, 
         PHONE = :phone, 
         NAME = :name, 
         CATEGORY = :category, 
         NO_DEAD = :noDead,
         MODIFIED_DATE = SYSDATE 
-    WHERE ID = :id", connection);
+    WHERE NATIONAL_ID = :currentNationalId", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
                     command.Parameters.Add(":name", OracleDbType.Varchar2).Value = name;
                     command.Parameters.Add(":category", OracleDbType.Varchar2).Value = category;
                     command.Parameters.Add(":noDead", OracleDbType.Varchar2).Value = deadPersonNationalId ?? (object)DBNull.Value;
-                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+                    command.Parameters.Add(":currentNationalId", OracleDbType.Varchar2).Value = currentNationalId;
 
                     int rowsAffected = command.ExecuteNonQuery();
 
@@ -1263,15 +1231,15 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public IActionResult DeleteBeneficiary(int id)
+        public IActionResult DeleteBeneficiary(string nationalId)
         {
             try
             {
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
-                    var command = new OracleCommand("DELETE FROM COMMDIV.orange_cards WHERE ID = :id", connection);
-                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+                    var command = new OracleCommand("DELETE FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId", connection);
+                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
 
                     int rowsAffected = command.ExecuteNonQuery();
 
@@ -1289,29 +1257,20 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { success = false, message = "حدث خطأ أثناء الحذف: " + ex.Message });
             }
         }
-        private string GetCurrentNationalId(int id)
+        // ✅ لم تعد هناك حاجة لهذه الدالة لأننا نستخدم NATIONAL_ID مباشرة
+        // private string GetCurrentNationalId(int id) - تم إزالتها
+        private bool IsNationalIdExists(string nationalId, string excludeNationalId = null)
         {
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
-                var command = new OracleCommand("SELECT NATIONAL_ID FROM COMMDIV.orange_cards WHERE ID = :id", connection);
-                command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
-                var result = command.ExecuteScalar();
-                return result?.ToString();
-            }
-        }
-        private bool IsNationalIdExists(string nationalId, int? excludeId = null)
-        {
-            using (var connection = new OracleConnection(_connectionString))
-            {
-                connection.Open();
-                var query = "SELECT COUNT(*) FROM COMMDIV.orange_cards WHERE NATIONAL_ID = :nationalId";
-                if (excludeId.HasValue)
-                    query += " AND ID != :excludeId";
+                var query = "SELECT COUNT(*) FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId";
+                if (!string.IsNullOrEmpty(excludeNationalId))
+                    query += " AND NATIONAL_ID != :excludeNationalId";
                 var command = new OracleCommand(query, connection);
                 command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
-                if (excludeId.HasValue)
-                    command.Parameters.Add(":excludeId", OracleDbType.Int32).Value = excludeId.Value;
+                if (!string.IsNullOrEmpty(excludeNationalId))
+                    command.Parameters.Add(":excludeNationalId", OracleDbType.Varchar2).Value = excludeNationalId;
                 var count = Convert.ToInt32(command.ExecuteScalar());
                 return count > 0;
             }
@@ -1339,7 +1298,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> ValidateNationalId(string nationalId, int? excludeId = null)
+        public async Task<IActionResult> ValidateNationalId(string nationalId, string excludeNationalId = null)
         {
             try
             {
@@ -1356,7 +1315,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // 2. التحقق من وجوده محلياً
-                bool existsInDb = IsNationalIdExists(nationalId, excludeId);
+                bool existsInDb = IsNationalIdExists(nationalId, excludeNationalId);
                 if (existsInDb)
                 {
                     return Json(new

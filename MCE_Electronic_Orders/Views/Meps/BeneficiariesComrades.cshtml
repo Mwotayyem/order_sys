@@ -81,24 +81,24 @@
                             <tbody>
                                 @foreach (var beneficiary in Model)
                                 {
-                                    <tr id="row-@beneficiary.Id">
-                                        <td class="editable" data-field="nationalId" data-id="@beneficiary.Id">@beneficiary.NationalId</td>
-                                        <td class="editable" data-field="phone" data-id="@beneficiary.Id">@beneficiary.Phone</td>
-                                        <td class="editable" data-field="name" data-id="@beneficiary.Id">@beneficiary.Name</td>
-                                        <td class="editable-select" data-field="category" data-id="@beneficiary.Id">@beneficiary.Category</td>
+                                    <tr id="row-@beneficiary.NationalId">
+                                        <td class="editable" data-field="nationalId" data-national-id="@beneficiary.NationalId">@beneficiary.NationalId</td>
+                                        <td class="editable" data-field="phone" data-national-id="@beneficiary.NationalId">@beneficiary.Phone</td>
+                                        <td class="editable" data-field="name" data-national-id="@beneficiary.NationalId">@beneficiary.Name</td>
+                                        <td class="editable-select" data-field="category" data-national-id="@beneficiary.NationalId">@beneficiary.Category</td>
 
                                         <td>@beneficiary.CreatedDate.ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>
-                                            <button type="button" class="btn btn-sm btn-warning edit-btn" data-id="@beneficiary.Id">
+                                            <button type="button" class="btn btn-sm btn-warning edit-btn" data-national-id="@beneficiary.NationalId">
                                                 <i class="fas fa-edit"></i> تعديل
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-danger delete-btn" data-id="@beneficiary.Id">
+                                            <button type="button" class="btn btn-sm btn-danger delete-btn" data-national-id="@beneficiary.NationalId">
                                                 <i class="fas fa-trash"></i> حذف
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-success save-btn" data-id="@beneficiary.Id" style="display: none;">
+                                            <button type="button" class="btn btn-sm btn-success save-btn" data-national-id="@beneficiary.NationalId" style="display: none;">
                                                 <i class="fas fa-save"></i> حفظ
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-secondary cancel-btn" data-id="@beneficiary.Id" style="display: none;">
+                                            <button type="button" class="btn btn-sm btn-secondary cancel-btn" data-national-id="@beneficiary.NationalId" style="display: none;">
                                                 <i class="fas fa-times"></i> إلغاء
                                             </button>
                                         </td>
@@ -500,11 +500,11 @@
 
         // معالجة زر التعديل
         $(document).on('click', '.edit-btn', function() {
-            var id = $(this).data('id');
-            var row = $('#row-' + id);
+            var nationalId = $(this).data('national-id');
+            var row = $('#row-' + nationalId);
 
             // حفظ القيم الأصلية
-            originalValues[id] = {
+            originalValues[nationalId] = {
                 nationalId: row.find('[data-field="nationalId"]').text(),
                 phone: row.find('[data-field="phone"]').text(),
                 name: row.find('[data-field="name"]').text(),
@@ -512,14 +512,14 @@
             };
 
             // تحويل الحقول إلى حقول قابلة للتعديل
-            row.find('[data-field="nationalId"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].nationalId + '">');
-            row.find('[data-field="phone"]').html('<input type="text" class="form-control temp-input" value="' + (originalValues[id].phone || '') + '">');
-            row.find('[data-field="name"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[id].name + '">');
+            row.find('[data-field="nationalId"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[nationalId].nationalId + '">');
+            row.find('[data-field="phone"]').html('<input type="text" class="form-control temp-input" value="' + (originalValues[nationalId].phone || '') + '">');
+            row.find('[data-field="name"]').html('<input type="text" class="form-control temp-input" value="' + originalValues[nationalId].name + '">');
 
             // إنشاء dropdown للفئة
             var categorySelect = '<select class="form-select temp-select">';
             categories.forEach(function(cat) {
-                categorySelect += '<option value="' + cat + '"' + (cat === originalValues[id].category ? ' selected' : '') + '>' + cat + '</option>';
+                categorySelect += '<option value="' + cat + '"' + (cat === originalValues[nationalId].category ? ' selected' : '') + '>' + cat + '</option>';
             });
             categorySelect += '</select>';
             row.find('[data-field="category"]').html(categorySelect);
@@ -533,14 +533,14 @@
 
         // معالجة زر الإلغاء
         $(document).on('click', '.cancel-btn', function() {
-            var id = $(this).data('id');
-            var row = $('#row-' + id);
+            var nationalId = $(this).data('national-id');
+            var row = $('#row-' + nationalId);
 
             // استعادة القيم الأصلية
-            row.find('[data-field="nationalId"]').text(originalValues[id].nationalId);
-            row.find('[data-field="phone"]').text(originalValues[id].phone || '');
-            row.find('[data-field="name"]').text(originalValues[id].name);
-            row.find('[data-field="category"]').text(originalValues[id].category);
+            row.find('[data-field="nationalId"]').text(originalValues[nationalId].nationalId);
+            row.find('[data-field="phone"]').text(originalValues[nationalId].phone || '');
+            row.find('[data-field="name"]').text(originalValues[nationalId].name);
+            row.find('[data-field="category"]').text(originalValues[nationalId].category);
 
             // إظهار زر التعديل وإخفاء أزرار الحفظ والإلغاء
             row.find('.edit-btn').show();
@@ -551,8 +551,8 @@
 
         // معالجة زر الحفظ
         $(document).on('click', '.save-btn', function() {
-            var id = $(this).data('id');
-            var row = $('#row-' + id);
+            var currentNationalId = $(this).data('national-id');
+            var row = $('#row-' + currentNationalId);
 
             // جمع القيم الجديدة
             var nationalId = row.find('[data-field="nationalId"] input').val();
@@ -578,13 +578,19 @@
 
             // إرسال البيانات للتحديث
             $.post('@Url.Action("UpdateBeneficiary", "Meps")', {
-                id: id,
+                currentNationalId: currentNationalId,
                 nationalId: nationalId,
                 phone: phone,
                 name: name,
                 category: category
             }, function(response) {
                 if (response.success) {
+                    // تحديث معرف الصف إذا تغير الرقم الوطني
+                    if (currentNationalId !== nationalId) {
+                        row.attr('id', 'row-' + nationalId);
+                        row.find('[data-national-id]').attr('data-national-id', nationalId);
+                    }
+                    
                     // تحديث الصف بالقيم الجديدة
                     row.find('[data-field="nationalId"]').text(nationalId);
                     row.find('[data-field="phone"]').text(phone || '');
@@ -612,11 +618,11 @@
                 return;
             }
 
-            var id = $(this).data('id');
+            var nationalId = $(this).data('national-id');
 
-            $.post('@Url.Action("DeleteBeneficiary", "Meps")', { id: id }, function(response) {
+            $.post('@Url.Action("DeleteBeneficiary", "Meps")', { nationalId: nationalId }, function(response) {
                 if (response.success) {
-                    $('#row-' + id).remove();
+                    $('#row-' + nationalId).remove();
                     alert('تم الحذف بنجاح');
                 } else {
                     alert(response.message || 'حدث خطأ أثناء الحذف');
