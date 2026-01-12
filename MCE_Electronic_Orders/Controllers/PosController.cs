@@ -49,7 +49,12 @@ namespace MCE_Electronic_Orders.Controllers
         {
             // 1. Get Active Markets for Dropdown
             var markets = await GetActiveMarkets();
-            ViewBag.Markets = new SelectList(markets, "Id", "Name");
+            var marketList = markets.Select(m => new 
+            { 
+                Id = m.Id, 
+                DisplayName = $"{m.Id} - {m.Name}" 
+            }).ToList();
+            ViewBag.Markets = new SelectList(marketList, "Id", "DisplayName");
 
             // 2. Check User Type
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);

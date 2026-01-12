@@ -990,9 +990,8 @@ namespace MCE_Electronic_Orders.Controllers
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
-                // ✅ استخدام ROWNUM كـ ID لأن الجدول لا يحتوي على عمود ID
                 var command = new OracleCommand(@"
-                SELECT ROWNUM AS ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+                SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
                 FROM COMMDIV.ORANGE_CARDS 
                 ORDER BY CREATED_DATE DESC", connection);
 
@@ -1156,14 +1155,15 @@ namespace MCE_Electronic_Orders.Controllers
 
         // تحديث مستفيد
         [HttpPost]
-        public IActionResult UpdateBeneficiary(string currentNationalId, string nationalId, string phone, string name, string category, string deadPersonNationalId = null)
+        public IActionResult UpdateBeneficiary(int id, string nationalId, string phone, string name, string category, string deadPersonNationalId = null)
         {
             try
             {
                 // التحقق من وجود المستفيد
-                if (string.IsNullOrEmpty(currentNationalId))
+                var currentNationalId = GetCurrentNationalId(id);
+                if (currentNationalId == null)
                 {
-                    return Json(new { success = false, message = "الرقم الوطني الحالي مطلوب" });
+                    return Json(new { success = false, message = "لم يتم العثور على المستفيد" });
                 }
 
                 // إذا تم تغيير الرقم الوطني، التحقق منه
@@ -1197,21 +1197,21 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     connection.Open();
                     var command = new OracleCommand(@"
-    UPDATE COMMDIV.ORANGE_CARDS 
+    UPDATE COMMDIV.orange_cards 
     SET NATIONAL_ID = :nationalId, 
         PHONE = :phone, 
         NAME = :name, 
         CATEGORY = :category, 
         NO_DEAD = :noDead,
         MODIFIED_DATE = SYSDATE 
-    WHERE NATIONAL_ID = :currentNationalId", connection);
+    WHERE ID = :id", connection);
 
                     command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
                     command.Parameters.Add(":phone", OracleDbType.Varchar2).Value = phone ?? (object)DBNull.Value;
                     command.Parameters.Add(":name", OracleDbType.Varchar2).Value = name;
                     command.Parameters.Add(":category", OracleDbType.Varchar2).Value = category;
                     command.Parameters.Add(":noDead", OracleDbType.Varchar2).Value = deadPersonNationalId ?? (object)DBNull.Value;
-                    command.Parameters.Add(":currentNationalId", OracleDbType.Varchar2).Value = currentNationalId;
+                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
 
                     int rowsAffected = command.ExecuteNonQuery();
 
@@ -1231,15 +1231,15 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public IActionResult DeleteBeneficiary(string nationalId)
+        public IActionResult DeleteBeneficiary(int id)
         {
             try
             {
                 using (var connection = new OracleConnection(_connectionString))
                 {
                     connection.Open();
-                    var command = new OracleCommand("DELETE FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId", connection);
-                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+                    var command = new OracleCommand("DELETE FROM COMMDIV.orange_cards WHERE ID = :id", connection);
+                    command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
 
                     int rowsAffected = command.ExecuteNonQuery();
 
@@ -1257,38 +1257,31 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { success = false, message = "حدث خطأ أثناء الحذف: " + ex.Message });
             }
         }
-        // ✅ لم تعد هناك حاجة لهذه الدالة لأننا نستخدم NATIONAL_ID مباشرة
-        // private string GetCurrentNationalId(int id) - تم إزالتها
-        private bool IsNationalIdExists(string nationalId, string excludeNationalId = null)
+
+        private string GetCurrentNationalId(int id)
         {
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
+                var command = new OracleCommand("SELECT NATIONAL_ID FROM COMMDIV.orange_cards WHERE ID = :id", connection);
+                command.Parameters.Add(":id", OracleDbType.Int32).Value = id;
+                var result = command.ExecuteScalar();
+                return result?.ToString();
+            }
+        }
 
-                string query;
-                var command = new OracleCommand();
-                command.Connection = connection;
-
-                // إذا كان هناك رقم مستثنى (حالة التحديث)، نفحص الجدول الأساسي فقط
-                if (!string.IsNullOrEmpty(excludeNationalId))
-                {
-                    query = "SELECT COUNT(*) FROM COMMDIV.ORANGE_CARDS WHERE NATIONAL_ID = :nationalId AND NATIONAL_ID != :excludeNationalId";
-                    command.CommandText = query;
-                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
-                    command.Parameters.Add(":excludeNationalId", OracleDbType.Varchar2).Value = excludeNationalId;
-                }
-                else
-                {
-                    // في حالة الإضافة، نفحص الجدولين (الأساسي والاحتياطي)
-                    query = @"SELECT COUNT(*) FROM (
-                                SELECT NATIONAL_ID FROM COMMDIV.ORANGE_CARDS
-                                UNION ALL
-                                SELECT NATIONAL_ID FROM COMMDIV.ORANGE_CARDS_BACKUP
-                              ) WHERE NATIONAL_ID = :nationalId";
-                    command.CommandText = query;
-                    command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
-                }
-
+        private bool IsNationalIdExists(string nationalId, int? excludeId = null)
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                connection.Open();
+                var query = "SELECT COUNT(*) FROM COMMDIV.orange_cards WHERE NATIONAL_ID = :nationalId";
+                if (excludeId.HasValue)
+                    query += " AND ID != :excludeId";
+                var command = new OracleCommand(query, connection);
+                command.Parameters.Add(":nationalId", OracleDbType.Varchar2).Value = nationalId;
+                if (excludeId.HasValue)
+                    command.Parameters.Add(":excludeId", OracleDbType.Int32).Value = excludeId.Value;
                 var count = Convert.ToInt32(command.ExecuteScalar());
                 return count > 0;
             }
@@ -1316,7 +1309,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> ValidateNationalId(string nationalId, string excludeNationalId = null)
+        public async Task<IActionResult> ValidateNationalId(string nationalId, int? excludeId = null)
         {
             try
             {
@@ -1333,7 +1326,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
 
                 // 2. التحقق من وجوده محلياً
-                bool existsInDb = IsNationalIdExists(nationalId, excludeNationalId);
+                bool existsInDb = IsNationalIdExists(nationalId, excludeId);
                 if (existsInDb)
                 {
                     return Json(new
