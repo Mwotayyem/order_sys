@@ -1,5 +1,6 @@
 ﻿using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -291,6 +292,52 @@ namespace MCE_Electronic_Orders.Controllers
         {
             foreach (IdentityError error in result.Errors)
                 ModelState.AddModelError("", error.Description);
+        }
+
+        // عرض صلاحيات مستخدم معين
+        public async Task<IActionResult> ManageUserRoles(string id)
+        {
+            var user = await userManager.FindByIdAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            var userRoles = await userManager.GetRolesAsync(user);
+            var roleScreenMap = RoleScreenMapping.GetRoleScreenMap();
+            
+            var model = new UserRolesViewModel
+            {
+                UserId = user.Id,
+                UserName = user.UserName,
+                UserRoles = userRoles.Select(r => new UserRoleItem
+                {
+                    RoleName = r,
+                    ScreenName = roleScreenMap.ContainsKey(r) ? roleScreenMap[r] : "غير محدد"
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        // إزالة صلاحية من مستخدم
+        [HttpPost]
+        public async Task<IActionResult> RemoveUserRole(string userId, string roleName)
+        {
+            var user = await userManager.FindByIdAsync(userId);
+            if (user != null)
+            {
+                var result = await userManager.RemoveFromRoleAsync(user, roleName);
+                if (result.Succeeded)
+                {
+                    TempData["SuccessMessage"] = $"تم إزالة الصلاحية '{roleName}' من المستخدم '{user.UserName}' بنجاح";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "فشل في إزالة الصلاحية";
+                }
+            }
+            return RedirectToAction("ManageUserRoles", new { id = userId });
         }
 
         [HttpPost]

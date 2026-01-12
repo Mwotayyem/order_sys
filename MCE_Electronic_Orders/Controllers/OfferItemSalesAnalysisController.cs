@@ -198,50 +198,128 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     command.CommandType = CommandType.StoredProcedure;
                     command.BindByName = true;
-                    // Bind ONLY the parameters the User's SQL accepts
                     command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
                     command.Parameters.Add("P_BRANCH", OracleDbType.Int32).Value = searchModel.BranchNo;
                     command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
                     command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
                     command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
-                    
-                    // Removed P_REPORT_TYPE and P_COMPANY_ID
-                    
                     command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                     using (var reader = await command.ExecuteReaderAsync())
                     {
                         while (await reader.ReadAsync())
                         {
-                            results.Add(new OfferItemSalesAnalysisViewModel
+                            var row = new OfferItemSalesAnalysisViewModel();
+                            var errs = new System.Text.StringBuilder();
+
+                            try 
                             {
-                                BranchNo = reader.IsDBNull(reader.GetOrdinal("Branchno")) ? 0 : reader.GetInt32(reader.GetOrdinal("Branchno")),
-                                MarketName = reader.IsDBNull(reader.GetOrdinal("MarketName")) ? "-" : reader.GetString(reader.GetOrdinal("MarketName")),
-                                OfferId = reader.IsDBNull(reader.GetOrdinal("OfferId")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("OfferId"))),
-                                OfferDesc = reader.IsDBNull(reader.GetOrdinal("OfferDesc")) ? "-" : reader.GetString(reader.GetOrdinal("OfferDesc")),
+                                // 1. Read Identifiers FIRST so they are available even if later fields fail
+                                row.ItemNo = SafeGetString(reader, "ItemNo", errs);
+                                row.ItemName = SafeGetString(reader, "ItemName", errs);
+                                row.BranchNo = SafeGetInt(reader, "Branchno", errs);
+                                row.MarketName = SafeGetString(reader, "MarketName", errs);
+                                row.OfferId = SafeGetInt(reader, "OfferId", errs);
+                                row.OfferDesc = SafeGetString(reader, "OfferDesc", errs);
+
+                                // 2. Read Numeric Data
+                                row.OriginalPrice = SafeGetDecimal(reader, "OriginalPrice", errs);
+                                row.OfferPrice = SafeGetDecimal(reader, "OfferPrice", errs);
                                 
-                                // Map Item columns (always present in this SP)
-                                ItemNo = !reader.IsDBNull(reader.GetOrdinal("ItemNo")) ? reader.GetString(reader.GetOrdinal("ItemNo")) : "-",
-                                ItemName = !reader.IsDBNull(reader.GetOrdinal("ItemName")) ? reader.GetString(reader.GetOrdinal("ItemName")) : "-",
-                                OriginalPrice = !reader.IsDBNull(reader.GetOrdinal("OriginalPrice")) ? reader.GetDecimal(reader.GetOrdinal("OriginalPrice")) : 0,
-                                OfferPrice = !reader.IsDBNull(reader.GetOrdinal("OfferPrice")) ? reader.GetDecimal(reader.GetOrdinal("OfferPrice")) : 0,
+                                row.CompanyNo = SafeGetInt(reader, "CompanyNo", errs);
+                                row.CompanyName = SafeGetString(reader, "CompanyName", errs);
                                 
-                                CompanyNo = reader.IsDBNull(reader.GetOrdinal("CompanyNo")) ? 0 : Convert.ToInt32(reader.GetDecimal(reader.GetOrdinal("CompanyNo"))),
-                                CompanyName = reader.IsDBNull(reader.GetOrdinal("CompanyName")) ? "-" : reader.GetString(reader.GetOrdinal("CompanyName")),
-                                Quantity = reader.IsDBNull(reader.GetOrdinal("Quantity")) ? 0 : reader.GetDecimal(reader.GetOrdinal("Quantity")),
-                                ReturnValue = reader.IsDBNull(reader.GetOrdinal("ReturnValue")) ? 0 : reader.GetDecimal(reader.GetOrdinal("ReturnValue")),
-                                CompanyShare = reader.IsDBNull(reader.GetOrdinal("CompanyShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("CompanyShare")),
-                                MceShare = reader.IsDBNull(reader.GetOrdinal("MceShare")) ? 0 : reader.GetDecimal(reader.GetOrdinal("MceShare")),
-                                OfferStartDate = reader.IsDBNull(reader.GetOrdinal("OfferStartDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferStartDate")),
-                                OfferEndDate = reader.IsDBNull(reader.GetOrdinal("OfferEndDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("OfferEndDate")),
-                                FirstSaleDate = reader.IsDBNull(reader.GetOrdinal("FirstSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("FirstSaleDate")),
-                                LastSaleDate = reader.IsDBNull(reader.GetOrdinal("LastSaleDate")) ? (DateTime?)null : reader.GetDateTime(reader.GetOrdinal("LastSaleDate"))
-                            });
+                                row.Quantity = SafeGetDecimal(reader, "Quantity", errs);
+                                row.ReturnValue = SafeGetDecimal(reader, "ReturnValue", errs);
+                                row.CompanyShare = SafeGetDecimal(reader, "CompanyShare", errs);
+                                row.MceShare = SafeGetDecimal(reader, "MceShare", errs);
+                                
+                                // 3. Read Dates
+                                row.OfferStartDate = SafeGetDate(reader, "OfferStartDate", errs);
+                                row.OfferEndDate = SafeGetDate(reader, "OfferEndDate", errs);
+                                row.FirstSaleDate = SafeGetDate(reader, "FirstSaleDate", errs);
+                                row.LastSaleDate = SafeGetDate(reader, "LastSaleDate", errs);
+
+                                // If any errors occurred, append to ItemName for visibility
+                                if (errs.Length > 0)
+                                {
+                                    row.ItemName += $" [تنبيه: {errs.ToString()}]";
+                                }
+                                
+                                results.Add(row);
+                            }
+                            catch (Exception ex)
+                            {
+                                // Fallback for catastrophic row failure - Preserve what we can
+                                row.ItemName += $" [خطأ في السطر: {ex.Message}]";
+                                results.Add(row);
+                            }
                         }
                     }
                 }
              }
              return results;
+        }
+
+        // --- Safe Conversion Helpers with Error Logging ---
+        private int SafeGetInt(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return 0;
+                return Convert.ToInt32(val);
+            }
+            catch (Exception ex) 
+            { 
+                errs.Append($"{colName}: {ex.Message}; ");
+                return 0; 
+            }
+        }
+
+        private decimal SafeGetDecimal(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return 0;
+                return Convert.ToDecimal(val);
+            }
+            catch (Exception ex) 
+            { 
+                errs.Append($"{colName}: {ex.Message}; ");
+                return 0; 
+            }
+        }
+
+        private string SafeGetString(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return "-";
+                return val.ToString();
+            }
+            catch (Exception ex) 
+            { 
+                errs.Append($"{colName}: {ex.Message}; ");
+                return "-"; 
+            }
+        }
+
+        private DateTime? SafeGetDate(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return null;
+                return Convert.ToDateTime(val);
+            }
+            catch (Exception ex) 
+            { 
+                errs.Append($"{colName}: {ex.Message}; ");
+                return null; 
+            }
         }
 
         [HttpPost]

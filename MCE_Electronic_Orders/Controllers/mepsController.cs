@@ -990,25 +990,59 @@ namespace MCE_Electronic_Orders.Controllers
             using (var connection = new OracleConnection(_connectionString))
             {
                 connection.Open();
-                var command = new OracleCommand(@"
+                
+                // ✅ محاولة استخدام ID أولاً، وإذا فشل استخدم ROWNUM
+                string query = @"
                 SELECT ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
-                FROM COMMDIV.orange_cards 
-                ORDER BY CREATED_DATE DESC", connection);
+                FROM COMMDIV.ORANGE_CARDS 
+                ORDER BY CREATED_DATE DESC";
+                
+                var command = new OracleCommand(query, connection);
 
-                using (var reader = command.ExecuteReader())
+                try
                 {
-                    while (reader.Read())
+                    using (var reader = command.ExecuteReader())
                     {
-                        beneficiaries.Add(new BeneficiaryComrade
+                        while (reader.Read())
                         {
-                            Id = Convert.ToInt32(reader["ID"]),
-                            NationalId = reader["NATIONAL_ID"].ToString(),
-                            Phone = reader["PHONE"]?.ToString(),
-                            Name = reader["NAME"].ToString(),
-                            Category = reader["CATEGORY"].ToString(),
-                            CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
-                            ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
-                        });
+                            beneficiaries.Add(new BeneficiaryComrade
+                            {
+                                Id = Convert.ToInt32(reader["ID"]),
+                                NationalId = reader["NATIONAL_ID"].ToString(),
+                                Phone = reader["PHONE"]?.ToString(),
+                                Name = reader["NAME"].ToString(),
+                                Category = reader["CATEGORY"].ToString(),
+                                CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
+                                ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
+                            });
+                        }
+                    }
+                }
+                catch (OracleException ex) when (ex.Number == 904) // ORA-00904: invalid identifier
+                {
+                    // ⚠️ عمود ID غير موجود، استخدم ROWNUM كبديل مؤقت
+                    beneficiaries.Clear();
+                    string fallbackQuery = @"
+                    SELECT ROWNUM AS ID, NATIONAL_ID, PHONE, NAME, CATEGORY, CREATED_DATE, MODIFIED_DATE 
+                    FROM COMMDIV.ORANGE_CARDS 
+                    ORDER BY CREATED_DATE DESC";
+                    
+                    var fallbackCommand = new OracleCommand(fallbackQuery, connection);
+                    using (var reader = fallbackCommand.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            beneficiaries.Add(new BeneficiaryComrade
+                            {
+                                Id = Convert.ToInt32(reader["ID"]),
+                                NationalId = reader["NATIONAL_ID"].ToString(),
+                                Phone = reader["PHONE"]?.ToString(),
+                                Name = reader["NAME"].ToString(),
+                                Category = reader["CATEGORY"].ToString(),
+                                CreatedDate = Convert.ToDateTime(reader["CREATED_DATE"]),
+                                ModifiedDate = Convert.ToDateTime(reader["MODIFIED_DATE"])
+                            });
+                        }
                     }
                 }
             }

@@ -11,7 +11,7 @@
     <style>
         @@media print {
             @@page {
-                size: A4 portrait;
+                size: 24cm 28cm;
                 margin: 0;
             }
 
@@ -43,9 +43,9 @@
         }
 
         .invoice-page {
-            width: 210mm;
-            min-height: 297mm;
-            max-height: 297mm;
+            width: 24cm;
+            min-height: 28cm;
+            max-height: 28cm;
             background: white;
             position: relative;
             display: flex;
@@ -101,17 +101,17 @@
             }
 
         .header h1 {
-            font-size: 18px;
+            font-size: 20px;
             margin: 2px 0;
         }
 
         .header h2 {
-            font-size: 16px;
+            font-size: 18px;
             margin: 2px 0;
         }
 
         .header p {
-            font-size: 13px;
+            font-size: 14px;
             margin: 2px 0;
             color: #666;
         }
@@ -121,7 +121,7 @@
             padding: 8px;
             margin: 0 12mm 5mm 12mm;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 15px;
         }
 
         .info-grid {
@@ -129,7 +129,7 @@
             grid-template-columns: 1fr 1fr;
             gap: 12px;
             margin-bottom: 8px;
-            font-size: 13px;
+            font-size: 14px;
         }
 
         .info-row {
@@ -154,7 +154,7 @@
             gap: 12px;
             padding-top: 8px;
             border-top: 1px solid #ddd;
-            font-size: 13px;
+            font-size: 14px;
         }
 
             .market-info div {
@@ -172,7 +172,7 @@
             overflow: hidden;
             flex-grow: 0;
             flex-shrink: 0;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         table {
@@ -184,13 +184,13 @@
             border: 1px solid #000;
             padding: 5px 4px;
             text-align: center;
-            font-size: 12px;
+            font-size: 13px;
         }
 
         th {
             background: #e8e8e8;
             font-weight: bold;
-            font-size: 13px;
+            font-size: 14px;
             padding: 6px 4px;
         }
 
@@ -207,7 +207,7 @@
         }
 
             .total-section .note-text {
-                font-size: 12px;
+                font-size: 13px;
                 text-align: right;
                 padding: 6px;
             }
@@ -223,7 +223,7 @@
 
             .total-section .total-label {
                 font-weight: bold;
-                font-size: 20px;
+                font-size: 22px;
                 text-align: center;
                 min-width: 75px;
                 padding: 6px;
@@ -242,7 +242,7 @@
             grid-template-columns: 1fr 1fr 1fr 1fr;
             gap: 8px;
             text-align: center;
-            font-size: 11px;
+            font-size: 12px;
             padding: 10px 0;
             margin: 0 12mm 8mm 12mm;
             border-top: 2px solid #000;
@@ -255,13 +255,13 @@
         .sig-title {
             font-weight: bold;
             margin-bottom: 20px;
-            font-size: 13px;
+            font-size: 14px;
             text-decoration: underline;
         }
 
         .sig-field {
             margin: 12px 0;
-            font-size: 11px;
+            font-size: 12px;
         }
 
         .page-info {
@@ -433,30 +433,63 @@
                         </div>
                     </div>
 
-                    <div class="signatures-wrapper">
-                        <div class="signatures">
-                            <div class="sig-box">
-                                <div class="sig-title">استلام</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مسؤول توالف</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مسؤول بقالة</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مدير السوق</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
+                    @* ✅ عرض التوقيعات بناءً على المستخدم والمستودع *@
+                    @if (ViewBag.UserBranchId == "990" && Model.StoreNo != "17")
+                    {
+                        <!-- توقيعات المستودعات -->
+                        <div class="signatures-wrapper">
+                            <div class="signatures">
+                                <div class="sig-box">
+                                    <div class="sig-title">خازن المستودع</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مندوب الشركة</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مكتب الجرد</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مدير السوق</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <!-- التوقيعات الافتراضية للأسواق -->
+                        <div class="signatures-wrapper">
+                            <div class="signatures">
+                                <div class="sig-box">
+                                    <div class="sig-title">استلام</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مسؤول توالف</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مسؤول بقالة</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مدير السوق</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
                 }
                 else
                 {
@@ -471,30 +504,63 @@
                         </div>
                     </div>
 
-                    <div class="signatures-wrapper">
-                        <div class="signatures">
-                            <div class="sig-box">
-                                <div class="sig-title">استلام</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مسؤول توالف</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مسؤول بقالة</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
-                            </div>
-                            <div class="sig-box">
-                                <div class="sig-title">مدير السوق</div>
-                                <div class="sig-field">الاسم:</div>
-                                <div class="sig-field">التوقيع:</div>
+                    @* ✅ عرض التوقيعات بناءً على المستخدم والمستودع *@
+                    @if (ViewBag.UserBranchId == "990" && Model.StoreNo != "17")
+                    {
+                        <!-- توقيعات المستودعات -->
+                        <div class="signatures-wrapper">
+                            <div class="signatures">
+                                <div class="sig-box">
+                                    <div class="sig-title">خازن المستودع</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مندوب الشركة</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مكتب الجرد</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مدير السوق</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <!-- التوقيعات الافتراضية للأسواق -->
+                        <div class="signatures-wrapper">
+                            <div class="signatures">
+                                <div class="sig-box">
+                                    <div class="sig-title">استلام</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مسؤول توالف</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مسؤول بقالة</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="sig-title">مدير السوق</div>
+                                    <div class="sig-field">الاسم:</div>
+                                    <div class="sig-field">التوقيع:</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
                 }
 
                 <div class="page-info">

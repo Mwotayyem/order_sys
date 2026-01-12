@@ -1,0 +1,130 @@
+@model MCE_Electronic_Orders.Models.UserRolesViewModel
+@{
+    ViewData["Title"] = "إدارة صلاحيات المستخدم";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-shield"></i>
+                        إدارة صلاحيات المستخدم: <strong>@Model.UserName</strong>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- رسائل النجاح والخطأ -->
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-arrow-right"></i> العودة لقائمة المستخدمين
+                        </a>
+                    </div>
+
+                    @if (Model.UserRoles.Count == 0)
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            لا توجد صلاحيات مسندة لهذا المستخدم حالياً
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover" id="rolesTable">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th style="width: 5%">#</th>
+                                        <th style="width: 30%">اسم الصلاحية (Role Name)</th>
+                                        <th style="width: 50%">الشاشات المتاحة</th>
+                                        <th style="width: 15%" class="text-center">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        int counter = 1;
+                                    }
+                                    @foreach (var role in Model.UserRoles)
+                                    {
+                                        <tr>
+                                            <td class="text-center">@counter</td>
+                                            <td><code>@role.RoleName</code></td>
+                                            <td>@role.ScreenName</td>
+                                            <td class="text-center">
+                                                <form asp-action="RemoveUserRole" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@Model.UserId" />
+                                                    <input type="hidden" name="roleName" value="@role.RoleName" />
+                                                    <button type="submit" 
+                                                            class="btn btn-sm btn-danger"
+                                                            onclick="return confirm('هل أنت متأكد من إزالة الصلاحية \'@role.RoleName\' من المستخدم \'@Model.UserName\'؟');">
+                                                        <i class="fas fa-trash"></i> إزالة
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        counter++;
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>تنبيه:</strong> إزالة الصلاحية ستمنع المستخدم من الوصول للشاشات المرتبطة بها فوراً.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    #rolesTable tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    code {
+        background-color: #e9ecef;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 0.9em;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // تأكيد إضافي عند الحذف
+        $('form[asp-action="RemoveUserRole"]').on('submit', function(e) {
+            var roleName = $(this).find('input[name="roleName"]').val();
+            if (!confirm('تأكيد نهائي: سيتم إزالة الصلاحية "' + roleName + '" من هذا المستخدم. هل تريد المتابعة؟')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    </script>
+}
