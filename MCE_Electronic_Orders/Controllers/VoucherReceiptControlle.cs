@@ -1505,10 +1505,10 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             }
             else
             {
-                // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
+                 // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
                 // لكن الأفضل عرض رسالة
-                 ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
-                 return View("Error");
+                 //ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                 return View("Error", new ErrorViewModel { Message = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}." });
             }
 
             // تحديد السنة الحالية تلقائياً
