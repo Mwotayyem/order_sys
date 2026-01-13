@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "COPONS,admin")]
     public class CharityCardQueryController : Controller
     {
         private readonly IConfiguration _configuration;

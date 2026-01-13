@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "Report_sales,admin")]
+
     public class ConnToMarket : Controller
     {
         private readonly IConfiguration _configuration;

@@ -1490,7 +1490,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         /////////////////////////////////شاشة كرت المادة////////////////////////////
 
-        public async Task<IActionResult> TransferVouchers(DateTime? startDate, DateTime? endDate)
+        public async Task<IActionResult> TransferVouchers()
         {
             // ✅ تهيئة الاتصال الديناميكي
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -1511,21 +1511,23 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                  return View("Error");
             }
 
-            if (!startDate.HasValue) startDate = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
-            if (!endDate.HasValue) endDate = DateTime.Now;
+            // تحديد السنة الحالية تلقائياً
+            int year = DateTime.Now.Year;
+            DateTime startDate = new DateTime(year, 1, 1);
+            DateTime endDate = new DateTime(year, 12, 31);
+            
+            // تحويل رقم الفرع إلى integer
+            int currentBranchNo = 0;
+            int.TryParse(branchId, out currentBranchNo);
 
-            ViewBag.StartDate = startDate.Value;
-            ViewBag.EndDate = endDate.Value;
-
-            DataTable dt = LoadVoucherData(startDate.Value, endDate.Value);
+            DataTable dt = LoadVoucherData(startDate, endDate, currentBranchNo);
             return View(dt);
         }
 
-        private DataTable LoadVoucherData(DateTime startDate, DateTime endDate)
+        private DataTable LoadVoucherData(DateTime startDate, DateTime endDate, int branchNo)
         {
             DataTable dt = new DataTable();
-            int branchNo = 4; // ثابت حالياً
-
+            
             string sql = @"
                 SELECT 
                     T.VCHT_SERIAL,
@@ -1648,6 +1650,33 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             return ds;
         }
 
+
+
+        // BULK PRINT
+        [HttpPost]
+        public IActionResult PrintMultiple(List<int> selectedSerials, string type, int year, int branchNo)
+        {
+            if (selectedSerials == null || selectedSerials.Count == 0)
+            {
+                // إذا لم يتم اختيار أي شيء، ارجع للصفحة السابقة
+                return RedirectToAction("TransferVouchers");
+            }
+
+            List<DataSet> vouchers = new List<DataSet>();
+
+            foreach (var serial in selectedSerials)
+            {
+                DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
+                if (ds != null && ds.Tables[0].Rows.Count > 0)
+                {
+                    vouchers.Add(ds);
+                }
+            }
+
+            if (vouchers.Count == 0) return NotFound();
+
+            return View("PrintMultiple", vouchers);
+        }
 
     }
 }

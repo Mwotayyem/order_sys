@@ -429,7 +429,7 @@
                                     <!-- الفواتير المستلمة -->
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ReceiptVoucher">الفواتير المستلمة</a>
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="TransferVouchers">صرف للاقسام </a>
                                     }
                                 </div>
                             </li>
