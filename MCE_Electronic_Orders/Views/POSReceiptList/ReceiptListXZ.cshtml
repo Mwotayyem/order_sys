@@ -1,0 +1,130 @@
+@model System.Data.DataTable
+@{
+    ViewData["Title"] = "تقارير حركة الصندوق (POS XZ Reports)";
+    var posList = ViewBag.POSList as List<SelectListItem>;
+    var cashierList = ViewBag.Cashiers as List<SelectListItem>;
+    var startDate = ViewBag.StartDate as DateTime?;
+    var endDate = ViewBag.EndDate as DateTime?;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-dark text-white">
+                <i class="fas fa-search"></i> بحث تقارير X/Z
+            </div>
+            <div class="card-body">
+                <form asp-action="ReceiptListXZ" method="get">
+                    <input type="hidden" name="performSearch" value="true" />
+                    <div class="row g-3">
+                        <!-- Date Range -->
+                        <div class="col-md-3">
+                            <label class="form-label">من تاريخ (From)</label>
+                            <input type="date" name="startDate" class="form-control" value="@(startDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">إلى تاريخ (To)</label>
+                            <input type="date" name="endDate" class="form-control" value="@(endDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+
+                         <!-- Receipt No Range -->
+                        <div class="col-md-3">
+                            <label class="form-label">رقم التقرير من (Serial From)</label>
+                            <input type="text" name="receiptNo1" class="form-control" placeholder="1" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">رقم التقرير إلى (Serial To)</label>
+                            <input type="text" name="receiptNo2" class="form-control" placeholder="999999" />
+                        </div>
+
+                        <!-- Filters -->
+                         <div class="col-md-3">
+                            <label class="form-label">نقطة البيع (POS)</label>
+                            <select name="posNos" class="form-select" asp-items="posList" multiple>
+                            </select>
+                            <small class="text-muted">اضغط Ctrl للاختيار المتعدد</small>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">الكاشير (Cashier)</label>
+                            <select name="cashierIds" class="form-select" asp-items="cashierList" multiple>
+                            </select>
+                        </div>
+                         <div class="col-md-3">
+                            <label class="form-label">نوع التقرير (Type)</label>
+                            <select name="reportType" class="form-select">
+                                <option value="">الكل (All)</option>
+                                <option value="X">تقرير X</option>
+                                <option value="Z">تقرير Z</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 text-center mt-4">
+                            <button type="submit" class="btn btn-primary px-5"><i class="fas fa-search"></i> بحث (Search)</button>
+                            <button type="submit" formaction="@Url.Action("PrintDetailedList")" formtarget="_blank" class="btn btn-success px-5 ms-2">
+                                <i class="fas fa-print"></i> طباعة كشف تفصيلي
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="col-12">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>نوع التقرير</th>
+                        <th>رقم التقرير (Serial)</th>
+                        <th>التاريخ</th>
+                        <th>الوقت</th>
+                        <th>POS</th>
+                        <th>الكاشير</th>
+                        <th>مبيعات النقد</th>
+                        <th>إجمالي المبيعات</th>
+                        <th>طباعة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Rows.Count > 0)
+                    {
+                        foreach (System.Data.DataRow row in Model.Rows)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge @(row["XZ_TYPE"].ToString() == "Z" ? "bg-danger" : "bg-warning text-dark")">
+                                        @row["XZ_TYPE"]
+                                    </span>
+                                </td>
+                                <td>@row["XZ_SERIAL"]</td>
+                                <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
+                                <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("HH:mm:ss")</td>
+                                <td>@row["XZ_POSNO"]</td>
+                                <td>@row["USR_NAME"] (@row["XZ_CASHEIR"])</td>
+                                <td>@Convert.ToDecimal(row["XZ_CASHSALES"]).ToString("N3")</td>
+                                <td>@Convert.ToDecimal(row["XZ_SALESAMOUNT"]).ToString("N3")</td>
+                                <td class="text-center">
+                                    <a class="btn btn-primary btn-sm" target="_blank"
+                                       asp-action="PrintXZ"
+                                       asp-route-branchNo="@row["XZ_BRANCHNO"]"
+                                       asp-route-year="@row["XZ_YEAR"]"
+                                       asp-route-serial="@row["XZ_SERIAL"]">
+                                       <i class="fas fa-print"></i> طباعة
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">لا توجد بيانات للعرض</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

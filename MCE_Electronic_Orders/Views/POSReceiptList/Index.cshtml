@@ -1,0 +1,169 @@
+@model System.Data.DataTable
+@{
+    ViewData["Title"] = "POS Receipt List (قائمة فواتير الكاشير)";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-dark text-white">
+                <i class="fas fa-search"></i> بحث الفواتير
+            </div>
+            <div class="card-body">
+                <form asp-action="Search" method="post">
+                    <div class="row g-3">
+                        <!-- Date Range -->
+                        <div class="col-md-3">
+                            <label class="form-label">من تاريخ (From Date)</label>
+                            <input type="date" name="startDate" class="form-control" value="@(ViewBag.StartDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">إلى تاريخ (To Date)</label>
+                            <input type="date" name="endDate" class="form-control" value="@(ViewBag.EndDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+
+                        <!-- Receipt No Range -->
+                        <div class="col-md-3">
+                            <label class="form-label">رقم الإيصال من (From No)</label>
+                            <input type="text" name="receiptNo1" class="form-control" placeholder="1" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">رقم الإيصال إلى (To No)</label>
+                            <input type="text" name="receiptNo2" class="form-control" placeholder="999999" />
+                        </div>
+                        
+                        <!-- Net Value Range -->
+                        <div class="col-md-3">
+                            <label class="form-label">القيمة من (From Value)</label>
+                            <input type="text" name="netValue1" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">القيمة إلى (To Value)</label>
+                            <input type="text" name="netValue2" class="form-control" />
+                        </div>
+
+                        <!-- Item / Barcode -->
+                        <div class="col-md-3">
+                            <label class="form-label">رمز الصنف (Item Code)</label>
+                            <input type="text" name="itemCode" class="form-control" />
+                        </div>
+                         <div class="col-md-3">
+                            <label class="form-label">الباركود (Barcode)</label>
+                            <input type="text" name="barcode" class="form-control" />
+                        </div>
+
+                        <!-- Status Checkboxes -->
+                        <div class="col-md-12">
+                            <label class="form-label d-block fw-bold">حالة الفاتورة (Status):</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="checkNew" value="true" id="chkNew" checked>
+                                <label class="form-check-label" for="chkNew">جديد (New)</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="checkUpdate" value="true" id="chkUpd">
+                                <label class="form-check-label" for="chkUpd">معدل (Updated)</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="checkCancel" value="true" id="chkCan">
+                                <label class="form-check-label" for="chkCan">ملغي (Cancelled)</label>
+                            </div>
+                        </div>
+
+                        <!-- Payment & Type Filters -->
+                         <div class="col-md-6">
+                            <label class="form-label d-block fw-bold">طريقة الدفع (Payment):</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="hasVisa" value="true" id="chkVisa">
+                                <label class="form-check-label" for="chkVisa">يوجد فيزا (Has Visa)</label>
+                            </div>
+                             <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="hasCoupon" value="true" id="chkCpn">
+                                <label class="form-check-label" for="chkCpn">يوجد كوبون (Has Coupon)</label>
+                            </div>
+                             <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="hasDiscount" value="true" id="chkDisc">
+                                <label class="form-check-label" for="chkDisc">يوجد خصم (Has Discount)</label>
+                            </div>
+                        </div>
+
+                         <div class="col-md-6">
+                            <label class="form-label d-block fw-bold">نوع العميل (Customer Type):</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custNormal" value="true" id="ctNorm" checked>
+                                <label class="form-check-label" for="ctNorm">عادي (Normal)</label>
+                            </div>
+                             <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custTalbat" value="true" id="ctTalb">
+                                <label class="form-check-label" for="ctTalb">طلبات (Talbat)</label>
+                            </div>
+                             <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custDept" value="true" id="ctDept">
+                                <label class="form-check-label" for="ctDept">أقسام (Dept)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 text-center mt-4">
+                            <button type="submit" class="btn btn-primary px-5"><i class="fas fa-search"></i> بحث (Search)</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="col-12">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>الفرع</th>
+                        <th>الكاشير (POS)</th>
+                        <th>رقم الإيصال</th>
+                        <th>التاريخ</th>
+                        <th>الوقت</th>
+                        <th>القيمة الصافية</th>
+                        <th>الحالة</th>
+                        <th>العميل</th>
+                        <th>طباعة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Rows.Count > 0)
+                    {
+                        foreach (System.Data.DataRow row in Model.Rows)
+                        {
+                            <tr>
+                                <td>@row["BranchNo"]</td>
+                                <td>@row["POSNO"]</td>
+                                <td>@row["RECEIPTno"]</td>
+                                <td>@Convert.ToDateTime(row["RECEIPT_DATE"]).ToString("dd/MM/yyyy")</td>
+                                <td>@row["RECEIPT_TIME"]</td>
+                                <td>@Convert.ToDecimal(row["NETVALUE"]).ToString("N3")</td>
+                                <td>@row["STATUS_DESC"]</td>
+                                <td>@row["CLIENT_NAME"]</td>
+                                <td class="text-center">
+                                    <a class="btn btn-primary" target="_blank"
+                                       style="font-weight: bold;"
+                                       asp-action="PrintSlip"
+                                       asp-route-branchNo="@row["BranchNo"]"
+                                       asp-route-year="@row["CURYear"]"
+                                       asp-route-posNo="@row["POSNO"]"
+                                       asp-route-receiptNo="@row["RECEIPTno"]">
+                                       <i class="fas fa-print"></i> طباعة الفاتورة
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">لا توجد بيانات للعرض (No Data Found)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
