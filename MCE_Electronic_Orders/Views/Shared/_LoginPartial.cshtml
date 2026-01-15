@@ -458,6 +458,10 @@
                                     {
                                         <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="ReceiptListXZ">   x/z تقرير  </a>
                                     }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="XZClosePost">   اغلاق المبيعات   </a>
+                                    }
                                 
 
                                 </div>
