@@ -43,5 +43,10 @@ namespace MCE_Electronic_Orders.Models.CharityCard
         public string ReportType { get; set; }
 
         public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+        
+        /// <summary>
+        /// قائمة الشركات للقائمة المنسدلة
+        /// </summary>
+        public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Companies { get; set; } = new System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
     }
 }

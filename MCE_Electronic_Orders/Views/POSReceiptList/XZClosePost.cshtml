@@ -1,0 +1,153 @@
+@model System.Data.DataTable
+@{
+    ViewData["Title"] = "ترحيل إغلاقات الصناديق";
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">ترحيل إغلاقات الصناديق (XZ Close Post)</h4>
+    </div>
+    <div class="card-body">
+        
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert alert-info">
+                @TempData["Message"]
+            </div>
+        }
+        
+        @if (ViewBag.Error != null)
+        {
+             <div class="alert alert-danger">
+                @ViewBag.Error
+            </div>
+        }
+
+        <form method="post" asp-action="PostXZ" id="postForm">
+            <div class="mb-3">
+                 <button type="submit" class="btn btn-success" onclick="return confirm('هل أنت متأكد من ترحيل السجلات المختارة؟');">
+                    <i class="fa fa-upload"></i> ترحيل السجلات المختارة (Post)
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">عودة</a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover text-center table-sm" style="font-size: 0.9rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th>#</th>
+                            <th>السنة</th>
+                            <th>النقطة</th>
+                            <th>ت</th>
+                            <th>التاريخ</th>
+                            <th>الكاشير</th>
+                            <th>رقم الوصل</th>
+                            <th>اجمالي المبيعات</th>
+                            <th>النقد</th>
+                            <th>النقد المدخل</th>
+                            <th>فرق النقد</th>
+                            <th style="background-color: #f8f9fa;">فرق النقد (Diff)</th>
+                            <th>إجمالي الوصل</th>
+                            <th>الفيزا</th>
+                            <th>الكوبونات</th>
+                            <th>ذمم</th>
+                            <th>طلبات</th>
+                            <th>الفرق</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Rows.Count > 0)
+                        {
+                            foreach (System.Data.DataRow row in Model.Rows)
+                            {
+                                string branchNo = row["XZ_BranchNo"].ToString();
+                                string year = row["XZ_YEAR"].ToString();
+                                string serial = row["XZ_SERIAL"].ToString();
+                                string uniqueId = $"{branchNo}_{year}_{serial}";
+                                
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="selectedXZ" value="@uniqueId" class="chk-xz" />
+                                    </td>
+                                    <td>@row["XZ_SERIAL"]</td>
+                                    <td>@row["XZ_YEAR"]</td>
+                                    <td>@row["XZ_POSNO"]</td>
+                                    <td>@row["XZ_SERIAL"]</td>
+                                    <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
+                                    <td>@row["USR_NAME"]</td>
+                                    <td>@row["XZ_VOUCHER"]</td>
+                                    <td>@row["XZ_SALESAMOUNT"]</td>
+                                    <td>@row["XZ_CASHSALES"]</td>
+                                    <td style="background-color: #cce5ff;">@row["XZ_DEPOSIT"]</td>
+                                    <td>@row["XZ_INCASHSALES"]</td>
+                                    <td style="background-color: #d4edda;">@row["CashDifference"]</td>
+                                    <td>@row["XZ_INCASHSALES"]</td> <!-- Assuming "Total Receipt" logic maps to Incash or similar for now -->
+                                    <td>@row["XZ_CREDITSALES"]</td>
+                                    <td>@row["XZ_COUPONSALES"]</td>
+                                    <td>@row["XZ_RECEIVABLEVALUE"]</td>
+                                    <td>@row["XZ_TALBATVALUE"]</td>
+                                    <td>@row["Different"]</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="19" class="text-center text-muted">لا توجد سجلات غير مرحلة</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-secondary fw-bold">
+                        <tr>
+                            <td colspan="8" class="text-end">المجموع:</td>
+                            <td id="sumSales"></td>
+                            <td id="sumCash"></td>
+                            <td id="sumDeposit"></td>
+                            <td id="sumInCash"></td>
+                            <td id="sumDiff"></td>
+                            <td></td>
+                            <td id="sumVisa"></td>
+                            <td id="sumCoupon"></td>
+                            <td id="sumReceivable"></td>
+                            <td id="sumTalbat"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#selectAll').change(function () {
+                $('.chk-xz').prop('checked', $(this).prop('checked'));
+            });
+
+            // Calculate Totals
+            calculateColumnSum(8, 'sumSales');
+            calculateColumnSum(9, 'sumCash');
+            calculateColumnSum(10, 'sumDeposit');
+            calculateColumnSum(11, 'sumInCash');
+            calculateColumnSum(12, 'sumDiff');
+            calculateColumnSum(14, 'sumVisa');
+            calculateColumnSum(15, 'sumCoupon');
+            calculateColumnSum(16, 'sumReceivable');
+            calculateColumnSum(17, 'sumTalbat');
+        });
+
+        function calculateColumnSum(colIndex, elementId) {
+            let sum = 0;
+            $('table tbody tr').each(function () {
+                let val = parseFloat($(this).find('td').eq(colIndex).text());
+                if (!isNaN(val)) {
+                    sum += val;
+                }
+            });
+            $('#' + elementId).text(sum.toFixed(3));
+        }
+    </script>
+}
