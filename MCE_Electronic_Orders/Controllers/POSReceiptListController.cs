@@ -851,12 +851,23 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> PostXZ(List<string> selectedXZ)
+        [RequestFormLimits(ValueCountLimit = int.MaxValue)]
+        public async Task<IActionResult> PostXZ()
         {
             await SetupDynamicConnectionAsync();
             
             int postedCount = 0;
             string lastError = "";
+
+            // استخراج القيم المختارة يدوياً من النموذج
+            if (!Request.HasFormContentType)
+            {
+                 TempData["Message"] = "❌ لم يتم إرسال نموذج بيانات صحيح";
+                 return RedirectToAction("XZClosePost");
+            }
+
+            var form = Request.Form;
+            var selectedXZ = form["selectedXZ"].ToList();
 
             if (selectedXZ == null || !selectedXZ.Any())
             {
@@ -867,7 +878,7 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 using (OracleConnection srcConn = new OracleConnection(_dynamicConnOrion)) // Local Market DB
-                using (OracleConnection destConn = new OracleConnection(_connCommdiv)) // Central DB (ARMYINV)
+                using (OracleConnection destConn = new OracleConnection(_connCommdiv)) // Central DB (Used to be ARMYINV, now ORION per user)
                 {
                     srcConn.Open();
                     destConn.Open();
@@ -882,8 +893,33 @@ namespace MCE_Electronic_Orders.Controllers
                         int year = int.Parse(parts[1]);
                         int serial = int.Parse(parts[2]);
 
-                        // 1. Fetch full XZ record from Source
-                        string fetchSql = "SELECT * FROM ORION.IN_POSXZ WHERE XZ_BranchNo=:br AND XZ_YEAR=:yr AND XZ_SERIAL=:ser";
+                        // 0. Update Source with User Input (Voucher & Cash)
+                        // Retrieve values using the key directly from the form collection
+                        string voucherNo = form[$"voucherNos[{xzKey}]"];
+                        string cashInput = form[$"enteredCash[{xzKey}]"];
+                        decimal cashValue = 0;
+                        decimal.TryParse(cashInput, out cashValue);
+
+                        // Update XZ_VOUCHER and XZ_DEPOSIT (Entered Cash) in source and mark as CLOSED (Local)
+                        string updateSourceInputSql = @"
+                            UPDATE ORION.IN_POSXZ 
+                            SET XZ_VOUCHER = :voucher, 
+                                XZ_DEPOSIT = :cash,
+                                XZ_ISCLOSE = 1
+                            WHERE XZ_BranchNo=:br AND XZ_YEAR=:yr AND XZ_SERIAL=:ser";
+
+                        using (var cmd = new OracleCommand(updateSourceInputSql, srcConn))
+                        {
+                            cmd.Parameters.Add("voucher", voucherNo);
+                            cmd.Parameters.Add("cash", cashValue);
+                            cmd.Parameters.Add("br", branchNo);
+                            cmd.Parameters.Add("yr", year);
+                            cmd.Parameters.Add("ser", serial);
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        // 1. Fetch full XZ record from Source (Now it has updated values)
+                         string fetchSql = "SELECT * FROM ORION.IN_POSXZ WHERE XZ_BranchNo=:br AND XZ_YEAR=:yr AND XZ_SERIAL=:ser";
                         DataTable xzData = new DataTable();
                         using (var cmd = new OracleCommand(fetchSql, srcConn))
                         {
@@ -897,10 +933,9 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             DataRow row = xzData.Rows[0];
                             
-                            // 2. Insert into Destination (ARMYINV.IN_POSXZ)
-                            // Assuming identical schema in ARMYINV
+                            // 2. Insert into Destination (ORION.IN_POSXZ - Correct Table per User)
                             string insertSql = @"
-                                INSERT INTO ARMYINV.IN_POSXZ (
+                                INSERT INTO ORION.IN_POSXZ (
                                     XZ_BRANCHNO, XZ_POSNO, XZ_YEAR, XZ_SERIAL, XZ_DATE, XZ_FROMTIME, XZ_TOTIME, XZ_CASHEIR, 
                                     XZ_SalesAmount, XZ_ReturnAmount, XZ_CASHSALES, XZ_INCASHSALES, XZ_CREDITSALES, 
                                     XZ_INCREDITSALES, XZ_COUPONSALES, XZ_INCOUPONSALES, XZ_DISCOUNTVALUE, XZ_VOUCHER, 
@@ -918,9 +953,9 @@ namespace MCE_Electronic_Orders.Controllers
                                 cmd.Parameters.Add("p2", row["XZ_POSNO"]);
                                 cmd.Parameters.Add("p3", row["XZ_YEAR"]);
                                 cmd.Parameters.Add("p4", row["XZ_SERIAL"]);
-                                cmd.Parameters.Add("p5", row["XZ_DATE"]); // Date
-                                cmd.Parameters.Add("p6", row["XZ_FROMTIME"]); // Time/Date
-                                cmd.Parameters.Add("p7", row["XZ_TOTIME"]); // Time/Date
+                                cmd.Parameters.Add("p5", row["XZ_DATE"]); 
+                                cmd.Parameters.Add("p6", row["XZ_FROMTIME"]); 
+                                cmd.Parameters.Add("p7", row["XZ_TOTIME"]); 
                                 cmd.Parameters.Add("p8", row["XZ_CASHEIR"]);
                                 cmd.Parameters.Add("p9", row["XZ_SalesAmount"]);
                                 cmd.Parameters.Add("p10", row["XZ_ReturnAmount"]);
@@ -937,7 +972,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 cmd.Parameters.Add("p21", row["XZ_CreatedDate"]); // Date
                                 cmd.Parameters.Add("p22", row["XZ_TYPE"]);
                                 
-                                try { cmd.ExecuteNonQuery(); } catch {} // Ignore duplicate PK errors if re-running
+                                try { cmd.ExecuteNonQuery(); } catch {} 
                             }
 
                             // 3. Update Source as Posted
@@ -953,90 +988,9 @@ namespace MCE_Electronic_Orders.Controllers
                             postedCount++;
                         }
                     }
-
-                    // 4. Process Daily Sales (Logic from Legacy)
-                    // Transfer Unposted Receipts summaries to ARMYINV.DAILY_SALES
-                    // Only records older than "Yesterday" (Legacy logic uses sysdate - 1 sec? or similar cutoff)
-                    // Legacy: H.CREATED_DATE < To_date(...)
-                    
-                    string cutoffDateSql = "SELECT TO_CHAR(Trunc(sysdate) - INTERVAL '1' SECOND,'dd/MM/yyyy hh24:mi:ss') FROM dual";
-                    string cutoffDateStr = "";
-                    using (var cmd = new OracleCommand(cutoffDateSql, srcConn))
-                    {
-                         cutoffDateStr = cmd.ExecuteScalar()?.ToString();
-                    }
-
-                    if (!string.IsNullOrEmpty(cutoffDateStr)) 
-                    {
-                        string dailySalesSql = $@"
-                            SELECT 
-                                H.BRANCHNO, H.CURYEAR,
-                                TO_CHAR(H.CREATED_DATE, 'MM') AS Smonth,
-                                TO_CHAR(H.CREATED_DATE, 'dd/MM/yyyy') AS Sdate,
-                                D.ITEMNO AS ItemID,
-                                DECODE(SUBSTR(D.BARCODE, 1, 2), '99', SUBSTR(D.BARCODE, 1, 7), D.BARCODE) AS Itemcode,
-                                D.ITEMSHORTNAME AS ItemDesc,
-                                D.ITEMPRICE AS Price,
-                                SUM(D.ITEMQTY) AS QTY,
-                                SUM(D.ITEMQTY * D.ITEMPRICE) AS Total
-                            FROM ORION.IN_POSRECEIPT H 
-                            INNER JOIN ORION.IN_POSRECEIPTDTL D 
-                                ON H.POSNO = D.POSNO AND H.RECEIPTNO = D.RECEIPTNO AND H.CURYEAR = D.CURYEAR AND H.BRANCHNO = D.BRANCHNO
-                            WHERE H.ISTRANS = 0 
-                            AND H.CREATED_DATE < TO_DATE('{cutoffDateStr}','dd/mm/yyyy HH24:mi:ss')
-                            GROUP BY D.ITEMNO, D.BARCODE, D.ITEMSHORTNAME, D.ITEMPRICE, H.BRANCHNO, H.CURYEAR, TO_CHAR(H.CREATED_DATE,'MM'), TO_CHAR(H.CREATED_DATE,'dd/MM/yyyy')";
-
-                        DataTable dailySalesDt = new DataTable();
-                        using (var cmd = new OracleCommand(dailySalesSql, srcConn))
-                        {
-                            new OracleDataAdapter(cmd).Fill(dailySalesDt);
-                        }
-
-                        if (dailySalesDt.Rows.Count > 0)
-                        {
-                            string insertDailySql = @"
-                                INSERT INTO ARMYINV.DAILY_SALES (
-                                    BRANCHNO, CURYEAR, SMONTH, SDATE, ITEMID, ITEMCODE, ITEMDESC, PRICE, QTY, TOTAL
-                                ) VALUES (
-                                    :p1, :p2, :p3, :p4, :p5, :p6, :p7, :p8, :p9, :p10
-                                )";
-
-                            using (var cmd = new OracleCommand(insertDailySql, destConn))
-                            {
-                                cmd.BindByName = true; 
-                                foreach (DataRow row in dailySalesDt.Rows)
-                                {
-                                    cmd.Parameters.Clear();
-                                    cmd.Parameters.Add("p1", row["BRANCHNO"]);
-                                    cmd.Parameters.Add("p2", row["CURYEAR"]);
-                                    cmd.Parameters.Add("p3", row["Smonth"]);
-                                    cmd.Parameters.Add("p4", OracleDbType.Date).Value = DateTime.ParseExact(row["Sdate"].ToString(), "dd/MM/yyyy", null);
-                                    cmd.Parameters.Add("p5", row["ItemID"]);
-                                    cmd.Parameters.Add("p6", row["Itemcode"]);
-                                    cmd.Parameters.Add("p7", row["ItemDesc"]);
-                                    cmd.Parameters.Add("p8", row["Price"]);
-                                    cmd.Parameters.Add("p9", row["QTY"]);
-                                    cmd.Parameters.Add("p10", row["Total"]);
-                                    try { cmd.ExecuteNonQuery(); } catch {}
-                                }
-                            }
-
-                            // Update Source ISTRANS = 1
-                            string updateTransSql = $@"
-                                UPDATE ORION.IN_POSRECEIPT 
-                                SET ISTRANS = 1 
-                                WHERE ISTRANS = 0 
-                                AND CREATED_DATE < TO_DATE('{cutoffDateStr}','dd/mm/yyyy HH24:mi:ss')";
-                            
-                            using (var cmd = new OracleCommand(updateTransSql, srcConn))
-                            {
-                                cmd.ExecuteNonQuery();
-                            }
-                        }
-                    }
                 }
                 
-                TempData["Message"] = $"✅ تم الترحيل بنجاح. عدد التقارير المرحلة: {postedCount}";
+                TempData["Message"] = $"✅ تم إغلاق الصناديق وترحيلها بنجاح. عدد السجلات: {postedCount}";
             }
             catch (Exception ex)
             {

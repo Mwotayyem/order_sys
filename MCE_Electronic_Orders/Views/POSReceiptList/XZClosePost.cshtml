@@ -35,7 +35,9 @@
                 <table class="table table-bordered table-striped table-hover text-center table-sm" style="font-size: 0.9rem;">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 40px;">#</th>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAll" />
+                            </th>
                             <th>#</th>
                             <th>السنة</th>
                             <th>النقطة</th>
@@ -76,10 +78,14 @@
                                     <td>@row["XZ_SERIAL"]</td>
                                     <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
                                     <td>@row["USR_NAME"]</td>
-                                    <td>@row["XZ_VOUCHER"]</td>
+                                    <td>
+                                        <input type="text" name="voucherNos[@uniqueId]" value="@row["XZ_VOUCHER"]" class="form-control form-control-sm text-center" style="min-width: 80px;" />
+                                    </td>
                                     <td>@row["XZ_SALESAMOUNT"]</td>
                                     <td>@row["XZ_CASHSALES"]</td>
-                                    <td style="background-color: #cce5ff;">@row["XZ_DEPOSIT"]</td>
+                                    <td style="background-color: #cce5ff;">
+                                        <input type="number" step="0.001" name="enteredCash[@uniqueId]" value="@row["XZ_DEPOSIT"]" class="form-control form-control-sm text-center" style="min-width: 80px;" />
+                                    </td>
                                     <td>@row["XZ_INCASHSALES"]</td>
                                     <td style="background-color: #d4edda;">@row["CashDifference"]</td>
                                     <td>@row["XZ_INCASHSALES"]</td> <!-- Assuming "Total Receipt" logic maps to Incash or similar for now -->

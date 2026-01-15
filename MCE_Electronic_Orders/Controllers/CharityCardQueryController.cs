@@ -1508,9 +1508,9 @@ namespace MCE_Electronic_Orders.Controllers
 
                             worksheet.Cell(1, 1).Value = "اسم السوق";
                             worksheet.Cell(1, 2).Value = "رقم الدفتر";
-                            worksheet.Cell(1, 3).Value = "تاريخ الدفتر";
+                            worksheet.Cell(1, 3).Value = "تاريخ الكتاب";
                             worksheet.Cell(1, 4).Value = "اسم الشركة";
-                            worksheet.Cell(1, 5).Value = "رقم الدفعة";
+                            worksheet.Cell(1, 5).Value = "رقم الكتاب";
                             worksheet.Cell(1, 6).Value = "قيمة الفئة";
                             worksheet.Cell(1, 7).Value = "العدد";
                             worksheet.Cell(1, 8).Value = "الإجمالي";
