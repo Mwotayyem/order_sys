@@ -81,7 +81,8 @@ namespace MCE_Electronic_Orders.Helpers
                 { "coupons_inquiry", "استعلام عن الكوبونات" },
                 { "Report_sales", "تقارير مبيعات" },
                 { "LATE_RECEIPTS", "الوصولات المتأخرة" },
-                { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" }
+                { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" },
+                { "top_selling_items_report", "المواد الأكثر مبيعاً" }
 
             };
         }

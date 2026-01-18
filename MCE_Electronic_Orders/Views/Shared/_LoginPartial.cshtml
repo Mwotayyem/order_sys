@@ -557,7 +557,7 @@
                         }
 
                         <!-- قائمة التقارير والاستعلامات -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("market_sales_inquiry") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("market_sales_inquiry") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS") || User.IsInRole("top_selling_items_report")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -637,6 +637,12 @@
                                     @if (User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index"> استعلامات بطاقات الخيرية  </a>
+                                    }
+                                    
+                                    <!-- المواد الأكثر مبيعاً -->
+                                    @if (User.IsInRole("top_selling_items_report") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSItemsSalesReport" asp-action="Index">المواد الأكثر مبيعاً</a>
                                     }
 
 

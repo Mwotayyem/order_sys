@@ -1,0 +1,353 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "تقرير مبيعات المواد - نقاط البيع";
+    var markets = (List<SelectListItem>)ViewBag.Markets ?? new List<SelectListItem>();
+}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> تقرير مبيعات المواد الاكثر مبيعاً
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- البحث والفلترة -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label for="branchSelect" class="form-label font-weight-bold">السوق:</label>
+                            <select id="branchSelect" class="form-control" required>
+                                <option value="">-- اختر السوق --</option>
+                                @foreach (var market in markets)
+                                {
+                                    <option value="@market.Value">@market.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="yearInput" class="form-label font-weight-bold">السنة:</label>
+                            <input type="number" id="yearInput" class="form-control" value="@ViewBag.CurrentYear" min="2000" max="2100" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="fromDateInput" class="form-label font-weight-bold">من التاريخ:</label>
+                            <input type="text" id="fromDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.FromDate" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="toDateInput" class="form-label font-weight-bold">إلى التاريخ:</label>
+                            <input type="text" id="toDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.ToDate" />
+                        </div>
+                    </div>
+
+                    <!-- الأزرار -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <button id="searchBtn" class="btn btn-primary">
+                                <i class="fas fa-search"></i> بحث
+                            </button>
+                            <button id="resetBtn" class="btn btn-secondary">
+                                <i class="fas fa-redo"></i> إعادة تعيين
+                            </button>
+                            <button id="exportBtn" class="btn btn-success" style="display:none;">
+                                <i class="fas fa-download"></i> تصدير Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- الجدول -->
+                    <div class="table-responsive">
+                        <table id="reportTable" class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>رقم المادة</th>
+                                    <th>اسم المادة</th>
+                                    <th>الباركود</th>
+                                    <th>إجمالي الكمية المباعة</th>
+                                    <th>عدد الفواتير</th>
+                                    <th>إجمالي المبيعات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ملخص الإحصائيات -->
+                    <div id="statisticsSummary" class="row mt-4" style="display:none;">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted">إجمالي الكمية المباعة</h6>
+                                    <h4 id="totalQty" class="text-primary">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted">إجمالي عدد الفواتير</h6>
+                                    <h4 id="totalReceipts" class="text-success">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted">إجمالي المبيعات</h6>
+                                    <h4 id="totalSales" class="text-info">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted">عدد المواد المختلفة</h6>
+                                    <h4 id="itemCount" class="text-warning">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="~/css/jquery-ui.min.css" />
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet" />
+
+<style>
+    /* تحسين نمط Tom Select */
+    .ts-control {
+        border-radius: 4px;
+        border: 1px solid #ced4da;
+        direction: rtl;
+    }
+    
+    .ts-control.focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+    
+    .ts-dropdown {
+        direction: rtl;
+    }
+    
+    .ts-dropdown-content {
+        direction: rtl;
+        text-align: right;
+    }
+    
+    .ts-control input {
+        direction: rtl;
+        text-align: right;
+    }
+</style>
+
+@section Scripts {
+    <script src="~/js/jquery-3.6.0.min.js"></script>
+    <script src="~/js/jquery-ui.min.js"></script>
+    <script src="~/js/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+
+    <script>
+            $(function () {
+            // تهيئة Tom Select للبحث في القائمة
+            new TomSelect('#branchSelect', {
+                create: false,
+                placeholder: 'اكتب للبحث عن السوق...',
+                allowEmptyOption: false,
+                searchField: ['text'],
+                maxOptions: null,
+                hideSelected: false
+            });
+
+            // تهيئة منتقي التاريخ
+            if ($.datepicker) {
+                $.datepicker.regional['ar'] = {
+                    closeText: "إغلاق",
+                    prevText: "&#x3C;السابق",
+                    nextText: "التالي&#x3E;",
+                    currentText: "اليوم",
+                    monthNames: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    monthNamesShort: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    dayNames: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+                    dayNamesShort: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
+                    dayNamesMin: ["ح", "ن", "ث", "ر", "خ", "ج", "س"],
+                    weekHeader: "أسبوع",
+                    dateFormat: "dd/mm/yy",  // غيّر من mm/dd/yy إلى dd/mm/yy
+                    firstDay: 0,
+                    isRTL: true,
+                    showMonthAfterYear: false,
+                    yearSuffix: ""
+                };
+                $.datepicker.setDefaults($.datepicker.regional['ar']);
+
+                $(".datepicker").datepicker({
+                    dateFormat: "dd/mm/yy",  // غيّر من mm/dd/yy إلى dd/mm/yy
+                    showOn: "both",
+                    buttonImageOnly: false
+                });
+            }
+        });
+
+        document.getElementById('searchBtn').addEventListener('click', function () {
+            const branchNo = document.getElementById('branchSelect').value;
+            const year = document.getElementById('yearInput').value;
+            let fromDate = document.getElementById('fromDateInput').value;
+            let toDate = document.getElementById('toDateInput').value;
+
+            if (!branchNo) {
+                alert('الرجاء اختيار السوق');
+                return;
+            }
+
+            if (!fromDate || !toDate) {
+                alert('الرجاء اختيار النطاق الزمني');
+                return;
+            }
+
+            // تحويل التاريخ إلى صيغة صحيحة MM/DD/YYYY
+            fromDate = formatDateForOracle(fromDate);
+            toDate = formatDateForOracle(toDate);
+
+            searchReport(branchNo, year, fromDate, toDate);
+        });
+
+              function formatDateForOracle(dateString) {
+            // التأكد من أن التاريخ بصيغة dd/mm/yyyy وتحويله إلى MM/DD/YYYY للإرسال
+            if (!dateString || dateString.trim() === '') {
+                return '';
+            }
+
+            const trimmed = dateString.trim();
+            const parts = trimmed.split('/');
+
+            if (parts.length !== 3) {
+                console.warn('Invalid date format:', dateString);
+                return trimmed;
+            }
+
+            let day = parts[0].padStart(2, '0');
+            let month = parts[1].padStart(2, '0');
+            let year = parts[2];
+
+            // إذا كان السنة 2 أرقام، تحويلها إلى 4 أرقام
+            if (year.length === 2) {
+                year = '20' + year;
+            }
+
+            // إرجاع بصيغة MM/DD/YYYY للـ Oracle
+            const result = month + '/' + day + '/' + year;
+            console.log('Formatted date:', dateString, '->', result);
+            return result;
+        }
+
+        document.getElementById('resetBtn').addEventListener('click', function () {
+            document.getElementById('branchSelect').value = '';
+            document.getElementById('branchSelect').dispatchEvent(new Event('change'));
+            document.getElementById('yearInput').value = '@ViewBag.CurrentYear';
+            document.getElementById('fromDateInput').value = '@ViewBag.FromDate';
+            document.getElementById('toDateInput').value = '@ViewBag.ToDate';
+            document.getElementById('reportTable').querySelector('tbody').innerHTML = '';
+            document.getElementById('statisticsSummary').style.display = 'none';
+            document.getElementById('exportBtn').style.display = 'none';
+        });
+
+        function searchReport(branchNo, year, fromDate, toDate) {
+            showLoader();
+            document.getElementById('reportTable').querySelector('tbody').innerHTML = '';
+            document.getElementById('statisticsSummary').style.display = 'none';
+            document.getElementById('exportBtn').style.display = 'none';
+
+            fetch('@Url.Action("GetPOSItemsSalesReport", "POSItemsSalesReport")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    branchNo: parseInt(branchNo),
+                    year: parseInt(year),
+                    fromDate: fromDate,
+                    toDate: toDate
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    hideLoader();
+
+                    if (data.success) {
+                        displayReport(data.data);
+                    } else {
+                        alert('خطأ: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    hideLoader();
+                    console.error('Error:', error);
+                    alert('حدث خطأ في الحصول على البيانات');
+                });
+        }
+
+        function displayReport(data) {
+            const tbody = document.getElementById('reportTable').querySelector('tbody');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="7" class="text-center text-muted">لا توجد بيانات</td>';
+                tbody.appendChild(row);
+                return;
+            }
+
+            let totalQty = 0;
+            let totalReceipts = 0;
+            let totalSales = 0;
+
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                const qty = parseFloat(item.TOTALQTYSOLD) || 0;
+                const receipts = parseInt(item.NUMBEROFRECEEIPTS) || 0;
+                const sales = parseFloat(item.TOTALSALES) || 0;
+
+                totalQty += qty;
+                totalReceipts += receipts;
+                totalSales += sales;
+
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.ITEMNO || ''}</td>
+                    <td>${item.ITEMSHORTNAME || ''}</td>
+                    <td>${item.BARCODE || ''}</td>
+                    <td class="text-end">${qty.toFixed(2)}</td>
+                    <td class="text-end">${receipts}</td>
+                    <td class="text-end">${sales.toFixed(2)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // عرض الإحصائيات
+            document.getElementById('totalQty').textContent = totalQty.toFixed(2);
+            document.getElementById('totalReceipts').textContent = totalReceipts;
+            document.getElementById('totalSales').textContent = totalSales.toFixed(2);
+            document.getElementById('itemCount').textContent = data.length;
+            document.getElementById('statisticsSummary').style.display = 'flex';
+            document.getElementById('exportBtn').style.display = 'inline-block';
+        }
+
+        document.getElementById('exportBtn').addEventListener('click', function () {
+            const branchName = document.getElementById('branchSelect').options[document.getElementById('branchSelect').selectedIndex].text;
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            const fileName = `POS_Sales_${branchName}_${timestamp}.xlsx`;
+
+            const workbook = XLSX.utils.table_to_book(document.getElementById('reportTable'));
+            XLSX.writeFile(workbook, fileName);
+        });
+    </script>
+}
