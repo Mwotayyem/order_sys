@@ -2,48 +2,78 @@
 @{
     ViewData["Title"] = "ROLES";
     var roleScreenMap = ViewBag.RoleScreenMap as Dictionary<string, string>;
+    var existingRoles = Model.ToList();
 }
   
-<h1 class="bg-info text-white">جميع الصلاحيات</h1>
-<a asp-action="Create" class="btn btn-secondary">إنشاء صلاحية جديدة</a>
+<h1 class="bg-info text-white">جميع الصلاحيات (المعرفة والمفعلة)</h1>
+<a asp-action="Create" class="btn btn-secondary mb-3">إنشاء صلاحية جديدة يدوياً</a>
   
-<table class="table table-sm table-bordered table-striped" style="margin-top: 20px;">
+<table class="table table-sm table-bordered table-striped">
     <thead class="thead-dark">
         <tr>
-            <th>ID</th>
-            <th>اسم الصلاحية</th>
-            <th>اسم الشاشة</th>
-            <th>المستخدمين</th>
-            <th>تعديل</th>
-            <th>حذف</th>
+            <th>اسم الصلاحية (Code)</th>
+            <th>اسم الشاشة (Display Name)</th>
+            <th>الحالة</th>
+            <th>الإجراءات</th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var role in Model)
+        @if (roleScreenMap != null)
         {
-            <tr>
-                <td>@role.Id</td>
-                <td><strong>@role.Name</strong></td>
-                <td style="direction: rtl; text-align: right;">
-                    @if (roleScreenMap != null && roleScreenMap.ContainsKey(role.Name))
-                    {
-                        <span class="badge badge-light" style="font-size: 0.9rem; padding: 5px 10px; color: black; border: 1px solid #ddd;">@roleScreenMap[role.Name]</span>
-                    }
-                    else
-                    {
-                        <span class="badge badge-light" style="color: black; border: 1px solid #ddd;">غير محدد</span>
-                    }
-                </td>
-                <td i-role="@role.Id"></td>
-                <td><a class="btn btn-sm btn-primary" asp-action="Update" asp-route-id="@role.Id">تعديل</a></td>
-                <td>
-                    <form asp-action="Delete" asp-route-id="@role.Id" method="post">
-                        <button type="submit" class="btn btn-sm btn-danger">
-                            حذف
-                        </button>
-                    </form>
-                </td>
-            </tr>
+            foreach (var item in roleScreenMap)
+            {
+                var role = existingRoles.FirstOrDefault(r => r.Name == item.Key);
+                var isCreated = role != null;
+                
+                <tr>
+                    <td>@item.Key</td>
+                    <td>@item.Value</td>
+                    <td>
+                        @if (isCreated)
+                        {
+                            <span class="badge badge-success" style="color: black;">مفعلة (موجودة)</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-warning" style="color: black;">غير مفعلة (غير موجودة)</span>
+                        }
+                    </td>
+                    <td>
+                        @if (isCreated)
+                        {
+                            <a class="btn btn-sm btn-primary" asp-action="Update" asp-route-id="@role.Id">تعديل</a>
+                            <form asp-action="Delete" asp-route-id="@role.Id" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-danger">حذف</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="Create" method="post" style="display:inline;">
+                                <input type="hidden" name="name" value="@item.Key" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">إنشاء سريع</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+
+            <!-- عرض الصلاحيات الموجودة في قاعدة البيانات ولكن غير موجودة في الـ Mapping -->
+            @foreach (var role in existingRoles.Where(r => !roleScreenMap.ContainsKey(r.Name)))
+            {
+                <tr>
+                    <td>@role.Name</td>
+                    <td><span class="badge badge-light border">غير معرف في النظام</span></td>
+                    <td>
+                        <span class="badge badge-dark" style="color: black;">مفعلة (بدون وصف)</span>
+                    </td>
+                    <td>
+                        <a class="btn btn-sm btn-primary" asp-action="Update" asp-route-id="@role.Id">تعديل</a>
+                        <form asp-action="Delete" asp-route-id="@role.Id" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-sm btn-danger">حذف</button>
+                        </form>
+                    </td>
+                </tr>
+            }
         }
     </tbody>
 </table>
