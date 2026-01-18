@@ -1,8 +1,3 @@
--- =============================================
--- Author:      System
--- Create date: 2026-01-18
--- Description: استعلام المواد الأكثر مبيعاً من نقاط البيع
--- =============================================
 CREATE OR REPLACE PROCEDURE SP_GET_TOP_SELLING_ITEMS (
     P_CURYEAR       IN  NUMBER,
     P_BRANCHNO      IN  NUMBER,
@@ -11,7 +6,13 @@ CREATE OR REPLACE PROCEDURE SP_GET_TOP_SELLING_ITEMS (
     P_RESULT        OUT SYS_REFCURSOR
 )
 AS
+    V_FROM_YEAR NUMBER;
+    V_TO_YEAR NUMBER;
 BEGIN
+    -- استخراج السنوات من التواريخ
+    V_FROM_YEAR := EXTRACT(YEAR FROM TO_DATE(P_FROM_DATE, 'DD/MM/YYYY'));
+    V_TO_YEAR := EXTRACT(YEAR FROM TO_DATE(P_TO_DATE, 'DD/MM/YYYY'));
+    
     OPEN P_RESULT FOR
         SELECT
             DTL.ITEMNO AS ITEMNO,
@@ -23,8 +24,8 @@ BEGIN
         FROM 
             ALL_MCE.TBL_IN_POSRECEIPTDTL DTL
         WHERE 
-            DTL.CURYEAR = P_CURYEAR
-            AND DTL.BRANCHNO = P_BRANCHNO
+            DTL.BRANCHNO = P_BRANCHNO
+            AND DTL.CURYEAR BETWEEN V_FROM_YEAR AND V_TO_YEAR
             AND TRUNC(DTL.CREATED_DATE) BETWEEN TO_DATE(P_FROM_DATE, 'DD/MM/YYYY') 
                                             AND TO_DATE(P_TO_DATE, 'DD/MM/YYYY')
             AND EXISTS (

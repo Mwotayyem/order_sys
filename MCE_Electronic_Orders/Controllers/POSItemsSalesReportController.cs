@@ -4,17 +4,13 @@ using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 using System.Threading.Tasks;
 using MCE_Electronic_Orders.Models;
 using Microsoft.Extensions.Logging;
 using MCE_Electronic_Orders.Auth;
-using Microsoft.AspNetCore.Authorization;
-using Oracle.ManagedDataAccess.Types;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "top_selling_items_report,admin")]
     public class POSItemsSalesReportController : MCEController
     {
         private readonly string _connectionString;
@@ -32,9 +28,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var markets = await _marketHelper.GetMarketsAsync();
             ViewBag.Markets = markets;
-            ViewBag.CurrentYear = DateTime.Now.Year;
-            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy");  // غيّر من MM/dd/yyyy
-            ViewBag.ToDate = DateTime.Now.ToString("dd/MM/yyyy");  // غيّر من MM/dd/yyyy
+            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy");
+            ViewBag.ToDate = DateTime.Now.ToString("dd/MM/yyyy");
             return View();
         }
 
@@ -49,16 +44,13 @@ namespace MCE_Electronic_Orders.Controllers
                     return Json(new { success = false, message = "بيانات ناقصة أو غير صحيحة" });
                 }
 
-                _logger.LogInformation($"GetPOSItemsSalesReport called with: branchNo={model.BranchNo}, year={model.Year}, fromDate='{model.FromDate}', toDate='{model.ToDate}'");
+                _logger.LogInformation($"GetPOSItemsSalesReport called with: branchNo={model.BranchNo}, fromDate='{model.FromDate}', toDate='{model.ToDate}'");
 
-                // استدعاء الـ Stored Procedure
-                var data = await ExecuteStoredProcedure("SP_GET_TOP_SELLING_ITEMS", new Dictionary<string, object>
-                {
-                    { "P_CURYEAR", model.Year },
-                    { "P_BRANCHNO", model.BranchNo },
-                    { "P_FROM_DATE", ConvertDateFormat(model.FromDate) },
-                    { "P_TO_DATE", ConvertDateFormat(model.ToDate) }
-                });
+                // تحويل التواريخ من MM/DD/YYYY إلى DD/MM/YYYY
+                var fromDate = ConvertDateFormat(model.FromDate);
+                var toDate = ConvertDateFormat(model.ToDate);
+
+                var data = await ExecuteStoredProcedure(model.BranchNo, fromDate, toDate);
 
                 return Json(new { success = true, data = data });
             }
@@ -69,7 +61,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-        private async Task<List<Dictionary<string, object>>> ExecuteStoredProcedure(string procedureName, Dictionary<string, object> parameters)
+        private async Task<List<Dictionary<string, object>>> ExecuteStoredProcedure(int branchNo, string fromDate, string toDate)
         {
             var result = new List<Dictionary<string, object>>();
 
@@ -78,25 +70,20 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection conn = new OracleConnection(_connectionString))
                 {
                     await conn.OpenAsync();
-                    using (OracleCommand cmd = new OracleCommand(procedureName, conn))
+                    using (OracleCommand cmd = new OracleCommand("SP_GET_TOP_SELLING_ITEMS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
-                        // إضافة المعاملات
-                        foreach (var param in parameters)
-                        {
-                            cmd.Parameters.Add(new OracleParameter(param.Key, param.Value ?? DBNull.Value));
-                        }
+                        // المعاملات الداخلة
+                        cmd.Parameters.Add("P_CURYEAR", OracleDbType.Int32).Value = 0; // غير مستخدم الآن
+                        cmd.Parameters.Add("P_BRANCHNO", OracleDbType.Int32).Value = branchNo;
+                        cmd.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = fromDate;
+                        cmd.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = toDate;
 
-                        // إضافة معامل الإخراج (Cursor)
-                        OracleParameter cursorParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor);
-                        cursorParam.Direction = ParameterDirection.Output;
-                        cmd.Parameters.Add(cursorParam);
+                        // المعامل الخارج (SYS_REFCURSOR)
+                        cmd.Parameters.Add("P_RESULT", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
-                        await cmd.ExecuteNonQueryAsync();
-
-                        // قراءة البيانات من الـ Cursor
-                        using (OracleDataReader reader = ((OracleRefCursor)cursorParam.Value).GetDataReader())
+                        using (OracleDataReader reader = (OracleDataReader)await cmd.ExecuteReaderAsync())
                         {
                             while (await reader.ReadAsync())
                             {
@@ -113,7 +100,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Stored procedure execution error: {ex.Message}");
+                _logger.LogError($"Database query error: {ex.Message}");
                 throw;
             }
 
@@ -131,8 +118,8 @@ namespace MCE_Electronic_Orders.Controllers
                 var parts = dateString.Split('/');
                 if (parts.Length == 3)
                 {
-                    var month = parts[0];
-                    var day = parts[1];
+                    var month = parts[0].PadLeft(2, '0');
+                    var day = parts[1].PadLeft(2, '0');
                     var year = parts[2];
                     var convertedDate = $"{day}/{month}/{year}";
                     _logger.LogInformation($"Date converted: {dateString} -> {convertedDate}");

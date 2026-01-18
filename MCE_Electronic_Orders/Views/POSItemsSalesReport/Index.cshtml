@@ -17,28 +17,23 @@
                 <div class="card-body">
                     <!-- البحث والفلترة -->
                     <div class="row mb-4">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="branchSelect" class="form-label font-weight-bold">السوق:</label>
                             <select id="branchSelect" class="form-control" required>
-                                <option value="">-- اختر السوق --</option>
                                 @foreach (var market in markets)
                                 {
                                     <option value="@market.Value">@market.Text</option>
                                 }
                             </select>
+
                         </div>
 
-                        <div class="col-md-3">
-                            <label for="yearInput" class="form-label font-weight-bold">السنة:</label>
-                            <input type="number" id="yearInput" class="form-control" value="@ViewBag.CurrentYear" min="2000" max="2100" />
-                        </div>
-
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="fromDateInput" class="form-label font-weight-bold">من التاريخ:</label>
                             <input type="text" id="fromDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.FromDate" />
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="toDateInput" class="form-label font-weight-bold">إلى التاريخ:</label>
                             <input type="text" id="toDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.ToDate" />
                         </div>
@@ -58,7 +53,10 @@
                             </button>
                         </div>
                     </div>
-
+                    <!-- رسالة التحميل -->
+                    <div id="loadingMessage" class="alert alert-info" style="display:none;">
+                        <i class="fas fa-spinner fa-spin"></i> جاري التحميل...
+                    </div>
                     <!-- الجدول -->
                     <div class="table-responsive">
                         <table id="reportTable" class="table table-striped table-hover">
@@ -197,9 +195,18 @@
             }
         });
 
+                function showLoader() {
+            document.getElementById('loadingMessage').style.display = 'block';
+        }
+
+        function hideLoader() {
+            document.getElementById('loadingMessage').style.display = 'none';
+        }
+
         document.getElementById('searchBtn').addEventListener('click', function () {
             const branchNo = document.getElementById('branchSelect').value;
-            const year = document.getElementById('yearInput').value;
+            // السنة لم تعد مستخدمة في الفلترة، نرسل 0
+            const year = 0;
             let fromDate = document.getElementById('fromDateInput').value;
             let toDate = document.getElementById('toDateInput').value;
 
@@ -210,6 +217,17 @@
 
             if (!fromDate || !toDate) {
                 alert('الرجاء اختيار النطاق الزمني');
+                return;
+            }
+
+            // التحقق من صحة التواريخ
+            const fromParts = fromDate.split('/');
+            const toParts = toDate.split('/');
+            const fromDateObj = new Date(fromParts[2], fromParts[1] - 1, fromParts[0]);
+            const toDateObj = new Date(toParts[2], toParts[1] - 1, toParts[0]);
+
+            if (fromDateObj > toDateObj) {
+                alert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');
                 return;
             }
 
@@ -250,14 +268,18 @@
         }
 
         document.getElementById('resetBtn').addEventListener('click', function () {
-            document.getElementById('branchSelect').value = '';
-            document.getElementById('branchSelect').dispatchEvent(new Event('change'));
-            document.getElementById('yearInput').value = '@ViewBag.CurrentYear';
+            // إعادة تعيين Tom Select
+            var tomSelectInstance = document.getElementById('branchSelect').tomselect;
+            if (tomSelectInstance) {
+                tomSelectInstance.clear();
+            }
+            
             document.getElementById('fromDateInput').value = '@ViewBag.FromDate';
             document.getElementById('toDateInput').value = '@ViewBag.ToDate';
             document.getElementById('reportTable').querySelector('tbody').innerHTML = '';
             document.getElementById('statisticsSummary').style.display = 'none';
             document.getElementById('exportBtn').style.display = 'none';
+            hideLoader();
         });
 
         function searchReport(branchNo, year, fromDate, toDate) {
@@ -325,17 +347,17 @@
                     <td>${item.ITEMNO || ''}</td>
                     <td>${item.ITEMSHORTNAME || ''}</td>
                     <td>${item.BARCODE || ''}</td>
-                    <td class="text-end">${qty.toFixed(2)}</td>
-                    <td class="text-end">${receipts}</td>
-                    <td class="text-end">${sales.toFixed(2)}</td>
+                    <td class="text-end">${qty.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="text-end">${receipts.toLocaleString('en-US')}</td>
+                    <td class="text-end">${sales.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 `;
                 tbody.appendChild(row);
             });
 
-            // عرض الإحصائيات
-            document.getElementById('totalQty').textContent = totalQty.toFixed(2);
-            document.getElementById('totalReceipts').textContent = totalReceipts;
-            document.getElementById('totalSales').textContent = totalSales.toFixed(2);
+            // عرض الإحصائيات مع تنسيق
+            document.getElementById('totalQty').textContent = totalQty.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('totalReceipts').textContent = totalReceipts.toLocaleString('en-US');
+            document.getElementById('totalSales').textContent = totalSales.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('itemCount').textContent = data.length;
             document.getElementById('statisticsSummary').style.display = 'flex';
             document.getElementById('exportBtn').style.display = 'inline-block';
