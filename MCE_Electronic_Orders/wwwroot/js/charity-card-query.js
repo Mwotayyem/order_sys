@@ -238,42 +238,50 @@ function printReport() {
 /**
  * تصدير التقرير إلى Excel
  */
+/**
+ * تصدير التقرير إلى Excel - يرسل طلب للخادم
+ */
 function exportToExcel(reportType) {
-    // الحصول على الجدول
-    const table = document.querySelector('#printableArea table');
+    // جمع البيانات من النموذج
+    const formData = {
+        companyId: $('#CompanyId').val() || "",
+        batchNo: $('#BatchNo').val() || "",
+        marketId: $('#MarketId').val() || "",
+        cardNo: $('#CardNo').val() || "",
+        fromDate: $('#FromDate').val() || "",
+        toDate: $('#ToDate').val() || "",
+        zeroIn: $('#ZeroInOnly').is(':checked') ? "true" : "false"
+    };
 
-    if (!table) {
-        alert('لا يوجد جدول للتصدير');
-        return;
-    }
+    // إضافة بيانات إضافية لتقرير طباعة الدفتر إذا لزم الأمر
+    // (حالياً لا يتم استدعاؤه لهذه الجزئية ولكن للمستقبل)
 
-    // تحويل الجدول إلى CSV
-    let csv = [];
-    const rows = table.querySelectorAll('tr');
+    const parameters = JSON.stringify(formData);
 
-    for (let i = 0; i < rows.length; i++) {
-        const row = [];
-        const cols = rows[i].querySelectorAll('td, th');
+    // إنشاء نموذج مخفي للإرسال
+    var form = document.createElement("form");
+    form.method = "POST";
+    form.action = "/CharityCardQuery/ExportToExcel";
+    form.style.display = "none";
 
-        for (let j = 0; j < cols.length; j++) {
-            // إزالة الفواصل والأحرف الخاصة
-            let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, '').replace(/(\s\s)/gm, ' ');
-            data = data.replace(/"/g, '""');
-            row.push('"' + data + '"');
-        }
+    // إضافة نوع التقرير
+    var inputReportType = document.createElement("input");
+    inputReportType.type = "hidden";
+    inputReportType.name = "reportType";
+    inputReportType.value = reportType;
+    form.appendChild(inputReportType);
 
-        csv.push(row.join(','));
-    }
+    // إضافة المعاملات
+    var inputParams = document.createElement("input");
+    inputParams.type = "hidden";
+    inputParams.name = "parameters";
+    inputParams.value = parameters;
+    form.appendChild(inputParams);
 
-    // إنشاء ملف CSV
-    const csvFile = new Blob(['\ufeff' + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const downloadLink = document.createElement('a');
-    downloadLink.download = `CharityCardReport_${reportType}_${new Date().getTime()}.csv`;
-    downloadLink.href = window.URL.createObjectURL(csvFile);
-    downloadLink.style.display = 'none';
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
+    // إضافة النموذج للصفحة وإرساله
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
 }
 
 /**

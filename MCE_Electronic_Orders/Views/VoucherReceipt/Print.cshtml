@@ -229,6 +229,7 @@
                 @{
                     int rowNum = 1;
                     decimal grandTotal = 0;
+                    decimal totalQty = 0;
                 }
                 @foreach (System.Data.DataRow item in items.Rows)
                 {
@@ -236,6 +237,7 @@
                     var price = Convert.ToDecimal(item["VDTT_PRICE"]);
                     var total = quantity * price;
                     grandTotal += total;
+                    totalQty += quantity;
 
                     <tr>
                         <td>@rowNum</td>
@@ -250,9 +252,15 @@
             </tbody>
         </table>
 
-        <div class="total-section">
-            <span class="total-label">الإجمالي الكلي / Grand Total:</span>
-            <span class="total-value">@grandTotal.ToString("N2")</span>
+        <div class="total-section" style="display: flex; justify-content: space-between;">
+            <div>
+                 <span class="total-label">مجموع الكميات:</span>
+                 <span class="total-value">@totalQty.ToString("N2")</span>
+            </div>
+            <div>
+                <span class="total-label">الإجمالي الكلي / Grand Total:</span>
+                <span class="total-value">@grandTotal.ToString("N2")</span>
+            </div>
         </div>
 
         <div class="footer">

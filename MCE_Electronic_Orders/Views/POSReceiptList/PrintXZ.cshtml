@@ -1,0 +1,230 @@
+@model System.Data.DataSet
+@{
+    Layout = null;
+    var header = Model.Tables["V_POSXZ"].Rows[0];
+    var visaDetails = Model.Tables["TblCreditDetails"];
+    
+    decimal GetVal(string col) {
+        return header.Table.Columns.Contains(col) && header[col] != DBNull.Value 
+               ? Convert.ToDecimal(header[col]) : 0;
+    }
+    string GetStr(string col) {
+        return header.Table.Columns.Contains(col) && header[col] != DBNull.Value 
+               ? header[col].ToString() : "";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>Print XZ Report</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            width: 210mm;
+            margin: 10mm auto;
+            background-color: white;
+            direction: rtl;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .header h3 {
+            margin: 2px 0;
+            font-size: 13px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 5px;
+        }
+        table, th, td {
+            border: 1px solid black;
+        }
+        th, td {
+            padding: 3px 5px;
+            text-align: center;
+        }
+        th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        .label-cell {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            text-align: right;
+        }
+        .value-cell {
+            text-align: center;
+        }
+        .section-header {
+            background-color: #d0d0d0;
+            font-weight: bold;
+            text-align: center;
+        }
+        .total-row {
+            background-color: #e8e8e8;
+            font-weight: bold;
+        }
+        @@media print {
+            .no-print { display: none; }
+            body { margin: 0; }
+        }
+        .btn-print {
+            display: block;
+            width: 200px;
+            padding: 10px;
+            margin: 0 auto 20px;
+            background: #000;
+            color: #fff;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <button onclick="window.print()" class="no-print btn-print">طباعة التقرير</button>
+
+    <div class="header">
+        <h3>المؤسسة الاستهلاكية العسكرية</h3>
+        <h3>@GetStr("Bra_Descr")</h3>
+        <h3>@GetStr("Store_Name")</h3>
+    </div>
+
+    <!-- Basic Info Table -->
+    <table>
+        <tr>
+            <th>قيد القائمة</th>
+            <th>ت</th>
+            <th>المستخدم</th>
+        </tr>
+        <tr>
+            <td>@GetStr("XZ_SERIAL")</td>
+            <td>@GetStr("XZ_TYPE")</td>
+            <td>@GetStr("XZ_CASHEIR")</td>
+        </tr>
+        <tr>
+            <th colspan="2">@Convert.ToDateTime(header["XZ_DATE"]).ToString("dd/MM/yyyy")</th>
+            <th>التاريخ</th>
+        </tr>
+        <tr>
+            <th>@GetStr("XZ_TOTIME")</th>
+            <th>إلى</th>
+            <th>@GetStr("XZ_FROMTIME")</th>
+            <th>من</th>
+        </tr>
+        <tr>
+            <td colspan="2">@GetVal("XZ_SALESCOUNT").ToString("N0")</td>
+            <td colspan="2">@GetStr("USR_FULLNAME")</td>
+        </tr>
+    </table>
+
+    <!-- Sales Summary Table -->
+    <table>
+        <tr>
+            <th>التفصيل</th>
+            <th>العدد</th>
+            <th>قيمة المبيعات</th>
+        </tr>
+        <tr>
+            <td colspan="2">المبيعات النقدية</td>
+            <td>@GetVal("XZ_SALESAMOUNT").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>مبيعات الإئتمان</td>
+            <td>@GetVal("XZ_CREDITCOUNT").ToString("N0")</td>
+            <td>@GetVal("XZ_CREDITSALES").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>مبيعات المرتجعات</td>
+            <td>@GetVal("XZ_RECEIVABLECOUNT").ToString("N0")</td>
+            <td>@GetVal("XZ_RECEIVABLEVALUE").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>المرتجعات تلبات</td>
+            <td>@GetVal("XZ_TALBATCOUNT").ToString("N0")</td>
+            <td>@GetVal("XZ_TALBATVALUE").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>مرتجعات On Line</td>
+            <td>0</td>
+            <td>0.000</td>
+        </tr>
+        <tr>
+            <td>مصاريف On Line</td>
+            <td colspan="2">0.000</td>
+        </tr>
+        <tr>
+            <td>مجموع الخصومات</td>
+            <td colspan="2">@GetVal("XZ_DISCOUNTVALUE").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td> مجموع مبيعات الكوبونات</td>
+            <td colspan="2">@GetVal("XZ_COUPONSALES").ToString("N3")</td>
+        </tr>
+        <tr class="total-row">
+            <td>صافي المبيعات المدخلة</td>
+            <td colspan="2">@GetVal("XZ_SALESAMOUNT").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>إجمالي (المبيعات نقدية)</td>
+            <td colspan="2">@GetVal("XZ_CASHSALES").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td>الصافي / كاش</td>
+            <td colspan="2">@(GetVal("XZ_CASHSALES") > 0 ? (GetVal("XZ_SALESAMOUNT") / GetVal("XZ_CASHSALES")).ToString("N3") : "0.000")</td>
+        </tr>
+    </table>
+
+    <!-- Deleted Items Table -->
+    @if (ViewBag.DelSlipCnt > 0 || ViewBag.DelItemCnt > 0)
+    {
+        <table>
+            <tr>
+                <th>التفصيل</th>
+                <th>العدد</th>
+                <th>القيمة</th>
+            </tr>
+            <tr>
+                <td>الفواتير المحذوفة</td>
+                <td>@ViewBag.DelSlipCnt</td>
+                <td>@Convert.ToDecimal(ViewBag.DelSlipTotal).ToString("N3")</td>
+            </tr>
+            <tr>
+                <td>البنود المحذوفة</td>
+                <td>@ViewBag.DelItemCnt</td>
+                <td>@Convert.ToDecimal(ViewBag.DelItemTotal).ToString("N3")</td>
+            </tr>
+        </table>
+    }
+
+    <!-- Visa Details Table -->
+    @if (visaDetails != null && visaDetails.Rows.Count > 0)
+    {
+        <table>
+            <tr class="section-header">
+                <td colspan="3">تفاصيل بطاقات الإئتمان</td>
+            </tr>
+            <tr>
+                <th>النوع</th>
+                <th>العدد</th>
+                <th>المبلغ</th>
+            </tr>
+            @foreach (System.Data.DataRow visa in visaDetails.Rows)
+            {
+                <tr>
+                    <td>@visa["VISATYPE"]</td>
+                    <td>@visa["Cnt"]</td>
+                    <td>@Convert.ToDecimal(visa["VisaTotal"]).ToString("N3")</td>
+                </tr>
+            }
+        </table>
+    }
+
+</body>
+</html>

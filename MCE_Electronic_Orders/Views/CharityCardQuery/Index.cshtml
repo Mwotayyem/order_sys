@@ -18,7 +18,9 @@
                     <!-- رقم الشركة -->
                     <div class="col-md-3 mb-3">
                         <label asp-for="CompanyId" class="form-label"></label>
-                        <input asp-for="CompanyId" class="form-control" placeholder="أدخل رقم الشركة" />
+                        <select asp-for="CompanyId" asp-items="Model.Companies" class="form-select">
+                            <option value="">اختر الشركة</option>
+                        </select>
                     </div>
 
                     <!-- رقم الدفعة -->
@@ -146,6 +148,13 @@
         $(document).ready(function() {
             $('#MarketId').select2({
                 placeholder: "اختر السوق",
+                allowClear: true,
+                width: '100%',
+                dir: "rtl"
+            });
+
+            $('#CompanyId').select2({
+                placeholder: "اختر الشركة",
                 allowClear: true,
                 width: '100%',
                 dir: "rtl"

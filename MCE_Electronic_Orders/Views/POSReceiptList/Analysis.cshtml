@@ -1,0 +1,117 @@
+@model System.Data.DataTable
+@{
+    ViewData["Title"] = "تحليل مبيعات الكاشير (POS Analysis)";
+    string reportType = ViewBag.ReportType as string;
+    DateTime startDate = ViewBag.StartDate;
+    DateTime endDate = ViewBag.EndDate;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="fas fa-chart-bar"></i> تقارير تحليل المبيعات
+            </div>
+            <div class="card-body">
+                <form id="analysisForm" asp-action="Analysis" method="get">
+                    <input type="hidden" name="reportType" id="reportTypeInput" value="@reportType" />
+                    
+                    <div class="row g-3 align-items-end">
+                        <!-- Report Type Buttons -->
+                        <div class="col-12 mb-3">
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn @(reportType == "1" ? "btn-dark" : "btn-outline-dark")" onclick="setReportType('1')">
+                                    <i class="fas fa-clock"></i> مبيعات الساعة (Hourly)
+                                </button>
+                                <button type="button" class="btn @(reportType == "2" ? "btn-dark" : "btn-outline-dark")" onclick="setReportType('2')">
+                                    <i class="fas fa-calendar-day"></i> مبيعات اليوم (Daily)
+                                </button>
+                                <button type="button" class="btn @(reportType == "3" ? "btn-dark" : "btn-outline-dark")" onclick="setReportType('3')">
+                                    <i class="fas fa-calendar-week"></i> مبيعات الأسبوع (Weekly)
+                                </button>
+                                <button type="button" class="btn @(reportType == "4" ? "btn-dark" : "btn-outline-dark")" onclick="setReportType('4')">
+                                    <i class="fas fa-calendar-alt"></i> مبيعات الشهر (Monthly)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Date Filter (Restricted) -->
+                        <div class="col-md-4">
+                            <label class="form-label">من تاريخ (From Date)</label>
+                            <input type="date" name="startDate" class="form-control" value="@startDate.ToString("yyyy-MM-dd")" max="@DateTime.Now.AddDays(-2).ToString("yyyy-MM-dd")" />
+                            <small class="text-danger">* البيانات متاحة فقط لما قبل يومين</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">إلى تاريخ (To Date)</label>
+                            <input type="date" name="endDate" class="form-control" value="@endDate.ToString("yyyy-MM-dd")" max="@DateTime.Now.AddDays(-2).ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i> عرض التقرير
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="col-12">
+        <div class="card has-table">
+            <div class="card-header">
+                نتائج التقرير
+            </div>
+            <div class="card-body">
+                @if (Model != null && Model.Rows.Count > 0)
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped text-center">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>التسمية (الوقت/التاريخ)</th>
+                                    <th>صافي المبيعات (Net Sales)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (System.Data.DataRow row in Model.Rows)
+                                {
+                                    <tr>
+                                        <td>@row["Label"]</td>
+                                        <td class="fw-bold text-success">@Convert.ToDecimal(row["Value"]).ToString("N3")</td>
+                                    </tr>
+                                }
+                                <tr class="table-secondary fw-bold">
+                                    <td>الإجمالي (Total)</td>
+                                    <td>
+                                        @{
+                                            decimal total = 0;
+                                            foreach(System.Data.DataRow r in Model.Rows) {
+                                                if(r["Value"] != DBNull.Value) total += Convert.ToDecimal(r["Value"]);
+                                            }
+                                        }
+                                        @total.ToString("N3")
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                     <div class="alert alert-warning text-center">
+                        لا توجد بيانات للعرض في الفترة المحددة.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setReportType(type) {
+        document.getElementById('reportTypeInput').value = type;
+        document.getElementById('analysisForm').submit();
+    }
+</script>

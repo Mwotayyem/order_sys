@@ -1,0 +1,238 @@
+@model System.Data.DataTable
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>كشف تفصيلي - تقارير XZ</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 9px;
+            margin: 10mm;
+            direction: rtl;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .header h3 {
+            margin: 3px 0;
+            font-size: 14px;
+        }
+        .date-range {
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        table, th, td {
+            border: 1px solid black;
+        }
+        th, td {
+            padding: 3px 2px;
+            text-align: center;
+            font-size: 8px;
+        }
+        th {
+            background-color: #d0d0d0;
+            font-weight: bold;
+        }
+        .summary-section {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .summary-table {
+            width: 48%;
+        }
+        .summary-table table {
+            width: 100%;
+        }
+        .summary-label {
+            text-align: right;
+            font-weight: bold;
+            background-color: #f0f0f0;
+        }
+        .summary-value {
+            text-align: center;
+        }
+        .total-row {
+            background-color: #ffcccc;
+            font-weight: bold;
+        }
+        @@media print {
+            .no-print { display: none; }
+            body { margin: 5mm; }
+        }
+        .btn-print {
+            display: block;
+            width: 200px;
+            padding: 10px;
+            margin: 0 auto 20px;
+            background: #000;
+            color: #fff;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <button onclick="window.print()" class="no-print btn-print">طباعة</button>
+
+    <div class="header">
+        <h3>المؤسسة الاستهلاكية العسكرية</h3>
+        <h3>كشف تفصيلي بتقارير XZ</h3>
+    </div>
+
+    <div class="date-range">
+        من تاريخ: @ViewBag.StartDate - إلى تاريخ: @ViewBag.EndDate
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div style="color: red; text-align: center;">خطأ: @ViewBag.Error</div>
+    }
+    else if (Model != null && Model.Rows.Count > 0)
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>تسلسل النقطة</th>
+                    <th>اسم الكاشير</th>
+                    <th>النقطة</th>
+                    <th>من<br/>حتى</th>
+                    <th>التاريخ</th>
+                    <th>المبيعات النقدية</th>
+                    <th>المبيعات الشبكة</th>
+                    <th>مبيعات الفيزا</th>
+                    <th>المرتجعات</th>
+                    <th>صافي مبيعات<br/>On Line</th>
+                    <th>الخصم</th>
+                    <th>التخفيضات</th>
+                    <th>المرتجعات</th>
+                    <th>الحسميات</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    decimal totalCashSales = 0, totalInCashSales = 0, totalCreditSales = 0, totalCouponSales = 0;
+                    decimal totalReturnAmt = 0, totalDiscount = 0, totalReceivable = 0, totalTalbat = 0;
+                    decimal totalTalbatReturn = 0;
+
+                    foreach (System.Data.DataRow row in Model.Rows)
+                    {
+                        decimal cashSales = row["XZ_CASHSALES"] != DBNull.Value ? Convert.ToDecimal(row["XZ_CASHSALES"]) : 0;
+                        decimal inCashSales = row["XZ_INCASHSALES"] != DBNull.Value ? Convert.ToDecimal(row["XZ_INCASHSALES"]) : 0;
+                        decimal creditSales = row["XZ_CREDITSALES"] != DBNull.Value ? Convert.ToDecimal(row["XZ_CREDITSALES"]) : 0;
+                        decimal couponSales = row["XZ_COUPONSALES"] != DBNull.Value ? Convert.ToDecimal(row["XZ_COUPONSALES"]) : 0;
+                        decimal returnAmt = row["XZ_RETURNAMOUNT"] != DBNull.Value ? Convert.ToDecimal(row["XZ_RETURNAMOUNT"]) : 0;
+                        decimal discount = row["XZ_DISCOUNTVALUE"] != DBNull.Value ? Convert.ToDecimal(row["XZ_DISCOUNTVALUE"]) : 0;
+                        decimal receivable = row["XZ_RECEIVABLEVALUE"] != DBNull.Value ? Convert.ToDecimal(row["XZ_RECEIVABLEVALUE"]) : 0;
+                        decimal talbat = row["XZ_TALBATVALUE"] != DBNull.Value ? Convert.ToDecimal(row["XZ_TALBATVALUE"]) : 0;
+                        decimal talbatReturn = row["XZ_TALBATRETURN"] != DBNull.Value ? Convert.ToDecimal(row["XZ_TALBATRETURN"]) : 0;
+
+                        totalCashSales += cashSales;
+                        totalInCashSales += inCashSales;
+                        totalCreditSales += creditSales;
+                        totalCouponSales += couponSales;
+                        totalReturnAmt += returnAmt;
+                        totalDiscount += discount;
+                        totalReceivable += receivable;
+                        totalTalbat += talbat;
+                        totalTalbatReturn += talbatReturn;
+
+                        string fromTime = row["XZ_FROMTIME"] is DateTime ? ((DateTime)row["XZ_FROMTIME"]).ToString("h:mm tt") : row["XZ_FROMTIME"].ToString();
+                        string toTime = row["XZ_TOTIME"] is DateTime ? ((DateTime)row["XZ_TOTIME"]).ToString("h:mm tt") : row["XZ_TOTIME"].ToString();
+
+                        <tr>
+                            <td>@row["XZ_SERIAL"]</td>
+                            <td>@row["USR_NAME"]</td>
+                            <td>@row["XZ_POSNO"]</td>
+                            <td>@fromTime<br/>@toTime</td>
+                            <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
+                            <td>@cashSales.ToString("N2")</td>
+                            <td>@inCashSales.ToString("N2")</td>
+                            <td>@creditSales.ToString("N2")</td>
+                            <td>@couponSales.ToString("N2")</td>
+                            <td>0.00</td>
+                            <td>@discount.ToString("N2")</td>
+                            <td>@receivable.ToString("N2")</td>
+                            <td>@returnAmt.ToString("N2")</td>
+                            <td>@talbatReturn.ToString("N2")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <!-- Summary Section -->
+        <div class="summary-section">
+            <!-- Right Summary -->
+            <div class="summary-table">
+                <table>
+                    <tr>
+                        <td class="summary-label">صافي المبيعات النقدية</td>
+                        <td class="summary-value">@totalInCashSales.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع المبيعات المرتجعة</td>
+                        <td class="summary-value">@totalReturnAmt.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع مبيعات القسيم</td>
+                        <td class="summary-value">@totalCouponSales.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع مبيعات المرتجعات</td>
+                        <td class="summary-value">@totalReceivable.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">صافي مبيعات OnLine</td>
+                        <td class="summary-value">0.000</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع مبيعات القسيم</td>
+                        <td class="summary-value">0.00</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td class="summary-label">إجمالي صافي المبيعات</td>
+                        <td class="summary-value">@(totalInCashSales + totalCreditSales + totalCouponSales).ToString("N2")</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Left Summary -->
+            <div class="summary-table">
+                <table>
+                    <tr>
+                        <td class="summary-label">مجموع المرتجعات</td>
+                        <td class="summary-value">@totalReturnAmt.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">صافي التخفيضات</td>
+                        <td class="summary-value">@totalDiscount.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع الخصم</td>
+                        <td class="summary-value">@(ViewBag.RFDiscount ?? 0m).ToString("N3")</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div style="text-align: center; margin-top: 50px;">لا توجد بيانات للعرض</div>
+    }
+
+</body>
+</html>

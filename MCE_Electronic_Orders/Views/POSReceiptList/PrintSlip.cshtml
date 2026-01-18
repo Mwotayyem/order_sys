@@ -1,0 +1,108 @@
+@model System.Data.DataSet
+@{
+    Layout = null;
+    var header = Model.Tables["Header"].Rows.Count > 0 ? Model.Tables["Header"].Rows[0] : null;
+    var items = Model.Tables["Items"];
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>POS Receipt</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; font-size: 12px; margin: 0 auto; padding: 10px; width: 80mm; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .bold { font-weight: bold; }
+        .line { border-bottom: 1px dashed #000; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: center; padding: 2px; }
+        .item-name { text-align: right; }
+        .totals { margin-top: 10px; }
+        .totals-row { display: flex; justify-content: space-between; }
+        @@media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="margin-bottom: 10px;">
+        <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; font-weight: bold; cursor: pointer;">طباعة الفاتورة</button>
+    </div>
+
+    @if (header != null)
+    {
+        <div class="text-center bold">
+            MCE
+            <br />
+            Branch: @header["BranchNo"]
+        </div>
+        <div class="line"></div>
+        <div>
+            POS: @header["POSNO"] | Receipt: @header["RECEIPTno"]
+            <br />
+            Date: @Convert.ToDateTime(header["CURDATETIME"]).ToString("dd/MM/yyyy") | Time: @Convert.ToDateTime(header["CURDATETIME"]).ToString("HH:mm:ss")
+            <br />
+            Client: @header["CLIENT_NAME"]
+        </div>
+        <div class="line"></div>
+
+        <table>
+            <thead>
+                <tr style="border-bottom: 1px solid #000;">
+                    <th class="item-name">Item</th>
+                    <th>Qty</th>
+                    <th>Price</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (System.Data.DataRow item in items.Rows)
+                {
+                    <tr>
+                        <td class="item-name">@item["ITM_NAME"]</td>
+                        <td>@Convert.ToDecimal(item["ITEMQTY"]).ToString("0.##")</td>
+                        <td>@Convert.ToDecimal(item["ITEMPRICE"]).ToString("0.000")</td>
+                        <td>@Convert.ToDecimal(item["TOTAL_PRICE"]).ToString("0.000")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        
+        <div class="line"></div>
+        
+        <div class="totals">
+            <div class="totals-row">
+                <span>Total:</span>
+                <span>@Convert.ToDecimal(header["NETVALUE"]).ToString("N3")</span>
+            </div>
+             @if (Convert.ToDecimal(header["DISCOUNTVALUE"]) > 0)
+            {
+                <div class="totals-row">
+                    <span>Discount:</span>
+                    <span>@Convert.ToDecimal(header["DISCOUNTVALUE"]).ToString("N3")</span>
+                </div>
+            }
+             <div class="totals-row bold">
+                <span>Net To Pay:</span>
+                <span>@Convert.ToDecimal(header["NETVALUE"]).ToString("N3")</span>
+            </div>
+        </div>
+
+        <div class="line"></div>
+        <div class="text-center">
+            Thank You for Visiting<br />
+            شكراً لزيارتكم
+        </div>
+    }
+    else
+    {
+        <div>Result not found</div>
+    }
+
+    <script>
+        // window.onload = function() { window.print(); }
+    </script>
+</body>
+</html>

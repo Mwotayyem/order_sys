@@ -429,11 +429,45 @@
                                     <!-- الفواتير المستلمة -->
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ReceiptVoucher">الفواتير المستلمة</a>
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="TransferVouchers">صرف للاقسام </a>
                                     }
                                 </div>
                             </li>
                         }
+
+
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    نقاط البيع 
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
+                                    <!-- عرض إيصالات الفواتير -->
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="Index"> فواتير البيع  </a>
+                                    }
+
+                                    <!-- الفواتير المستلمة -->
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="Analysis">تحليل المبيعات   </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="ReceiptListXZ">   x/z تقرير  </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="XZClosePost">   اغلاق المبيعات   </a>
+                                    }
+                                
+
+                                </div>
+                            </li>
+                        }
+
 
                         <!-- قائمة التوزيعة الإلكترونية -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("create_electronic_distribution") || User.IsInRole("view_distributions") || User.IsInRole("view_market_distributions") || User.IsInRole("inquiry_distributions") || User.IsInRole("admin")))
