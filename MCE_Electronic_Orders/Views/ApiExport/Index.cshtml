@@ -1,0 +1,88 @@
+@model MCE_Electronic_Orders.Models.ApiExportModel
+
+@{
+    ViewData["Title"] = "تصدير البيانات للواجهة البرمجية";
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0"><i class="fa fa-cloud-upload"></i> تصدير البيانات</h4>
+    </div>
+    <div class="card-body">
+        
+
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger">
+                @Html.ValidationSummary(false, "", new { @class = "text-danger" })
+            </div>
+        }
+
+        <form asp-action="SendToApi" method="post">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="BranchNo" class="control-label font-weight-bold"></label>
+                        <input asp-for="BranchNo" class="form-control" type="number" />
+                        <span asp-validation-for="BranchNo" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="Year" class="control-label font-weight-bold"></label>
+                        <input asp-for="Year" class="form-control" type="number" />
+                        <span asp-validation-for="Year" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="StartDate" class="control-label font-weight-bold"></label>
+                        <input asp-for="StartDate" class="form-control" type="datetime-local" />
+                        <span asp-validation-for="StartDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="EndDate" class="control-label font-weight-bold"></label>
+                        <input asp-for="EndDate" class="form-control" type="datetime-local" />
+                        <span asp-validation-for="EndDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-12 text-center">
+                    <button type="submit" class="btn btn-success btn-lg px-5">
+                        <i class="fa fa-paper-plane"></i> إرسال البيانات
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+            var msg = '@TempData["Message"]';
+            var msgType = '@TempData["MessageType"]';
+
+            if (msg) {
+                Swal.fire({
+                    title: msgType === 'success' ? 'نجاح!' : 'خطأ!',
+                    text: msg,
+                    icon: msgType, // success, error, warning, info, question
+                    confirmButtonText: 'حسناً',
+                    confirmButtonColor: msgType === 'success' ? '#28a745' : '#dc3545'
+                });
+            }
+        });
+    </script>
+}
