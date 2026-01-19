@@ -21,18 +21,13 @@
 
         <form asp-action="SendToApi" method="post">
             <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-12">
                     <div class="form-group">
                         <label asp-for="BranchNo" class="control-label font-weight-bold"></label>
-                        <input asp-for="BranchNo" class="form-control" type="number" />
+                        <select asp-for="BranchNo" asp-items="Model.Markets" class="form-control js-example-basic-single">
+                            <option value="">-- اختر السوق --</option>
+                        </select>
                         <span asp-validation-for="BranchNo" class="text-danger"></span>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label asp-for="Year" class="control-label font-weight-bold"></label>
-                        <input asp-for="Year" class="form-control" type="number" />
-                        <span asp-validation-for="Year" class="text-danger"></span>
                     </div>
                 </div>
             </div>

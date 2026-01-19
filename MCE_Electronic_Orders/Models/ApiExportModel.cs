@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace MCE_Electronic_Orders.Models
@@ -15,12 +16,12 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "تاريخ  النهاية")]
         public DateTime EndDate { get; set; } = DateTime.Now;
 
-        [Required(ErrorMessage = "يرجى إدخال السنة")]
         [Display(Name = "السنة")]
         public int Year { get; set; } = DateTime.Now.Year;
 
-        [Required(ErrorMessage = "يرجى إدخال رقم الفرع")]
-        [Display(Name = "رقم الفرع")]
-        public int BranchNo { get; set; }
+        [Display(Name = "السوق")]
+        public int? BranchNo { get; set; }
+
+        public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
     }
 }
