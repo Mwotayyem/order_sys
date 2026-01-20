@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -60,52 +61,77 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                var client = _httpClientFactory.CreateClient();
+                // Check if at least one market is selected
+                if (model.SelectedMarkets == null || model.SelectedMarkets.Count == 0)
+                {
+                    TempData["Message"] = "⚠️ يرجى اختيار سوق واحد على الأقل";
+                    TempData["MessageType"] = "warning";
+                    return RedirectToAction("Index");
+                }
 
-                // Construct URL with Query Parameters
+                var client = _httpClientFactory.CreateClient();
                 string baseUrl = $"{_configuration["ApiSettings:erpBaseUrl"]}/posdata/export";
                 string startDateStr = model.StartDate.ToString("MM/dd/yyyy");
                 string endDateStr = model.EndDate.ToString("MM/dd/yyyy");
 
-                // Logic: If BranchNo is selected, send it. If null, send "null" string or empty?
-                // User said: "send null". In query string, usually omitting it or sending empty means null.
-                // Or explicit "null". I'll try sending empty if null.
+                int successCount = 0;
+                int failCount = 0;
+                int totalRecords = 0;
+                List<string> errorMessages = new List<string>();
 
-                string branchParam = model.BranchNo.HasValue ? model.BranchNo.Value.ToString() : "null";
-
-                string apiUrl = $"{baseUrl}?startDate={startDateStr}&endDate={endDateStr}&branchNo={branchParam}&curYear={model.Year}";
-
-                // Sending empty content as parameters are in URL, assuming POST based on previous context. 
-                // If GET was intended, we would use GetAsync, but "sending data" usually implies POST.
-                // Given the URL structure, query params are critical.
-                // User switched to GetAsync in previous step manually? No, they modified to GetAsync in step 514.
-                // Checking diff 514: "var response = await client.GetAsync(apiUrl);"
-                // So I must use GetAsync.
-
-                var response = await client.GetAsync(apiUrl);
-
-                if (response.IsSuccessStatusCode)
+                // Loop through each selected market and send data
+                foreach (var branchNo in model.SelectedMarkets)
                 {
-                    var x = await response.Content.ReadAsStringAsync();
+                    try
+                    {
+                        string apiUrl = $"{baseUrl}?startDate={startDateStr}&endDate={endDateStr}&branchNo={branchNo}&curYear={model.Year}";
+                        var response = await client.GetAsync(apiUrl);
 
-                    var y = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(x);
+                        if (response.IsSuccessStatusCode)
+                        {
+                            var responseContent = await response.Content.ReadAsStringAsync();
+                            var result = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(responseContent);
 
-                    if (y["recordCount"] == "0")
-                        TempData["Message"] = $"✅ تم إرسال البيانات بنجاح: الفرع {branchParam}, السنة {model.Year}, من {startDateStr} إلى {endDateStr} بعدد {y["recordCount"]}";
-                    else
-                        TempData["Message"] = $"✅ تم إرسال البيانات بنجاح: الفرع {branchParam}, السنة {model.Year}, من {startDateStr} إلى {endDateStr} بعدد {y["recordCount"]}";
-                    TempData["MessageType"] = "success";
+                            int recordCount = int.Parse(result["recordCount"] ?? "0");
+                            totalRecords += recordCount;
+                            successCount++;
+
+                            _logger.LogInformation($"✅ نجح إرسال البيانات للفرع {branchNo}: {recordCount} سجل");
+                        }
+                        else
+                        {
+                            failCount++;
+                            errorMessages.Add($"الفرع {branchNo}: {response.StatusCode}");
+                            _logger.LogError($"❌ فشل إرسال البيانات للفرع {branchNo}: {response.StatusCode}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        failCount++;
+                        errorMessages.Add($"الفرع {branchNo}: {ex.Message}");
+                        _logger.LogError($"❌ خطأ في إرسال البيانات للفرع {branchNo}: {ex.Message}");
+                    }
                 }
-                else
+
+                // Build summary message with HTML breaks
+                string message = "ملخص الإرسال:<br>";
+                message += $"نجح: {successCount} سوق<br>";
+                if (failCount > 0)
                 {
-                    TempData["Message"] = $"❌ فشل الإرسال. رمز الخطأ: {response.StatusCode} - {response.ReasonPhrase}";
-                    TempData["MessageType"] = "error";
+                    message += $"فشل: {failCount} سوق<br>";
+                    message += $"التفاصيل: {string.Join(", ", errorMessages)}<br>";
                 }
+                message += $"إجمالي السجلات: {totalRecords}<br>";
+                message += $"الفترة: من {startDateStr} إلى {endDateStr}";
+
+                TempData["Message"] = message;
+                TempData["MessageType"] = failCount == 0 ? "success" : "warning";
             }
             catch (Exception ex)
             {
-                TempData["Message"] = $"❌ حدث خطأ أثناء الاتصال بالخادم: {ex.Message}";
+                TempData["Message"] = $"حدث خطأ أثناء الاتصال بالخادم: {ex.Message}";
                 TempData["MessageType"] = "error";
+                _logger.LogError($"❌ خطأ عام في SendToApi: {ex.Message}");
             }
 
             return RedirectToAction("Index");

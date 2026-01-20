@@ -1492,72 +1492,88 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         public async Task<IActionResult> TransferVouchers()
         {
-            // ✅ تهيئة الاتصال الديناميكي
-            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-            if (currentUser == null) return RedirectToAction("Login", "Account");
-
-            string branchId = currentUser.BRANCHID;
-            string marketIp = GetMarketIpAddress(branchId);
-
-            if (!string.IsNullOrEmpty(marketIp))
+            try
             {
-                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                // ✅ تهيئة الاتصال الديناميكي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                     // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
+                    // لكن الأفضل عرض رسالة
+                     //ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                     return View("Error", new ErrorViewModel { Message = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}." });
+                }
+
+                // تحديد السنة الحالية تلقائياً
+                int year = DateTime.Now.Year;
+                DateTime startDate = new DateTime(year, 1, 1);
+                DateTime endDate = new DateTime(year, 12, 31);
+                
+                // تحويل رقم الفرع إلى integer
+                int currentBranchNo = 0;
+                int.TryParse(branchId, out currentBranchNo);
+
+                DataTable dt = LoadVoucherData(startDate, endDate, currentBranchNo);
+                return View(dt);
             }
-            else
+            catch (Exception ex)
             {
-                 // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
-                // لكن الأفضل عرض رسالة
-                 //ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
-                 return View("Error", new ErrorViewModel { Message = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}." });
+                ViewBag.Error = $"خطأ في تحميل صفحة صرف للأقسام: {ex.Message}";
+                return View("Error", new ErrorViewModel { Message = $"خطأ في تحميل صفحة صرف للأقسام: {ex.Message}" });
             }
-
-            // تحديد السنة الحالية تلقائياً
-            int year = DateTime.Now.Year;
-            DateTime startDate = new DateTime(year, 1, 1);
-            DateTime endDate = new DateTime(year, 12, 31);
-            
-            // تحويل رقم الفرع إلى integer
-            int currentBranchNo = 0;
-            int.TryParse(branchId, out currentBranchNo);
-
-            DataTable dt = LoadVoucherData(startDate, endDate, currentBranchNo);
-            return View(dt);
         }
 
         private DataTable LoadVoucherData(DateTime startDate, DateTime endDate, int branchNo)
         {
             DataTable dt = new DataTable();
             
-            string sql = @"
-                SELECT 
-                    T.VCHT_SERIAL,
-                    T.VCHT_YEAR,
-                    T.VCHT_TYPE,
-                    T.VCHT_BRANCHNO,
-                    T.VCHT_BRANCH_INVOICE_NO,
-                    to_char(T.VCHT_CURRENTDATE,'dd/MM/yyyy') as VCHT_DATE,
-                    T.VCHT_INVOICE_SUM,
-                    SB.Bra_Descr as BranchName,
-                    SBT.Bra_Descr as ToBranchName,
-                    S.SVS_Descr as Status
-                FROM ORION.IN_VCHHDR_TRANS T
-                JOIN ORION.SYS_BRANCH SB ON T.VCHT_BranchNo = SB.BRA_NUMBER
-                JOIN ORION.SYS_BRANCH SBT ON T.VCHT_BranchNo_to = SBT.BRA_NUMBER
-                JOIN ORION.Sys_VCHSTATUS S ON T.VCHT_STATUS = S.SVS_Number
-                WHERE T.VCHT_TYPE = '007'
-                AND T.VCHT_BranchNo = :BranchNo
-                AND T.VCHT_CURRENTDATE BETWEEN :StartDate AND :EndDate
-                ORDER BY T.VCHT_SERIAL DESC";
-
-            using (var conn = new OracleConnection(_dynamicConnOrion))
-            using (var cmd = new OracleCommand(sql, conn))
-            using (var da = new OracleDataAdapter(cmd))
+            try
             {
-                cmd.Parameters.Add("BranchNo", branchNo);
-                cmd.Parameters.Add("StartDate", startDate);
-                cmd.Parameters.Add("EndDate", endDate);
+                string sql = @"
+                    SELECT 
+                        T.VCHT_SERIAL,
+                        T.VCHT_YEAR,
+                        T.VCHT_TYPE,
+                        T.VCHT_BRANCHNO,
+                        T.VCHT_BRANCH_INVOICE_NO,
+                        to_char(T.VCHT_CURRENTDATE,'dd/MM/yyyy') as VCHT_DATE,
+                        T.VCHT_INVOICE_SUM,
+                        SB.Bra_Descr as BranchName,
+                        SBT.Bra_Descr as ToBranchName,
+                        S.SVS_Descr as Status
+                    FROM ORION.IN_VCHHDR_TRANS T
+                    JOIN ORION.SYS_BRANCH SB ON T.VCHT_BranchNo = SB.BRA_NUMBER
+                    JOIN ORION.SYS_BRANCH SBT ON T.VCHT_BranchNo_to = SBT.BRA_NUMBER
+                    JOIN ORION.Sys_VCHSTATUS S ON T.VCHT_STATUS = S.SVS_Number
+                    WHERE T.VCHT_TYPE = '007'
+                    AND T.VCHT_BranchNo = :BranchNo
+                    AND T.VCHT_CURRENTDATE BETWEEN :StartDate AND :EndDate
+                    ORDER BY T.VCHT_SERIAL DESC";
 
-                da.Fill(dt);
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                using (var cmd = new OracleCommand(sql, conn))
+                using (var da = new OracleDataAdapter(cmd))
+                {
+                    cmd.Parameters.Add("BranchNo", branchNo);
+                    cmd.Parameters.Add("StartDate", startDate);
+                    cmd.Parameters.Add("EndDate", endDate);
+
+                    da.Fill(dt);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ خطأ في جلب بيانات الفواتير: {ex.Message}");
+                throw;
             }
 
             return dt;
@@ -1566,85 +1582,115 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         // PRINT
         public IActionResult Print(string type, int year, int serial, int branchNo)
         {
-            DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
-            if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
+            try
+            {
+                DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
+                if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
 
-            return View("Print", ds);
+                // Update print count only once (when first printed)
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    string updateSql = @"
+                        UPDATE ORION.IN_VCHHDR_TRANS 
+                        SET VCHT_PRINT_COUNT = NVL(VCHT_PRINT_COUNT, 0) + 1,
+                            VCHT_PRINTED = 1
+                        WHERE VCHT_TYPE = :Type
+                        AND VCHT_YEAR = :Year
+                        AND VCHT_SERIAL = :Serial
+                        AND VCHT_BRANCHNO = :BranchNo
+                        AND NVL(VCHT_PRINTED, 0) = 0";
+
+                    using (var updateCmd = new OracleCommand(updateSql, conn))
+                    {
+                        updateCmd.Parameters.Add("Type", type);
+                        updateCmd.Parameters.Add("Year", year);
+                        updateCmd.Parameters.Add("Serial", serial);
+                        updateCmd.Parameters.Add("BranchNo", branchNo);
+                        updateCmd.ExecuteNonQuery();
+                    }
+                }
+
+                return View("Print", ds);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"خطأ في طباعة الفاتورة: {ex.Message}";
+                return View("Error", new ErrorViewModel { Message = $"خطأ في طباعة الفاتورة: {ex.Message}" });
+            }
         }
 
         // PRINT PREVIEW
         public IActionResult PrintPreview(string type, int year, int serial, int branchNo)
         {
-            DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
-            if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
+            try
+            {
+                DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
+                if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
 
-            return View("PrintPreview", ds);
+                return View("PrintPreview", ds);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"خطأ في معاينة الفاتورة: {ex.Message}";
+                return View("Error", new ErrorViewModel { Message = $"خطأ في معاينة الفاتورة: {ex.Message}" });
+            }
         }
 
         private DataSet GetVoucherDetails(string type, int year, int serial, int branchNo)
         {
             DataSet ds = new DataSet();
 
-            using (var conn = new OracleConnection(_dynamicConnOrion))
+            try
             {
-                conn.Open();
-
-                string headerSql = @"
-                    SELECT *
-                    FROM ORION.IN_VCHHDR_TRANS
-                    WHERE VCHT_TYPE = :Type
-                    AND VCHT_YEAR = :Year
-                    AND VCHT_SERIAL = :Serial
-                    AND VCHT_BRANCHNO = :BranchNo";
-
-                using (var headerCmd = new OracleCommand(headerSql, conn))
+                using (var conn = new OracleConnection(_dynamicConnOrion))
                 {
-                    headerCmd.Parameters.Add("Type", type);
-                    headerCmd.Parameters.Add("Year", year);
-                    headerCmd.Parameters.Add("Serial", serial);
-                    headerCmd.Parameters.Add("BranchNo", branchNo);
+                    conn.Open();
 
-                    new OracleDataAdapter(headerCmd).Fill(ds, "Header");
+                    string headerSql = @"
+                        SELECT *
+                        FROM ORION.IN_VCHHDR_TRANS
+                        WHERE VCHT_TYPE = :Type
+                        AND VCHT_YEAR = :Year
+                        AND VCHT_SERIAL = :Serial
+                        AND VCHT_BRANCHNO = :BranchNo";
+
+                    using (var headerCmd = new OracleCommand(headerSql, conn))
+                    {
+                        headerCmd.Parameters.Add("Type", type);
+                        headerCmd.Parameters.Add("Year", year);
+                        headerCmd.Parameters.Add("Serial", serial);
+                        headerCmd.Parameters.Add("BranchNo", branchNo);
+
+                        new OracleDataAdapter(headerCmd).Fill(ds, "Header");
+                    }
+
+                    string detailSql = @"
+                        SELECT D.*, I.ITM_NAME
+                        FROM ORION.IN_VCHDTL_TRANS D
+                        LEFT JOIN ORION.IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
+                        WHERE D.VDTT_TYPE = :Type
+                        AND D.VDTT_YEAR = :Year
+                        AND D.VDTT_NUMBER = :Serial
+                        AND D.VDTT_BRANCHNO = :BranchNo";
+
+                    using (var detailCmd = new OracleCommand(detailSql, conn))
+                    {
+                        detailCmd.Parameters.Add("Type", type);
+                        detailCmd.Parameters.Add("Year", year);
+                        detailCmd.Parameters.Add("Serial", serial);
+                        detailCmd.Parameters.Add("BranchNo", branchNo);
+
+                        new OracleDataAdapter(detailCmd).Fill(ds, "Items");
+                    }
+
+                    // Print count update removed - now handled in Print action only
                 }
-
-                string detailSql = @"
-                    SELECT D.*, I.ITM_NAME
-                    FROM ORION.IN_VCHDTL_TRANS D
-                    LEFT JOIN ORION.IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
-                    WHERE D.VDTT_TYPE = :Type
-                    AND D.VDTT_YEAR = :Year
-                    AND D.VDTT_NUMBER = :Serial
-                    AND D.VDTT_BRANCHNO = :BranchNo";
-
-                using (var detailCmd = new OracleCommand(detailSql, conn))
-                {
-                    detailCmd.Parameters.Add("Type", type);
-                    detailCmd.Parameters.Add("Year", year);
-                    detailCmd.Parameters.Add("Serial", serial);
-                    detailCmd.Parameters.Add("BranchNo", branchNo);
-
-                    new OracleDataAdapter(detailCmd).Fill(ds, "Items");
-                }
-
-                // update print count
-                string updateSql = @"
-                    UPDATE ORION.IN_VCHHDR_TRANS 
-                    SET VCHT_PRINT_COUNT = NVL(VCHT_PRINT_COUNT, 0) + 1,
-                        VCHT_PRINTED = 1
-                    WHERE VCHT_TYPE = :Type
-                    AND VCHT_YEAR = :Year
-                    AND VCHT_SERIAL = :Serial
-                    AND VCHT_BRANCHNO = :BranchNo";
-
-                using (var updateCmd = new OracleCommand(updateSql, conn))
-                {
-                    updateCmd.Parameters.Add("Type", type);
-                    updateCmd.Parameters.Add("Year", year);
-                    updateCmd.Parameters.Add("Serial", serial);
-                    updateCmd.Parameters.Add("BranchNo", branchNo);
-
-                    updateCmd.ExecuteNonQuery();
-                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ خطأ في جلب تفاصيل الفاتورة: {ex.Message}");
+                throw;
             }
 
             return ds;
@@ -1656,26 +1702,34 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         [HttpPost]
         public IActionResult PrintMultiple(List<int> selectedSerials, string type, int year, int branchNo)
         {
-            if (selectedSerials == null || selectedSerials.Count == 0)
+            try
             {
-                // إذا لم يتم اختيار أي شيء، ارجع للصفحة السابقة
-                return RedirectToAction("TransferVouchers");
-            }
-
-            List<DataSet> vouchers = new List<DataSet>();
-
-            foreach (var serial in selectedSerials)
-            {
-                DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
-                if (ds != null && ds.Tables[0].Rows.Count > 0)
+                if (selectedSerials == null || selectedSerials.Count == 0)
                 {
-                    vouchers.Add(ds);
+                    // إذا لم يتم اختيار أي شيء، ارجع للصفحة السابقة
+                    return RedirectToAction("TransferVouchers");
                 }
+
+                List<DataSet> vouchers = new List<DataSet>();
+
+                foreach (var serial in selectedSerials)
+                {
+                    DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
+                    if (ds != null && ds.Tables[0].Rows.Count > 0)
+                    {
+                        vouchers.Add(ds);
+                    }
+                }
+
+                if (vouchers.Count == 0) return NotFound();
+
+                return View("PrintMultiple", vouchers);
             }
-
-            if (vouchers.Count == 0) return NotFound();
-
-            return View("PrintMultiple", vouchers);
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"خطأ في طباعة الفواتير المتعددة: {ex.Message}";
+                return View("Error", new ErrorViewModel { Message = $"خطأ في طباعة الفواتير المتعددة: {ex.Message}" });
+            }
         }
 
     }

@@ -23,11 +23,57 @@
             <div class="row">
                 <div class="col-md-12">
                     <div class="form-group">
-                        <label asp-for="BranchNo" class="control-label font-weight-bold"></label>
-                        <select asp-for="BranchNo" asp-items="Model.Markets" class="form-control js-example-basic-single">
-                            <option value="">-- اختر السوق --</option>
-                        </select>
-                        <span asp-validation-for="BranchNo" class="text-danger"></span>
+                        <label class="control-label font-weight-bold">
+                            <i class="fa fa-building"></i> اختيار الأسواق
+                        </label>
+                        
+                        <!-- Toggle Button and Select All -->
+                        <div class="mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="collapse" data-target="#marketsList">
+                                <i class="fa fa-plus-circle" id="toggleIcon"></i> عرض الأسواق
+                            </button>
+                        </div>
+
+                        <!-- Collapsible Markets Section -->
+                        <div class="collapse" id="marketsList">
+                            <!-- Search Box -->
+                            <div class="form-group mb-3">
+                                <input type="text" class="form-control" id="searchMarkets" placeholder="🔍 بحث عن سوق...">
+                            </div>
+
+                            <!-- Select All Checkbox -->
+                            <div class="custom-control custom-checkbox mb-3 p-2 bg-light border rounded">
+                                <input type="checkbox" class="custom-control-input" id="selectAllMarkets">
+                                <label class="custom-control-label font-weight-bold text-primary" for="selectAllMarkets">
+                                    <i class="fa fa-check-square"></i> تحديد الكل
+                                </label>
+                            </div>
+
+                            <!-- Markets List with Checkboxes -->
+                            <div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;" id="marketsContainer">
+                                @if (Model.Markets != null && Model.Markets.Any())
+                                {
+                                    @for (int i = 0; i < Model.Markets.Count; i++)
+                                    {
+                                        <div class="custom-control custom-checkbox mb-2 market-item">
+                                            <input type="checkbox" 
+                                                   class="custom-control-input market-checkbox" 
+                                                   id="market_@Model.Markets[i].Value" 
+                                                   name="SelectedMarkets" 
+                                                   value="@Model.Markets[i].Value">
+                                            <label class="custom-control-label" for="market_@Model.Markets[i].Value">
+                                                @Model.Markets[i].Text
+                                            </label>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <p class="text-muted">لا توجد أسواق متاحة</p>
+                                }
+                            </div>
+                        </div>
+                        <span asp-validation-for="SelectedMarkets" class="text-danger"></span>
                     </div>
                 </div>
             </div>
@@ -51,7 +97,7 @@
 
             <div class="row mt-3">
                 <div class="col-12 text-center">
-                    <button type="submit" class="btn btn-success btn-lg px-5">
+                    <button type="submit" class="btn btn-success btn-lg px-5" id="submitBtn">
                         <i class="fa fa-paper-plane"></i> إرسال البيانات
                     </button>
                 </div>
@@ -66,13 +112,74 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function () {
+            // Handle collapse toggle icon
+            $('#marketsList').on('show.bs.collapse', function () {
+                $('#toggleIcon').removeClass('fa-plus-circle').addClass('fa-minus-circle');
+            });
+            $('#marketsList').on('hide.bs.collapse', function () {
+                $('#toggleIcon').removeClass('fa-minus-circle').addClass('fa-plus-circle');
+            });
+
+            // Search markets functionality
+            $('#searchMarkets').on('keyup', function () {
+                var searchText = $(this).val().toLowerCase();
+                $('.market-item').each(function () {
+                    var marketName = $(this).find('label').text().toLowerCase();
+                    if (marketName.indexOf(searchText) > -1) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+
+            // Handle "Select All Markets" checkbox
+            $('#selectAllMarkets').change(function () {
+                var isChecked = $(this).is(':checked');
+                $('.market-checkbox:visible').prop('checked', isChecked);
+            });
+
+            // Handle individual market checkboxes
+            $('.market-checkbox').change(function () {
+                // If any checkbox is unchecked, uncheck "Select All"
+                if (!$(this).is(':checked')) {
+                    $('#selectAllMarkets').prop('checked', false);
+                } else {
+                    // If all checkboxes are checked, check "Select All"
+                    var totalCheckboxes = $('.market-checkbox:visible').length;
+                    var checkedCheckboxes = $('.market-checkbox:visible:checked').length;
+                    if (totalCheckboxes === checkedCheckboxes) {
+                        $('#selectAllMarkets').prop('checked', true);
+                    }
+                }
+            });
+
+            // Form validation - check if at least one market is selected
+            $('#submitBtn').on('click', function (e) {
+                var selectedCount = $('.market-checkbox:checked').length;
+                if (selectedCount === 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    Swal.fire({
+                        title: 'تنبيه!',
+                        text: 'الرجاء اختيار الأسواق',
+                        icon: 'warning',
+                        confirmButtonText: 'حسناً',
+                        confirmButtonColor: '#ffc107'
+                    });
+                    return false;
+                }
+            });
+
+            // SweetAlert for messages
             var msg = '@TempData["Message"]';
             var msgType = '@TempData["MessageType"]';
 
             if (msg) {
                 Swal.fire({
                     title: msgType === 'success' ? 'نجاح!' : 'خطأ!',
-                    text: msg,
+                    html: msg,  // Use html instead of text for line breaks
                     icon: msgType, // success, error, warning, info, question
                     confirmButtonText: 'حسناً',
                     confirmButtonColor: msgType === 'success' ? '#28a745' : '#dc3545'
