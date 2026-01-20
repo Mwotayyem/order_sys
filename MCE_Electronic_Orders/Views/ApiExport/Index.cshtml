@@ -23,11 +23,16 @@
             <div class="row">
                 <div class="col-md-12">
                     <div class="form-group">
-                        <label asp-for="BranchNo" class="control-label font-weight-bold"></label>
-                        <select asp-for="BranchNo" asp-items="Model.Markets" class="form-control js-example-basic-single">
-                            <option value="">-- اختر السوق --</option>
+                        <div class="custom-control custom-checkbox mb-2">
+                            <input type="checkbox" class="custom-control-input" id="SendToAllMarkets" asp-for="SendToAllMarkets">
+                            <label class="custom-control-label font-weight-bold" for="SendToAllMarkets">
+                                <i class="fa fa-globe"></i> جميع الأسواق
+                            </label>
+                        </div>
+                        <label asp-for="SelectedMarkets" class="control-label font-weight-bold">اختر الأسواق</label>
+                        <select asp-for="SelectedMarkets" asp-items="Model.Markets" class="form-control select2-multiple" multiple="multiple" id="SelectedMarkets">
                         </select>
-                        <span asp-validation-for="BranchNo" class="text-danger"></span>
+                        <span asp-validation-for="SelectedMarkets" class="text-danger"></span>
                     </div>
                 </div>
             </div>
@@ -63,9 +68,34 @@
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function () {
+            // Initialize Select2 for multi-select
+            $('.select2-multiple').select2({
+                placeholder: "-- اختر الأسواق --",
+                allowClear: true,
+                dir: "rtl",
+                width: '100%'
+            });
+
+            // Handle "All Markets" checkbox
+            $('#SendToAllMarkets').change(function () {
+                if ($(this).is(':checked')) {
+                    $('#SelectedMarkets').prop('disabled', true).val(null).trigger('change');
+                } else {
+                    $('#SelectedMarkets').prop('disabled', false);
+                }
+            });
+
+            // Check initial state
+            if ($('#SendToAllMarkets').is(':checked')) {
+                $('#SelectedMarkets').prop('disabled', true);
+            }
+
+            // SweetAlert for messages
             var msg = '@TempData["Message"]';
             var msgType = '@TempData["MessageType"]';
 

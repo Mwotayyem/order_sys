@@ -19,8 +19,11 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "السنة")]
         public int Year { get; set; } = DateTime.Now.Year;
 
-        [Display(Name = "السوق")]
-        public int? BranchNo { get; set; }
+        [Display(Name = "الأسواق المحددة")]
+        public List<int> SelectedMarkets { get; set; } = new List<int>();
+
+        [Display(Name = "جميع الأسواق")]
+        public bool SendToAllMarkets { get; set; } = false;
 
         public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
     }
