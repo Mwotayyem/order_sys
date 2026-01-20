@@ -61,26 +61,12 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                List<int> marketsToProcess = new List<int>();
-
-                // Determine which markets to send to
-                if (model.SendToAllMarkets)
+                // Check if at least one market is selected
+                if (model.SelectedMarkets == null || model.SelectedMarkets.Count == 0)
                 {
-                    // Get all market IDs
-                    string connString = _configuration.GetConnectionString("DefaultConnection");
-                    var marketHelper = new MarketHelper(connString, _logger);
-                    var allMarkets = await marketHelper.GetMarketsAsync();
-                    marketsToProcess = allMarkets.Select(m => int.Parse(m.Value)).ToList();
-                }
-                else
-                {
-                    if (model.SelectedMarkets == null || model.SelectedMarkets.Count == 0)
-                    {
-                        TempData["Message"] = "⚠️ يرجى اختيار سوق واحد على الأقل";
-                        TempData["MessageType"] = "warning";
-                        return RedirectToAction("Index");
-                    }
-                    marketsToProcess = model.SelectedMarkets;
+                    TempData["Message"] = "⚠️ يرجى اختيار سوق واحد على الأقل";
+                    TempData["MessageType"] = "warning";
+                    return RedirectToAction("Index");
                 }
 
                 var client = _httpClientFactory.CreateClient();
@@ -93,8 +79,8 @@ namespace MCE_Electronic_Orders.Controllers
                 int totalRecords = 0;
                 List<string> errorMessages = new List<string>();
 
-                // Loop through each market and send data
-                foreach (var branchNo in marketsToProcess)
+                // Loop through each selected market and send data
+                foreach (var branchNo in model.SelectedMarkets)
                 {
                     try
                     {
@@ -127,23 +113,23 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
 
-                // Build summary message
-                string message = $"📊 ملخص الإرسال:\n";
-                message += $"✅ نجح: {successCount} سوق\n";
+                // Build summary message with HTML breaks
+                string message = "ملخص الإرسال:<br>";
+                message += $"نجح: {successCount} سوق<br>";
                 if (failCount > 0)
                 {
-                    message += $"❌ فشل: {failCount} سوق\n";
-                    message += $"التفاصيل: {string.Join(", ", errorMessages)}";
+                    message += $"فشل: {failCount} سوق<br>";
+                    message += $"التفاصيل: {string.Join(", ", errorMessages)}<br>";
                 }
-                message += $"\n📈 إجمالي السجلات: {totalRecords}";
-                message += $"\n📅 الفترة: من {startDateStr} إلى {endDateStr}";
+                message += $"إجمالي السجلات: {totalRecords}<br>";
+                message += $"الفترة: من {startDateStr} إلى {endDateStr}";
 
                 TempData["Message"] = message;
                 TempData["MessageType"] = failCount == 0 ? "success" : "warning";
             }
             catch (Exception ex)
             {
-                TempData["Message"] = $"❌ حدث خطأ أثناء الاتصال بالخادم: {ex.Message}";
+                TempData["Message"] = $"حدث خطأ أثناء الاتصال بالخادم: {ex.Message}";
                 TempData["MessageType"] = "error";
                 _logger.LogError($"❌ خطأ عام في SendToApi: {ex.Message}");
             }
