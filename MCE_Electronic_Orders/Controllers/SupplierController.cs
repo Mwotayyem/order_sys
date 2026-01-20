@@ -1481,6 +1481,9 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         var pVoucher = cmd.Parameters.Add("o_voucher", OracleDbType.Varchar2, 50);
                         pVoucher.Direction = ParameterDirection.Output;
 
+                        var pSer = cmd.Parameters.Add("o_ser", OracleDbType.Int32);
+                        pSer.Direction = ParameterDirection.Output;
+
                         await cmd.ExecuteNonQueryAsync();
 
                         // ============================================
@@ -1489,6 +1492,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         int success = Convert.ToInt32(pSuccess.Value.ToString());
                         string message = pMessage.Value?.ToString() ?? "";
                         string voucher = pVoucher.Value?.ToString() ?? "";
+                        string ser = pSer.Value?.ToString() ?? "";
 
                         if (success == 1)
                         {
@@ -1503,7 +1507,8 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                                 success = true,
                                 message = message,
                                 printUrl = printUrl,
-                                voucher = voucher
+                                voucher = voucher,
+                                ser = ser
                             });
                         }
                         else
@@ -1856,6 +1861,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
      HT.HIS_STORE,
      HT.HIS_PHONE,
      HT.HIS_SRL,
+     HT.HIS_SERIAL,
      HT.HIS_DOCID,
      HT.HIS_SUPPLIER,
      HT.HIS_STNO,
@@ -1918,6 +1924,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                                     invoiceData.InvoiceDate = reader["HIS_ENTER_DATE"] != DBNull.Value
                                         ? Convert.ToDateTime(reader["HIS_ENTER_DATE"])
                                         : DateTime.Now;
+                                    invoiceData.StoreSerial = reader["HIS_SERIAL"]?.ToString() ?? "";
                                 }
 
                                 var item = new InvoiceItemViewModel

@@ -20,6 +20,7 @@ namespace MCE_Electronic_Orders.Models
         public List<InvoiceItemViewModel> Items { get; set; }
         public decimal TotalAmount { get; set; }
         public string PrintedBy { get; set; }
+        public string StoreSerial { get; set; } // تسلسل مستودع - HIS_SERIAL
        
     }
 
