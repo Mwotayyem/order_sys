@@ -101,7 +101,11 @@
             {
                 foreach (System.Data.DataRow row in Model.Rows)
                 {
-                    <tr>
+                    bool isPrinted = row["VCHT_PRINTED"] != DBNull.Value && Convert.ToInt32(row["VCHT_PRINTED"]) == 1;
+                    // استخدام لون أحمر فاتح جداً (Style مباشر) بدلاً من table-danger
+                    string rowStyle = isPrinted ? "background-color: #ffeaea;" : ""; 
+
+                    <tr style="@rowStyle">
                         <td>
                             <input type="checkbox" name="selectedSerials" value="@row["VCHT_SERIAL"]" class="form-check-input row-checkbox" />
                         </td>
@@ -124,13 +128,13 @@
                         <td>@Convert.ToDecimal(row["VCHT_INVOICE_SUM"]).ToString("N2")</td>
 
                         <td>
-                            <a class="btn btn-sm btn-success"
+                            <a class="btn btn-sm @(isPrinted ? "btn-secondary" : "btn-success")"
                                asp-action="Print"
                                asp-route-type="@row["VCHT_TYPE"]"
                                asp-route-year="@row["VCHT_YEAR"]"
                                asp-route-serial="@row["VCHT_SERIAL"]"
                                asp-route-branchNo="@row["VCHT_BRANCHNO"]">
-                                Print
+                                @(isPrinted ? "تمت الطباعة" : "طباعة")
                             </a>
                         </td>
                     </tr>
