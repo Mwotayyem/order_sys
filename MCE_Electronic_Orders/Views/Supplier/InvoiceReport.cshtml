@@ -36,6 +36,38 @@
                 <button type="submit" class="btn btn-primary w-100">بحث</button>
             </div>
         }
+        else if(ViewBag.IsWarehouse == true)
+        {
+            <div class="col-md-3">
+                <label>المستودع</label>
+                <select name="storeNo" class="form-control select2">
+                    <option value="">-- اختر المستودع --</option>
+                    @if (ViewBag.Stores != null)
+                    {
+                        foreach (var store in ViewBag.Stores as List<SelectListItem>)
+                        {
+                            var selected = (ViewBag.SelectedStore != null && store.Value == ViewBag.SelectedStore.ToString()) ? "selected" : "";
+                            <!option value="@store.Value" @selected>@store.Text</!option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                 <label>رقم الفاتورة</label>
+                <input type="text" class="form-control" name="voucher" id="voucher" />
+            </div>
+            <div class="col-md-2">
+                <label>من تاريخ</label>
+                <input type="date" class="form-control" name="fromDate" id="fromDate" />
+            </div>
+            <div class="col-md-2">
+                <label>إلى تاريخ</label>
+                <input type="date" class="form-control" name="toDate" id="toDate" />
+            </div>
+             <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">بحث</button>
+            </div>
+        }
         else
         {
             <div class="col-md-3">
@@ -82,9 +114,10 @@
             <tr>
                 <th>رقم الفاتورة</th>
                 <th>اسم الشركة</th>
-                <th>تاريخ الفاتورة
+                <th>تاريخ الفاتورة</th>
                 <th>الإجمالي</th>
                 <th>نوع الفاتورة</th>
+                <th>رقم المستودع</th>
                 <th>السوق</th>
                 <th>رقم الوصل</th>
            
@@ -100,6 +133,7 @@
                     <td>@(invoice.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
                     <td>@(invoice.TotalPrice)</td>
                     <td>@(invoice.InvoiceType ?? "-")</td>
+                    <td>@(invoice.StoreNo ?? "-")</td>
                     <td>@(invoice.MarketName ?? "-")</td>
                     <td>@(invoice.ReceiptNo ?? "-")</td>
                    

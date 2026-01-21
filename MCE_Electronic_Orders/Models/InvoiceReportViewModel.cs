@@ -10,6 +10,7 @@ namespace MCE_Electronic_Orders.Models
         public DateTime? EnterDate { get; set; }     // تاريخ الإدخال
         public decimal TotalPrice { get; set; }      // الإجمالي
         public string InvoiceType { get; set; }      // نوع الفاتورة
+        public string StoreNo { get; set; }          // رقم المستودع
 
         // الحقول الجديدة
         public string ReceiptNo { get; set; }        // رقم الوصل

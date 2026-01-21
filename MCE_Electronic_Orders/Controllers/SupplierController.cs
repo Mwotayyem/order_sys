@@ -2058,7 +2058,6 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
         [HttpGet]
         [Authorize(Roles = "store_dispensing,admin")]
-        [Authorize(Roles = "store_dispensing,admin")]
         public async Task<IActionResult> InvoiceReport()
         {
             var currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -2067,10 +2066,19 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 var marketHelper = new MarketHelper(GetConnectionString(), _logger);
                 ViewBag.Markets = await marketHelper.GetMarketsAsync();
                 ViewBag.IsAdmin = true;
+                ViewBag.IsWarehouse = false;
+            }
+            else if (currentUser.USERTYPE == 9) // Warehouse
+            {
+                 var storeHelper = new StoreHelper(GetConnectionString(), _logger);
+                 ViewBag.Stores = await storeHelper.GetStoresAsync();
+                 ViewBag.IsAdmin = false;
+                 ViewBag.IsWarehouse = true;
             }
             else
             {
                 ViewBag.IsAdmin = false;
+                ViewBag.IsWarehouse = false;
             }
             return View();
         }
@@ -2137,7 +2145,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
         [HttpPost]
         [Authorize(Roles = "store_dispensing,admin")]
-        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate, string marketCode)
+        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate, string marketCode, string storeNo)
         {
             List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -2145,12 +2153,15 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
             // ADMIN Logic: Use selected market if USERTYPE is 3
             bool isAdmin = (currentUser.USERTYPE == 3);
+            bool isWarehouse = (currentUser.USERTYPE == 9);
+
             if (isAdmin)
             {
                 // Reload markets list for the view
                 var marketHelper = new MarketHelper(GetConnectionString(), _logger);
                 ViewBag.Markets = await marketHelper.GetMarketsAsync();
                 ViewBag.IsAdmin = true;
+                ViewBag.IsWarehouse = false;
                 ViewBag.SelectedMarket = marketCode;
 
                 if (!string.IsNullOrEmpty(marketCode))
@@ -2158,9 +2169,21 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                     branchId = marketCode;
                 }
             }
+            else if (isWarehouse)
+            {
+                 var storeHelper = new StoreHelper(GetConnectionString(), _logger);
+                 ViewBag.Stores = await storeHelper.GetStoresAsync();
+                 ViewBag.IsAdmin = false;
+                 ViewBag.IsWarehouse = true;
+                 ViewBag.SelectedStore = storeNo;
+                 
+                 // Warehouse users don't filter by Market (Unit), so pass null
+                 branchId = null;
+            }
             else
             {
                 ViewBag.IsAdmin = false;
+                 ViewBag.IsWarehouse = false;
             }
 
             try
@@ -2173,11 +2196,21 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         cmd.CommandType = CommandType.StoredProcedure;
 
                         // Parameters
-                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = branchId;
+                        cmd.Parameters.Add("p_marketCode", OracleDbType.Varchar2).Value = (object)branchId ?? DBNull.Value;
                         cmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = (object)voucher ?? DBNull.Value;
                         cmd.Parameters.Add("p_fromDate", OracleDbType.Date).Value = (object)fromDate ?? DBNull.Value;
                         cmd.Parameters.Add("p_toDate", OracleDbType.Date).Value = (object)toDate ?? DBNull.Value;
                         cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                        
+                        // New Parameter for Warehouse Store Selection
+                        if (isWarehouse && !string.IsNullOrEmpty(storeNo))
+                        {
+                            cmd.Parameters.Add("p_store", OracleDbType.Varchar2).Value = storeNo;
+                        }
+                        else
+                        {
+                            cmd.Parameters.Add("p_store", OracleDbType.Varchar2).Value = DBNull.Value;
+                        }
 
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
@@ -2192,7 +2225,8 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                                     EnterDate = reader.IsDBNull(3) ? null : reader.GetDateTime(3),    // HIS_ENTER_DATE
                                     TotalPrice = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4),       // TOTAL_PRICE
                                     InvoiceType = reader.IsDBNull(5) ? null : reader.GetString(5),    // INVOICE_TYPE
-                                    ReceiptNo = reader.IsDBNull(6) ? null : reader.GetString(6)       // RECEIPT_NO (HTM.HIS_PHONE)
+                                    StoreNo = reader.IsDBNull(6) ? null : reader.GetString(6),        // HIS_STORE
+                                    ReceiptNo = reader.IsDBNull(7) ? null : reader.GetString(7)       // RECEIPT_NO
                                 });
                             }
                         }
