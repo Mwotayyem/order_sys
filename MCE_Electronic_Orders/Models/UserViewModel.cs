@@ -11,5 +11,6 @@ namespace MCE_Electronic_Orders.Models
         public int UserType { get; set; }
         public string UserName { get; set; }
         public string Email { get; set; }
+        public string ArabicName { get; set; }  // الاسم العربي
     }
 }

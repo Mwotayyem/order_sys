@@ -40,10 +40,17 @@ namespace MCE_Electronic_Orders.Controllers
                             M.MARKET_NAME,
                             U.USERTYPE,
                             U.""UserName"",
-                            U.""Email""
+                            U.""Email"",
+                            P.PPI_ANAME
                         FROM COMMDIV.""AspNetUsers"" U
                         LEFT JOIN COMMDIV.MARKETS M 
                             ON U.BRANCHID = TO_CHAR(M.STORE_CODE)
+                        LEFT JOIN EISPAY.PAY_PERSONNEL_INFO P
+                            ON P.PPI_SCC_NO =
+                               CASE
+                                   WHEN REGEXP_LIKE(U.""UserName"", '^[0-9]+$')
+                                   THEN TO_NUMBER(U.""UserName"")
+                               END
                         ORDER BY U.""UserName""";
 
                     using (var cmd = new OracleCommand(query, conn))
@@ -60,7 +67,8 @@ namespace MCE_Electronic_Orders.Controllers
                                     MarketName = reader["MARKET_NAME"]?.ToString() ?? "غير محدد",
                                     UserType = reader["USERTYPE"] == DBNull.Value ? 0 : Convert.ToInt32(reader["USERTYPE"]),
                                     UserName = reader["UserName"]?.ToString(),
-                                    Email = reader["Email"]?.ToString()
+                                    Email = reader["Email"]?.ToString(),
+                                    ArabicName = reader["PPI_ANAME"]?.ToString() ?? "-"
                                 });
                             }
                         }
