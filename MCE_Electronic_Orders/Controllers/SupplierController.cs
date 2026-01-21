@@ -2068,7 +2068,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 ViewBag.IsAdmin = true;
                 ViewBag.IsWarehouse = false;
             }
-            else if (currentUser.USERTYPE == 9) // Warehouse
+            else if (currentUser.USERTYPE == 13) // Warehouse
             {
                  var storeHelper = new StoreHelper(GetConnectionString(), _logger);
                  ViewBag.Stores = await storeHelper.GetStoresAsync();
@@ -2153,7 +2153,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
             // ADMIN Logic: Use selected market if USERTYPE is 3
             bool isAdmin = (currentUser.USERTYPE == 3);
-            bool isWarehouse = (currentUser.USERTYPE == 9);
+            bool isWarehouse = (currentUser.USERTYPE == 13);
 
             if (isAdmin)
             {
