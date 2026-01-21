@@ -12,6 +12,7 @@ namespace MCE_Electronic_Orders.Controllers
     using Newtonsoft.Json;
     using Oracle.ManagedDataAccess.Client;
     using Oracle.ManagedDataAccess.Types;
+    using Microsoft.Extensions.Logging;
     using System;
     using System.Collections.Generic;
     using System.Data;
@@ -28,11 +29,14 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly UserManager<AppUser> _userManager;
+        private readonly ILogger<SupplierController> _logger;
 
-        public SupplierController(IConfiguration configuration, UserManager<AppUser> userManager)
+
+        public SupplierController(IConfiguration configuration, UserManager<AppUser> userManager, ILogger<SupplierController> logger)
         {
             _configuration = configuration;
             _userManager = userManager;
+            _logger = logger;
         }
 
 
@@ -2054,8 +2058,20 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
         [HttpGet]
         [Authorize(Roles = "store_dispensing,admin")]
-        public IActionResult InvoiceReport()
+        [Authorize(Roles = "store_dispensing,admin")]
+        public async Task<IActionResult> InvoiceReport()
         {
+            var currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            if (currentUser.USERTYPE == 3) // Admin
+            {
+                var marketHelper = new MarketHelper(GetConnectionString(), _logger);
+                ViewBag.Markets = await marketHelper.GetMarketsAsync();
+                ViewBag.IsAdmin = true;
+            }
+            else
+            {
+                ViewBag.IsAdmin = false;
+            }
             return View();
         }
 
@@ -2121,14 +2137,34 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
         [HttpPost]
         [Authorize(Roles = "store_dispensing,admin")]
-        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate)
+        public async Task<IActionResult> InvoiceReport(string voucher, DateTime? fromDate, DateTime? toDate, string marketCode)
         {
             List<InvoiceReportViewModel> results = new List<InvoiceReportViewModel>();
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            string branchId = currentUser.BRANCHID; 
+
+            // ADMIN Logic: Use selected market if USERTYPE is 3
+            bool isAdmin = (currentUser.USERTYPE == 3);
+            if (isAdmin)
+            {
+                // Reload markets list for the view
+                var marketHelper = new MarketHelper(GetConnectionString(), _logger);
+                ViewBag.Markets = await marketHelper.GetMarketsAsync();
+                ViewBag.IsAdmin = true;
+                ViewBag.SelectedMarket = marketCode;
+
+                if (!string.IsNullOrEmpty(marketCode))
+                {
+                    branchId = marketCode;
+                }
+            }
+            else
+            {
+                ViewBag.IsAdmin = false;
+            }
+
             try
             {
-                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-                string branchId = currentUser.BRANCHID;
-
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
