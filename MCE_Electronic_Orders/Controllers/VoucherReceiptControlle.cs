@@ -1094,7 +1094,6 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             }
         }
 
-        ///////////////////////////////////////الفواتير المستلمة///////////////////////////
         // صفحة العرض الرئيسية
         public async Task<IActionResult> ReceiptVoucher(string vchtType = "014", string? search = null)
         {
@@ -1494,35 +1493,23 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
-                // ✅ تهيئة الاتصال الديناميكي
+                // ✅ جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 if (currentUser == null) return RedirectToAction("Login", "Account");
-
+                
                 string branchId = currentUser.BRANCHID;
-                string marketIp = GetMarketIpAddress(branchId);
 
+                // ✅ جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
                 if (!string.IsNullOrEmpty(marketIp))
                 {
                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
                 }
-                else
-                {
-                     // يمكن التعامل مع الخطأ هنا، أو ترك LoadVoucherData تفشل لاحقاً
-                    // لكن الأفضل عرض رسالة
-                     //ViewBag.Error = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
-                     return View("Error", new ErrorViewModel { Message = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}." });
-                }
 
                 // تحديد السنة الحالية تلقائياً
                 int year = DateTime.Now.Year;
-                DateTime startDate = new DateTime(year, 1, 1);
-                DateTime endDate = new DateTime(year, 12, 31);
-                
-                // تحويل رقم الفرع إلى integer
-                int currentBranchNo = 0;
-                int.TryParse(branchId, out currentBranchNo);
 
-                DataTable dt = LoadVoucherData(startDate, endDate, currentBranchNo);
+                DataTable dt = LoadVoucherData(year);
                 return View(dt);
             }
             catch (Exception ex)
@@ -1532,7 +1519,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             }
         }
 
-        private DataTable LoadVoucherData(DateTime startDate, DateTime endDate, int branchNo)
+        private DataTable LoadVoucherData(int year)
         {
             DataTable dt = new DataTable();
             
@@ -1547,6 +1534,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                         T.VCHT_BRANCH_INVOICE_NO,
                         to_char(T.VCHT_CURRENTDATE,'dd/MM/yyyy') as VCHT_DATE,
                         T.VCHT_INVOICE_SUM,
+                        T.VCHT_PRINTED,
                         SB.Bra_Descr as BranchName,
                         SBT.Bra_Descr as ToBranchName,
                         S.SVS_Descr as Status
@@ -1555,17 +1543,16 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                     JOIN ORION.SYS_BRANCH SBT ON T.VCHT_BranchNo_to = SBT.BRA_NUMBER
                     JOIN ORION.Sys_VCHSTATUS S ON T.VCHT_STATUS = S.SVS_Number
                     WHERE T.VCHT_TYPE = '007'
-                    AND T.VCHT_BranchNo = :BranchNo
-                    AND T.VCHT_CURRENTDATE BETWEEN :StartDate AND :EndDate
+                    AND T.VCHT_YEAR = :Year
+                    AND SB.Bra_Level = 1
+                    AND SBT.Bra_Level = 1
                     ORDER BY T.VCHT_SERIAL DESC";
 
                 using (var conn = new OracleConnection(_dynamicConnOrion))
                 using (var cmd = new OracleCommand(sql, conn))
                 using (var da = new OracleDataAdapter(cmd))
                 {
-                    cmd.Parameters.Add("BranchNo", branchNo);
-                    cmd.Parameters.Add("StartDate", startDate);
-                    cmd.Parameters.Add("EndDate", endDate);
+                    cmd.Parameters.Add("Year", year);
 
                     da.Fill(dt);
                 }
@@ -1584,6 +1571,13 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
+                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                 string marketIp = GetMarketIpAddress(branchNo.ToString());
+                 if (!string.IsNullOrEmpty(marketIp))
+                 {
+                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                 }
+
                 DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
                 if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
 
@@ -1625,6 +1619,13 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
+                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                 string marketIp = GetMarketIpAddress(branchNo.ToString());
+                 if (!string.IsNullOrEmpty(marketIp))
+                 {
+                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                 }
+
                 DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
                 if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
 
@@ -1704,6 +1705,13 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
+                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                 string marketIp = GetMarketIpAddress(branchNo.ToString());
+                 if (!string.IsNullOrEmpty(marketIp))
+                 {
+                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                 }
+
                 if (selectedSerials == null || selectedSerials.Count == 0)
                 {
                     // إذا لم يتم اختيار أي شيء، ارجع للصفحة السابقة
