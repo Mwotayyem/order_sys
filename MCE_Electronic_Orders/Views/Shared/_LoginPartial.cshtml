@@ -484,6 +484,48 @@
                             </li>
                         }
 
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                   تقارير الاسواق 
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
+                                    <!-- عرض إيصالات الفواتير -->
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsBalanceInventory">   كشف رصيد الجرد </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsSalesPeriod">   كشف المبيعات  </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsQtyTranQuery">   حركة مادة   </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsStopItems">   المواد الموقوفه عن البيع    </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsOffersItems">     مواد العروض  </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsOffers">     مرتجعات  العروض  </a>
+                                    }
+
+                                   
+                                  
+
+
+                                </div>
+                            </li>
+                        }
+
+
 
                         <!-- قائمة التوزيعة الإلكترونية -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("create_electronic_distribution") || User.IsInRole("view_distributions") || User.IsInRole("view_market_distributions") || User.IsInRole("inquiry_distributions") || User.IsInRole("admin")))

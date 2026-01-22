@@ -1,0 +1,171 @@
+@model MCE_Electronic_Orders.Controllers.ItemsOffersItemsViewModel
+@{
+    ViewData["Title"] = "تقرير عروض الأصناف";
+}
+
+<style>
+    @@media print {
+        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+        }
+        .table th, .table td {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+        }
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+    <div class="card-body">
+        
+        @* Form *@
+        <form method="get" asp-action="ItemsOffersItems">
+            <input type="hidden" name="isSearch" value="true" />
+            
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">حالة العرض</label>
+                    <select name="offerStatus" class="form-control">
+                        <option value="Active" selected="@(Model.OfferStatus == "Active")">العروض العاملة</option>
+                        <option value="Expired" selected="@(Model.OfferStatus == "Expired")">العروض المنتهية</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">السنة</label>
+                    <input type="number" name="year" value="@Model.Year" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" name="detailedView" id="detailedView" value="true" @(Model.DetailedView ? "checked" : "")>
+                        <label class="form-check-label" for="detailedView">
+                            عرض تفصيلي (جدول Offers Items)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">رقم الصنف</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">رقم العرض</label>
+                    <input type="text" name="offerSerial" value="@Model.OfferSerial" class="form-control" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-2">
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" name="dateFilterEnabled" id="dateFilterEnabled" value="true" @(Model.DateFilterEnabled ? "checked" : "")>
+                        <label class="form-check-label" for="dateFilterEnabled">
+                            تفعيل فلتر التاريخ
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> عرض التقرير
+                    </button>
+                    <a asp-action="ItemsOffersItems" class="btn btn-secondary w-100 ms-2">مسح</a>
+                </div>
+            </div>
+
+        </form>
+
+        <hr />
+
+        @* Report Results *@
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover table-sm" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>رقم العرض</th>
+                            <th>السنة</th>
+                            <th>بداية العرض</th>
+                            <th>نهاية العرض</th>
+                            @if (Model.DetailedView)
+                            {
+                                <th>رقم الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>السعر القديم</th>
+                                <th>السعر الجديد</th>
+                                <th>الكمية</th>
+                            }
+                            else
+                            {
+                                <th>رقم الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>الباركود</th>
+                                <th>الكمية</th>
+                                <th>سعر البيع</th>
+                                <th>سعر وت</th>
+                                <th>سعر جديد</th>
+                                <th>خصم</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                        {
+                            <tr>
+                                <td>@row["OFF_SERIAL"]</td>
+                                <td>@row["OFF_YEAR"]</td>
+                                <td>@(row["OFF_STDATE"] != DBNull.Value ? Convert.ToDateTime(row["OFF_STDATE"]).ToString("yyyy-MM-dd") : "")</td>
+                                <td>@(row["OFF_ENDATE"] != DBNull.Value ? Convert.ToDateTime(row["OFF_ENDATE"]).ToString("yyyy-MM-dd") : "")</td>
+                                
+                                @if (Model.DetailedView)
+                                {
+                                    <td>@row["OFF_ITEMNO"]</td>
+                                    <td>@row["ITM_NAME"]</td>
+                                    <td>@row["OFF_ITEMOLDPRICE"]</td>
+                                    <td>@row["OFF_ITEMNEWPRICE"]</td>
+                                    <td>@row["OFFER_QTY"]</td>
+                                }
+                                else
+                                {
+                                    <td>@row["ITEMNO"]</td>
+                                    <td>@row["ITEMSHORTNAME"]</td>
+                                    <td>@row["BARCODE"]</td>
+                                    <td>@row["ITEMQTY"]</td>
+                                    <td>@row["ITEM_SALEPRICE"]</td>
+                                    <td>@row["OFF_ITEMOLDPRICE"]</td>
+                                    <td>@row["OFF_ITEMNEWPRICE"]</td>
+                                    <td>@row["VDTT_PRICE_DIFFERENCE"]</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد عروض مطابقة للشروط</div>
+        }
+    </div>
+</div>

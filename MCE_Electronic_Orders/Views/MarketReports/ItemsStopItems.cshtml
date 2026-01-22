@@ -1,0 +1,89 @@
+@model MCE_Electronic_Orders.Controllers.ItemsStopItemsViewModel
+@{
+    ViewData["Title"] = "تقرير الأصناف الموقوفة";
+}
+
+<style>
+    @@media print {
+        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+        }
+        .table th, .table td {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+        }
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+    <div class="card-body">
+        
+        @* Form *@
+        <form method="get" asp-action="ItemsStopItems">
+            <input type="hidden" name="isSearch" value="true" />
+            
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">رقم الصنف (بحث جزئي)</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" placeholder="ادخل جزء من رقم الصنف" />
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> بحث
+                    </button>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <a asp-action="ItemsStopItems" class="btn btn-secondary w-100">مسح الفلاتر</a>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        @* Report Results *@
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover table-sm" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>رقم الصنف</th>
+                            <th>اسم الصنف</th>
+                            <th>حالة الإيقاف</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                        {
+                            <tr>
+                                <td>@row["ITEMNO"]</td>
+                                <td>@row["ITEMNAME"]</td>
+
+                                <td class="text-center">
+                                    <span class="badge bg-danger">موقوف</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد أصناف موقوفة مطابقة للشروط</div>
+        }
+    </div>
+</div>
