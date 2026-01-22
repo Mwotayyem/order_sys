@@ -224,38 +224,142 @@ namespace MCE_Electronic_Orders.Controllers
         {
             AppUser user = await userManager.FindByIdAsync(id);
             if (user != null)
+            {
+                // Load markets for dropdown
+                ViewBag.Markets = GetMarketsFromProcedure();
                 return View(user);
+            }
             else
                 return RedirectToAction("Index");
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(string id, string email, string password)
+        public async Task<IActionResult> Update(string id, string email, string password, string phoneNum, string userName, string branchId, int? userType)
         {
             AppUser user = await userManager.FindByIdAsync(id);
             if (user != null)
             {
-                if (!string.IsNullOrEmpty(email))
+                bool hasChanges = false;
+                int? oldUserType = user.USERTYPE;
+
+                // Update Email
+                if (!string.IsNullOrEmpty(email) && email != user.Email)
+                {
                     user.Email = email;
-                else
-                    ModelState.AddModelError("", "Email cannot be empty");
+                    hasChanges = true;
+                }
 
+                // Update Password
                 if (!string.IsNullOrEmpty(password))
+                {
                     user.PasswordHash = passwordHasher.HashPassword(user, password);
-                else
-                    ModelState.AddModelError("", "Password cannot be empty");
+                    hasChanges = true;
+                }
 
-                if (!string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(password))
+                // Update Phone Number
+                if (!string.IsNullOrEmpty(phoneNum) && phoneNum != user.PHONENUM)
+                {
+                    user.PHONENUM = phoneNum;
+                    hasChanges = true;
+                }
+
+                // Update UserName
+                if (!string.IsNullOrEmpty(userName) && userName != user.UserName)
+                {
+                    user.UserName = userName;
+                    hasChanges = true;
+                }
+
+                // Update Branch ID
+                if (!string.IsNullOrEmpty(branchId) && branchId != user.BRANCHID)
+                {
+                    user.BRANCHID = branchId;
+                    hasChanges = true;
+                }
+
+                // Update User Type
+                if (userType.HasValue && userType.Value != user.USERTYPE)
+                {
+                    user.USERTYPE = userType.Value;
+                    hasChanges = true;
+                }
+
+                if (hasChanges)
                 {
                     IdentityResult result = await userManager.UpdateAsync(user);
                     if (result.Succeeded)
+                    {
+                        // Handle role changes if user type changed
+                        if (userType.HasValue && oldUserType != userType.Value)
+                        {
+                            // Remove old role
+                            var oldRoleName = oldUserType switch
+                            {
+                                1 => "market",
+                                2 => "comp",
+                                3 => "admin",
+                                4 => "trade",
+                                5 => "fin",
+                                6 => "supply_inv",
+                                7 => "superviser_store",
+                                8 => "examin_comm",
+                                9 => "store",
+                                10 => "div_head",
+                                11 => "encoding",
+                                _ => null
+                            };
+
+                            if (oldRoleName != null)
+                            {
+                                var userRoles = await userManager.GetRolesAsync(user);
+                                if (userRoles.Contains(oldRoleName))
+                                {
+                                    await userManager.RemoveFromRoleAsync(user, oldRoleName);
+                                }
+                            }
+
+                            // Add new role
+                            var newRoleName = userType.Value switch
+                            {
+                                1 => "market",
+                                2 => "comp",
+                                3 => "admin",
+                                4 => "trade",
+                                5 => "fin",
+                                6 => "supply_inv",
+                                7 => "superviser_store",
+                                8 => "examin_comm",
+                                9 => "store",
+                                10 => "div_head",
+                                11 => "encoding",
+                                _ => null
+                            };
+
+                            if (newRoleName != null)
+                            {
+                                await userManager.AddToRoleAsync(user, newRoleName);
+                            }
+                        }
+
                         return RedirectToAction("Index");
+                    }
                     else
+                    {
                         Errors(result);
+                    }
+                }
+                else
+                {
+                    ModelState.AddModelError("", "لم يتم إجراء أي تغييرات");
                 }
             }
             else
+            {
                 ModelState.AddModelError("", "User Not Found");
+            }
+
+            // Reload markets for dropdown in case of error
+            ViewBag.Markets = GetMarketsFromProcedure();
             return View(user);
         }
 

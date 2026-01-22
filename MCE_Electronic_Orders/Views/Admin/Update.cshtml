@@ -124,6 +124,60 @@
                         </div>
                     </div>
 
+                    <!-- UserName input-->
+                    <div class="form-group">
+                        <label asp-for="UserName"></label>
+                        <div class="col-md-12">
+                            <input asp-for="UserName" name="userName" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Phone Number input-->
+                    <div class="form-group">
+                        <label asp-for="PHONENUM">رقم الهاتف</label>
+                        <div class="col-md-12">
+                            <input asp-for="PHONENUM" name="phoneNum" class="form-control" />
+                        </div>
+                    </div>
+
+                    <!-- Branch ID input-->
+                    <div class="form-group">
+                        <label for="branchId">السوق/الفرع</label>
+                        <div class="col-md-12">
+                            <select asp-for="BRANCHID" name="branchId" class="form-control">
+                                <option value="">-- اختر السوق --</option>
+                                @if (ViewBag.Markets != null)
+                                {
+                                    foreach (var market in ViewBag.Markets as List<SelectListItem>)
+                                    {
+                                        <option value="@market.Value">@market.Text</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- User Type input-->
+                    <div class="form-group">
+                        <label for="userType">نوع المستخدم</label>
+                        <div class="col-md-12">
+                            <select asp-for="USERTYPE" name="userType" class="form-control">
+                                <option value="1">سوق (Market)</option>
+                                <option value="2">شركة (Company)</option>
+                                <option value="3">مدير (Admin)</option>
+                                <option value="4">تجاري (Trade)</option>
+                                <option value="5">مالي (Finance)</option>
+                                <option value="6">مخزون (Supply Inventory)</option>
+                                <option value="7">مشرف مستودع (Store Supervisor)</option>
+                                <option value="8">لجنة فحص (Examination Committee)</option>
+                                <option value="9">مستودع (Store)</option>
+                                <option value="10">رئيس قسم (Division Head)</option>
+                                <option value="11">ترميز (Encoding)</option>
+                                <option value="13">مستودع (Warehouse)</option>
+                            </select>
+                        </div>
+                    </div>
+
 
                     <!-- Password input-->
                     <div class="form-group">
@@ -312,13 +366,12 @@
 
 
     function CheckBtn() {
-        if (Email == 1 && Pass == 1) {
+        // Allow save if email is valid (password is now optional)
+        if (Email == 1) {
             $('#Save').prop('disabled', '');
         }
         else {
-
             $('#Save').prop('disabled', 'true');
-
         }
     }
 
