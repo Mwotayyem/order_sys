@@ -7,14 +7,14 @@
 
 <div class="mb-3">
     <a asp-action="Create" class="btn btn-secondary">Create a User</a>
-
+@* 
     <form asp-action="ResetPasswords_ForType1_PwdZero" method="post" style="display:inline;">
         @Html.AntiForgeryToken()
         <button type="submit" class="btn btn-warning"
                 onclick="return confirm('هل أنت متأكد من تحديث كلمات مرور جميع المستخدمين (USERTYPE=1 و PasswordHash=0)؟');">
             تحديث باسوورد المستخدمين (USERTYPE=1, PasswordHash=0)
         </button>
-    </form>
+    </form> *@
 </div>
 
 <!-- ✅ عرض رسالة النجاح -->
