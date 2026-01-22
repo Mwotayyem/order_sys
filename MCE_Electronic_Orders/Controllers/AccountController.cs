@@ -37,6 +37,58 @@ namespace MCE_Electronic_Orders.Controllers
             _logger = logger;
         }
 
+        /// <summary>
+        /// Check if user is an active employee in the payroll system
+        /// Returns: 0 = not found, 1 = active employee, 2 = inactive employee
+        /// </summary>
+        private async Task<int> CheckActiveEmployeeAsync(string username)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    
+                    // First check if employee exists
+                    using (var checkCmd = new OracleCommand(@"
+                        SELECT COUNT(*) 
+                        FROM EISPAY.PAY_PERSONNEL_INFO 
+                        WHERE PPI_SCC_NO = CASE
+                                               WHEN REGEXP_LIKE(:p_username, '^[0-9]+$')
+                                               THEN TO_NUMBER(:p_username)
+                                           END", conn))
+                    {
+                        checkCmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username ?? (object)DBNull.Value;
+                        var exists = Convert.ToInt32(await checkCmd.ExecuteScalarAsync());
+                        
+                        if (exists == 0)
+                            return 0; // Employee not found
+                    }
+                    
+                    // Check if employee is active
+                    using (var activeCmd = new OracleCommand(@"
+                        SELECT COUNT(*) 
+                        FROM EISPAY.PAY_PERSONNEL_INFO 
+                        WHERE PPI_SCC_NO = CASE
+                                               WHEN REGEXP_LIKE(:p_username, '^[0-9]+$')
+                                               THEN TO_NUMBER(:p_username)
+                                           END
+                          AND PPI_HRPPI_STATUS = 1", conn))
+                    {
+                        activeCmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = username ?? (object)DBNull.Value;
+                        var isActive = Convert.ToInt32(await activeCmd.ExecuteScalarAsync());
+                        
+                        return isActive > 0 ? 1 : 2; // 1 = active, 2 = inactive
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking active employee status for username {Username}", username);
+                return 0; // Treat errors as "not found" for security
+            }
+        }
+
         [AllowAnonymous]
         public IActionResult Login(string returnUrl)
         {
@@ -105,7 +157,21 @@ namespace MCE_Electronic_Orders.Controllers
 
                     if (appUser != null)
                     {
-                            ModelState.AddModelError(nameof(login.Email), "عذراً، لا يمكنك تسجيل الدخول. يجب أن تكون موظفاً نشطاً في الشركة.");
+                        // Check if user is an active employee
+                        // 0 = not found, 1 = active, 2 = inactive
+                        var employeeStatus = await CheckActiveEmployeeAsync(appUser.UserName);
+                        
+                        if (employeeStatus == 0)
+                        {
+                            ModelState.AddModelError(nameof(login.Email), "موظف غير موجود  ");
+                            return View(login);
+                        }
+                        else if (employeeStatus == 2)
+                        {
+                            ModelState.AddModelError(nameof(login.Email), "موظف غير فعال");
+                            return View(login);
+                        }
+
                         await signInManager.SignOutAsync();
                         var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
 
@@ -130,7 +196,7 @@ namespace MCE_Electronic_Orders.Controllers
                             ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
                     }
 
-                    ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول : الايميل او كلمة المرور غير صحيحة");
+                    ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول:الايميل او كلمة المرور غير صحيحة");
                 }
             }
             catch (Exception ex)
