@@ -105,6 +105,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     if (appUser != null)
                     {
+                            ModelState.AddModelError(nameof(login.Email), "عذراً، لا يمكنك تسجيل الدخول. يجب أن تكون موظفاً نشطاً في الشركة.");
                         await signInManager.SignOutAsync();
                         var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
 
