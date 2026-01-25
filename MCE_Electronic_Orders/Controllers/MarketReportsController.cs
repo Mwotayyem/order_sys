@@ -1,0 +1,977 @@
+﻿using MCE_Electronic_Orders.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace MCE_Electronic_Orders.Controllers
+{
+    [Authorize]
+    public class MarketReportsController : Controller
+    {
+        private string _connectionString;
+        private readonly string _connCommdiv;
+        private readonly UserManager<AppUser> _userManager;
+
+        public MarketReportsController(IConfiguration configuration, UserManager<AppUser> userManager)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection1");
+            _connCommdiv = configuration.GetConnectionString("DefaultConnection");
+            _userManager = userManager;
+        }
+
+        private string GetMarketIpAddress(string storeCode)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(storeCode))
+                    return null;
+
+                string sql = @"
+                    SELECT IP_ADDRESS 
+                    FROM COMMDIV.MARKETS 
+                    WHERE STORE_CODE = :storeCode 
+                    AND ACTIVE_FLAG = 1
+                    AND ROWNUM = 1";
+
+                using var conn = new OracleConnection(_connCommdiv);
+                conn.Open();
+                using var cmd = new OracleCommand(sql, conn);
+                cmd.Parameters.Add("storeCode", OracleDbType.Varchar2).Value = storeCode;
+
+                object result = cmd.ExecuteScalar();
+                return result?.ToString();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error getting market IP: {ex.Message}");
+                return null;
+            }
+        }
+
+        private string BuildDynamicConnectionString(string ipAddress)
+        {
+            return $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
+        }
+
+        public async Task<IActionResult> ItemsBalanceInventory(string itemCode, decimal? qty1, decimal? qty2, bool isSearch = false)
+        {
+            var model = new ItemsBalanceInventoryViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            model.ItemCode = itemCode;
+            model.Qty1 = qty1;
+            model.Qty2 = qty2;
+
+            if (isSearch)
+            {
+                try
+                {
+                    string branchCode = GetBranchCode(user.BRANCHID);
+                    string decodedBranchCode = DecodeBranchCode(branchCode);
+                    model.ReportData = GetReportData(decodedBranchCode, itemCode, qty1, qty2);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات تقرير رصيد الأصناف: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetReportData(string branchCode, string itemCode, decimal? qty1, decimal? qty2)
+        {
+            DataTable dt = new DataTable();
+
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+
+                sql.Append(@"
+            SELECT 
+                IN_ITEMS.ITM_CODE,
+                IN_ITEMS.ITM_NAME,
+                SYS_BRANCH.BRA_DESCR,
+                IN_STORES_ITEMS_UNITS.IU_STORE,
+                SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) AS IU_ITEMQTY,
+                SUM(IN_BRANCH_ITEMS.IB_ITEM_PRICE) AS IB_ITEM_PRICE
+            FROM ORION.IN_STORES_ITEMS_UNITS
+            INNER JOIN ORION.IN_ITEMS 
+                ON IN_STORES_ITEMS_UNITS.IU_ITEM = IN_ITEMS.ITM_CODE
+            INNER JOIN ORION.SYS_BRANCH 
+                ON IN_STORES_ITEMS_UNITS.IU_STORE = SYS_BRANCH.BRA_CODE
+            LEFT OUTER JOIN ORION.IN_BRANCH_ITEMS 
+                ON IN_ITEMS.ITM_CODE = IN_BRANCH_ITEMS.IB_ITEM
+            GROUP BY 
+                IN_ITEMS.ITM_CODE,
+                IN_ITEMS.ITM_NAME,
+                SYS_BRANCH.BRA_DESCR,
+                IN_STORES_ITEMS_UNITS.IU_STORE,
+                IN_BRANCH_ITEMS.IB_ITEM_PRICE,
+                IN_BRANCH_ITEMS.IB_BranchNO
+            HAVING 
+                IN_BRANCH_ITEMS.IB_BranchNO = :BranchCode
+        ");
+
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    sql.Append(" AND IN_ITEMS.ITM_CODE = :ItemCode ");
+                }
+
+                decimal q1 = qty1 ?? 0;
+                decimal q2 = qty2 ?? 0;
+
+                if (q1 > q2 && q1 > 0 && q2 > 0)
+                {
+                    decimal temp = q1;
+                    q1 = q2;
+                    q2 = temp;
+                }
+
+                if (q1 != 0 && q2 != 0)
+                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) BETWEEN :Q1 AND :Q2 ");
+                else if (q1 != 0)
+                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) = :Q1 ");
+                else if (q2 != 0)
+                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) = :Q2 ");
+                else
+                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) <> 0 ");
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    cmd.BindByName = true;
+
+                    cmd.Parameters.Add("BranchCode", OracleDbType.Int32)
+                                   .Value = int.Parse(branchCode);
+
+                    if (!string.IsNullOrEmpty(itemCode))
+                    {
+                        cmd.Parameters.Add("ItemCode", OracleDbType.Varchar2)
+                                       .Value = itemCode;
+                    }
+
+                    if (q1 != 0)
+                        cmd.Parameters.Add("Q1", OracleDbType.Decimal).Value = q1;
+
+                    if (q2 != 0)
+                        cmd.Parameters.Add("Q2", OracleDbType.Decimal).Value = q2;
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        conn.Open();
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error executing report query: " + ex.Message);
+                throw;
+            }
+
+            return dt;
+        }
+
+        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, string itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
+        {
+            var model = new ItemsSalesPeriodViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            if (!startDate.HasValue) startDate = DateTime.Today;
+            if (!endDate.HasValue) endDate = DateTime.Today;
+
+            model.StartDate = startDate.Value;
+            model.EndDate = endDate.Value;
+            model.ItemCode = itemCode;
+            model.Qty1 = qty1;
+            model.Qty2 = qty2;
+            model.TopN = topN;
+            model.SortOrder = sortOrder ?? "desc";
+
+            if (isSearch)
+            {
+                try
+                {
+                    string branchCode = GetBranchCode(user.BRANCHID);
+                    string decodedBranchCode = DecodeBranchCode(branchCode);
+                    model.ReportData = GetItemsSalesPeriodData(decodedBranchCode, startDate.Value, endDate.Value, itemCode, qty1, qty2, topN, model.SortOrder);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات مبيعات الأصناف: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetItemsSalesPeriodData(string branchCode, DateTime startDate, DateTime endDate, string itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+                sql.Append("SELECT * FROM (");
+                sql.Append("SELECT IN_ITEMS.ITM_CODE, IN_ITEMS.ITM_NAME, IN_POSRECEIPTDTL.BARCODE, ");
+                sql.Append("SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) AS ITEMQTY, ");
+                sql.Append("IN_POSRECEIPTDTL.ITEMPRICE ");
+                sql.Append("FROM ORION.IN_POSRECEIPT ");
+                sql.Append("INNER JOIN ORION.IN_POSRECEIPTDTL ON IN_POSRECEIPT.CURYEAR = IN_POSRECEIPTDTL.CURYEAR ");
+                sql.Append("AND IN_POSRECEIPT.BRANCHNO = IN_POSRECEIPTDTL.BRANCHNO AND IN_POSRECEIPT.POSNO = IN_POSRECEIPTDTL.POSNO ");
+                sql.Append("AND IN_POSRECEIPT.RECEIPTNO = IN_POSRECEIPTDTL.RECEIPTNO ");
+                sql.Append("INNER JOIN ORION.IN_ITEMS ON IN_POSRECEIPTDTL.ITEMNO = IN_ITEMS.ITM_CODE ");
+                sql.Append($"WHERE IN_POSRECEIPT.POS_STATUS IN (1,2) AND IN_POSRECEIPT.BRANCHNO = {branchCode} ");
+                sql.Append("AND IN_POSRECEIPT.CURDATETIME BETWEEN :StartDate AND :EndDate ");
+
+                if (!string.IsNullOrEmpty(itemCode))
+                    sql.Append("AND (IN_ITEMS.ITM_CODE LIKE :ItemCode OR IN_POSRECEIPTDTL.ITEMNO LIKE :ItemCode) ");
+
+                sql.Append("GROUP BY IN_ITEMS.ITM_CODE, IN_ITEMS.ITM_NAME, IN_POSRECEIPTDTL.BARCODE, IN_POSRECEIPTDTL.ITEMPRICE ");
+
+                decimal q1 = qty1 ?? 0;
+                decimal q2 = qty2 ?? 0;
+                if (q1 > q2 && q1 > 0 && q2 > 0) { var t = q1; q1 = q2; q2 = t; }
+
+                if (q1 != 0 && q2 != 0)
+                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) BETWEEN {q1} AND {q2} ");
+                else if (q1 != 0)
+                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) = {q1} ");
+                else if (q2 != 0)
+                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) = {q2} ");
+
+                string orderDir = sortOrder == "asc" ? "ASC" : "DESC";
+                sql.Append($"ORDER BY ITEMQTY {orderDir}) ");
+
+                if (topN.HasValue && topN.Value > 0)
+                    sql.Append($"WHERE ROWNUM <= {topN.Value}");
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    conn.Open();
+                    cmd.Parameters.Add("StartDate", startDate.Date);
+                    cmd.Parameters.Add("EndDate", endDate.Date.AddDays(1).AddSeconds(-1));
+
+                    if (!string.IsNullOrEmpty(itemCode))
+                        cmd.Parameters.Add("ItemCode", itemCode);
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching ItemsSalesPeriod: {ex.Message}");
+                throw;
+            }
+            return dt;
+        }
+
+        public async Task<IActionResult> ItemsQtyTranQuery(
+            List<string> selectedStores,
+            string itemCode,
+            DateTime? startDate,
+            DateTime? endDate,
+            bool dateFilterEnabled = false,
+            bool isSearch = false)
+        {
+            var model = new ItemsQtyTranQueryViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            // Get stores list
+            string branchCode = GetBranchCode(user.BRANCHID);
+            model.Stores = GetStoresList(branchCode);
+
+            // Restore selections
+            model.SelectedStores = selectedStores ?? new List<string>();
+            model.ItemCode = itemCode;
+            model.StartDate = startDate;
+            model.EndDate = endDate;
+            model.DateFilterEnabled = dateFilterEnabled;
+
+            if (isSearch)
+            {
+                try
+                {
+                    // Query all voucher types and merge results
+                    DataTable mergedData = new DataTable();
+                    
+                    // Define voucher types with their signs
+                    var voucherTypes = new[]
+                    {
+                        ("016", "+"),
+                        ("008", "+"),
+                        ("007", "-"),
+                        ("013", "-"),
+                        ("012", "-"),
+                        ("015", "-"),
+                        ("017", "+")
+                    };
+
+                    foreach (var (type, sign) in voucherTypes)
+                    {
+                        var dt = GetItemsQtyTranQueryData(type, sign, selectedStores, itemCode, startDate, endDate, dateFilterEnabled);
+                        if (mergedData.Columns.Count == 0)
+                        {
+                            mergedData = dt.Clone();
+                        }
+                        mergedData.Merge(dt);
+                    }
+
+                    model.ReportData = mergedData;
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب تفاصيل حركات الأصناف: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private List<SelectListItem> GetStoresList(string branchCode)
+        {
+            var list = new List<SelectListItem>();
+            try
+            {
+                // Get Level 3 branches (stores) under the user's branch
+                string sql = $@"
+                    SELECT lev3.Bra_Descr, lev3.Bra_Code 
+                    FROM ORION.SYS_Branch Lev1, ORION.SYS_Branch Lev2, ORION.SYS_Branch Lev3 
+                    WHERE lev1.bra_Number = {branchCode}
+                    AND lev2.Bra_Parent = lev1.Bra_Code 
+                    AND lev3.Bra_Parent = lev2.Bra_Code 
+                    AND Lev3.Bra_Level = 3 
+                    ORDER BY lev3.Bra_Code";
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    conn.Open();
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            list.Add(new SelectListItem
+                            {
+                                Text = dr["Bra_Descr"].ToString(),
+                                Value = dr["Bra_Code"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching stores: {ex.Message}");
+            }
+            return list;
+        }
+
+        private DataTable GetItemsQtyTranQueryData(
+            string voucherType,
+            string sign,
+            List<string> selectedStores,
+            string itemCode,
+            DateTime? startDate,
+            DateTime? endDate,
+            bool dateFilterEnabled)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+                sql.Append($@"
+                    SELECT 
+                        IN_VCHDTL_TRANS.VDTT_TYPE,
+                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_YEAR, 0), 4) AS VDTT_YEAR,
+                        IN_VCHDTL_TRANS.VDTT_NUMBER,
+                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_BRANCHNO, 0), 3) AS VDTT_BRANCHNO,
+                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_Serial, 0), 3) AS VDTT_Serial,
+                        {sign} ROUND(NVL(IN_VCHDTL_TRANS.VDTT_QTY, 0), 3) AS VDTT_QTY,
+                        IN_VCHDTL_TRANS.VDTT_ITMCODE,
+                        IN_VCHDTL_TRANS.VDTT_STORE,
+                        IN_VCHDTL_TRANS.VDTT_STORE_TO,
+                        IN_VCHHDR_TRANS.VCHT_INVOICE_DATE,
+                        Sys_Branch.Bra_Descr AS StoreName,
+                        Sys_Branch_To.Bra_Descr AS StoreNameTo
+                    FROM ORION.IN_VCHHDR_TRANS, ORION.IN_VCHDTL_TRANS, ORION.IN_ITEMS, ORION.Sys_Branch, ORION.Sys_Branch Sys_Branch_To
+                    WHERE 
+                        IN_ITEMS.ITM_CODE = IN_VCHDTL_TRANS.VDTT_ITMCODE
+                        AND IN_VCHHDR_TRANS.VCHT_TYPE = IN_VCHDTL_TRANS.VDTT_TYPE
+                        AND IN_VCHHDR_TRANS.VCHT_YEAR = IN_VCHDTL_TRANS.VDTT_YEAR
+                        AND IN_VCHHDR_TRANS.VCHT_SERIAL = IN_VCHDTL_TRANS.VDTT_NUMBER
+                        AND IN_VCHHDR_TRANS.VCHT_BRANCHNO = IN_VCHDTL_TRANS.VDTT_BRANCHNO
+                        AND IN_VCHHDR_TRANS.VCHT_STATUS = 2
+                        AND IN_VCHDTL_TRANS.VDTT_TYPE = '{voucherType}'
+                        AND Sys_Branch.Bra_Code = IN_VCHDTL_TRANS.VDTT_STORE
+                        AND Sys_Branch_To.Bra_Code = IN_VCHDTL_TRANS.VDTT_STORE_TO
+                ");
+
+                // Store filter
+                if (selectedStores != null && selectedStores.Count > 0)
+                {
+                    string storesList = string.Join("','", selectedStores.Select(s => s.Replace("'", "")));
+                    sql.Append($" AND IN_VCHDTL_TRANS.VDTT_STORE IN ('{storesList}')");
+                }
+
+                // Item code filter
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    sql.Append(" AND IN_ITEMS.ITM_CODE = :ItemCode");
+                }
+
+                // Date filter
+                if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
+                {
+                    sql.Append(" AND IN_VCHHDR_TRANS.VCHT_INVOICE_DATE BETWEEN :StartDate AND :EndDate");
+                }
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    conn.Open();
+
+                    if (!string.IsNullOrEmpty(itemCode))
+                        cmd.Parameters.Add("ItemCode", itemCode);
+
+                    if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
+                    {
+                        cmd.Parameters.Add("StartDate", startDate.Value.Date);
+                        cmd.Parameters.Add("EndDate", endDate.Value.Date.AddDays(1).AddSeconds(-1));
+                    }
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching ItemsQtyTranQuery for type {voucherType}: {ex.Message}");
+                throw;
+            }
+            return dt;
+        }
+
+        public async Task<IActionResult> ItemsOffersItems(
+            string offerStatus, // "Active" or "Expired"
+            int? year,
+            bool detailedView,
+            string itemCode,
+            string offerSerial,
+            DateTime? startDate,
+            DateTime? endDate,
+            bool dateFilterEnabled = false,
+            bool isSearch = false)
+        {
+            var model = new ItemsOffersItemsViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            // Defaults
+            if (!year.HasValue) year = DateTime.Now.Year;
+            if (string.IsNullOrEmpty(offerStatus)) offerStatus = "Active";
+
+            model.OfferStatus = offerStatus;
+            model.Year = year.Value;
+            model.DetailedView = detailedView;
+            model.ItemCode = itemCode;
+            model.OfferSerial = offerSerial;
+            model.StartDate = startDate;
+            model.EndDate = endDate;
+            model.DateFilterEnabled = dateFilterEnabled;
+
+            if (isSearch)
+            {
+                try
+                {
+                    model.ReportData = GetItemsOffersItemsData(model);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب تقرير أصناف العروض: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetItemsOffersItemsData(ItemsOffersItemsViewModel model)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+
+                if (model.DetailedView)
+                {
+                    // Detailed View: IN_ITEMS_OFFERS + IN_ITEMS
+                    sql.Append(@"
+                        SELECT A.*, B.ITM_NAME 
+                        FROM ORION.IN_ITEMS_OFFERS A 
+                        INNER JOIN ORION.IN_ITEMS B ON A.OFF_ITEMNO = B.ITM_CODE 
+                        WHERE 1=1 ");
+                }
+                else
+                {
+                    // Summary/Normal View: ORION.ITEMSALESOFFERS1 with Row_Number deduplication
+                    sql.Append(@"
+                        SELECT * FROM ( 
+                            SELECT OFF_SERIAL, OFF_STDATE, OFF_ENDATE, OFF_YEAR, ITEMNO, ITEMSHORTNAME, 
+                            BARCODE, ITEMQTY, ITEM_SALEPRICE, OFF_ITEMOLDPRICE, OFF_ITEMNEWPRICE, 
+                            TOTAL1, VDTT_PRICE_DIFFERENCE, TOTAL2, 
+                            ROW_NUMBER() OVER (PARTITION BY OFF_SERIAL, ITEMNO ORDER BY OFF_STDATE DESC) AS RN 
+                            FROM ORION.ITEMSALESOFFERS1 
+                            WHERE 1=1 ");
+                }
+
+                // Offer Status Filter
+                if (model.OfferStatus == "Active")
+                {
+                    sql.Append(" AND OFF_ISACTIVE = 1 ");
+                    sql.Append($" AND OFF_YEAR = '{model.Year}' ");
+                }
+                else if (model.OfferStatus == "Expired")
+                {
+                    sql.Append(" AND OFF_ENDATE <= SYSDATE ");
+                    sql.Append($" AND OFF_YEAR = '{model.Year}' ");
+                }
+
+                // Item Code Filter
+                if (!string.IsNullOrEmpty(model.ItemCode))
+                {
+                    if (model.DetailedView)
+                        sql.Append(" AND A.OFF_ITEMNO LIKE :ItemCode ");
+                    else
+                        sql.Append(" AND ITEMNO LIKE :ItemCode ");
+                }
+
+                // Offer Serial Filter
+                if (!string.IsNullOrEmpty(model.OfferSerial))
+                {
+                    sql.Append(" AND OFF_SERIAL LIKE :OfferSerial ");
+                }
+
+                // Date Filter
+                if (model.DateFilterEnabled && model.StartDate.HasValue && model.EndDate.HasValue)
+                {
+                    string dateField = model.OfferStatus == "Expired" ? "OFF_ENDATE" : "OFF_STDATE";
+                    sql.Append($" AND {dateField} BETWEEN :StartDate AND :EndDate");
+                }
+
+                // Close Subquery for Summary View
+                if (!model.DetailedView)
+                {
+                    sql.Append(" ) WHERE RN = 1 "); // Filter RN=1 outside
+                }
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    conn.Open();
+
+                    if (!string.IsNullOrEmpty(model.ItemCode))
+                        cmd.Parameters.Add("ItemCode", model.ItemCode);
+                    
+                    if (!string.IsNullOrEmpty(model.OfferSerial))
+                        cmd.Parameters.Add("OfferSerial", model.OfferSerial);
+
+                    if (model.DateFilterEnabled && model.StartDate.HasValue && model.EndDate.HasValue)
+                    {
+                        cmd.Parameters.Add("StartDate", model.StartDate.Value.Date);
+                        cmd.Parameters.Add("EndDate", model.EndDate.Value.Date.AddDays(1).AddSeconds(-1));
+                    }
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching ItemsOffersItems: {ex.Message}");
+                throw;
+            }
+            return dt;
+        }
+
+        public async Task<IActionResult> ItemsStopItems(string itemCode, bool isSearch = false)
+        {
+            var model = new ItemsStopItemsViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            model.ItemCode = itemCode;
+
+            if (isSearch)
+            {
+                try
+                {
+                    model.ReportData = GetItemsStopItemsData(itemCode);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب تقرير الأصناف الموقوفة: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetItemsStopItemsData(string itemCode)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+                // Query based on ORION.ITEMSDATA legacy logic
+                // Using ORION.ITEMSDATA assuming it exists, otherwise fallback to IN_ITEMS
+                sql.Append("SELECT * FROM ORION.ITEMSDATA WHERE ITEMSTOP = 1 ");
+
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    sql.Append(" AND ITEMNO LIKE :ItemCode");
+                }
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    conn.Open();
+
+                    if (!string.IsNullOrEmpty(itemCode))
+                        cmd.Parameters.Add("ItemCode", itemCode);
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching ItemsStopItems: {ex.Message}");
+                throw;
+            }
+            return dt;
+        }
+        public async Task<IActionResult> ItemsOffers(DateTime? fromDate, DateTime? toDate,
+          string offerStartDate = "", string offerEndDate = "", bool isSearch = false)
+        {
+            var model = new ItemsOffersViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            model.FromDate = fromDate ?? DateTime.Today.AddMonths(-1);
+            model.ToDate = toDate ?? DateTime.Today;
+            model.OfferStartDate = offerStartDate;
+            model.OfferEndDate = offerEndDate;
+
+            if (isSearch)
+            {
+                // التحقق من التواريخ
+                if (model.FromDate > model.ToDate)
+                {
+                    ModelState.AddModelError("", "تاريخ البداية يجب أن يكون أصغر من أو يساوي تاريخ النهاية.");
+                    return View(model);
+                }
+
+                try
+                {
+                    string branchCode = GetBranchCode(user.BRANCHID);
+                    // FIXED: Split by dot and Trim to handle "100.01" or "100 "
+                    string cleanCode = branchCode.Split('.')[0].Trim(); 
+                    int branchNo = 0;
+
+                    // Mapping Display Code -> Internal ID (Explicitly map 100->4)
+                    switch (cleanCode)
+                    {
+                        case "216": branchNo = 2; break;
+                        case "202": branchNo = 3; break;
+                        case "100": branchNo = 4; break;
+                        case "225": branchNo = 7; break;
+                        case "132": branchNo = 8; break;
+                        default: 
+                            int.TryParse(cleanCode, out branchNo); 
+                            break;
+                    }
+
+                    // Temp Debug Message (Remove later)
+                    // ModelState.AddModelError("", $"DEBUG: Original={branchCode}, Clean={cleanCode}, Mapped={branchNo}");
+
+                    if (branchNo > 0)
+                    {
+                        model.ReportData = GetOffersReportData(branchNo, model.FromDate, model.ToDate,
+                            offerStartDate, offerEndDate);
+                    }
+                    else
+                    {
+                        ModelState.AddModelError("", "رقم الفرع غير صالح.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", "خطأ: " + ex.Message);
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetOffersReportData(int branchNo, DateTime fromDate, DateTime toDate,
+            string offerStartDate, string offerEndDate)
+        {
+            DataTable dt = new DataTable();
+
+            try
+            {
+                string fromDateStr = fromDate.ToString("dd/MM/yyyy");
+                string toDateStr = toDate.ToString("dd/MM/yyyy");
+
+                // بناء شرط تواريخ العرض
+                string offerDateCondition = "";
+                if (!string.IsNullOrEmpty(offerStartDate) && !string.IsNullOrEmpty(offerEndDate))
+                {
+                    offerDateCondition = $" AND OFF_STDATE = TO_DATE('{offerStartDate}', 'DD/MM/YYYY') AND OFF_ENDATE = TO_DATE('{offerEndDate}', 'DD/MM/YYYY')";
+                }
+
+                string sql = $@"
+SELECT 
+   B.BRANCHNO AS BRANCHNO,
+    A.OFFRESID AS OFFER_NO,
+    SUM(
+        CASE 
+            WHEN B.RECEIPTTYPE = 1 THEN NVL(A.ITEMQTY,0)          -- مبيعات
+            WHEN B.RECEIPTTYPE = 2 THEN -NVL(A.ITEMQTY,0)         -- مرتجعات تطرح
+            ELSE 0
+        END
+    ) AS NetQty,
+    SUM(
+        CASE 
+            WHEN B.RECEIPTTYPE = 1 THEN NVL(A.ITEMQTY,0)*(C.OFF_ITEMOLDPRICE - C.OFF_ITEMNEWPRICE)
+            WHEN B.RECEIPTTYPE = 2 THEN -NVL(A.ITEMQTY,0)*(C.OFF_ITEMOLDPRICE - C.OFF_ITEMNEWPRICE)
+            ELSE 0
+        END
+    ) AS Total,
+    0 AS ReturnQty,
+    0 AS ReturnAmount,
+    MAX(C.OFF_STDATE) AS OFFER_START_DATE,
+    MAX(C.OFF_ENDATE) AS OFFER_END_DATE,
+    TRUNC(MIN(B.CREATED_DATE)) AS FIRST_SALE_DATE,
+    TRUNC(MAX(B.CREATED_DATE)) AS LAST_SALE_DATE
+FROM 
+    ORION.IN_POSRECEIPT B
+    INNER JOIN ORION.IN_POSRECEIPTDTL A 
+        ON (B.BRANCHNO = A.BRANCHNO 
+            AND B.CURYEAR = A.CURYEAR 
+            AND B.POSNO = A.POSNO 
+            AND B.RECEIPTNO = A.RECEIPTNO)
+    INNER JOIN (
+        SELECT 
+            OFF_SERIAL,
+            OFF_ITEMNO,
+            OFF_ITEMOLDPRICE,
+            OFF_ITEMNEWPRICE,
+            OFF_STDATE,
+            OFF_ENDATE,
+            OFF_YEAR,
+            ROW_NUMBER() OVER (PARTITION BY OFF_SERIAL, OFF_ITEMNO, OFF_YEAR ORDER BY SERIAL DESC) AS RN
+        FROM ORION.IN_ITEMS_OFFERS
+        WHERE 1=1{offerDateCondition}
+    ) C 
+        ON (A.OFFRESID = C.OFF_SERIAL 
+            AND A.ITEMNO = C.OFF_ITEMNO 
+            AND C.OFF_YEAR = A.CURYEAR 
+            AND C.RN = 1)
+WHERE 
+    B.POS_STATUS IN (1, 2)
+    AND LENGTH(A.ITEMNO) >= 6
+    AND A.ITEMPRICE = C.OFF_ITEMNEWPRICE
+    AND A.BRANCHNO = :BranchNo
+    AND TRUNC(A.CREATED_DATE) BETWEEN 
+        TO_DATE(:FromDate, 'DD/MM/YYYY') 
+        AND TO_DATE(:ToDate, 'DD/MM/YYYY')
+GROUP BY 
+   
+    B.BRANCHNO,
+    A.OFFRESID
+ORDER BY 
+    B.BRANCHNO,
+    A.OFFRESID";
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    cmd.CommandTimeout = 300; // Increase timeout to 5 minutes
+                    cmd.BindByName = true;
+                    cmd.Parameters.Add("BranchNo", OracleDbType.Int32).Value = branchNo;
+                    cmd.Parameters.Add("FromDate", OracleDbType.Varchar2).Value = fromDateStr;
+                    cmd.Parameters.Add("ToDate", OracleDbType.Varchar2).Value = toDateStr;
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        conn.Open();
+                        da.Fill(dt);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error executing offers report query: " + ex.Message);
+                throw;
+            }
+
+            return dt;
+        }
+        private string DecodeBranchCode(string branchCode)
+        {
+            // DECODE logic: 216->2, 202->3, 100->4, 225->7, 132->8
+            return branchCode switch
+            {
+                "216" => "2",
+                "202" => "3",
+                "100" => "4",
+                "225" => "7",
+                "132" => "8",
+                _ => branchCode
+            };
+        }
+
+        private string GetBranchCode(string branchId)
+        {
+            try
+            {
+                // Select Bra_Code From Sys_BRANCH Where GetBranchNo(Bra_Code)=BranchNumber AND Bra_Main<>0
+                string sql = $"SELECT Bra_Code FROM ORION.SYS_BRANCH WHERE ORION.GetBranchNo(Bra_Code) = {branchId} AND Bra_Main <> 0";
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    conn.Open();
+                    var result = cmd.ExecuteScalar();
+                    return result != null ? result.ToString() : branchId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error getting branch code: {ex.Message}");
+                return branchId;
+            }
+        }
+    }
+
+    public class ItemsBalanceInventoryViewModel
+    {
+        public string ItemCode { get; set; }
+        public decimal? Qty1 { get; set; }
+        public decimal? Qty2 { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+
+    public class ItemsSalesPeriodViewModel
+    {
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string ItemCode { get; set; }
+        public decimal? Qty1 { get; set; }
+        public decimal? Qty2 { get; set; }
+        public int? TopN { get; set; }
+        public string SortOrder { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+
+    public class ItemsQtyTranQueryViewModel
+    {
+        public List<SelectListItem> Stores { get; set; } = new List<SelectListItem>();
+        public List<string> SelectedStores { get; set; } = new List<string>();
+        public string ItemCode { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public bool DateFilterEnabled { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+
+    public class ItemsStopItemsViewModel
+    {
+        public string ItemCode { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+    public class ItemsOffersViewModel
+    {
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public string OfferStartDate { get; set; }
+        public string OfferEndDate { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+    public class ItemsOffersItemsViewModel
+    {
+        public string OfferStatus { get; set; } // "Active", "Expired"
+        public int Year { get; set; }
+        public bool DetailedView { get; set; }
+        public string ItemCode { get; set; }
+        public string OfferSerial { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public bool DateFilterEnabled { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+}

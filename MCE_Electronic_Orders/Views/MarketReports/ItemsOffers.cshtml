@@ -1,0 +1,419 @@
+﻿@using System.Data
+@model MCE_Electronic_Orders.Controllers.ItemsOffersViewModel
+
+@{
+    ViewData["Title"] = "تقرير العروض";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+    <style>
+        .offers-report-container {
+            direction: rtl;
+            text-align: right;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .report-toolbar {
+            background-color: #ffffc0;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .toolbar-buttons {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-toolbar {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background-color: #fff;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+
+            .btn-toolbar:hover {
+                background-color: #f0f0f0;
+                transform: translateY(-1px);
+            }
+
+        .btn-retrieve {
+            background-color: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+            .btn-retrieve:hover {
+                background-color: #45a049;
+            }
+
+        .btn-print {
+            background-color: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+
+            .btn-print:hover {
+                background-color: #0b7dda;
+            }
+
+        .btn-exit {
+            background-color: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+            .btn-exit:hover {
+                background-color: #da190b;
+            }
+
+        .date-panel {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px auto;
+            max-width: 600px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .date-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+
+        .date-label {
+            font-weight: bold;
+            color: #c00000;
+            font-size: 16px;
+            min-width: 60px;
+        }
+
+        .date-input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            width: 180px;
+            text-align: center;
+        }
+
+            .date-input:focus {
+                outline: none;
+                border-color: #4CAF50;
+                box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+            }
+
+        .separator {
+            font-weight: bold;
+            color: #c00000;
+            font-size: 16px;
+        }
+
+        .report-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #4CAF50;
+        }
+
+        .data-grid {
+            margin-top: 30px;
+            overflow-x: auto;
+        }
+
+        .table-offers {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+            .table-offers thead {
+                background-color: #4CAF50;
+                color: white;
+            }
+
+            .table-offers th {
+                padding: 12px;
+                text-align: center;
+                font-weight: bold;
+                border: 1px solid #ddd;
+            }
+
+            .table-offers td {
+                padding: 10px;
+                text-align: center;
+                border: 1px solid #ddd;
+            }
+
+            .table-offers tbody tr:nth-child(even) {
+                background-color: #f9f9f9;
+            }
+
+            .table-offers tbody tr:hover {
+                background-color: #e8f5e9;
+            }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #666;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .alert {
+            padding: 12px 20px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .alert-danger {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        /* تنسيقات الطباعة */
+        @@media print {
+            .report-toolbar, .date-panel, .btn-toolbar, header, footer, .sidebar, .navbar, .alert { 
+                display: none !important; 
+            }
+            .offers-report-container {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            .data-grid {
+                overflow: visible;
+                margin-top: 0;
+            }
+            .table-offers {
+                box-shadow: none;
+                border: 1px solid #000;
+            }
+            .table-offers th, .table-offers td {
+                border: 1px solid #000;
+                color: #000;
+            }
+            .report-title {
+                border-bottom: 2px solid #000;
+                color: #000;
+                margin-bottom: 20px;
+            }
+            body {
+                background-color: white;
+            }
+        }
+    </style>
+
+    <div class="offers-report-container">
+        <div class="report-title">
+            <i class="fas fa-chart-line"></i> تقرير العروض
+        </div>
+
+        <!-- شريط الأدوات -->
+        <div class="report-toolbar">
+            <div class="toolbar-buttons">
+                <button type="button" class="btn-toolbar btn-retrieve" onclick="document.getElementById('searchForm').submit();">
+                    <i class="fas fa-search"></i> استرجاع العروض
+                </button>
+                <button type="button" class="btn-toolbar btn-print" onclick="window.print();">
+                    <i class="fas fa-print"></i> طباعة
+                </button>
+                <button type="button" class="btn-toolbar btn-exit" onclick="window.location.href='@Url.Action("Index", "Home")'">
+                    <i class="fas fa-sign-out-alt"></i> خروج
+                </button>
+            </div>
+        </div>
+
+    <!-- عرض الأخطاء -->
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <!-- نموذج البحث -->
+    <form id="searchForm" method="get" asp-action="ItemsOffers">
+        <input type="hidden" name="isSearch" value="true" />
+
+        <div class="date-panel">
+            <div class="section-title">
+                <i class="fas fa-calendar-alt"></i> التاريخ
+            </div>
+
+            <div class="date-row">
+                <label class="date-label">من</label>
+                <input type="date"
+                       name="fromDate"
+                       class="date-input"
+                       value="@Model.FromDate.ToString("yyyy-MM-dd")"
+                       required />
+
+                <span class="separator">إلى</span>
+
+                <input type="date"
+                       name="toDate"
+                       class="date-input"
+                       value="@Model.ToDate.ToString("yyyy-MM-dd")"
+                       required />
+            </div>
+
+            <!-- خيارات إضافية لتواريخ العروض (اختياري) -->
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+                <div class="section-title" style="font-size: 14px; color: #666;">
+                    تصفية حسب تاريخ العرض (اختياري)
+                </div>
+                <div class="date-row">
+                    <label class="date-label" style="font-size: 14px;">بداية العرض</label>
+                    <input type="text"
+                           name="offerStartDate"
+                           class="date-input"
+                           placeholder="dd/MM/yyyy"
+                           value="@Model.OfferStartDate"
+                           style="font-size: 13px;" />
+
+                    <span class="separator">إلى</span>
+
+                    <input type="text"
+                           name="offerEndDate"
+                           class="date-input"
+                           placeholder="dd/MM/yyyy"
+                           value="@Model.OfferEndDate"
+                           style="font-size: 13px;" />
+                </div>
+                <div style="text-align: center; margin-top: 10px; font-size: 12px; color: #666;">
+                    <i class="fas fa-info-circle"></i> اترك هذه الحقول فارغة لعرض جميع العروض
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- عرض البيانات -->
+    @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+    {
+        <div class="data-grid">
+            <div style="text-align: center; margin-bottom: 15px; font-weight: bold; color: #4CAF50;">
+                <i class="fas fa-table"></i> إجمالي السجلات: @Model.ReportData.Rows.Count
+            </div>
+
+            <table class="table-offers">
+                <thead>
+                    <tr>
+                        <th>رقم الفرع</th>
+                        <th>رقم العرض</th>
+                        <th>صافي الكمية</th>
+                        <th>الإجمالي</th>
+                        <th>تاريخ بداية العرض</th>
+                        <th>تاريخ نهاية العرض</th>
+                        <th>أول عملية بيع</th>
+                        <th>آخر عملية بيع</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                    {
+                        <tr>
+                            <td>@row["BRANCHNO"]</td>
+                            <td><strong>@row["OFFER_NO"]</strong></td>
+                            <td>@string.Format("{0:N3}", row["NetQty"])</td>
+                            <td style="color: #4CAF50; font-weight: bold;">@string.Format("{0:N3}", row["Total"])</td>
+                            <td>@(row["OFFER_START_DATE"] != DBNull.Value ? Convert.ToDateTime(row["OFFER_START_DATE"]).ToString("dd/MM/yyyy") : "")</td>
+                            <td>@(row["OFFER_END_DATE"] != DBNull.Value ? Convert.ToDateTime(row["OFFER_END_DATE"]).ToString("dd/MM/yyyy") : "")</td>
+                            <td>@(row["FIRST_SALE_DATE"] != DBNull.Value ? Convert.ToDateTime(row["FIRST_SALE_DATE"]).ToString("dd/MM/yyyy") : "")</td>
+                            <td>@(row["LAST_SALE_DATE"] != DBNull.Value ? Convert.ToDateTime(row["LAST_SALE_DATE"]).ToString("dd/MM/yyyy") : "")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr style="background-color: #e8f5e9; font-weight: bold;">
+                        <td colspan="2">الإجمالي الكلي</td>
+                        <td>@string.Format("{0:N3}", Model.ReportData.AsEnumerable().Sum(r => Convert.ToDecimal(r["NetQty"])))</td>
+                        <td style="color: #4CAF50;">@string.Format("{0:N3}", Model.ReportData.AsEnumerable().Sum(r => Convert.ToDecimal(r["Total"])))</td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    else if (Model.ReportData != null && Model.ReportData.Rows.Count == 0)
+    {
+        <div class="no-data">
+            <i class="fas fa-inbox" style="font-size: 48px; color: #ccc; margin-bottom: 10px;"></i>
+            <br />
+            لا توجد بيانات لعرضها في الفترة المحددة
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info" style="text-align: center;">
+            <i class="fas fa-info-circle"></i> اختر التواريخ واضغط على "استرجاع العروض" لعرض البيانات
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // التحقق من صحة التواريخ قبل الإرسال
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            var fromDate = new Date(document.querySelector('input[name="fromDate"]').value);
+            var toDate = new Date(document.querySelector('input[name="toDate"]').value);
+
+            if (fromDate > toDate) {
+                e.preventDefault();
+                alert('تاريخ البداية يجب أن يكون أصغر من أو يساوي تاريخ النهاية');
+                return false;
+            }
+        });
+
+        // تنسيق حقول التاريخ الاختيارية
+        document.querySelectorAll('input[type="text"][placeholder="dd/MM/yyyy"]').forEach(function(input) {
+            input.addEventListener('blur', function() {
+                var value = this.value.trim();
+                if (value && !value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+                    alert('يرجى إدخال التاريخ بالصيغة: dd/MM/yyyy');
+                    this.focus();
+                }
+            });
+        });
+    </script>
+}
+
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />

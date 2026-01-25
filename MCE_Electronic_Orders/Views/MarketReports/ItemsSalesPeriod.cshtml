@@ -1,0 +1,131 @@
+@model MCE_Electronic_Orders.Controllers.ItemsSalesPeriodViewModel
+@{
+    ViewData["Title"] = "تقرير مبيعات الأصناف لفترة";
+}
+
+<style>
+    @@media print {
+        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+        }
+        .table th, .table td {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+        }
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+    <div class="card-body">
+        
+        @* Form *@
+        <form method="get" asp-action="ItemsSalesPeriod">
+            <input type="hidden" name="isSearch" value="true" />
+            
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">رقم الصنف</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" placeholder="اختياري" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">أفضل (عدد) أصناف</label>
+                    <input type="number" name="topN" value="@Model.TopN" class="form-control" placeholder="مثال: 50" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-2">
+                    <label class="form-label">الكمية من</label>
+                    <input type="number" name="qty1" value="@Model.Qty1" class="form-control" step="0.01" />
+                </div>
+                 <div class="col-md-2">
+                    <label class="form-label">الكمية إلى</label>
+                    <input type="number" name="qty2" value="@Model.Qty2" class="form-control" step="0.01" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">الترتيب</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="sortOrder" id="sortDesc" value="desc" @(Model.SortOrder == "desc" ? "checked" : "")>
+                            <label class="form-check-label" for="sortDesc">الأكثر مبيعاً</label>
+                        </div>
+                        <div class="form-check ms-3">
+                            <input class="form-check-input" type="radio" name="sortOrder" id="sortAsc" value="asc" @(Model.SortOrder == "asc" ? "checked" : "")>
+                            <label class="form-check-label" for="sortAsc">الأقل مبيعاً</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> عرض التقرير
+                    </button>
+                    <a asp-action="ItemsSalesPeriod" class="btn btn-secondary ms-2">مسح الفلاتر</a>
+                </div>
+            </div>
+
+        </form>
+
+        <hr />
+
+        @* Report Results *@
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>رقم الصنف</th>
+                            <th>اسم الصنف</th>
+                            <th>الباركود</th>
+                            <th>سعر البيع</th>
+                            <th>الكمية المباعة</th>
+                            <th>الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                        {
+                            var qty = row["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(row["ITEMQTY"]) : 0;
+                            var price = row["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(row["ITEMPRICE"]) : 0;
+                            var total = qty * price;
+
+                            <tr>
+                                <td>@row["ITM_CODE"]</td>
+                                <td>@row["ITM_NAME"]</td>
+                                <td>@row["BARCODE"]</td>
+                                <td>@price.ToString("N3")</td>
+                                <td class="text-center text-primary fw-bold" style="direction: ltr;">@qty.ToString("N2")</td>
+                                <td>@total.ToString("N3")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط</div>
+        }
+    </div>
+</div>

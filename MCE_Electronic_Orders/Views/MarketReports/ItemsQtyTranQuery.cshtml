@@ -1,0 +1,159 @@
+@model MCE_Electronic_Orders.Controllers.ItemsQtyTranQueryViewModel
+@{
+    ViewData["Title"] = "تقرير حركة كميات الأصناف";
+}
+
+<style>
+    @@media print {
+        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+        }
+        .table th, .table td {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+        }
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+    <div class="card-body">
+        
+        @* Form *@
+        <form method="get" asp-action="ItemsQtyTranQuery">
+            <input type="hidden" name="isSearch" value="true" />
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <label class="form-label fw-bold">اختر المخازن / الأسواق:</label>
+                    <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                        <div class="form-check pb-2 border-bottom mb-2">
+                             <input class="form-check-input" type="checkbox" id="checkAll">
+                             <label class="form-check-label fw-bold" for="checkAll">تحديد الكل</label>
+                        </div>
+                        <div class="row">
+                            @foreach (var store in Model.Stores)
+                            {
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input store-check" type="checkbox" 
+                                               name="selectedStores" 
+                                               value="@store.Value" 
+                                               id="store_@store.Value"
+                                               @(Model.SelectedStores.Contains(store.Value) ? "checked" : "")>
+                                        <label class="form-check-label" for="store_@store.Value">
+                                            @store.Text
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">رقم الصنف</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" placeholder="اختياري" />
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" name="dateFilterEnabled" id="dateFilterEnabled" value="true" @(Model.DateFilterEnabled ? "checked" : "")>
+                        <label class="form-check-label" for="dateFilterEnabled">
+                            تفعيل فلتر التاريخ
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" name="startDate" value="@Model.StartDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" name="endDate" value="@Model.EndDate?.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> عرض التقرير
+                    </button>
+                    <a asp-action="ItemsQtyTranQuery" class="btn btn-secondary ms-2">مسح الفلاتر</a>
+                </div>
+            </div>
+
+        </form>
+
+        <hr />
+
+        @* Report Results *@
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover table-sm" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>نوع السند</th>
+                            <th>السنة</th>
+                            <th>رقم السند</th>
+                            <th>الفرع</th>
+                            <th>التسلسل</th>
+                            <th>رقم الصنف</th>
+                            <th>المخزن من</th>
+                            <th>المخزن إلى</th>
+                            <th>الكمية</th>
+                            <th>التاريخ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                        {
+                            var qty = row["VDTT_QTY"] != DBNull.Value ? Convert.ToDecimal(row["VDTT_QTY"]) : 0;
+                            var qtyClass = qty >= 0 ? "text-success" : "text-danger";
+
+                            <tr>
+                                <td>@row["VDTT_TYPE"]</td>
+                                <td>@row["VDTT_YEAR"]</td>
+                                <td>@row["VDTT_NUMBER"]</td>
+                                <td>@row["VDTT_BRANCHNO"]</td>
+                                <td>@row["VDTT_Serial"]</td>
+                                <td>@row["VDTT_ITMCODE"]</td>
+                                <td>@row["StoreName"]</td>
+                                <td>@row["StoreNameTo"]</td>
+                                <td class="text-center fw-bold @qtyClass" style="direction: ltr;">@qty.ToString("N3")</td>
+                                <td>@(row["VCHT_INVOICE_DATE"] != DBNull.Value ? Convert.ToDateTime(row["VCHT_INVOICE_DATE"]).ToString("yyyy-MM-dd") : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط</div>
+        }
+    </div>
+</div>
+
+<script>
+    document.getElementById('checkAll').onclick = function() {
+        var checkboxes = document.querySelectorAll('.store-check');
+        for (var checkbox of checkboxes) {
+            checkbox.checked = this.checked;
+        }
+    }
+</script>
