@@ -11,6 +11,7 @@ using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -882,6 +883,183 @@ ORDER BY
 
             return dt;
         }
+        [Authorize(Roles = "aqsat,admin")]
+        public async Task<IActionResult> PmtPersonalInfoLog(
+            string pmtNatNo, 
+            string userName, 
+            DateTime? fromDate, 
+            DateTime? toDate, 
+            bool isSearch = false)
+        {
+            var model = new PmtPersonalInfoLogViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            model.PmtNatNo = pmtNatNo;
+            model.UserName = userName;
+            model.FromDate = fromDate;
+            model.ToDate = toDate;
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            if (isSearch)
+            {
+                try
+                {
+                    model.ReportData = GetPmtPersonalInfoLogData(pmtNatNo, userName, fromDate, toDate);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب سجل التغييرات: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private DataTable GetPmtPersonalInfoLogData(string pmtNatNo, string userName, DateTime? fromDate, DateTime? toDate)
+        {
+            DataTable dt = new DataTable();
+            Dictionary<string, string> statusCodes = new Dictionary<string, string>();
+
+            try
+            {
+                // 1. Fetch Status Codes (SC_TYPE = 5)
+                try
+                {
+                    using (var conn = new OracleConnection(_connectionString))
+                    using (var cmd = new OracleCommand("SELECT SC_CODE, SC_ADESC FROM ORION.PMT_SYS_CODES WHERE SC_TYPE = 5 AND SC_CODE <> 0 AND ACTIVE_FLAG = 1", conn))
+                    {
+                        conn.Open();
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string code = reader["SC_CODE"].ToString();
+                                string desc = reader["SC_ADESC"].ToString();
+                                if (!statusCodes.ContainsKey(code))
+                                {
+                                    statusCodes.Add(code, desc);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error fetching PMT_SYS_CODES: {ex.Message}");
+                }
+
+                // 2. Main Query with User Join
+                StringBuilder sql = new StringBuilder();
+                sql.Append(@"
+                    SELECT 
+                        L.*, 
+                        U.USR_FULLNAME 
+                    FROM ORION.PMT_PERSONAL_INFO_LOG L
+                    LEFT JOIN ORION.SYS_USERS U ON L.USER_NAME = TO_CHAR(U.USR_NUMBER)
+                    WHERE 1=1 ");
+
+                if (!string.IsNullOrEmpty(pmtNatNo))
+                    sql.Append(" AND L.PMT_NAT_NO = :PmtNatNo ");
+
+                if (!string.IsNullOrEmpty(userName))
+                    sql.Append(" AND U.USR_FULLNAME LIKE :UserName ");
+
+                if (fromDate.HasValue)
+                    sql.Append(" AND TRUNC(L.ACTION_DATE) >= :FromDate ");
+
+                if (toDate.HasValue)
+                    sql.Append(" AND TRUNC(L.ACTION_DATE) <= :ToDate ");
+
+                sql.Append(" ORDER BY L.ACTION_DATE DESC");
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    conn.Open();
+
+                    if (!string.IsNullOrEmpty(pmtNatNo))
+                        cmd.Parameters.Add("PmtNatNo", pmtNatNo);
+
+                    if (!string.IsNullOrEmpty(userName))
+                        cmd.Parameters.Add("UserName", $"%{userName}%");
+
+                    if (fromDate.HasValue)
+                        cmd.Parameters.Add("FromDate", fromDate.Value.Date);
+
+                    if (toDate.HasValue)
+                        cmd.Parameters.Add("ToDate", toDate.Value.Date);
+
+                    using (var da = new OracleDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+
+                // Parse JSON and Map Status Codes
+                dt.Columns.Add("OLD_MIL_NO", typeof(string));
+                dt.Columns.Add("OLD_NAME", typeof(string));
+                dt.Columns.Add("NEW_MIL_NO", typeof(string));
+                dt.Columns.Add("NEW_NAME", typeof(string));
+
+                // Make specific columns editable if needed, but DataRow is editable by default
+                
+                foreach (DataRow row in dt.Rows)
+                {
+                    // Map Status Codes
+                    string oldVal = row["OLD_VALUE"]?.ToString();
+                    string newVal = row["NEW_VALUE"]?.ToString();
+
+                    if (!string.IsNullOrEmpty(oldVal) && statusCodes.ContainsKey(oldVal))
+                    {
+                        row["OLD_VALUE"] = statusCodes[oldVal];
+                    }
+
+                    if (!string.IsNullOrEmpty(newVal) && statusCodes.ContainsKey(newVal))
+                    {
+                        row["NEW_VALUE"] = statusCodes[newVal];
+                    }
+
+                    // JSON Parsing
+                    try
+                    {
+                        string oldData = row["OLD_DATA"] == DBNull.Value ? "{}" : row["OLD_DATA"].ToString();
+                        if (!string.IsNullOrWhiteSpace(oldData))
+                        {
+                            var oldObj = JObject.Parse(oldData);
+                            row["OLD_MIL_NO"] = oldObj["PMT_MIL_NO"]?.ToString();
+                            row["OLD_NAME"] = oldObj["PMT_NAME"]?.ToString();
+                        }
+                    }
+                    catch { /* Ignore parsing errors */ }
+
+                    try
+                    {
+                        string newData = row["NEW_DATA"] == DBNull.Value ? "{}" : row["NEW_DATA"].ToString();
+                        if (!string.IsNullOrWhiteSpace(newData))
+                        {
+                            var newObj = JObject.Parse(newData);
+                            row["NEW_MIL_NO"] = newObj["PMT_MIL_NO"]?.ToString();
+                            row["NEW_NAME"] = newObj["PMT_NAME"]?.ToString();
+                        }
+                    }
+                    catch { /* Ignore parsing errors */ }
+                }
+            }
+             catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching PMT Log: {ex.Message}");
+                throw;
+            }
+            return dt;
+        }
+
         private string DecodeBranchCode(string branchCode)
         {
             // DECODE logic: 216->2, 202->3, 100->4, 225->7, 132->8
@@ -972,6 +1150,14 @@ ORDER BY
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public bool DateFilterEnabled { get; set; }
+        public DataTable ReportData { get; set; }
+    }
+    public class PmtPersonalInfoLogViewModel
+    {
+        public string PmtNatNo { get; set; }
+        public string UserName { get; set; }
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
         public DataTable ReportData { get; set; }
     }
 }

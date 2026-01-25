@@ -1,0 +1,131 @@
+@model MCE_Electronic_Orders.Controllers.PmtPersonalInfoLogViewModel
+@{
+    ViewData["Title"] = "سجل تغييرات المعلومات الشخصية (PMT Log)";
+}
+
+<style>
+    @@media print {
+        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+        }
+        .table th, .table td {
+            border: 1px solid #000 !important;
+            color: #000 !important;
+        }
+    }
+    .clob-cell {
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .clob-cell:hover {
+        white-space: normal;
+        overflow: visible;
+        max-width: none;
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+    <div class="card-body">
+        
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        @* Form *@
+        <form method="get" asp-action="PmtPersonalInfoLog">
+            <input type="hidden" name="isSearch" value="true" />
+            
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">الرقم الوطني</label>
+                    <input type="text" name="pmtNatNo" value="@Model.PmtNatNo" class="form-control" />
+                </div>
+                 <div class="col-md-3">
+                    <label class="form-label">اسم المستخدم</label>
+                    <input type="text" name="userName" value="@Model.UserName" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" name="fromDate" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+                 <div class="col-md-3">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" name="toDate" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" class="form-control" />
+                </div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-4 offset-md-4">
+                     <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> بحث
+                    </button>
+                </div>
+                  <div class="col-md-4">
+                     <a asp-action="PmtPersonalInfoLog" class="btn btn-secondary w-100">مسح الفلاتر</a>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        @* Report Results *@
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover table-sm" id="reportTable" style="font-size: 0.85rem;">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>التاريخ</th>
+                            <th>الرقم الوطني</th>
+                            <th>المستخدم</th>
+                            <th>نوع الحركة</th>
+                            <th>IP</th>
+                            <th> الحالة(قديم)</th>
+                            <th> الحالة (جديد)</th>
+                            <th>رقم عسكري (قديم)</th>
+                            <th>الاسم (قديم)</th>
+                            <th>رقم عسكري (جديد)</th>
+                            <th>الاسم (جديد)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                        {
+                            <tr>
+                                <td>@row["LOG_ID"]</td>
+                                <td>@row["ACTION_DATE"]</td>
+                                <td>@row["PMT_NAT_NO"]</td>
+                                <td>@(!Convert.IsDBNull(row["USR_FULLNAME"]) ? row["USR_FULLNAME"] : row["USER_NAME"])</td>
+                                <td>@row["ACTION_TYPE"]</td>
+                                <td>@row["IP_ADDRESS"]</td>
+                                <td>@row["OLD_VALUE"]</td>
+                                <td>@row["NEW_VALUE"]</td>
+                                <td>@row["OLD_MIL_NO"]</td>
+                                <td>@row["OLD_NAME"]</td>
+                                <td>@row["NEW_MIL_NO"]</td>
+                                <td>@row["NEW_NAME"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد سجلات مطابقة للشروط</div>
+        }
+    </div>
+</div>
