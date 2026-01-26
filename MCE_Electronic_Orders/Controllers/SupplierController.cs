@@ -783,7 +783,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    using (var cmd = new OracleCommand("BRANCHES.SP_SAVE_RECEIPT", conn))
+                    using (var cmd = new OracleCommand("COMMDIV.SP_SAVE_RECEIPT", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
@@ -795,7 +795,8 @@ namespace MCE_Electronic_Orders.Controllers
                                         new XElement("ItemCode", item.ItemCode),
                                         new XElement("Quantity", item.Quantity),
                                         new XElement("Price", item.Price),
-                                        new XElement("AqabaPrice", item.AqabaPrice)
+                                        new XElement("AqabaPrice", item.AqabaPrice),
+                                        new XElement("TrnExdate", item.TrnExdate ?? "") // ✅ إضافة تاريخ الانتهاء
                                     )
                                 )
                             )
@@ -2540,6 +2541,7 @@ ORDER BY HT.HIS_SRL";
         public decimal Price { get; set; }        // ITEM_SALE_PRICE
         public decimal AqabaPrice { get; set; }   // ITEM_AQABA_PRICE
         public decimal Total { get; set; }
+        public string TrnExdate { get; set; }     // ✅ تاريخ الانتهاء المختار من الـ Popup
         public class SaveReceiptRequest
         {
             public List<ItemData> Items { get; set; }
