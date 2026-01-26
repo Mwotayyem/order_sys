@@ -276,7 +276,7 @@ namespace MCE_Electronic_Orders.Controllers
                             while (await reader.ReadAsync())
                             {
                                 var qty = GetSafeDecimal(reader["TRN_BQTY"]);
-                                var mssStop = reader["MSS_STOP"]?.ToString() ?? string.Empty;
+                                var mssStop = (reader["MSS_STOP"]?.ToString() ?? string.Empty).Trim().ToUpper();
 
                                 if (qty == 0)
                                 {
@@ -285,6 +285,12 @@ namespace MCE_Electronic_Orders.Controllers
                                 else if (mssStop.ToUpper() == "S")
                                 {
                                     TempData["Warning"] = $"المادة {reader["ITEM_CODE"]} موقوفة";
+                                }
+
+                                // ✅ تصفية المواد الموقوفة من المصدر
+                                if (mssStop == "S")
+                                {
+                                    continue; // تجاهل المادة الموقوفة وعدم إضافتها للقائمة
                                 }
 
                                 items.Add(new ItemViewModel
@@ -783,7 +789,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    using (var cmd = new OracleCommand("BRANCHES.SP_SAVE_RECEIPT", conn))
+                    using (var cmd = new OracleCommand("COMMDIV.SP_SAVE_RECEIPT", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
@@ -795,7 +801,8 @@ namespace MCE_Electronic_Orders.Controllers
                                         new XElement("ItemCode", item.ItemCode),
                                         new XElement("Quantity", item.Quantity),
                                         new XElement("Price", item.Price),
-                                        new XElement("AqabaPrice", item.AqabaPrice)
+                                        new XElement("AqabaPrice", item.AqabaPrice),
+                                        new XElement("TrnExdate", item.TrnExdate ?? "") // ✅ إضافة تاريخ الانتهاء
                                     )
                                 )
                             )
@@ -2472,6 +2479,42 @@ ORDER BY HT.HIS_SRL";
 
 
 
+        [HttpGet]
+        public async Task<IActionResult> CheckItemStatus(string itemCode, string storeNo, string dateStr)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(GetConnectionString()))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("SELECT MSS_STOP FROM ARMYINV.MASTER_STORE WHERE MSS_STNO = :code AND MSS_STORE = :store AND TRUNC(MSS_EXDATE) = TRUNC(:edate)", conn))
+                    {
+                        cmd.Parameters.Add(new OracleParameter("code", itemCode));
+                        cmd.Parameters.Add(new OracleParameter("store", storeNo));
+                        
+                        // معالجة التاريخ
+                        DateTime? edate = null;
+                        if (DateTime.TryParse(dateStr, out DateTime parsedDate))
+                        {
+                             edate = parsedDate;
+                        }
+                        cmd.Parameters.Add(new OracleParameter("edate", OracleDbType.Date) { Value = edate });
+
+                        var result = await cmd.ExecuteScalarAsync();
+                        string stopStatus = result?.ToString()?.Trim()?.ToUpper() ?? "";
+
+                        return Json(new { isStopped = (stopStatus == "S"), message = stopStatus == "S" ? "هذه المادة موقوفة" : "" });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // في حالة الخطأ، نفترض أنها ليست موقوفة حتى لا نعطل العمل، ولكن نسجل الخطأ
+                Console.WriteLine("Error in CheckItemStatus: " + ex.Message);
+                return Json(new { isStopped = false, message = "Error: " + ex.Message });
+            }
+        }
+
     }
 
 
@@ -2496,6 +2539,7 @@ ORDER BY HT.HIS_SRL";
     {
         public string StoreCode { get; set; }
         public string StoreName { get; set; }
+
     }
 
     public class ItemViewModel
@@ -2540,6 +2584,7 @@ ORDER BY HT.HIS_SRL";
         public decimal Price { get; set; }        // ITEM_SALE_PRICE
         public decimal AqabaPrice { get; set; }   // ITEM_AQABA_PRICE
         public decimal Total { get; set; }
+        public string TrnExdate { get; set; }     // ✅ تاريخ الانتهاء المختار من الـ Popup
         public class SaveReceiptRequest
         {
             public List<ItemData> Items { get; set; }
