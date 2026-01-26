@@ -280,10 +280,14 @@
             setTimeout(() => {
                 if (foundItems && foundItems.length > 0) {
                     
-                    const validItems = foundItems.filter(item => item.trnBqty > 0 && !(item.mssStop && item.mssStop.toUpperCase() === 'S'));
+                    // ✅ تصفية المواد الموقوفة (MSS_STOP = 'S') بشكل دقيق مع دعم الحالتين
+                    const validItems = foundItems.filter(item => {
+                        const stopVal = (item.mssStop || item.MssStop || '').toString().trim().toUpperCase();
+                        return item.trnBqty > 0 && stopVal !== 'S';
+                    });
 
                     if (validItems.length > 1) {
-                        // حالة التكرار: عرض نافذة الاختيار
+                        // حالة التكرار: عرض نافذة الاختيار (المواد الصالحة فقط)
                         showItemSelectionModal(validItems);
                     } else if (validItems.length === 1) {
                         // نسخة واحدة صالحة: اختيار مباشر
@@ -292,12 +296,16 @@
                         $('#noResultsMessage').hide();
                         setTimeout(() => { $('#quantityInput').focus(); }, 100);
                     } else {
+                        // لا توجد مواد صالحة (كلها موقوفة أو رصيدها 0)
                         const firstItem = foundItems[0];
-                        if (firstItem.trnBqty <= 0) {
+                        const stopVal = (firstItem.mssStop || firstItem.MssStop || '').toString().trim().toUpperCase();
+                        
+                        if (stopVal === 'S') {
+                            alert('🚫 هذه المادة موقوفة عن التعامل (MSS_STOP=S)');
+                        } else if (firstItem.trnBqty <= 0) {
                             alert('الكمية صفر - لا يوجد كمية في المستودع');
-                        } else if (firstItem.mssStop?.toUpperCase() === 'S') {
-                            alert('المادة موقوفة');
                         }
+                        
                         $('#itemDetailsContainer').hide();
                         $('#noResultsMessage').hide();
                     }
@@ -317,12 +325,29 @@
         window.duplicateItemsGlobalBuffer = [];
 
         // دالة عرض النافذة
+        // دالة عرض النافذة
         function showItemSelectionModal(itemsList) {
-            window.duplicateItemsGlobalBuffer = itemsList;
+            console.log("Filtering items for popup:", itemsList); // 🔍 Debug Log
+
+            // ✅ تصفية إضافية للأمان: استبعاد المواد الموقوفة (دعم camelCase و PascalCase)
+            const filteredList = itemsList.filter(item => {
+                const stopVal = (item.mssStop || item.MssStop || '').toString().trim().toUpperCase();
+                console.log(`Item: ${item.itemCode}, StopVal: '${stopVal}'`); // 🔍 Debug Log
+                return stopVal !== 'S';
+            });
+            
+            console.log("Filtered List:", filteredList); // 🔍 Debug Log
+
+            window.duplicateItemsGlobalBuffer = filteredList;
             const tbody = $('#itemSelectionTableBody');
             tbody.empty();
 
-            itemsList.forEach((item, index) => {
+            if (filteredList.length === 0) {
+                alert('🚫 جميع النسخ لهذه المادة موقوفة عن التعامل');
+                return;
+            }
+
+            filteredList.forEach((item, index) => {
                 const exDate = (item.trnExdate && item.trnExdate !== '0001-01-01T00:00:00') 
                                ? new Date(item.trnExdate).toLocaleDateString('ar') 
                                : 'غير محدد';
@@ -350,22 +375,62 @@
             $('body').append('<div id="custom-modal-backdrop" class="modal-backdrop fade show"></div>');
         }
 
-        // دالة الاختيار العامة
+        // دالة الاختيار العامة المعدلة مع التحقق اللحظي
         window.confirmDuplicateSelection = function(index) {
+            console.log("Confirming selection for index:", index); // 🔍 Debug Log
             const item = window.duplicateItemsGlobalBuffer[index];
             
             if (item) {
-                // إغلاق المودال يدوياً
-                window.closeItemSelectionModal();
-
-                // عرض التفاصيل وتعيين البيانات الحالية
-                displayItemDetails(item);
-                $('#itemDetailsContainer').show();
-                $('#noResultsMessage').hide();
+                // محاولة الحصول على الزر بشكل آمن
+                let $btn;
+                try {
+                     $btn = $(event.target).closest('button');
+                } catch (e) {
+                     // Fallback check if event is not defined
+                     console.warn("Event object not found, skipping spinner");
+                }
                 
-                setTimeout(() => {
-                    $('#quantityInput').focus();
-                }, 300);
+                let originalHtml = '';
+                if ($btn && $btn.length) {
+                    originalHtml = $btn.html();
+                    $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التحقق...');
+                }
+
+                console.log("Sending AJAX request to CheckItemStatus..."); // 🔍 Debug Log
+
+                $.ajax({
+                    url: '/Supplier/CheckItemStatus',
+                    method: 'GET',
+                    cache: false, // منع التخزين المؤقت
+                    data: {
+                        itemCode: item.itemCode,
+                        storeNo: '@Model.StoreNo',
+                        dateStr: item.trnExdate
+                    },
+                    success: function(response) {
+                        $btn.prop('disabled', false).html(originalHtml);
+
+                        if (response.isStopped) {
+                            alert('🚫 عذراً، تبين أن هذه النسخة موقوفة عن التعامل (MSS_STOP=S)');
+                        } else {
+                            // إغلاق المودال يدوياً
+                            window.closeItemSelectionModal();
+
+                            // عرض التفاصيل وتعيين البيانات الحالية
+                            displayItemDetails(item);
+                            $('#itemDetailsContainer').show();
+                            $('#noResultsMessage').hide();
+                            
+                            setTimeout(() => {
+                                $('#quantityInput').focus();
+                            }, 300);
+                        }
+                    },
+                    error: function() {
+                        $btn.prop('disabled', false).html(originalHtml);
+                        alert('حدث خطأ أثناء التحقق من حالة المادة. يرجى المحاولة مرة أخرى.');
+                    }
+                });
             }
         };
 
