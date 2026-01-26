@@ -961,7 +961,7 @@ ORDER BY
                     SELECT 
                         L.*, 
                         U.USR_FULLNAME 
-                    FROM ORION.PMT_PERSONAL_INFO_LOG L
+                    FROM ORION.PMT_PERSONAL_INFONEW_LOG L
                     LEFT JOIN ORION.SYS_USERS U ON L.USER_NAME = TO_CHAR(U.USR_NUMBER)
                     WHERE 1=1 ");
 
