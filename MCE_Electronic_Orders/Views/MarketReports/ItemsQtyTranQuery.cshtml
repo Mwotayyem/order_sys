@@ -35,34 +35,7 @@
         <form method="get" asp-action="ItemsQtyTranQuery">
             <input type="hidden" name="isSearch" value="true" />
             
-            <div class="row mb-3">
-                <div class="col-12">
-                    <label class="form-label fw-bold">اختر المخازن / الأسواق:</label>
-                    <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
-                        <div class="form-check pb-2 border-bottom mb-2">
-                             <input class="form-check-input" type="checkbox" id="checkAll">
-                             <label class="form-check-label fw-bold" for="checkAll">تحديد الكل</label>
-                        </div>
-                        <div class="row">
-                            @foreach (var store in Model.Stores)
-                            {
-                                <div class="col-md-4 col-sm-6">
-                                    <div class="form-check">
-                                        <input class="form-check-input store-check" type="checkbox" 
-                                               name="selectedStores" 
-                                               value="@store.Value" 
-                                               id="store_@store.Value"
-                                               @(Model.SelectedStores.Contains(store.Value) ? "checked" : "")>
-                                        <label class="form-check-label" for="store_@store.Value">
-                                            @store.Text
-                                        </label>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                </div>
-            </div>
+           
 
             <div class="row mb-3">
                 <div class="col-md-3">

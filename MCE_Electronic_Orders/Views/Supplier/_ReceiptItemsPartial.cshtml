@@ -95,10 +95,7 @@ else
                     <th>سعر العقبة</th>
                     <th>الملاحظات</th>
                     <th>المستودع</th>
-                    @if (isMarketUser || Model.Any(x => !string.IsNullOrEmpty(x.TrnExdate)))
-                    {
-                        <th style="min-width: 180px;">تاريخ انتهاء المادة</th>
-                    }
+                    <th style="min-width: 180px;">تاريخ انتهاء المادة</th>
                     @if (showStatusColumn)
                     {
                         <th>الحالة</th>
@@ -135,70 +132,67 @@ else
                         <td>@item.AqabaPrice.ToString("N2")</td>
                         <td>@(string.IsNullOrEmpty(item.Notes) ? "-" : item.Notes)</td>
                         <td>@item.StoreNo</td>
-                        @if (isMarketUser || Model.Any(x => !string.IsNullOrEmpty(x.TrnExdate)))
-                        {
-                            <td>
-                                @if (canPerformActions)
+                        <td>
+                            @if (canPerformActions)
+                            {
+                                <input type="date"
+                                       class="form-control expiryDateInput"
+                                       data-code="@item.ItemCode"
+                                       data-receipt="@item.ReciptNo"
+                                       value="@(string.IsNullOrEmpty(item.TrnExdate) ? "" : DateTime.Parse(item.TrnExdate).ToString("yyyy-MM-dd"))"
+                                       placeholder="اختر التاريخ" readonly />
+                            }
+                            else
+                            {
+                                @if (!string.IsNullOrEmpty(item.TrnExdate))
                                 {
-                                    <input type="date"
-                                           class="form-control expiryDateInput"
-                                           data-code="@item.ItemCode"
-                                           data-receipt="@item.ReciptNo"
-                                           value="@(string.IsNullOrEmpty(item.TrnExdate) ? "" : DateTime.Parse(item.TrnExdate).ToString("yyyy-MM-dd"))"
-                                           placeholder="اختر التاريخ" readonly />
-                                }
-                                else
-                                {
-                                    @if (!string.IsNullOrEmpty(item.TrnExdate))
+                                    try
                                     {
-                                        try
+                                        var exDate = DateTime.Parse(item.TrnExdate);
+                                        if (exDate.Year > 1900)
                                         {
-                                            var exDate = DateTime.Parse(item.TrnExdate);
-                                            if (exDate.Year > 1900)
-                                            {
-                                                var now = DateTime.Now;
-                                                var daysUntilExpiry = (exDate - now).Days;
+                                            var now = DateTime.Now;
+                                            var daysUntilExpiry = (exDate - now).Days;
 
-                                                if (daysUntilExpiry < 0)
-                                                {
-                                                    <span class="badge bg-danger">
-                                                        <i class="fas fa-times-circle"></i> منتهي
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                    </span>
-                                                }
-                                                else if (daysUntilExpiry <= 30)
-                                                {
-                                                    <span class="badge bg-warning text-dark">
-                                                        <i class="fas fa-exclamation-triangle"></i> قريب الانتهاء
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                        <br /><small>(@daysUntilExpiry يوم متبقي)</small>
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge bg-success">
-                                                        <i class="fas fa-check-circle"></i> صالح
-                                                        <br />@exDate.ToString("yyyy/MM/dd")
-                                                    </span>
-                                                }
+                                            if (daysUntilExpiry < 0)
+                                            {
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-times-circle"></i> منتهي
+                                                    <br />@exDate.ToString("yyyy/MM/dd")
+                                                </span>
+                                            }
+                                            else if (daysUntilExpiry <= 30)
+                                            {
+                                                <span class="badge bg-warning text-dark">
+                                                    <i class="fas fa-exclamation-triangle"></i> قريب الانتهاء
+                                                    <br />@exDate.ToString("yyyy/MM/dd")
+                                                    <br /><small>(@daysUntilExpiry يوم متبقي)</small>
+                                                </span>
                                             }
                                             else
                                             {
-                                                <span class="badge bg-secondary">غير محدد</span>
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-check-circle"></i> صالح
+                                                    <br />@exDate.ToString("yyyy/MM/dd")
+                                                </span>
                                             }
                                         }
-                                        catch
+                                        else
                                         {
                                             <span class="badge bg-secondary">غير محدد</span>
                                         }
                                     }
-                                    else
+                                    catch
                                     {
                                         <span class="badge bg-secondary">غير محدد</span>
                                     }
                                 }
-                            </td>
-                        }
+                                else
+                                {
+                                    <span class="badge bg-secondary">غير محدد</span>
+                                }
+                            }
+                        </td>
                         @if (showStatusColumn)
                         {
                             <td class="text-center">
