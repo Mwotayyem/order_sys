@@ -332,7 +332,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     // Query all voucher types and merge results
                     DataTable mergedData = new DataTable();
-                    
+
                     // Define voucher types with their signs
                     var voucherTypes = new[]
                     {
@@ -618,7 +618,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     if (!string.IsNullOrEmpty(model.ItemCode))
                         cmd.Parameters.Add("ItemCode", model.ItemCode);
-                    
+
                     if (!string.IsNullOrEmpty(model.OfferSerial))
                         cmd.Parameters.Add("OfferSerial", model.OfferSerial);
 
@@ -740,7 +740,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     string branchCode = GetBranchCode(user.BRANCHID);
                     // FIXED: Split by dot and Trim to handle "100.01" or "100 "
-                    string cleanCode = branchCode.Split('.')[0].Trim(); 
+                    string cleanCode = branchCode.Split('.')[0].Trim();
                     int branchNo = 0;
 
                     // Mapping Display Code -> Internal ID (Explicitly map 100->4)
@@ -751,8 +751,8 @@ namespace MCE_Electronic_Orders.Controllers
                         case "100": branchNo = 4; break;
                         case "225": branchNo = 7; break;
                         case "132": branchNo = 8; break;
-                        default: 
-                            int.TryParse(cleanCode, out branchNo); 
+                        default:
+                            int.TryParse(cleanCode, out branchNo);
                             break;
                     }
 
@@ -885,10 +885,10 @@ ORDER BY
         }
         [Authorize(Roles = "aqsat,admin")]
         public async Task<IActionResult> PmtPersonalInfoLog(
-            string pmtNatNo, 
-            string userName, 
-            DateTime? fromDate, 
-            DateTime? toDate, 
+            string pmtNatNo,
+            string userName,
+            DateTime? fromDate,
+            DateTime? toDate,
             bool isSearch = false)
         {
             var model = new PmtPersonalInfoLogViewModel();
@@ -1009,7 +1009,7 @@ ORDER BY
                 dt.Columns.Add("NEW_NAME", typeof(string));
 
                 // Make specific columns editable if needed, but DataRow is editable by default
-                
+
                 foreach (DataRow row in dt.Rows)
                 {
                     // Map Status Codes
@@ -1052,12 +1052,231 @@ ORDER BY
                     catch { /* Ignore parsing errors */ }
                 }
             }
-             catch (Exception ex)
+            catch (Exception ex)
             {
                 Console.WriteLine($"Error fetching PMT Log: {ex.Message}");
                 throw;
             }
             return dt;
+        }
+
+        public async Task<IActionResult> ShowPriceItem(string itemCode, bool isSearch = false)
+        {
+            var model = new ShowPriceItemViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            model.ItemCode = itemCode;
+
+            // Connect dynamic
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            if (isSearch && !string.IsNullOrEmpty(itemCode))
+            {
+                try
+                {
+                    model = GetShowPriceItemData(itemCode, model, _connectionString);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات الصنف: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private ShowPriceItemViewModel GetShowPriceItemData(string itemCode, ShowPriceItemViewModel model, string connectionString)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(connectionString))
+                {
+                    conn.Open();
+
+                    // 1. Get Item Data
+                    string sqlItem = "SELECT * FROM ORION.ITEMSDATA Where ITEMCODE = :p1 or ITEMNO = :p2";
+                    using (var cmd = new OracleCommand(sqlItem, conn))
+                    {
+                        cmd.Parameters.Add("p1", itemCode);
+                        cmd.Parameters.Add("p2", itemCode);
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                model.ItemName = reader["ITEMNAME"].ToString();
+                                model.ItemNo = reader["ITEMNO"].ToString();
+                                model.Price = reader["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMPRICE"]) : 0;
+                                string stopVal = reader["ITEMSTOP"].ToString();
+                                model.IsStopped = (stopVal == "1");
+                                model.Found = true;
+                            }
+                            else
+                            {
+                                model.Found = false;
+                                model.Message = "مادة غير موجودة";
+                                return model;
+                            }
+                        }
+                    }
+
+                    // 2. Get Offer Data
+                    // Note: VB uses DateTime.Now.Year.
+                    string sqlOffer = @"
+                        SELECT OFF_SERIAL, OFF_ITEMNEWPRICE, OFF_STDATE, OFF_ENDATE 
+                        FROM ORION.IN_ITEMS_OFFERS 
+                        Where (OFF_ITEMBARCODE = :p1 or OFF_ITEMNO = :p2) 
+                        And OFF_ISACTIVE = 1 
+                        And OFF_YEAR = :pYear
+                        And SYSDATE Between OFF_STDATE AND OFF_ENDATE";
+
+                    using (var cmd = new OracleCommand(sqlOffer, conn))
+                    {
+                        cmd.Parameters.Add("p1", itemCode);
+                        cmd.Parameters.Add("p2", itemCode);
+                        cmd.Parameters.Add("pYear", DateTime.Now.Year);
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                model.OfferPrice = reader["OFF_ITEMNEWPRICE"] != DBNull.Value ? Convert.ToDecimal(reader["OFF_ITEMNEWPRICE"]) : 0;
+                                model.OfferNo = reader["OFF_SERIAL"].ToString();
+                                model.OfferStartDate = Convert.ToDateTime(reader["OFF_STDATE"]);
+                                model.OfferEndDate = Convert.ToDateTime(reader["OFF_ENDATE"]);
+                                model.HasOffer = true;
+                            }
+                        }
+                    }
+
+                    // 3. Get Agreement Data
+                    // Logic: First check current valid agreement
+                    string sqlAgg = @"
+                        SELECT DISTINCT * FROM ORION.IN_ITEMS_AGGREMANT 
+                        Where AGG_ITEMNO = :p1 
+                        And SYSDATE BETWEEN AGG_STDATE AND AGG_ENDATE";
+
+                    DataTable dtAgg = new DataTable();
+                    using (var cmd = new OracleCommand(sqlAgg, conn))
+                    {
+                        cmd.Parameters.Add("p1", model.ItemNo); // Use ItemNo from step 1
+                        using (var da = new OracleDataAdapter(cmd)) da.Fill(dtAgg);
+                    }
+
+                    // If not found, check Grace Period logic
+                    if (dtAgg.Rows.Count == 0)
+                    {
+                        string sqlAggGrace = @"
+                            SELECT DISTINCT * FROM ORION.IN_ITEMS_AGGREMANT 
+                            Where AGG_ITEMNO = :p1 
+                            And SYSDATE BETWEEN AGG_ENDATE AND ADD_MONTHS(AGG_ENDATE, 6)";
+                        using (var cmd = new OracleCommand(sqlAggGrace, conn))
+                        {
+                            cmd.Parameters.Add("p1", model.ItemNo);
+                            using (var da = new OracleDataAdapter(cmd)) da.Fill(dtAgg);
+                        }
+                    }
+
+                    if (dtAgg.Rows.Count > 0)
+                    {
+                        DataRow row = dtAgg.Rows[0];
+                        model.AgreementNo = row["AGG_AGRMNT_NO"].ToString();
+                        model.AgreementStartDate = Convert.ToDateTime(row["AGG_STDATE"]);
+                        model.AgreementEndDate = Convert.ToDateTime(row["AGG_ENDATE"]);
+
+                        // Get Grace Period Settings
+                        // VB: Select AGGREMANTGRACEPERIOD From SYS_SETTINGS
+                        int settingsGrace = 0;
+                        using (var cmd = new OracleCommand("Select AGGREMANTGRACEPERIOD From ORION.SYS_SETTINGS", conn))
+                        {
+                            object res = cmd.ExecuteScalar();
+                            if (res != null) int.TryParse(res.ToString(), out settingsGrace);
+                        }
+
+                        DateTime endPeriod1 = model.AgreementEndDate.Value.AddMonths(settingsGrace);
+                        int rowGrace = 0;
+                        int.TryParse(row["AGG_GRACEPERIOD"].ToString(), out rowGrace);
+                        DateTime endPeriod2 = model.AgreementEndDate.Value.AddMonths(rowGrace);
+
+                        if (DateTime.Now <= endPeriod1)
+                        {
+                            model.AgreementForDate = endPeriod1;
+                            model.AgreementStatus = "الاتفاقية عاملة";
+                            model.IsAgreementActive = true;
+
+                            // Get Company Name via DB Link
+                            string compCode = row["AGG_COMP_CODE"].ToString();
+                            string sqlComp = $"Select COMMDIV.GetCompDesc@Commdiv('{compCode}') From Dual";
+                            using (var cmdComp = new OracleCommand(sqlComp, conn))
+                            {
+                                model.CompanyName = cmdComp.ExecuteScalar()?.ToString();
+                            }
+                        }
+                        else if (DateTime.Now <= endPeriod2)
+                        {
+                            model.AgreementForDate = endPeriod2;
+                            model.AgreementStatus = "الاتفاقية عاملة";
+                            model.IsAgreementActive = true;
+                            // Assuming Company Name logic applies here too? VB differs slightly but logical to fetch it.
+                        }
+                        else
+                        {
+                            model.AgreementStatus = "الاتفاقية غير عاملة";
+                            model.IsAgreementActive = false;
+                        }
+
+                        model.HasAgreement = true;
+                    }
+                    else
+                    {
+                        // Fallback: Get LAST agreement info even if not active
+                        string sqlLastAgg = @"
+                            SELECT DISTINCT * FROM ORION.IN_ITEMS_AGGREMANT 
+                            Where AGG_ITEMNO = :p1 
+                            AND AGG_AGRMNT_NO = (SELECT MAX(AGG_AGRMNT_NO) FROM ORION.IN_ITEMS_AGGREMANT WHERE AGG_ITEMNO = :p2)";
+
+                        using (var cmd = new OracleCommand(sqlLastAgg, conn))
+                        {
+                            cmd.Parameters.Add("p1", model.ItemNo);
+                            cmd.Parameters.Add("p2", model.ItemNo);
+                            using (var da = new OracleDataAdapter(cmd)) da.Fill(dtAgg);
+                        }
+
+                        if (dtAgg.Rows.Count > 0)
+                        {
+                            DataRow row = dtAgg.Rows[0];
+                            model.AgreementNo = row["AGG_AGRMNT_NO"].ToString();
+                            model.AgreementStartDate = Convert.ToDateTime(row["AGG_STDATE"]);
+                            model.AgreementEndDate = Convert.ToDateTime(row["AGG_ENDATE"]);
+
+                            // Determine EndDate (VB logic: adds 6 months hardcoded in else block?)
+                            model.AgreementForDate = model.AgreementEndDate.Value.AddMonths(6);
+                            model.AgreementStatus = "الاتفاقية غير عاملة";
+                            model.IsAgreementActive = false;
+
+                            // Get Company Name
+                            string compCode = row["AGG_COMP_CODE"].ToString();
+                            string sqlComp = $"Select COMMDIV.GetCompDesc@Commdiv('{compCode}') From Dual";
+                            using (var cmdComp = new OracleCommand(sqlComp, conn))
+                            {
+                                model.CompanyName = cmdComp.ExecuteScalar()?.ToString();
+                            }
+
+                            model.HasAgreement = true;
+                        }
+                    }
+
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+            return model;
         }
 
         private string DecodeBranchCode(string branchCode)
@@ -1159,5 +1378,32 @@ ORDER BY
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
         public DataTable ReportData { get; set; }
+    }
+
+    public class ShowPriceItemViewModel
+    {
+        public string ItemCode { get; set; }
+        public bool Found { get; set; }
+        public string Message { get; set; }
+
+        public string ItemName { get; set; }
+        public string ItemNo { get; set; }
+        public decimal Price { get; set; }
+        public bool IsStopped { get; set; }
+
+        public bool HasOffer { get; set; }
+        public string OfferNo { get; set; }
+        public decimal OfferPrice { get; set; }
+        public DateTime? OfferStartDate { get; set; }
+        public DateTime? OfferEndDate { get; set; }
+
+        public bool HasAgreement { get; set; }
+        public string AgreementNo { get; set; }
+        public DateTime? AgreementStartDate { get; set; }
+        public DateTime? AgreementEndDate { get; set; }
+        public DateTime? AgreementForDate { get; set; } // End of grace period/validity
+        public string AgreementStatus { get; set; } // "Active" / "Not Active"
+        public bool IsAgreementActive { get; set; }
+        public string CompanyName { get; set; }
     }
 }

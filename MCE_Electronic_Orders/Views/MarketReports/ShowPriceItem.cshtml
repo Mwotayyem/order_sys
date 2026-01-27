@@ -1,0 +1,253 @@
+﻿@model MCE_Electronic_Orders.Controllers.ShowPriceItemViewModel
+@{
+    ViewData["Title"] = "معرفة سعر مادة";
+}
+
+<style>
+    /* Scoped styles for this view */
+    /* Note: body selector might affect the whole page, but since we are inside _Layout,
+           we preferably shouldn't change body background globally unless intended.
+           However, the original had body { background-color: #f8f9fa; } which matches _Layout usually.
+           I will keep the custom fonts and main-container styles. */
+
+    .main-container {
+        max-width: 900px;
+        margin: 30px auto;
+        border: 2px solid #808080;
+        background-color: #d6d6d6; /* Outer frame color */
+        padding: 5px;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .legacy-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 2px;
+        background-color: #00c0c0; /* Main Teal Background */
+        border: 1px solid white;
+    }
+
+        .legacy-table td, .legacy-table th {
+            padding: 8px;
+            vertical-align: middle;
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: black;
+        }
+
+    /* Label Column (Left) */
+    .pc-label {
+        background-color: #00c0c0;
+        text-align: center;
+        width: 20%;
+        border: 1px solid white;
+    }
+
+    /* Value Column (Right/Middle) */
+    .pc-value {
+        border: 1px solid white;
+    }
+
+    .bg-white-custom {
+        background-color: #fff;
+        text-align: right;
+        padding-right: 15px !important;
+    }
+
+    .bg-yellow-custom {
+        background-color: #ffffcc;
+        text-align: center;
+    }
+
+    .bg-peach-custom {
+        background-color: #ffcc99;
+        text-align: center;
+    }
+
+    .bg-green-custom {
+        background-color: #008000;
+        color: white !important;
+        text-align: center;
+    }
+
+    .bg-red-custom {
+        background-color: #ff0000;
+        color: white !important;
+        text-align: center;
+    }
+
+    .bg-cyan-custom {
+        background-color: #e0ffff;
+        text-align: center;
+    }
+
+    .bg-lightgreen-custom {
+        background-color: #ccffd9;
+        text-align: center;
+        direction: ltr;
+    }
+    /* Dates LTR */
+    .bg-teal-custom {
+        background-color: #00c0c0;
+        text-align: center;
+        direction: ltr;
+    }
+    /* Grace/AggNo on Teal */
+
+    .input-code {
+        width: 100%;
+        border: none;
+        padding: 5px;
+        font-size: 1.2rem;
+        text-align: right;
+        outline: none;
+    }
+
+    .footer-bar {
+        background-color: #00c0c0;
+        padding: 10px;
+        text-align: center;
+        border-top: 2px solid white;
+        margin-top: 2px;
+    }
+
+    .btn-exit {
+        background-color: #00c0c0;
+        border: 2px solid black;
+        font-weight: bold;
+        font-size: 1.2rem;
+        padding: 5px 30px;
+        cursor: pointer;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+    }
+
+        .btn-exit:hover {
+            background-color: #00a0a0;
+        }
+
+</style>
+
+<div class="main-container">
+    <div style="text-align:right; margin-bottom:5px; color:gray; font-size:0.9rem;">معرفة سعر مادة</div>
+
+    <form method="get" asp-action="ShowPriceItem" id="searchForm">
+        <input type="hidden" name="isSearch" value="true" />
+
+        <table class="legacy-table">
+            <!-- Row 1: Item Input -->
+            <tr>
+                <td class="pc-label">المادة *</td>
+                <td class="pc-value bg-white-custom" colspan="3" style="padding: 0;">
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="input-code" autofocus autocomplete="off" />
+                </td>
+            </tr>
+
+            <!-- Row 2: Item No -->
+            <tr>
+                <td class="pc-label">الرقم</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: right; padding-right: 15px !important; direction: rtl;">@(Model.Found? Model.ItemNo: "")</td>
+            </tr>
+
+            <!-- Row 3: Item Name -->
+            <tr>
+                <td class="pc-label">إسم المادة</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: center;">@(Model.Found? Model.ItemName: "")</td>
+            </tr>
+
+            <!-- Row 4: Item Price -->
+            <tr>
+                <td class="pc-label">سعر المادة</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: left; padding-left: 15px !important;">@(Model.Found? Model.Price.ToString("N2") : "")</td>
+            </tr>
+
+            <!-- Row 5: Item Status -->
+            <tr>
+                <td class="pc-label">حالة المادة</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: center;">
+                    @if (Model.Found)
+                    {
+                        @(Model.IsStopped ? "موقوفة" : "غير موقوفة")
+                    }
+                </td>
+            </tr>
+
+            <!-- Row 6: Offer Price & Offer No -->
+            <tr>
+                <td class="pc-label" width="20%">سعر العرض</td>
+                <td class="pc-value bg-yellow-custom" width="30%">@(Model.HasOffer? Model.OfferPrice.ToString("N3") : "لا يوجد عرض على المادة")</td>
+                <td class="pc-label" width="20%">رقم العرض</td>
+                <td class="pc-value bg-yellow-custom" width="30%">@(Model.HasOffer? Model.OfferNo: "")</td>
+            </tr>
+
+            <!-- Row 7: Offer Start & End -->
+            <tr>
+                <td class="pc-label">بداية العرض</td>
+                <td class="pc-value bg-peach-custom">@(Model.HasOffer? Model.OfferStartDate?.ToString("dd/MM/yyyy") : "")</td>
+                <td class="pc-label">نهاية العرض</td>
+                <td class="pc-value bg-peach-custom">@(Model.HasOffer? Model.OfferEndDate?.ToString("dd/MM/yyyy") : "")</td>
+            </tr>
+
+        </table>
+        <table class="legacy-table" style="margin-top: -1px;">
+            <tr>
+                <td class="pc-label" width="20%">الحالة/ الشركة</td>
+                <td class="pc-value @(Model.HasAgreement ? (Model.IsAgreementActive ? "bg-green-custom" : "bg-red-custom") : "bg-teal-custom")" width="30%">
+                    @(Model.HasAgreement? Model.AgreementStatus: "")
+                </td>
+                <td class="pc-value bg-cyan-custom" width="50%">@(Model.HasAgreement? Model.CompanyName: "")</td>
+            </tr>
+        </table>
+        <table class="legacy-table" style="margin-top: -1px;">
+            <!-- Row 9: Agreement Dates -->
+            <tr>
+                <td class="pc-label" width="20%">بداية الاتفاقية</td>
+                <td class="pc-value bg-lightgreen-custom" width="30%">@(Model.HasAgreement? Model.AgreementStartDate?.ToString("dd/MM/yyyy") : "")</td>
+                <td class="pc-label" width="20%">نهاية الاتفاقية</td>
+                <td class="pc-value bg-lightgreen-custom" width="30%">@(Model.HasAgreement? Model.AgreementEndDate?.ToString("dd/MM/yyyy") : "")</td>
+            </tr>
+
+            <!-- Row 10: Grace Period -->
+            <tr>
+                <td class="pc-label">فترة سماح لغاية</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="direction: ltr;">@(Model.HasAgreement? Model.AgreementForDate?.ToString("dd/MM/yyyy") : "")</td>
+            </tr>
+
+            <!-- Row 11: Agreement No -->
+            <tr>
+                <td class="pc-label">رقم الاتفاقية</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="direction: ltr;">@(Model.HasAgreement? Model.AgreementNo: "")</td>
+            </tr>
+        </table>
+
+        <!-- Message Alert if Error -->
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div style="background-color: white; color: red; text-align: center; padding: 5px; font-weight: bold; margin-top: 5px;">
+                @Model.Message
+            </div>
+        }
+
+        <div class="footer-bar">
+            <button type="button" class="btn-exit" onclick="history.back()">خروج F12</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'F12') {
+            history.back();
+        }
+    });
+
+    // Maintain focus logic
+    var input = document.querySelector('input[name="itemCode"]');
+    if(input) {
+        input.focus();
+        // Move cursor to end if value exists
+        var val = input.value;
+        input.value = '';
+        input.value = val;
+    }
+</script>
