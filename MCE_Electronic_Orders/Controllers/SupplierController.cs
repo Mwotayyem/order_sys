@@ -928,7 +928,8 @@ namespace MCE_Electronic_Orders.Controllers
                                     ReciptFlag = reader["RECIPT_FLAG"] != DBNull.Value ? Convert.ToInt32(reader["RECIPT_FLAG"]) : 0,
                                     Notes = reader["NOTES"]?.ToString() ?? "",
                                     StoreNo = reader["STORE"]?.ToString() ?? "",
-                                    TrnExdate = null
+                                    TrnExdate = reader["MSS_EXDATE"] != DBNull.Value ? 
+                                                Convert.ToDateTime(reader["MSS_EXDATE"]).ToString("yyyy-MM-dd") : null
                                 });
                             }
                         }
@@ -1023,7 +1024,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo)
+        public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo, string expiryDate)
         {
             try
             {
@@ -1040,6 +1041,7 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd.Parameters.Add("p_newQty", OracleDbType.Int32).Value = newQty;
                         cmd.Parameters.Add("p_fullReceiptNo", OracleDbType.Varchar2).Value = fullReceiptNo ?? (object)DBNull.Value;
                         cmd.Parameters.Add("p_storeNo", OracleDbType.Varchar2).Value = storeNo ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_expiryDate", OracleDbType.Varchar2).Value = expiryDate ?? (object)DBNull.Value;
 
                         // المعاملات الخارجة
                         OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Int32);

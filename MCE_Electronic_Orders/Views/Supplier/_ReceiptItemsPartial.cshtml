@@ -226,7 +226,8 @@
                                     <button class="btn btn-sm btn-success saveQtyBtn"
                                             data-code="@item.ItemCode"
                                             data-receipt="@item.ReciptNo"
-                                            data-store="@item.StoreNo">
+                                            data-store="@item.StoreNo"
+                                            data-expiry="@item.TrnExdate">
                                         <i class="fas fa-save"></i> حفظ
                                     </button>
                                 </td>
@@ -490,12 +491,11 @@
                         return;
                     }
 
-                    // جلب تاريخ الانتهاء إذا كان موجوداً
-                    const expiryDateInput = $('.expiryDateInput[data-code="' + itemCode + '"][data-receipt="' + fullReceiptNo + '"]');
-                    const expiryDate = expiryDateInput.length > 0 ? expiryDateInput.val() : null;
-
                     const btn = $(this);
                     const originalText = btn.html();
+
+                    // جلب تاريخ الانتهاء من الـ data attribute
+                    const expiryDate = btn.data('expiry');
                     btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
 
                     $.ajax({
