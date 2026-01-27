@@ -529,9 +529,9 @@ namespace MCE_Electronic_Orders.Controllers
                             // 4. إضافة المادة في RECIPTS_DTL فقط
                             var insertItemQuery = @"
                         INSERT INTO BRANCHES.RECIPTS_DTL 
-                        (RECIPT_NO, ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE, R_ID)
+                        (RECIPT_NO, ITEM_CODE, ITEM_QTY, ITEM_SALE_PRICE, ITEM_AQABA_PRICE, R_ID, MSS_EXDATE)
                         VALUES 
-                        (:receiptNo, :itemCode, :itemQty, :itemSalePrice, :itemAqabaPrice, :rId)";
+                        (:receiptNo, :itemCode, :itemQty, :itemSalePrice, :itemAqabaPrice, :rId, TO_DATE(:expiryDate, 'YYYY-MM-DD'))";
 
                             using (var cmd = new OracleCommand(insertItemQuery, conn))
                             {
@@ -542,6 +542,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 cmd.Parameters.Add(new OracleParameter("itemSalePrice", request.SalePrice));
                                 cmd.Parameters.Add(new OracleParameter("itemAqabaPrice", request.AqabaPrice));
                                 cmd.Parameters.Add(new OracleParameter("rId", rId));
+                                cmd.Parameters.Add(new OracleParameter("expiryDate", (object)request.ExpiryDate ?? DBNull.Value));
 
                                 await cmd.ExecuteNonQueryAsync();
                             }
@@ -583,6 +584,7 @@ namespace MCE_Electronic_Orders.Controllers
             public decimal Quantity { get; set; }
             public decimal SalePrice { get; set; }
             public decimal AqabaPrice { get; set; }
+            public string ExpiryDate { get; set; }
         }
 
 
