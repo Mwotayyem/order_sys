@@ -353,6 +353,73 @@
         </div>
     }
 
+    <!-- Modal اختيار المادة (عند وجود أكثر من سجل) -->
+    <div class="modal fade" id="itemSelectionModal" tabindex="-1" aria-labelledby="itemSelectionModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="itemSelectionModalLabel">
+                        <i class="fas fa-list-ul"></i> اختيار المادة
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        يوجد أكثر من سجل لهذه المادة في المستودع المحدد. يرجى اختيار السجل المطلوب للمعاملة.
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>اسم المادة</th>
+                                    <th>الكمية المتوفرة</th>
+                                    <th>السعر</th>
+                                    <th>تاريخ الانتهاء</th>
+                                    <th>اختيار</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemSelectionTableBody">
+                                <!-- سيتم تعبئة البيانات هنا -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeItemSelectionModal()">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Manual Modal Styles to avoid Bootstrap Conflict */
+        .manual-show {
+            display: block !important;
+            opacity: 1 !important;
+            z-index: 1060 !important;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        
+        #custom-modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1055;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            opacity: 0.5;
+        }
+
+        .manual-show .modal-dialog {
+            transform: none !important;
+            margin-top: 50px;
+        }
+    </style>
+
     <script>
         $(document).ready(function() {
 
@@ -784,16 +851,40 @@
                     },
                     success: function(response) {
                         if (response.success) {
-                            currentItemData = response.data;
-                            displayItemData(response.data);
+                            const foundItems = response.data;
+                            
+                            // فلترة المواد الصالحة للتعامل (كمية > 0 وليست موقوفة)
+                            const validItems = foundItems.filter(item => {
+                                const stopVal = (item.mssStop || '').toString().trim().toUpperCase();
+                                return item.trnBqty > 0 && stopVal !== 'S';
+                            });
 
-                            // إظهار الأقسام المخفية
-                            $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
-
-                            // التركيز على حقل الكمية
-                            setTimeout(() => $('#newItemQty').focus(), 100);
-
-                            showAlert('تم جلب بيانات المادة بنجاح', 'success');
+                            if (validItems.length > 1) {
+                                // حالة وجود تكرار: إظهار نافذة الاختيار (Popup)
+                                showItemSelectionModal(validItems, response.supplierId);
+                            } else if (validItems.length === 1) {
+                                // حالة وجود سجل واحد فقط: اختيار مباشر
+                                currentItemData = validItems[0];
+                                currentItemData.supplierId = response.supplierId;
+                                displayItemData(currentItemData);
+                                $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
+                                setTimeout(() => $('#newItemQty').focus(), 100);
+                                showAlert('تم جلب بيانات المادة بنجاح', 'success');
+                            } else {
+                                // في حال لم نجد مواد صالحة
+                                if (foundItems.length > 0) {
+                                    const firstItem = foundItems[0];
+                                    const stopVal = (firstItem.mssStop || '').toString().trim().toUpperCase();
+                                    if (stopVal === 'S') {
+                                        showAlert('🚫 هذه المادة موقوفة عن التعامل', 'error');
+                                    } else if (firstItem.trnBqty <= 0) {
+                                        showAlert('الكمية صفر - لا يوجد كمية في المستودع', 'error');
+                                    }
+                                } else {
+                                    showAlert('المادة غير موجودة أو لا تملك اتفاقية سارية', 'error');
+                                }
+                                resetAddItemForm();
+                            }
                         } else {
                             showAlert(response.message, 'error');
                             resetAddItemForm();
@@ -1025,6 +1116,65 @@
 
             // التركيز التلقائي على حقل رقم المادة
             setTimeout(() => $('#newItemCode').focus(), 500);
+
+            // --- دوال المودال للاختيار المكرر (RE-ADDED) ---
+            
+            window.duplicateItemsForReceiptBuffer = [];
+            window.currentSupplierId = null;
+
+            function showItemSelectionModal(itemsList, supplierId) {
+                window.duplicateItemsForReceiptBuffer = itemsList;
+                window.currentSupplierId = supplierId;
+                
+                const tbody = $('#itemSelectionTableBody');
+                tbody.empty();
+
+                itemsList.forEach((item, index) => {
+                    const exDate = (item.trnExdate && item.trnExdate !== '0001-01-01') 
+                                   ? new Date(item.trnExdate).toLocaleDateString('ar') 
+                                   : 'غير محدد';
+                    
+                    const row = `
+                        <tr>
+                            <td>${item.itemName}</td>
+                            <td class="fw-bold text-success">${parseFloat(item.trnBqty || 0).toFixed(2)}</td>
+                            <td>${parseFloat(item.itemSalePrice || 0).toFixed(3)}</td>
+                            <td>${exDate}</td>
+                            <td>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="confirmDuplicateSelectionForReceipt(${index})">
+                                    <i class="fas fa-check"></i> اختيار
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.append(row);
+                });
+
+                $('#itemSelectionModal').addClass('manual-show');
+                if ($('#custom-modal-backdrop').length === 0) {
+                    $('body').append('<div id="custom-modal-backdrop" class="modal-backdrop fade show"></div>');
+                }
+            }
+
+            window.confirmDuplicateSelectionForReceipt = function(index) {
+                const item = window.duplicateItemsForReceiptBuffer[index];
+                if (item) {
+                    currentItemData = item;
+                    currentItemData.supplierId = window.currentSupplierId;
+                    
+                    closeItemSelectionModal();
+                    displayItemData(currentItemData);
+                    
+                    $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
+                    setTimeout(() => $('#newItemQty').focus(), 300);
+                    showAlert('تم اختيار السجل بنجاح', 'success');
+                }
+            };
+
+            window.closeItemSelectionModal = function() {
+                $('#itemSelectionModal').removeClass('manual-show');
+                $('#custom-modal-backdrop').remove();
+            };
         });
     </script>
     <script>

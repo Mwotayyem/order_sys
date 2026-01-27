@@ -374,7 +374,8 @@ namespace MCE_Electronic_Orders.Controllers
                         supplierId = Convert.ToInt32(result);
                     }
 
-                    // 2. استدعاء الـ Stored Procedure بنفس رقم الشركة
+                    // 2. استدعاء الـ Stored Procedure بنفس رقم الشركة لجلب كافة السجلات المتاحة
+                    var foundItems = new List<object>();
                     using (var cmd = new OracleCommand("COMMDIV.GET_SUPPLIER_ITEMS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
@@ -392,56 +393,42 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             while (await reader.ReadAsync())
                             {
-                                // البحث عن المادة المطلوبة
+                                // البحث عن كافة السجلات التي تطابق رقم المادة (لأغراض التكرار مثل تواريخ الانتهاء)
                                 if (reader["ITEM_CODE"]?.ToString() == itemCode)
                                 {
                                     var qty = reader["TRN_BQTY"] != DBNull.Value ? Convert.ToDecimal(reader["TRN_BQTY"]) : 0;
-                                    var mssStop = reader["MSS_STOP"]?.ToString() ?? "";
+                                    var mssStop = (reader["MSS_STOP"]?.ToString() ?? "").Trim().ToUpper();
 
-                                    // التحقق من الحالة
-                                    if (qty == 0)
+                                    foundItems.Add(new
                                     {
-                                        return Json(new
-                                        {
-                                            success = false,
-                                            message = "المادة كميتها صفر - لا يوجد كمية في المستودع"
-                                        });
-                                    }
-
-                                    if (mssStop.ToUpper() == "S")
-                                    {
-                                        return Json(new
-                                        {
-                                            success = false,
-                                            message = "المادة موقوفة"
-                                        });
-                                    }
-
-                                    // إرجاع البيانات
-                                    return Json(new
-                                    {
-                                        success = true,
-                                        data = new
-                                        {
-                                            itemCode = reader["ITEM_CODE"]?.ToString() ?? "",
-                                            itemName = reader["ITEM_NAME"]?.ToString() ?? "",
-                                            trnBqty = qty,
-                                            itemSalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ?
-                                                Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
-                                            itemAqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ?
-                                                Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
-                                            trnCap = reader["TRN_CAP"] != DBNull.Value ?
-                                                Convert.ToDecimal(reader["TRN_CAP"]) : 0,
-                                            trnExdate = reader["TRN_EXDATE"] != DBNull.Value ?
-                                                Convert.ToDateTime(reader["TRN_EXDATE"]).ToString("yyyy-MM-dd") : "",
-                                            agreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? "",
-                                            itemType = reader["ITEM_TYPE"]?.ToString() ?? "",
-                                            supplierId = supplierId // نرجع رقم الشركة للتأكيد
-                                        }
+                                        itemCode = reader["ITEM_CODE"]?.ToString() ?? "",
+                                        itemName = reader["ITEM_NAME"]?.ToString() ?? "",
+                                        trnBqty = qty,
+                                        itemSalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ?
+                                            Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
+                                        itemAqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ?
+                                            Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
+                                        trnCap = reader["TRN_CAP"] != DBNull.Value ?
+                                            Convert.ToDecimal(reader["TRN_CAP"]) : 0,
+                                        trnExdate = reader["TRN_EXDATE"] != DBNull.Value ?
+                                            Convert.ToDateTime(reader["TRN_EXDATE"]).ToString("yyyy-MM-dd") : "",
+                                        agreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? "",
+                                        itemType = reader["ITEM_TYPE"]?.ToString() ?? "",
+                                        mssStop = mssStop
                                     });
                                 }
                             }
                         }
+                    }
+
+                    if (foundItems.Any())
+                    {
+                        return Json(new
+                        {
+                            success = true,
+                            data = foundItems,
+                            supplierId = supplierId
+                        });
                     }
 
                     return Json(new
