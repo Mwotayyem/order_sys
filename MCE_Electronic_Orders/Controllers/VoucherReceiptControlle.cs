@@ -435,7 +435,7 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
                         DataTable headerData = GetDataTable(sqlHeader, _dynamicConnOrion);
 
                         string sqlItems = $@"
-                    SELECT
+SELECT
     HIS_DOCID,
     HIS_STNO,
     HIS_VOUCHER,
@@ -444,7 +444,15 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
     HIS_CAP,
     HIS_PRICE,
     HIS_TOT_PRICE,
-    HIS_STORE,
+    DECODE(
+        HIS_STORE,
+        '100', 4,
+        '216', 2,
+        '203', 3,
+        '225', 7,
+        '132', 8,
+        HIS_STORE
+    ) AS HIS_STORE,
     DECODE(
         HIS_UNIT,
         100, 4,
@@ -459,6 +467,7 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
 FROM ORION.IN_HIST_TRAN
 WHERE HIS_VOUCHER = '{voucher}'
 ";
+
 
                         DataTable itemsData = GetDataTable(sqlItems, _dynamicConnOrion);
 
