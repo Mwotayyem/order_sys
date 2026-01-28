@@ -96,6 +96,17 @@
         @* Report Results *@
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
+            <div class="mb-3">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">بحث في النتائج:</label>
+                        <input type="text" id="tableSearch" class="form-control" placeholder="ابحث في الجدول..." />
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <span id="resultCount" class="text-muted">عدد النتائج: @Model.ReportData.Rows.Count</span>
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-striped table-hover table-sm" id="reportTable" style="font-size: 0.85rem;">
                     <thead class="table-dark">
@@ -182,6 +193,22 @@
                 var ws = XLSX.utils.aoa_to_sheet(ws_data);
                 XLSX.utils.book_append_sheet(wb, ws, "PMT Log");
                 XLSX.writeFile(wb, "سجل_تغييرات_المعلومات_الشخصية.xlsx");
+            });
+
+            // البحث في الجدول
+            $('#tableSearch').on('keyup', function() {
+                var searchValue = $(this).val().toLowerCase();
+                var visibleCount = 0;
+
+                $('#reportTable tbody tr').filter(function() {
+                    var rowText = $(this).text().toLowerCase();
+                    var matches = rowText.indexOf(searchValue) > -1;
+                    $(this).toggle(matches);
+                    if (matches) visibleCount++;
+                });
+
+                // تحديث عدد النتائج
+                $('#resultCount').text('عدد النتائج: ' + visibleCount);
             });
         });
     </script>

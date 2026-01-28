@@ -971,7 +971,7 @@ ORDER BY
                     sql.Append(" AND L.PMT_NAT_NO = :PmtNatNo ");
 
                 if (!string.IsNullOrEmpty(userName))
-                    sql.Append(" AND U.USR_FULLNAME LIKE :UserName ");
+                    sql.Append(" AND (U.USR_FULLNAME LIKE :UserName OR L.USER_NAME LIKE :UserName) ");
 
                 if (fromDate.HasValue)
                     sql.Append(" AND TRUNC(L.ACTION_DATE) >= :FromDate ");
