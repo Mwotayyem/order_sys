@@ -1037,24 +1037,25 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var cmd = new OracleCommand("COMMDIV.SP_UPDATE_RECEIPT_ITEM_QTY", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.BindByName = true; // ✅ ضروري لضمان مطابقة المتغيرات بالأسماء وليس الترتيب
 
                         // المعاملات الداخلة
                         cmd.Parameters.Add("p_itemCode", OracleDbType.Varchar2).Value = itemCode ?? (object)DBNull.Value;
-                        cmd.Parameters.Add("p_newQty", OracleDbType.Int32).Value = newQty;
+                        cmd.Parameters.Add("p_newQty", OracleDbType.Varchar2).Value = newQty.ToString(); // ✅ تحويل لنص ليطابق الـ Procedure
                         cmd.Parameters.Add("p_fullReceiptNo", OracleDbType.Varchar2).Value = fullReceiptNo ?? (object)DBNull.Value;
                         cmd.Parameters.Add("p_storeNo", OracleDbType.Varchar2).Value = storeNo ?? (object)DBNull.Value;
                         cmd.Parameters.Add("p_expiryDate", OracleDbType.Varchar2).Value = expiryDate ?? (object)DBNull.Value;
 
                         // المعاملات الخارجة
-                        OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Int32);
+                        OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Decimal);
                         successParam.Direction = ParameterDirection.Output;
                         cmd.Parameters.Add(successParam);
 
-                        OracleParameter messageParam = new OracleParameter("p_message", OracleDbType.Varchar2, 500);
+                        OracleParameter messageParam = new OracleParameter("p_message", OracleDbType.Varchar2, 2000); // زيادة السعة
                         messageParam.Direction = ParameterDirection.Output;
                         cmd.Parameters.Add(messageParam);
 
-                        OracleParameter availableQtyParam = new OracleParameter("p_availableQty", OracleDbType.Int32);
+                        OracleParameter availableQtyParam = new OracleParameter("p_availableQty", OracleDbType.Decimal);
                         availableQtyParam.Direction = ParameterDirection.Output;
                         cmd.Parameters.Add(availableQtyParam);
 
