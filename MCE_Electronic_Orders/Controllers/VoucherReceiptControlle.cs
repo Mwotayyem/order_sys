@@ -435,9 +435,30 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
                         DataTable headerData = GetDataTable(sqlHeader, _dynamicConnOrion);
 
                         string sqlItems = $@"
-                    SELECT * 
-                    FROM ORION.IN_HIST_TRAN 
-                    WHERE HIS_VOUCHER = '{voucher}'";
+                    SELECT
+    HIS_DOCID,
+    HIS_STNO,
+    HIS_VOUCHER,
+    HIS_PHONE,
+    HIS_QTY,
+    HIS_CAP,
+    HIS_PRICE,
+    HIS_TOT_PRICE,
+    HIS_STORE,
+    DECODE(
+        HIS_UNIT,
+        100, 4,
+        216, 2,
+        203, 3,
+        225, 7,
+        132, 8,
+        HIS_UNIT
+    ) AS HIS_UNIT,
+    HIS_ENTER_DATE,
+    HIS_FLAG
+FROM ORION.IN_HIST_TRAN
+WHERE HIS_VOUCHER = '{voucher}'
+";
 
                         DataTable itemsData = GetDataTable(sqlItems, _dynamicConnOrion);
 
