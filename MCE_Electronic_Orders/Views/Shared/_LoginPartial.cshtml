@@ -438,13 +438,13 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  مبيعات الاسوق
+                                  تصدير البيانات
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="ApiExport" asp-action="Index">  مبيعات الاسوق </a>
+                                        <a class="dropdown-item" asp-controller="ApiExport" asp-action="Index">  تصدير البيانات </a>
                                     }
 
                                  
