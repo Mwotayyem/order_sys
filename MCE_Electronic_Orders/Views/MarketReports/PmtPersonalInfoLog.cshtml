@@ -36,9 +36,14 @@
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
-        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
-            <i class="fas fa-print"></i> طباعة
-        </button>
+        <div>
+            <button type="button" class="btn btn-success btn-sm me-2" id="exportBtn">
+                <i class="fas fa-file-excel"></i> تصدير إلى Excel
+            </button>
+            <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+        </div>
     </div>
     <div class="card-body">
         
@@ -67,13 +72,21 @@
                 </div>
             </div>
             <div class="row mb-3">
-                <div class="col-md-4 offset-md-4">
-                     <button type="submit" class="btn btn-primary w-100">
+                <div class="col-md-3">
+                    <label class="form-label">نوع الحركة</label>
+                    <select name="actionType" class="form-control">
+                        <option value="">الكل</option>
+                        <option value="UPDATE" selected="@(Model.ActionType == "UPDATE")">UPDATE</option>
+                        <option value="INSERT" selected="@(Model.ActionType == "INSERT")">INSERT</option>
+                    </select>
+                </div>
+                <div class="col-md-3 offset-md-3">
+                     <button type="submit" class="btn btn-primary w-100" style="margin-top: 32px;">
                         <i class="fas fa-search"></i> بحث
                     </button>
                 </div>
-                  <div class="col-md-4">
-                     <a asp-action="PmtPersonalInfoLog" class="btn btn-secondary w-100">مسح الفلاتر</a>
+                  <div class="col-md-3">
+                     <a asp-action="PmtPersonalInfoLog" class="btn btn-secondary w-100" style="margin-top: 32px;">مسح الفلاتر</a>
                 </div>
             </div>
         </form>
@@ -129,3 +142,47 @@
         }
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/jquery-3.6.4.min.js"></script>
+    <script src="~/js/xlsx.full.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // تصدير إلى Excel
+            document.getElementById("exportBtn").addEventListener("click", function () {
+                var table = document.querySelector("#reportTable");
+                if (!table) {
+                    alert("لا توجد بيانات للتصدير");
+                    return;
+                }
+
+                var wb = XLSX.utils.book_new();
+                var ws_data = [];
+
+                // إضافة صف العنوان
+                ws_data.push(["سجل تغييرات المعلومات الشخصية (PMT Log)"]);
+                ws_data.push([]); // صف فارغ للفصل
+
+                // إضافة الـ Headers
+                var headers = [];
+                table.querySelectorAll("thead th").forEach(th => headers.push(th.innerText.trim()));
+                ws_data.push(headers);
+
+                // تعبئة البيانات
+                table.querySelectorAll("tbody tr").forEach(tr => {
+                    var row = [];
+                    tr.querySelectorAll("td").forEach((td) => {
+                        var text = td.innerText.trim();
+                        row.push(text);
+                    });
+                    ws_data.push(row);
+                });
+
+                var ws = XLSX.utils.aoa_to_sheet(ws_data);
+                XLSX.utils.book_append_sheet(wb, ws, "PMT Log");
+                XLSX.writeFile(wb, "سجل_تغييرات_المعلومات_الشخصية.xlsx");
+            });
+        });
+    </script>
+}

@@ -236,52 +236,105 @@ function printReport() {
 }
 
 /**
- * تصدير التقرير إلى Excel
- */
-/**
- * تصدير التقرير إلى Excel - يرسل طلب للخادم
+ * تصدير التقرير إلى Excel - باستخدام مكتبة xlsx.js (Client-side)
  */
 function exportToExcel(reportType) {
-    // جمع البيانات من النموذج
-    const formData = {
-        companyId: $('#CompanyId').val() || "",
-        batchNo: $('#BatchNo').val() || "",
-        marketId: $('#MarketId').val() || "",
-        cardNo: $('#CardNo').val() || "",
-        fromDate: $('#FromDate').val() || "",
-        toDate: $('#ToDate').val() || "",
-        zeroIn: $('#ZeroInOnly').is(':checked') ? "true" : "false"
-    };
+    var table = document.querySelector("#printableArea table");
+    if (!table) {
+        alert("لا توجد بيانات للتصدير");
+        return;
+    }
 
-    // إضافة بيانات إضافية لتقرير طباعة الدفتر إذا لزم الأمر
-    // (حالياً لا يتم استدعاؤه لهذه الجزئية ولكن للمستقبل)
+    // التحقق من وجود مكتبة XLSX
+    if (typeof XLSX === 'undefined') {
+        alert("مكتبة Excel غير محملة. الرجاء تحديث الصفحة والمحاولة مرة أخرى.");
+        return;
+    }
 
-    const parameters = JSON.stringify(formData);
+    var wb = XLSX.utils.book_new();
+    var ws_data = [];
 
-    // إنشاء نموذج مخفي للإرسال
-    var form = document.createElement("form");
-    form.method = "POST";
-    form.action = "/CharityCardQuery/ExportToExcel";
-    form.style.display = "none";
+    // إضافة صف العنوان (اسم التقرير)
+    var reportTitle = document.querySelector("#printableArea").closest('.card').querySelector('.card-header h5');
+    if (reportTitle) {
+        ws_data.push([reportTitle.innerText.trim()]);
+        ws_data.push([]); // صف فارغ للفصل
+    }
 
-    // إضافة نوع التقرير
-    var inputReportType = document.createElement("input");
-    inputReportType.type = "hidden";
-    inputReportType.name = "reportType";
-    inputReportType.value = reportType;
-    form.appendChild(inputReportType);
+    // إضافة الـ Headers
+    var headers = [];
+    table.querySelectorAll("thead th").forEach(th => headers.push(th.innerText.trim()));
+    ws_data.push(headers);
 
-    // إضافة المعاملات
-    var inputParams = document.createElement("input");
-    inputParams.type = "hidden";
-    inputParams.name = "parameters";
-    inputParams.value = parameters;
-    form.appendChild(inputParams);
+    var columnSums = new Array(headers.length).fill(0);
+    var columnHasNumbers = new Array(headers.length).fill(false);
 
-    // إضافة النموذج للصفحة وإرساله
-    document.body.appendChild(form);
-    form.submit();
-    document.body.removeChild(form);
+    // تعبئة البيانات
+    table.querySelectorAll("tbody tr").forEach(tr => {
+        // تجاهل صف الإجمالي إذا كان موجوداً
+        if (tr.classList.contains('table-info') || tr.classList.contains('fw-bold')) {
+            return;
+        }
+
+        var row = [];
+        tr.querySelectorAll("td").forEach((td, colIndex) => {
+            var text = td.innerText.trim();
+
+            // تجاهل الخلايا الفارغة أو "لا توجد بيانات"
+            if (text === "لا توجد بيانات") {
+                return;
+            }
+
+            var datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+            if (datePattern.test(text)) {
+                row.push("'" + text);
+            } else {
+                var hasLetters = /[a-zA-Z\u0600-\u06FF]/.test(text);
+                if (hasLetters) {
+                    row.push(text);
+                } else {
+                    var cleanText = text.replace(/[^0-9.-]/g, "");
+                    var num = parseFloat(cleanText);
+                    if (!isNaN(num) && cleanText !== "") {
+                        row.push(num);
+                        columnSums[colIndex] += num;
+                        columnHasNumbers[colIndex] = true;
+                    } else {
+                        row.push(text);
+                    }
+                }
+            }
+        });
+
+        if (row.length > 0) {
+            ws_data.push(row);
+        }
+    });
+
+    // إضافة صف المجموع
+    var sumRow = [];
+    for (var i = 0; i < headers.length; i++) {
+        if (i === 0) {
+            sumRow.push("المجموع");
+        } else if (columnHasNumbers[i]) {
+            sumRow.push(columnSums[i]);
+        } else {
+            sumRow.push("");
+        }
+    }
+    ws_data.push(sumRow);
+
+    var ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "Report");
+
+    // تحديد اسم الملف بناءً على نوع التقرير
+    var fileName = "تقرير_بطاقات_الخيرية.xlsx";
+    if (reportTitle) {
+        fileName = reportTitle.innerText.trim().replace(/\s+/g, '_') + ".xlsx";
+    }
+
+    XLSX.writeFile(wb, fileName);
 }
 
 /**

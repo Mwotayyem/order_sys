@@ -889,6 +889,7 @@ ORDER BY
             string userName,
             DateTime? fromDate,
             DateTime? toDate,
+            string actionType,
             bool isSearch = false)
         {
             var model = new PmtPersonalInfoLogViewModel();
@@ -899,6 +900,7 @@ ORDER BY
             model.UserName = userName;
             model.FromDate = fromDate;
             model.ToDate = toDate;
+            model.ActionType = actionType;
 
             string branchId = user.BRANCHID;
             string marketIp = GetMarketIpAddress(branchId);
@@ -911,7 +913,7 @@ ORDER BY
             {
                 try
                 {
-                    model.ReportData = GetPmtPersonalInfoLogData(pmtNatNo, userName, fromDate, toDate);
+                    model.ReportData = GetPmtPersonalInfoLogData(pmtNatNo, userName, fromDate, toDate, actionType);
                 }
                 catch (Exception ex)
                 {
@@ -922,7 +924,7 @@ ORDER BY
             return View(model);
         }
 
-        private DataTable GetPmtPersonalInfoLogData(string pmtNatNo, string userName, DateTime? fromDate, DateTime? toDate)
+        private DataTable GetPmtPersonalInfoLogData(string pmtNatNo, string userName, DateTime? fromDate, DateTime? toDate, string actionType = null)
         {
             DataTable dt = new DataTable();
             Dictionary<string, string> statusCodes = new Dictionary<string, string>();
@@ -977,6 +979,9 @@ ORDER BY
                 if (toDate.HasValue)
                     sql.Append(" AND TRUNC(L.ACTION_DATE) <= :ToDate ");
 
+                if (!string.IsNullOrEmpty(actionType))
+                    sql.Append(" AND L.ACTION_TYPE = :ActionType ");
+
                 sql.Append(" ORDER BY L.ACTION_DATE DESC");
 
                 using (var conn = new OracleConnection(_connectionString))
@@ -995,6 +1000,9 @@ ORDER BY
 
                     if (toDate.HasValue)
                         cmd.Parameters.Add("ToDate", toDate.Value.Date);
+
+                    if (!string.IsNullOrEmpty(actionType))
+                        cmd.Parameters.Add("ActionType", actionType);
 
                     using (var da = new OracleDataAdapter(cmd))
                     {
@@ -1377,6 +1385,7 @@ ORDER BY
         public string UserName { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
+        public string ActionType { get; set; }
         public DataTable ReportData { get; set; }
     }
 
