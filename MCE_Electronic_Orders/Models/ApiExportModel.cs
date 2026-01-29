@@ -16,9 +16,6 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "تاريخ  النهاية")]
         public DateTime EndDate { get; set; } = DateTime.Now;
 
-        [Display(Name = "السنة")]
-        public int Year { get; set; } = DateTime.Now.Year;
-
         [Display(Name = "الأسواق المحددة")]
         public List<int> SelectedMarkets { get; set; } = new List<int>();
 

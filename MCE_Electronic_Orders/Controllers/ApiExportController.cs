@@ -35,8 +35,7 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new ApiExportModel
             {
                 StartDate = DateTime.Now,
-                EndDate = DateTime.Now,
-                Year = DateTime.Now.Year
+                EndDate = DateTime.Now
             };
 
             // Populate Markets
@@ -84,25 +83,28 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     try
                     {
-                        string apiUrl = $"{baseUrl}?startDate={startDateStr}&endDate={endDateStr}&branchNo={branchNo}&curYear={model.Year}";
+                        // Updated: Removed curYear parameter
+                        string apiUrl = $"{baseUrl}?startDate={startDateStr}&endDate={endDateStr}&branchNo={branchNo}";
                         var response = await client.GetAsync(apiUrl);
+                        int statusCode = (int)response.StatusCode;
 
                         if (response.IsSuccessStatusCode)
                         {
                             var responseContent = await response.Content.ReadAsStringAsync();
-                            var result = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(responseContent);
+                            var result = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(responseContent);
 
-                            int recordCount = int.Parse(result["recordCount"] ?? "0");
+                            int recordCount = result.ContainsKey("recordCount") ? Convert.ToInt32(result["recordCount"]) : 0;
                             totalRecords += recordCount;
                             successCount++;
 
-                            _logger.LogInformation($"✅ نجح إرسال البيانات للفرع {branchNo}: {recordCount} سجل");
+                            _logger.LogInformation($"✅ [{statusCode}] نجح إرسال البيانات للسوق {branchNo}: {recordCount} سجل");
                         }
                         else
                         {
                             failCount++;
-                            errorMessages.Add($"الفرع {branchNo}: {response.StatusCode}");
-                            _logger.LogError($"❌ فشل إرسال البيانات للفرع {branchNo}: {response.StatusCode}");
+                            var errorContent = await response.Content.ReadAsStringAsync();
+                            errorMessages.Add($"الفرع {branchNo}: [{statusCode}] {response.ReasonPhrase}");
+                            _logger.LogError($"❌ [{statusCode}] فشل إرسال البيانات للفرع {branchNo}: {errorContent}");
                         }
                     }
                     catch (Exception ex)
