@@ -1248,6 +1248,7 @@ WHERE RECIPT_NO = :receiptNo";
                     var user = await _userManager.GetUserAsync(User);
                     ViewBag.CurrentUser = user?.UserName ?? "غير معروف";
                     ViewBag.UserType = user?.USERTYPE ?? 0;
+                    ViewBag.UserBranchId = user?.BRANCHID;
                     Console.WriteLine($"Returning print view with {printData.Items.Count} items");
                     if (MarketName.Contains("عقبه") || MarketName.Contains("عقبة"))
                     {
@@ -1553,6 +1554,10 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
             ViewBag.UserType = currentUser.USERTYPE;
             ViewBag.BranchId = currentUser.BRANCHID;
+            
+            // 🗓️ إرسال إعدادات أيام البحث للواجهة
+            ViewBag.MaxOldInvoiceDays = _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxOldInvoiceDays");
+            ViewBag.MaxWarehouseInvoiceDays = _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxWarehouseInvoiceDays");
 
             return View();
         }
@@ -1568,13 +1573,33 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
             {
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
-                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
+                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3 && currentUser.BRANCHID != "990"))
                 {
                     return Json(new { success = false, message = "غير مصرح لك بهذه العملية" });
                 }
 
-                // أي يوزر 1 يجب أن يستخدم سوقه فقط
-                if (currentUser.USERTYPE == 1)
+                bool isWarehouseUser = currentUser.BRANCHID == "990";
+                bool isAdmin = currentUser.USERTYPE == 3;
+
+                // 🗓️ تحديد عدد أيام البحث المسموحة من الملف (appsettings.json)
+                int maxOldDays = isAdmin ? 
+                    _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxOldInvoiceDays") : 
+                    _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxWarehouseInvoiceDays");
+                
+                // إذا كان المستخدم مستودع، نتحقق من نطاق التاريخ المدخل
+                if (isWarehouseUser && !string.IsNullOrEmpty(dateFrom))
+                {
+                    if (DateTime.TryParse(dateFrom, out DateTime dtFrom))
+                    {
+                        if (dtFrom.Date < DateTime.Today.AddDays(-maxOldDays))
+                        {
+                            return Json(new { success = false, message = $"⚠️ للمستودعات، لا يمكن البحث عن فواتير أقدم من {maxOldDays} أيام" });
+                        }
+                    }
+                }
+
+                // أي يوزر 1 يجب أن يستخدم سوقه فقط (إلا إذا كان مستودع 990)
+                if (currentUser.USERTYPE == 1 && !isWarehouseUser)
                 {
                     marketCode = currentUser.BRANCHID;
                 }
@@ -1597,8 +1622,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         cmd.Parameters.Add("P_VOUCHER", OracleDbType.Varchar2).Value =
                             string.IsNullOrEmpty(voucher) ? (object)DBNull.Value : voucher;
 
-                        bool isAdmin = currentUser.USERTYPE == 3;
-                        bool showAllMarkets = isAdmin && marketCode?.ToUpper() == "ALL";
+                        bool showAllMarkets = (isAdmin || isWarehouseUser) && marketCode?.ToUpper() == "ALL";
 
                         cmd.Parameters.Add("P_MARKET_CODE", OracleDbType.Varchar2).Value =
                             showAllMarkets ? (object)DBNull.Value : marketCode;
@@ -1642,7 +1666,6 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                                     : DateTime.MinValue;
 
                                 string currentVoucher = reader["HIS_VOUCHER"]?.ToString() ?? "";
-                                int maxOldDays = _configuration.GetValue<int>("ApiSettings:Logging:InvoiceSettings:MaxOldInvoiceDays");
 
                                 if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-maxOldDays))
                                 {
@@ -1750,13 +1773,15 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
 
                 // ✅ تحقق من السماح فقط للأنواع 1 و 3
-                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3))
+                if (currentUser == null || (currentUser.USERTYPE != 1 && currentUser.USERTYPE != 3 && currentUser.BRANCHID != "990"))
                 {
                     return Json(new { success = false, message = "غير مصرح لك بهذه العملية" });
                 }
 
-                // ✅ لو المستخدم من نوع 1، استخدم سوقه الإجباري فقط
-                if (currentUser.USERTYPE == 1)
+                bool isWarehouseUser = currentUser.BRANCHID == "990";
+
+                // ✅ لو المستخدم من نوع 1، استخدم سوقه الإجباري فقط (إلا إذا كان مستودع 990)
+                if (currentUser.USERTYPE == 1 && !isWarehouseUser)
                 {
                     marketCode = currentUser.BRANCHID;
                 }
@@ -1776,7 +1801,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 }
 
                 // 🔑 إنشاء Token مع تمييز أنه أدمن أو لا
-                bool isAdmin = currentUser.USERTYPE == 3;
+                bool isAdmin = currentUser.USERTYPE == 3 || isWarehouseUser;
                 string adminToken = EncryptionHelper.CreateAdminPrintToken(voucher, marketCode);
 
                 string printUrl = $"/Supplier/PrintInvoice?token={adminToken}";

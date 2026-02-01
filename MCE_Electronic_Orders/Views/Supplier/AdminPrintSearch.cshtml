@@ -139,13 +139,13 @@
                         <label class="form-label">
                             <i class="fas fa-store"></i> رقم السوق
                         </label>
-                        @if (ViewBag.UserType == 1)
+                        @if (ViewBag.UserType == 1 && ViewBag.BranchId?.ToString() != "990")
                         {
                             <input type="text" class="form-control" id="marketCodeInput" value="@ViewBag.BranchId" readonly />
                         }
-                        else if (ViewBag.UserType == 3)
+                        else 
                         {
-                            <input type="text" class="form-control" id="marketCodeInput" placeholder="أدخل رقم السوق (اختياري)" />
+                            <input type="text" class="form-control" id="marketCodeInput" placeholder="رقم السوق أو ALL للكل" />
                         }
                     </div>
 
@@ -153,14 +153,23 @@
                         <label class="form-label">
                             <i class="fas fa-calendar-alt"></i> من تاريخ
                         </label>
-                        <input type="date" class="form-control" id="dateFromInput" readonly>
+                        @{
+                            var warehouseDays = ViewBag.MaxWarehouseInvoiceDays ?? 7;
+                            var minDate = DateTime.Today.AddDays(-warehouseDays).ToString("yyyy-MM-dd");
+                            var isWarehouse = ViewBag.BranchId?.ToString() == "990";
+                        }
+                        <input type="date" class="form-control" id="dateFromInput" 
+                               @(ViewBag.UserType == 3 || isWarehouse ? "" : "readonly")
+                               @(isWarehouse ? $"min={minDate}" : "")>
                     </div>
 
                     <div class="col-md-2">
                         <label class="form-label">
                             <i class="fas fa-calendar-check"></i> إلى تاريخ
                         </label>
-                        <input type="date" class="form-control" id="dateToInput" readonly>
+                        <input type="date" class="form-control" id="dateToInput" 
+                               @(ViewBag.UserType == 3 || isWarehouse ? "" : "readonly")
+                               @(isWarehouse ? $"min={minDate}" : "")>
                     </div>
 
                     <div class="col-md-2 d-flex align-items-end">
@@ -177,7 +186,15 @@
                         </button>
                         <small class="text-muted ms-3">
                             <i class="fas fa-info-circle"></i>
-                            البحث محدد بتاريخ اليوم فقط
+                            @{
+                                if (ViewBag.UserType == 3) {
+                                    @:البحث متاح حتى @(ViewBag.MaxOldInvoiceDays ?? 500) يوم سابقة
+                                } else if (ViewBag.BranchId?.ToString() == "990") {
+                                    @:البحث متاح خلال آخر @(ViewBag.MaxWarehouseInvoiceDays ?? 7) أيام فقط
+                                } else {
+                                    @:البحث محدد بتاريخ اليوم فقط
+                                }
+                            }
                         </small>
                     </div>
                 </div>

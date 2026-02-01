@@ -116,7 +116,7 @@ else
                         <td>
                             @if (canPerformActions)
                             {
-                                <input type="text"
+                                <input type="number" min="1" step="1" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                                        class="form-control qtyInput"
                                        data-code="@item.ItemCode"
                                        data-receipt="@item.ReciptNo"
@@ -316,6 +316,7 @@ else
                                        class="form-control form-control-lg"
                                        id="newItemQty"
                                        placeholder="الكمية"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                                        min="1"
                                        step="1"
                                        required>
@@ -704,7 +705,7 @@ else
             if (!/[0-9]/.test(char) && e.which !== 8 && e.which !== 0 && e.which !== 13) {
                 e.preventDefault();
                 return false;
-            char}
+            }
         });
 
         $('.qtyInput').keypress(function(e) {
