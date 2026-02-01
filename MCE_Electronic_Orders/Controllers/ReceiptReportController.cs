@@ -8,12 +8,14 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Helpers;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "store_dispensing,admin")]
+    [Authorize]
     public class ReceiptReportController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -31,20 +33,50 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            bool canExplore = currentUser.IsPowerUser();
+            
+            if (canExplore)
+            {
+                ViewBag.Markets = await GetMarketsList();
+                ViewBag.CanExploreAllMarkets = true;
+            }
             return View(new List<ReceiptReportViewModel>());
+        }
+
+        private async Task<List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> GetMarketsList()
+        {
+            var logger = HttpContext.RequestServices.GetService(typeof(ILogger<MarketHelper>)) as ILogger<MarketHelper>;
+            var helper = new MarketHelper(GetConnectionString(), logger);
+            return await helper.GetMarketsAsync();
         }
         //ش
         [HttpPost]
-        public async Task<IActionResult> SearchReceipt(string receiptNo, DateTime? fromDate, DateTime? toDate)
+        public async Task<IActionResult> SearchReceipt(string receiptNo, DateTime? fromDate, DateTime? toDate, string marketCode)
         {
             List<ReceiptReportViewModel> results = new List<ReceiptReportViewModel>();
+            
+            // ✅ الحصول على بيانات المستخدم الحالي
+            AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+            bool canExplore = currentUser.IsPowerUser();
+
+            if (canExplore)
+            {
+                ViewBag.Markets = await GetMarketsList();
+                ViewBag.CanExploreAllMarkets = true;
+            }
+
             try
             {
-                // ✅ الحصول على BRANCHID للمستخدم الحالي
-                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 string branchId = currentUser.BRANCHID;
+
+                // إذا كان أدمن أو مستودع، يمكنه البحث بسوق آخر
+                if (!string.IsNullOrEmpty(marketCode) && canExplore)
+                {
+                    branchId = marketCode;
+                }
 
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
