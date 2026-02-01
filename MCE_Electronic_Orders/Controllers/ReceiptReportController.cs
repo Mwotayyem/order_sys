@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Helpers;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -35,7 +36,7 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> Index()
         {
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-            bool canExplore = currentUser != null && (currentUser.USERTYPE == 3 || currentUser.BRANCHID == "990");
+            bool canExplore = currentUser.IsPowerUser();
             
             if (canExplore)
             {
@@ -59,7 +60,7 @@ namespace MCE_Electronic_Orders.Controllers
             
             // ✅ الحصول على بيانات المستخدم الحالي
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-            bool canExplore = currentUser != null && (currentUser.USERTYPE == 3 || currentUser.BRANCHID == "990");
+            bool canExplore = currentUser.IsPowerUser();
 
             if (canExplore)
             {

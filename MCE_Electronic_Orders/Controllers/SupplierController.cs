@@ -58,7 +58,7 @@ namespace MCE_Electronic_Orders.Controllers
             int userType = currentUser.USERTYPE; // عمود USERTYPE من AspNetUsers
 
             bool isMarketUser = userType == 1;
-            bool isAdmin = !isMarketUser;
+            bool isAdmin = currentUser.IsPowerUser();
 
             string digits = Regex.Match(currentUser.Email, @"^\d+(?=@)").Value;
             string res;
