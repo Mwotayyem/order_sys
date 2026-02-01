@@ -1067,7 +1067,7 @@ ORDER BY
             }
             return dt;
         }
-
+        [Authorize(Roles = "view_voucher_receipts,admin,INSPECT")]
         public async Task<IActionResult> ShowPriceItem(string itemCode, bool isSearch = false)
         {
             var model = new ShowPriceItemViewModel();
