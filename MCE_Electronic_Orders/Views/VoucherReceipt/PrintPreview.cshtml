@@ -3,7 +3,6 @@
     Layout = null;
     var header = Model.Tables["Header"].Rows[0];
     var items = Model.Tables["Items"];
-    var marketName = Model.Tables["Market"].Rows.Count > 0 ? Model.Tables["Market"].Rows[0]["STORE_NAME"].ToString() : "مجمع جلب البترون";
 }
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
@@ -166,15 +165,35 @@
 
         <div class="header">
             <h1>المؤسسة الاستهلاكية العسكرية</h1>
-            <h2>@marketName</h2>
+            <h2>مجمع جلب البترون</h2>
             <h2>(فاتورة صرف)</h2>
         </div>
 
         <div class="info-section">
             <div class="info-row">
                 <div class="info-item">
-                    <span class="info-label">رقم الحركة:</span>
-                    <span class="info-value">@header["VCHT_SERIAL"]</span>
+                    <span class="info-label">من صوج:</span>
+                    <span class="info-value">@header["VCHT_BRANCHNO"]</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">صوج بيتة:</span>
+                    <span class="info-value">@header["VCHT_BRANCHNO_TO"]</span>
+                </div>
+            </div>
+            <div class="info-row">
+                <div class="info-item">
+                    <span class="info-label">رقم الفرع:</span>
+                    <span class="info-value">@header["VCHT_BRANCHNO"]</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">رقم البيتة:</span>
+                    <span class="info-value">@header["VCHT_BRANCHNO_TO"]</span>
+                </div>
+            </div>
+            <div class="info-row">
+                <div class="info-item">
+                    <span class="info-label">بواسطة:</span>
+                    <span class="info-value">@header["VCHT_BRANCH_INVOICE_NO"]</span>
                 </div>
                 <div class="info-item">
                     <span class="info-label">تاريخ:</span>
