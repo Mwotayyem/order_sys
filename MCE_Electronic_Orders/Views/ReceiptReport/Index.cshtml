@@ -4,15 +4,26 @@
 
 <form method="post" asp-action="SearchReceipt">
     <div class="row mb-3">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label>رقم الوصل</label>
             <input type="text" class="form-control" name="receiptNo" />
         </div>
-        <div class="col-md-3">
+        
+        @if (ViewBag.CanExploreAllMarkets == true)
+        {
+            <div class="col-md-3">
+                <label>اختر السوق</label>
+                <select name="marketCode" class="form-control js-example-basic-single" asp-items="(List<SelectListItem>)ViewBag.Markets">
+                    <option value="">-- كل الأسواق --</option>
+                </select>
+            </div>
+        }
+
+        <div class="col-md-2">
             <label>من تاريخ</label>
             <input type="date" class="form-control" name="fromDate" />
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label>إلى تاريخ</label>
             <input type="date" class="form-control" name="toDate" />
         </div>
