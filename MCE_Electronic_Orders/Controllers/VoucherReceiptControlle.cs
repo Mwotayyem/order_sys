@@ -63,7 +63,7 @@ namespace MCE_Electronic_Orders.Controllers
             ViewBag.IsMarketUser = isMarketUser;
             ViewBag.MarketIP = marketIp; // لعرض الـ IP في الصفحة إن أردت
 
-            return LoadVoucherData();
+            return await LoadVoucherData();
         }
 
         // 📌 جلب IP السوق من جدول COMMDIV.MARKETS
@@ -968,11 +968,25 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         }
 
         // 📌 عرض الفواتير مع checkbox
-        private IActionResult LoadVoucherData()
+        private async Task<IActionResult> LoadVoucherData()
         {
             var dt = new DataTable();
             try
             {
+                // 1. التأكد من الاتصال الديناميكي
+                if (string.IsNullOrEmpty(_dynamicConnOrion))
+                {
+                    var user = await _userManager.GetUserAsync(HttpContext.User);
+                    if (user != null)
+                    {
+                        string ip = GetMarketIpAddress(user.BRANCHID);
+                        if (!string.IsNullOrEmpty(ip))
+                        {
+                            _dynamicConnOrion = BuildDynamicConnectionString(ip);
+                        }
+                    }
+                }
+
                 string sql = @"
                     SELECT 0 AS CHK,
                            HIS_DOCID, 
@@ -1635,6 +1649,10 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                     }
                 }
 
+                // جلب اسم السوق وعرضه
+                string branchName = GetBranchDesc(branchNo.ToString());
+                ViewBag.BranchName = branchName;
+
                 return View("Print", ds);
             }
             catch (Exception ex)
@@ -1770,5 +1788,27 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             }
         }
 
+        // دالة مساعدة لجلب اسم الفرع
+        private string GetBranchDesc(string storeNo)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    string sql = "SELECT ORION.GetBranchDesc(:StoreNo) FROM DUAL";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("StoreNo", storeNo);
+                        object result = cmd.ExecuteScalar();
+                        return result != null ? result.ToString() : "";
+                    }
+                }
+            }
+            catch
+            {
+                return "";
+            }
+        }
     }
 }
