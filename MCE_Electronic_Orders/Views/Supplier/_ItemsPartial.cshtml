@@ -76,7 +76,7 @@
                         <div class="col-md-4">
                             <label for="quantityInput" class="form-label">الكمية المطلوبة:</label>
                             <input type="number" id="quantityInput" class="form-control form-control-lg"
-                                   min="0" step="0.01" placeholder="أدخل الكمية...">
+                                   min="1" step="1" oninput="this.value = Math.round(this.value);" placeholder="أدخل الكمية...">
                             <small id="quantityValidationMessage" class="text-muted">أدخل الكمية المطلوبة</small>
                         </div>
                         <div class="col-md-4">
@@ -217,7 +217,13 @@
 
         // التحقق من الكمية عند الكتابة
         $('#quantityInput').on('input', function() {
-            const quantity = parseFloat($(this).val()) || 0;
+            let val = $(this).val();
+            // منع الكسور بشكل فوري
+            if (val.includes('.') || val.includes(',')) {
+                val = val.split('.')[0].split(',')[0];
+                $(this).val(val);
+            }
+            const quantity = parseInt(val) || 0;
 
             // مسح التايمر السابق
             if (validationTimeout) {
@@ -411,7 +417,7 @@
                         $btn.prop('disabled', false).html(originalHtml);
 
                         if (response.isStopped) {
-                            alert('🚫 عذراً، تبين أن هذه النسخة موقوفة عن التعامل (MSS_STOP=S)');
+                            alert('🚫 عذراً،هذه المادة موقوفة   (MSS_STOP=S)');
                         } else {
                             // إغلاق المودال يدوياً
                             window.closeItemSelectionModal();
@@ -549,7 +555,7 @@
                 return;
             }
 
-            const quantity = parseFloat($('#quantityInput').val());
+            const quantity = parseInt($('#quantityInput').val());
             if (!quantity || quantity <= 0) {
                 alert('يرجى إدخال كمية صحيحة');
                 return;

@@ -235,56 +235,77 @@
 
     <!-- إضافة سكريبت الفلترة -->
     <script>
-        function filterTable() {
-            var input = document.getElementById("tableFilter");
-            var filter = input.value.toLowerCase();
-            var table = document.getElementById("resultsTable");
-            var rows = table.getElementsByTagName("tr");
+        let isActiveFilterEnabled = false;
 
-            for (var i = 1; i < rows.length; i++) {
-                var showRow = false;
-                var cells = rows[i].getElementsByTagName("td");
+        function applyFilters() {
+            const input = document.getElementById("tableFilter");
+            const textFilter = input.value.toLowerCase();
+            const table = document.getElementById("resultsTable");
+            const rows = table.getElementsByTagName("tr");
+            const today = new Date();
 
-                for (var j = 0; j < cells.length - 1; j++) {
-                    var cell = cells[j];
-                    if (cell) {
-                        var text = cell.textContent || cell.innerText;
-                        if (text.toLowerCase().indexOf(filter) > -1) {
-                            showRow = true;
-                            break;
+            for (let i = 1; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName("td");
+                
+                // 1. فحص فلتر البحث النصي
+                let matchesText = false;
+                if (textFilter === "") {
+                    matchesText = true;
+                } else {
+                    for (let j = 0; j < cells.length - 1; j++) {
+                        const cell = cells[j];
+                        if (cell) {
+                            const text = cell.textContent || cell.innerText;
+                            if (text.toLowerCase().indexOf(textFilter) > -1) {
+                                matchesText = true;
+                                break;
+                            }
                         }
                     }
                 }
 
-                rows[i].style.display = showRow ? "" : "none";
+                // 2. فحص فلتر الاتفاقيات العاملة
+                let matchesActive = true;
+                if (isActiveFilterEnabled) {
+                    const endDateCell = cells[5]; // العمود السادس لنهاية الاتفاقية
+                    const endDateText = (endDateCell.textContent || endDateCell.innerText).trim();
+                    
+                    if (!endDateText) {
+                        matchesActive = false;
+                    } else {
+                        const agreementEndDate = new Date(endDateText);
+                        if (isNaN(agreementEndDate.getTime()) || agreementEndDate <= today) {
+                            matchesActive = false;
+                        }
+                    }
+                }
+
+                // تطبيق النتيجة النهائية (يجب أن يحقق الشرطين معاً)
+                rows[i].style.display = (matchesText && matchesActive) ? "" : "none";
             }
+        }
+
+        function filterTable() {
+            applyFilters();
         }
 
         function filterActiveAgreements() {
-            var table = document.getElementById("resultsTable");
-            var rows = table.getElementsByTagName("tr");
-            var today = new Date();
-
-            for (var i = 1; i < rows.length; i++) {
-                var endDateCell = rows[i].getElementsByTagName("td")[5]; // العمود السادس لنهاية الاتفاقية
-                var endDateText = endDateCell.textContent || endDateCell.innerText;
-
-                if (!endDateText) {
-                    rows[i].style.display = "none";
-                    continue;
-                }
-
-                var agreementEndDate = new Date(endDateText);
-
-                if (agreementEndDate > today) {
-                    rows[i].style.display = ""; // عرض الصف
-                } else {
-                    rows[i].style.display = "none"; // إخفاء الصف
-                }
-            }
+            isActiveFilterEnabled = true;
+            // إضافة تمييز بصري للزر عند تفعيله (اختياري)
+            const btn = document.querySelector('button[onclick="filterActiveAgreements()"]');
+            if (btn) btn.style.boxShadow = "inset 0 0 5px rgba(0,0,0,0.5)";
+            
+            applyFilters();
         }
 
         function resetTable() {
+            document.getElementById("tableFilter").value = "";
+            isActiveFilterEnabled = false;
+            
+            // إعادة شكل الزر لحالته الطبيعية
+            const btn = document.querySelector('button[onclick="filterActiveAgreements()"]');
+            if (btn) btn.style.boxShadow = "";
+
             var table = document.getElementById("resultsTable");
             var rows = table.getElementsByTagName("tr");
 

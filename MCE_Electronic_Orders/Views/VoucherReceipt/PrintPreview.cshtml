@@ -3,6 +3,7 @@
     Layout = null;
     var header = Model.Tables["Header"].Rows[0];
     var items = Model.Tables["Items"];
+    var marketName = Model.Tables["Market"].Rows.Count > 0 ? Model.Tables["Market"].Rows[0]["STORE_NAME"].ToString() : "مجمع جلب البترون";
 }
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
@@ -17,137 +18,119 @@
             }
 
             @@page {
-                margin: 1cm;
+                margin: 2cm;
             }
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Arial', 'Tahoma', sans-serif;
             direction: rtl;
-            text-align: right;
+            text-align: center;
+            font-size: 14px;
         }
 
         .container {
             max-width: 21cm;
             margin: 0 auto;
-            padding: 20px;
+            padding: 10px;
             background: white;
         }
 
         .header {
             text-align: center;
-            border-bottom: 3px solid #333;
-            padding-bottom: 15px;
             margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
         }
 
             .header h1 {
-                margin: 0;
-                font-size: 28px;
-                color: #333;
+                margin: 5px 0;
+                font-size: 18px;
+                font-weight: bold;
             }
 
             .header h2 {
                 margin: 5px 0;
-                font-size: 20px;
-                color: #666;
+                font-size: 14px;
+                font-weight: normal;
             }
 
         .info-section {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
         }
 
         .info-row {
             display: flex;
-            padding: 5px 0;
+            justify-content: center;
+            padding: 3px 0;
+            border-bottom: 1px solid #000;
+        }
+
+        .info-item {
+            margin: 0 30px;
+            display: inline-block;
         }
 
         .info-label {
-            font-weight: bold;
-            min-width: 120px;
-            color: #495057;
+            font-weight: normal;
+            margin-left: 10px;
         }
 
         .info-value {
-            color: #212529;
+            font-weight: bold;
         }
 
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 20px 0;
+            margin: 15px 0;
+            border: 2px solid #000;
         }
 
             .items-table th {
-                background: #343a40;
-                color: white;
-                padding: 12px;
+                background: #fff;
+                color: #000;
+                padding: 8px;
                 text-align: center;
-                border: 1px solid #dee2e6;
+                border: 1px solid #000;
+                font-weight: bold;
+                font-size: 13px;
             }
 
             .items-table td {
-                padding: 10px;
-                border: 1px solid #dee2e6;
+                padding: 6px;
+                border: 1px solid #000;
                 text-align: center;
+                font-size: 12px;
             }
 
-            .items-table tbody tr:nth-child(even) {
-                background: #f8f9fa;
+            .items-table .total-row {
+                font-weight: bold;
+                background: #fff;
             }
-
-            .items-table tbody tr:hover {
-                background: #e9ecef;
-            }
-
-        .total-section {
-            margin-top: 20px;
-            padding: 15px;
-            background: #e9ecef;
-            border: 2px solid #495057;
-            border-radius: 5px;
-            text-align: left;
-        }
-
-        .total-label {
-            font-size: 18px;
-            font-weight: bold;
-            display: inline-block;
-            margin-left: 20px;
-        }
-
-        .total-value {
-            font-size: 22px;
-            font-weight: bold;
-            color: #28a745;
-        }
 
         .footer {
             margin-top: 40px;
-            padding-top: 20px;
-            border-top: 2px solid #dee2e6;
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 20px;
+            display: flex;
+            justify-content: space-around;
             text-align: center;
         }
 
         .signature-box {
+            flex: 1;
             padding: 10px;
         }
 
-        .signature-line {
-            border-top: 1px solid #333;
-            margin-top: 60px;
-            padding-top: 5px;
+        .signature-label {
             font-weight: bold;
+            margin-bottom: 50px;
+        }
+
+        .signature-line {
+            border-top: 1px solid #000;
+            padding-top: 5px;
+            margin-top: 50px;
         }
 
         .print-btn {
@@ -158,12 +141,19 @@
             font-size: 16px;
             border-radius: 5px;
             cursor: pointer;
-            margin: 20px auto;
-            display: block;
+            margin: 10px;
         }
 
             .print-btn:hover {
                 background: #218838;
+            }
+
+        .close-btn {
+            background: #6c757d;
+        }
+
+            .close-btn:hover {
+                background: #5a6268;
             }
     </style>
 </head>
@@ -171,58 +161,38 @@
     <div class="container">
         <div class="no-print" style="text-align: center; margin-bottom: 20px;">
             <button class="print-btn" onclick="window.print();">🖨️ طباعة</button>
-            <button class="print-btn" style="background: #6c757d;" onclick="window.close();">✖ إغلاق</button>
+            <button class="print-btn close-btn" onclick="window.close();">✖ إغلاق</button>
         </div>
 
         <div class="header">
-            <h1>سند تحويل بضاعة (معاينة)</h1>
-            <h2>Department Transfer Voucher (Preview)</h2>
+            <h1>المؤسسة الاستهلاكية العسكرية</h1>
+            <h2>@marketName</h2>
+            <h2>(فاتورة صرف)</h2>
         </div>
 
         <div class="info-section">
             <div class="info-row">
-                <span class="info-label">رقم السند:</span>
-                <span class="info-value">@header["VCHT_SERIAL"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">التاريخ:</span>
-                <span class="info-value">@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("dd/MM/yyyy")</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">النوع:</span>
-                <span class="info-value">@header["VCHT_TYPE"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">السنة:</span>
-                <span class="info-value">@header["VCHT_YEAR"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">رقم الفاتورة:</span>
-                <span class="info-value">@header["VCHT_BRANCH_INVOICE_NO"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">رقم الفرع:</span>
-                <span class="info-value">@header["VCHT_BRANCHNO"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">من فرع:</span>
-                <span class="info-value">@header["VCHT_BRANCHNO"]</span>
-            </div>
-            <div class="info-row">
-                <span class="info-label">إلى فرع:</span>
-                <span class="info-value">@header["VCHT_BRANCHNO_TO"]</span>
+                <div class="info-item">
+                    <span class="info-label">رقم الحركة:</span>
+                    <span class="info-value">@header["VCHT_SERIAL"]</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">تاريخ:</span>
+                    <span class="info-value">@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd")</span>
+                </div>
             </div>
         </div>
 
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 50px;">#</th>
-                    <th style="width: 120px;">كود الصنف</th>
+                    <th style="width: 40px;">التسلسل</th>
+                    <th style="width: 100px;">رقم الصنف</th>
                     <th>اسم الصنف</th>
-                    <th style="width: 100px;">الكمية</th>
-                    <th style="width: 120px;">سعر الوحدة</th>
-                    <th style="width: 120px;">الإجمالي</th>
+                    <th style="width: 80px;">الكمية<br/>صندوق/حبة</th>
+                    <th style="width: 80px;">الكمية<br/>بالحبة</th>
+                    <th style="width: 80px;">السعر</th>
+                    <th style="width: 100px;">القيمة</th>
                 </tr>
             </thead>
             <tbody>
@@ -242,45 +212,35 @@
                     <tr>
                         <td>@rowNum</td>
                         <td>@item["VDTT_ITMCODE"]</td>
-                        <td style="text-align: right;">@item["ITM_NAME"]</td>
-                        <td>@quantity.ToString("N2")</td>
+                        <td style="text-align: right; padding-right: 10px;">@item["ITM_NAME"]</td>
+                        <td>0</td>
+                        <td>@quantity.ToString("N0")</td>
                         <td>@price.ToString("N3")</td>
                         <td>@total.ToString("N2")</td>
                     </tr>
                     rowNum++;
                 }
+                <tr class="total-row">
+                    <td colspan="3" style="text-align: center;">المجموع</td>
+                    <td>@totalQty.ToString("N0")</td>
+                    <td></td>
+                    <td>سلف</td>
+                    <td>@grandTotal.ToString("N2")</td>
+                </tr>
             </tbody>
         </table>
 
-        <div class="total-section" style="display: flex; justify-content: space-between;">
-            <div>
-                 <span class="total-label">مجموع الكميات:</span>
-                 <span class="total-value">@totalQty.ToString("N2")</span>
-            </div>
-            <div>
-                <span class="total-label">الإجمالي الكلي / Grand Total:</span>
-                <span class="total-value">@grandTotal.ToString("N2")</span>
-            </div>
-        </div>
-
         <div class="footer">
             <div class="signature-box">
-                <div class="signature-line">المحضر</div>
-                <div style="margin-top: 5px; color: #666;">Prepared By</div>
+                <div class="signature-label">المستلم</div>
+                <div class="signature-line">الاسم</div>
+                <div style="margin-top: 10px;">التاريخ</div>
             </div>
             <div class="signature-box">
-                <div class="signature-line">المراجع</div>
-                <div style="margin-top: 5px; color: #666;">Reviewed By</div>
+                <div class="signature-label">التوثيق</div>
+                <div class="signature-line">الاسم</div>
+                <div style="margin-top: 10px;">التاريخ</div>
             </div>
-            <div class="signature-box">
-                <div class="signature-line">المعتمد</div>
-                <div style="margin-top: 5px; color: #666;">Approved By</div>
-            </div>
-        </div>
-
-        <div style="text-align: center; margin-top: 30px; color: #6c757d; font-size: 12px;">
-            <p>تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy hh:mm tt")</p>
-            <p>عدد مرات الطباعة: @(header["VCHT_PRINT_COUNT"] != DBNull.Value ? header["VCHT_PRINT_COUNT"] : "0")</p>
         </div>
     </div>
 </body>

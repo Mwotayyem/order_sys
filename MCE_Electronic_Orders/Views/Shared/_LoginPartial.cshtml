@@ -500,7 +500,7 @@
                             </li>
                         }
 
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")|| User.IsInRole("INSPECT")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -534,7 +534,7 @@
                                     }
 
 
-                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")|| User.IsInRole("INSPECT"))
                                     {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ShowPriceItem">     معاينة الاسعار    </a>
                                     }

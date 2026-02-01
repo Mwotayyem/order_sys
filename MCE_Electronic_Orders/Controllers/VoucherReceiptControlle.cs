@@ -1715,6 +1715,32 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                         new OracleDataAdapter(detailCmd).Fill(ds, "Items");
                     }
 
+                    // جلب اسم السوق من MARKETSDATA.GetREGIONDesc (اختياري)
+                    try
+                    {
+                        string marketSql = @"
+                            SELECT MARKETSDATA.GetREGIONDesc(:BranchNo) AS STORE_NAME
+                            FROM DUAL";
+
+                        using (var marketConn = new OracleConnection(_connCommdiv))
+                        {
+                            marketConn.Open();
+                            using (var marketCmd = new OracleCommand(marketSql, marketConn))
+                            {
+                                marketCmd.Parameters.Add("BranchNo", branchNo);
+                                new OracleDataAdapter(marketCmd).Fill(ds, "Market");
+                            }
+                        }
+                    }
+                    catch (Exception marketEx)
+                    {
+                        // إذا فشل جلب اسم السوق، نضيف جدول فارغ
+                        Console.WriteLine($"⚠️ تحذير: لم يتم جلب اسم السوق: {marketEx.Message}");
+                        DataTable emptyMarket = new DataTable("Market");
+                        emptyMarket.Columns.Add("STORE_NAME", typeof(string));
+                        ds.Tables.Add(emptyMarket);
+                    }
+
                     // Print count update removed - now handled in Print action only
                 }
             }
