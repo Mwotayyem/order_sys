@@ -166,82 +166,42 @@
         <div class="header">
             <h1>المؤسسة الاستهلاكية العسكرية</h1>
             <h2>@ViewBag.BranchName</h2>
-            <h2>(فاتورة صرف)</h2>
-        </div>
-
-        <div class="info-section">
-
-            <div class="info-row">
-                <div class="info-item">
-                    <span class="info-label">بواسطة:</span>
-                    <span class="info-value">@header["VCHT_BRANCH_INVOICE_NO"]</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">تاريخ:</span>
-                    <span class="info-value">@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd")</span>
-                </div>
-            </div>
+            <h2>كشف الفواتير</h2>
         </div>
 
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 40px;">التسلسل</th>
-                    <th style="width: 100px;">رقم الصنف</th>
-                    <th>اسم الصنف</th>
-                    <th style="width: 80px;">الكمية<br/>صندوق/حبة</th>
-                    <th style="width: 80px;">الكمية<br/>بالحبة</th>
-                    <th style="width: 80px;">السعر</th>
-                    <th style="width: 100px;">القيمة</th>
+                    <th style="width: 50px;">ت</th>
+                    <th style="width: 150px;">رقم الفاتورة</th>
+                    <th>إلى قسم</th>
+                    <th style="width: 120px;">التاريخ</th>
+                    <th style="width: 120px;">المجموع</th>
                 </tr>
             </thead>
             <tbody>
                 @{
-                    int rowNum = 1;
-                    decimal grandTotal = 0;
-                    decimal totalQty = 0;
+                    decimal summaryTotal = 0;
+                    foreach (System.Data.DataRow item in items.Rows)
+                    {
+                        var quantity = Convert.ToDecimal(item["VDTT_QTY"]);
+                        var price = Convert.ToDecimal(item["VDTT_PRICE"]);
+                        summaryTotal += quantity * price;
+                    }
                 }
-                @foreach (System.Data.DataRow item in items.Rows)
-                {
-                    var quantity = Convert.ToDecimal(item["VDTT_QTY"]);
-                    var price = Convert.ToDecimal(item["VDTT_PRICE"]);
-                    var total = quantity * price;
-                    grandTotal += total;
-                    totalQty += quantity;
-
-                    <tr>
-                        <td>@rowNum</td>
-                        <td>@item["VDTT_ITMCODE"]</td>
-                        <td style="text-align: right; padding-right: 10px;">@item["ITM_NAME"]</td>
-                        <td>0</td>
-                        <td>@quantity.ToString("N0")</td>
-                        <td>@price.ToString("N3")</td>
-                        <td>@total.ToString("N2")</td>
-                    </tr>
-                    rowNum++;
-                }
+                <tr>
+                    <td>1</td>
+                    <td>@header["VCHT_BRANCH_INVOICE_NO"]</td>
+                    <td>@header["VCHT_BRANCHNO_TO"]</td>
+                    <td>@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd")</td>
+                    <td>@summaryTotal.ToString("N2")</td>
+                </tr>
                 <tr class="total-row">
-                    <td colspan="3" style="text-align: center;">المجموع</td>
-                    <td>@totalQty.ToString("N0")</td>
-                    <td></td>
-                    <td>سلف</td>
-                    <td>@grandTotal.ToString("N2")</td>
+                    <td colspan="4" style="text-align: center;">المجموع</td>
+                    <td>@summaryTotal.ToString("N2")</td>
                 </tr>
             </tbody>
         </table>
-
-        <div class="footer">
-            <div class="signature-box">
-                <div class="signature-label">المستلم</div>
-                <div class="signature-line">الاسم</div>
-                <div style="margin-top: 10px;">التاريخ</div>
-            </div>
-            <div class="signature-box">
-                <div class="signature-label">التوثيق</div>
-                <div class="signature-line">الاسم</div>
-                <div style="margin-top: 10px;">التاريخ</div>
-            </div>
-        </div>
     </div>
 
     <script>

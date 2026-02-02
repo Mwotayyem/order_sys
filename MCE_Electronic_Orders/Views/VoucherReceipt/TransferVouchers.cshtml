@@ -13,61 +13,11 @@
 }
 
 <form method="post" asp-action="PrintMultiple" target="_blank" id="printForm">
-    <!-- Hidden fields for common parameters if they are constant for all, 
-         but here they seem to vary per row? Actually type/year/branchNo usually vary per row 
-         But typically for TransferVouchers they might be from the same query context.
-         However, the PrintMultiple action expects single type/year/branchNo BUT 
-         Transfer Vouchers list might have mixed types? 
-         The user request didn't specify handling mixed types, but let's assume valid selection.
-         Wait, passing 'type', 'year', 'branchNo' as single params in PrintMultiple 
-         might be an issue if rows have different years.
-         
-         Let's look at the controller action I just added:
-         PrintMultiple(List<int> selectedSerials, string type, int year, int branchNo)
-         
-         This implies all selected vouchers must share type, year, and branchNo.
-         The table shows "Type", "Year", "From Branch".
-         
-         If they differ, this simple action won't work perfectly.
-         However, typically TransferVouchers page shows results for a specific year/range.
-         
-         Let's assume for now they are mostly consistent or just blindly pick from the first one?
-         Or better, I should modify the Controller to accept a list of composite objects?
-         
-         Re-reading the controller code:
-         GetVoucherDetails(type, year, serial, branchNo)
-         
-         If I want to be robust, I should probably fetch the details inside the loop using the correct params for each serial if possible. 
-         But the form submission 'List<int> selectedSerials' only gives serials.
-         
-         Let's update the controller to rely on the serial and maybe fixed year (current year)?
-         OR, for this view, let's just add hidden inputs for type/year/branchNo assuming they are uniform enough 
-         OR update the controller to fetch these from DB based on serial?
-         
-         Actually, 'TransferVouchers' shows a list. 
-         Let's check the query in LoadVoucherData: 
-         WHERE T.VCHT_TYPE = '007' ...
-         So Type is always '007'.
-         Year depends on the row.
-         BranchNo depends on the row (VCHT_BRANCHNO).
-         
-         If I select multiple rows, they might technically have different years (if search range crosses years) 
-         or different branches (if user has access to multiple branches).
-         
-         SAFE APPROACH: Modify PrintMultiple to accept a list of structured objects, NOT just serials.
-         BUT I already committed the controller code expecting simple params.
-         
-         Let's stick to the User's likely scenario: Current Year (which we just enforced defaults to). 
-         So year is safe. Type is '007'. 
-         BranchNo: The query filters by `T.VCHT_BranchNo = :BranchNo`.
-         So BranchNo is also constant for the list!
-         
-         So `string type, int year, int branchNo` as parameters to the action IS valid for this specific screen context.
-    -->
+    <!--- Hidden fields for common parameters --->
     
     <div class="mb-3">
         <button type="submit" class="btn btn-success">
-             طباعة المحدد (Print Selected)
+            <i class="fa fa-print"></i> طباعة المحدد 
         </button>
     </div>
 
