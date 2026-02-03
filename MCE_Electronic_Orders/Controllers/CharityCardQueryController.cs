@@ -1769,7 +1769,7 @@ ORDER BY Q.CA_BARCODE";
             }
 
             return View("AutoInject", model);
-        }
+        } 
 
         public async Task<IActionResult> AutoInjectReports(DateTime bookDate)
         {
