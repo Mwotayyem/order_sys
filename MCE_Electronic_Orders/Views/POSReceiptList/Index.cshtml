@@ -43,20 +43,20 @@
                         </div>
 
                         <!-- Item / Barcode -->
-                       @*  <div class="col-md-3">
+                         <div class="col-md-3">
                             <label class="form-label">رمز الصنف (Item Code)</label>
                             <input type="text" name="itemCode" class="form-control" />
                         </div>
                          <div class="col-md-3">
                             <label class="form-label">الباركود (Barcode)</label>
                             <input type="text" name="barcode" class="form-control" />
-                        </div> *@
+                        </div> 
 
                         <!-- Status Checkboxes -->
                         <div class="col-md-12">
                             <label class="form-label d-block fw-bold">حالة الفاتورة (Status):</label>
                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="checkNew" value="true" id="chkNew" checked>
+                                <input class="form-check-input" type="checkbox" name="checkNew" value="true" id="chkNew" >
                                 <label class="form-check-label" for="chkNew">جديد (New)</label>
                             </div>
                             <div class="form-check form-check-inline">
@@ -70,7 +70,7 @@
                         </div>
 
                         <!-- Payment & Type Filters -->
-                         <div class="col-md-6">
+                         <div class="col-md-4">
                             <label class="form-label d-block fw-bold">طريقة الدفع (Payment):</label>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="hasVisa" value="true" id="chkVisa">
@@ -86,7 +86,7 @@
                             </div>
                         </div>
 
-                         <div class="col-md-6">
+                         <div class="col-md-4">
                             <label class="form-label d-block fw-bold">نوع العميل (Customer Type):</label>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="custNormal" value="true" id="ctNorm" checked>
@@ -99,6 +99,18 @@
                              <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="custDept" value="true" id="ctDept">
                                 <label class="form-check-label" for="ctDept">أقسام (Dept)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label d-block fw-bold">نوع الفاتورة (Receipt Type):</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="typeSale" value="true" id="rtSale">
+                                <label class="form-check-label" for="rtSale">بيع (Sale)</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="typeReturn" value="true" id="rtReturn">
+                                <label class="form-check-label" for="rtReturn">إرجاع (Return)</label>
                             </div>
                         </div>
 
