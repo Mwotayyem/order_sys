@@ -1618,72 +1618,97 @@ namespace MCE_Electronic_Orders.Controllers
 
                 // 2. Insert into Temp Table
                 string insertTempSql = $@"
-                    INSERT INTO MCECARD.AUTOINSERTCARD
-                    (
-                        CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT, CA_COMPANY, CA_VALID_DT, CA_BARCODE, CA_MARKET_ID, CA_ENTER_DATE, CA_BOOK_NO, CA_BOOK_DATE, CA_POST
-                    )
-                    SELECT
-                        0 AS CA_ID,
-                        ROW_NUMBER() OVER (ORDER BY Q.CA_BARCODE) AS CA_RECID,
-                        SUBSTR(Q.CA_BARCODE, 9, 6) AS CA_SERIAL,
-                        Q.CA_AMOUNT,
-                        SUBSTR(Q.CA_BARCODE, 18, 5) AS CA_COMPANY,
-                        TO_DATE(SUBSTR(Q.CA_BARCODE, 7, 2) || SUBSTR(Q.CA_BARCODE, 5, 2) || SUBSTR(Q.CA_BARCODE, 1, 4), 'DDMMYYYY') AS CA_VALID_DT,
-                        Q.CA_BARCODE,
-                        DECODE(Q.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, Q.BRANCHNO) AS CA_MARKET_ID,
-                        TO_DATE('{model.EnterDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_ENTER_DATE,
-                        '{bookNo}' AS CA_BOOK_NO,
-                        TO_DATE('{model.BookDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_BOOK_DATE,
-                        0 AS CA_POST
-                    FROM
-                    (
-                        -- النوع 1
-                        SELECT
-                            POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
-                            TO_NUMBER(SUBSTR(POS.PAYVALUECHECKNUMBER, 15, 3)) AS CA_AMOUNT,
-                            POS.BRANCHNO
-                        FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
-                        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
-                        WHERE INFO.AC_TYPE = 1
-                          AND INFO.AC_CHKINMCEHQ = 1
-                          AND POS.RECEIPTTYPE = 1
-                          AND POS.CURDATETIME BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
-                                                  AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
-                          AND POS.PAYVALUECHECKNUMBER NOT IN (SELECT CA_BARCODE FROM MCECARD.CARDS_MANUAL_CHECK)
-                        
-                        UNION ALL
+INSERT INTO MCECARD.AUTOINSERTCARD
+(
+    CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT, CA_COMPANY, CA_VALID_DT,
+    CA_BARCODE, CA_MARKET_ID, CA_ENTER_DATE, CA_BOOK_NO, CA_BOOK_DATE, CA_POST
+)
+SELECT
+    0 AS CA_ID,
+    ROW_NUMBER() OVER (ORDER BY Q.CA_BARCODE) AS CA_RECID,
+    SUBSTR(Q.CA_BARCODE, 9, 6) AS CA_SERIAL,
+    Q.CA_AMOUNT,
+    SUBSTR(Q.CA_BARCODE, 18, 5) AS CA_COMPANY,
+    TO_DATE(
+        SUBSTR(Q.CA_BARCODE, 7, 2) ||
+        SUBSTR(Q.CA_BARCODE, 5, 2) ||
+        SUBSTR(Q.CA_BARCODE, 1, 4),
+        'DDMMYYYY'
+    ) AS CA_VALID_DT,
+    Q.CA_BARCODE,
+    DECODE(Q.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, Q.BRANCHNO) AS CA_MARKET_ID,
+    TO_DATE('{model.EnterDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_ENTER_DATE,
+    '{bookNo}' AS CA_BOOK_NO,
+    TO_DATE('{model.BookDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_BOOK_DATE,
+    0 AS CA_POST
+FROM
+(
+    ----------------------------------------------------------------
+    -- النوع 1: بدون تغيير
+    ----------------------------------------------------------------
+    SELECT
+        POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
+        TO_NUMBER(SUBSTR(POS.PAYVALUECHECKNUMBER, 15, 3)) AS CA_AMOUNT,
+        POS.BRANCHNO
+    FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
+    INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO
+        ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
+    WHERE INFO.AC_TYPE = 1
+      AND INFO.AC_CHKINMCEHQ = 1
+      AND POS.RECEIPTTYPE = 1
+      AND POS.CURDATETIME BETWEEN
+          TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
+      AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
+      AND POS.PAYVALUECHECKNUMBER NOT IN
+          (SELECT CA_BARCODE FROM MCECARD.CARDS_MANUAL_CHECK)
 
-                        -- النوع 2
-                        SELECT
-                            U.CA_BARCODE,
-                            U.CURRENT_PERIOD_SALES AS CA_AMOUNT,
-                            U.BRANCHNO
-                        FROM
-                        (
-                            SELECT
-                                POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
-                                POS.BRANCHNO,
-                                SUM(POS.PAYVALUECHECK) AS CURRENT_PERIOD_SALES
-                            FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
-                            INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
-                            WHERE INFO.AC_TYPE = 2
-                              AND INFO.AC_CHKINMCEHQ = 1
-                              AND POS.RECEIPTTYPE = 1
-                              AND POS.CURDATETIME BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
-                                                      AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
-                            GROUP BY POS.PAYVALUECHECKNUMBER, POS.BRANCHNO
-                        ) U
-                        WHERE U.CURRENT_PERIOD_SALES > 0
-                        AND NOT EXISTS (
-                            SELECT 1 
-                            FROM MCECARD.CARDS_MANUAL_CHECK CHK
-                            WHERE CHK.CA_BARCODE = U.CA_BARCODE
-                            AND CHK.CA_MARKET_ID = DECODE(U.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, U.BRANCHNO)
-                            AND CHK.CA_ENTER_DATE BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy}', 'DD/MM/YYYY')
-                                                      AND TO_DATE('{model.SearchToDate:dd/MM/yyyy}', 'DD/MM/YYYY')
-                        )
-                    ) Q
-                    ORDER BY Q.CA_BARCODE";
+    UNION ALL
+
+    ----------------------------------------------------------------
+    -- النوع 2: ✔️ التعديل الجديد
+    ----------------------------------------------------------------
+    SELECT
+        U.CA_BARCODE,
+        U.CURRENT_PERIOD_SALES AS CA_AMOUNT,
+        U.BRANCHNO
+    FROM
+    (
+        SELECT
+            POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
+            POS.BRANCHNO,
+            SUM(
+                CASE
+                    WHEN NVL(POS.NETVALUE, 0) < NVL(POS.PAYVALUECHECK, 0)
+                        THEN NVL(POS.NETVALUE, 0)
+                    ELSE NVL(POS.PAYVALUECHECK, 0)
+                END
+            ) AS CURRENT_PERIOD_SALES
+        FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
+        INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO
+            ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
+        WHERE INFO.AC_TYPE = 2
+          AND INFO.AC_CHKINMCEHQ = 1
+          AND POS.RECEIPTTYPE = 1
+          AND POS.CURDATETIME BETWEEN
+              TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
+          AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
+        GROUP BY
+            POS.PAYVALUECHECKNUMBER,
+            POS.BRANCHNO
+    ) U
+    WHERE U.CURRENT_PERIOD_SALES > 0
+      AND NOT EXISTS (
+          SELECT 1
+          FROM MCECARD.CARDS_MANUAL_CHECK CHK
+          WHERE CHK.CA_BARCODE = U.CA_BARCODE
+            AND CHK.CA_MARKET_ID = DECODE(U.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, U.BRANCHNO)
+            AND CHK.CA_ENTER_DATE BETWEEN
+                TO_DATE('{model.SearchFromDate:dd/MM/yyyy}', 'DD/MM/YYYY')
+            AND TO_DATE('{model.SearchToDate:dd/MM/yyyy}', 'DD/MM/YYYY')
+      )
+) Q
+ORDER BY Q.CA_BARCODE";
+
 
                 await ExecuteNonQueryAsync(insertTempSql);
 
