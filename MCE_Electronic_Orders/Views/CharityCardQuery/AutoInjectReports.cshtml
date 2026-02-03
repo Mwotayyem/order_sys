@@ -4,7 +4,6 @@
 @{
     ViewData["Title"] = "تقارير البطاقات الآلية";
     var companyReport = ViewBag.CompanyReport as List<AutoInjectCompanyReportModel>;
-    var bookNo = ViewBag.BookNo;
     var bookDate = Convert.ToDateTime(ViewBag.BookDate).ToString("dd/MM/yyyy");
 }
 
@@ -25,8 +24,7 @@
     <div class="report-section mb-5">
         <h3 class="text-center font-weight-bold mb-4">تقرير البطاقات المستلمة حسب السوق</h3>
         <div class="row mb-3">
-            <div class="col-md-6"><strong>رقم الكتاب:</strong> @bookNo</div>
-            <div class="col-md-6 text-left"><strong>تاريخ الكتاب:</strong> @bookDate</div>
+            <div class="col-md-12 text-center"><strong>تاريخ الكتاب:</strong> @bookDate</div>
         </div>
 
         <table class="table table-bordered table-striped">
@@ -72,8 +70,7 @@
     <div class="report-section">
         <h3 class="text-center font-weight-bold mb-4">تقرير البطاقات المستلمة حسب الشركة</h3>
         <div class="row mb-3">
-            <div class="col-md-6"><strong>رقم الكتاب:</strong> @bookNo</div>
-            <div class="col-md-6 text-left"><strong>تاريخ الكتاب:</strong> @bookDate</div>
+            <div class="col-md-12 text-center"><strong>تاريخ الكتاب:</strong> @bookDate</div>
         </div>
 
         <table class="table table-bordered table-striped">

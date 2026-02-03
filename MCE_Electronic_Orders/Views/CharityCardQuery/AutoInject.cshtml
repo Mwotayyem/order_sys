@@ -85,25 +85,13 @@
     <div class="card-body">
         <form action="AutoInjectReports" method="get" target="_blank">
             <div class="row">
-                <div class="col-md-5">
+                <div class="col-md-6">
                     <div class="form-group">
-                        <label class="control-label">رقم الكتاب</label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text bg-light" style="min-width: 120px;">ش م ن 1/ 28/ </span>
-                            </div>
-                            <input id="bookNoSuffix" type="text" class="form-control" placeholder="أدخل الرقم" required />
-                            <input type="hidden" name="bookNo" id="bookNoFull" />
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label class="control-label">تاريخ الكتاب (للسنة)</label>
+                        <label class="control-label">تاريخ الكتاب (للسنة والشهر)</label>
                         <input name="bookDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-6">
                     <label class="d-block">&nbsp;</label>
                     <button type="submit" class="btn btn-success btn-block">
                         <i class="fa fa-print"></i> عرض وطباعة
@@ -116,14 +104,4 @@
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
-    <script>
-        // Handle book number prefix concatenation
-        $(document).ready(function() {
-            $('form[action="AutoInjectReports"]').on('submit', function(e) {
-                var prefix = 'ش م ن 1/ 28/ ';
-                var suffix = $('#bookNoSuffix').val().trim();
-                $('#bookNoFull').val(prefix + suffix);
-            });
-        });
-    </script>
 }

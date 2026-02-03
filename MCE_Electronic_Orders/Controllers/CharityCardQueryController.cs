@@ -1769,23 +1769,20 @@ ORDER BY Q.CA_BARCODE";
             }
 
             return View("AutoInject", model);
-        }
+        } 
 
-        public async Task<IActionResult> AutoInjectReports(string bookNo, DateTime bookDate)
+        public async Task<IActionResult> AutoInjectReports(DateTime bookDate)
         {
-            if (string.IsNullOrEmpty(bookNo))
-                return Content("Book No is required");
-
+            string monthYear = bookDate.ToString("MM/yyyy");
             string year = bookDate.Year.ToString();
-            bookNo = bookNo.Trim();
+            string month = bookDate.Month.ToString("00");
 
             // 1. Market Report
             var marketReport = new List<AutoInjectMarketReportModel>();
             string sqlMarket = $@"
                 SELECT CA_MARKET_ID, MARKETSDATA.GetMarketDesc(CA_MARKET_ID) MarketName, Count(CA_SERIAL) CNT, Sum(to_number(CA_AMOUNT)) Total 
                 FROM MCECARD.CARDS_MANUAL_CHECK 
-                WHERE CA_BOOK_NO LIKE '{bookNo}' 
-                AND TO_CHAR(CA_BOOK_DATE, 'YYYY') = '{year}' 
+                WHERE TO_CHAR(CA_BOOK_DATE, 'MM/YYYY') = '{monthYear}' 
                 GROUP BY CA_MARKET_ID 
                 ORDER BY 4 DESC";
 
@@ -1816,8 +1813,7 @@ ORDER BY Q.CA_BARCODE";
                 SELECT B.CH_COMPANY, MCECARD.GetComDesc(B.CH_COMPANY) CoName, B.CH_BATCH_NO, Count(A.CA_SERIAL) CNT, Sum(to_number(A.CA_AMOUNT)) Total 
                 FROM MCECARD.CARDS_MANUAL_CHECK A 
                 INNER JOIN MCECARD.CHARITY_CARDS B ON B.CH_BARCODE = A.CA_BARCODE 
-                WHERE A.CA_BOOK_NO LIKE '{bookNo}' 
-                AND TO_CHAR(A.CA_BOOK_DATE, 'YYYY') = '{year}' 
+                WHERE TO_CHAR(A.CA_BOOK_DATE, 'MM/YYYY') = '{monthYear}' 
                 GROUP BY B.CH_BATCH_NO, B.CH_COMPANY 
                 ORDER BY 1, 3";
 
@@ -1843,7 +1839,6 @@ ORDER BY Q.CA_BARCODE";
                 }
             }
             
-            ViewBag.BookNo = bookNo;
             ViewBag.BookDate = bookDate;
             ViewBag.CompanyReport = companyReport;
 
