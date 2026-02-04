@@ -1792,18 +1792,23 @@ namespace MCE_Electronic_Orders.Controllers
             return View("AutoInject", model);
         } 
 
-        public async Task<IActionResult> AutoInjectReports(DateTime bookDate)
+        public async Task<IActionResult> AutoInjectReports(string bookNo, DateTime bookDate)
         {
             string monthYear = bookDate.ToString("MM/yyyy");
             string year = bookDate.Year.ToString();
             string month = bookDate.Month.ToString("00");
 
+            string bookNoInput = (bookNo ?? "").Trim();
+            // Don't prepend prefix, use LIKE in query to find matches
+            bookNo = bookNoInput;
+
             // 1. Market Report
             var marketReport = new List<AutoInjectMarketReportModel>();
             string sqlMarket = $@"
-                SELECT CA_MARKET_ID, MARKETSDATA.GetMarketDesc(CA_MARKET_ID) MarketName, Count(CA_SERIAL) CNT, Sum(to_number(CA_AMOUNT)) Total 
+                SELECT CA_MARKET_ID, MARKETSDATA.GetMarketDesc(CA_MARKET_ID) MarketName, Count(DISTINCT CA_BARCODE) CNT, Sum(to_number(CA_AMOUNT)) Total 
                 FROM MCECARD.CARDS_MANUAL_CHECK 
                 WHERE TO_CHAR(CA_BOOK_DATE, 'MM/YYYY') = '{monthYear}' 
+                AND CA_BOOK_NO LIKE '%{bookNo}'
                 GROUP BY CA_MARKET_ID 
                 ORDER BY 4 DESC";
 
@@ -1831,12 +1836,15 @@ namespace MCE_Electronic_Orders.Controllers
             // 2. Company Report
             var companyReport = new List<AutoInjectCompanyReportModel>();
             string sqlCompany = $@"
-                SELECT B.CH_COMPANY, MCECARD.GetComDesc(B.CH_COMPANY) CoName, B.CH_BATCH_NO, Count(A.CA_SERIAL) CNT, Sum(to_number(A.CA_AMOUNT)) Total 
+                  SELECT B.CH_COMPANY, MCECARD.GetComDesc(B.CH_COMPANY) CoName, B.CH_BATCH_NO, Count(DISTINCT A.CA_BARCODE) CNT, Sum(to_number(A.CA_AMOUNT)) Total 
                 FROM MCECARD.CARDS_MANUAL_CHECK A 
-                INNER JOIN MCECARD.CHARITY_CARDS B ON B.CH_BARCODE = A.CA_BARCODE 
+                inner JOIN MCECARD.CHARITY_CARDS B ON B.CH_BARCODE = A.CA_BARCODE 
                 WHERE TO_CHAR(A.CA_BOOK_DATE, 'MM/YYYY') = '{monthYear}' 
+                AND A.CA_BOOK_NO LIKE '%{bookNo}'
                 GROUP BY B.CH_BATCH_NO, B.CH_COMPANY 
-                ORDER BY 1, 3";
+                ORDER BY 1, 3
+                
+                ";
 
             using (var conn = new OracleConnection(_connectionString))
             {
@@ -1860,6 +1868,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
             
+            ViewBag.BookNo = bookNo;
             ViewBag.BookDate = bookDate;
             ViewBag.CompanyReport = companyReport;
 
