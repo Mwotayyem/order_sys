@@ -1606,15 +1606,20 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                string bookNo = (model.BookNo ?? "").Trim();
-                if (string.IsNullOrEmpty(bookNo))
+                string bookNoInput = (model.BookNo ?? "").Trim();
+                if (string.IsNullOrEmpty(bookNoInput))
                 {
                     ModelState.AddModelError("", "الرجاء إدخال رقم الكتاب");
                     return View("AutoInject", model);
                 }
 
-                // 1. Truncate Temp Table
-                await ExecuteNonQueryAsync("TRUNCATE TABLE MCECARD.AUTOINSERTCARD");
+                // إضافة البادئة الثابتة لرقم الكتاب
+                // "ش م ن 1/ 28/"
+                // لاحظ المسافة في النهاية كما طلب المستخدم " 1/ 28/ ن م ش" (Right-to-Left logic, but string is "ش م ن 1/ 28/ ")
+                string bookNo = "ش م ن 1/ 28/ " + bookNoInput;
+
+                // 1. Clear Temp Table (Use DELETE to stay in transaction, TRUNCATE is DDL and commits)
+                await ExecuteNonQueryAsync("DELETE FROM MCECARD.AUTOINSERTCARD");
 
                 // 2. Insert into Temp Table
                 string insertTempSql = $@"

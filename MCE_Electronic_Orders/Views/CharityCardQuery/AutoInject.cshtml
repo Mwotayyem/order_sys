@@ -27,7 +27,12 @@
                 <div class="col-md-6">
                     <div class="form-group">
                         <label class="control-label font-weight-bold">رقم الكتاب   </label>
-                        <input asp-for="BookNo" class="form-control" />
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-light" dir="ltr">ش م ن 1/ 28/ </span>
+                            </div>
+                            <input asp-for="BookNo" class="form-control" />
+                        </div>
                         <span asp-validation-for="BookNo" class="text-danger"></span>
                     </div>
                 </div>
