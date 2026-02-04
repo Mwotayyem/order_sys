@@ -27,7 +27,12 @@
                 <div class="col-md-6">
                     <div class="form-group">
                         <label class="control-label font-weight-bold">رقم الكتاب   </label>
-                        <input asp-for="BookNo" class="form-control" />
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-light" dir="ltr">ش م ن 1/ 28/ </span>
+                            </div>
+                            <input asp-for="BookNo" class="form-control" />
+                        </div>
                         <span asp-validation-for="BookNo" class="text-danger"></span>
                     </div>
                 </div>
@@ -85,13 +90,19 @@
     <div class="card-body">
         <form action="AutoInjectReports" method="get" target="_blank">
             <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-5">
+                    <div class="form-group">
+                        <label class="control-label">رقم الكتاب</label>
+                        <input name="bookNo" type="text" class="form-control" placeholder="أدخل الرقم" required />
+                    </div>
+                </div>
+                <div class="col-md-4">
                     <div class="form-group">
                         <label class="control-label">تاريخ الكتاب (للسنة والشهر)</label>
                         <input name="bookDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
                     </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-3">
                     <label class="d-block">&nbsp;</label>
                     <button type="submit" class="btn btn-success btn-block">
                         <i class="fa fa-print"></i> عرض وطباعة
