@@ -133,7 +133,11 @@
         </tr>
         <tr>
             <td colspan="2">المبيعات النقدية</td>
-            <td>@GetVal("XZ_SALESAMOUNT").ToString("N3")</td>
+            <td>@GetVal("XZ_CASHSALES").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td colspan="2"> النقد المعدود</td>
+            <td>@GetVal("XZ_INCASHSALES").ToString("N3")</td>
         </tr>
         <tr>
             <td>مبيعات الإئتمان</td>
@@ -141,44 +145,63 @@
             <td>@GetVal("XZ_CREDITSALES").ToString("N3")</td>
         </tr>
         <tr>
-            <td>مبيعات المرتجعات</td>
-            <td>@GetVal("XZ_RECEIVABLECOUNT").ToString("N0")</td>
-            <td>@GetVal("XZ_RECEIVABLEVALUE").ToString("N3")</td>
+            <td>   المرتجعات النقدية</td>
+            <td>@GetVal("XZ_RETURNCOUNT").ToString("N0")</td>
+            <td>@GetVal("XZ_RETURNAMOUNT").ToString("N3")</td>
         </tr>
+       
         <tr>
-            <td>المرتجعات تلبات</td>
+            <td>مبيعات On Line</td>
             <td>@GetVal("XZ_TALBATCOUNT").ToString("N0")</td>
             <td>@GetVal("XZ_TALBATVALUE").ToString("N3")</td>
         </tr>
         <tr>
             <td>مرتجعات On Line</td>
-            <td>0</td>
-            <td>0.000</td>
+            <td>@GetVal("XZ_TALBATRETURNCOUNT").ToString("N0")</td>
+            <td>@GetVal("XZ_TALBATRETURN").ToString("N3")</td>
         </tr>
-        <tr>
-            <td>مصاريف On Line</td>
-            <td colspan="2">0.000</td>
+        <tr class="total-row">
+            <td>صافي On Line</td>
+            <td colspan="2">
+                @(GetVal("XZ_TALBATVALUE") - GetVal("XZ_TALBATRETURN"))
+            </td>
         </tr>
+
         <tr>
             <td>مجموع الخصومات</td>
             <td colspan="2">@GetVal("XZ_DISCOUNTVALUE").ToString("N3")</td>
+        </tr>
+        <tr>
+            <td> مبيعات الذمم</td>
+            <td colspan="2">@GetVal("XZ_RECEIVABLEVALUE").ToString("N3")</td>
         </tr>
         <tr>
             <td> مجموع مبيعات الكوبونات</td>
             <td colspan="2">@GetVal("XZ_COUPONSALES").ToString("N3")</td>
         </tr>
         <tr class="total-row">
-            <td>صافي المبيعات المدخلة</td>
-            <td colspan="2">@GetVal("XZ_SALESAMOUNT").ToString("N3")</td>
+            <td>صافي المبيعات النقدية</td>
+            <td colspan="2">
+                @(GetVal("XZ_CASHSALES") - GetVal("XZ_RETURNAMOUNT"))
+            </td>
+        </tr>
+
+        <tr>
+            <td>عدد المبيعات</td>
+            <td colspan="2">@GetVal("XZ_SALESCOUNT").ToString("N3")</td>
         </tr>
         <tr>
-            <td>إجمالي (المبيعات نقدية)</td>
-            <td colspan="2">@GetVal("XZ_CASHSALES").ToString("N3")</td>
+            <td>الصافي / فائض</td>
+            <td colspan="2">
+                @(
+                                (GetVal("XZ_INCASHSALES")
+                                - (GetVal("XZ_CASHSALES") - GetVal("XZ_RETURNAMOUNT")))
+                                .ToString("N3")
+                                )
+            </td>
         </tr>
-        <tr>
-            <td>الصافي / كاش</td>
-            <td colspan="2">@(GetVal("XZ_CASHSALES") > 0 ? (GetVal("XZ_SALESAMOUNT") / GetVal("XZ_CASHSALES")).ToString("N3") : "0.000")</td>
-        </tr>
+
+
     </table>
 
     <!-- Deleted Items Table -->

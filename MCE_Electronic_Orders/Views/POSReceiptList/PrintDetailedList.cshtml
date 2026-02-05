@@ -181,31 +181,36 @@
                 <table>
                     <tr>
                         <td class="summary-label">صافي المبيعات النقدية</td>
-                        <td class="summary-value">@totalInCashSales.ToString("N3")</td>
+                        <td class="summary-value">
+                            @(totalCashSales - totalReturnAmt)
+                        </td>
+                    </tr>
+
+                    
+                    <tr>
+                        <td class="summary-label">مجموع مبيعات الفيزا </td>
+                        <td class="summary-value">@totalCreditSales.ToString("N3")</td>
                     </tr>
                     <tr>
-                        <td class="summary-label">مجموع المبيعات المرتجعة</td>
-                        <td class="summary-value">@totalReturnAmt.ToString("N3")</td>
-                    </tr>
-                    <tr>
-                        <td class="summary-label">مجموع مبيعات القسيم</td>
+                        <td class="summary-label">مجموع مبيعات الكوبونات</td>
                         <td class="summary-value">@totalCouponSales.ToString("N3")</td>
                     </tr>
                     <tr>
-                        <td class="summary-label">مجموع مبيعات المرتجعات</td>
-                        <td class="summary-value">@totalReceivable.ToString("N3")</td>
-                    </tr>
-                    <tr>
                         <td class="summary-label">صافي مبيعات OnLine</td>
-                        <td class="summary-value">0.000</td>
+                        <td class="summary-value">
+                            @(totalTalbat - totalTalbatReturn)
+                        </td>
                     </tr>
+
                     <tr>
-                        <td class="summary-label">مجموع مبيعات القسيم</td>
-                        <td class="summary-value">0.00</td>
+                        <td class="summary-label">مجموع مبيعات الذمم</td>
+                        <td class="summary-value">@totalReceivable.ToString("N3")</td>
                     </tr>
                     <tr class="total-row">
                         <td class="summary-label">إجمالي صافي المبيعات</td>
-                        <td class="summary-value">@(totalInCashSales + totalCreditSales + totalCouponSales).ToString("N2")</td>
+                        <td class="summary-value">
+                            @( totalCreditSales + totalCouponSales + (totalTalbat - totalTalbatReturn) + (totalCashSales - totalReturnAmt)+totalReceivable)
+                        </td>
                     </tr>
                 </table>
             </div>
@@ -218,13 +223,10 @@
                         <td class="summary-value">@totalReturnAmt.ToString("N3")</td>
                     </tr>
                     <tr>
-                        <td class="summary-label">صافي التخفيضات</td>
+                        <td class="summary-label">مجموع الخصم</td>
                         <td class="summary-value">@totalDiscount.ToString("N3")</td>
                     </tr>
-                    <tr>
-                        <td class="summary-label">مجموع الخصم</td>
-                        <td class="summary-value">@(ViewBag.RFDiscount ?? 0m).ToString("N3")</td>
-                    </tr>
+                    
                 </table>
             </div>
         </div>

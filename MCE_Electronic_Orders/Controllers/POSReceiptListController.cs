@@ -107,7 +107,8 @@ namespace MCE_Electronic_Orders.Controllers
             bool checkNew, bool checkUpdate, bool checkCancel,
             List<int> receiptTypes, List<int> posNos, List<string> storeNos,
             bool hasVisa, bool hasCoupon, bool hasDiscount,
-            bool custNormal, bool custTalbat, bool custDept)
+            bool custNormal, bool custTalbat, bool custDept,
+            bool typeSale, bool typeReturn)
         {
             await SetupDynamicConnectionAsync();
 
@@ -204,6 +205,16 @@ namespace MCE_Electronic_Orders.Controllers
                     if (custTypes.Count > 0)
                     {
                          query.Append($" AND R.CUSTTYPE IN ({string.Join(",", custTypes)})");
+                    }
+
+                    // Receipt Type (Sale/Return)
+                    List<int> rTypes = new List<int>();
+                    if (typeSale) rTypes.Add(1);
+                    if (typeReturn) rTypes.Add(2);
+                    
+                    if (rTypes.Count > 0)
+                    {
+                        query.Append($" AND R.RECEIPTTYPE IN ({string.Join(",", rTypes)})");
                     }
 
                     query.Append(" ORDER BY R.CURDATETIME DESC");

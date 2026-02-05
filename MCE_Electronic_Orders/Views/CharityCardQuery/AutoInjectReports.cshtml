@@ -1,0 +1,131 @@
+@model List<MCE_Electronic_Orders.Models.CharityCard.AutoInjectMarketReportModel>
+@using MCE_Electronic_Orders.Models.CharityCard
+
+@{
+    ViewData["Title"] = "تقارير البطاقات الآلية";
+    var companyReport = ViewBag.CompanyReport as List<AutoInjectCompanyReportModel>;
+    var bookNo = ViewBag.BookNo;
+    var bookDate = Convert.ToDateTime(ViewBag.BookDate).ToString("dd/MM/yyyy");
+}
+
+<div class="row no-print mb-3">
+    <div class="col-md-12 text-center">
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="fa fa-print"></i> طباعة التقرير
+        </button>
+        <button class="btn btn-secondary" onclick="window.close()">
+            <i class="fa fa-times"></i> إغلاق
+        </button>
+    </div>
+</div>
+
+<div class="container-fluid print-area">
+    
+    <!-- تقرير حسب السوق -->
+    <div class="report-section mb-5">
+        <h3 class="text-center font-weight-bold mb-4">تقرير البطاقات المستلمة حسب السوق</h3>
+        <div class="row mb-3">
+            <div class="col-md-12 text-center">
+                <strong>رقم الكتاب:</strong> @bookNo &nbsp;&nbsp;&nbsp; 
+                <strong>تاريخ الكتاب:</strong> @bookDate
+            </div>
+        </div>
+
+        <table class="table table-bordered table-striped">
+            <thead class="thead-dark">
+                <tr>
+                    <th>رقم السوق</th>
+                    <th>اسم السوق</th>
+                    <th>العدد</th>
+                    <th>القيمة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Count > 0)
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.MarketId</td>
+                            <td>@item.MarketName</td>
+                            <td>@item.Count</td>
+                            <td>@item.Total.ToString("N3")</td>
+                        </tr>
+                    }
+                    <tr class="font-weight-bold bg-light">
+                        <td colspan="2" class="text-center">المجموع الكلي</td>
+                        <td>@Model.Sum(x => x.Count)</td>
+                        <td>@Model.Sum(x => x.Total).ToString("N3")</td>
+                    </tr>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">لا توجد بيانات</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- تقرير حسب الشركة -->
+    <div class="report-section">
+        <h3 class="text-center font-weight-bold mb-4">تقرير البطاقات المستلمة حسب الشركة</h3>
+        <div class="row mb-3">
+            <div class="col-md-12 text-center">
+                <strong>رقم الكتاب:</strong> @bookNo &nbsp;&nbsp;&nbsp; 
+                <strong>تاريخ الكتاب:</strong> @bookDate
+            </div>
+        </div>
+
+        <table class="table table-bordered table-striped">
+            <thead class="thead-dark">
+                <tr>
+                    <th>رقم الشركة</th>
+                    <th>اسم الشركة</th>
+                    <th>رقم الدفعة</th>
+                    <th>العدد</th>
+                    <th>القيمة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (companyReport != null && companyReport.Count > 0)
+                {
+                    foreach (var item in companyReport)
+                    {
+                        <tr>
+                            <td>@item.CompanyId</td>
+                            <td>@item.CompanyName</td>
+                            <td>@item.BatchNo</td>
+                            <td>@item.Count</td>
+                            <td>@item.Total.ToString("N3")</td>
+                        </tr>
+                    }
+                    <tr class="font-weight-bold bg-light">
+                        <td colspan="3" class="text-center">المجموع الكلي</td>
+                        <td>@companyReport.Sum(x => x.Count)</td>
+                        <td>@companyReport.Sum(x => x.Total).ToString("N3")</td>
+                    </tr>
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">لا توجد بيانات</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<style>
+    @@media print {
+        .no-print { display: none; }
+        .print-area { padding: 20px; }
+        .page-break { page-break-after: always; }
+        body { font-size: 14px; }
+    }
+</style>

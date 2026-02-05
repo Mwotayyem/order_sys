@@ -1,0 +1,118 @@
+@model MCE_Electronic_Orders.Models.CharityCard.CharityCardInjectModel
+
+@{
+    ViewData["Title"] = "استرجاع بيانات البطاقات آلياً";
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">استرجاع بيانات البطاقات آلياً (Input Card Auto)</h6>
+    </div>
+    <div class="card-body">
+        
+        @if (!string.IsNullOrEmpty(Model.Message))
+        {
+            <div class="alert @(Model.IsSuccess ? "alert-success" : "alert-danger") alert-dismissible fade show" role="alert">
+                @Model.Message
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        }
+
+        <form asp-action="AutoInjectProcess" method="post" id="autoInjectForm">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="control-label font-weight-bold">رقم الكتاب   </label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-light" dir="ltr">ش م ن 1/ 28/ </span>
+                            </div>
+                            <input asp-for="BookNo" class="form-control" />
+                        </div>
+                        <span asp-validation-for="BookNo" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="control-label font-weight-bold">تاريخ الكتاب</label>
+                        <input asp-for="BookDate" class="form-control" type="date" />
+                        <span asp-validation-for="BookDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="control-label font-weight-bold">تاريخ الإدخال</label>
+                        <input asp-for="EnterDate" class="form-control" type="date" />
+                        <span asp-validation-for="EnterDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <h6 class="font-weight-bold text-secondary">فترة البحث عن المبيعات (من نقاط البيع)</h6>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="control-label">من تاريخ</label>
+                        <input asp-for="SearchFromDate" class="form-control" type="date" />
+                        <span asp-validation-for="SearchFromDate" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="control-label">إلى تاريخ</label>
+                        <input asp-for="SearchToDate" class="form-control" type="date" />
+                        <span asp-validation-for="SearchToDate" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group mt-3 text-center">
+                <button type="submit" class="btn btn-primary btn-lg" onclick="return confirm('هل أنت متأكد من بدء عملية المعالجة؟ قد تستغرق العملية وقتاً.');">
+                    <i class="fa fa-cogs"></i> معالجة البيانات (Process Data)
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-success">طباعة التقارير (Print Reports)</h6>
+    </div>
+    <div class="card-body">
+        <form action="AutoInjectReports" method="get" target="_blank">
+            <div class="row">
+                <div class="col-md-5">
+                    <div class="form-group">
+                        <label class="control-label">رقم الكتاب</label>
+                        <input name="bookNo" type="text" class="form-control" placeholder="أدخل الرقم" required />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="control-label">تاريخ الكتاب (للسنة والشهر)</label>
+                        <input name="bookDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="d-block">&nbsp;</label>
+                    <button type="submit" class="btn btn-success btn-block">
+                        <i class="fa fa-print"></i> عرض وطباعة
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
