@@ -726,8 +726,22 @@
                                 <td>@offer.OffSerial</td>
                                 <td>@offer.OffItemOldPrice</td>
                                 <td>@offer.OffItemNewPrice</td>
-                                <td>@offer.OffStDate.ToString("dd/MM/yyyy")</td>
-                                <td>@offer.OffEnDate.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @{
+                                        var stDate = offer.OffStDate.ToString("dd/MM/yyyy");
+                                        var stTime = offer.OffStDate.ToString("hh:mm:ss");
+                                        var stPeriod = offer.OffStDate.Hour >= 12 ? "مساءً" : "صباحاً";
+                                        @($"{stDate} {stTime} {stPeriod}")
+                                    }
+                                </td>
+                                <td>
+                                    @{
+                                        var enDate = offer.OffEnDate.ToString("dd/MM/yyyy");
+                                        var enTime = offer.OffEnDate.ToString("hh:mm:ss");
+                                        var enPeriod = offer.OffEnDate.Hour >= 12 ? "مساءً" : "صباحاً";
+                                        @($"{enDate} {enTime} {enPeriod}")
+                                    }
+                                </td>
                                 <td>@offer.OffIsActive</td>
                                 <td>
                                     @if (offer.OffPrintDate.HasValue)
