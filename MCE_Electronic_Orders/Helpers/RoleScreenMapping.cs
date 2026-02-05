@@ -68,6 +68,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "approve_prices", "شاشة الموافقة على السعر" },
                 { "inquiry_market_materials", "استعلام عن مواد الأسواق" },
                 { "market_analysis", "تحليل الأسواق" },
+                { "supply_inv", "رفع كمية البيع المؤقتة" },
 
                 // التقارير والاستعلامات
                 { "inquiry_materials", "استعلام عن المواد" },
