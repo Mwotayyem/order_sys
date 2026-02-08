@@ -18,16 +18,18 @@ namespace MCE_Electronic_Orders.Controllers
     public class AdminController : Controller
     {
         private UserManager<AppUser> userManager;
+        private RoleManager<IdentityRole> roleManager;
         private IPasswordHasher<AppUser> passwordHasher;
         private readonly IConfiguration _configuration;
 
         public ModelContext _context = new ModelContext();
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
-        public AdminController(UserManager<AppUser> usrMgr, IPasswordHasher<AppUser> passwordHash,
+        public AdminController(UserManager<AppUser> usrMgr, RoleManager<IdentityRole> roleMgr, IPasswordHasher<AppUser> passwordHash,
             ModelContext Commdiv, AppIdentityDbContext iden, IConfiguration configuration)
         {
             userManager = usrMgr;
+            roleManager = roleMgr;
             passwordHasher = passwordHash;
             _context = Commdiv;
             _contextUsers = iden;
@@ -195,6 +197,10 @@ namespace MCE_Electronic_Orders.Controllers
 
                         if (roleName != null)
                         {
+                            if (!await roleManager.RoleExistsAsync(roleName))
+                            {
+                                await roleManager.CreateAsync(new IdentityRole(roleName));
+                            }
                             result = await userManager.AddToRoleAsync(user2, roleName);
                             if (!result.Succeeded)
                                 Errors(result);
@@ -337,6 +343,10 @@ namespace MCE_Electronic_Orders.Controllers
 
                             if (newRoleName != null)
                             {
+                                if (!await roleManager.RoleExistsAsync(newRoleName))
+                                {
+                                    await roleManager.CreateAsync(new IdentityRole(newRoleName));
+                                }
                                 await userManager.AddToRoleAsync(user, newRoleName);
                             }
                         }
@@ -417,11 +427,46 @@ namespace MCE_Electronic_Orders.Controllers
                 UserRoles = userRoles.Select(r => new UserRoleItem
                 {
                     RoleName = r,
-                    ScreenName = roleScreenMap.ContainsKey(r) ? roleScreenMap[r] : "غير محدد"
-                }).ToList()
+                    ScreenName = roleScreenMap.ContainsKey(r) ? roleScreenMap[r] : r
+                }).ToList(),
+                AvailableRoles = roleScreenMap
+                    .Where(kvp => !userRoles.Contains(kvp.Key))
+                    .Select(kvp => new UserRoleItem
+                    {
+                        RoleName = kvp.Key,
+                        ScreenName = kvp.Value
+                    })
+                    .OrderBy(r => r.ScreenName)
+                    .ToList()
             };
 
             return View(model);
+        }
+
+        // إضافة صلاحية لمستخدم
+        [HttpPost]
+        public async Task<IActionResult> AddUserRole(string userId, string roleName)
+        {
+            var user = await userManager.FindByIdAsync(userId);
+            if (user != null && !string.IsNullOrEmpty(roleName))
+            {
+                // التحقق من وجود الصلاحية في قاعدة البيانات، وإذا لم تكن موجودة يتم إنشاؤها
+                if (!await roleManager.RoleExistsAsync(roleName))
+                {
+                    await roleManager.CreateAsync(new IdentityRole(roleName));
+                }
+
+                var result = await userManager.AddToRoleAsync(user, roleName);
+                if (result.Succeeded)
+                {
+                    TempData["SuccessMessage"] = $"تم إضافة الصلاحية '{roleName}' للمستخدم '{user.UserName}' بنجاح";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "فشل في إضافة الصلاحية: " + string.Join(", ", result.Errors.Select(e => e.Description));
+                }
+            }
+            return RedirectToAction("ManageUserRoles", new { id = userId });
         }
 
         // إزالة صلاحية من مستخدم

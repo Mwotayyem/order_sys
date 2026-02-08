@@ -34,10 +34,32 @@
                         </div>
                     }
 
-                    <div class="mb-3">
-                        <a asp-action="Index" class="btn btn-secondary">
-                            <i class="fas fa-arrow-right"></i> العودة لقائمة المستخدمين
-                        </a>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-right"></i> العودة لقائمة المستخدمين
+                            </a>
+                        </div>
+                        <div class="col-md-6 text-left">
+                            <form asp-action="AddUserRole" method="post" class="form-inline justify-content-end">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@Model.UserId" />
+                                <div class="input-group">
+                                    <select name="roleName" class="form-control select2" required>
+                                        <option value="">-- اختر صلاحية لإضافتها --</option>
+                                        @foreach (var role in Model.AvailableRoles)
+                                        {
+                                            <option value="@role.RoleName">@role.ScreenName (@role.RoleName)</option>
+                                        }
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-plus"></i> إضافة صلاحية
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
                     </div>
 
                     @if (Model.UserRoles.Count == 0)
@@ -118,6 +140,14 @@
 
 @section Scripts {
     <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                placeholder: "-- اختر صلاحية لإضافتها --",
+                allowClear: true,
+                width: '100%'
+            });
+        });
+
         // تأكيد إضافي عند الحذف
         $('form[asp-action="RemoveUserRole"]').on('submit', function(e) {
             var roleName = $(this).find('input[name="roleName"]').val();
