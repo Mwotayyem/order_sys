@@ -1595,7 +1595,7 @@ namespace MCE_Electronic_Orders.Controllers
             };
             return View(model);
         }
-
+        // coupons misery
         [HttpPost]
         public async Task<IActionResult> AutoInjectProcess(CharityCardInjectModel model)
         {
