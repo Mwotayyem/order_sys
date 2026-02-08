@@ -2242,15 +2242,16 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                             {
                                 results.Add(new InvoiceReportViewModel
                                 {
-                                    // بيانات الفاتورة من البروسيجر الجديدة
+                                    // بيانات الفاتورة من البروسيجر - الترتيب الصحيح
                                     Voucher = reader.IsDBNull(0) ? null : reader.GetString(0),        // HIS_VOUCHER
                                     CompanyName = reader.IsDBNull(1) ? null : reader.GetString(1),    // COMP_NAME
                                     MarketName = reader.IsDBNull(2) ? null : reader.GetString(2),     // MARKET_NAME
                                     EnterDate = reader.IsDBNull(3) ? null : reader.GetDateTime(3),    // HIS_ENTER_DATE
                                     TotalPrice = reader.IsDBNull(4) ? 0 : reader.GetDecimal(4),       // TOTAL_PRICE
-                                    InvoiceType = reader.IsDBNull(5) ? null : reader.GetString(5),    // INVOICE_TYPE
-                                    StoreNo = reader.IsDBNull(6) ? null : reader.GetString(6),        // HIS_STORE
-                                    ReceiptNo = reader.IsDBNull(7) ? null : reader.GetString(7)       // RECEIPT_NO
+                                    StoreSerial = reader.IsDBNull(5) ? null : reader.GetValue(5).ToString(), // HIS_SERIAL
+                                    InvoiceType = reader.IsDBNull(6) ? null : reader.GetString(6),    // INVOICE_TYPE
+                                    StoreNo = reader.IsDBNull(7) ? null : reader.GetString(7),        // HIS_STORE
+                                    ReceiptNo = reader.IsDBNull(8) ? null : reader.GetString(8)       // RECEIPT_NO
                                 });
                             }
                         }
