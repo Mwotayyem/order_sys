@@ -106,8 +106,33 @@
 
 @if (Model != null && Model.Count > 0)
 {
-    <div class="mb-3">
-        <input type="text" id="searchInput" class="form-control" placeholder="ابحث في النتائج..." />
+    <div class="mb-3 row">
+        <div class="col-md-6">
+            <label for="searchInput" class="form-label">بحث في النتائج:</label>
+            <input type="text" id="searchInput" class="form-control" placeholder="ابحث في النتائج..." />
+        </div>
+        <div class="col-md-6">
+            <label for="timeFilter" class="form-label">فلترة حسب الوقت:</label>
+            <select id="timeFilter" class="form-control">
+                <option value="all">الكل</option>
+                <option value="morning">صباحاً (12:00 ص - 11:59 ص)</option>
+                <option value="afternoon">مساءً (12:00 م - 11:59 م)</option>
+                <option value="custom">نطاق مخصص</option>
+            </select>
+        </div>
+    </div>
+    <div class="mb-3 row" id="customTimeRange" style="display: none;">
+        <div class="col-md-4">
+            <label for="dateTimeFrom" class="form-label">من التاريخ والوقت:</label>
+            <input type="datetime-local" id="dateTimeFrom" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label for="dateTimeTo" class="form-label">إلى التاريخ والوقت:</label>
+            <input type="datetime-local" id="dateTimeTo" class="form-control" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button" class="btn btn-primary w-100" onclick="applyCustomTimeFilter()">تطبيق</button>
+        </div>
     </div>
     <table class="table table-bordered table-striped mt-4" id="invoiceTable">
         <thead class="table-dark">
@@ -118,6 +143,7 @@
                 <th>الإجمالي</th>
                 <th>نوع الفاتورة</th>
                 <th>رقم المستودع</th>
+                <th>تسلسل مستودع</th>
                 <th>السوق</th>
                 <th>رقم الوصل</th>
            
@@ -146,6 +172,7 @@
                     <td>@(invoice.TotalPrice)</td>
                     <td>@(invoice.InvoiceType ?? "-")</td>
                     <td>@(invoice.StoreNo ?? "-")</td>
+                    <td>@(invoice.StoreSerial ?? "-")</td>
                     <td>@(invoice.MarketName ?? "-")</td>
                     <td>@(invoice.ReceiptNo ?? "-")</td>
                    
@@ -166,7 +193,7 @@
             <tr class="table-warning fw-bold">
                 <td colspan="2">عدد الفواتير: @totalInvoices</td>
                 <td colspan="2">مجموع الإجمالي: @totalSum</td>
-                <td colspan="4"></td>
+                <td colspan="5"></td>
             </tr>
 
         </tbody>
@@ -213,15 +240,91 @@ else
         sessionStorage.setItem('toDate', document.getElementById('toDate').value);
     });
 
-    // البحث داخل الجدول
-    document.getElementById('searchInput').addEventListener('input', function() {
-        let filter = this.value.toLowerCase();
+    // البحث داخل الجدول والفلترة حسب الوقت
+    function applyFilters() {
+        let searchFilter = document.getElementById('searchInput').value.toLowerCase();
+        let timeFilterValue = document.getElementById('timeFilter').value;
         let rows = document.querySelectorAll('#invoiceTable tbody tr');
 
         rows.forEach(row => {
+            // تجاهل صف الإحصائيات
+            if (row.classList.contains('table-warning')) {
+                return;
+            }
+
             let text = row.innerText.toLowerCase();
-            row.style.display = text.includes(filter) ? '' : 'none';
+            let matchesSearch = text.includes(searchFilter);
+            let matchesTime = true;
+
+            // فلترة حسب الوقت
+            if (timeFilterValue !== 'all') {
+                let dateCell = row.cells[2]; // عمود تاريخ الفاتورة
+                if (dateCell) {
+                    let dateText = dateCell.innerText;
+                    matchesTime = checkTimeFilter(dateText, timeFilterValue);
+                }
+            }
+
+            // إظهار الصف فقط إذا تطابق مع البحث والوقت
+            row.style.display = (matchesSearch && matchesTime) ? '' : 'none';
         });
+    }
+
+    function checkTimeFilter(dateText, filterType) {
+        // استخراج التاريخ والوقت من النص مثل: "15/02/2024 10:15:40 صباحاً"
+        let dateTimeMatch = dateText.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s*(صباحاً|مساءً)/);
+        if (!dateTimeMatch) return true;
+
+        let day = parseInt(dateTimeMatch[1]);
+        let month = parseInt(dateTimeMatch[2]);
+        let year = parseInt(dateTimeMatch[3]);
+        let hours = parseInt(dateTimeMatch[4]);
+        let minutes = parseInt(dateTimeMatch[5]);
+        let seconds = parseInt(dateTimeMatch[6]);
+        let period = dateTimeMatch[7]; // صباحاً أو مساءً
+
+        // تحويل إلى 24 ساعة
+        if (period === 'مساءً' && hours !== 12) {
+            hours += 12;
+        } else if (period === 'صباحاً' && hours === 12) {
+            hours = 0;
+        }
+
+        if (filterType === 'morning') {
+            return hours >= 0 && hours < 12;
+        } else if (filterType === 'afternoon') {
+            return hours >= 12 && hours < 24;
+        } else if (filterType === 'custom') {
+            let dateTimeFrom = document.getElementById('dateTimeFrom').value;
+            let dateTimeTo = document.getElementById('dateTimeTo').value;
+            
+            if (!dateTimeFrom || !dateTimeTo) return true;
+
+            // تحويل التاريخ والوقت من النص إلى Date object
+            let currentDate = new Date(year, month - 1, day, hours, minutes, seconds);
+            let fromDate = new Date(dateTimeFrom);
+            let toDate = new Date(dateTimeTo);
+
+            return currentDate >= fromDate && currentDate <= toDate;
+        }
+
+        return true;
+    }
+
+    function applyCustomTimeFilter() {
+        applyFilters();
+    }
+
+    // ربط الأحداث
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('timeFilter').addEventListener('change', function() {
+        let customRange = document.getElementById('customTimeRange');
+        if (this.value === 'custom') {
+            customRange.style.display = 'flex';
+        } else {
+            customRange.style.display = 'none';
+            applyFilters();
+        }
     });
 
     // طباعة التقرير
@@ -245,15 +348,17 @@ else
             if (row.style.display !== 'none' && !row.classList.contains('table-warning')) {
                 var cells = row.querySelectorAll('td');
                 // نتأكد أن الصف يحتوي على بيانات كافية
-                if (cells.length >= 7) {
+                if (cells.length >= 8) {
                     data.push([
                         cells[0].innerText, // Voucher
                         cells[1].innerText, // Company
                         cells[2].innerText, // Date
                         cells[3].innerText, // Total
                         cells[4].innerText, // Type
-                        cells[5].innerText, // Market
-                        cells[6].innerText  // Receipt
+                        cells[5].innerText, // StoreNo
+                        cells[6].innerText, // StoreSerial
+                        cells[7].innerText, // Market
+                        cells[8].innerText  // Receipt
                     ]);
                 }
             }
@@ -265,7 +370,7 @@ else
         }
 
         // إنشاء CSV مع BOM للتوافق مع Excel
-        var csv = '\uFEFF' + 'رقم الفاتورة,اسم الشركة,تاريخ الفاتورة,الإجمالي,نوع الفاتورة,السوق,رقم الوصل\n';
+        var csv = '\uFEFF' + 'رقم الفاتورة,اسم الشركة,تاريخ الفاتورة,الإجمالي,نوع الفاتورة,رقم المستودع,تسلسل مستودع,السوق,رقم الوصل\n';
 
         for (var j = 0; j < data.length; j++) {
             var cleanedRow = [];

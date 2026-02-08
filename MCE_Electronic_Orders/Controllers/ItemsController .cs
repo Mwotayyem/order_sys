@@ -699,7 +699,7 @@ public class ItemsController : Controller
     }
 
     [HttpGet("SearchItems")]
-    public async Task<IActionResult> SearchItems(string searchTerm, string selectedGroup)
+    public async Task<IActionResult> SearchItems(string searchTerm, string selectedGroup, string searchType = "auto")
     {
         var viewModel = new ItemViewModel();
 
@@ -728,7 +728,7 @@ public class ItemsController : Controller
             // البحث العادي (كود أو باركود)
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
-                return await SearchByCodeOrBarcodeOptimized(searchTerm, viewModel);
+                return await SearchByCodeOrBarcodeOptimized(searchTerm, viewModel, searchType);
             }
 
             viewModel.Groups = await GetGroupsAsync();
@@ -809,13 +809,28 @@ public class ItemsController : Controller
         return View("AgreementDetails", agreementViewModel);
     }
 
-    private async Task<IActionResult> SearchByCodeOrBarcodeOptimized(string searchTerm, ItemViewModel viewModel)
+    private async Task<IActionResult> SearchByCodeOrBarcodeOptimized(string searchTerm, ItemViewModel viewModel, string searchType = "auto")
     {
         using (var connection = new OracleConnection(_connectionString))
         {
             await connection.OpenAsync();
 
-            var itemCommand = new OracleCommand(@"
+            // تحديد شرط البحث بناءً على نوع البحث
+            string whereClause;
+            switch (searchType?.ToLower())
+            {
+                case "itemcode":
+                    whereClause = "WHERE A.ITEM_CODE = :searchTerm";
+                    break;
+                case "barcode":
+                    whereClause = "WHERE B.ITEM_BARCODE = :searchTerm";
+                    break;
+                default: // auto
+                    whereClause = "WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm";
+                    break;
+            }
+
+            var itemCommand = new OracleCommand($@"
         SELECT 
             A.ITEM_CODE, 
             A.SHORT_NAME, 
@@ -824,7 +839,7 @@ public class ItemsController : Controller
             B.ITEM_SALE_PRICE
         FROM ITEMS A 
         JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
-        WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm", connection);
+        {whereClause}", connection);
 
             itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
 
