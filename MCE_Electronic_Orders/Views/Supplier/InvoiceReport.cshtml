@@ -130,7 +130,19 @@
                 <tr>
                     <td>@invoice.Voucher</td>
                     <td>@(invoice.CompanyName ?? "-")</td>
-                    <td>@(invoice.EnterDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>
+                        @if (invoice.EnterDate.HasValue)
+                        {
+                            var date = invoice.EnterDate.Value.ToString("dd/MM/yyyy");
+                            var time = invoice.EnterDate.Value.ToString("hh:mm:ss");
+                            var period = invoice.EnterDate.Value.Hour >= 12 ? "مساءً" : "صباحاً";
+                            @($"{date} {time} {period}")
+                        }
+                        else
+                        {
+                            @("-")
+                        }
+                    </td>
                     <td>@(invoice.TotalPrice)</td>
                     <td>@(invoice.InvoiceType ?? "-")</td>
                     <td>@(invoice.StoreNo ?? "-")</td>

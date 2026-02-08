@@ -2262,6 +2262,9 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 ViewBag.Error = ex.Message;
             }
 
+            // الترتيب حسب التاريخ والوقت (الأحدث أولاً)
+            results = results.OrderByDescending(r => r.EnterDate).ToList();
+
             return View(results);
         }
 

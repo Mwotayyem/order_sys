@@ -2192,6 +2192,9 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                             OffPrintDate = offerReader["PRINT_DATE"] == DBNull.Value ? null : Convert.ToDateTime(offerReader["PRINT_DATE"])
                         });
                     }
+
+                    // الترتيب حسب التاريخ (الأحدث أولاً)
+                    viewModel.ItemOffers = viewModel.ItemOffers.OrderByDescending(o => o.OffStDate).ToList();
                 }
             }
         }
