@@ -1595,16 +1595,13 @@ namespace MCE_Electronic_Orders.Controllers
             };
             return View(model);
         }
-
+        // coupons misery
         [HttpPost]
         public async Task<IActionResult> AutoInjectProcess(CharityCardInjectModel model)
         {
             if (!ModelState.IsValid)
-            {
                 return View("AutoInject", model);
-            }
 
-            // Using explicit transaction management
             using (var connection = new OracleConnection(_connectionString))
             {
                 await connection.OpenAsync();
@@ -1619,92 +1616,133 @@ namespace MCE_Electronic_Orders.Controllers
                             return View("AutoInject", model);
                         }
 
-                        // إضافة البادئة الثابتة لرقم الكتاب
-                        // "ش م ن 1/ 28/"
-                        // لاحظ المسافة في النهاية كما طلب المستخدم " 1/ 28/ ن م ش" (Right-to-Left logic, but string is "ش م ن 1/ 28/ ")
                         string bookNo = "ش م ن 1/ 28/ " + bookNoInput;
 
-                        // 1. Clear Temp Table (Use DELETE to stay in transaction, TRUNCATE is DDL and commits)
+                        // 1️⃣ حذف الجدول المؤقت
                         using (var cmd = new OracleCommand("DELETE FROM MCECARD.AUTOINSERTCARD", connection))
                         {
                             cmd.Transaction = transaction;
                             await cmd.ExecuteNonQueryAsync();
                         }
 
-                        // 2. Insert into Temp Table
+                        // 2️⃣ إدخال البيانات (النوع 1 + النوع 2 مع Fallback)
                         string insertTempSql = $@"
-                            INSERT INTO MCECARD.AUTOINSERTCARD
-                            (
-                                CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT, CA_COMPANY, CA_VALID_DT, CA_BARCODE, CA_MARKET_ID, CA_ENTER_DATE, CA_BOOK_NO, CA_BOOK_DATE, CA_POST
-                            )
-                            SELECT
-                                0 AS CA_ID,
-                                ROW_NUMBER() OVER (ORDER BY Q.CA_BARCODE) AS CA_RECID,
-                                SUBSTR(Q.CA_BARCODE, 9, 6) AS CA_SERIAL,
-                                Q.CA_AMOUNT,
-                                SUBSTR(Q.CA_BARCODE, 18, 5) AS CA_COMPANY,
-                                TO_DATE(SUBSTR(Q.CA_BARCODE, 7, 2) || SUBSTR(Q.CA_BARCODE, 5, 2) || SUBSTR(Q.CA_BARCODE, 1, 4), 'DDMMYYYY') AS CA_VALID_DT,
-                                Q.CA_BARCODE,
-                                DECODE(Q.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, Q.BRANCHNO) AS CA_MARKET_ID,
-                                TO_DATE('{model.EnterDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_ENTER_DATE,
-                                '{bookNo}' AS CA_BOOK_NO,
-                                TO_DATE('{model.BookDate:dd/MM/yyyy}', 'DD/MM/YYYY') AS CA_BOOK_DATE,
-                                0 AS CA_POST
-                            FROM
-                            (
-                                -- النوع 1
-                                SELECT
-                                    POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
-                                    TO_NUMBER(SUBSTR(POS.PAYVALUECHECKNUMBER, 15, 3)) AS CA_AMOUNT,
-                                    POS.BRANCHNO
-                                FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
-                                INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
-                                WHERE INFO.AC_TYPE = 1
-                                  AND INFO.AC_CHKINMCEHQ = 1
-                                  AND POS.RECEIPTTYPE = 1
-                                  AND POS.CURDATETIME BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
-                                                          AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
-                                  AND POS.PAYVALUECHECKNUMBER NOT IN (SELECT CA_BARCODE FROM MCECARD.CARDS_MANUAL_CHECK)
-                                
-                                UNION ALL
+INSERT INTO MCECARD.AUTOINSERTCARD
+(
+    CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT,
+    CA_COMPANY, CA_VALID_DT, CA_BARCODE,
+    CA_MARKET_ID, CA_ENTER_DATE,
+    CA_BOOK_NO, CA_BOOK_DATE, CA_POST
+)
+SELECT
+    0 AS CA_ID,
+    ROW_NUMBER() OVER (ORDER BY Q.CA_BARCODE) AS CA_RECID,
+    SUBSTR(Q.CA_BARCODE, 9, 6) AS CA_SERIAL,
+    Q.CA_AMOUNT,
+    SUBSTR(Q.CA_BARCODE, 18, 5) AS CA_COMPANY,
+    TO_DATE(
+        SUBSTR(Q.CA_BARCODE, 7, 2) ||
+        SUBSTR(Q.CA_BARCODE, 5, 2) ||
+        SUBSTR(Q.CA_BARCODE, 1, 4),
+        'DDMMYYYY'
+    ) AS CA_VALID_DT,
+    Q.CA_BARCODE,
+    DECODE(Q.BRANCHNO,2,216,3,202,4,100,7,225,8,132,Q.BRANCHNO) AS CA_MARKET_ID,
+    TO_DATE('{model.EnterDate:dd/MM/yyyy}','DD/MM/YYYY') AS CA_ENTER_DATE,
+    '{bookNo}' AS CA_BOOK_NO,
+    TO_DATE('{model.BookDate:dd/MM/yyyy}','DD/MM/YYYY') AS CA_BOOK_DATE,
+    0 AS CA_POST
+FROM
+(
+    /* النوع 1 : استخدام واحد */
+    SELECT
+        POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
+        TO_NUMBER(SUBSTR(POS.PAYVALUECHECKNUMBER,15,3)) AS CA_AMOUNT,
+        POS.BRANCHNO
+    FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
+    JOIN MARKETSPOS.ARMYCOUPON_INFO INFO
+        ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
+    WHERE INFO.AC_TYPE = 1
+      AND INFO.AC_CHKINMCEHQ = 1
+      AND POS.RECEIPTTYPE = 1
+      AND POS.CURDATETIME BETWEEN
+            TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00','DD/MM/YYYY HH24:MI:SS')
+        AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59','DD/MM/YYYY HH24:MI:SS')
+      AND POS.PAYVALUECHECKNUMBER NOT IN
+          (SELECT CA_BARCODE FROM MCECARD.CARDS_MANUAL_CHECK)
 
-                                -- النوع 2
-                                SELECT
-                                    U.CA_BARCODE,
-                                    U.CURRENT_PERIOD_SALES AS CA_AMOUNT,
-                                    U.BRANCHNO
-                                FROM
-                                (
-                                    SELECT
-                                        POS.PAYVALUECHECKNUMBER AS CA_BARCODE,
-                                        POS.BRANCHNO,
-                                        SUM(
-                                            CASE
-                                                WHEN NVL(POS.NETVALUE, 0) < NVL(POS.PAYVALUECHECK, 0)
-                                                    THEN NVL(POS.NETVALUE, 0)
-                                                ELSE NVL(POS.PAYVALUECHECK, 0)
-                                            END
-                                        ) AS CURRENT_PERIOD_SALES
-                                    FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
-                                    INNER JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = POS.PAYVALUECHECKNUMBER
-                                    WHERE INFO.AC_TYPE = 2
-                                      AND INFO.AC_CHKINMCEHQ = 1
-                                      AND POS.RECEIPTTYPE = 1
-                                      AND POS.CURDATETIME BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00', 'DD/MM/YYYY HH24:MI:SS')
-                                                              AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59', 'DD/MM/YYYY HH24:MI:SS')
-                                    GROUP BY POS.PAYVALUECHECKNUMBER, POS.BRANCHNO
-                                ) U
-                                WHERE U.CURRENT_PERIOD_SALES > 0
-                                AND NOT EXISTS (
-                                    SELECT 1 
-                                    FROM MCECARD.CARDS_MANUAL_CHECK CHK
-                                    WHERE CHK.CA_BARCODE = U.CA_BARCODE
-                                    AND CHK.CA_MARKET_ID = DECODE(U.BRANCHNO, 2, 216, 3, 202, 4, 100, 7, 225, 8, 132, U.BRANCHNO)
-                                    AND CHK.CA_ENTER_DATE BETWEEN TO_DATE('{model.SearchFromDate:dd/MM/yyyy}', 'DD/MM/YYYY')
-                                                              AND TO_DATE('{model.SearchToDate:dd/MM/yyyy}', 'DD/MM/YYYY')
-                                )
-                            ) Q
-                            ORDER BY Q.CA_BARCODE";
+    UNION ALL
+
+    /* النوع 2 : متعدد الاستخدام (LOG + POS Fallback) */
+    SELECT
+        R.CA_BARCODE,
+        R.CA_AMOUNT,
+        R.BRANCHNO
+    FROM
+    (
+        /* LOG */
+        SELECT
+            L.coupon_barcode AS CA_BARCODE,
+            SUM(L.used_amount) AS CA_AMOUNT,
+            P.branchno
+        FROM
+        (
+            SELECT
+                COALESCE(new_ac_id, old_ac_id) AS coupon_barcode,
+                (NVL(old_ac_balance,0) - NVL(new_ac_balance,0)) AS used_amount,
+                op_date
+            FROM MARKETSPOS.ARMYCOUPON_INFO_LOG
+            WHERE NVL(old_ac_balance,0) > NVL(new_ac_balance,0)
+        ) L
+        JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT P
+            ON P.payvaluechecknumber = L.coupon_barcode
+           AND L.op_date BETWEEN
+               P.curdatetime - INTERVAL '400' SECOND
+           AND P.curdatetime + INTERVAL '400' SECOND
+        JOIN MARKETSPOS.ARMYCOUPON_INFO I
+            ON I.ac_id = L.coupon_barcode
+        WHERE I.ac_type = 2
+          AND I.ac_chkinmcehq = 1
+          AND P.receipttype = 1
+          AND P.curdatetime BETWEEN
+                TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00','DD/MM/YYYY HH24:MI:SS')
+            AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59','DD/MM/YYYY HH24:MI:SS')
+        GROUP BY L.coupon_barcode, P.branchno
+
+        UNION ALL
+
+        /* POS Fallback */
+        SELECT
+            POS.payvaluechecknumber AS CA_BARCODE,
+            SUM(
+                CASE
+                    WHEN NVL(POS.netvalue,0) < NVL(POS.payvaluecheck,0)
+                    THEN NVL(POS.netvalue,0)
+                    ELSE NVL(POS.payvaluecheck,0)
+                END
+            ) AS CA_AMOUNT,
+            POS.branchno
+        FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT POS
+        JOIN MARKETSPOS.ARMYCOUPON_INFO INFO
+            ON INFO.ac_id = POS.payvaluechecknumber
+        WHERE INFO.ac_type = 2
+          AND INFO.ac_chkinmcehq = 1
+          AND POS.receipttype = 1
+          AND POS.curdatetime BETWEEN
+                TO_DATE('{model.SearchFromDate:dd/MM/yyyy} 00:00:00','DD/MM/YYYY HH24:MI:SS')
+            AND TO_DATE('{model.SearchToDate:dd/MM/yyyy} 23:59:59','DD/MM/YYYY HH24:MI:SS')
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM MARKETSPOS.ARMYCOUPON_INFO_LOG L
+              WHERE COALESCE(L.new_ac_id,L.old_ac_id) = POS.payvaluechecknumber
+                AND NVL(L.old_ac_balance,0) > NVL(L.new_ac_balance,0)
+          )
+        GROUP BY POS.payvaluechecknumber, POS.branchno
+    ) R
+    WHERE R.CA_AMOUNT > 0
+) Q
+ORDER BY Q.CA_BARCODE";
 
                         using (var cmd = new OracleCommand(insertTempSql, connection))
                         {
@@ -1712,13 +1750,12 @@ namespace MCE_Electronic_Orders.Controllers
                             await cmd.ExecuteNonQueryAsync();
                         }
 
-                        // 3. Check Count
-                        int tempCount = 0;
-                        using (var cmd = new OracleCommand("SELECT COUNT(CA_RECID) FROM MCECARD.AUTOINSERTCARD", connection))
+                        // 3️⃣ التحقق من وجود بيانات
+                        int tempCount;
+                        using (var cmd = new OracleCommand("SELECT COUNT(*) FROM MCECARD.AUTOINSERTCARD", connection))
                         {
                             cmd.Transaction = transaction;
-                            var result = await cmd.ExecuteScalarAsync();
-                            tempCount = result != null ? Convert.ToInt32(result) : 0;
+                            tempCount = Convert.ToInt32(await cmd.ExecuteScalarAsync());
                         }
 
                         if (tempCount == 0)
@@ -1728,55 +1765,128 @@ namespace MCE_Electronic_Orders.Controllers
                             return View("AutoInject", model);
                         }
 
-                        // 4. Get Max ID
-                        long maxId = 0;
-                        using (var cmd = new OracleCommand("SELECT NVL(MAX(CA_ID), 0) FROM MCECARD.CARDS_MANUAL_CHECK", connection))
+                        // 4️⃣ Max ID
+                        long maxId;
+                        using (var cmd = new OracleCommand(
+                            "SELECT NVL(MAX(CA_ID),0) FROM MCECARD.CARDS_MANUAL_CHECK",
+                            connection))
                         {
                             cmd.Transaction = transaction;
-                            var result = await cmd.ExecuteScalarAsync();
-                            maxId = result != null ? Convert.ToInt64(result) : 0;
+                            maxId = Convert.ToInt64(await cmd.ExecuteScalarAsync());
                         }
 
-                        // 5. Insert into Main Table
+                        // 5️⃣ إدخال الجدول النهائي
                         string insertMainSql = $@"
-                            INSERT INTO MCECARD.CARDS_MANUAL_CHECK (CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT, CA_COMPANY, CA_VALID_DT, CA_BARCODE, CA_MARKET_ID, CA_ENTER_DATE, CA_BOOK_NO, CA_BOOK_DATE, CA_POST)
-                            SELECT {maxId} + CA_RECID, CA_RECID, CA_SERIAL, CA_AMOUNT, CA_COMPANY, CA_VALID_DT, CA_BARCODE, CA_MARKET_ID, CA_ENTER_DATE, CA_BOOK_NO, CA_BOOK_DATE, CA_POST
-                            FROM MCECARD.AUTOINSERTCARD
-                            ORDER BY CA_RECID";
-                        
+INSERT INTO MCECARD.CARDS_MANUAL_CHECK
+(
+    CA_ID, CA_RECID, CA_SERIAL, CA_AMOUNT,
+    CA_COMPANY, CA_VALID_DT, CA_BARCODE,
+    CA_MARKET_ID, CA_ENTER_DATE,
+    CA_BOOK_NO, CA_BOOK_DATE, CA_POST
+)
+SELECT
+    {maxId} + CA_RECID,
+    CA_RECID, CA_SERIAL, CA_AMOUNT,
+    CA_COMPANY, CA_VALID_DT, CA_BARCODE,
+    CA_MARKET_ID, CA_ENTER_DATE,
+    CA_BOOK_NO, CA_BOOK_DATE, CA_POST
+FROM MCECARD.AUTOINSERTCARD
+ORDER BY CA_RECID";
+
                         using (var cmd = new OracleCommand(insertMainSql, connection))
                         {
                             cmd.Transaction = transaction;
                             await cmd.ExecuteNonQueryAsync();
                         }
 
-                        // 6. Verify Insert (Optional step, but kept for logic consistency)
-                        // Note: Depending on isolation level, we might read our own writes here.
-                        
-                        // 7. Update AC_CHKINMCEHQ
+                        // 6️⃣ تحديث حالة الكوبونات
                         string updateInfoSql = @"
-                            UPDATE MARKETSPOS.ARMYCOUPON_INFO INFO
-                            SET AC_CHKINMCEHQ = 0
-                            WHERE AC_CHKINMCEHQ = 1
-                            AND EXISTS (
-                                SELECT 1 FROM MCECARD.AUTOINSERTCARD AUTO
-                                WHERE AUTO.CA_BARCODE = INFO.AC_ID
-                            )
-                            AND (
-                                (INFO.AC_TYPE = 1)
-                                OR (INFO.AC_TYPE = 2 AND INFO.AC_BALANCE = 0)
-                            )";
-                        
+UPDATE MARKETSPOS.ARMYCOUPON_INFO INFO
+SET AC_CHKINMCEHQ = 0
+WHERE AC_CHKINMCEHQ = 1
+  AND EXISTS (
+      SELECT 1 FROM MCECARD.AUTOINSERTCARD A
+      WHERE A.CA_BARCODE = INFO.AC_ID
+  )
+  AND (INFO.AC_TYPE = 1 OR (INFO.AC_TYPE = 2 AND INFO.AC_BALANCE = 0))";
+
                         using (var cmd = new OracleCommand(updateInfoSql, connection))
                         {
                             cmd.Transaction = transaction;
                             await cmd.ExecuteNonQueryAsync();
                         }
 
-                        // Commit Transaction
+                        // ✅ حساب عدد الكوبونات من كل نوع
+                        int type1Count = 0;
+                        int type2LogCount = 0;
+                        int type2PosCount = 0;
+
+                        // عدد النوع 1
+                        string countType1Sql = @"
+SELECT COUNT(DISTINCT A.CA_BARCODE)
+FROM MCECARD.AUTOINSERTCARD A
+JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = A.CA_BARCODE
+WHERE INFO.AC_TYPE = 1";
+
+                        using (var cmd = new OracleCommand(countType1Sql, connection))
+                        {
+                            cmd.Transaction = transaction;
+                            type1Count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                        }
+
+                        // عدد النوع 2 من LOG
+                        string countType2LogSql = @"
+SELECT COUNT(DISTINCT A.CA_BARCODE)
+FROM MCECARD.AUTOINSERTCARD A
+JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = A.CA_BARCODE
+WHERE INFO.AC_TYPE = 2
+  AND EXISTS (
+      SELECT 1 
+      FROM MARKETSPOS.ARMYCOUPON_INFO_LOG L
+      WHERE COALESCE(L.new_ac_id, L.old_ac_id) = A.CA_BARCODE
+        AND NVL(L.old_ac_balance, 0) > NVL(L.new_ac_balance, 0)
+  )";
+
+                        using (var cmd = new OracleCommand(countType2LogSql, connection))
+                        {
+                            cmd.Transaction = transaction;
+                            type2LogCount = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                        }
+
+                        // عدد النوع 2 من POS (Fallback)
+                        string countType2PosSql = @"
+SELECT COUNT(DISTINCT A.CA_BARCODE)
+FROM MCECARD.AUTOINSERTCARD A
+JOIN MARKETSPOS.ARMYCOUPON_INFO INFO ON INFO.AC_ID = A.CA_BARCODE
+WHERE INFO.AC_TYPE = 2
+  AND NOT EXISTS (
+      SELECT 1 
+      FROM MARKETSPOS.ARMYCOUPON_INFO_LOG L
+      WHERE COALESCE(L.new_ac_id, L.old_ac_id) = A.CA_BARCODE
+        AND NVL(L.old_ac_balance, 0) > NVL(L.new_ac_balance, 0)
+  )";
+
+                        using (var cmd = new OracleCommand(countType2PosSql, connection))
+                        {
+                            cmd.Transaction = transaction;
+                            type2PosCount = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                        }
+
                         transaction.Commit();
 
-                        model.Message = $"تمت العملية بنجاح. عدد السجلات التي تم تخزينها: {tempCount}";
+                        // رسالة النجاح مع التفاصيل
+                        int totalCount = type1Count + type2LogCount + type2PosCount;
+                        model.Message = $"تمت العملية بنجاح ✅\n\n" +
+                                        $"📊 إجمالي الكوبونات المسحوبة: {totalCount}\n" +
+                                        $"├─ النوع 1 (استخدام واحد): {type1Count}\n" +
+                                        $"├─ النوع 2 من LOG: {type2LogCount}\n" +
+                                        $"└─ النوع 2 من POS (Fallback): {type2PosCount}\n";
+
+                        if (type2PosCount > 0)
+                        {
+                            model.Message += "\n⚠ تنبيه: تم احتساب بعض الكوبونات متعددة الاستخدام من POS لعدم وجود LOG.";
+                        }
+
                         model.IsSuccess = true;
                     }
                     catch (Exception ex)
@@ -1784,14 +1894,13 @@ namespace MCE_Electronic_Orders.Controllers
                         transaction.Rollback();
                         model.Message = $"حدث خطأ وتم التراجع عن العملية: {ex.Message}";
                         model.IsSuccess = false;
-                        _logger.LogError(ex, "Error in AutoInjectProcess with Rollback");
+                        _logger.LogError(ex, "AutoInjectProcess Error");
                     }
                 }
             }
-                
-            return View("AutoInject", model);
-        } 
 
+            return View("AutoInject", model);
+        }
         public async Task<IActionResult> AutoInjectReports(string bookNo, DateTime bookDate)
         {
             string monthYear = bookDate.ToString("MM/yyyy");
