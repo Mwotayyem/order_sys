@@ -212,6 +212,13 @@
                     return;
                 }
 
+                // استخدام اللودر العام
+                if (typeof showLoader === 'function') {
+                    showLoader();
+                } else {
+                    $('#global-loader').show(); // Fallback
+                }
+
                 var form = $('<form>', {
                     action: '@Url.Action("ExportToExcel", "OfferItemSalesAnalysis")',
                     method: 'POST'
@@ -219,7 +226,6 @@
 
                 form.append($('<input>', { type: 'hidden', name: 'Year', value: $('#Year').val() }));
                 
-                // Append each branch no
                 selectedBranches.forEach(function(val) {
                     form.append($('<input>', { type: 'hidden', name: 'BranchNos', value: val }));
                 });
@@ -233,7 +239,37 @@
                 $('body').append(form);
                 form.submit();
                 form.remove();
+
+                // مراقبة الكوكيز لمعرفة متى ينتهي التنزيل
+                var downloadTimer = setInterval(function() {
+                    var token = getCookie("OfferItemSalesDownloadToken");
+                    if (token === "done") {
+                        clearInterval(downloadTimer);
+                        deleteCookie("OfferItemSalesDownloadToken");
+                        if (typeof hideLoader === 'function') {
+                            hideLoader();
+                        } else {
+                            $('#global-loader').hide();
+                        }
+                    }
+                }, 1000);
             });
+
+            // دالتان لمساعدة التعامل مع الكوكيز
+            function getCookie(name) {
+                var nameEQ = name + "=";
+                var ca = document.cookie.split(';');
+                for (var i = 0; i < ca.length; i++) {
+                    var c = ca[i];
+                    while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                    if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+                }
+                return null;
+            }
+
+            function deleteCookie(name) {
+                document.cookie = name + '=; Max-Age=-99999999; path=/;';
+            }
         });
     </script>
 }
