@@ -15,27 +15,27 @@
                     <label>السنة</label>
                     <input type="number" class="form-control" asp-for="Year" required />
                 </div>
-                <div class="col-md-5 form-group">
+                <div class="col-md-3 form-group">
                     <label class="d-block">الأسواق</label>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary dropdown-toggle w-100 text-right d-flex justify-content-between align-items-center" type="button" id="marketDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            <span id="selectedMarketsLabel">اختر الفروع...</span>
+                            <span id="selectedMarketsLabel">اختر السوق...</span>
                         </button>
                         <div class="dropdown-menu w-100 p-3" aria-labelledby="marketDropdown" style="max-height: 400px; overflow-y: auto;">
                             <div class="mb-2">
                                 <input type="text" id="marketSearch" class="form-control form-control-sm" placeholder="بحث عن سوق..." autocomplete="off">
                             </div>
-                            <div class="custom-control custom-checkbox mb-2">
-                                <input type="checkbox" class="custom-control-input" id="chkSelectAll">
-                                <label class="custom-control-label font-weight-bold" for="chkSelectAll">اختيار الكل</label>
+                            <div class="mb-2" style="display: flex; align-items: center; padding: 5px 10px; background-color: #f8f9fa; border-radius: 4px;">
+                                <input type="checkbox" id="chkSelectAll" style="margin-left: 10px;">
+                                <label for="chkSelectAll" style="margin: 0; font-weight: bold; cursor: pointer;">اختيار الكل</label>
                             </div>
                             <div class="dropdown-divider"></div>
                             <div id="marketCheckboxes">
                                 @foreach (var market in Model.Markets)
                                 {
-                                    <div class="custom-control custom-checkbox mb-1">
-                                        <input type="checkbox" class="custom-control-input market-chk" id="market_@market.Value" value="@market.Value" data-text="@market.Text">
-                                        <label class="custom-control-label w-100" for="market_@market.Value">@market.Text</label>
+                                    <div class="mb-1" style="display: flex; align-items: center; padding: 5px 10px; border-radius: 4px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#f0f0f0'" onmouseout="this.style.backgroundColor='transparent'">
+                                        <input type="checkbox" class="market-chk" id="market_@market.Value" value="@market.Value" data-text="@market.Text" style="margin-left: 10px;">
+                                        <label for="market_@market.Value" style="margin: 0; cursor: pointer; flex: 1;">@market.Text</label>
                                     </div>
                                 }
                             </div>
@@ -43,20 +43,47 @@
                     </div>
                 </div>
                 <div class="col-md-3 form-group">
+                    <label class="d-block">الشركات</label>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-right d-flex justify-content-between align-items-center" type="button" id="companyDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <span id="selectedCompaniesLabel">اختر الشركات...</span>
+                        </button>
+                        <div class="dropdown-menu w-100 p-3" aria-labelledby="companyDropdown" style="max-height: 400px; overflow-y: auto;">
+                            <div class="mb-2">
+                                <input type="text" id="companySearch" class="form-control form-control-sm" placeholder="بحث عن شركة..." autocomplete="off">
+                            </div>
+                            <div class="mb-2" style="display: flex; align-items: center; padding: 5px 10px; background-color: #f8f9fa; border-radius: 4px;">
+                                <input type="checkbox" id="chkSelectAllCompanies" style="margin-left: 10px;">
+                                <label for="chkSelectAllCompanies" style="margin: 0; font-weight: bold; cursor: pointer;">اختيار الكل</label>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div id="companyCheckboxes">
+                                @foreach (var company in Model.Companies)
+                                {
+                                    <div class="mb-1" style="display: flex; align-items: center; padding: 5px 10px; border-radius: 4px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='#f0f0f0'" onmouseout="this.style.backgroundColor='transparent'">
+                                        <input type="checkbox" class="company-chk" id="company_@company.Value" value="@company.Value" data-text="@company.Text" style="margin-left: 10px;">
+                                        <label for="company_@company.Value" style="margin: 0; cursor: pointer; flex: 1;">@company.Text</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2 form-group">
                     <label>من تاريخ</label>
                     <input type="text" class="form-control datepicker" asp-for="FromDate" required autocomplete="off" />
                 </div>
-                <div class="col-md-3 form-group">
+                <div class="col-md-2 form-group">
                     <label>إلى تاريخ</label>
                     <input type="text" class="form-control datepicker" asp-for="ToDate" required autocomplete="off" />
                 </div>
-                <div class="col-md-3 form-group">
+            </div>
+            <div class="row align-items-center">
+                <div class="col-md-2 form-group">
                     <label>رقم العرض (اختياري)</label>
                     <input type="number" class="form-control" asp-for="OfferId" placeholder="الكل" />
                     <input type="hidden" asp-for="CompanyId" />
                 </div>
-            </div>
-            <div class="row align-items-center mt-2">
                  <div class="col-md-6 form-group">
                     <label class="d-block">نوع التقرير</label>
                     <div class="form-check form-check-inline">
@@ -131,7 +158,15 @@
             // البحث في قائمة الأسواق
             $('#marketSearch').on('keyup', function() {
                 var value = $(this).val().toLowerCase();
-                $("#marketCheckboxes .custom-control").filter(function() {
+                $("#marketCheckboxes > div").filter(function() {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            // البحث في قائمة الشركات
+            $('#companySearch').on('keyup', function() {
+                var value = $(this).val().toLowerCase();
+                $("#companyCheckboxes > div").filter(function() {
                     $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
                 });
             });
@@ -150,17 +185,44 @@
                 }
             }
 
-             // اختيار الكل (للعناصر الظاهرة فقط)
+            function updateSelectedCompaniesLabel() {
+                var checked = $('.company-chk:checked');
+                if (checked.length === 0) {
+                    $('#selectedCompaniesLabel').text('اختر الشركات...');
+                } else if (checked.length === $('.company-chk').length) {
+                    $('#selectedCompaniesLabel').text('تم اختيار الكل');
+                } else if (checked.length <= 2) {
+                    var labels = checked.map(function() { return $(this).data('text'); }).get();
+                    $('#selectedCompaniesLabel').text(labels.join('، '));
+                } else {
+                    $('#selectedCompaniesLabel').text('تم اختيار ' + checked.length + ' شركات');
+                }
+            }
+
+             // اختيار الكل للأسواق (للعناصر الظاهرة فقط)
             $('#chkSelectAll').change(function() {
                 $('.market-chk:visible').prop('checked', $(this).prop('checked'));
                 updateSelectedLabel();
             });
 
-            // تحديث حالة "تحديد الكل" عند تغيير أي مربع اختيار فردي
+            // اختيار الكل للشركات (للعناصر الظاهرة فقط)
+            $('#chkSelectAllCompanies').change(function() {
+                $('.company-chk:visible').prop('checked', $(this).prop('checked'));
+                updateSelectedCompaniesLabel();
+            });
+
+            // تحديث حالة "تحديد الكل" عند تغيير أي مربع اختيار فردي للأسواق
             $(document).on('change', '.market-chk', function() {
                 var allChecked = $('.market-chk:checked').length === $('.market-chk').length;
                 $('#chkSelectAll').prop('checked', allChecked);
                 updateSelectedLabel();
+            });
+
+            // تحديث حالة "تحديد الكل" عند تغيير أي مربع اختيار فردي للشركات
+            $(document).on('change', '.company-chk', function() {
+                var allChecked = $('.company-chk:checked').length === $('.company-chk').length;
+                $('#chkSelectAllCompanies').prop('checked', allChecked);
+                updateSelectedCompaniesLabel();
             });
 
             // إعادة تعيين CompanyId عند تغيير نوع التقرير يدوياً
@@ -171,6 +233,7 @@
             // زر البحث
             $('#btnSearch').click(function () {
                 var selectedBranches = $('.market-chk:checked').map(function() { return parseInt($(this).val()); }).get();
+                var selectedCompanies = $('.company-chk:checked').map(function() { return parseInt($(this).val()); }).get();
                 
                 if (selectedBranches.length === 0) {
                     alert('الرجاء اختيار فرع واحد على الأقل');
@@ -180,6 +243,7 @@
                 var data = {
                     Year: parseInt($('#Year').val()),
                     BranchNos: selectedBranches,
+                    CompanyNos: selectedCompanies,
                     FromDate: $('#FromDate').val(),
                     ToDate: $('#ToDate').val(),
                     OfferId: $('#OfferId').val() ? parseInt($('#OfferId').val()) : null,
@@ -206,6 +270,7 @@
             // زر التصدير
             $('#btnExport').click(function () {
                 var selectedBranches = $('.market-chk:checked').map(function() { return $(this).val(); }).get();
+                var selectedCompanies = $('.company-chk:checked').map(function() { return $(this).val(); }).get();
                 
                 if (selectedBranches.length === 0) {
                     alert('الرجاء اختيار فرع واحد على الأقل');
@@ -228,6 +293,10 @@
                 
                 selectedBranches.forEach(function(val) {
                     form.append($('<input>', { type: 'hidden', name: 'BranchNos', value: val }));
+                });
+
+                selectedCompanies.forEach(function(val) {
+                    form.append($('<input>', { type: 'hidden', name: 'CompanyNos', value: val }));
                 });
 
                 form.append($('<input>', { type: 'hidden', name: 'FromDate', value: $('#FromDate').val() }));

@@ -27,15 +27,53 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var marketHelper = new MarketHelper(_connectionString, _logger);
             var markets = await marketHelper.GetMarketsAsync();
+            var companies = await GetCompaniesAsync();
 
             var model = new OfferItemSalesAnalysisSearchModel
             {
                 Year = DateTime.Now.Year,
                 FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy"),
                 ToDate = DateTime.Now.ToString("dd/MM/yyyy"),
-                Markets = markets
+                Markets = markets,
+                Companies = companies
             };
             return View(model);
+        }
+
+        private async Task<List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> GetCompaniesAsync()
+        {
+            var companies = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+            
+            try
+            {
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+                    var cmd = new OracleCommand(@"
+                        SELECT COMP_CODE, COMP_NAME 
+                        FROM COMMDIV.COMPANIES 
+                        WHERE COMP_STATUS = 1 
+                        ORDER BY COMP_NAME", conn);
+                    
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            companies.Add(new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                            {
+                                Value = reader["COMP_CODE"].ToString(),
+                                Text = reader["COMP_NAME"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving companies");
+            }
+            
+            return companies;
         }
 
         [HttpPost]
@@ -50,6 +88,12 @@ namespace MCE_Electronic_Orders.Controllers
                 if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
                 {
                     rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+                }
+
+                // Apply multi-select company filter
+                if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+                {
+                    rawItems = rawItems.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
                 }
 
                 // Aggregate Items into Offers
@@ -343,6 +387,12 @@ namespace MCE_Electronic_Orders.Controllers
             if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
             {
                 results = results.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+            }
+
+            // Apply multi-select company filter
+            if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+            {
+                results = results.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
             }
 
             try
