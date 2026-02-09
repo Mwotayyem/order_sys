@@ -1,0 +1,225 @@
+@model MCE_Electronic_Orders.Models.EmpPunchesSearchModel
+@{
+    ViewData["Title"] = "سجلات دوام الموظفين (طلبات)";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link rel="stylesheet" href="~/css/jquery-ui.min.css" />
+<link rel="stylesheet" href="~/css/jquery.dataTables.min.css" />
+<link rel="stylesheet" href="~/js/Searchable_DDL/select2.css" />
+
+<style>
+    /* Premium Button Styling */
+    .btn-premium-excel {
+        background: linear-gradient(135deg, #1d6f42 0%, #28a745 100%);
+        border: none;
+        color: white;
+        font-weight: bold;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-premium-excel:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        color: white;
+        background: linear-gradient(135deg, #218838 0%, #2ecc71 100%);
+    }
+
+    .btn-premium-excel:active {
+        transform: translateY(1px);
+    }
+
+    /* Pulse Animation for the Icon */
+    .pulse-icon {
+        animation: pulse-green 2s infinite;
+        display: inline-block;
+    }
+
+    @@keyframes pulse-green {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+    }
+
+    /* Export Overlay Animation */
+    #exportOverlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.9);
+        z-index: 10000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+    }
+
+    .excel-icon-animate {
+        font-size: 80px;
+        color: #1d6f42;
+        margin-bottom: 20px;
+        animation: bounceIn 1s infinite alternate;
+    }
+
+    @@keyframes bounceIn {
+        from { transform: translateY(0); opacity: 0.8; }
+        to { transform: translateY(-20px); opacity: 1; }
+    }
+</style>
+
+<div id="exportOverlay">
+    <div class="excel-icon-animate">
+        <i class="fas fa-file-excel"></i>
+    </div>
+    <h3 class="text-success font-weight-bold">جاري التصدير إلى إكسل...</h3>
+    <p class="text-muted">يرجى الانتظار قليلاً</p>
+</div>
+
+<div class="card">
+    <div class="card-header bg-info text-white">
+        <h4 class="mb-0"><i class="fas fa-fingerprint"></i> سجلات دوام الموظفين (طلبات)</h4>
+    </div>
+    <div class="card-body">
+        <form id="searchForm">
+            <div class="row align-items-end">
+                <div class="col-md-3 form-group">
+                    <label>من تاريخ</label>
+                    <input type="text" class="form-control datepicker" asp-for="FromDate" required autocomplete="off" />
+                </div>
+                <div class="col-md-3 form-group">
+                    <label>إلى تاريخ</label>
+                    <input type="text" class="form-control datepicker" asp-for="ToDate" required autocomplete="off" />
+                </div>
+                <div class="col-md-2 form-group">
+                    <button type="button" id="btnSearch" class="btn btn-info w-100 font-weight-bold">
+                        <i class="fas fa-search"></i> عرض البيانات
+                    </button>
+                </div>
+                <div class="col-md-2 form-group">
+                    <button type="button" id="btnExportPremium" class="btn btn-premium-excel w-100">
+                        <i class="fas fa-file-excel pulse-icon"></i> تصدير إكسل
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        <div id="resultsContainer">
+            <div class="alert alert-info text-center">
+                الرجاء اختيار الفترة والضغط على زر عرض البيانات
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/jquery-ui.min.js"></script>
+    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script src="~/js/dataTables.bootstrap.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // تهيئة منتقي التاريخ
+            if ($.datepicker) {
+                $.datepicker.regional['ar'] = {
+                    closeText: "إغلاق",
+                    prevText: "&#x3C;السابق",
+                    nextText: "التالي&#x3E;",
+                    currentText: "اليوم",
+                    monthNames: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    monthNamesShort: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+                    dayNames: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+                    dayNamesShort: ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"],
+                    dayNamesMin: ["ح", "ن", "ث", "ر", "خ", "ج", "س"],
+                    weekHeader: "أسبوع",
+                    dateFormat: "dd/mm/yy",
+                    firstDay: 6,
+                    isRTL: true,
+                    showMonthAfterYear: false,
+                    yearSuffix: ""
+                };
+                $.datepicker.setDefaults($.datepicker.regional['ar']);
+                
+                $('.datepicker').datepicker({
+                    dateFormat: 'dd/mm/yy',
+                    changeMonth: true,
+                    changeYear: true
+                });
+            }
+
+            $('#btnSearch').click(function () {
+                var data = {
+                    FromDate: $('#FromDate').val(),
+                    ToDate: $('#ToDate').val()
+                };
+
+                if (!data.FromDate || !data.ToDate) {
+                    alert('الرجاء اختيار التاريخ');
+                    return;
+                }
+
+                console.log("Sending data:", data);
+
+                $('#resultsContainer').html('<div class="text-center p-5"><i class="fas fa-spinner fa-spin fa-3x text-info"></i><br><br>جاري جلب البيانات...</div>');
+
+                $.ajax({
+                    url: '@Url.Action("GetReportData", "EmpPunches")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data),
+                    success: function (response) {
+                        console.log("Response received successfully");
+                        $('#resultsContainer').html(response);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("AJAX Error:", status, error);
+                        console.error("Response Text:", xhr.responseText);
+                        $('#resultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء جلب البيانات: ' + (xhr.responseText || error) + '</div>');
+                    }
+                });
+            });
+
+            // تصدير إكسل احترافي
+            $('#btnExportPremium').click(function () {
+                var fromDate = $('#FromDate').val();
+                var toDate = $('#ToDate').val();
+
+                if (!fromDate || !toDate) {
+                    alert('الرجاء اختيار التاريخ');
+                    return;
+                }
+
+                $('#exportOverlay').css('display', 'flex').hide().fadeIn();
+
+                var form = $('<form>', {
+                    action: '@Url.Action("ExportToExcel", "EmpPunches")',
+                    method: 'POST'
+                });
+
+                form.append($('<input>', { type: 'hidden', name: 'FromDate', value: fromDate }));
+                form.append($('<input>', { type: 'hidden', name: 'ToDate', value: toDate }));
+
+                // إضافة التوكن الخاص بالحماية
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                if (token) {
+                    form.append($('<input>', { type: 'hidden', name: '__RequestVerificationToken', value: token }));
+                }
+
+                $('body').append(form);
+                form.submit();
+                form.remove();
+
+                // إخفاء الأوفرلاي بعد فترة قصيرة (تقريبية لبدء التحميل)
+                setTimeout(function() {
+                    $('#exportOverlay').fadeOut();
+                }, 3000);
+            });
+        });
+    </script>
+}

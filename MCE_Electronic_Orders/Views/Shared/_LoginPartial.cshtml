@@ -779,6 +779,11 @@
                                         <a class="dropdown-item" asp-controller="POSItemsSalesReport" asp-action="Index">المواد الأكثر مبيعاً</a>
                                     }
 
+                                    <!-- سجلات دوام الموظفين -->
+                                    @if (User.IsInRole("emp_punches_report") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="EmpPunches" asp-action="Index">سجلات دوام موظفين طلبات</a>
+                                    }
 
                                 </div>
                             </li>

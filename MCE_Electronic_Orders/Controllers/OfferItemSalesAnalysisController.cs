@@ -199,7 +199,18 @@ namespace MCE_Electronic_Orders.Controllers
                     command.CommandType = CommandType.StoredProcedure;
                     command.BindByName = true;
                     command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
-                    command.Parameters.Add("P_BRANCH", OracleDbType.Int32).Value = searchModel.BranchNo;
+                    
+                    string branchList = null;
+                    if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
+                    {
+                        branchList = string.Join(",", searchModel.BranchNos);
+                    }
+                    else if (searchModel.BranchNo.HasValue)
+                    {
+                        branchList = searchModel.BranchNo.Value.ToString();
+                    }
+
+                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = (object)branchList ?? DBNull.Value;
                     command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
                     command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
                     command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
@@ -327,61 +338,109 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
             
-            // Note: If you want Excel to show Aggregated offers, you need to aggregate here too.
-            // For now, I will export the Raw Items as that seems more useful for "One Procedure" approach?
-            // Or I should replicate aggregation.
-            // Let's stick to simple raw list for now unless user asks otherwise. 
-            // Actually, usually user expects what they see on screen.
-            // But let's export raw data for flexibility if we use "Everything" procedure.
+            var rawItems = await FetchDataFromSp(searchModel);
             
-            var results = await FetchDataFromSp(searchModel);
+            if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
+            {
+                rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+            }
+
+            // 1. Aggregate Items into Offers (Group by OfferId and Market)
+            var aggregatedOffers = rawItems
+                .GroupBy(x => new { x.OfferId, x.BranchNo })
+                .Select(g => 
+                {
+                    var first = g.First();
+                    return new 
+                    {
+                        MarketName = first.MarketName,
+                        OfferId = first.OfferId,
+                        Quantity = g.Sum(i => i.Quantity),
+                        ReturnValue = g.Sum(i => i.ReturnValue),
+                        CompanyShare = g.Sum(i => i.CompanyShare),
+                        MceShare = g.Sum(i => i.MceShare)
+                    };
+                }).ToList();
+
+            // 2. Aggregate into Market Summary (The requested "تجميعي لكل سوق")
+            var marketSummary = aggregatedOffers
+                .GroupBy(x => x.MarketName)
+                .Select(g => new 
+                {
+                    MarketName = g.Key,
+                    OfferCount = g.Count(),
+                    TotalQuantity = g.Sum(x => x.Quantity),
+                    TotalReturn = g.Sum(x => x.ReturnValue),
+                    TotalCompanyShare = g.Sum(x => x.CompanyShare),
+                    TotalMceShare = g.Sum(x => x.MceShare)
+                })
+                .OrderBy(m => m.MarketName)
+                .ToList();
             
             try
             {
-                 using (var workbook = new ClosedXML.Excel.XLWorkbook())
+                using (var workbook = new ClosedXML.Excel.XLWorkbook())
                 {
-                    var worksheet = workbook.Worksheets.Add("SalesAnalysis");
-                    
+                    var worksheet = workbook.Worksheets.Add("ملخص الأسواق");
+                    worksheet.RightToLeft = true;
+
+                    // Styles
+                    var headerRow = worksheet.Row(1);
+                    headerRow.Style.Font.Bold = true;
+                    headerRow.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#17a2b8");
+                    headerRow.Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
+                    headerRow.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+
                     int col = 1;
-                    worksheet.Cell(1, col++).Value = "السوق";
-                    worksheet.Cell(1, col++).Value = "رقم العرض";
-                    worksheet.Cell(1, col++).Value = "وصف العرض";
-                    worksheet.Cell(1, col++).Value = "رقم المادة";
-                    worksheet.Cell(1, col++).Value = "اسم المادة";
-                    worksheet.Cell(1, col++).Value = "السعر";
-                    worksheet.Cell(1, col++).Value = "الشركة";
-                    worksheet.Cell(1, col++).Value = "الكمية";
-                    worksheet.Cell(1, col++).Value = "المرتجع";
+                    worksheet.Cell(1, col++).Value = "اسم السوق";
+                    worksheet.Cell(1, col++).Value = "عدد العروض";
+                    worksheet.Cell(1, col++).Value = "إجمالي الكمية";
+                    worksheet.Cell(1, col++).Value = "قيمة المرتجع (الربح)";
                     worksheet.Cell(1, col++).Value = "حصة الشركة";
                     worksheet.Cell(1, col++).Value = "حصة المؤسسة";
-                    worksheet.Cell(1, col++).Value = "بداية العرض";
-                    worksheet.Cell(1, col++).Value = "نهاية العرض";
 
-                    int row = 2;
-                    foreach (var item in results)
+                    int rowIdx = 2;
+                    foreach (var item in marketSummary)
                     {
                         col = 1;
-                        worksheet.Cell(row, col++).Value = item.MarketName;
-                        worksheet.Cell(row, col++).Value = item.OfferId;
-                        worksheet.Cell(row, col++).Value = item.OfferDesc;
-                        worksheet.Cell(row, col++).Value = item.ItemNo;
-                        worksheet.Cell(row, col++).Value = item.ItemName;
-                        worksheet.Cell(row, col++).Value = item.OfferPrice;
-                        worksheet.Cell(row, col++).Value = item.CompanyName;
-                        worksheet.Cell(row, col++).Value = item.Quantity;
-                        worksheet.Cell(row, col++).Value = item.ReturnValue;
-                        worksheet.Cell(row, col++).Value = item.CompanyShare;
-                        worksheet.Cell(row, col++).Value = item.MceShare;
-                        worksheet.Cell(row, col++).Value = item.OfferStartDate?.ToString("dd/MM/yyyy");
-                        worksheet.Cell(row, col++).Value = item.OfferEndDate?.ToString("dd/MM/yyyy");
-                        row++;
+                        worksheet.Cell(rowIdx, col++).Value = item.MarketName;
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferCount;
+                        worksheet.Cell(rowIdx, col++).Value = item.TotalQuantity;
+                        worksheet.Cell(rowIdx, col++).Value = item.TotalReturn;
+                        worksheet.Cell(rowIdx, col++).Value = item.TotalCompanyShare;
+                        worksheet.Cell(rowIdx, col++).Value = item.TotalMceShare;
+
+                        // Alternating row colors
+                        if (rowIdx % 2 == 0)
+                            worksheet.Row(rowIdx).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#f8f9fa");
+                        
+                        rowIdx++;
                     }
+
+                    // Add Totals Row
+                    var totalRow = worksheet.Row(rowIdx);
+                    totalRow.Style.Font.Bold = true;
+                    totalRow.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#e9ecef");
+                    worksheet.Cell(rowIdx, 1).Value = "الإجمالي";
+                    worksheet.Cell(rowIdx, 2).Value = marketSummary.Sum(x => x.OfferCount);
+                    worksheet.Cell(rowIdx, 3).Value = marketSummary.Sum(x => x.TotalQuantity);
+                    worksheet.Cell(rowIdx, 4).Value = marketSummary.Sum(x => x.TotalReturn);
+                    worksheet.Cell(rowIdx, 5).Value = marketSummary.Sum(x => x.TotalCompanyShare);
+                    worksheet.Cell(rowIdx, 6).Value = marketSummary.Sum(x => x.TotalMceShare);
+
+                    // Columns width
+                    worksheet.Column(1).Width = 30;
+                    worksheet.Column(2).Width = 15;
+                    worksheet.Column(3).Width = 20;
+                    worksheet.Column(4).Width = 20;
+                    worksheet.Column(5).Width = 20;
+                    worksheet.Column(6).Width = 20;
 
                     using (var stream = new System.IO.MemoryStream())
                     {
                         workbook.SaveAs(stream);
                         var content = stream.ToArray();
-                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "OfferSalesAnalysis.xlsx");
+                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Market_Sales_Summary_{DateTime.Now:yyyyMMdd}.xlsx");
                     }
                 }
             }
