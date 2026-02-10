@@ -1595,7 +1595,7 @@ namespace MCE_Electronic_Orders.Controllers
             };
             return View(model);
         }
-
+        // coupons misery
         [HttpPost]
         public async Task<IActionResult> AutoInjectProcess(CharityCardInjectModel model)
         {
@@ -1697,8 +1697,8 @@ FROM
         JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT P
             ON P.payvaluechecknumber = L.coupon_barcode
            AND L.op_date BETWEEN
-               P.curdatetime - INTERVAL '500' SECOND
-           AND P.curdatetime + INTERVAL '500' SECOND
+               P.curdatetime - INTERVAL '400' SECOND
+           AND P.curdatetime + INTERVAL '400' SECOND
         JOIN MARKETSPOS.ARMYCOUPON_INFO I
             ON I.ac_id = L.coupon_barcode
         WHERE I.ac_type = 2

@@ -27,15 +27,53 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var marketHelper = new MarketHelper(_connectionString, _logger);
             var markets = await marketHelper.GetMarketsAsync();
+            var companies = await GetCompaniesAsync();
 
             var model = new OfferItemSalesAnalysisSearchModel
             {
                 Year = DateTime.Now.Year,
                 FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy"),
                 ToDate = DateTime.Now.ToString("dd/MM/yyyy"),
-                Markets = markets
+                Markets = markets,
+                Companies = companies
             };
             return View(model);
+        }
+
+        private async Task<List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> GetCompaniesAsync()
+        {
+            var companies = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+            
+            try
+            {
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+                    var cmd = new OracleCommand(@"
+                        SELECT COMP_CODE, COMP_NAME 
+                        FROM COMMDIV.COMPANIES 
+                        WHERE COMP_STATUS = 1 
+                        ORDER BY COMP_NAME", conn);
+                    
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            companies.Add(new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+                            {
+                                Value = reader["COMP_CODE"].ToString(),
+                                Text = reader["COMP_NAME"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving companies");
+            }
+            
+            return companies;
         }
 
         [HttpPost]
@@ -50,6 +88,12 @@ namespace MCE_Electronic_Orders.Controllers
                 if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
                 {
                     rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+                }
+
+                // Apply multi-select company filter
+                if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+                {
+                    rawItems = rawItems.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
                 }
 
                 // Aggregate Items into Offers
@@ -199,7 +243,18 @@ namespace MCE_Electronic_Orders.Controllers
                     command.CommandType = CommandType.StoredProcedure;
                     command.BindByName = true;
                     command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
-                    command.Parameters.Add("P_BRANCH", OracleDbType.Int32).Value = searchModel.BranchNo;
+                    
+                    string branchList = null;
+                    if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
+                    {
+                        branchList = string.Join(",", searchModel.BranchNos);
+                    }
+                    else if (searchModel.BranchNo.HasValue)
+                    {
+                        branchList = searchModel.BranchNo.Value.ToString();
+                    }
+
+                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = (object)branchList ?? DBNull.Value;
                     command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
                     command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
                     command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
@@ -327,21 +382,33 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
             
-            // Note: If you want Excel to show Aggregated offers, you need to aggregate here too.
-            // For now, I will export the Raw Items as that seems more useful for "One Procedure" approach?
-            // Or I should replicate aggregation.
-            // Let's stick to simple raw list for now unless user asks otherwise. 
-            // Actually, usually user expects what they see on screen.
-            // But let's export raw data for flexibility if we use "Everything" procedure.
-            
             var results = await FetchDataFromSp(searchModel);
             
+            if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
+            {
+                results = results.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+            }
+
+            // Apply multi-select company filter
+            if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+            {
+                results = results.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
+            }
+
             try
             {
                  using (var workbook = new ClosedXML.Excel.XLWorkbook())
                 {
-                    var worksheet = workbook.Worksheets.Add("SalesAnalysis");
-                    
+                    var worksheet = workbook.Worksheets.Add("تحليل الأصناف");
+                    worksheet.RightToLeft = true;
+
+                    // Header Style
+                    var headerRow = worksheet.Row(1);
+                    headerRow.Style.Font.Bold = true;
+                    headerRow.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#17a2b8");
+                    headerRow.Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
+                    headerRow.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+
                     int col = 1;
                     worksheet.Cell(1, col++).Value = "السوق";
                     worksheet.Cell(1, col++).Value = "رقم العرض";
@@ -357,31 +424,54 @@ namespace MCE_Electronic_Orders.Controllers
                     worksheet.Cell(1, col++).Value = "بداية العرض";
                     worksheet.Cell(1, col++).Value = "نهاية العرض";
 
-                    int row = 2;
+                    int rowIdx = 2;
                     foreach (var item in results)
                     {
                         col = 1;
-                        worksheet.Cell(row, col++).Value = item.MarketName;
-                        worksheet.Cell(row, col++).Value = item.OfferId;
-                        worksheet.Cell(row, col++).Value = item.OfferDesc;
-                        worksheet.Cell(row, col++).Value = item.ItemNo;
-                        worksheet.Cell(row, col++).Value = item.ItemName;
-                        worksheet.Cell(row, col++).Value = item.OfferPrice;
-                        worksheet.Cell(row, col++).Value = item.CompanyName;
-                        worksheet.Cell(row, col++).Value = item.Quantity;
-                        worksheet.Cell(row, col++).Value = item.ReturnValue;
-                        worksheet.Cell(row, col++).Value = item.CompanyShare;
-                        worksheet.Cell(row, col++).Value = item.MceShare;
-                        worksheet.Cell(row, col++).Value = item.OfferStartDate?.ToString("dd/MM/yyyy");
-                        worksheet.Cell(row, col++).Value = item.OfferEndDate?.ToString("dd/MM/yyyy");
-                        row++;
+                        worksheet.Cell(rowIdx, col++).Value = item.MarketName;
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferId;
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferDesc;
+                        worksheet.Cell(rowIdx, col++).Value = item.ItemNo ?? "-";
+                        worksheet.Cell(rowIdx, col++).Value = item.ItemName;
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferPrice;
+                        worksheet.Cell(rowIdx, col++).Value = item.CompanyName;
+                        worksheet.Cell(rowIdx, col++).Value = item.Quantity;
+                        worksheet.Cell(rowIdx, col++).Value = item.ReturnValue;
+                        worksheet.Cell(rowIdx, col++).Value = item.CompanyShare;
+                        worksheet.Cell(rowIdx, col++).Value = item.MceShare;
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-";
+                        worksheet.Cell(rowIdx, col++).Value = item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-";
+
+                        if (rowIdx % 2 == 0)
+                            worksheet.Row(rowIdx).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#f8f9fa");
+
+                        rowIdx++;
                     }
+
+                    // Adjust column widths manually to avoid System.Drawing.Common issues
+                    worksheet.Column(1).Width = 20; // السوق
+                    worksheet.Column(2).Width = 12; // رقم العرض
+                    worksheet.Column(3).Width = 30; // وصف العرض
+                    worksheet.Column(4).Width = 15; // رقم المادة
+                    worksheet.Column(5).Width = 35; // اسم المادة
+                    worksheet.Column(6).Width = 10; // السعر
+                    worksheet.Column(7).Width = 25; // الشركة
+                    worksheet.Column(8).Width = 12; // الكمية
+                    worksheet.Column(9).Width = 15; // المرتجع
+                    worksheet.Column(10).Width = 15; // حصة الشركة
+                    worksheet.Column(11).Width = 15; // حصة المؤسسة
+                    worksheet.Column(12).Width = 15; // بداية
+                    worksheet.Column(13).Width = 15; // نهاية
 
                     using (var stream = new System.IO.MemoryStream())
                     {
                         workbook.SaveAs(stream);
                         var content = stream.ToArray();
-                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "OfferSalesAnalysis.xlsx");
+
+                        // Set a cookie to signal the client that the download has started/finished
+                        Response.Cookies.Append("OfferItemSalesDownloadToken", "done", new Microsoft.AspNetCore.Http.CookieOptions() { HttpOnly = false, Path = "/" });
+
+                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.xlsx");
                     }
                 }
             }

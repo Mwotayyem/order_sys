@@ -11,6 +11,7 @@ namespace MCE_Electronic_Orders.Models
         public decimal TotalPrice { get; set; }      // الإجمالي
         public string InvoiceType { get; set; }      // نوع الفاتورة
         public string StoreNo { get; set; }          // رقم المستودع
+        public string StoreSerial { get; set; }      // تسلسل مستودع (HIS_SERIAL)
 
         // الحقول الجديدة
         public string ReceiptNo { get; set; }        // رقم الوصل

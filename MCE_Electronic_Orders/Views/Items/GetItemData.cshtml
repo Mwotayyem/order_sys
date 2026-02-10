@@ -504,6 +504,21 @@
                            placeholder="البحث عن طريق رقم مادة أو اتفاقية أو الاسم" />
                     <button type="submit">بحث</button>
                 </div>
+                <div class="search-row" style="margin-top: 10px;">
+                    <label style="font-weight: bold;">نوع البحث:</label>
+                    <label style="font-weight: normal; margin-right: 10px;">
+                        <input type="radio" name="searchType" value="auto" checked style="margin-left: 5px;" />
+                        البحث عن طريق الاتفاقية او اسم المادة
+                    </label>
+                    <label style="font-weight: normal; margin-right: 15px;">
+                        <input type="radio" name="searchType" value="itemcode" style="margin-left: 5px;" />
+                        رقم المادة فقط
+                    </label>
+                    <label style="font-weight: normal; margin-right: 15px;">
+                        <input type="radio" name="searchType" value="barcode" style="margin-left: 5px;" />
+                        الباركود فقط
+                    </label>
+                </div>
             </form>
         </div>
 
