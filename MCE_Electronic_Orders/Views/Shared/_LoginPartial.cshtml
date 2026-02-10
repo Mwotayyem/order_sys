@@ -431,6 +431,14 @@
                                     {
                                         <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="TransferVouchers">صرف للاقسام </a>
                                     }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="QOHMasterIndex">الحصر والتوقف  </a>
+                                    }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="QOHRefunds">مرتجعات الحصر والتوقف  </a>
+                                    }
                                 </div>
                             </li>
                         }
