@@ -321,10 +321,10 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
             // ✅ تهيئة الاتصال الديناميكي
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
             if (currentUser == null) return RedirectToAction("Login", "Account");
-            
+
             string branchId = currentUser.BRANCHID;
             string marketIp = GetMarketIpAddress(branchId);
-            
+
             if (!string.IsNullOrEmpty(marketIp))
             {
                 _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
@@ -353,38 +353,49 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
                     currentVoucher = voucher;
                     try
                     {
-                        // 1. فحص وجود الفاتورة مسبقاً في جدول الترحيل
-                        string checkDuplicateSql = $@"
-                    SELECT COUNT(*) 
-                    FROM ORION.IN_VCHHDR_TRANS 
-                    WHERE VCHT_BRANCH_INVOICE_NO = '{voucher}'";
-
-                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _dynamicConnOrion);
-
-                        if (duplicateCount > 0)
-                        {
-                            errorMessages.Add($"الفاتورة رقم {voucher} تم ترحيلها مسبقاً");
-                            skippedCount++;
-                            continue;
-                        }
-
-                        // 2. جلب بيانات الفاتورة أولاً للحصول على UNIT
-                        string sqlGetUnit = $@"
-                    SELECT HIS_UNIT 
+                        // 1. جلب بيانات الفاتورة أولاً للحصول على UNIT والسنة
+                        string sqlGetUnitAndYear = $@"
+                    SELECT HIS_UNIT, TO_CHAR(HIS_ENTER_DATE, 'YYYY') AS INVOICE_YEAR
                     FROM ORION.IN_HIST_TRAN 
                     WHERE HIS_VOUCHER = '{voucher}' 
                     AND ROWNUM = 1";
 
-                        string unit = GetScalarValue<string>(sqlGetUnit, _dynamicConnOrion) ?? "";
+                        DataTable unitYearData = GetDataTable(sqlGetUnitAndYear, _dynamicConnOrion);
 
-                        if (string.IsNullOrEmpty(unit))
+                        if (unitYearData.Rows.Count == 0)
                         {
                             errorMessages.Add($"لا توجد بيانات للفاتورة رقم {voucher}");
                             skippedCount++;
                             continue;
                         }
 
-                        // 3. فحص تطابق المبالغ (الفحص الأصلي)
+                        string unit = unitYearData.Rows[0]["HIS_UNIT"].ToString();
+                        string currentYear = unitYearData.Rows[0]["INVOICE_YEAR"].ToString();
+
+                        if (string.IsNullOrEmpty(unit))
+                        {
+                            errorMessages.Add($"لا توجد بيانات صحيحة للفاتورة رقم {voucher}");
+                            skippedCount++;
+                            continue;
+                        }
+
+                        // 2. فحص وجود الفاتورة مسبقاً في جدول الترحيل (مع السنة)
+                        string checkDuplicateSql = $@"
+                    SELECT COUNT(*) 
+                    FROM ORION.IN_VCHHDR_TRANS 
+                    WHERE VCHT_BRANCH_INVOICE_NO = '{voucher}'
+                    AND VCHT_YEAR = '{currentYear}'";
+
+                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _dynamicConnOrion);
+
+                        if (duplicateCount > 0)
+                        {
+                            errorMessages.Add($"الفاتورة رقم {voucher} للسنة {currentYear} تم ترحيلها مسبقاً");
+                            skippedCount++;
+                            continue;
+                        }
+
+                        // 3. فحص تطابق المبالغ
                         string checkSumSql = $@"
                     SELECT COUNT(*) 
                     FROM (
@@ -469,7 +480,6 @@ FROM ORION.IN_HIST_TRAN
 WHERE HIS_VOUCHER = '{voucher}'
 ";
 
-
                         DataTable itemsData = GetDataTable(sqlItems, _dynamicConnOrion);
 
                         // 6. حفظ البيانات
@@ -523,7 +533,6 @@ WHERE HIS_VOUCHER = '{voucher}'
 
             return RedirectToAction("Index");
         }
-
         // دالة حفظ محسنة تطابق منطق VB
         private bool SaveInvoiceDataImproved(DataTable headerData, DataTable itemsData, string invoiceNumber)
         {
