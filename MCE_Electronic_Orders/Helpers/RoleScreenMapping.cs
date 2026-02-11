@@ -83,7 +83,8 @@ namespace MCE_Electronic_Orders.Helpers
                 { "Report_sales", "تقارير مبيعات" },
                 { "LATE_RECEIPTS", "الوصولات المتأخرة" },
                 { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" },
-                { "top_selling_items_report", "المواد الأكثر مبيعاً" }
+                { "top_selling_items_report", "المواد الأكثر مبيعاً" },
+                { "emp_punches_report", "سجلات دوام موظفين تحضير طلبات" }
 
             };
         }

@@ -32,13 +32,16 @@ namespace MCE_Electronic_Orders.Models
     public class OfferItemSalesAnalysisSearchModel
     {
         public int Year { get; set; }
+        public List<int> BranchNos { get; set; } = new List<int>();
         public int? BranchNo { get; set; }
+        public List<int> CompanyNos { get; set; } = new List<int>();
         public string FromDate { get; set; }
         public string ToDate { get; set; }
         public int? OfferId { get; set; }
         public int? CompanyId { get; set; }
         public int ReportType { get; set; } = 1; 
-        public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; }
+        public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+        public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Companies { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
     }
     
     public class OfferSalesDashboardViewModel

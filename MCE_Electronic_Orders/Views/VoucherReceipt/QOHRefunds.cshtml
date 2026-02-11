@@ -1,0 +1,167 @@
+@model MCE_Electronic_Orders.Models.VoucherReceipt.QOHRefundViewModel
+
+@{
+    ViewData["Title"] = "مرتجعات الحصر والتوقف (QOH Refunds)";
+    Layout = "~/Views/Shared/_Layout.cshtml"; // Ensure layout is consistent
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+            <i class="fas fa-undo-alt"></i> مرتجعات الحصر والتوقف (QOH Refunds)
+        </h5>
+    </div>
+    <div class="card-body">
+        
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                @TempData["Message"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="QOHRefunds" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="Year" class="form-label">السنة (Year)</label>
+                <input asp-for="Year" class="form-control" type="number" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SearchQohNos" class="form-label">أرقام الحصر (مفصولة بفاصلة) - اختياري</label>
+                <input asp-for="SearchQohNos" class="form-control" placeholder="مثال: 1001, 1002" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search"></i> بحث (Search)
+                </button>
+            </div>
+        </form>
+
+        <hr />
+
+        <div class="table-responsive mt-3">
+            <table class="table table-bordered table-striped table-hover align-middle" id="refundsTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>رقم الحصر (QOH No)</th>
+                        <th>السنة (Year)</th>
+                        <th>رقم الصنف (Item No)</th>
+                        <th>الاسم المختصر (Short Name)</th>
+                        <th>الحالة (Status)</th>
+                        <th class="text-end">الإجمالي (Total)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items != null && Model.Items.Any())
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>@item.QohNo</td>
+                                <td>@item.Year</td>
+                                <td>@item.ItemNo</td>
+                                <td>@item.ShortName</td>
+                                <td>
+                                    @if(item.Total > 0)
+                                    {
+                                        <span class="badge bg-warning text-dark">مرتجع (Refund)</span>
+                                    }
+                                    else if (item.Total < 0)
+                                    {
+                                        <span class="badge bg-success">علاوة (Bonus)</span>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td class="text-end" dir="ltr">@item.Total.ToString("N3")</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">لا توجد بيانات للعرض (No data to display)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                         <td colspan="4" class="text-end">المجموع (Total):</td>
+                         <td class="text-center">
+                            المرتجعات: <span class="text-danger">@Model.TotalRefunds.ToString("N3")</span> | 
+                            العلاوات: <span class="text-success">@Model.TotalBonuses.ToString("N3")</span>
+                        </td>
+                        <td class="text-end" dir="ltr">
+                            صافي: @((Model.TotalRefunds + Model.TotalBonuses).ToString("N3"))
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/jquery-3.6.4.min.js"></script>
+    <script src="~/js/xlsx.full.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // إضافة زر التصدير ديناميكياً بجانب زر البحث إذا لم يكن موجوداً
+            if ($('#exportExcelBtn').length === 0) {
+                 // نحاول إضافته في العمود الأخير من النموذج
+                $('form button[type="submit"]').parent().append(
+                    '<button type="button" id="exportExcelBtn" class="btn btn-success w-100 mt-2">' +
+                    '<i class="fas fa-file-excel"></i> تصدير إكسيل (Export Excel)' +
+                    '</button>'
+                );
+            }
+
+            $('#exportExcelBtn').click(function () {
+                var wb = XLSX.utils.book_new();
+                var ws_data = [];
+
+                // 1. إضافة العنوان والمعلومات
+                ws_data.push(["مرتجعات الحصر والتوقف (QOH Refunds)"]);
+                ws_data.push(["السنة:", "@Model.Year"]);
+                if ("@Model.SearchQohNos" !== "") {
+                     ws_data.push(["أرقام الحصر:", "@Model.SearchQohNos"]);
+                }
+                ws_data.push([]); // صف فارغ
+
+                // 2. جلب الجدول
+                var table = document.getElementById("refundsTable");
+                
+                // Headers
+                var headers = [];
+                $(table).find('thead th').each(function() {
+                    headers.push($(this).text().trim());
+                });
+                ws_data.push(headers);
+
+                // Body
+                $(table).find('tbody tr').each(function() {
+                    var row = [];
+                    $(this).find('td').each(function() {
+                        row.push($(this).text().trim());
+                    });
+                    ws_data.push(row);
+                });
+
+                // Footer
+                 $(table).find('tfoot tr').each(function() {
+                    var row = [];
+                    $(this).find('td').each(function() {
+                        row.push($(this).text().trim().replace(/\s+/g, ' '));
+                    });
+                    ws_data.push(row);
+                });
+
+                var ws = XLSX.utils.aoa_to_sheet(ws_data);
+                XLSX.utils.book_append_sheet(wb, ws, "QOH Refunds");
+                XLSX.writeFile(wb, "QOH_Refunds_" + "@Model.Year" + ".xlsx");
+            });
+        });
+    </script>
+}

@@ -1,0 +1,68 @@
+@model List<MCE_Electronic_Orders.Models.EmpPunchViewModel>
+
+<div class="table-responsive mt-3">
+    <table id="punchesTable" class="table table-bordered table-striped table-hover">
+        <thead class="bg-secondary text-white">
+            <tr>
+                <th>رقم الموظف</th>
+                <th>اسم الموظف</th>
+                <th>الرقم الوطني</th>
+                <th>تاريخ اليوم</th>
+                <th>وقت الحضور</th>
+                <th>وقت الانصراف</th>
+                <th>ساعات العمل</th>
+                <th>مكان البصمة</th>
+                <th>الملاحظات</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var punch in Model)
+                {
+                    <tr>
+                        <td>@punch.EmpCode</td>
+                        <td>@punch.EmpName</td>
+                        <td>@punch.SccNo</td>
+                        <td>@(punch.WorkDay?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td class="text-success font-weight-bold">@(punch.EnterTime?.ToString("HH:mm:ss") ?? "-")</td>
+                        <td class="text-danger font-weight-bold">@(punch.OutTime?.ToString("HH:mm:ss") ?? "-")</td>
+                        <td class="text-center">@punch.WorkHours.ToString("N2")</td>
+                        <td>@punch.TerminalAlias</td>
+                        <td><small>@punch.Note</small></td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="9" class="text-center p-4">لا توجد بيانات لهذه الفترة</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script>
+    $(document).ready(function () {
+        if ($.fn.DataTable) {
+            var tableOptions = {
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Arabic.json'
+                },
+                order: [[3, 'asc'], [0, 'asc']],
+                responsive: true
+            };
+
+            // إضافة الأزرار فقط إذا كانت المكتبة محملة
+            if ($.fn.DataTable.Buttons) {
+                tableOptions.dom = 'Bfrtip';
+                tableOptions.buttons = ['copy', 'csv', 'excel', 'pdf', 'print'];
+            }
+
+            $('#punchesTable').DataTable(tableOptions);
+        } else {
+            console.error("DataTable library is not loaded.");
+        }
+    });
+</script>
