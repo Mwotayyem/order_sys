@@ -283,18 +283,40 @@
             const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
             const foundItems = items.filter(item => item.itemCode === itemCode);
 
+            // 🔍 Debug: عرض المواد المكتشفة ومستودعاتها
+            console.log(`Total items in Model: ${items.length}`);
+            console.log(`Found items for ${itemCode}: ${foundItems.length}`);
+            foundItems.forEach((item, i) => {
+                console.log(`  [${i}] Store: ${item.trnStore}, Qty: ${item.trnBqty}, Stop: ${item.mssStop}, Agreement: ${item.agreementNo}`);
+            });
+
             setTimeout(() => {
                 if (foundItems && foundItems.length > 0) {
                     
-                    // ✅ تصفية المواد الموقوفة (MSS_STOP = 'S') بشكل دقيق مع دعم الحالتين
+                    // ✅ تصفية المواد الموقوفة (MSS_STOP = 'S') بشكل دقيق
                     const validItems = foundItems.filter(item => {
                         const stopVal = (item.mssStop || item.MssStop || '').toString().trim().toUpperCase();
                         return item.trnBqty > 0 && stopVal !== 'S';
                     });
 
-                    if (validItems.length > 1) {
-                        // حالة التكرار: عرض نافذة الاختيار (المواد الصالحة فقط)
-                        showItemSelectionModal(validItems);
+                    // ✅ إزالة التكرارات المتطابقة تماماً (نفس المستودع، السعر، التاريخ، والاتفاقية)
+                    const uniqueItemsMap = new Map();
+                    validItems.forEach(item => {
+                        const key = `${item.trnStore}-${item.itemSalePrice}-${item.trnExdate}-${item.agreementNo}`;
+                        if (!uniqueItemsMap.has(key)) {
+                            uniqueItemsMap.set(key, item);
+                        }
+                    });
+                    const uniqueValidItems = Array.from(uniqueItemsMap.values());
+
+                    console.log(`Unique valid items: ${uniqueValidItems.length}`);
+
+                    if (uniqueValidItems.length > 1) {
+                        // حالة التكرار الحقيقي: عرض نافذة الاختيار
+                        showItemSelectionModal(uniqueValidItems);
+                    } else if (uniqueValidItems.length === 1) {
+                        // نسخة واحدة صالحة (أو نسخ متطابقة): اختيار مباشر
+                        displayItemDetails(uniqueValidItems[0]);
                     } else if (validItems.length === 1) {
                         // نسخة واحدة صالحة: اختيار مباشر
                         displayItemDetails(validItems[0]);
