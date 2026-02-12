@@ -886,10 +886,12 @@ public class ItemsController : Controller
                 if (foundItem)
                 {
                     // ✅ تحميل البيانات الأساسية فقط - أسرع بكثير
+                    // ✅ استخدام رقم المادة المحلول (viewModel.ItemNo) بدلاً من searchTerm
+                    // لتجنب التداخل مع باركود مادة أخرى عند البحث بالكود
                     await Task.WhenAll(
                         FetchCostPriceAndItemAge(viewModel),
-                        FetchOffersData(searchTerm, viewModel),
-                        FetchAgreementsData(searchTerm, viewModel),
+                        FetchOffersData(viewModel.ItemNo, viewModel),
+                        FetchAgreementsData(viewModel.ItemNo, viewModel),
                         GetGroupsAndAssign(viewModel)
                     );
 
