@@ -2252,7 +2252,6 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
         SELECT MAX(AGRMNT_NO) 
         FROM AGREEMENT_ITEMS
         WHERE ITEM_CODE = :itemCode
-        OR ITEM_CODE IN (SELECT ITEM_CODE FROM COMMDIV.ITEM_BARCODE Where BARCODE = :itemCode)
 )", connection);
 
                 agreementCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));

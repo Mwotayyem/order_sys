@@ -293,10 +293,11 @@ namespace MCE_Electronic_Orders.Controllers
                                     continue; // تجاهل المادة الموقوفة وعدم إضافتها للقائمة
                                 }
 
-                                var trnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty;
+                                var trnStore = reader["TRN_STORE"]?.ToString()?.Trim() ?? string.Empty;
 
                                 // ✅ تصفية إضافية: التأكد من أن المادة تخص المستودع المختار فقط
-                                if (!string.IsNullOrEmpty(storeNo) && trnStore != storeNo)
+                                Console.WriteLine($"DEBUG STORE FILTER: ITEM={reader["ITEM_CODE"]}, TRN_STORE='{trnStore}', storeNo='{storeNo?.Trim()}'");
+                                if (!string.IsNullOrEmpty(storeNo) && trnStore != storeNo.Trim())
                                 {
                                     continue;
                                 }
