@@ -817,6 +817,8 @@ public class ItemsController : Controller
 
             // تحديد شرط البحث بناءً على نوع البحث
             string whereClause;
+            string orderByClause = ""; // لترتيب النتائج بحيث يظهر تطابق رقم المادة أولاً
+
             switch (searchType?.ToLower())
             {
                 case "itemcode":
@@ -826,7 +828,15 @@ public class ItemsController : Controller
                     whereClause = "WHERE B.ITEM_BARCODE = :searchTerm";
                     break;
                 default: // auto
+                    // التعديل هنا: البحث عن تطابق في الكود أو الباركود
+                    // مع إعطاء الأولوية لتطابق الكود في الترتيب
                     whereClause = "WHERE A.ITEM_CODE = :searchTerm OR B.ITEM_BARCODE = :searchTerm";
+                    
+                    // ترتيب النتائج: 
+                    // 1. تطابق كود المادة (الأولوية القصوى)
+                    // 2. نوع السعر (1 = عادي يظهر قبل 8 = عقبة)
+                    // 3. الاسم
+                    orderByClause = "ORDER BY CASE WHEN A.ITEM_CODE = :searchTerm THEN 1 ELSE 2 END, B.ITEM_PRICE_TYPE, A.SHORT_NAME";
                     break;
             }
 
@@ -839,7 +849,8 @@ public class ItemsController : Controller
             B.ITEM_SALE_PRICE
         FROM ITEMS A 
         JOIN ITEM_PRICE B ON A.ITEM_CODE = B.ITEM_CODE 
-        {whereClause}", connection);
+        {whereClause}
+        {orderByClause}", connection);
 
             itemCommand.Parameters.Add(new OracleParameter("searchTerm", searchTerm));
 
@@ -849,6 +860,8 @@ public class ItemsController : Controller
 
                 while (await reader.ReadAsync())
                 {
+                    // في حال وجود أكثر من نتيجة (بسبب اختلاف الباركود لنفس المادة)، نأخذ أول نتيجة فقط 
+                    // لأن الترتيب يضمن لنا الأفضلية (كود المادة أولاً)
                     if (!foundItem)
                     {
                         viewModel.ItemNo = reader["ITEM_CODE"].ToString();
