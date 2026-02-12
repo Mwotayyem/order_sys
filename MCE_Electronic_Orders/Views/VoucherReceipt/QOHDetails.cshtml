@@ -1,0 +1,204 @@
+@model MCE_Electronic_Orders.Models.QOH.QOHDetailsViewModel
+@{
+    ViewData["Title"] = $"تفاصيل الحصر رقم {Model.Master?.QohNo}";
+}
+
+<div class="container-fluid mt-4" dir="rtl">
+    <!-- Master Info Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">
+                <i class="fas fa-file-alt"></i> معلومات الحصر
+            </h4>
+            <div>
+                <a asp-action="QOHMasterIndex" class="btn btn-light btn-sm">
+                    <i class="fas fa-arrow-right"></i> رجوع
+                </a>
+                <button onclick="window.print()" class="btn btn-light btn-sm">
+                    <i class="fas fa-print"></i> طباعة
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (Model.Master != null)
+            {
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>رقم الحصر:</label>
+                            <span class="value">@Model.Master.QohNo</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>السنة:</label>
+                            <span class="value">@Model.Master.QohYear</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>نوع الحصر:</label>
+                            <span class="value">@Model.Master.QohTypeDesc</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>كود السوق:</label>
+                            <span class="value">@Model.Master.QohMarketsCode</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>تاريخ الحصر:</label>
+                            <span class="value">@Model.Master.QohDate.ToString("dd/MM/yyyy")</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="info-item">
+                            <label>الحالة:</label>
+                            <span class="badge badge-@(Model.Master.QohStatus == 1 ? "success" : "warning")">
+                                @Model.Master.QohStatusDesc
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-item">
+                            <label>رمز الحالة:</label>
+                            <span class="value text-muted">@Model.Master.QohFlagDesc</span>
+                        </div>
+                    </div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Master.QohSpecialNote))
+                {
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="info-item">
+                                <label>ملاحظة خاصة:</label>
+                                <span class="value">@Model.Master.QohSpecialNote</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-boxes"></i> أصناف الحصر
+                @if (Model.Items != null && Model.Items.Any())
+                {
+                    <span class="badge badge-light text-dark mr-2">@Model.Items.Count صنف</span>
+                }
+            </h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Items != null && Model.Items.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>رقم الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>الباركود</th>
+                                <th>الشركة</th>
+                                <th>رقم الاتفاقية</th>
+                                <th>السعر</th>
+                                <th>الكمية</th>
+                                <th>عرض</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int counter = 1; }
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>@counter</td>
+                                    <td>@item.QohItemNo</td>
+                                    <td>@(item.ItemName ?? "-")</td>
+                                    <td><code>@item.QohItemBarcode</code></td>
+                                    <td><small>@(item.CompanyName ?? item.QohCompany.ToString())</small></td>
+                                    <td>@item.QohAgrNo</td>
+                                    <td class="text-left">@item.ItemCurrPrice.ToString("N3")</td>
+                                    <td class="text-center">
+                                        @if (item.QohItemQty.HasValue)
+                                        {
+                                            <strong>@item.QohItemQty.Value.ToString("N0")</strong>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        @if (item.QohIsOffer == 1)
+                                        {
+                                            <span class="badge badge-success">نعم</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                </tr>
+                                counter++;
+                            }
+                        </tbody>
+                        <tfoot class="bg-light">
+                            <tr>
+                                <th colspan="7" class="text-left">الإجمالي:</th>
+                                <th class="text-center">
+                                    @Model.Items.Where(i => i.QohItemQty.HasValue).Sum(i => i.QohItemQty.Value).ToString("N0")
+                                </th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning text-center">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    لا توجد أصناف لهذا الحصر
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .info-item {
+        margin-bottom: 1rem;
+    }
+    .info-item label {
+        font-weight: bold;
+        color: #495057;
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+    .info-item .value {
+        font-size: 1.1rem;
+        color: #212529;
+    }
+    .badge {
+        font-size: 0.9rem;
+        padding: 0.4em 0.8em;
+    }
+    
+    @@media print {
+        .btn, .card-header .btn {
+            display: none;
+        }
+        .card {
+            border: none;
+            box-shadow: none;
+        }
+    }
+</style>

@@ -12,6 +12,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using MCE_Electronic_Orders.Models.VoucherReceipt;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -320,10 +321,10 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
             // ✅ تهيئة الاتصال الديناميكي
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
             if (currentUser == null) return RedirectToAction("Login", "Account");
-            
+
             string branchId = currentUser.BRANCHID;
             string marketIp = GetMarketIpAddress(branchId);
-            
+
             if (!string.IsNullOrEmpty(marketIp))
             {
                 _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
@@ -352,38 +353,49 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
                     currentVoucher = voucher;
                     try
                     {
-                        // 1. فحص وجود الفاتورة مسبقاً في جدول الترحيل
-                        string checkDuplicateSql = $@"
-                    SELECT COUNT(*) 
-                    FROM ORION.IN_VCHHDR_TRANS 
-                    WHERE VCHT_BRANCH_INVOICE_NO = '{voucher}'";
-
-                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _dynamicConnOrion);
-
-                        if (duplicateCount > 0)
-                        {
-                            errorMessages.Add($"الفاتورة رقم {voucher} تم ترحيلها مسبقاً");
-                            skippedCount++;
-                            continue;
-                        }
-
-                        // 2. جلب بيانات الفاتورة أولاً للحصول على UNIT
-                        string sqlGetUnit = $@"
-                    SELECT HIS_UNIT 
+                        // 1. جلب بيانات الفاتورة أولاً للحصول على UNIT والسنة
+                        string sqlGetUnitAndYear = $@"
+                    SELECT HIS_UNIT, TO_CHAR(HIS_ENTER_DATE, 'YYYY') AS INVOICE_YEAR
                     FROM ORION.IN_HIST_TRAN 
                     WHERE HIS_VOUCHER = '{voucher}' 
                     AND ROWNUM = 1";
 
-                        string unit = GetScalarValue<string>(sqlGetUnit, _dynamicConnOrion) ?? "";
+                        DataTable unitYearData = GetDataTable(sqlGetUnitAndYear, _dynamicConnOrion);
 
-                        if (string.IsNullOrEmpty(unit))
+                        if (unitYearData.Rows.Count == 0)
                         {
                             errorMessages.Add($"لا توجد بيانات للفاتورة رقم {voucher}");
                             skippedCount++;
                             continue;
                         }
 
-                        // 3. فحص تطابق المبالغ (الفحص الأصلي)
+                        string unit = unitYearData.Rows[0]["HIS_UNIT"].ToString();
+                        string currentYear = unitYearData.Rows[0]["INVOICE_YEAR"].ToString();
+
+                        if (string.IsNullOrEmpty(unit))
+                        {
+                            errorMessages.Add($"لا توجد بيانات صحيحة للفاتورة رقم {voucher}");
+                            skippedCount++;
+                            continue;
+                        }
+
+                        // 2. فحص وجود الفاتورة مسبقاً في جدول الترحيل (مع السنة)
+                        string checkDuplicateSql = $@"
+                    SELECT COUNT(*) 
+                    FROM ORION.IN_VCHHDR_TRANS 
+                    WHERE VCHT_BRANCH_INVOICE_NO = '{voucher}'
+                    AND VCHT_YEAR = '{currentYear}'";
+
+                        int duplicateCount = GetScalarValueSafe<int>(checkDuplicateSql, _dynamicConnOrion);
+
+                        if (duplicateCount > 0)
+                        {
+                            errorMessages.Add($"الفاتورة رقم {voucher} للسنة {currentYear} تم ترحيلها مسبقاً");
+                            skippedCount++;
+                            continue;
+                        }
+
+                        // 3. فحص تطابق المبالغ
                         string checkSumSql = $@"
                     SELECT COUNT(*) 
                     FROM (
@@ -468,7 +480,6 @@ FROM ORION.IN_HIST_TRAN
 WHERE HIS_VOUCHER = '{voucher}'
 ";
 
-
                         DataTable itemsData = GetDataTable(sqlItems, _dynamicConnOrion);
 
                         // 6. حفظ البيانات
@@ -522,7 +533,6 @@ WHERE HIS_VOUCHER = '{voucher}'
 
             return RedirectToAction("Index");
         }
-
         // دالة حفظ محسنة تطابق منطق VB
         private bool SaveInvoiceDataImproved(DataTable headerData, DataTable itemsData, string invoiceNumber)
         {
@@ -969,7 +979,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         // 📌 عرض الفواتير مع checkbox
         private async Task<IActionResult> LoadVoucherData()
-        {
+          {
             var dt = new DataTable();
             try
             {
@@ -1811,5 +1821,1186 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                 return "";
             }
         }
+/// <summary>
+/// ///////////////////////////////////////////////////////////////////////
+/// </summary>
+/// <param name="year"></param>
+/// <param name="qohNo"></param>
+/// <returns></returns>
+        #region QOH Master (Quantity On Hand - نظام الحصر والجرد)
+
+        // GET: QOHMasterIndex - مع مزامنة تلقائية من المديرية
+        public async Task<IActionResult> QOHMasterIndex(int? year, int? qohNo)
+        {
+            var viewModel = new MCE_Electronic_Orders.Models.QOH.QOHMasterIndexViewModel
+            {
+                Year = year ?? DateTime.Now.Year,
+                QohNo = qohNo,
+                QOHMasters = new List<MCE_Electronic_Orders.Models.QOH.QOHMasterViewModel>()
+            };
+
+            try
+            {
+                // ✅ الحصول على المستخدم والفرع لبناء الـ Connection String
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                //string marketIp = GetMarketIpAddress("4");
+                //string branchId ="4";
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                // 1️⃣ مزامنة تلقائية من المديرية (مثل GetQOH_MASTER_Commdiv في VB)
+                await AutoSyncFromCOMDIV(viewModel.Year.Value);
+
+                // 2️⃣ عرض البيانات من ORION.QOH_MASTER
+                string sql = @"
+                    SELECT 
+                        QOH_NO, QOH_TYPE,
+                        DECODE(QOH_TYPE, 1, 'حصر مع التوقف', 2, 'حصر مع الاستمرار') AS QOH_TYPE1,
+                        QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS, QOH_PRINT_DATE, 
+                        QOH_SPECIAL_NOTE, QOH_YEAR, QOH_INSERT_DATE, QOH_MODIFY_USER, QOH_FLAG,
+                        DECODE(QOH_FLAG,
+                            1, 'تم إدخال الحصر',
+                            4, 'تم طباعة مسودة الحصر',
+                            5, 'تم طباعة نموذج الحصر النهائي',
+                            6, 'تم تفعيل الحصر بالأسواق',
+                            7, 'تم حفظ الكميات بالأسواق',
+                            8, 'تم ترحيل الحصر الى المديرية ولا يمكن التعديل عليه',
+                            9, 'تم طباعة مسودة مباشرة الحصر',
+                            10, 'تم طباعة المباشرة النهائي',
+                            11, 'تم تفعيل المباشرة',
+                            12, 'تم الغاء تفعيل الحصر'
+                        ) AS QOH_FLAG1,
+                        DECODE(QOH_STATUS, 1, 'فعال', 2, 'متوقف') AS QOH_STATUS1,
+                        (SELECT SUM(QOH_ITEM_QTY) FROM ORION.QOH_ITEMS 
+                         WHERE QOH_NO = QOH_MASTER.QOH_NO AND QOH_YEAR = QOH_MASTER.QOH_YEAR) AS QTY_SUM
+                    FROM ORION.QOH_MASTER
+                    WHERE QOH_FLAG IN (6, 7, 8)
+                      AND QOH_YEAR = :Year";
+
+                if (qohNo.HasValue)
+                    sql += " AND QOH_NO = :QohNo";
+
+                sql += " ORDER BY TO_NUMBER(QOH_YEAR) DESC, TO_NUMBER(QOH_NO) DESC";
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("Year", viewModel.Year);
+                        if (qohNo.HasValue)
+                            cmd.Parameters.Add("QohNo", qohNo.Value);
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                viewModel.QOHMasters.Add(new MCE_Electronic_Orders.Models.QOH.QOHMasterViewModel
+                                {
+                                    QohNo = Convert.ToInt32(reader["QOH_NO"]),
+                                    QohType = Convert.ToInt32(reader["QOH_TYPE"]),
+                                    QohTypeDesc = reader["QOH_TYPE1"].ToString(),
+                                    QohMarketsCode = reader["QOH_MARKETS_CODE"].ToString(),
+                                    QohDate = Convert.ToDateTime(reader["QOH_DATE"]),
+                                    QohStatus = Convert.ToInt32(reader["QOH_STATUS"]),
+                                    QohStatusDesc = reader["QOH_STATUS1"].ToString(),
+                                    QohPrintDate = reader["QOH_PRINT_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["QOH_PRINT_DATE"]) : (DateTime?)null,
+                                    QohSpecialNote = reader["QOH_SPECIAL_NOTE"].ToString(),
+                                    QohYear = Convert.ToInt32(reader["QOH_YEAR"]),
+                                    QohInsertDate = Convert.ToDateTime(reader["QOH_INSERT_DATE"]),
+                                    QohModifyUser = reader["QOH_MODIFY_USER"]?.ToString(),
+                                    QohFlag = Convert.ToInt32(reader["QOH_FLAG"]),
+                                    QohFlagDesc = reader["QOH_FLAG1"].ToString(),
+                                    QtySum = reader["QTY_SUM"] != DBNull.Value ? Convert.ToDecimal(reader["QTY_SUM"]) : (decimal?)null
+                                });
+                            }
+                        }
+                    }
+                }
+
+                viewModel.IsSuccess = true;
+            }
+            catch (Exception ex)
+            {
+                viewModel.Message = $"حدث خطأ: {ex.Message}";
+                viewModel.IsSuccess = false;
+            }
+
+            return View(viewModel);
+        }
+
+        // دالة مساعدة للمزامنة التلقائية من COMMDIV
+        private async Task AutoSyncFromCOMDIV(int year)
+        {
+            try
+            {
+                // 1. Get HQ connection string
+                string hqConnStr;
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    string sql = "SELECT SER_CONSTR FROM ORION.SYS_DBCON WHERE SER_ID = 1";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        var result = await cmd.ExecuteScalarAsync();
+                        hqConnStr = result?.ToString();
+                    }
+                }
+
+                if (string.IsNullOrEmpty(hqConnStr))
+                    return;
+
+                // 2. Fetch QOH Masters from COMMDIV
+                DataTable dtMasters;
+                string sqlMasters = $@"
+                    SELECT QOH_NO, QOH_TYPE, QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS, 
+                           QOH_PRINT_DATE, QOH_SPECIAL_NOTE, QOH_YEAR, QOH_INSERT_DATE, 
+                           QOH_INSERT_USER, QOH_FLAG
+                    FROM COMMDIV.QOH_MASTER
+                    WHERE QOH_FLAG = 6 
+                      AND QOH_FLAG NOT IN (8, 12, 13, 14)
+                      AND QOH_YEAR = {year}";
+
+                using (var conn = new OracleConnection(hqConnStr))
+                {
+                    await conn.OpenAsync();
+                    using (var adapter = new OracleDataAdapter(sqlMasters, conn))
+                    {
+                        dtMasters = new DataTable();
+                        adapter.Fill(dtMasters);
+                    }
+                }
+
+                // 3. Insert each master with its items if not exists
+                foreach (DataRow masterRow in dtMasters.Rows)
+                {
+                    int qohNo = Convert.ToInt32(masterRow["QOH_NO"]);
+                    int qohYear = Convert.ToInt32(masterRow["QOH_YEAR"]);
+
+                    // Check if already exists in ORION
+                    bool exists;
+                    using (var conn = new OracleConnection(_dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        string checkSql = "SELECT COUNT(*) FROM ORION.QOH_MASTER WHERE QOH_NO = :QohNo AND QOH_YEAR = :QohYear";
+                        using (var cmd = new OracleCommand(checkSql, conn))
+                        {
+                            cmd.Parameters.Add("QohNo", qohNo);
+                            cmd.Parameters.Add("QohYear", qohYear);
+                            var count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                            exists = count > 0;
+                        }
+                    }
+
+                    if (exists) continue; // Skip if already exists
+
+                    // Fetch items from COMMDIV
+                    DataTable dtItems;
+                    string sqlItems = $@"
+                        SELECT QOH_NO, QOH_ITEM_NO, QOH_ITEM_BARCODE, QOH_AGR_NO, 
+                               ITEM_CURR_PRICE, QOH_COMPANY, QOH_STATUS, QOH_YEAR, 
+                               QOH_INSERT_DATE, QOH_INSERT_USER, QOH_FLAG, QOH_IS_OFFER
+                        FROM COMMDIV.QOH_ITEMS
+                        WHERE QOH_FLAG = 6 
+                          AND QOH_NO = {qohNo} 
+                          AND QOH_YEAR = {qohYear}";
+
+                    using (var conn = new OracleConnection(hqConnStr))
+                    {
+                        await conn.OpenAsync();
+                        using (var adapter = new OracleDataAdapter(sqlItems, conn))
+                        {
+                            dtItems = new DataTable();
+                            adapter.Fill(dtItems);
+                        }
+                    }
+
+                    // Insert with transaction
+                    using (var conn = new OracleConnection(_dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        using (var transaction = conn.BeginTransaction())
+                        {
+                            try
+                            {
+                                // Insert master
+                                string insertMasterSql = @"
+                                    INSERT INTO ORION.QOH_MASTER 
+                                    (QOH_NO, QOH_TYPE, QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS, 
+                                     QOH_PRINT_DATE, QOH_SPECIAL_NOTE, QOH_YEAR, QOH_INSERT_DATE, QOH_FLAG)
+                                    VALUES (:QohNo, :QohType, :MarketsCode, :QohDate, :Status, 
+                                            :PrintDate, :SpecialNote, :Year, SYSDATE, :Flag)";
+
+                                using (var cmd = new OracleCommand(insertMasterSql, conn))
+                                {
+                                    cmd.Transaction = transaction;
+                                    cmd.Parameters.Add("QohNo", masterRow["QOH_NO"]);
+                                    cmd.Parameters.Add("QohType", masterRow["QOH_TYPE"]);
+                                    cmd.Parameters.Add("MarketsCode", masterRow["QOH_MARKETS_CODE"]);
+                                    cmd.Parameters.Add("QohDate", masterRow["QOH_DATE"]);
+                                    cmd.Parameters.Add("Status", masterRow["QOH_STATUS"]);
+                                    cmd.Parameters.Add("PrintDate", masterRow["QOH_PRINT_DATE"]);
+                                    cmd.Parameters.Add("SpecialNote", masterRow["QOH_SPECIAL_NOTE"]);
+                                    cmd.Parameters.Add("Year", masterRow["QOH_YEAR"]);
+                                    cmd.Parameters.Add("Flag", masterRow["QOH_FLAG"]);
+                                    await cmd.ExecuteNonQueryAsync();
+                                }
+
+                                // Bulk insert items
+                                if (dtItems.Rows.Count > 0)
+                                {
+                                    string insertItemsSql = @"
+                                        INSERT INTO ORION.QOH_ITEMS 
+                                        (QOH_NO, QOH_ITEM_NO, QOH_ITEM_BARCODE, QOH_AGR_NO, 
+                                         ITEM_CURR_PRICE, QOH_COMPANY, QOH_STATUS, QOH_YEAR, 
+                                         QOH_INSERT_DATE, QOH_FLAG, QOH_IS_OFFER)
+                                        VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9, :10, :11)";
+
+                                    using (var cmd = new OracleCommand(insertItemsSql, conn))
+                                    {
+                                        cmd.Transaction = transaction;
+                                        cmd.ArrayBindCount = dtItems.Rows.Count;
+
+                                        var qohNos = new int[dtItems.Rows.Count];
+                                        var itemNos = new string[dtItems.Rows.Count];
+                                        var barcodes = new string[dtItems.Rows.Count];
+                                        var agrNos = new string[dtItems.Rows.Count];
+                                        var prices = new string[dtItems.Rows.Count];
+                                        var companies = new int[dtItems.Rows.Count];
+                                        var statuses = new int[dtItems.Rows.Count];
+                                        var years = new int[dtItems.Rows.Count];
+                                        var insertDates = new DateTime[dtItems.Rows.Count];
+                                        var flags = new int[dtItems.Rows.Count];
+                                        var isOffers = new int[dtItems.Rows.Count];
+
+                                        for (int i = 0; i < dtItems.Rows.Count; i++)
+                                        {
+                                            qohNos[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_NO"]);
+                                            itemNos[i] = dtItems.Rows[i]["QOH_ITEM_NO"].ToString();
+                                            barcodes[i] = dtItems.Rows[i]["QOH_ITEM_BARCODE"].ToString();
+                                            agrNos[i] = dtItems.Rows[i]["QOH_AGR_NO"].ToString();
+                                            prices[i] = dtItems.Rows[i]["ITEM_CURR_PRICE"].ToString();
+                                            companies[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_COMPANY"]);
+                                            statuses[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_STATUS"]);
+                                            years[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_YEAR"]);
+                                            insertDates[i] = Convert.ToDateTime(dtItems.Rows[i]["QOH_INSERT_DATE"]);
+                                            flags[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_FLAG"]);
+                                            isOffers[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_IS_OFFER"]);
+                                        }
+
+                                        cmd.Parameters.Add("QOH_NO", OracleDbType.Int32).Value = qohNos;
+                                        cmd.Parameters.Add("QOH_ITEM_NO", OracleDbType.Varchar2).Value = itemNos;
+                                        cmd.Parameters.Add("QOH_ITEM_BARCODE", OracleDbType.Varchar2).Value = barcodes;
+                                        cmd.Parameters.Add("QOH_AGR_NO", OracleDbType.Varchar2).Value = agrNos;
+                                        cmd.Parameters.Add("ITEM_CURR_PRICE", OracleDbType.Varchar2).Value = prices;
+                                        cmd.Parameters.Add("QOH_COMPANY", OracleDbType.Int32).Value = companies;
+                                        cmd.Parameters.Add("QOH_STATUS", OracleDbType.Int32).Value = statuses;
+                                        cmd.Parameters.Add("QOH_YEAR", OracleDbType.Int32).Value = years;
+                                        cmd.Parameters.Add("QOH_INSERT_DATE", OracleDbType.Date).Value = insertDates;
+                                        cmd.Parameters.Add("QOH_FLAG", OracleDbType.Int32).Value = flags;
+                                        cmd.Parameters.Add("QOH_IS_OFFER", OracleDbType.Int32).Value = isOffers;
+
+                                        await cmd.ExecuteNonQueryAsync();
+                                    }
+                                }
+
+                                transaction.Commit();
+                            }
+                            catch
+                            {
+                                transaction.Rollback();
+                                // Silent fail - continue with next record
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Silent fail - page will show existing data from ORION
+            }
+        }
+
+        // POST: SyncQOHFromHQ - مزامنة الحصورات من المديرية
+        [HttpPost]
+        public async Task<IActionResult> SyncQOHFromHQ(int year)
+        {
+            try
+            {
+                // ✅ الحصول على المستخدم والفرع لبناء الـ Connection String
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "خطأ في تحديد المستخدم" });
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                //string marketIp = GetMarketIpAddress("4");
+                //string branchId ="4";
+
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                // 1. Get HQ connection string
+                string hqConnStr;
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    string sql = "SELECT SER_CONSTR FROM ORION.SYS_DBCON WHERE SER_ID = 1";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        var result = await cmd.ExecuteScalarAsync();
+                        hqConnStr = result?.ToString();
+                    }
+                }
+
+                if (string.IsNullOrEmpty(hqConnStr))
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على إعدادات الاتصال بالمديرية" });
+                }
+
+                // 2. Fetch QOH Masters from HQ
+                DataTable dtMasters;
+                string sqlMasters = $@"
+                    SELECT QOH_NO, QOH_TYPE, QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS, 
+                           QOH_PRINT_DATE, QOH_SPECIAL_NOTE, QOH_YEAR, QOH_INSERT_DATE, 
+                           QOH_INSERT_USER, QOH_FLAG
+                    FROM COMMDIV.QOH_MASTER
+                    WHERE QOH_FLAG = 6 
+                      AND QOH_FLAG NOT IN (8, 12, 13, 14)
+                      AND QOH_YEAR = {year}";
+
+                using (var conn = new OracleConnection(hqConnStr))
+                {
+                    await conn.OpenAsync();
+                    using (var adapter = new OracleDataAdapter(sqlMasters, conn))
+                    {
+                        dtMasters = new DataTable();
+                        adapter.Fill(dtMasters);
+                    }
+                }
+
+                int syncedCount = 0;
+
+                // 3. Insert each master with its items
+                foreach (DataRow masterRow in dtMasters.Rows)
+                {
+                    int qohNo = Convert.ToInt32(masterRow["QOH_NO"]);
+                    int qohYear = Convert.ToInt32(masterRow["QOH_YEAR"]);
+
+                    // Check if already exists
+                    bool exists;
+                    using (var conn = new OracleConnection(_dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        string checkSql = "SELECT COUNT(*) FROM QOH_MASTER WHERE QOH_NO = :QohNo AND QOH_YEAR = :QohYear";
+                        using (var cmd = new OracleCommand(checkSql, conn))
+                        {
+                            cmd.Parameters.Add("QohNo", qohNo);
+                            cmd.Parameters.Add("QohYear", qohYear);
+                            var count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                            exists = count > 0;
+                        }
+                    }
+
+                    if (exists) continue;
+
+                    // Fetch items from HQ
+                    DataTable dtItems;
+                    string sqlItems = $@"
+                        SELECT QOH_NO, QOH_ITEM_NO, QOH_ITEM_BARCODE, QOH_AGR_NO, 
+                               ITEM_CURR_PRICE, QOH_COMPANY, QOH_STATUS, QOH_YEAR, 
+                               QOH_INSERT_DATE, QOH_INSERT_USER, QOH_FLAG, QOH_IS_OFFER
+                        FROM COMMDIV.QOH_ITEMS
+                        WHERE QOH_FLAG = 6 
+                          AND QOH_NO = {qohNo} 
+                          AND QOH_YEAR = {qohYear}";
+
+                    using (var conn = new OracleConnection(hqConnStr))
+                    {
+                        await conn.OpenAsync();
+                        using (var adapter = new OracleDataAdapter(sqlItems, conn))
+                        {
+                            dtItems = new DataTable();
+                            adapter.Fill(dtItems);
+                        }
+                    }
+
+                    // Insert with transaction
+                    using (var conn = new OracleConnection(_dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        using (var transaction = conn.BeginTransaction())
+                        {
+                            try
+                            {
+                                // Insert master
+                                string insertMasterSql = @"
+                                    INSERT INTO ORION.QOH_MASTER 
+                                    (QOH_NO, QOH_TYPE, QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS, 
+                                     QOH_PRINT_DATE, QOH_SPECIAL_NOTE, QOH_YEAR, QOH_INSERT_DATE, QOH_FLAG)
+                                    VALUES (:QohNo, :QohType, :MarketsCode, :QohDate, :Status, 
+                                            :PrintDate, :SpecialNote, :Year, SYSDATE, :Flag)";
+
+                                using (var cmd = new OracleCommand(insertMasterSql, conn))
+                                {
+                                    cmd.Transaction = transaction;
+                                    cmd.Parameters.Add("QohNo", masterRow["QOH_NO"]);
+                                    cmd.Parameters.Add("QohType", masterRow["QOH_TYPE"]);
+                                    cmd.Parameters.Add("MarketsCode", masterRow["QOH_MARKETS_CODE"]);
+                                    cmd.Parameters.Add("QohDate", masterRow["QOH_DATE"]);
+                                    cmd.Parameters.Add("Status", masterRow["QOH_STATUS"]);
+                                    cmd.Parameters.Add("PrintDate", masterRow["QOH_PRINT_DATE"]);
+                                    cmd.Parameters.Add("SpecialNote", masterRow["QOH_SPECIAL_NOTE"]);
+                                    cmd.Parameters.Add("Year", masterRow["QOH_YEAR"]);
+                                    cmd.Parameters.Add("Flag", masterRow["QOH_FLAG"]);
+                                    await cmd.ExecuteNonQueryAsync();
+                                }
+
+                                // Bulk insert items
+                                if (dtItems.Rows.Count > 0)
+                                {
+                                    string insertItemsSql = @"
+                                        INSERT INTO ORION.QOH_ITEMS 
+                                        (QOH_NO, QOH_ITEM_NO, QOH_ITEM_BARCODE, QOH_AGR_NO, 
+                                         ITEM_CURR_PRICE, QOH_COMPANY, QOH_STATUS, QOH_YEAR, 
+                                         QOH_INSERT_DATE, QOH_FLAG, QOH_IS_OFFER)
+                                        VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9, :10, :11)";
+
+                                    using (var cmd = new OracleCommand(insertItemsSql, conn))
+                                    {
+                                        cmd.Transaction = transaction;
+                                        cmd.ArrayBindCount = dtItems.Rows.Count;
+
+                                        var qohNos = new int[dtItems.Rows.Count];
+                                        var itemNos = new string[dtItems.Rows.Count];
+                                        var barcodes = new string[dtItems.Rows.Count];
+                                        var agrNos = new string[dtItems.Rows.Count];
+                                        var prices = new string[dtItems.Rows.Count];
+                                        var companies = new int[dtItems.Rows.Count];
+                                        var statuses = new int[dtItems.Rows.Count];
+                                        var years = new int[dtItems.Rows.Count];
+                                        var insertDates = new DateTime[dtItems.Rows.Count];
+                                        var flags = new int[dtItems.Rows.Count];
+                                        var isOffers = new int[dtItems.Rows.Count];
+
+                                        for (int i = 0; i < dtItems.Rows.Count; i++)
+                                        {
+                                            qohNos[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_NO"]);
+                                            itemNos[i] = dtItems.Rows[i]["QOH_ITEM_NO"].ToString();
+                                            barcodes[i] = dtItems.Rows[i]["QOH_ITEM_BARCODE"].ToString();
+                                            agrNos[i] = dtItems.Rows[i]["QOH_AGR_NO"].ToString();
+                                            prices[i] = dtItems.Rows[i]["ITEM_CURR_PRICE"].ToString();
+                                            companies[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_COMPANY"]);
+                                            statuses[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_STATUS"]);
+                                            years[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_YEAR"]);
+                                            insertDates[i] = Convert.ToDateTime(dtItems.Rows[i]["QOH_INSERT_DATE"]);
+                                            flags[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_FLAG"]);
+                                            isOffers[i] = Convert.ToInt32(dtItems.Rows[i]["QOH_IS_OFFER"]);
+                                        }
+
+                                        cmd.Parameters.Add("QOH_NO", OracleDbType.Int32).Value = qohNos;
+                                        cmd.Parameters.Add("QOH_ITEM_NO", OracleDbType.Varchar2).Value = itemNos;
+                                        cmd.Parameters.Add("QOH_ITEM_BARCODE", OracleDbType.Varchar2).Value = barcodes;
+                                        cmd.Parameters.Add("QOH_AGR_NO", OracleDbType.Varchar2).Value = agrNos;
+                                        cmd.Parameters.Add("ITEM_CURR_PRICE", OracleDbType.Varchar2).Value = prices;
+                                        cmd.Parameters.Add("QOH_COMPANY", OracleDbType.Int32).Value = companies;
+                                        cmd.Parameters.Add("QOH_STATUS", OracleDbType.Int32).Value = statuses;
+                                        cmd.Parameters.Add("QOH_YEAR", OracleDbType.Int32).Value = years;
+                                        cmd.Parameters.Add("QOH_INSERT_DATE", OracleDbType.Date).Value = insertDates;
+                                        cmd.Parameters.Add("QOH_FLAG", OracleDbType.Int32).Value = flags;
+                                        cmd.Parameters.Add("QOH_IS_OFFER", OracleDbType.Int32).Value = isOffers;
+
+                                        await cmd.ExecuteNonQueryAsync();
+                                    }
+                                }
+
+                                transaction.Commit();
+                                syncedCount++;
+                            }
+                            catch
+                            {
+                                transaction.Rollback();
+                                throw;
+                            }
+                        }
+                    }
+                }
+
+                return Json(new { success = true, message = $"تمت مزامنة {syncedCount} حصر بنجاح" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"حدث خطأ: {ex.Message}" });
+            }
+        }
+
+        // GET: QOHEdit - صفحة تعديل الحصر التفاعلية (مثل IN_FrmPOS_QOH)
+        public async Task<IActionResult> QOHEdit(int qohNo, int year)
+        {
+            var viewModel = new MCE_Electronic_Orders.Models.QOH.QOHDetailsViewModel
+            {
+                Items = new List<MCE_Electronic_Orders.Models.QOH.QOHItemViewModel>()
+            };
+
+            try
+            {
+                // ✅ الحصول على المستخدم والفرع لبناء الـ Connection String
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                //string marketIp = GetMarketIpAddress("4");
+                //string branchId ="4";
+
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+
+                    // Get master
+                    string sqlMaster = @"
+                        SELECT QOH_NO, QOH_TYPE,
+                               DECODE(QOH_TYPE, 1, 'حصر مع التوقف', 2, 'حصر مع الاستمرار') AS QOH_TYPE1,
+                               QOH_MARKETS_CODE, QOH_DATE, QOH_STATUS,
+                               DECODE(QOH_STATUS, 1, 'فعال', 2, 'متوقف') AS QOH_STATUS1,
+                               QOH_PRINT_DATE, QOH_SPECIAL_NOTE, QOH_YEAR, 
+                               QOH_INSERT_DATE, QOH_MODIFY_USER, QOH_FLAG,
+                               DECODE(QOH_FLAG,
+                                   1, 'تم إدخال الحصر',
+                                   4, 'تم طباعة مسودة الحصر',
+                                   5, 'تم طباعة نموذج الحصر النهائي',
+                                   6, 'تم تفعيل الحصر بالأسواق',
+                                   7, 'تم حفظ الكميات بالأسواق',
+                                   8, 'تم ترحيل الحصر الى المديرية ولا يمكن التعديل عليه',
+                                   9, 'تم طباعة مسودة مباشرة الحصر',
+                                   10, 'تم طباعة المباشرة النهائي',
+                                   11, 'تم تفعيل المباشرة',
+                                   12, 'تم الغاء تفعيل الحصر'
+                               ) AS QOH_FLAG1
+                        FROM ORION.QOH_MASTER
+                        WHERE QOH_NO = :QohNo AND QOH_YEAR = :Year";
+
+                    using (var cmd = new OracleCommand(sqlMaster, conn))
+                    {
+                        cmd.Parameters.Add("QohNo", qohNo);
+                        cmd.Parameters.Add("Year", year);
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await reader.ReadAsync())
+                            {
+                                viewModel.Master = new MCE_Electronic_Orders.Models.QOH.QOHMasterViewModel
+                                {
+                                    QohNo = Convert.ToInt32(reader["QOH_NO"]),
+                                    QohType = Convert.ToInt32(reader["QOH_TYPE"]),
+                                    QohTypeDesc = reader["QOH_TYPE1"].ToString(),
+                                    QohMarketsCode = reader["QOH_MARKETS_CODE"].ToString(),
+                                    QohDate = Convert.ToDateTime(reader["QOH_DATE"]),
+                                    QohStatus = Convert.ToInt32(reader["QOH_STATUS"]),
+                                    QohStatusDesc = reader["QOH_STATUS1"].ToString(),
+                                    QohPrintDate = reader["QOH_PRINT_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["QOH_PRINT_DATE"]) : (DateTime?)null,
+                                    QohSpecialNote = reader["QOH_SPECIAL_NOTE"].ToString(),
+                                    QohYear = Convert.ToInt32(reader["QOH_YEAR"]),
+                                    QohInsertDate = Convert.ToDateTime(reader["QOH_INSERT_DATE"]),
+                                    QohModifyUser = reader["QOH_MODIFY_USER"]?.ToString(),
+                                    QohFlag = Convert.ToInt32(reader["QOH_FLAG"]),
+                                    QohFlagDesc = reader["QOH_FLAG1"].ToString()
+                                };
+                            }
+                        }
+                    }
+
+                    // Get items
+                    string sqlItems = @"
+                        SELECT I.QOH_NO, I.QOH_ITEM_NO, I.QOH_ITEM_BARCODE, I.QOH_AGR_NO,
+                               I.ITEM_CURR_PRICE, I.QOH_COMPANY, I.QOH_STATUS, I.QOH_YEAR,
+                               I.QOH_INSERT_DATE, I.QOH_FLAG, I.QOH_IS_OFFER, I.QOH_ITEM_QTY,
+                               IT.ITM_NAME AS ITEM_NAME,
+                               -- MARKETSDATA.GetCompanyDesc(I.QOH_COMPANY) AS COMPANY_NAME
+                               '' AS COMPANY_NAME
+                        FROM ORION.QOH_ITEMS I
+                        LEFT JOIN ORION.IN_ITEMS IT ON IT.ITM_CODE = I.QOH_ITEM_NO
+                        WHERE I.QOH_NO = :QohNo AND I.QOH_YEAR = :Year
+                        ORDER BY I.QOH_ITEM_NO";
+
+                    using (var cmd = new OracleCommand(sqlItems, conn))
+                    {
+                        cmd.Parameters.Add("QohNo", qohNo);
+                        cmd.Parameters.Add("Year", year);
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                viewModel.Items.Add(new MCE_Electronic_Orders.Models.QOH.QOHItemViewModel
+                                {
+                                    QohNo = Convert.ToInt32(reader["QOH_NO"]),
+                                    QohItemNo = reader["QOH_ITEM_NO"].ToString(),
+                                    QohItemBarcode = reader["QOH_ITEM_BARCODE"].ToString(),
+                                    QohAgrNo = reader["QOH_AGR_NO"].ToString(),
+                                    ItemCurrPrice = Convert.ToDecimal(reader["ITEM_CURR_PRICE"]),
+                                    QohCompany = Convert.ToInt32(reader["QOH_COMPANY"]),
+                                    QohStatus = Convert.ToInt32(reader["QOH_STATUS"]),
+                                    QohYear = Convert.ToInt32(reader["QOH_YEAR"]),
+                                    QohInsertDate = Convert.ToDateTime(reader["QOH_INSERT_DATE"]),
+                                    QohFlag = Convert.ToInt32(reader["QOH_FLAG"]),
+                                    QohIsOffer = Convert.ToInt32(reader["QOH_IS_OFFER"]),
+                                    QohItemQty = reader["QOH_ITEM_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["QOH_ITEM_QTY"]) : (decimal?)null,
+                                    ItemName = reader["ITEM_NAME"]?.ToString(),
+                                    CompanyName = reader["COMPANY_NAME"]?.ToString()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"حدث خطأ: {ex.Message}";
+            }
+
+            return View(viewModel);
+        }
+        // POST: TransferQOH - ترحيل الحصر إلى المديرية (محدّث ليطابق منطق VB.NET)
+        [HttpPost]
+        public async Task<IActionResult> TransferQOH(int qohNo, int year)
+        {
+            try
+            {
+                // 1. جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "خطأ في تحديد المستخدم" });
+
+                string username = currentUser.UserName;
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                //string marketIp = GetMarketIpAddress("4");
+                //string branchId ="4";
+
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                // 2. جلب connection string للمديرية
+                string hqConnStr = await GetHQConnectionString();
+                if (string.IsNullOrEmpty(hqConnStr))
+                    return Json(new { success = false, message = "لم يتم العثور على إعدادات الاتصال بالمديرية" });
+
+                // 3. فحص ما قبل الترحيل - التأكد أن الحصر غير مغلق من المديرية
+                bool canTransfer = await CheckBeforeTransferToCOMDIV(qohNo, year, hqConnStr);
+                if (!canTransfer)
+                    return Json(new { success = false, message = "تم إغلاق الحصر من قبل المديرية" });
+
+                // 4. فحص أن QOH_FLAG = 7 (تم الحفظ)
+                int currentFlag = await GetQOHFlag(qohNo, year);
+                if (currentFlag != 7)
+                    return Json(new { success = false, message = "يجب حفظ الحصر أولاً قبل الترحيل" });
+
+                // 5. تحديث QOH_MARKETS في المديرية
+                bool marketsUpdated = await UpdateQOHMarkets(qohNo, year, branchId, username, hqConnStr);
+                if (!marketsUpdated)
+                    return Json(new { success = false, message = "فشل تحديث QOH_MARKETS في المديرية" });
+
+                // 6. إدراج البيانات في QOH_SUMMARY
+                bool summaryInserted = await InsertToQOHSummary(qohNo, year, branchId, username, hqConnStr);
+                if (!summaryInserted)
+                {
+                    // في حالة الفشل، تحديث FLAG المحلي إلى 8
+                    await UpdateLocalFlagTo8(qohNo, year);
+                    return Json(new { success = false, message = "تم إغلاق الحصر من قبل الشعبة التجارية" });
+                }
+
+                // 7. تحديث FLAG المحلي إلى 8 بعد النجاح
+                await UpdateLocalFlagTo8(qohNo, year);
+
+                return Json(new { success = true, message = "تم الترحيل بنجاح" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"حدث خطأ أثناء الترحيل: {ex.Message}" });
+            }
+        }
+
+        // Helper: جلب connection string للمديرية
+        private async Task<string> GetHQConnectionString()
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    string sql = "SELECT SER_CONSTR FROM ORION.SYS_DBCON WHERE SER_ID = 1";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        var result = await cmd.ExecuteScalarAsync();
+                        return result?.ToString();
+                    }
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Helper: فحص ما قبل الترحيل - التأكد أن الحصر غير مغلق من المديرية
+        private async Task<bool> CheckBeforeTransferToCOMDIV(int qohNo, int year, string hqConnStr)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(hqConnStr))
+                {
+                    await conn.OpenAsync();
+                    string sql = @"
+                        SELECT COUNT(*) 
+                        FROM COMMDIV.QOH_MASTER 
+                        WHERE QOH_NO = :QohNo 
+                          AND QOH_YEAR = :Year 
+                          AND QOH_FLAG IN (8, 12, 13, 14)";
+
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("QohNo", qohNo);
+                        cmd.Parameters.Add("Year", year);
+                        int count = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+                        return count == 0; // true إذا لم يكن مغلق
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Helper: جلب QOH_FLAG الحالي
+        private async Task<int> GetQOHFlag(int qohNo, int year)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    string sql = "SELECT QOH_FLAG FROM ORION.QOH_MASTER WHERE QOH_NO = :QohNo AND QOH_YEAR = :Year";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("QohNo", qohNo);
+                        cmd.Parameters.Add("Year", year);
+                        var result = await cmd.ExecuteScalarAsync();
+                        return result != null ? Convert.ToInt32(result) : 0;
+                    }
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        // Helper: تحديث QOH_MARKETS في المديرية
+        private async Task<bool> UpdateQOHMarkets(int qohNo, int year, string branchId, string username, string hqConnStr)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(hqConnStr))
+                {
+                    await conn.OpenAsync();
+                    string sql = @"
+UPDATE COMMDIV.QOH_MARKETS 
+SET QOH_FLAG = 8, 
+    QOH_INSERT_USER = :Username
+WHERE QOH_NO = :QohNo 
+  AND QOH_MARKET_NO = DECODE(:BranchNo1,
+                             2, 216,
+                             3, 202,
+                             4, 100,
+                             7, 225,
+                             8, 132,
+                             :BranchNo2)
+  AND QOH_YEAR = :Year";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("Username", username);
+                        cmd.Parameters.Add("QohNo", qohNo);
+                        cmd.Parameters.Add("BranchNo1", branchId);  // أول ظهور في DECODE
+                        cmd.Parameters.Add("BranchNo2", branchId);  // ثاني ظهور (القيمة الافتراضية)
+                        cmd.Parameters.Add("Year", year);
+
+                        int rows = await cmd.ExecuteNonQueryAsync();
+                        return rows > 0;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        // Helper: إدراج البيانات في QOH_SUMMARY
+        private async Task<bool> InsertToQOHSummary(int qohNo, int year, string branchId, string username, string hqConnStr)
+        {
+            try
+            {
+                // 1. جلب البيانات من ORION
+                DataTable items;
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    string sql = @"
+                        SELECT B.QOH_NO, A.QOH_YEAR, B.QOH_TYPE, A.QOH_ITEM_NO, 
+                               A.QOH_ITEM_QTY, B.QOH_STATUS, A.ITEM_CURR_PRICE
+                        FROM ORION.QOH_ITEMS A 
+                        INNER JOIN ORION.QOH_MASTER B 
+                          ON A.QOH_NO = B.QOH_NO AND A.QOH_YEAR = B.QOH_YEAR
+                        WHERE B.QOH_FLAG = 7 
+                          AND B.QOH_NO = :QohNo 
+                          AND B.QOH_YEAR = :Year";
+
+                    using (var adapter = new OracleDataAdapter(sql, conn))
+                    {
+                        adapter.SelectCommand.Parameters.Add("QohNo", qohNo);
+                        adapter.SelectCommand.Parameters.Add("Year", year);
+                        items = new DataTable();
+                        adapter.Fill(items);
+                    }
+                }
+
+                if (items.Rows.Count == 0)
+                    return false;
+
+                // 2. إدراج في COMMDIV.QOH_SUMMARY
+                using (var conn = new OracleConnection(hqConnStr))
+                {
+                    await conn.OpenAsync();
+                    string insertSql = @"
+                        INSERT INTO COMMDIV.QOH_SUMMARY (
+                            QOH_NO, QOH_YEAR, QOH_TYPE, QOH_ITEM_NO, QOH_ITEM_QTY, 
+                            QOH_STATUS, QOH_INSERT_DATE, QOH_INSERT_USER, QOH_FLAG, 
+                            QOH_MARKET_NO, ITEM_CURR_PRICE
+                        ) VALUES (
+                            :QohNo, :Year, :Type, :ItemNo, :Qty, 
+                            :Status, SYSDATE, :Username, 8, 
+                            :BranchNo, :Price
+                        )";
+
+                    foreach (DataRow row in items.Rows)
+                    {
+                        using (var cmd = new OracleCommand(insertSql, conn))
+                        {
+                            cmd.Parameters.Add("QohNo", row["QOH_NO"]);
+                            cmd.Parameters.Add("Year", row["QOH_YEAR"]);
+                            cmd.Parameters.Add("Type", row["QOH_TYPE"]);
+                            cmd.Parameters.Add("ItemNo", row["QOH_ITEM_NO"]);
+                            cmd.Parameters.Add("Qty", row["QOH_ITEM_QTY"]);
+                            cmd.Parameters.Add("Status", row["QOH_STATUS"]);
+                            cmd.Parameters.Add("Username", username);
+                            cmd.Parameters.Add("BranchNo", branchId);
+                            cmd.Parameters.Add("Price", row["ITEM_CURR_PRICE"]);
+                            await cmd.ExecuteNonQueryAsync();
+                        }
+                    }
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Helper: تحديث FLAG المحلي إلى 8 بعد الترحيل
+        private async Task UpdateLocalFlagTo8(int qohNo, int year)
+        {
+            using (var conn = new OracleConnection(_dynamicConnOrion))
+            {
+                await conn.OpenAsync();
+                using (var transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        // تحديث MASTER
+                        string updateMaster = @"
+                            UPDATE ORION.QOH_MASTER 
+                            SET QOH_FLAG = 8
+                            WHERE QOH_NO = :QohNo AND QOH_YEAR = :Year";
+
+                        using (var cmd = new OracleCommand(updateMaster, conn))
+                        {
+                            cmd.Transaction = transaction;
+                            cmd.Parameters.Add("QohNo", qohNo);
+                            cmd.Parameters.Add("Year", year);
+                            await cmd.ExecuteNonQueryAsync();
+                        }
+
+                        // تحديث ITEMS
+                        string updateItems = @"
+                            UPDATE ORION.QOH_ITEMS 
+                            SET QOH_FLAG = 8
+                            WHERE QOH_NO = :QohNo AND QOH_YEAR = :Year";
+
+                        using (var cmd = new OracleCommand(updateItems, conn))
+                        {
+                            cmd.Transaction = transaction;
+                            cmd.Parameters.Add("QohNo", qohNo);
+                            cmd.Parameters.Add("Year", year);
+                            await cmd.ExecuteNonQueryAsync();
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+
+        // POST: SaveQOHItems - حفظ الكميات (محدّث ليطابق منطق VB.NET)
+        [HttpPost]
+        public async Task<IActionResult> SaveQOHItems([FromBody] List<QOHItemUpdateModel> items)
+        {
+            try
+            {
+                if (items == null || !items.Any())
+                    return Json(new { success = false, message = "لا توجد بيانات للحفظ" });
+
+                // ✅ جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "خطأ في تحديد المستخدم" });
+                
+                string username = currentUser.UserName;
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                //string marketIp = GetMarketIpAddress("4");
+                //string branchId ="4";
+
+
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var transaction = conn.BeginTransaction())
+                    {
+                        try
+                        {
+                            // ✅ تحديث QOH_ITEMS مع جميع الحقول المطلوبة
+                            foreach (var item in items)
+                            {
+                                string updateSql = @"
+                                    UPDATE ORION.QOH_ITEMS 
+                                    SET QOH_ITEM_QTY = :Qty,
+                                        QOH_FLAG = 7,
+                                        QOH_IS_OFFER = :IsOffer,
+                                        QOH_MODIFY_USER = :ModifyUser,
+                                        QOH_MODIFY_DATE = SYSDATE
+                                    WHERE QOH_NO = :QohNo 
+                                      AND QOH_YEAR = :Year 
+                                      AND QOH_ITEM_NO = :ItemNo";
+
+                                using (var cmd = new OracleCommand(updateSql, conn))
+                                {
+                                    cmd.Transaction = transaction;
+                                    cmd.Parameters.Add("Qty", item.Quantity ?? 0);
+                                    cmd.Parameters.Add("IsOffer", item.IsOffer ?? 0);
+                                    cmd.Parameters.Add("ModifyUser", username);
+                                    cmd.Parameters.Add("QohNo", item.QohNo);
+                                    cmd.Parameters.Add("Year", item.Year);
+                                    cmd.Parameters.Add("ItemNo", item.ItemNo);
+                                    await cmd.ExecuteNonQueryAsync();
+                                }
+                            }
+
+                            // ✅ تحديث QOH_MASTER مع المستخدم والتاريخ
+                            string updateMasterSql = @"
+                                UPDATE ORION.QOH_MASTER 
+                                SET QOH_FLAG = 7,
+                                    QOH_MODIFY_USER = :ModifyUser,
+                                    QOH_MODIFY_DATE = SYSDATE
+                                WHERE QOH_NO = :QohNo AND QOH_YEAR = :Year";
+
+                            using (var cmd = new OracleCommand(updateMasterSql, conn))
+                            {
+                                cmd.Transaction = transaction;
+                                cmd.Parameters.Add("ModifyUser", username);
+                                cmd.Parameters.Add("QohNo", items[0].QohNo);
+                                cmd.Parameters.Add("Year", items[0].Year);
+                                await cmd.ExecuteNonQueryAsync();
+                            }
+
+                            transaction.Commit();
+                            return Json(new { success = true, message = "تم الحفظ بنجاح" });
+                        }
+                        catch
+                        {
+                            transaction.Rollback();
+                            throw;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"حدث خطأ: {ex.Message}" });
+            }
+        }
+
+        #endregion
+
+        // ====================================================================================
+        // START: QOH Refunds Logic (Ported from IN_FrmPOS_QOH_Refunds.vb)
+        // ====================================================================================
+
+        [HttpGet]
+        public async Task<IActionResult> QOHRefunds(int? year, string searchQohNos)
+        {
+            var model = new QOHRefundViewModel();
+            model.Year = year ?? DateTime.Now.Year;
+            model.SearchQohNos = searchQohNos;
+
+            try
+            {
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+
+                // Legacy logic for BranchNo mapping
+                string legacyBranchNo = GetLegacyBranchCode(currentUser.BRANCHID);
+                // Or use: string legacyBranchNo = GetLegacyBranchCode("3"); // For testing if needed as per VB code comments? 
+                // VB Code used AshDll.GetRealBranchNo() which likely does this mapping or returns the real branch ID. 
+                // The switch case in VB Load event suggests specific mappings for certain branches.
+
+                // Using the mapping logic found in VB comments/code:
+                /*
+                    Case "3" -> "202"
+                    Case "2" -> "216"
+                    ...
+                */
+                
+                string sql = @"
+                    SELECT QOH_NO, QOH_YEAR, QOH_ITEM_NO, SHORT_NAME, TOTAL,
+                           (CASE WHEN TOTAL > 0 THEN 'مرتجع' WHEN TOTAL < 0 THEN 'علاوة' END) AS STATUS
+                    FROM COMMDIV.QOH_MARKETS_REFUND 
+                    WHERE QOH_MARKET_NO = :branchNo 
+                      AND QOH_YEAR = :year
+                ";
+
+                if (!string.IsNullOrWhiteSpace(searchQohNos))
+                {
+                    // Sanitize input to prevent SQL Injection since we might need IN clause with dynamic values
+                    // However, using parameters for IN clause is tricky in Oracle without binding arrays.
+                    // For simplicity and safety, let's validate it's comma separated numbers.
+                    var qohList = searchQohNos.Split(',')
+                        .Select(s => s.Trim())
+                        .Where(s => long.TryParse(s, out _)) // Ensure only numbers
+                        .ToList();
+
+                    if (qohList.Any())
+                    {
+                         // If list is valid, we can append it. 
+                         // Note: Oracle limits number of expressions in a list to 1000.
+                         sql += $" AND QOH_NO IN ({string.Join(",", qohList)})";
+                    }
+                }
+
+                sql += " ORDER BY QOH_NO";
+
+                using (var conn = new OracleConnection(_connCommdiv))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("branchNo", OracleDbType.Varchar2).Value = legacyBranchNo;
+                        cmd.Parameters.Add("year", OracleDbType.Int32).Value = model.Year;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var item = new QOHRefundItem
+                                {
+                                    QohNo = reader.IsDBNull(0) ? 0 : Convert.ToDecimal(reader[0]),
+                                    Year = reader.IsDBNull(1) ? 0 : Convert.ToInt32(reader[1]),
+                                    ItemNo = reader.IsDBNull(2) ? "" : reader[2].ToString(),
+                                    ShortName = reader.IsDBNull(3) ? "" : reader[3].ToString(),
+                                    Total = reader.IsDBNull(4) ? 0 : Convert.ToDecimal(reader[4]),
+                                    Status = reader.IsDBNull(5) ? "" : reader[5].ToString()
+                                };
+                                model.Items.Add(item);
+                            }
+                        }
+                    }
+                }
+
+                // Calculate Totals like in ReCalc()
+                // VB Logic:
+                // If Total < 0 Then Bonus += Total
+                // Else Sum1 += Total
+                // Note: The VB code had checks for IsDBNull but we handled that in reading.
+                
+                model.TotalBonuses = model.Items.Where(i => i.Total < 0).Sum(i => i.Total);
+                model.TotalRefunds = model.Items.Where(i => i.Total >= 0).Sum(i => i.Total);
+
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = $"❌ خطأ: {ex.Message}";
+            }
+
+            return View(model);
+        }
+
+        // 📌 دالة تحويل رقم الفرع حسب المنطق القديم في VB
+        private string GetLegacyBranchCode(string branchId)
+        {
+           
+            return branchId switch
+            {
+                "3" => "202", // سوق طارق
+                "2" => "216", // سوق الكرامة
+                "4" => "100", // سوق خالد
+                "7" => "225", // مجمع راس العين
+                "8" => "132", // سوق ياجوز
+                _ => branchId
+            };
+        }
+    }
+
+    // Model for updating QOH items
+    public class QOHItemUpdateModel
+    {
+        public int QohNo { get; set; }
+        public int Year { get; set; }
+        public string ItemNo { get; set; }
+        public decimal? Quantity { get; set; }
+        public int? IsOffer { get; set; }  // ✅ إضافة جديدة لحفظ QOH_IS_OFFER
+
+
     }
 }
