@@ -307,12 +307,19 @@
                             itemsByStore[store] = [];
                         }
                         
-                        // التحقق من عدم تكرار نفس السطر (نفس السعر والانتهاء والاتفاقية) داخل نفس المستودع
-                        const isDuplicateInThisStore = itemsByStore[store].some(existing => 
-                            existing.itemSalePrice === item.itemSalePrice && 
-                            existing.trnExdate === item.trnExdate &&
-                            existing.agreementNo === item.agreementNo
-                        );
+                        // ✅ الحل النهائي: توحيد البيانات (Normalization) لضمان أن التكرار في الباركود لا يؤدي لظهور Popup
+                        const isDuplicateInThisStore = itemsByStore[store].some(existing => {
+                            // توحيد الأسعار (مثلاً 11 و 11.000)
+                            const p1 = parseFloat(existing.itemSalePrice || 0).toFixed(3);
+                            const p2 = parseFloat(item.itemSalePrice || 0).toFixed(3);
+                            
+                            // توحيد التواريخ لليوم فقط (تجاهل الوقت)
+                            const d1 = (existing.trnExdate || '').split('T')[0];
+                            const d2 = (item.trnExdate || '').split('T')[0];
+                            
+                            // مقارنة السعر والتاريخ والاتفاقية والمستودع
+                            return p1 === p2 && d1 === d2 && existing.agreementNo === item.agreementNo && existing.trnStore === item.trnStore;
+                        });
 
                         if (!isDuplicateInThisStore) {
                             itemsByStore[store].push(item);
