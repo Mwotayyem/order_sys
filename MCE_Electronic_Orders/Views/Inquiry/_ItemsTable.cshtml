@@ -1,0 +1,72 @@
+@model List<MCE_Electronic_Orders.Models.ItemInquiryResultViewModel>
+
+@if (Model != null && Model.Count > 0)
+{
+    <div class="mb-3">
+        <input type="text" id="tableSearch" class="form-control" placeholder="بحث في النتائج (اسم المادة، رقم المادة، الباركود...)" />
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover table-sm" id="itemsInquiryTable">
+            <thead class="thead-dark">
+                <tr class="text-nowrap">
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>الباركود</th>
+                    <th>رقم الاتفاقية</th>
+                    <th>اسم الاتفاقية</th>
+                    <th>السعر</th>
+                    <th>سعر العقبة</th>
+                    <th>الكمية المتوفرة</th>
+                    <th>المستودع</th>
+                    <th>رقم المورد 1</th>
+                    <th>رقم المورد 2</th>
+                    <th>تاريخ الانتهاء</th>
+                    <th>تاريخ انتهاء الاتفاقية</th>
+                    <th>MOH Date</th>
+                    <th>JNN</th>
+                    <th>النوع</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr class="text-nowrap">
+                        <td>@item.ItemCode</td>
+                        <td>@item.ItemName</td>
+                        <td>@item.BarcodeItemNo</td>
+                        <td>@item.AgreementNo</td>
+                        <td>@item.AgreementDesc</td>
+                        <td>@item.ItemSalePrice.ToString("N3")</td>
+                        <td>@item.ItemAqabaPrice.ToString("N3")</td>
+                        <td>@item.TrnBqty</td>
+                        <td>@item.TrnStore</td>
+                        <td>@item.TrnSupplier</td>
+                        <td>@item.ReqSupplier</td>
+                        <td>@item.TrnExdate</td>
+                        <td>@(item.ReqEndate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td>@item.MohDate</td>
+                        <td>@item.Jnn</td>
+                        <td>@item.ItemType</td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.MssStop) && item.MssStop.Trim().ToUpper() == "S")
+                            {
+                                <span class="badge badge-danger">موقوفة</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-success">فعالة</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-warning text-center">
+        لا توجد بيانات مطابقة لبحثك.
+    </div>
+}
