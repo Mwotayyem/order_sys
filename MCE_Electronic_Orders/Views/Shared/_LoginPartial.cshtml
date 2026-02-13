@@ -715,6 +715,12 @@
                                         <a class="dropdown-item" asp-controller="Items" asp-action="GetItemData">استعلام عن المواد</a>
                                     }
 
+                                    <!-- استعلام المواد الجديد -->
+                                    @if (User.IsInRole("inquiry_materials2") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Inquiry" asp-action="Index">استعلام عن مواد الموردين</a>
+                                    }
+
                                     <!-- استعلام مبيعات الأسواق -->
                                     @if (User.IsInRole("market_sales_inquiry") || User.IsInRole("admin"))
                                     {

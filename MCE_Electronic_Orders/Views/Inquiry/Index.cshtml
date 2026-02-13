@@ -1,0 +1,99 @@
+@model MCE_Electronic_Orders.Models.ItemsInquiryViewModel
+@{
+    ViewData["Title"] = "استعلام عن المواد";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">شاشة استعلام المواد</h5>
+    </div>
+    <div class="card-body">
+        <form id="itemsInquiryForm">
+            <div class="row">
+                <!-- المورد/الشركة -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>اختر الشركة (المورد)</label>
+                        @Html.DropDownListFor(m => m.SelectedSupplierId, new SelectList(Model.Suppliers, "SupplierId", "SupplierName"), "-- اختر الشركة --", new { @class = "form-control js-example-basic-single", @id = "supplierSearch" })
+                    </div>
+                </div>
+
+                <!-- المستودع -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>المستودع</label>
+                         @Html.DropDownListFor(m => m.SelectedStoreNo, new SelectList(Model.Stores, "StoreCode", "StoreName"), "-- اختر المستودع --", new { @class = "form-control js-example-basic-single", @id = "storeSearch" })
+                    </div>
+                </div>
+
+                <!-- السوق -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>السوق</label>
+                        @Html.DropDownListFor(m => m.SelectedMarketNo, new SelectList(Model.Markets, "MarketCode", "MarketName"), "-- اختر السوق --", new { @class = "form-control js-example-basic-single", @id = "marketSearch" })
+                    </div>
+                </div>
+                
+                 <div class="col-md-3 d-flex align-items-end">
+                    <button type="button" id="btnSearch" class="btn btn-success btn-block">
+                        <i class="fa fa-search"></i> عرض النتائج
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        <div id="resultsContainer">
+            <div class="alert alert-info text-center">
+                يرجى اختيار محددات البحث ثم الضغط على "عرض النتائج".
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+             $('.js-example-basic-single').select2();
+
+             $('#btnSearch').click(function () {
+                 var supplier = $('#supplierSearch').val();
+                 var store = $('#storeSearch').val();
+                 var market = $('#marketSearch').val();
+
+                 if (!supplier || !store || !market) {
+                     alert("يرجى اختيار الشركة والمستودع والسوق.");
+                     return;
+                 }
+
+                 $('#resultsContainer').html('<div class="text-center"><img src="/img/Loader.gif" /> جارِ التحميل...</div>');
+
+                 $.ajax({
+                     url: '@Url.Action("GetItemsData", "Inquiry")',
+                     type: 'POST',
+                     data: {
+                         supplierNo: supplier,
+                         storeNo: store,
+                         marketNo: market
+                     },
+                     success: function (result) {
+                         $('#resultsContainer').html(result);
+                     },
+                     error: function () {
+                         $('#resultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء جلب البيانات.</div>');
+                     }
+                 });
+             });
+
+             // بحث داخلي في جدول النتائج
+             $(document).on('keyup', '#tableSearch', function () {
+                 var value = $(this).val().toLowerCase();
+                 $("#itemsInquiryTable tbody tr").filter(function () {
+                     $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                 });
+             });
+        });
+    </script>
+}

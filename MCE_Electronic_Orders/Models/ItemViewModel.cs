@@ -27,5 +27,15 @@ namespace MCE_Electronic_Orders.Models
         public string SelectedGroup { get; set; }
         public string ItemAge { get; set; }
         public decimal CostPrice { get; set; }
+
+        public string Barcode { get; set; }
+        public string AgreementDesc { get; set; }
+        public string AgreementNo { get; set; }
+        public decimal TrnBqty { get; set; }
+        public string TrnStore { get; set; }
+        public string TrnExdate { get; set; }
+        public string ItemType { get; set; }
+        public string MssStop { get; set; }
+        public decimal ItemSalePrice { get; set; }
     }
 }
