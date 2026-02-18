@@ -3558,11 +3558,14 @@ WHERE ROWNUM <= {limit}";
         {
             try
             {
+                 
+
                 // التحقق من إدخال رمز المادة
                 if (string.IsNullOrWhiteSpace(itemCode))
                 {
                     return Json(new { success = false, message = "الرجاء تحديد المادة" });
                 }
+
 
                 // جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
