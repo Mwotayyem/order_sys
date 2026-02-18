@@ -12,6 +12,11 @@
     <link rel="stylesheet" href="~/css/modern-navbar.css" />
     <link href="~/img/newmce.png" rel="icon" typeof="image/x-icon" />
     <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
+
+    <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet" href="~/css/modern-navbar.css" />
     @RenderSection("Styles", required: false)
 
     <style>
@@ -159,10 +164,19 @@
 
 
 
-    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+
+
+
+
+
+
+    @await RenderSectionAsync("Scripts", required: false)
+    <bold-script-manager></bold-script-manager>
+    <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
+    <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
     <script src="~/js/Searchable_DDL/select2.full.js"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
