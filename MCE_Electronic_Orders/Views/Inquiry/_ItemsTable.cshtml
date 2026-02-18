@@ -57,7 +57,7 @@
                 <tr class="text-nowrap">
                     <th>رقم المادة</th>
                     <th>اسم المادة</th>
-                    <th>الباركود</th>
+                    <th>رقم المادة فيVOUCHER.ITEM_BARCODE </th>
                     <th>رقم الاتفاقية</th>
                     <th>اسم الاتفاقية</th>
                     <th>السعر</th>
@@ -78,34 +78,40 @@
                 @foreach (var item in Model)
                 {
                     bool hasIssue = string.IsNullOrEmpty(item.BarcodeItemNo) || item.TrnBqty == 0;
+                    
                     <tr class="text-nowrap @(hasIssue ? "table-warning-custom" : "")">
-                        <td>
-                            @if(hasIssue) { <i class="fa fa-exclamation-triangle text-warning" title="بيانات ناقصة"></i> }
-                            @item.ItemCode
+                        <td title="المصدر: ARMYGEN.SYSTEMF">@item.ItemCode</td>
+                        <td title="المصدر: ARMYGEN.SYSTEMF">@item.ItemName</td>
+                        <td title="@(string.IsNullOrEmpty(item.BarcodeItemNo) ? "لم يتم العثور على بيانات في VOUCHER.ITEM_BARCODE" : "المصدر: VOUCHER.ITEM_BARCODE")" 
+                            class="@(string.IsNullOrEmpty(item.BarcodeItemNo) ? "text-muted italic" : "")">
+                            @(string.IsNullOrEmpty(item.BarcodeItemNo) ? "---" : item.BarcodeItemNo)
                         </td>
-                        <td>@item.ItemName</td>
-                        <td>@(string.IsNullOrEmpty(item.BarcodeItemNo) ? "---" : item.BarcodeItemNo)</td>
-                        <td>@item.AgreementNo</td>
-                        <td>@item.AgreementDesc</td>
-                        <td>@item.ItemSalePrice.ToString("N3")</td>
-                        <td>@item.ItemAqabaPrice.ToString("N3")</td>
-                        <td class="@(item.TrnBqty == 0 ? "text-danger font-weight-bold" : "")">@item.TrnBqty</td>
-                        <td>@item.TrnStore</td>
-                        <td>@item.TrnSupplier</td>
-                        <td>@item.ReqSupplier</td>
-                        <td>@item.TrnExdate</td>
-                        <td>@(item.ReqEndate?.ToString("dd/MM/yyyy") ?? "-")</td>
-                        <td>@item.MohDate</td>
-                        <td>@item.Jnn</td>
-                        <td>@item.ItemType</td>
-                        <td>
+                        <td title="المصدر: COMMDIV.AGREEMENTS">@item.AgreementNo</td>
+                        <td title="المصدر: COMMDIV.AGREEMENTS">@item.AgreementDesc</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.ItemSalePrice.ToString("N3")</td>
+                        <td title="@(item.ItemAqabaPrice == 0 ? "لم يتم العثور على السعر 8 في COMMDIV.ITEM_PRICE" : "المصدر: COMMDIV.ITEM_PRICE")"
+                            class="@(item.ItemAqabaPrice == 0 ? "text-muted italic" : "")">
+                            @item.ItemAqabaPrice.ToString("N3")
+                        </td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE" class="@(item.TrnBqty == 0 ? "text-danger font-weight-bold" : "")">
+                            @item.TrnBqty
+                        </td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnStore</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnSupplier</td>
+                        <td title="المصدر: ARMYINV.REQ_FOLLOW1">@item.ReqSupplier</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnExdate</td>
+                        <td title="المصدر: ARMYINV.MASTER_REQ">@(item.ReqEndate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td title="المصدر: JEHADJ.MOH">@item.MohDate</td>
+                        <td title="المصدر: JEHADJ.MOH">@item.Jnn</td>
+                        <td title="النوع يعتمد على كود المادة">@item.ItemType</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">
                             @if (!string.IsNullOrEmpty(item.MssStop) && item.MssStop.Trim().ToUpper() == "S")
                             {
-                                <span class="badge badge-danger">موقوفة</span>
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-ban text-danger"></i> موقوفة</span>
                             }
                             else
                             {
-                                <span class="badge badge-success">فعالة</span>
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> فعالة</span>
                             }
                         </td>
                     </tr>
@@ -145,6 +151,11 @@
                         <td><strong>رقم واسم الاتفاقية</strong></td>
                         <td><code>COMMDIV.AGREEMENTS</code> & <code>ITEMS</code></td>
                         <td>الاتفاقيات الفعالة (Status = 1) المرتبطة بالمورد المختار.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>فلترة السوق</strong></td>
+                        <td><code>COMMDIV.ITEMS_MARKET</code></td>
+                        <td>تُستخدم لفلترة الاتفاقيات المتاحة فقط للسوق المختار في البحث (Inner Join).</td>
                     </tr>
                     <tr>
                         <td><strong>الكمية، السعر، المخزن</strong></td>

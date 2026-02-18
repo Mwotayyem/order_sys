@@ -2976,10 +2976,817 @@ WHERE QOH_NO = :QohNo
             return View(model);
         }
 
+        // 📌 صفحة عرض بيانات المادة من التجارة
+        public IActionResult ItemTradeData()
+        {
+            return View();
+        }
+
+        // 📌 دالة جلب بيانات المادة من جدول التجارة (MARKETSPOS.VOCHERPRICE)
+        // مطابقة لـ GetFromTrade في IN_FrmItems.vb
+        [HttpGet]
+        public async Task<IActionResult> GetItemTradeData(string barcode)
+        {
+            try
+            {
+                // التحقق من إدخال الباركود
+                if (string.IsNullOrWhiteSpace(barcode))
+                {
+                    return Json(new { success = false, message = "الرجاء إدخال الباركود" });
+                }
+
+                // جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+
+                // جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                // الاستعلام من MARKETSPOS.VOCHERPRICE (مطابق لـ VB.NET)
+                string sql = @"SELECT * FROM MARKETSPOS.VOCHERPRICE 
+                           WHERE ITEM_BAR LIKE '%' || :barcode || '%'";
+
+                DataTable dt = new DataTable();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("barcode", OracleDbType.Varchar2).Value = barcode;
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                // إرجاع البيانات بصيغة JSON
+                if (dt.Rows.Count > 0)
+                {
+                    var itemData = new List<Dictionary<string, object>>();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        var dict = new Dictionary<string, object>();
+                        foreach (DataColumn col in dt.Columns)
+                        {
+                            dict[col.ColumnName] = row[col];
+                        }
+                        itemData.Add(dict);
+                    }
+
+                    return Json(new { success = true, data = itemData });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على بيانات للباركود المدخل" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
+        // 📌 دالة جلب جميع بيانات المواد من جدول التجارة (للعرض التلقائي عند فتح الصفحة)
+        [HttpGet]
+        public async Task<IActionResult> GetAllItemTradeData(int limit = 100)
+        {
+            try
+            {
+                // جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+
+                // جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                // الاستعلام من MARKETSPOS.VOCHERPRICE (جلب أحدث البيانات)
+                string sql = $@"SELECT * FROM (
+                               SELECT * FROM MARKETSPOS.VOCHERPRICE 
+                               ORDER BY ROWNUM DESC
+                           ) WHERE ROWNUM <= :limit";
+
+                DataTable dt = new DataTable();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("limit", OracleDbType.Int32).Value = limit;
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                // إرجاع البيانات بصيغة JSON
+                if (dt.Rows.Count > 0)
+                {
+                    var itemData = new List<Dictionary<string, object>>();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        var dict = new Dictionary<string, object>();
+                        foreach (DataColumn col in dt.Columns)
+                        {
+                            dict[col.ColumnName] = row[col];
+                        }
+                        itemData.Add(dict);
+                    }
+
+                    return Json(new { success = true, data = itemData });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "لا توجد بيانات في الجدول" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
+        // 📌 دالة جلب قائمة المواد - Server-Side DataTables (pagination من الخادم)
+        [HttpGet]
+        public async Task<IActionResult> GetItemsListServerSide(
+            int draw = 1,
+            int start = 0,
+            int length = 25,
+            string searchValue = "",
+            string orderColumn = "ITM_CODE",
+            string orderDir = "asc")
+        {
+            try
+            {
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { draw, recordsTotal = 0, recordsFiltered = 0, data = new object[0], error = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                else
+                    return Json(new { draw, recordsTotal = 0, recordsFiltered = 0, data = new object[0], error = $"لم يتم العثور على IP للفرع {branchId}" });
+
+                // تحويل رقم الفرع
+                string branchNo = branchId;
+                switch (branchNo)
+                {
+                    case "216": branchNo = "2"; break;
+                    case "202": branchNo = "3"; break;
+                    case "100": branchNo = "4"; break;
+                    case "225": branchNo = "7"; break;
+                    case "132": branchNo = "8"; break;
+                }
+
+                // تنظيف قيمة البحث لمنع SQL Injection
+                string safeSearch = searchValue?.Replace("'", "''") ?? "";
+
+                // شرط البحث
+                string searchCondition = string.IsNullOrWhiteSpace(safeSearch)
+                    ? "1=1"
+                    : $"(UPPER(I.ITM_CODE) LIKE UPPER('%{safeSearch}%') OR UPPER(I.ITM_NAME) LIKE UPPER('%{safeSearch}%') OR UPPER(I.ITM_NAME_EN) LIKE UPPER('%{safeSearch}%'))";
+
+                // الأعمدة المسموح بالترتيب عليها (لمنع SQL Injection)
+                var allowedColumns = new HashSet<string> { "ITM_CODE", "ITM_NAME", "ITM_PRICE", "ITM_QTYONHAND", "IS_DESCR" };
+                if (!allowedColumns.Contains(orderColumn)) orderColumn = "ITM_CODE";
+                if (orderDir != "asc" && orderDir != "desc") orderDir = "asc";
+
+                // استعلام العدد الكلي
+                string countSql = $@"
+SELECT COUNT(*) 
+FROM IN_ITEMS I
+LEFT JOIN IN_BRANCH_ITEMS B ON B.IB_ITEM = I.ITM_CODE AND B.IB_BRANCHNO = {branchNo}
+WHERE LENGTH(I.ITM_CODE) > 5";
+
+                // استعلام العدد بعد الفلتر
+                string countFilteredSql = $@"
+SELECT COUNT(*) 
+FROM IN_ITEMS I
+LEFT JOIN IN_BRANCH_ITEMS B ON B.IB_ITEM = I.ITM_CODE AND B.IB_BRANCHNO = {branchNo}
+LEFT JOIN IN_ITEMS_STATUS S ON S.IS_CODE = B.IB_ITEMSTOP
+WHERE LENGTH(I.ITM_CODE) > 5 AND {searchCondition}";
+
+                // استعلام البيانات مع pagination
+                string dataSql = $@"
+SELECT * FROM (
+    SELECT ROWNUM AS RN, T.* FROM (
+        SELECT 
+            I.ITM_CODE,
+            I.ITM_NAME,
+            I.ITM_NAME_EN,
+            I.ITM_UNIT,
+            I.ITM_NOTES,
+            I.ITM_STOP,
+            B.IB_ITEM_PRICE AS ITM_PRICE,
+            B.IB_ITEMSTOP,
+            S.IS_DESCR,
+            NVL(B.IB_ITEMQTY, 0) AS ITM_QTYONHAND
+        FROM IN_ITEMS I
+        LEFT JOIN IN_BRANCH_ITEMS B ON B.IB_ITEM = I.ITM_CODE AND B.IB_BRANCHNO = {branchNo}
+        LEFT JOIN IN_ITEMS_STATUS S ON S.IS_CODE = B.IB_ITEMSTOP
+        WHERE LENGTH(I.ITM_CODE) > 5 AND {searchCondition}
+        ORDER BY {orderColumn} {orderDir}
+    ) T
+    WHERE ROWNUM <= {start + length}
+)
+WHERE RN > {start}";
+
+                int totalRecords = 0;
+                int filteredRecords = 0;
+                var itemData = new List<Dictionary<string, object>>();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+
+                    // جلب العدد الكلي
+                    using (var cmd = new OracleCommand(countSql, conn))
+                    {
+                        var result = await cmd.ExecuteScalarAsync();
+                        totalRecords = Convert.ToInt32(result);
+                    }
+
+                    // جلب العدد بعد الفلتر
+                    using (var cmd = new OracleCommand(countFilteredSql, conn))
+                    {
+                        var result = await cmd.ExecuteScalarAsync();
+                        filteredRecords = Convert.ToInt32(result);
+                    }
+
+                    // جلب البيانات
+                    using (var cmd = new OracleCommand(dataSql, conn))
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
+                        {
+                            var dict = new Dictionary<string, object>();
+                            
+                            // تعبئة البيانات في القاموس للحفاظ على حالة الأحرف (Uppercase)
+                            // كما هو متوقع في الواجهة الأمامية
+                            dict["ITM_CODE"] = reader["ITM_CODE"]?.ToString() ?? "";
+                            dict["ITM_NAME"] = reader["ITM_NAME"]?.ToString() ?? "";
+                            dict["ITM_NAME_EN"] = reader["ITM_NAME_EN"]?.ToString() ?? "";
+                            dict["ITM_UNIT"] = reader["ITM_UNIT"]?.ToString() ?? "";
+                            dict["ITM_NOTES"] = reader["ITM_NOTES"]?.ToString() ?? "";
+                            
+                            decimal price = reader.IsDBNull(reader.GetOrdinal("ITM_PRICE")) ? 0 : Convert.ToDecimal(reader["ITM_PRICE"]);
+                            dict["ITM_PRICE"] = price;
+                            
+                            dict["IB_ITEMSTOP"] = reader["IB_ITEMSTOP"]?.ToString() ?? "";
+                            dict["IS_DESCR"] = reader["IS_DESCR"]?.ToString() ?? "";
+                            
+                            decimal qty = reader.IsDBNull(reader.GetOrdinal("ITM_QTYONHAND")) ? 0 : Convert.ToDecimal(reader["ITM_QTYONHAND"]);
+                            dict["ITM_QTYONHAND"] = qty;
+                            
+                            dict["TotalPrice"] = qty * price;
+
+                            itemData.Add(dict);
+                        }
+                    }
+                }
+
+                return Json(new
+                {
+                    draw,
+                    recordsTotal = totalRecords,
+                    recordsFiltered = filteredRecords,
+                    data = itemData
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { draw, recordsTotal = 0, recordsFiltered = 0, data = new object[0], error = ex.Message });
+            }
+        }
+
+        // 📌 دالة جلب قائمة المواد (مطابقة لـ RefList في IN_FrmItems.vb)
+        [HttpGet]
+        public async Task<IActionResult> GetItemsList(string filter = "1=1", bool qtyFilter = false, int limit = 10000)
+        {
+            try
+            {
+                // جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+
+                // جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                // بناء الاستعلام
+                string sql = BuildItemsListQuery(branchId, filter, qtyFilter, limit);
+
+                DataTable dt = new DataTable();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                // إضافة العمود المحسوب للسعر الإجمالي
+                if (dt.Rows.Count > 0)
+                {
+                    dt.Columns.Add("TotalPrice", typeof(decimal), "ITM_QTYONHAND * ITM_PRICE");
+                }
+
+                // إرجاع البيانات بصيغة JSON
+                if (dt.Rows.Count > 0)
+                {
+                    var itemData = new List<Dictionary<string, object>>();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        var dict = new Dictionary<string, object>();
+                        foreach (DataColumn col in dt.Columns)
+                        {
+                            dict[col.ColumnName] = row[col];
+                        }
+                        itemData.Add(dict);
+                    }
+
+                    return Json(new { success = true, data = itemData, count = dt.Rows.Count });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "لا توجد مواد لعرضها" });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
+        // 📌 دالة بناء استعلام قائمة المواد
+        private string BuildItemsListQuery(string branchNo, string filter, bool qtyFilter, int limit)
+        {
+            // تحويل رقم الفرع حسب طلب المستخدم (عكس التحويل السابق)
+            // لأن الجداول تحتاج الرقم القديم (مثلاً 4 بدلاً من 100)
+            switch (branchNo)
+            {
+                case "216": branchNo = "2"; break;
+                case "202": branchNo = "3"; break;
+                case "100": branchNo = "4"; break;
+                case "225": branchNo = "7"; break;
+                case "132": branchNo = "8"; break;
+                default: break;
+            }
+
+            // ✅ تحسين الأداء: استخدام JOIN مباشر بدلاً من استدعاء GetBranchQTY لكل صف
+            // هذا يحسن الأداء بشكل كبير خاصة مع البيانات الكبيرة
+            string sql = $@"
+SELECT * FROM (
+    SELECT 
+        I.ITM_TYPE,
+        I.ITM_CODE,
+        I.ITM_NAME,
+        I.ITM_NAME_EN,
+        I.ITM_NAME_SHORT,
+        I.ITM_UNIT,
+        I.ITM_CLASS,
+        I.ITM_STOP,
+        I.ITM_QTY,
+        I.ITM_QTYDAMAGE,
+        B.IB_ITEM_PRICE AS ITM_PRICE,
+        I.ITM_COST,
+        I.ITM_TAX,
+        I.ITM_COUNTRY,
+        I.ITM_DISCOUNT,
+        I.ITM_NOTES,
+        I.CREATED_DATE,
+        I.MODIFIED_DATE,
+        B.IB_ITEMSTOP,
+        S.IS_DESCR,
+        NVL(B.IB_ITEMQTY, 0) AS ITM_QTYONHAND
+    FROM IN_ITEMS I
+    LEFT JOIN IN_BRANCH_ITEMS B
+           ON B.IB_ITEM = I.ITM_CODE
+          AND B.IB_BRANCHNO = {branchNo}
+    LEFT JOIN IN_ITEMS_STATUS S
+           ON S.IS_CODE = B.IB_ITEMSTOP
+    WHERE LENGTH(I.ITM_CODE) > 5
+      AND {filter}
+    ORDER BY I.ITM_CODE
+)
+WHERE ROWNUM <= {limit}";
+
+            return sql;
+        }
+
+        // 📌 دالة بناء جملة WHERE
+        private string BuildWhereClause(string branchNo, string filter, bool qtyFilter)
+        {
+            // تحويل رقم الفرع حسب طلب المستخدم
+            switch (branchNo)
+            {
+                case "216": branchNo = "2"; break;
+                case "202": branchNo = "3"; break;
+                case "100": branchNo = "4"; break;
+                case "225": branchNo = "7"; break;
+                case "132": branchNo = "8"; break;
+                default: break;
+            }
+
+            string where = " WHERE ";
+
+            if (qtyFilter)
+            {
+                // عرض المواد التي لها كمية فقط
+                if (!string.IsNullOrEmpty(filter) && filter != "1=1")
+                {
+                    where += $"GetBranchQTY(IN_BRANCH_ITEMS.IB_BRANCHNO, IN_ITEMS.ITM_CODE) <> 0 AND IN_BRANCH_ITEMS.IB_BRANCHNO = {branchNo} AND LENGTH(ITM_CODE) > 5 AND {filter}";
+                }
+                else
+                {
+                    where += $"GetBranchQTY(IN_BRANCH_ITEMS.IB_BRANCHNO, IN_ITEMS.ITM_CODE) <> 0 AND IN_BRANCH_ITEMS.IB_BRANCHNO = {branchNo} AND LENGTH(ITM_CODE) > 5";
+                }
+            }
+            else
+            {
+                // عرض جميع المواد
+                where += $"IN_BRANCH_ITEMS.IB_BRANCHNO = {branchNo} AND LENGTH(ITM_CODE) > 5 AND {filter}";
+            }
+
+            return where;
+        }
+
+        // 📌 دالة جلب تفاصيل المادة (Btn_BranchPrice_Click)
+        [HttpGet]
+        public async Task<IActionResult> GetItemDetails(string itemCode)
+        {
+            try
+            {
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+
+                // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
+                switch (branchId)
+                {
+                    case "216": branchId = "2"; break;
+                    case "202": branchId = "3"; break;
+                    case "100": branchId = "4"; break;
+                    case "225": branchId = "7"; break;
+                    case "132": branchId = "8"; break;
+                    default: break;
+                }
+
+                string sql = @"
+    SELECT 
+        I.ITM_CODE AS IB_ITEM, 
+        I.ITM_NAME,
+        I.ITM_NAME_EN,
+        I.ITM_NAME_SHORT,
+        I.ITM_CARTON,
+        I.ITM_TAX,
+        I.ITM_COST,
+        U.UNI_DESCR,
+        C.COU_DESCR,
+        B.IB_BranchNO, 
+        SB.Bra_Descr,
+        B.IB_ITEMSTOP, 
+        S.IS_Descr,
+        B.IB_ITEMQTY, 
+        B.IB_ITEM_PRICE, 
+        B.IB_ITEM_QTYDamage, 
+        B.IB_ITEM_MAXQTYSALE,
+        GetBranchQTY(:branchNum, I.ITM_CODE) AS IB_ITEMQTYONHAND,
+        (SELECT MIN(UPC.IB_UPC) FROM IN_ITEMS_UPC UPC WHERE UPC.IB_ITEM = I.ITM_CODE AND ROWNUM = 1) AS BARCODE
+    FROM IN_ITEMS I
+    JOIN IN_BRANCH_ITEMS B ON I.ITM_CODE = B.IB_ITEM
+    JOIN SYS_BRANCH SB ON B.IB_BranchNO = SB.Bra_Number
+    LEFT JOIN IN_ITEMS_STATUS S ON B.IB_ITEMSTOP = S.IS_Code
+    LEFT JOIN IN_UNITS U ON I.ITM_UNIT = U.UNI_CODE
+    LEFT JOIN IN_COUNTRY C ON I.ITM_COUNTRY = C.COU_CODE
+    WHERE I.ITM_CODE = :itCode 
+      AND B.IB_BranchNO = :branchNum 
+      AND SB.Bra_LEVEL = 1";
+
+                if (string.IsNullOrEmpty(_dynamicConnOrion))
+                {
+                    return Json(new { success = false, message = "لم يتم تهيئة الاتصال بقاعدة البيانات." });
+                }
+
+                DataTable dt = new DataTable();
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add(new OracleParameter("branchNum", branchId));
+                        cmd.Parameters.Add(new OracleParameter("itCode", itemCode));
+
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                if (dt.Rows.Count > 0)
+                {
+                    // تحويل DataRow إلى Dictionary
+                    var row = dt.Rows[0];
+                    var dict = new Dictionary<string, object>();
+                    foreach (DataColumn col in dt.Columns)
+                    {
+                        dict[col.ColumnName] = row[col];
+                    }
+                    return Json(new { success = true, data = dict });
+                }
+                else
+                {
+                    return Json(new { success = false, message = "لم يتم العثور على تفاصيل لهذه المادة في هذا الفرع." });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
+        // 📌 دالة جلب تاريخ حركات المادة (حياة المادة) - مطابقة لـ TransQuery في IN_FrmItems.vb
+        [HttpGet]
+        public async Task<IActionResult> GetItemLifecycle(string itemCode, string vchType = null, int? year = null)
+        {
+            try
+            {
+                 
+
+                // التحقق من إدخال رمز المادة
+                if (string.IsNullOrWhiteSpace(itemCode))
+                {
+                    return Json(new { success = false, message = "الرجاء تحديد المادة" });
+                }
+
+
+                // جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+
+                // جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                // تحديد السنة الحالية إذا لم يتم تمريرها
+                int currentYear = year ?? DateTime.Now.Year;
+
+                // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
+                string actualBranchNo = branchId;
+                switch (branchId)
+                {
+                    case "216": actualBranchNo = "2"; break;
+                    case "202": actualBranchNo = "3"; break;
+                    case "100": actualBranchNo = "4"; break;
+                    case "225": actualBranchNo = "7"; break;
+                    case "132": actualBranchNo = "8"; break;
+                    default: break;
+                }
+
+                // الاستعلام الرئيسي - مطابق تماماً للكود في VB.NET
+                string sql = @"
+                    SELECT 
+                        H.VCHT_TYPE,
+                        H.VCHT_SERIAL,
+                        H.VCHT_STATUS,
+                        H.VCHT_CURRENTDATE,
+                        H.VCHT_NOTES,
+                        H.VCHT_BY,
+                        S.SVS_DESCR,
+                        D.VDTT_ITMCODE,
+                        I.ITM_NAME,
+                        D.VDTT_QTY,
+                        D.VDTT_PRICE,
+                        D.VDTT_Old_PRICE,
+                        D.VDTT_PRICE_difference,
+                        D.VDTT_TotalRow,
+                        H.VCHT_TELEGRAM,
+                        V.VCH_DESCR,
+                        H.VCHT_INVOICE_DATE,
+                        H.VCHT_Branch_INVOICE_NO,
+                        D.VDTT_Current_UPC,
+                        D.VDTT_New_UPC
+                    FROM IN_VCHHDR_TRANS H
+                    INNER JOIN SYS_VCHSTATUS S ON H.VCHT_STATUS = S.SVS_NUMBER
+                    INNER JOIN IN_VCHDTL_TRANS D ON 
+                        H.VCHT_TYPE = D.VDTT_TYPE AND
+                        H.VCHT_YEAR = D.VDTT_YEAR AND
+                        H.VCHT_SERIAL = D.VDTT_NUMBER AND
+                        H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
+                    INNER JOIN IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
+                    INNER JOIN IN_VCHTYPE V ON H.VCHT_TYPE = V.VCH_CODE
+                    WHERE D.VDTT_ITMCODE = :itemCode 
+                      AND H.VCHT_YEAR = :year";
+
+                // إضافة فلتر نوع الفاتورة إذا تم تحديده
+                if (!string.IsNullOrEmpty(vchType))
+                {
+                    sql += " AND H.VCHT_TYPE = :vchType";
+                }
+
+                sql += " ORDER BY H.VCHT_CURRENTDATE";
+
+                DataTable dt = new DataTable();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("year", OracleDbType.Int32).Value = currentYear;
+                        
+                        if (!string.IsNullOrEmpty(vchType))
+                        {
+                            cmd.Parameters.Add("vchType", OracleDbType.Varchar2).Value = vchType;
+                        }
+
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                // حساب معلومات إضافية (مطابق لـ VB.NET)
+                string firstReceivedDate = "";
+                string lastSaleDate = "";
+                double totalSales = 0;
+
+                // جلب تاريخ أول استلام (VCHT_TYPE='008' AND VCHT_STATUS in(1,2))
+                if (dt.Rows.Count > 0)
+                {
+                    var firstReceived = dt.AsEnumerable()
+                        .Where(r => r["VCHT_TYPE"].ToString() == "008" && 
+                                   (r["VCHT_STATUS"].ToString() == "1" || r["VCHT_STATUS"].ToString() == "2"))
+                        .OrderBy(r => r["VCHT_CURRENTDATE"])
+                        .FirstOrDefault();
+
+                    if (firstReceived != null)
+                    {
+                        firstReceivedDate = Convert.ToDateTime(firstReceived["VCHT_CURRENTDATE"]).ToString("dd/MM/yyyy");
+                    }
+                }
+
+                // جلب آخر تاريخ بيع من POS
+                string lastSaleSql = @"
+                    SELECT MAX(R.CurDateTime) 
+                    FROM IN_POSRECEIPT R
+                    INNER JOIN IN_POSRECEIPTDTL D ON 
+                        R.CURYear = D.CURYear AND
+                        R.BranchNo = D.BranchNo AND
+                        R.POSNO = D.POSNO AND
+                        R.RECEIPTno = D.RECEIPTno
+                    WHERE R.POS_Status IN (1,2) 
+                      AND R.receiptType = 1 
+                      AND D.itemno = :itemCode";
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(lastSaleSql, conn))
+                    {
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        var result = await cmd.ExecuteScalarAsync();
+                        if (result != null && result != DBNull.Value)
+                        {
+                            lastSaleDate = Convert.ToDateTime(result).ToString("dd/MM/yyyy");
+                        }
+                    }
+                }
+
+                // جلب كمية المبيعات والمرتجعات
+                string salesSql = @"
+                    SELECT 
+                        NVL(IB_ITEM_SALESQTY, 0) AS SalesQty,
+                        NVL(IB_ITEM_RETURNQTY, 0) AS ReturnQty
+                    FROM IN_BRANCH_ITEMS 
+                    WHERE IB_ITEM = :itemCode 
+                      AND IB_BRANCHNO = :branchNo";
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(salesSql, conn))
+                    {
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("branchNo", OracleDbType.Varchar2).Value = actualBranchNo;
+                        
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await reader.ReadAsync())
+                            {
+                                double salesQty = reader.IsDBNull(0) ? 0 : Convert.ToDouble(reader[0]);
+                                double returnQty = reader.IsDBNull(1) ? 0 : Convert.ToDouble(reader[1]);
+                                totalSales = salesQty - returnQty;
+                            }
+                        }
+                    }
+                }
+
+                // إرجاع البيانات بصيغة JSON
+                if (dt.Rows.Count > 0)
+                {
+                    var lifecycleData = new List<Dictionary<string, object>>();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        var dict = new Dictionary<string, object>();
+                        foreach (DataColumn col in dt.Columns)
+                        {
+                            dict[col.ColumnName] = row[col];
+                        }
+                        lifecycleData.Add(dict);
+                    }
+
+                    return Json(new { 
+                        success = true, 
+                        data = lifecycleData, 
+                        count = dt.Rows.Count,
+                        firstReceivedDate = firstReceivedDate,
+                        lastSaleDate = lastSaleDate,
+                        totalSales = totalSales
+                    });
+                }
+                else
+                {
+                    return Json(new { 
+                        success = false, 
+                        message = "لا توجد حركات لهذه المادة",
+                        firstReceivedDate = firstReceivedDate,
+                        lastSaleDate = lastSaleDate,
+                        totalSales = totalSales
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
         // 📌 دالة تحويل رقم الفرع حسب المنطق القديم في VB
         private string GetLegacyBranchCode(string branchId)
         {
-           
+
+
             return branchId switch
             {
                 "3" => "202", // سوق طارق
@@ -2988,7 +3795,8 @@ WHERE QOH_NO = :QohNo
                 "7" => "225", // مجمع راس العين
                 "8" => "132", // سوق ياجوز
                 _ => branchId
-            };
+        
+            }; 
         }
     }
 
