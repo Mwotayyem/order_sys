@@ -565,7 +565,11 @@
                                     {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ShowPriceItem">     معاينة الاسعار    </a>
                                     }
-                                  
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ItemTradeData">     كرت المادة    </a>
+                                    }
+
 
 
                                 </div>
