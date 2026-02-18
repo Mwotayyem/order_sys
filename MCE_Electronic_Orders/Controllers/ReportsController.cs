@@ -343,97 +343,96 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         [Authorize(Roles = "admin,follow_supply_materials")]
-
         public IActionResult Goods_Inspection_Form(
-    [FromForm] string[] itemNos,
-    [FromForm] string[] batchNos,
-    [FromForm] decimal? captureNo)
+            [FromForm] string[] itemNos,
+            [FromForm] string[] batchNos,
+            [FromForm] decimal? captureNo)
         {
             try
             {
-                List<VStoreCheckItem> header = new List<VStoreCheckItem>();
-
-                if (itemNos?.Length > 0 && batchNos?.Length > 0)
+                if (itemNos == null || batchNos == null || itemNos.Length == 0 || batchNos.Length == 0 || captureNo == null)
                 {
-                    for (int i = 0; i < itemNos.Length; i++)
-                    {
-                        string itemNo = itemNos[i];
-                        string batchNo = batchNos[i];
-
-                        var result = _context.VStoreCheckItems
-                            .Where(d =>
-                                d.Itemno == itemNo &&
-                                d.BatchNoH == batchNo &&
-                                d.CapturenoH == captureNo)
-                            .ToList();
-                        header.AddRange(result);
-                    }
-
-                    header = header
-                        .AsEnumerable()
-                        .Distinct(new VStoreCheckItemComparer())
-                        .ToList();
+                    return View(new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
                 }
+
+                // 1. جلب البيانات الأساسية دفعة واحدة للمستند بالكامل
+                var requestedPairs = new HashSet<string>();
+                for (int i = 0; i < itemNos.Length; i++)
+                {
+                    requestedPairs.Add($"{itemNos[i]}_{batchNos[i]}");
+                }
+
+                var allItemsInCapture = _context.VStoreCheckItems
+                    .Where(d => d.CapturenoH == captureNo && itemNos.Contains(d.Itemno))
+                    .ToList();
+
+                var header = allItemsInCapture
+                    .Where(d => requestedPairs.Contains($"{d.Itemno}_{d.BatchNoH}"))
+                    .Distinct(new VStoreCheckItemComparer())
+                    .ToList();
 
                 if (header.Any())
                 {
+                    // 2. جلب أحدث تواريخ الاتفاقيات دفعة واحدة
+                    var uniqueItemCodes = header.Select(h => h.Itemno).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+                    var uniqueBarcodes = header.Select(h => h.Barcode).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
+                    var commdivData = _context.CommdivViews
+                        .Where(c => uniqueItemCodes.Contains(c.ItemCode) || uniqueBarcodes.Contains(c.Barcode))
+                        .Select(c => new CommdivView
+                        {
+                            ItemCode = c.ItemCode,
+                            Barcode = c.Barcode,
+                            AgrmntEndDate = c.AgrmntEndDate
+                        })
+                        .ToList();
+
+                    var latestAgreementsMap = commdivData
+                        .GroupBy(c => c.ItemCode ?? c.Barcode)
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g.OrderByDescending(c => c.AgrmntEndDate).FirstOrDefault()
+                        );
+
+                    // 3. جلب تفاصيل المعاينة دفعة واحدة
+                    var seqs = header.Select(h => h.SeqD).ToList();
+                    var checkDetails = _context.StoreCheckItemsCheckDtls
+                        .Where(d => d.CaptureNo == (long?)captureNo && seqs.Contains(d.SeqDtl))
+                        .ToList();
+
+                    var detailsMap = checkDetails
+                        .GroupBy(d => d.SeqDtl)
+                        .ToDictionary(g => g.Key, g => g.ToList());
+
+                    // 4. ربط البيانات
                     foreach (var item in header)
                     {
-                        // *** جلب أحدث تاريخ انتهاء اتفاقية من CommdivView ***
-                        var latestCommdiv = _context.CommdivViews
-                            .Where(c => c.ItemCode == item.Itemno || c.Barcode == item.Barcode)
-                            .OrderByDescending(c => c.AgrmntEndDate) // ← ترتيب تنازلي حسب التاريخ
-                            .FirstOrDefault(); // ← أخذ أحدث سجل
-
-                        if (latestCommdiv != null)
+                        string lookupKey = item.Itemno ?? item.Barcode;
+                        if (lookupKey != null && latestAgreementsMap.TryGetValue(lookupKey, out var latestAgrmnt))
                         {
-                            item.CommdivData = latestCommdiv;
+                            item.CommdivData = latestAgrmnt;
                         }
 
-                        // جلب الملاحظات
-                        var notes = _context.StoreCheckItemsCheckDtls
-                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
-                            .Select(d => d.CheckNotes)
-                            .ToList();
-                        item.CheckNotes = string.Join(", ", notes);
-
-                        // جلب التواريخ
-                        var dates = _context.StoreCheckItemsCheckDtls
-                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
-                            .Select(d => new { d.StartDate, d.EndDate, d.CaretedDate })
-                            .FirstOrDefault();
-
-                        if (dates != null)
+                        if (item.SeqD.HasValue && detailsMap.TryGetValue((long)item.SeqD.Value, out var itemDetails))
                         {
-                            item.StartDateCd = dates.StartDate;
-                            item.EndDateCd = dates.EndDate;
-                            item.CaretedDateCd = dates.CaretedDate;
+                            item.CheckNotes = string.Join(", ", itemDetails.Select(d => d.CheckNotes).Where(n => !string.IsNullOrEmpty(n)));
+                            var firstDetail = itemDetails.FirstOrDefault();
+                            if (firstDetail != null)
+                            {
+                                item.StartDateCd = firstDetail.StartDate;
+                                item.EndDateCd = firstDetail.EndDate;
+                                item.CaretedDateCd = firstDetail.CaretedDate;
+                                item.CheckQty = firstDetail.CheckQty;
+                            }
                         }
-
-                        item.CheckQty = _context.StoreCheckItemsCheckDtls
-                            .Where(d => d.CaptureNo == item.CapturenoH && d.SeqDtl == item.SeqD)
-                            .Select(d => d.CheckQty)
-                            .FirstOrDefault();
                     }
-
-                    return View(new VStoreCheckItem
-                    {
-                        View_Collection = header
-                    });
+                    return View(new VStoreCheckItem { View_Collection = header });
                 }
-
-                return View(new VStoreCheckItem
-                {
-                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
-                });
+                return View(new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
             }
             catch (Exception ex)
             {
-                // تسجيل الخطأ
-                return View(new VStoreCheckItem
-                {
-                    View_Collection = Enumerable.Empty<VStoreCheckItem>()
-                });
+                return View(new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
             }
         }
 

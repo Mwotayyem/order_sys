@@ -293,6 +293,15 @@ namespace MCE_Electronic_Orders.Controllers
                                     continue; // تجاهل المادة الموقوفة وعدم إضافتها للقائمة
                                 }
 
+                                var trnStore = reader["TRN_STORE"]?.ToString()?.Trim() ?? string.Empty;
+
+                                // ✅ تصفية إضافية: التأكد من أن المادة تخص المستودع المختار فقط
+                                Console.WriteLine($"DEBUG STORE FILTER: ITEM={reader["ITEM_CODE"]}, TRN_STORE='{trnStore}', storeNo='{storeNo?.Trim()}'");
+                                if (!string.IsNullOrEmpty(storeNo) && trnStore != storeNo.Trim())
+                                {
+                                    continue;
+                                }
+
                                 items.Add(new ItemViewModel
                                 {
                                     ItemCode = reader["ITEM_CODE"]?.ToString() ?? string.Empty,
@@ -304,7 +313,7 @@ namespace MCE_Electronic_Orders.Controllers
                                     TrnCap = GetSafeDecimal(reader["TRN_CAP"]),
                                     ItemAqabaPrice = GetSafeDecimal(reader["ITEM_AQABA_PRICE"]),
                                     Jnn = GetSafeDecimal(reader["JNN"]),
-                                    TrnStore = reader["TRN_STORE"]?.ToString() ?? string.Empty,
+                                    TrnStore = trnStore,
                                     TrnExdate = GetSafeDateTime(reader["TRN_EXDATE"]),
                                     ReqEndate = GetSafeDateTime(reader["REQ_ENDATE"]),
                                     TrnSupplier = reader["TRN_SUPPLIER"]?.ToString() ?? string.Empty,

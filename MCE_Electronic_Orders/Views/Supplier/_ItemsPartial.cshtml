@@ -143,7 +143,7 @@
             <div class="modal-body">
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle"></i>
-                    يوجد أكثر من سجل لهذه المادة في المستودع المحدد. يرجى اختيار السجل المطلوب للمعاملة.
+                    يوجد أكثر من سجل لهذه المادة في المستودع المحدد. يرجى اختيار السجل .
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover text-center">
@@ -283,26 +283,103 @@
             const items = @Html.Raw(Json.Serialize(Model.Items)) || [];
             const foundItems = items.filter(item => item.itemCode === itemCode);
 
+            // 🔍 Debug: عرض المواد المكتشفة ومستودعاتها
+            console.log(`Total items in Model: ${items.length}`);
+            console.log(`Found items for ${itemCode}: ${foundItems.length}`);
+            foundItems.forEach((item, i) => {
+                console.log(`  [${i}] Store: ${item.trnStore}, Qty: ${item.trnBqty}, Stop: ${item.mssStop}, Agreement: ${item.agreementNo}`);
+            });
+
             setTimeout(() => {
                 if (foundItems && foundItems.length > 0) {
                     
-                    // ✅ تصفية المواد الموقوفة (MSS_STOP = 'S') بشكل دقيق مع دعم الحالتين
+                    // ✅ تصفية المواد الموقوفة
                     const validItems = foundItems.filter(item => {
                         const stopVal = (item.mssStop || item.MssStop || '').toString().trim().toUpperCase();
                         return item.trnBqty > 0 && stopVal !== 'S';
                     });
 
-                    if (validItems.length > 1) {
-                        // حالة التكرار: عرض نافذة الاختيار (المواد الصالحة فقط)
-                        showItemSelectionModal(validItems);
-                    } else if (validItems.length === 1) {
-                        // نسخة واحدة صالحة: اختيار مباشر
-                        displayItemDetails(validItems[0]);
-                        $('#itemDetailsContainer').show();
-                        $('#noResultsMessage').hide();
-                        setTimeout(() => { $('#quantityInput').focus(); }, 100);
+                    // 1. تجميع المواد حسب المستودع
+                    const itemsByStore = {};
+                    validItems.forEach(item => {
+                        const store = (item.trnStore || '').toString().trim();
+                        if (!itemsByStore[store]) {
+                            itemsByStore[store] = [];
+                        }
+                        
+                        // ✅ الحل النهائي: توحيد البيانات (Normalization) لضمان أن التكرار في الباركود لا يؤدي لظهور Popup
+                        const isDuplicateInThisStore = itemsByStore[store].some(existing => {
+                            // توحيد الأسعار (مثلاً 11 و 11.000)
+                            const p1 = parseFloat(existing.itemSalePrice || 0).toFixed(3);
+                            const p2 = parseFloat(item.itemSalePrice || 0).toFixed(3);
+                            
+                            // توحيد التواريخ لليوم فقط (تجاهل الوقت)
+                            const d1 = (existing.trnExdate || '').split('T')[0];
+                            const d2 = (item.trnExdate || '').split('T')[0];
+                            
+                            // مقارنة السعر والتاريخ والاتفاقية والمستودع
+                            return p1 === p2 && d1 === d2 && existing.agreementNo === item.agreementNo && existing.trnStore === item.trnStore;
+                        });
+
+                        if (!isDuplicateInThisStore) {
+                            itemsByStore[store].push(item);
+                        }
+                    });
+
+                    // 2. فحص هل يوجد تكرار *داخل* أي مستودع
+                    let hasDuplicatesInSameStore = false;
+                    let duplicateGroup = [];
+
+                    for (const store in itemsByStore) {
+                        if (itemsByStore[store].length > 1) {
+                            hasDuplicatesInSameStore = true;
+                            duplicateGroup = itemsByStore[store];
+                            break; // يكفي أن نجد مستودعاً واحداً به تكرار لعرض النافذة
+                        }
+                    }
+
+                    console.log(`Has duplicates in same store: ${hasDuplicatesInSameStore}`);
+
+                    // 3. اتخاذ القرار
+                    if (hasDuplicatesInSameStore) {
+                        // أ) حالة التكرار داخل نفس المستودع -> عرض النافذة
+                        // نقوم بعرض جميع المواد من المستودع الذي فيه تكرار (أو يمكن عرض الكل إذا أردت)
+                        // هنا سنعرض التكرارات التي وجدناها
+                        showItemSelectionModal(duplicateGroup);
+
+                    } else if (validItems.length > 0) {
+                        // ب) لا يوجد تكرار داخل المستودعات (كل مستودع لديه نسخة واحدة كحد أقصى)
+                        // ولكن قد يكون المادة موجودة في عدة مستودعات (مثال: 77، 999، 2)
+                        
+                        let targetItem = null;
+                        const requestedStore = '@Model.StoreNo'.trim(); // المستودع المختار في الفلتر
+
+                        // محاولة إيجاد المادة في المستودع المختار أولاً
+                        if (requestedStore && itemsByStore[requestedStore] && itemsByStore[requestedStore].length > 0) {
+                            targetItem = itemsByStore[requestedStore][0];
+                        } 
+                        // إذا لم نجدها في المستودع المختار، أو لم يتم اختيار مستودع، نأخذ أول مادة متاحة
+                        else {
+                            // نأخذ أول مادة من القائمة المصفاة الأصلية
+                            // البحث عن المادة في القائمة المجمعة لضمان أنها فريدة
+                             const stores = Object.keys(itemsByStore);
+                             if (stores.length > 0) {
+                                targetItem = itemsByStore[stores[0]][0];
+                             }
+                        }
+
+                        if (targetItem) {
+                            displayItemDetails(targetItem);
+                            $('#itemDetailsContainer').show();
+                            $('#noResultsMessage').hide();
+                            setTimeout(() => { $('#quantityInput').focus(); }, 100);
+                        } else {
+                             // حالة نادرة جداً
+                             alert('حدث خطأ في اختيار المادة');
+                        }
+
                     } else {
-                        // لا توجد مواد صالحة (كلها موقوفة أو رصيدها 0)
+                        // ج) لا توجد مواد صالحة (كلها موقوفة أو رصيدها 0)
                         const firstItem = foundItems[0];
                         const stopVal = (firstItem.mssStop || firstItem.MssStop || '').toString().trim().toUpperCase();
                         

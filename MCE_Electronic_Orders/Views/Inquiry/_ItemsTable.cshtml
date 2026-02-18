@@ -1,0 +1,202 @@
+@model List<MCE_Electronic_Orders.Models.ItemInquiryResultViewModel>
+
+@if (Model != null && Model.Count > 0)
+{
+    var missingBarcodes = Model.Count(i => string.IsNullOrEmpty(i.BarcodeItemNo));
+    var missingStock = Model.Count(i => i.TrnBqty == 0);
+    var missingAqabaPrice = Model.Count(i => i.ItemAqabaPrice == 0);
+    var stoppedItems = Model.Count(i => !string.IsNullOrEmpty(i.MssStop) && i.MssStop.Trim().ToUpper() == "S");
+
+    <div class="row mb-3">
+        <div class="col-md-9">
+            <input type="text" id="tableSearch" class="form-control" placeholder="بحث في النتائج (اسم المادة، رقم المادة، الباركود...)" />
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-outline-info btn-block" type="button" data-toggle="collapse" data-target="#integritySummary" aria-expanded="false">
+                <i class="fa fa-chart-pie"></i> ملخص  البيانات (@Model.Count مادة)
+            </button>
+        </div>
+    </div>
+
+    <div class="collapse mb-3" id="integritySummary">
+        <div class="card card-body border-info">
+            <h6 class="text-info"><i class="fa fa-database"></i> تحليل  بيانات المواد المسترجعة</h6>
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <div class="p-2 border rounded @(missingBarcodes > 0 ? "bg-light-yellow" : "bg-light-success")">
+                        <strong>نقص باركود</strong><br />
+                        <span class="h5">@missingBarcodes</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-2 border rounded @(missingStock > 0 ? "bg-light-yellow" : "bg-light-success")">
+                        <strong>بدون رصيد</strong><br />
+                        <span class="h5">@missingStock</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-2 border rounded @(missingAqabaPrice > 0 ? "bg-light-yellow" : "bg-light-success")">
+                        <strong>بدون سعر عقبة</strong><br />
+                        <span class="h5">@missingAqabaPrice</span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-2 border rounded bg-light-danger">
+                        <strong>مواد موقوفة</strong><br />
+                        <span class="h5">@stoppedItems</span>
+                    </div>
+                </div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">* المواد التي تظهر بنقص في البيانات قد تحتاج لمراجعة في جداول التعريف الخاصة بها (BARCODE, MASTER_STORE, ITEM_PRICE).</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover table-sm" id="itemsInquiryTable">
+            <thead class="thead-dark">
+                <tr class="text-nowrap">
+                    <th>رقم المادة</th>
+                    <th>اسم المادة</th>
+                    <th>رقم المادة فيVOUCHER.ITEM_BARCODE </th>
+                    <th>رقم الاتفاقية</th>
+                    <th>اسم الاتفاقية</th>
+                    <th>السعر</th>
+                    <th>سعر العقبة</th>
+                    <th>الكمية المتوفرة</th>
+                    <th>المستودع</th>
+                    <th>رقم المورد 1</th>
+                    <th>رقم المورد 2</th>
+                    <th>تاريخ الانتهاء</th>
+                    <th>تاريخ انتهاء الاتفاقية</th>
+                    <th>MOH Date</th>
+                    <th>JNN</th>
+                    <th>النوع</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    bool hasIssue = string.IsNullOrEmpty(item.BarcodeItemNo) || item.TrnBqty == 0;
+                    
+                    <tr class="text-nowrap @(hasIssue ? "table-warning-custom" : "")">
+                        <td title="المصدر: ARMYGEN.SYSTEMF">@item.ItemCode</td>
+                        <td title="المصدر: ARMYGEN.SYSTEMF">@item.ItemName</td>
+                        <td title="@(string.IsNullOrEmpty(item.BarcodeItemNo) ? "لم يتم العثور على بيانات في VOUCHER.ITEM_BARCODE" : "المصدر: VOUCHER.ITEM_BARCODE")" 
+                            class="@(string.IsNullOrEmpty(item.BarcodeItemNo) ? "text-muted italic" : "")">
+                            @(string.IsNullOrEmpty(item.BarcodeItemNo) ? "---" : item.BarcodeItemNo)
+                        </td>
+                        <td title="المصدر: COMMDIV.AGREEMENTS">@item.AgreementNo</td>
+                        <td title="المصدر: COMMDIV.AGREEMENTS">@item.AgreementDesc</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.ItemSalePrice.ToString("N3")</td>
+                        <td title="@(item.ItemAqabaPrice == 0 ? "لم يتم العثور على السعر 8 في COMMDIV.ITEM_PRICE" : "المصدر: COMMDIV.ITEM_PRICE")"
+                            class="@(item.ItemAqabaPrice == 0 ? "text-muted italic" : "")">
+                            @item.ItemAqabaPrice.ToString("N3")
+                        </td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE" class="@(item.TrnBqty == 0 ? "text-danger font-weight-bold" : "")">
+                            @item.TrnBqty
+                        </td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnStore</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnSupplier</td>
+                        <td title="المصدر: ARMYINV.REQ_FOLLOW1">@item.ReqSupplier</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">@item.TrnExdate</td>
+                        <td title="المصدر: ARMYINV.MASTER_REQ">@(item.ReqEndate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                        <td title="المصدر: JEHADJ.MOH">@item.MohDate</td>
+                        <td title="المصدر: JEHADJ.MOH">@item.Jnn</td>
+                        <td title="النوع يعتمد على كود المادة">@item.ItemType</td>
+                        <td title="المصدر: ARMYINV.MASTER_STORE">
+                            @if (!string.IsNullOrEmpty(item.MssStop) && item.MssStop.Trim().ToUpper() == "S")
+                            {
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-ban text-danger"></i> موقوفة</span>
+                            }
+                            else
+                            {
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> فعالة</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <hr />
+
+    <!-- ملخص مصادر البيانات -->
+    <div class="card mt-4 shadow-sm border-primary">
+        <div class="card-header bg-light text-primary">
+            <h6 class="mb-0"><i class="fa fa-info-circle"></i> ملخص مصادر البيانات </h6>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm table-striped mb-0 small">
+                <thead>
+                    <tr class="bg-primary text-white">
+                        <th style="width: 25%">المعلومة (العمود)</th>
+                        <th style="width: 35%">الجدول المصدر (Database Table)</th>
+                        <th style="width: 40%">ملاحظات الاسترجاع</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>رقم واسم المادة</strong></td>
+                        <td><code>ARMYGEN.SYSTEMF</code></td>
+                        <td>يتم جلبها بناءً على <code>SYS_MAJOR = 100</code> وعلاقة مورد المواد.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>الباركود</strong></td>
+                        <td><code>VOUCHER.ITEM_BARCODE</code></td>
+                        <td>ربط (Left Join) مع رقم المادة أو الباركود المخزن.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>رقم واسم الاتفاقية</strong></td>
+                        <td><code>COMMDIV.AGREEMENTS</code> & <code>ITEMS</code></td>
+                        <td>الاتفاقيات الفعالة (Status = 1) المرتبطة بالمورد المختار.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>فلترة السوق</strong></td>
+                        <td><code>COMMDIV.ITEMS_MARKET</code></td>
+                        <td>تُستخدم لفلترة الاتفاقيات المتاحة فقط للسوق المختار في البحث (Inner Join).</td>
+                    </tr>
+                    <tr>
+                        <td><strong>الكمية، السعر، المخزن</strong></td>
+                        <td><code>ARMYINV.MASTER_STORE</code></td>
+                        <td>بيانات الرصيد والبيانات الأساسية للمخزون في المستودع المختار.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>سعر العقبة</strong></td>
+                        <td><code>COMMDIV.ITEM_PRICE</code></td>
+                        <td>يؤخذ السعر من نوع السعر (Type = 8) الخاص بسعر العقبة.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>تاريخ انتهاء الاتفاقية</strong></td>
+                        <td><code>ARMYINV.MASTER_REQ</code></td>
+                        <td>يعتمد على أحدث طلب شراء (Master Req) للمادة.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>MOH Date / JNN</strong></td>
+                        <td><code>JEHADJ.MOH</code></td>
+                        <td>بيانات الفحص والتواريخ من جداول "الجهاد" المرتبطة بالاتفاقية.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-white py-2">
+            <p class="small text-muted mb-0">
+                <i class="fa fa-lightbulb"></i> <strong>نصيحة:</strong> إذا ظهرت مادة بدون "سعر عقبة"، تأكد من تعريف السعر في جدول <code>ITEM_PRICE</code> بالنوع <code>8</code>.
+            </p>
+        </div>
+    </div>
+
+    <style>
+        .bg-light-yellow { background-color: #fffde7; }
+        .bg-light-success { background-color: #e8f5e9; }
+        .bg-light-danger { background-color: #ffebee; }
+        .table-warning-custom { background-color: #fff9c4 !important; }
+    </style>
+}
+else
+{
+    <div class="alert alert-warning text-center">
+        لا توجد بيانات مطابقة لبحثك.
+    </div>
+}

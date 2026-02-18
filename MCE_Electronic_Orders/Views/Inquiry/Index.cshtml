@@ -1,0 +1,169 @@
+@model MCE_Electronic_Orders.Models.ItemsInquiryViewModel
+@{
+    ViewData["Title"] = "استعلام عن المواد";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">شاشة استعلام مواد الموردين </h5>
+    </div>
+    <div class="card-body">
+        <form id="itemsInquiryForm">
+            <div class="row">
+                <!-- المورد/الشركة -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>اختر الشركة (المورد)</label>
+                        @Html.DropDownListFor(m => m.SelectedSupplierId, new SelectList(Model.Suppliers, "SupplierId", "SupplierName"), "-- اختر الشركة --", new { @class = "form-control js-example-basic-single", @id = "supplierSearch" })
+                    </div>
+                </div>
+
+                <!-- المستودع -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>المستودع</label>
+                         @Html.DropDownListFor(m => m.SelectedStoreNo, new SelectList(Model.Stores, "StoreCode", "StoreName"), "-- اختر المستودع --", new { @class = "form-control js-example-basic-single", @id = "storeSearch" })
+                    </div>
+                </div>
+
+                <!-- السوق -->
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>السوق</label>
+                        @Html.DropDownListFor(m => m.SelectedMarketNo, new SelectList(Model.Markets, "MarketCode", "MarketName"), "-- اختر السوق --", new { @class = "form-control js-example-basic-single", @id = "marketSearch" })
+                    </div>
+                </div>
+                
+                 <div class="col-md-3 d-flex align-items-end">
+                    <button type="button" id="btnSearch" class="btn btn-success btn-block">
+                        <i class="fa fa-search"></i> عرض النتائج
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        <div id="resultsContainer">
+            <div class="alert alert-info text-center">
+                يرجى اختيار محددات البحث ثم الضغط على "عرض النتائج".
+            </div>
+        </div>
+    </div>
+    <!-- زر إظهار أداة التشخيص -->
+    <div class="text-center mt-3">
+        <button class="btn btn-outline-warning" type="button" data-toggle="collapse" data-target="#diagnosticToolCollapse" aria-expanded="false" aria-controls="diagnosticToolCollapse">
+            <i class="fa fa-search-plus"></i> بحث عن مادة تفصيلي
+        </button>
+    </div>
+
+    <!-- قسم الفحص التشخيصي (قابل للطي) -->
+    <div class="collapse mt-3" id="diagnosticToolCollapse">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="fa fa-stethoscope"></i> أداة تشخيص عدم ظهور المواد</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">استخدم هذه الأداة لمعرفة سبب عدم ظهور مادة معينة في نتائج البحث أعلاه.</p>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>رقم المادة للفحص</label>
+                            <input type="text" id="diagnosticItemCode" class="form-control" placeholder="أدخل رقم المادة هنا" />
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="button" id="btnDiagnose" class="btn btn-warning btn-block">
+                            <i class="fa fa-stethoscope"></i> فحص الحالة
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="diagnosticResultsContainer" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+             $('.js-example-basic-single').select2();
+
+             $('#btnSearch').click(function () {
+                 var supplier = $('#supplierSearch').val();
+                 var store = $('#storeSearch').val();
+                 var market = $('#marketSearch').val();
+
+                 if (!supplier || !store || !market) {
+                     alert("يرجى اختيار الشركة والمستودع والسوق.");
+                     return;
+                 }
+
+                 $('#resultsContainer').html('<div class="text-center"><img src="/img/Loader.gif" /> جارِ التحميل...</div>');
+
+                 $.ajax({
+                     url: '@Url.Action("GetItemsData", "Inquiry")',
+                     type: 'POST',
+                     data: {
+                         supplierNo: supplier,
+                         storeNo: store,
+                         marketNo: market
+                     },
+                     success: function (result) {
+                         $('#resultsContainer').html(result);
+                     },
+                     error: function () {
+                         $('#resultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء جلب البيانات.</div>');
+                     }
+                 });
+             });
+
+             // بحث داخلي في جدول النتائج
+             $(document).on('keyup', '#tableSearch', function () {
+                 var value = $(this).val().toLowerCase();
+                 $("#itemsInquiryTable tbody tr").filter(function () {
+                     $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                 });
+             });
+             
+             // زر التشخيص
+             $('#btnDiagnose').click(function () {
+                 var itemCode = $('#diagnosticItemCode').val();
+                 var supplier = $('#supplierSearch').val();
+                 var store = $('#storeSearch').val();
+                 var market = $('#marketSearch').val();
+
+                 if (!itemCode) {
+                     alert("يرجى إدخال رقم المادة.");
+                     return;
+                 }
+                 
+                 if (!supplier || !store || !market) {
+                     alert("يرجى اختيار الشركة والمستودع والسوق من الأعلى أولاً.");
+                     return;
+                 }
+
+                 $('#diagnosticResultsContainer').html('<div class="text-center text-warning"><i class="fa fa-spinner fa-spin fa-2x"></i> جارِ الفحص...</div>');
+
+                 $.ajax({
+                     url: '@Url.Action("DiagnoseItem", "Inquiry")',
+                     type: 'POST',
+                     data: {
+                         itemCode: itemCode,
+                         supplierNo: supplier,
+                         storeNo: store,
+                         marketNo: market
+                     },
+                     success: function (result) {
+                         $('#diagnosticResultsContainer').html(result);
+                     },
+                     error: function () {
+                         $('#diagnosticResultsContainer').html('<div class="alert alert-danger">حدث خطأ أثناء الفحص.</div>');
+                     }
+                 });
+             });
+        });
+    </script>
+}

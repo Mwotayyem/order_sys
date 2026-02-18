@@ -76,6 +76,7 @@
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
 @{
     string Role = "";
+    bool isAdmin = User.IsInRole("admin");
     if (User.IsInRole("superviser_store"))
     {
         Role = "superviser_store";
@@ -93,6 +94,7 @@
         Role = "trade";
     }
     <input type="hidden" id="UserRoleHidden" value="@Role" />
+    <input type="hidden" id="IsAdminHidden" value="@(isAdmin ? "true" : "false")" />
 }
 
 <div class="form-horizontal">
@@ -297,12 +299,18 @@
 
 
 <!-- Button trigger modal -->
+<!-- jQuery (Load First) -->
+<script src="~/js/Accordion/jquery310.min.js"></script>
 
-<script src="~/js/jquery_3_1_0.js"></script>
+<!-- Bootstrap (Depends on jQuery) -->
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
-@* <script src="~/js/Accordion/jquery310.min.js"></script>
- *@<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+<!-- jQuery UI (Depends on jQuery) -->
+<script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
+
+<!-- Your Custom Scripts -->
 <script src="~/js/tableManager.js"></script>
+
 
 <script>
     function openCreatePopup(seq, captureNo, result, qty) {
@@ -597,6 +605,7 @@
                 jQuery_3_1_0("#loading-spinner").show();
                 var Captureno = jQuery_3_1_0(this).data("order-no");
                 var Role = jQuery_3_1_0("#UserRoleHidden").val();
+                var isAdmin = jQuery_3_1_0("#IsAdminHidden").val() === "true";
                 var ButtonSelectStore = "";
                 var Receive_Button = "";
                 var Check_Button = "";
@@ -667,32 +676,50 @@
                                             <td>${item.batchNo ? 'تمت معاينتها' : ''}</td>
                                         `;
 
-                            // باقي التحققات للأدوار المختلفة
-                            if (Role === "div_head") {
-                                if (item.storeid === 1000) {
-                                    row += `<td></td><td></td><td>تم اختيار مستودع ${item.storeid}</td><td></td>`;
-                                } else if (item.storeid === 999) {
-                                    row += `<td></td><td></td><td>${ButtonSelectStore}</td><td></td>`;
-                                } else {
-                                    row += `<td></td><td></td><td>تم اختيار مستودع ${item.storeid}</td><td></td>`;
-                                }
-                            } else if (Role === "superviser_store") {
+                            // منطق عرض الأزرار - تم التعديل ليدعم الأدمن وجمع الصلاحيات
+                            let colAction = "<td></td>";
+                            let colPreview = "<td></td>";
+                            let colStore = "<td></td>";
+                            let colResult = "<td></td>";
+
+                            // 1. صلاحيات الاستلام (Action)
+                            if (isAdmin || Role === "superviser_store") {
                                 if (item.storeid > 0 && item.storeid <= 999) {
-                                    row += `<td>${Receive_Button}</td><td></td><td></td><td></td>`;
+                                    colAction = `<td>${Receive_Button}</td>`;
+                                }
+                            }
+
+                            // 2. صلاحيات المعاينة ونتائج الفحص (Preview & Result)
+                            if (isAdmin || Role === "examin_comm") {
+                                if (item.tesT_RESULT === 2) {
+                                    colPreview = "<td>نتيجة الفحص المخبري ناجح</td>";
+                                    colResult = "<td>نتيجة الفحص المخبري ناجح</td>";
+                                } else if (item.tesT_RESULT === 1) {
+                                    colPreview = `<td>${Check_Button}</td>`;
+                                    colResult = "<td>نتيجة الفحص المخبري راسب</td>";
                                 } else {
-                                    row += `<td></td><td></td><td></td><td></td>`;
+                                    colPreview = `<td>${Check_Button}</td>`;
+                                    colResult = `<td>${Result_Button}</td>`;
+                                }
+                            }
+
+                            // 3. صلاحيات تحديد المستودع
+                            if (isAdmin || Role === "div_head") {
+                                if (item.storeid === 1000) {
+                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
+                                } else if (item.storeid === 999) {
+                                    colStore = `<td>${ButtonSelectStore}</td>`;
+                                } else if (item.storeid > 0) {
+                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
                                 }
                             } else if (Role === "examin_comm") {
-                                if (item.tesT_RESULT === 2) {
-                                    row += `<td></td><td>نتيجة الفحص المخبري ناجح</td><td></td><td>نتيجة الفحص المخبري ناجح</td>`;
-                                } else if (item.tesT_RESULT === 1) {
-                                    row += `<td></td><td>${Check_Button}</td><td></td><td>نتيجة الفحص المخبري راسب</td>`;
-                                } else {
-                                    row += `<td></td><td>${Check_Button}</td><td>تم اختيار مستودع ${item.storeid}</td><td>${Result_Button}</td>`;
+                                // المفتش يرى حالة المستودع فقط
+                                if (item.storeid > 0) {
+                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
                                 }
-                            } else if (Role === "trade") {
-                                row += `<td></td><td></td><td></td><td></td>`;
                             }
+
+                            row += colAction + colPreview + colStore + colResult;
 
                             row += '</tr>';
                             detailsTable += row;

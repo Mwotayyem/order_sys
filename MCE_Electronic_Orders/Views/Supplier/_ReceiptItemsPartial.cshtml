@@ -839,12 +839,34 @@ else
                             return item.trnBqty > 0 && stopVal !== 'S';
                         });
 
-                        if (validItems.length > 1) {
-                            // حالة وجود تكرار: إظهار نافذة الاختيار (Popup)
-                            showItemSelectionModal(validItems, response.supplierId);
-                        } else if (validItems.length === 1) {
-                            // حالة وجود سجل واحد فقط: اختيار مباشر
-                            currentItemData = validItems[0];
+                        // ✅ الحل النهائي: توحيد البيانات (Normalization) لضمان أن التكرار في الباركود لا يؤدي لظهور Popup
+                        const uniqueItems = [];
+                        validItems.forEach(item => {
+                            const isDup = uniqueItems.some(existing => {
+                                // توحيد الأسعار (مثلاً 11 و 11.000)
+                                const p1 = parseFloat(existing.itemSalePrice || 0).toFixed(3);
+                                const p2 = parseFloat(item.itemSalePrice || 0).toFixed(3);
+                                
+                                // توحيد التواريخ لليوم فقط (تجاهل الوقت)
+                                const d1 = (existing.trnExdate || '').split('T')[0];
+                                const d2 = (item.trnExdate || '').split('T')[0];
+                                
+                                // مقارنة السعر والتاريخ
+                                // ملاحظة: المستودع مفلتر أصلاً في الكنترولر لهذه الشاشة
+                                return p1 === p2 && d1 === d2;
+                            });
+                            
+                            if (!isDup) {
+                                uniqueItems.push(item);
+                            }
+                        });
+
+                        if (uniqueItems.length > 1) {
+                            // حالة وجود تكرار حقيقي: إظهار نافذة الاختيار (Popup)
+                            showItemSelectionModal(uniqueItems, response.supplierId);
+                        } else if (uniqueItems.length === 1) {
+                            // سجل واحد فريد: اختيار مباشر
+                            currentItemData = uniqueItems[0];
                             currentItemData.supplierId = response.supplierId;
                             displayItemData(currentItemData);
                             $('#itemDetailsSection, #quantitySection, #addButtonSection, #resetSection').show();
