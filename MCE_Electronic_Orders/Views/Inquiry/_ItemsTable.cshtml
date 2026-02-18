@@ -107,11 +107,11 @@
                         <td title="المصدر: ARMYINV.MASTER_STORE">
                             @if (!string.IsNullOrEmpty(item.MssStop) && item.MssStop.Trim().ToUpper() == "S")
                             {
-                                <span class="badge badge-danger">موقوفة</span>
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-ban text-danger"></i> موقوفة</span>
                             }
                             else
                             {
-                                <span class="badge badge-success">فعالة</span>
+                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> فعالة</span>
                             }
                         </td>
                     </tr>
