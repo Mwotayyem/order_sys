@@ -597,6 +597,158 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        /// <summary>
+        /// تشخيص سبب عدم ظهور مادة في نتائج GET_SUPPLIER_ITEMS
+        /// يفحص كل شرط من شروط البروسيجر بشكل منفصل ويعيد النتيجة التفصيلية
+        /// </summary>
+        [HttpPost]
+        public async Task<JsonResult> DiagnoseItemNotFound(string itemCode, int supplierNo, string storeNo, string marketNo)
+        {
+            var checks = new List<object>();
+
+            try
+            {
+                using (var conn = new OracleConnection(GetConnectionString()))
+                {
+                    await conn.OpenAsync();
+
+                    string sql = @"
+                        SELECT 
+                            -- 1. هل المادة موجودة في النظام؟
+                            (SELECT COUNT(*) FROM ARMYGEN.SYSTEMF 
+                             WHERE SYS_MAJOR = 100 AND SYS_MINOR = :itemCode) AS IN_SYSTEM,
+
+                            -- 2. هل المادة مرتبطة بالمورد (REQ_FOLLOW1 + MASTER_REQ)؟
+                            (SELECT COUNT(*) FROM ARMYINV.REQ_FOLLOW1 rf
+                             INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
+                             WHERE rf.RF1_STNO = :itemCode 
+                             AND mr.REQ_SUPPLIER = :supplierNo
+                             AND trunc(mr.REQ_ENDATE) >= trunc(SYSDATE)) AS LINKED_TO_SUPPLIER,
+
+                            -- 3. هل يوجد اتفاقية سارية ومفعلة (STATUS=1)؟
+                            (SELECT COUNT(*) FROM COMMDIV.AGREEMENT_ITEMS ai
+                             INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                             WHERE ai.ITEM_CODE = :itemCode
+                             AND ag.AGRMNT_COMP_CODE = :supplierNo
+                             AND ag.STATUS = 1 
+                             AND trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE)) AS HAS_AGREEMENT,
+
+                            -- 4. هل المادة مسموحة للسوق المختار (ITEMS_MARKET)؟
+                            (SELECT COUNT(*) FROM COMMDIV.ITEMS_MARKET im
+                             WHERE im.MARKET_ID = :marketNo
+                             AND im.AGR_NO IN (
+                                SELECT ai.AGRMNT_NO 
+                                FROM COMMDIV.AGREEMENT_ITEMS ai
+                                INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                                WHERE ai.ITEM_CODE = :itemCode
+                                AND ag.AGRMNT_COMP_CODE = :supplierNo
+                                AND ag.STATUS = 1
+                             )) AS LINKED_TO_MARKET,
+
+                            -- 5. هل المادة جاهزة في MOH؟
+                            (SELECT COUNT(*) FROM JEHADJ.MOH moh
+                             WHERE moh.SYS_MINOR = :itemCode
+                             AND trunc(moh.J_EXDATE) >= trunc(SYSDATE)
+                             AND moh.J_LINLKNO IN (
+                                SELECT ai.AGRMNT_NO 
+                                FROM COMMDIV.AGREEMENT_ITEMS ai
+                                INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                                WHERE ai.ITEM_CODE = :itemCode
+                                AND ag.AGRMNT_COMP_CODE = :supplierNo
+                             )) AS VALID_MOH,
+
+                            -- 6. هل يوجد رصيد في المستودع (MSS_CQTY >= 0)؟
+                            (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
+                             WHERE ms.MSS_STNO = :itemCode
+                             AND ms.MSS_STORE = :storeNo
+                             AND NVL(ms.MSS_CQTY, 0) >= 0) AS HAS_STOCK,
+
+                            -- 7. الكمية الفعلية في المستودع
+                            (SELECT NVL(SUM(ms.MSS_CQTY), -999) FROM ARMYINV.MASTER_STORE ms
+                             WHERE ms.MSS_STNO = :itemCode
+                             AND ms.MSS_STORE = :storeNo) AS ACTUAL_QTY,
+
+                            -- 8. هل المادة موقوفة (MSS_STOP = S)؟
+                            (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
+                             WHERE ms.MSS_STNO = :itemCode
+                             AND ms.MSS_STORE = :storeNo
+                             AND TRIM(UPPER(ms.MSS_STOP)) = 'S') AS IS_STOPPED,
+
+                            -- 9. supplier_check (RF1_FLAG IS NULL)
+                            (SELECT COUNT(*) FROM ARMYINV.REQ_FOLLOW1 rf
+                             INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
+                             WHERE rf.RF1_STNO = :itemCode 
+                             AND mr.REQ_SUPPLIER = :supplierNo
+                             AND rf.RF1_FLAG IS NULL) AS SUPPLIER_CHECK
+
+                        FROM DUAL";
+
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("supplierNo", OracleDbType.Int32).Value = supplierNo;
+                        cmd.Parameters.Add("storeNo", OracleDbType.Varchar2).Value = storeNo;
+                        cmd.Parameters.Add("marketNo", OracleDbType.Varchar2).Value = marketNo;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await reader.ReadAsync())
+                            {
+                                bool inSystem = Convert.ToInt32(reader["IN_SYSTEM"]) > 0;
+                                bool linkedToSupplier = Convert.ToInt32(reader["LINKED_TO_SUPPLIER"]) > 0;
+                                bool hasAgreement = Convert.ToInt32(reader["HAS_AGREEMENT"]) > 0;
+                                bool linkedToMarket = Convert.ToInt32(reader["LINKED_TO_MARKET"]) > 0;
+                                bool validMoh = Convert.ToInt32(reader["VALID_MOH"]) > 0;
+                                bool hasStock = Convert.ToInt32(reader["HAS_STOCK"]) > 0;
+                                decimal actualQty = Convert.ToDecimal(reader["ACTUAL_QTY"]);
+                                bool isStopped = Convert.ToInt32(reader["IS_STOPPED"]) > 0;
+                                bool supplierCheck = Convert.ToInt32(reader["SUPPLIER_CHECK"]) > 0;
+
+                                // بناء قائمة الفحوصات
+                                checks.Add(new { step = 1, name = "وجود المادة في النظام (SYSTEMF)", pass = inSystem, 
+                                    detail = inSystem ? "موجودة ✓" : "❌ المادة غير موجودة في جدول SYSTEMF" });
+
+                                checks.Add(new { step = 2, name = "ارتباط المادة بالمورد (REQ_FOLLOW1)", pass = linkedToSupplier, 
+                                    detail = linkedToSupplier ? "مرتبطة ✓" : "❌ لا يوجد ربط ساري بين المادة والمورد (REQ_ENDATE منتهي أو غير موجود)" });
+
+                                checks.Add(new { step = 3, name = "وجود اتفاقية سارية (AGREEMENTS)", pass = hasAgreement, 
+                                    detail = hasAgreement ? "اتفاقية سارية ✓" : "❌ لا توجد اتفاقية سارية ومفعلة (STATUS=1) لهذه المادة مع هذا المورد" });
+
+                                checks.Add(new { step = 4, name = "المادة مسموحة للسوق (ITEMS_MARKET)", pass = linkedToMarket, 
+                                    detail = linkedToMarket ? $"مسموحة للسوق {marketNo} ✓" : $"❌ المادة غير مرتبطة بالسوق {marketNo} في جدول ITEMS_MARKET" });
+
+                                checks.Add(new { step = 5, name = "جاهزية MOH (JEHADJ.MOH)", pass = validMoh, 
+                                    detail = validMoh ? "جاهزة في MOH ✓" : "❌ المادة غير جاهزة في MOH أو تاريخ J_EXDATE منتهي" });
+
+                                checks.Add(new { step = 6, name = $"الرصيد في المستودع {storeNo} (MASTER_STORE)", pass = hasStock, 
+                                    detail = hasStock 
+                                        ? $"يوجد رصيد (الكمية: {actualQty}) ✓" 
+                                        : (actualQty == -999 
+                                            ? $"❌ لا يوجد سجل رصيد للمادة في المستودع {storeNo}" 
+                                            : $"❌ الكمية بالسالب ({actualQty}) في المستودع {storeNo}") });
+
+                                checks.Add(new { step = 7, name = "حالة الإيقاف (MSS_STOP)", pass = !isStopped, 
+                                    detail = isStopped ? "❌ المادة موقوفة (MSS_STOP = S)" : "غير موقوفة ✓" });
+
+                                checks.Add(new { step = 8, name = "فحص المورد (supplier_check RF1_FLAG)", pass = supplierCheck, 
+                                    detail = supplierCheck ? "تم التحقق ✓" : "❌ لا يوجد سجل ساري مع RF1_FLAG = NULL لهذا المورد" });
+                            }
+                        }
+                    }
+                }
+
+                // تحديد السبب الرئيسي (أول فحص فاشل)
+                var firstFailure = checks.Cast<dynamic>().FirstOrDefault(c => c.pass == false);
+                string mainReason = firstFailure != null ? firstFailure.detail : "جميع الفحوصات ناجحة - قد تكون مشكلة أخرى";
+
+                return Json(new { success = true, checks = checks, mainReason = mainReason, itemCode = itemCode });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "خطأ في التشخيص: " + ex.Message });
+            }
+        }
 
 
 
