@@ -889,27 +889,6 @@ else
                         }
                     } else {
                         showAlert(response.message, 'error');
-                        
-                        // استدعاء التشخيص التفصيلي لمعرفة السبب الدقيق
-                        const storeNo = $('#currentStoreNo').val();
-                        const marketNo = $('#currentMarketNo').val();
-                        
-                        $.ajax({
-                            url: '/Supplier/DiagnoseItemNotFound',
-                            method: 'POST',
-                            data: {
-                                itemCode: itemCode,
-                                supplierNo: response.supplierId || 0,
-                                storeNo: storeNo,
-                                marketNo: marketNo
-                            },
-                            success: function(diagRes) {
-                                if (diagRes.success && diagRes.mainReason) {
-                                    showAlert('📋 سبب عدم ظهور المادة: ' + diagRes.mainReason, 'warning');
-                                }
-                            }
-                        });
-                        
                         resetAddItemForm();
                     }
                 },
