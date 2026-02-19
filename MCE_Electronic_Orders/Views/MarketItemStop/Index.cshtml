@@ -1,0 +1,490 @@
+﻿@model MCE_Electronic_Orders.Models.ViewModels.MarketItemStopViewModel
+@{
+    ViewData["Title"] = "إدارة حالة المواد - جدول";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --primary-dark: #0f172a;
+        --accent-blue: #2563eb;
+        --success-green: #10b981;
+        --danger-red: #ef4444;
+    }
+
+    body { background-color: #f8fafc; font-family: 'Segoe UI', Arial, sans-serif; }
+
+    .stop-page-container { padding: 2rem; width: 100%; max-width: 1400px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-dark), #1e293b);
+        color: white;
+        padding: 2rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* ── Configuration Panel ── */
+    .config-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .section-title {
+        font-weight: 800;
+        font-size: 1.2rem;
+        color: var(--primary-dark);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* ── Scrollable Market List ── */
+    .market-list-scroll {
+        max-height: 250px;
+        overflow-y: auto;
+        border: 1px solid #edf2f7;
+        border-radius: 12px;
+        padding: 10px;
+        background: #fdfdfd;
+    }
+
+    .market-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background 0.2s;
+    }
+
+    .market-item:last-child { border-bottom: none; }
+    .market-item:hover { background: #f1f5f9; }
+
+    .market-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin-left: 10px;
+        cursor: pointer;
+    }
+
+    .market-item label {
+        margin: 0;
+        cursor: pointer;
+        font-weight: 600;
+        color: #475569;
+        flex: 1;
+    }
+
+    /* ── Collapsible Market List ── */
+    #marketCollapse {
+        display: none;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: white;
+        padding: 15px;
+        margin-top: 10px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        position: absolute;
+        width: 100%;
+        z-index: 1000;
+    }
+
+    .market-toggle-btn {
+        width: 100%;
+        text-align: right;
+        background: white;
+        border: 2px solid #e2e8f0;
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-weight: 700;
+        color: var(--primary-dark);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: 0.3s;
+    }
+
+    .market-toggle-btn:hover { border-color: var(--accent-blue); background: #f8fafc; }
+
+    /* ── Search Bar ── */
+    .search-action-bar {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .input-wrapper { flex: 1; }
+    .custom-input {
+        width: 100%;
+        padding: 12px 20px;
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        font-weight: 700;
+        transition: all 0.3s;
+    }
+    .custom-input:focus { border-color: var(--accent-blue); outline: none; }
+
+    .btn-search {
+        background: var(--primary-dark);
+        color: white;
+        padding: 12px 30px;
+        border-radius: 12px;
+        border: none;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .btn-search:hover { background: #1e293b; transform: translateY(-2px); }
+
+    /* ── Results Table ── */
+    .results-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        border: 1px solid #e2e8f0;
+    }
+
+    .bulk-controls {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: #f8fafc;
+        border-radius: 15px;
+        border: 1px dashed #cbd5e1;
+        align-items: center;
+    }
+
+    .table-custom {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 8px;
+    }
+
+    .table-custom th {
+        padding: 15px;
+        font-weight: 800;
+        text-align: right;
+        color: #64748b;
+        border-bottom: 2px solid #f1f5f9;
+    }
+
+    .table-custom td {
+        padding: 15px;
+        background: white;
+        border-top: 1px solid #f1f5f9;
+        border-bottom: 1px solid #f1f5f9;
+        font-weight: 600;
+    }
+
+    .table-custom td:first-child { border-right: 1px solid #f1f5f9; border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+    .table-custom td:last-child { border-left: 1px solid #f1f5f9; border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+
+    .status-badge {
+        padding: 6px 16px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 800;
+    }
+
+    .badge-0 { background: #dcfce7; color: #166534; } /* 0 = فعالة */
+    .badge-1 { background: #fee2e2; color: #991b1b; } /* 1 = موقوفة */
+
+    .btn-action {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: none;
+        font-weight: 800;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .btn-activate { background: #10b981; color: white; }
+    .btn-stop { background: #ef4444; color: white; }
+    .btn-action:hover { opacity: 0.9; transform: scale(1.05); }
+    .btn-action:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .btn-bulk-activate { background: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+    .btn-bulk-stop { background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+    
+    .loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255,255,255,0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        font-weight: 800;
+        color: var(--primary-dark);
+    }
+</style>
+
+<div class="loading-overlay" id="globalLoader">جاري تنفيذ العمليات... يرجى الانتظار</div>
+
+<div class="stop-page-container" dir="rtl">
+    <div class="page-header">
+        <div>
+            <h1 class="mb-1">إدارة حالة الفروع</h1>
+            <p class="mb-0 opacity-75">تفعيل (0) أو إيقاف (1) المواد عبر الفروع المختارة</p>
+        </div>
+        <i class="fas fa-layer-group fa-3x"></i>
+    </div>
+
+    <!-- Configuration Section -->
+    <div class="config-card">
+        <form asp-action="GetItemStatus" method="post" id="searchForm">
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="section-title"><i class="fas fa-list"></i> 1. اختر الفروع المستهدفة</div>
+                    
+                    <div class="position-relative">
+                        <button type="button" class="market-toggle-btn" onclick="$('#marketCollapse').slideToggle(200)">
+                            <span>اختر الأسواق من القائمة...</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+
+                        <div id="marketCollapse">
+                            <div class="d-flex flex-column gap-2 mb-2">
+                                <input type="text" id="mktSearch" class="form-control form-control-sm" placeholder="🔍 ابحث عن اسم الفرع..." style="border-radius: 8px;">
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-xs btn-outline-primary py-0" style="font-size:11px;" onclick="selectAllVis()">تحديد الكل</button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0" style="font-size:11px;" onclick="deselectAllVis()">إلغاء الكل</button>
+                                </div>
+                            </div>
+
+                            <div class="market-list-scroll" id="mktContainer">
+                                @foreach (var market in Model.AvailableMarkets)
+                                {
+                                    <div class="market-item mkt-row" data-name="@market.Text">
+                                        <input type="checkbox" name="SelectedMarketIds" value="@market.Value" id="mkt-@market.Value" class="mkt-check" 
+                                               @(Model.SelectedMarketIds != null && Model.SelectedMarketIds.Contains(int.Parse(market.Value)) ? "checked" : "") />
+                                        <label for="mkt-@market.Value">@market.Text</label>
+                                    </div>
+                                }
+                            </div>
+                            
+                            <button type="button" class="btn btn-dark btn-sm w-100 mt-2" onclick="$('#marketCollapse').slideUp(200)">إغلاق القائمة</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="section-title"><i class="fas fa-search"></i> 2. فحص المادة وجلب البيانات</div>
+                    <div class="search-action-bar">
+                        <div class="input-wrapper">
+                            <label class="form-label fw-bold">رقم المادة</label>
+                            <input asp-for="ItemCode" class="custom-input" placeholder="ادخل رقم المادة (مثال: 94226014)" autocomplete="off">
+                        </div>
+                        <button type="submit" class="btn-search">فحص الحالة الآن</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table Section -->
+    @if (Model.StatusLoaded)
+    {
+        <div class="results-card">
+            <div class="section-title"><i class="fas fa-table"></i> نتائج الفحص والمعالجة الجماعية للمادة: @Model.ItemCode</div>
+            
+            <div class="bulk-controls">
+                <span class="fw-bold me-3">عمليات جماعية للمختارة:</span>
+                <button type="button" class="btn-bulk-activate" onclick="bulkUpdate(0)">
+                    <i class="fas fa-check-circle me-1"></i> تفعيل الكل (0) في الفروع
+                </button>
+                <button type="button" class="btn-bulk-stop" onclick="bulkUpdate(1)">
+                    <i class="fas fa-times-circle me-1"></i> إيقاف الكل (1) في الفروع
+                </button>
+            </div>
+
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th style="width: 40%;">اسم الفرع / السوق</th>
+                        <th style="width: 20%; text-align: center;">الحالة الحالية</th>
+                        <th style="width: 40%; text-align: center;">إجراءات التحكم</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var status in Model.MarketStatuses)
+                    {
+                        <tr id="row-@status.MarketId">
+                            <td>@status.MarketName</td>
+                            <td align="center">
+                                @if (status.Success)
+                                {
+                                    <span class="status-badge badge-@status.Status" id="badge-@status.MarketId">
+                                        @(status.Status == 0 ? "فعالة (0)" : "موقوفة (1)")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">تعذر الاتصال</span>
+                                }
+                            </td>
+                            <td align="center">
+                                @if (status.Success)
+                                {
+                                    <div class="d-flex gap-2 justify-content-center">
+                                        <button type="button" class="btn-action btn-activate" 
+                                                id="btn-act-@status.MarketId"
+                                                data-id="@status.MarketId"
+                                                @(status.Status == 0 ? "disabled" : "")
+                                                onclick="setStatus(@status.MarketId, 0)">
+                                            <i class="fas fa-play"></i> تفعيل (0)
+                                        </button>
+                                        
+                                        <button type="button" class="btn-action btn-stop" 
+                                                id="btn-stop-@status.MarketId"
+                                                data-id="@status.MarketId"
+                                                @(status.Status == 1 ? "disabled" : "")
+                                                onclick="setStatus(@status.MarketId, 1)">
+                                            <i class="fas fa-stop"></i> إيقاف (1)
+                                        </button>
+                                    </div>
+                                    <input type="hidden" id="status-val-@status.MarketId" value="@status.Status">
+                                }
+                                else
+                                {
+                                    <span class="text-danger small">@status.Message</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Market List Search
+            $('#mktSearch').on('input', function() {
+                const q = $(this).val().toLowerCase();
+                $('#mktContainer .mkt-row').each(function() {
+                    $(this).toggle($(this).data('name').toLowerCase().includes(q));
+                });
+            });
+
+            // Close collapse on outside click
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('.position-relative').length) {
+                    $('#marketCollapse').slideUp(200);
+                }
+            });
+        });
+
+        function selectAllVis() { $('.mkt-row:visible .mkt-check').prop('checked', true); }
+        function deselectAllVis() { $('.mkt-row:visible .mkt-check').prop('checked', false); }
+
+        async function setStatus(marketId, targetStatus) {
+            const btnAct = $(`#btn-act-${marketId}`);
+            const btnStop = $(`#btn-stop-${marketId}`);
+            const badge = $(`#badge-${marketId}`);
+            const currentVal = parseInt($(`#status-val-${marketId}`).val());
+
+            // Disable buttons during process
+            btnAct.prop('disabled', true);
+            btnStop.prop('disabled', true);
+
+            try {
+                const res = await $.ajax({
+                    url: '@Url.Action("ToggleStatus", "MarketItemStop")',
+                    type: 'POST',
+                    data: {
+                        itemCode: '@Model.ItemCode',
+                        marketId: marketId,
+                        currentStatus: currentVal,
+                        targetStatus: targetStatus
+                    }
+                });
+
+                if (res.success) {
+                    const newVal = res.newStatus;
+                    // Update UI
+                    badge.removeClass('badge-0 badge-1').addClass(`badge-${newVal}`).text(newVal === 0 ? 'فعالة (0)' : 'موقوفة (1)');
+                    $(`#status-val-${marketId}`).val(newVal);
+                    
+                    // Enable correct buttons
+                    btnAct.prop('disabled', newVal === 0);
+                    btnStop.prop('disabled', newVal === 1);
+                } else {
+                    alert('خطأ: ' + res.message);
+                    btnAct.prop('disabled', currentVal === 0);
+                    btnStop.prop('disabled', currentVal === 1);
+                }
+            } catch (e) {
+                alert('فشل الاتصال بالخادم');
+                btnAct.prop('disabled', currentVal === 0);
+                btnStop.prop('disabled', currentVal === 1);
+            }
+        }
+
+        async function bulkUpdate(targetStatus) {
+            const markets = [];
+            $('input[id^="status-val-"]').each(function() {
+                const mktId = $(this).attr('id').split('-').pop();
+                const current = parseInt($(this).val());
+                if (current !== targetStatus) {
+                    markets.push({ id: mktId, current: current });
+                }
+            });
+
+            if (markets.length === 0) {
+                alert('جميع الفروع المختارة هي بالفعل في الحالة المطلوبة.');
+                return;
+            }
+
+            const confirmMsg = targetStatus === 0 ? "هل تريد تفعيل المادة في جميع الفروع؟" : "هل تريد إيقاف المادة في جميع الفروع؟";
+            if (!confirm(confirmMsg)) return;
+
+            $('#globalLoader').css('display', 'flex');
+
+            for (const mkt of markets) {
+                try {
+                    const res = await $.ajax({
+                        url: '@Url.Action("ToggleStatus", "MarketItemStop")',
+                        type: 'POST',
+                        data: {
+                            itemCode: '@Model.ItemCode',
+                            marketId: mkt.id,
+                            currentStatus: mkt.current,
+                            targetStatus: targetStatus
+                        }
+                    });
+
+                    if (res.success) {
+                        const newVal = res.newStatus;
+                        $(`#badge-${mkt.id}`).removeClass('badge-0 badge-1').addClass(`badge-${newVal}`).text(newVal === 0 ? 'فعالة (0)' : 'موقوفة (1)');
+                        $(`#status-val-${mkt.id}`).val(newVal);
+                        $(`#btn-act-${mkt.id}`).prop('disabled', newVal === 0);
+                        $(`#btn-stop-${mkt.id}`).prop('disabled', newVal === 1);
+                    }
+                } catch (e) {
+                    console.error('Error in market ' + mkt.id);
+                }
+            }
+
+            $('#globalLoader').hide();
+            alert('تم انتهاء العملية الجماعية بنجاح.');
+        }
+    </script>
+}
