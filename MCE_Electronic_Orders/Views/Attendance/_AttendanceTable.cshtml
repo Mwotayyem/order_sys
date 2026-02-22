@@ -1,0 +1,65 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.AttendanceViewModel>
+
+<div class="table-responsive">
+    <table class="table table-hover table-striped custom-table" id="attendanceTable">
+        <thead class="thead-dark">
+            <tr>
+                <th>رقم الموظف</th>
+                <th>الرقم العسكري</th>
+                <th>وقت البصمة</th>
+                <th>اسم الجهاز</th>
+                <th>إجراءات</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.EmpCode</td>
+                        <td>@item.MilitaryNo</td>
+                        @{
+                            // المنطق: 
+                            // 1. في الفترة الصباحية (قبل الساعة 12 ظهراً): أي بصمة بعد 08:00:00 تعتبر تأخير (أحمر).
+                            // 2. في الفترة المسائية (بعد الساعة 12 ظهراً): تعتبر بصمات خروج (وقت كبير) وتظهر باللون الأخضر.
+                            var time = item.PunchTime;
+                            bool isLate = false;
+                            
+                            if (time.Hour < 12) // AM Period
+                            {
+                                if (time.Hour > 8 || (time.Hour == 8 && (time.Minute > 0 || time.Second > 0)))
+                                {
+                                    isLate = true;
+                                }
+                            }
+                            // بصمات المساء (PM) تعتبر خروج وهي "الوقت الكبير" لذا تبقى خضراء
+                            
+                            var colorClass = isLate ? "text-danger" : "text-success";
+                            var icon = isLate ? "fa-exclamation-triangle" : "fa-check-circle";
+                        }
+                        <td class="fw-bold @colorClass">
+                            <i class="fas @icon ms-1"></i>
+                            @item.PunchTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+                        </td>
+                        <td>@item.TerminalAlias</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary edit-btn" 
+                                    data-id="@item.Id" 
+                                    data-code="@item.EmpCode" 
+                                    data-time="@item.PunchTime.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)">
+                                <i class="fas fa-edit"></i> تعديل
+                            </button>
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5" class="text-center">لا يوجد بيانات لعرضها</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
