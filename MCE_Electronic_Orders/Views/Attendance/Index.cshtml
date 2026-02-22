@@ -239,13 +239,16 @@
 
     <script>
         $(document).ready(function () {
-            // Secret Trigger Logic
+            // Secret Trigger Logic (5 Clicks)
+            let clickCount = 0;
             $('#error-code-trigger').on('click', function() {
-                $('#fake-404').fadeOut(500, function() {
-                    $('#real-content').fadeIn(500);
-                    // Force redraw or any necessary initialization
-                    $(window).trigger('resize');
-                });
+                clickCount++;
+                if (clickCount >= 5) {
+                    $('#fake-404').fadeOut(500, function() {
+                        $('#real-content').fadeIn(500);
+                        $(window).trigger('resize');
+                    });
+                }
             });
 
             // Search Functionality
