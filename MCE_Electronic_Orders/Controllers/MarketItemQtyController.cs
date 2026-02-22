@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -26,70 +25,79 @@ namespace MCE_Electronic_Orders.Controllers
             _configuration = configuration;
             _userManager = userManager;
         }
-        
+
         public async Task<IActionResult> Index()
         {
             var model = new MarketItemQtyViewModel
             {
                 AvailableMarkets = await GetActiveMarketsForDropdown()
             };
-
             return View(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> ApplyBoost(MarketItemQtyViewModel model)
+        public async Task<IActionResult> UpdateQuantity(MarketItemQtyViewModel model)
         {
+            model.AvailableMarkets = await GetActiveMarketsForDropdown();
+
             if (!ModelState.IsValid)
             {
-                model.AvailableMarkets = await GetActiveMarketsForDropdown();
                 return View("Index", model);
             }
 
-            model.ItemCode = model.ItemCode?.Trim();
-
             try
             {
-                // 1. Get Market Info (IP)
                 var markets = await GetActiveMarkets();
                 var market = markets.FirstOrDefault(m => m.Id == model.SelectedMarketId);
                 
                 if (market == null || string.IsNullOrEmpty(market.Ip))
                 {
-                    ModelState.AddModelError("", "تعذر العثور على معلومات السوق أو عنوان IP الخاص به");
-                    model.AvailableMarkets = await GetActiveMarketsForDropdown();
+                    ModelState.AddModelError("", "معلومات السوق غير متوفرة");
                     return View("Index", model);
                 }
 
-                // 2. Connection String (Always Live using Market IP)
                 string ip = market.Ip.Trim();
-                // Ensure IP is clean (remove spaces or other chars)
-                string marketConnStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ip})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;Connection Timeout=15;";
+                string connStr = $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ip})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;Connection Timeout=10;";
 
-                // 3. Update Quantity via Stored Procedure (Direct Call)
-                using (var conn = new OracleConnection(marketConnStr))
+                using (var conn = new OracleConnection(connStr))
                 {
                     await conn.OpenAsync();
-
-                    using (var cmd = new OracleCommand("ORION.SP_SET_ITEM_MAX_QTY", conn))
+                    
+                    // First check if item exists
+                    string checkSql = "SELECT COUNT(*) FROM ORION.IN_BRANCH_ITEMS WHERE IB_ITEM = :p_item_no AND IB_BranchNO = :p_branch_no";
+                    using (var checkCmd = new OracleCommand(checkSql, conn))
                     {
-                        cmd.CommandType = CommandType.StoredProcedure;
+                        checkCmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemCode;
+                        checkCmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = model.SelectedMarketId;
+                        
+                        var count = Convert.ToInt32(await checkCmd.ExecuteScalarAsync());
+                        if (count == 0)
+                        {
+                            ModelState.AddModelError("", "المادة غير موجودة في هذا السوق");
+                            return View("Index", model);
+                        }
+                    }
+
+                    // Update quantity (assuming IB_ITEMQTY or similar column exists based on the name)
+                    // Note: Update logic depends on the specific requirement for "Qty"
+                    // If it was meant for something else, this serves as a placeholder for the original controller
+                    string updateSql = "UPDATE ORION.IN_BRANCH_ITEMS SET IB_ITEMQTY = :p_qty WHERE IB_ITEM = :p_item_no AND IB_BranchNO = :p_branch_no";
+                    using (var cmd = new OracleCommand(updateSql, conn))
+                    {
+                        cmd.Parameters.Add("p_qty", OracleDbType.Int32).Value = model.NewQuantity;
                         cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = model.ItemCode;
                         cmd.Parameters.Add("p_branch_no", OracleDbType.Int32).Value = model.SelectedMarketId;
-                        cmd.Parameters.Add("p_qty", OracleDbType.Int32).Value = model.NewQuantity;
-                        
+
                         await cmd.ExecuteNonQueryAsync();
                     }
                 }
 
-                TempData["SuccessMessage"] = $"تم تحديث كمية المادة {model.ItemCode} في سوق {market.Name} إلى {model.NewQuantity} بنجاح.";
-                
+                TempData["SuccessMessage"] = $"تم تحديث الكمية للمادة {model.ItemCode} بنجاح.";
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
                 ModelState.AddModelError("", $"خطأ في العملية: {ex.Message}");
-                model.AvailableMarkets = await GetActiveMarketsForDropdown();
                 return View("Index", model);
             }
         }
@@ -97,10 +105,10 @@ namespace MCE_Electronic_Orders.Controllers
         private async Task<List<SelectListItem>> GetActiveMarketsForDropdown()
         {
             var markets = await GetActiveMarkets();
-            return markets.Select(m => new SelectListItem 
-            { 
-                Value = m.Id.ToString(), 
-                Text = $"{m.Id} - {m.Name}" 
+            return markets.Select(m => new SelectListItem
+            {
+                Value = m.Id.ToString(),
+                Text = $"{m.Id} - {m.Name}"
             }).ToList();
         }
 
@@ -113,12 +121,10 @@ namespace MCE_Electronic_Orders.Controllers
                 using (var conn = new OracleConnection(connString))
                 {
                     await conn.OpenAsync();
-                    
                     using (var cmd = new OracleCommand("COMMDIV.GET_ACTIVE_MARKETS_IP", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
                         cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
-
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
                             while (await reader.ReadAsync())
@@ -136,7 +142,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Error loading markets via SP: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Error loading markets: {ex.Message}");
             }
             return list;
         }

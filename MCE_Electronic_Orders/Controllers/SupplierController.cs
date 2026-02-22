@@ -598,9 +598,6 @@ namespace MCE_Electronic_Orders.Controllers
 
 
 
-
-
-
         [HttpPost]
         public async Task<JsonResult> ValidateQuantity(string itemCode, decimal quantity, string supplierNo, string storeNo, string marketNo, string trnExdate)
         {
