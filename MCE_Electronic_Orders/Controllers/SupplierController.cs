@@ -2091,7 +2091,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
         public async Task<IActionResult> InvoiceReport()
         {
             var currentUser = await _userManager.GetUserAsync(HttpContext.User);
-            if (currentUser.USERTYPE == 3) // Admin
+            if (currentUser.USERTYPE == 3 || currentUser.USERTYPE == 4) // Admin or Type 4
             {
                 var marketHelper = new MarketHelper(GetConnectionString(), _logger);
                 ViewBag.Markets = await marketHelper.GetMarketsAsync();
@@ -2182,7 +2182,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
             string branchId = currentUser.BRANCHID; 
 
             // ADMIN Logic: Use selected market if USERTYPE is 3
-            bool isAdmin = (currentUser.USERTYPE == 3);
+            bool isAdmin = (currentUser.USERTYPE == 3 || currentUser.USERTYPE == 4);
             bool isWarehouse = (currentUser.USERTYPE == 13);
 
             if (isAdmin)
