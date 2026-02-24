@@ -227,7 +227,7 @@ namespace MCE_Electronic_Orders.Controllers
                 };
 
                 ViewBag.IsMarketUser = isMarketUser;
-                ViewBag.IsWarehouseUser = (branchId == "990"); // ✅ تحديد إذا كان المستخدم من المستودعات
+                ViewBag.IsWarehouseUser = (branchId == "990" || userType == 13); // ✅ تحديد إذا كان المستخدم من المستودعات
                 return View(model);
             }
             else
@@ -1807,8 +1807,8 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                 }
 
                 // 🔑 إنشاء Token مع تمييز أنه أدمن أو لا
-                bool isAdmin = currentUser.USERTYPE == 3 || isWarehouseUser;
-                string adminToken = EncryptionHelper.CreateAdminPrintToken(voucher, marketCode);
+                bool isActualAdmin = (currentUser.USERTYPE == 3); // كلمة "أدمن" فقط لنوع 3
+                string adminToken = EncryptionHelper.CreateAdminPrintToken(voucher, marketCode, isActualAdmin);
 
                 string printUrl = $"/Supplier/PrintInvoice?token={adminToken}";
 
