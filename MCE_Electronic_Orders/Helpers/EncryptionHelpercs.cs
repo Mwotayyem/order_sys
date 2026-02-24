@@ -117,10 +117,11 @@ namespace MCE_Electronic_Orders.Helpers
         /// <summary>
         /// 🔑 إنشاء Token أدمن (بدون انتهاء صلاحية - صالح دائماً)
         /// </summary>
-        public static string CreateAdminPrintToken(string voucher, string marketCode)
+        public static string CreateAdminPrintToken(string voucher, string marketCode, bool isActualAdmin = true)
         {
             // نوع Token: ADMIN
-            string tokenData = $"ADMIN|{voucher}|{marketCode}|0";
+            // الحقل الخامس: 1 للأدمن الحقيقي، 0 لغيره (مستودعات أو أسواق يستخدمون شاشة البحث)
+            string tokenData = $"ADMIN|{voucher}|{marketCode}|0|{(isActualAdmin ? "1" : "0")}";
 
             return Encrypt(tokenData);
         }
@@ -139,7 +140,7 @@ namespace MCE_Electronic_Orders.Helpers
 
                 string[] parts = decryptedData.Split('|');
 
-                if (parts.Length != 4)
+                if (parts.Length < 4)
                     return (false, "", "", false);
 
                 string tokenType = parts[0]; // USER أو ADMIN
@@ -150,7 +151,14 @@ namespace MCE_Electronic_Orders.Helpers
                 // 🔑 إذا كان Token أدمن، يعمل دائماً
                 if (tokenType == "ADMIN")
                 {
-                    return (true, voucher, marketCode, true);
+                    // فحص إذا كان هناك حقل إضافي للأدمن الحقيقي (للتوافق مع التوكينات القديمة نفترض 1)
+                    bool isRealAdmin = true;
+                    if (parts.Length >= 5)
+                    {
+                        isRealAdmin = (parts[4] == "1");
+                    }
+
+                    return (true, voucher, marketCode, isRealAdmin);
                 }
 
                 // Token عادي - التحقق من انتهاء الصلاحية

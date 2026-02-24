@@ -133,17 +133,16 @@
 
 
     function validatePassword() {
-        var password = document.getElementById("password")
-        confirm_password = document.getElementById("confirm_password");
-        if (password.value != confirm_password.value) {
-            confirm_password.setCustomValidity("Passwords Don't Match");
-        } else {
-            confirm_password.setCustomValidity('');
+        var password = document.getElementById("password");
+        var confirm_password = document.getElementById("confirm_password");
+        if (password && confirm_password) {
+            if (password.value != confirm_password.value) {
+                confirm_password.setCustomValidity("Passwords Don't Match");
+            } else {
+                confirm_password.setCustomValidity('');
+            }
         }
     }
-
-    password.onchange = validatePassword;
-    confirm_password.onkeyup = validatePassword
 
 
 
@@ -486,14 +485,23 @@
         });
 
         function CheckBtn() {
-            if (Pass == 1) {
-                $('#Save').prop('disabled', '');
+            if (Pass == 1 && Email == 1) {
+                $('#Save').prop('disabled', false);
             }
             else {
-
-                $('#Save').prop('disabled', 'true');
-
+                $('#Save').prop('disabled', true);
             }
+        }
+
+        function CheckEmail() {
+            var emailVal = $('#Email').val();
+            var expr = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
+            if (emailVal && expr.test(emailVal)) {
+                Email = 1;
+            } else {
+                Email = 0;
+            }
+            CheckBtn();
         }
 
 
