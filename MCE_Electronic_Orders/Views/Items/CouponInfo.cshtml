@@ -83,6 +83,40 @@
 </div>
 
 <!-- زر التصدير إلى Excel - مخفي افتراضياً -->
+<!-- ملخص الكوبونات المباعة وغير المباعة - تصميم احترافي -->
+<div id="summaryDashboard" class="row mb-5 justify-content-center stats-row" style="display: none;">
+    <div class="col-md-5 col-lg-4">
+        <div class="stat-card sold-card shadow-lg border-0 h-100">
+            <div class="stat-card-body d-flex align-items-center p-4">
+                <div class="stat-icon-wrapper bg-white-transparent rounded-circle mr-3 d-flex align-items-center justify-content-center">
+                    <i class="fas fa-check-circle fa-2x text-white"></i>
+                </div>
+                <div class="stat-content flex-grow-1 text-right mr-3">
+                    <h5 class="stat-label text-white-50 mb-1">كوبونات مباعة</h5>
+                    <h2 id="statSold" class="stat-value text-white mb-0 font-weight-bold">0</h2>
+                </div>
+            </div>
+            <div class="stat-card-footer bg-white-transparent-sm py-2 px-4">
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5 col-lg-4">
+        <div class="stat-card unsold-card shadow-lg border-0 h-100">
+            <div class="stat-card-body d-flex align-items-center p-4">
+                <div class="stat-icon-wrapper bg-white-transparent rounded-circle mr-3 d-flex align-items-center justify-content-center">
+                    <i class="fas fa-clock fa-2x text-white"></i>
+                </div>
+                <div class="stat-content flex-grow-1 text-right mr-3">
+                    <h5 class="stat-label text-white-50 mb-1">كوبونات غير مباعة</h5>
+                    <h2 id="statUnsold" class="stat-value text-white mb-0 font-weight-bold">0</h2>
+                </div>
+            </div>
+            <div class="stat-card-footer bg-white-transparent-sm py-2 px-4">
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="exportButtonContainer" class="text-center export-btn" style="display: none;">
     <button id="exportToExcel" class="btn btn-excel">
         <i class="fas fa-file-excel"></i> تصدير إلى Excel
@@ -145,6 +179,9 @@
             const errorMessage = document.getElementById('errorMessage');
             let allSearchResults = []; // لتخزين جميع النتائج الأصلية
             let totalCouponAmount = 0; // لتخزين المجموع الكلي للمبلغ المستخدم من الكوبون
+
+            const visibleKeys = ['باركود الكوبون', 'الشركة', 'رقم الدفعة', 'الرقم التسلسلي', 'قيمة الكوبون الأصلية', 'حالة الكوبون', 'نوع الكوبون', 'حالة البيع'];
+            const detailKeys = ['السوق', 'التاريخ', 'رقم الفاتورة', 'رقم النقطة', 'المبلغ المستخدم من الكوبون', 'الرصيد المتبقي', 'نوع الدفع'];
 
             // متغيرات للتحكم في الصفحات
             let currentPage = 1;
@@ -294,7 +331,8 @@
                 });
 
                 updatePagination(filteredResults);
-                renderPage(filteredResults, filteredTotalCouponAmount);
+                renderPage(filteredResults);
+                updateSummary(filteredResults);
 
                 // إظهار رسالة "لا نتائج" إذا لم يتم العثور على تطابق
                 if (filteredResults.length === 0) {
@@ -321,7 +359,8 @@
                         throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
                     }
 
-                    displayCouponInfo(data);
+                    displayCouponInfo(data.result);
+                    updateSummary(data.results, data.soldCount, data.unsoldCount);
                 } catch (error) {
                     errorMessage.textContent = error.message;
                     errorMessage.style.display = 'block';
@@ -344,38 +383,74 @@
 
             // Generate Headers
             const headerRow = document.createElement('tr');
-            const keys = Object.keys(data);
-            keys.forEach(key => {
+            visibleKeys.forEach(key => {
                 const th = document.createElement('th');
                 th.className = 'text-center';
                 th.textContent = key;
                 headerRow.appendChild(th);
             });
+            const thDetails = document.createElement('th');
+            thDetails.className = 'text-center';
+            thDetails.textContent = 'التفاصيل';
+            headerRow.appendChild(thDetails);
             thead.appendChild(headerRow);
 
             // Generate Body
+            const uniqueId = `details_single`;
             const row = document.createElement('tr');
-            keys.forEach(key => {
+            visibleKeys.forEach(key => {
                 const td = document.createElement('td');
                 td.className = 'text-center';
                 let val = data[key];
                 
-                // Color Logic based on value content (Generic approach)
                 if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
                 if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
-
-                // Date formatting check (simple heuristic or relying on DB formatted string)
-                // If DB returns formatted string (as requested), just display it.
-                // Or try to detect if it looks like a raw date.
-                // Since user modified DB to return formatted, we assume standard string.
                  
-                td.textContent = val !== null ? val : '-';
+                td.textContent = (val !== null && val !== undefined) ? val : '-';
                 row.appendChild(td);
             });
+
+            // Details Button
+            const tdBtn = document.createElement('td');
+            tdBtn.className = 'text-center';
+            tdBtn.innerHTML = `<button class="btn btn-sm btn-info" onclick="toggleDetails('${uniqueId}')">التفاصيل</button>`;
+            row.appendChild(tdBtn);
             tbody.appendChild(row);
+
+            // Details Row
+            const detailsRow = document.createElement('tr');
+            detailsRow.id = uniqueId;
+            detailsRow.style.display = 'none';
+            detailsRow.className = 'table-secondary';
+            const detailsTd = document.createElement('td');
+            detailsTd.colSpan = visibleKeys.length + 1;
+            
+            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
+            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
+            detailKeys.forEach(key => {
+                detailsHtml += `<th class="text-center">${key}</th>`;
+            });
+            detailsHtml += '</tr></thead><tbody><tr>';
+            detailKeys.forEach(key => {
+                let val = data[key];
+                if (key === 'التاريخ') val = formatDateTime(val);
+                detailsHtml += `<td class="text-center">${val !== null ? val : '-'}</td>`;
+            });
+            detailsHtml += '</tr></tbody></table></div>';
+            
+            detailsTd.innerHTML = detailsHtml;
+            detailsRow.appendChild(detailsTd);
+            tbody.appendChild(detailsRow);
 
             resultContainer.style.display = 'block';
         }
+
+        window.toggleDetails = function(id) {
+            const row = document.getElementById(id);
+            if (row) {
+                row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+            }
+        };
 
             // إضافة المستمع لزر البحث
             document.getElementById('searchButton').addEventListener('click', function() {
@@ -437,7 +512,8 @@
                     }
 
                     // تحديث البيانات وعرضها
-                    displaySerialSearchResults(data);
+                    displaySerialSearchResults(data.results);
+                    updateSummary(data.results, data.soldCount, data.unsoldCount);
                 } catch (error) {
                     errorMessage.textContent = error.message;
                     errorMessage.style.display = 'block';
@@ -469,13 +545,16 @@
                 // Check if we have data to build headers
                 if (allSearchResults.length > 0) {
                      const headerRow = document.createElement('tr');
-                     const keys = Object.keys(allSearchResults[0]);
-                     keys.forEach(key => {
+                     visibleKeys.forEach(key => {
                          const th = document.createElement('th');
                          th.className = 'text-center';
                          th.textContent = key;
                          headerRow.appendChild(th);
                      });
+                     const thDetails = document.createElement('th');
+                     thDetails.className = 'text-center';
+                     thDetails.textContent = 'التفاصيل';
+                     headerRow.appendChild(thDetails);
                      searchResultsHead.appendChild(headerRow);
                 }
 
@@ -483,7 +562,7 @@
                 currentPage = 1;
 
                 updatePagination(allSearchResults);
-                renderPage(allSearchResults, totalCouponAmount);
+                renderPage(allSearchResults);
 
                 document.getElementById('serialSearchResult').style.display = 'block';
 
@@ -496,9 +575,8 @@
             }
 
             // عرض صفحة معينة من النتائج
-            function renderPage(filteredData = null, totalAmount = null) {
+            function renderPage(filteredData = null) {
                 const data = filteredData || allSearchResults;
-                const currentTotal = totalAmount !== null ? totalAmount : totalCouponAmount;
                 const searchResultsBody = document.getElementById('searchResultsBody');
                 searchResultsBody.innerHTML = '';
 
@@ -506,6 +584,17 @@
                     document.getElementById('noSearchResults').style.display = 'block';
                     return;
                 }
+
+                // تحديث عدد الصفحات قبل العرض لضمان صحة مقارنة "الصفحة الأخيرة"
+                totalPages = Math.ceil(data.length / rowsPerPage);
+
+                // حساب المجموع الكلي للمبلغ المستخدم و القيمة الأصلية للنتائج الحالية
+                let currentUsedTotal = 0;
+                let currentOriginalTotal = 0;
+                data.forEach(item => {
+                    currentUsedTotal += parseFloat(item['المبلغ المستخدم من الكوبون']) || 0;
+                    currentOriginalTotal += parseFloat(item['قيمة الكوبون الأصلية']) || 0;
+                });
 
                 // حساب نطاق البيانات للصفحة الحالية
                 const startIndex = (currentPage - 1) * rowsPerPage;
@@ -517,8 +606,8 @@
                 }
 
                 // إضافة صف المجموع إذا كانت هذه الصفحة الأخيرة
-                if (currentPage === totalPages && currentTotal > 0) {
-                    addTotalRowToResultsTable(data[0], currentTotal); // استخدم أول عنصر للحصول على الأعمدة
+                if (currentPage === totalPages && totalPages > 0) {
+                    addTotalRowToResultsTable(currentUsedTotal, currentOriginalTotal); 
                 }
 
                 // تحديث معلومات الترقيم
@@ -625,12 +714,13 @@
                 }
             }
 
+        let rowIndex = 0;
         function addRowToResultsTable(item) {
             const searchResultsBody = document.getElementById('searchResultsBody');
+            const uniqueId = `details_${rowIndex++}_${currentPage}`;
             const row = document.createElement('tr');
 
-            const keys = Object.keys(item);
-            keys.forEach(key => {
+            visibleKeys.forEach(key => {
                 const td = document.createElement('td');
                 td.className = 'text-center';
                 let val = item[key];
@@ -638,31 +728,98 @@
                 if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
                 if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
 
-                td.textContent = val !== null ? val : '-';
+                td.textContent = (val !== null && val !== undefined) ? val : '-';
                 row.appendChild(td);
             });
 
+            // Details Button
+            const tdBtn = document.createElement('td');
+            tdBtn.className = 'text-center';
+            tdBtn.innerHTML = `<button class="btn btn-sm btn-info" onclick="toggleDetails('${uniqueId}')">التفاصيل</button>`;
+            row.appendChild(tdBtn);
             searchResultsBody.appendChild(row);
+
+            // Details Row
+            const detailsRow = document.createElement('tr');
+            detailsRow.id = uniqueId;
+            detailsRow.style.display = 'none';
+            detailsRow.className = 'table-secondary';
+            const detailsTd = document.createElement('td');
+            detailsTd.colSpan = visibleKeys.length + 1;
+            
+            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
+            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
+            detailKeys.forEach(key => {
+                detailsHtml += `<th class="text-center">${key}</th>`;
+            });
+            detailsHtml += '</tr></thead><tbody><tr>';
+            detailKeys.forEach(key => {
+                let val = item[key];
+                if (key === 'التاريخ') val = formatDateTime(val);
+                detailsHtml += `<td class="text-center">${val !== null ? val : '-'}</td>`;
+            });
+            detailsHtml += '</tr></tbody></table></div>';
+            
+            detailsTd.innerHTML = detailsHtml;
+            detailsRow.appendChild(detailsTd);
+            searchResultsBody.appendChild(detailsRow);
         }
 
-        function addTotalRowToResultsTable(sampleItem, totalAmount) {
+        function updateSummary(data, backendSold = null, backendUnsold = null) {
+            const dashboard = document.getElementById('summaryDashboard');
+            // If data is just a results list (from local filtering), we calculate manually
+            // If backend values are provided, we use them directly for total accuracy
+            
+            let sold = 0;
+            let unsold = 0;
+
+            if (backendSold !== null && backendUnsold !== null) {
+                sold = backendSold;
+                unsold = backendUnsold;
+            } else if (data && data.length > 0) {
+                data.forEach(item => {
+                    const status = (item['حالة البيع'] || '').toString().trim();
+                    if (status.includes('غير مباع')) {
+                        unsold++;
+                    } else if (status.includes('مباع')) {
+                        sold++;
+                    }
+                });
+            } else {
+                dashboard.style.display = 'none';
+                return;
+            }
+
+            document.getElementById('statSold').textContent = sold;
+            document.getElementById('statUnsold').textContent = unsold;
+
+            dashboard.style.display = 'flex';
+        }
+
+        function addTotalRowToResultsTable(totalUsedAmount, totalOriginalAmount) {
             const searchResultsBody = document.getElementById('searchResultsBody');
             const row = document.createElement('tr');
-            row.className = 'table-info font-weight-bold'; // جعل الصف مميز
+            row.className = 'table-info font-weight-bold'; 
 
-            const keys = Object.keys(sampleItem);
-            keys.forEach(key => {
+            visibleKeys.forEach(key => {
                 const td = document.createElement('td');
                 td.className = 'text-center';
                 if (key === 'المبلغ المستخدم من الكوبون') {
-                    td.textContent = totalAmount.toFixed(2); // عرض المجموع مع خانتين عشريتين
+                    td.textContent = totalUsedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
+                } else if (key === 'قيمة الكوبون الأصلية') {
+                    td.textContent = totalOriginalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
                 } else if (key === 'باركود الكوبون' || key === 'الرقم التسلسلي') {
-                    td.textContent = 'المجموع'; // نص للعمود الأول
+                    td.textContent = 'المجموع'; 
                 } else {
-                    td.textContent = '-'; // فارغ للأعمدة الأخرى
+                    td.textContent = '-'; 
                 }
                 row.appendChild(td);
             });
+            
+            // Empty cell for "Details" column
+            const tdDetails = document.createElement('td');
+            tdDetails.textContent = '-';
+            row.appendChild(tdDetails);
 
             searchResultsBody.appendChild(row);
         }
@@ -727,56 +884,56 @@
         });
 
 
-                function formatDate(dateString) {
+                function formatDateTime(dateString) {
             if (!dateString) return '-';
 
             try {
-                // إذا كان التاريخ يأتي من قاعدة البيانات بتنسيق خاطئ
                 let date = new Date(dateString);
+                if (isNaN(date.getTime())) {
+                    // Try to parse manually if standard parse fails (e.g. dd/MM/yyyy HH:mm:ss)
+                     return dateString; 
+                }
 
-                // إذا كانت السنة خاطئة (أقل من 1000)، قم بإضافة 2000
                 if (date.getFullYear() < 1000) {
                     date.setFullYear(date.getFullYear() + 2000);
                 }
 
-                // تنسيق التاريخ بالشكل المطلوب (dd/MM/yyyy)
+                const day = date.getDate().toString().padStart(2, '0');
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const year = date.getFullYear();
+                const hours = date.getHours().toString().padStart(2, '0');
+                const minutes = date.getMinutes().toString().padStart(2, '0');
+                const seconds = date.getSeconds().toString().padStart(2, '0');
+
+                return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+            } catch (error) {
+                return dateString;
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+
+            try {
+                let date = new Date(dateString);
+
+                if (date.getFullYear() < 1000) {
+                    date.setFullYear(date.getFullYear() + 2000);
+                }
+
                 const day = date.getDate().toString().padStart(2, '0');
                 const month = (date.getMonth() + 1).toString().padStart(2, '0');
                 const year = date.getFullYear();
 
                 return `${day}/${month}/${year}`;
             } catch (error) {
-                // إذا فشل تحويل التاريخ، قم بمعالجة النص مباشرة
                 return fixDateString(dateString);
             }
         }
-
-        // الحل الثاني: معالجة نص التاريخ مباشرة
-        function fixDateString(dateString) {
-            if (!dateString || dateString === '-') return '-';
-
-            // إذا كان التاريخ بتنسيق dd/MM/yyyy أو dd/MM/yy
-            const parts = dateString.split('/');
-            if (parts.length === 3) {
-                let [day, month, year] = parts;
-
-                // إصلاح السنة إذا كانت خاطئة
-                if (year.length === 4 && year.startsWith('00')) {
-                    year = '20' + year.substr(2);
-                } else if (year.length === 2) {
-                    // افتراض أن السنوات المكونة من رقمين تنتمي للقرن الحالي
-                    year = '20' + year;
-                }
-
-                return `${day}/${month}/${year}`;
-            }
-
-            return dateString;
-        }
     </script>
     
-    <!-- إضافة مكتبة SheetJS (XLSX) لدعم تصدير Excel -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- استخدام نسخة محلية من مكتبة SheetJS (XLSX) لدعم تصدير Excel بدون إنترنت -->
+    <script src="~/js/xlsx.full.min.js"></script>
 
     <style>
         .table th {
@@ -808,39 +965,64 @@
             padding: 8px 20px;
             cursor: pointer;
         }
-
             .dropdown-item:hover {
                 background-color: #f1f1f1;
             }
 
-        /* تنسيق زر التصدير إلى Excel */
-        .export-btn {
-            margin-top: 15px;
-            margin-bottom: 15px;
+        /* تنسيق بطاقات الإحصائيات الاحترافي */
+        .stat-card {
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            position: relative;
         }
 
-        .btn-excel {
-            background-color: #1D6F42;
-            color: white;
-            border: none;
-            transition: all 0.3s;
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
         }
 
-            .btn-excel:hover:not(:disabled) {
-                background-color: #144d2e;
-                color: white;
-                transform: translateY(-2px);
-                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            }
+        .sold-card {
+            background: linear-gradient(135deg, #d35400 0%, #f39c12 100%);
+        }
 
-            .btn-excel:disabled {
-                background-color: #77ad8c;
-                cursor: not-allowed;
-            }
+        .unsold-card {
+            background: linear-gradient(135deg, #1d6f42 0%, #2ecc71 100%);
+        }
 
-            .btn-excel i {
-                margin-left: 5px;
-            }
+        .stat-icon-wrapper {
+            width: 60px;
+            height: 60px;
+            min-width: 60px;
+        }
+
+        .bg-white-transparent {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .bg-white-transparent-sm {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        .text-white-50 {
+            color: rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .stats-row {
+            margin-top: -10px;
+            padding: 10px 0;
+        }
 
         /* تنسيق أزرار التقسيم */
       /* تنسيق محسن لأزرار التقسيم */
