@@ -20,7 +20,7 @@ namespace MCE_Electronic_Orders
         }
 
         public async Task<List<SelectListItem>> GetMarketsAsync()
-        {
+        { 
             var markets = new List<SelectListItem>();
 
             try
