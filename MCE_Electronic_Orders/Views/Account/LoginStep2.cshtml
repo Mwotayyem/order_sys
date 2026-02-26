@@ -1,0 +1,48 @@
+@model LoginStep2ViewModel
+@{
+    ViewData["Title"] = "التحقق من الهوية";
+    ViewData["BodyClass"] = "login-page";
+}
+<link href="~/css/Login/style.css" rel="stylesheet" />
+<link href="~/css/Login/login-background.css" rel="stylesheet" />
+
+<div class="main">
+    <section class="sign-in">
+        <div class="container">
+            <div class="signin-content">
+                <div class="signin-image">
+                    <figure><img src="~/img/newmce.png" alt="sing up image"></figure>
+                </div>
+
+                <div class="signin-form">
+                    <h2 class="form-title">رمز التحقق</h2>
+                    <p style="text-align: right; margin-bottom: 20px; color: #666;">
+                        تم إرسال رمز التحقق إلى رقم هاتفك المنتهي بـ: 
+                        <strong>@Model.PhoneNumber?.Substring(Math.Max(0, (Model.PhoneNumber?.Length ?? 0) - 4))</strong>
+                    </p>
+                    
+                    <form asp-action="LoginStep2" method="post" class="register-form" id="login-step2-form">
+                        <input type="hidden" asp-for="UserId" />
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <input type="hidden" asp-for="RememberMe" />
+
+                        <div class="form-group">
+                            <label asp-for="OtpCode"><i class="zmdi zmdi-shield-check"></i></label>
+                            <input asp-for="OtpCode" type="text" placeholder="أدخل رمز التحقق (OTP)" required autocomplete="off" />
+                        </div>
+
+                        <div class="text-danger validation" asp-validation-summary="All"></div>
+
+                        <div class="form-group form-button">
+                            <button style="font-weight: 800; color: white; background-color: #2c3e50; font-family: Arial; text-align:center; width: 100%;" class="form-submit" type="submit">تأكيد الدخول</button>
+                        </div>
+                        
+                        <div class="form-group" style="text-align: center; margin-top: 15px;">
+                            <a href="/Account/Login" style="color: #666; font-size: 0.9rem;">العودة لتسجيل الدخول</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

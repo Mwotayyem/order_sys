@@ -14,6 +14,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -115,46 +116,6 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     AppUser appUser = await userManager.FindByEmailAsync(login.Email);
 
-                    //string digits = Regex.Match(login.Email, @"^\d+(?=@)").Value;
-                    //string res;
-                    //if (!string.IsNullOrEmpty(digits))
-                    //{
-                    //    var parse = Convert.ToInt64(digits);
-                    //    using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
-                    //    using (var cmd = new OracleCommand("COMMDIV.GetUserBranch", conn))
-                    //    {
-                    //        cmd.Connection = conn;
-                    //        cmd.CommandText = "COMMDIV.GetUserBranch";
-                    //        cmd.CommandType = CommandType.StoredProcedure;
-    
-                    //        // VERY IMPORTANT!!!
-                    //        cmd.BindByName = true;
-    
-                    //        // 1. Return value MUST be added FIRST for Oracle function calls
-                    //        var ret = new OracleParameter("RETURN_VALUE", OracleDbType.Int64)
-                    //        {
-                    //            Direction = ParameterDirection.ReturnValue
-                    //        };
-                    //        cmd.Parameters.Add(ret);
-    
-                    //        // 2. Input parameter
-                    //        cmd.Parameters.Add("V_PPI_SCC_NO", OracleDbType.Int64).Value = parse;
-    
-                    //        await conn.OpenAsync();
-                    //        await cmd.ExecuteNonQueryAsync();
-    
-                    //        res = Convert.ToString(ret.Value);
-                    //    }
-    
-                    //    if (res != "990")
-                    //        if (res != appUser.BRANCHID)
-                    //        {
-                    //            ModelState.AddModelError("??? ?????", "??? ????? ??? ????? ????????");
-                    //            return View();
-                    //        }
-    
-                    //}
-
                     if (appUser != null)
                     {
                         // Check if user is an active employee
@@ -172,11 +133,45 @@ namespace MCE_Electronic_Orders.Controllers
                             return View(login);
                         }
 
-                        await signInManager.SignOutAsync();
-                        var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
+                        // التحقق من كلمة المرور أولاً
+                        var passwordCheck = await userManager.CheckPasswordAsync(appUser, login.Password);
+                        if (passwordCheck)
+                        {
+                            // استثناء الأدمن (BRANCHID = 3) من الـ OTP
+                            if (appUser.BRANCHID == "3")
+                            {
+                                await signInManager.SignOutAsync();
+                                await signInManager.SignInAsync(appUser, login.RememberMe);
+                                return Redirect(login.ReturnUrl ?? "/");
+                            }
 
-                        if (result.Succeeded)
-                            return Redirect(login.ReturnUrl ?? "/");
+                            if (string.IsNullOrEmpty(appUser.PHONENUM))
+                            {
+                                ModelState.AddModelError("", "رقم الهاتف غير مسجل لهذا الحساب. يرجى مراجعة الإدارة.");
+                                return View(login);
+                            }
+
+                            // توليد وإرسال رمز OTP
+                            var otpCode = _otpService.GenerateOtp();
+                            await _otpService.StoreOtpAsync(appUser.Id, otpCode);
+                            var smsResult = await _otpService.SendOtpSmsAsync(appUser.PHONENUM, otpCode);
+
+                            if (smsResult.Success)
+                            {
+                                return RedirectToAction("LoginStep2", new { userId = appUser.Id, returnUrl = login.ReturnUrl, rememberMe = login.RememberMe });
+                            }
+                            else
+                            {
+                                ModelState.AddModelError("", "فشل إرسال رمز التحقق: " + smsResult.ErrorMessage);
+                                return View(login);
+                            }
+                        }
+
+                        //await signInManager.SignOutAsync();
+                        //var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
+
+                        //if (result.Succeeded)
+                        //    return Redirect(login.ReturnUrl ?? "/");
 
                         // uncomment Two Factor Authentication https://www.yogihosting.com/aspnet-core-identity-two-factor-authentication/
                         /*if (result.RequiresTwoFactor)
@@ -206,6 +201,53 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return View(login);
+        }
+
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> LoginStep2(string userId, string returnUrl, bool rememberMe)
+        {
+            if (string.IsNullOrEmpty(userId)) return RedirectToAction("Login");
+
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null) return RedirectToAction("Login");
+
+            var model = new LoginStep2ViewModel
+            {
+                UserId = userId,
+                PhoneNumber = user.PHONENUM,
+                ReturnUrl = returnUrl,
+                RememberMe = rememberMe
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LoginStep2(LoginStep2ViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            var user = await userManager.FindByIdAsync(model.UserId);
+            if (user == null) return RedirectToAction("Login");
+
+            var isOtpValid = await _otpService.ValidateOtpAsync(user.Id, model.OtpCode);
+            if (!isOtpValid)
+            {
+                ModelState.AddModelError("OtpCode", "رمز التحقق غير صحيح أو انتهت صلاحيته");
+                model.PhoneNumber = user.PHONENUM;
+                return View(model);
+            }
+
+            // تسجيل الدخول الفعلي بعد نجاح OTP
+            await signInManager.SignOutAsync();
+            await signInManager.SignInAsync(user, model.RememberMe);
+            
+            await _otpService.ResetFailedAttemptsAsync(user.Id);
+
+            return Redirect(model.ReturnUrl ?? "/");
         }
         [HttpPost]
 
@@ -659,6 +701,108 @@ namespace MCE_Electronic_Orders.Controllers
 
             model.PhoneNumber = user.PHONENUM;
             return View(model);
+        }
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            var user = await userManager.GetUserAsync(User);
+            if (user == null) return RedirectToAction("Login");
+
+            var model = new ProfileViewModel
+            {
+                UserName = user.UserName,
+                FullName = await GetUserFullName(user.UserName),
+                Email = user.Email,
+                PhoneNumber = user.PHONENUM,
+                BranchId = user.BRANCHID,
+                BranchName = await GetBranchName(user.BRANCHID)
+            };
+
+            return View(model);
+        }
+
+        private async Task<string> GetUserFullName(string userName)
+        {
+            if (string.IsNullOrEmpty(userName) || !Regex.IsMatch(userName, @"^[0-9]+$")) 
+                return userName;
+
+            try
+            {
+                string connString = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new OracleConnection(connString))
+                {
+                    await conn.OpenAsync();
+                    string sql = "SELECT PPI_ANAME FROM EISPAY.PAY_PERSONNEL_INFO WHERE PPI_SCC_NO = :userName";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add(new OracleParameter("userName", userName));
+                        var result = await cmd.ExecuteScalarAsync();
+                        return result?.ToString() ?? userName;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching full name for user {UserName}", userName);
+                return userName;
+            }
+        }
+
+        private async Task<string> GetBranchName(string branchId)
+        {
+            if (string.IsNullOrEmpty(branchId)) return "غير محدد";
+
+            try
+            {
+                string connString = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new OracleConnection(connString))
+                {
+                    await conn.OpenAsync();
+                    // استخدام STORE_CODE في الربط كما هو متبع في شاشة المستخدمين
+                    string sql = "SELECT MARKET_NAME FROM COMMDIV.MARKETS WHERE TO_CHAR(STORE_CODE) = :branchId";
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.Parameters.Add(new OracleParameter("branchId", branchId));
+                        var result = await cmd.ExecuteScalarAsync();
+                        return result?.ToString() ?? "فرع غير معروف";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching branch name for ID {BranchId}", branchId);
+                return "خطأ في جلب الاسم";
+            }
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdatePhone(string phoneNumber)
+        {
+            if (string.IsNullOrEmpty(phoneNumber)) return Json(new { success = false, message = "رقم الهاتف مطلوب" });
+
+            var user = await userManager.GetUserAsync(User);
+            if (user == null) return Json(new { success = false, message = "المستخدم غير موجود" });
+
+            // التاكد من ان الرقم غير مستخدم من قبل مستخدم اخر
+            var existingUser = await userManager.Users.FirstOrDefaultAsync(u => u.PHONENUM == phoneNumber && u.Id != user.Id);
+            if (existingUser != null)
+            {
+                return Json(new { success = false, message = "رقم الهاتف هذا مسجل لمستخدم آخر" });
+            }
+
+            user.PHONENUM = phoneNumber;
+            var result = await userManager.UpdateAsync(user);
+
+            if (result.Succeeded)
+            {
+                return Json(new { success = true, message = "تم تحديث رقم الهاتف بنجاح" });
+            }
+
+            return Json(new { success = false, message = "فشل تحديث البيانات في قاعدة البيانات" });
         }
     }
 }
