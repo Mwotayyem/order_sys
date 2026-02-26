@@ -213,10 +213,11 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+
         private async Task<List<CardsByBatchAndAmountViewModel>> GetCardsByBatchAndAmountData(int? companyId, string batchNo)
         {
-             var sql = @"
-                    SELECT 
+            var sql = @"
+                    SELECT  
                         ch.CH_COMPANY AS CompanyId,
                         MCECARD.GetComDesc(ch.CH_COMPANY) AS CompanyName,
                         COUNT(DISTINCT ch.CH_SERIAL) AS CountOut,
