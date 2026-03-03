@@ -188,13 +188,24 @@ public class ItemsController : Controller
                     {
                         var results = GetDynamicResult(reader);
                         
-                        // If results found, return the first one (since barcode is unique usually)
-                        // but to be safe and dynamic, we can return the list or just the object.
-                        // The previous code returned an object. Let's return the object for consistency if single,
-                        // checking in JS is easy.
                         if (results.Count > 0)
                         {
-                            return Json(results[0]);
+                            // Calculate stats for single result
+                            int soldCount = 0;
+                            int unsoldCount = 0;
+                            var firstRow = results[0];
+                            if (firstRow.ContainsKey("حالة البيع"))
+                            {
+                                string s = firstRow["حالة البيع"]?.ToString() ?? "";
+                                if (s.Contains("غير مباع")) unsoldCount = 1;
+                                else if (s.Contains("مباع")) soldCount = 1;
+                            }
+
+                            return Json(new { 
+                                result = results[0], 
+                                soldCount = soldCount, 
+                                unsoldCount = unsoldCount 
+                            });
                         }
                         return NotFound(new { message = "الكوبون غير موجود" });
                     }
@@ -252,14 +263,24 @@ public class ItemsController : Controller
 
                         if (results.Count > 0)
                         {
-                            // If searching by specific serial, previous code returned one object.
-                            // But for consistency with "dynamic table" logic, returning a list is safer 
-                            // if the view expects a list for this endpoint.
-                            // However, the view Logic for 'GetCouponInfoBySerial' handles both array and single object 
-                            // via "displaySerialSearchResults" which does "Array.isArray(data) ? data : [data]".
-                            // So we can safely return the List.
-                            
-                            return Json(results);
+                            // Calculate stats for multiple results
+                            int soldCount = 0;
+                            int unsoldCount = 0;
+                            foreach (var row in results)
+                            {
+                                if (row.ContainsKey("حالة البيع"))
+                                {
+                                    string s = row["حالة البيع"]?.ToString() ?? "";
+                                    if (s.Contains("غير مباع")) unsoldCount++;
+                                    else if (s.Contains("مباع")) soldCount++;
+                                }
+                            }
+
+                            return Json(new { 
+                                results = results, 
+                                soldCount = soldCount, 
+                                unsoldCount = unsoldCount 
+                            });
                         }
                         return NotFound(new { message = "لا توجد نتائج للبحث" });
                     }
@@ -2537,7 +2558,9 @@ BEGIN
             A.CH_SERIAL AS "الرقم التسلسلي",
             TO_NUMBER(A.CH_AMOUNT) AS "قيمة الكوبون الأصلية",
             DECODE(B.AC_ISACTIVE, 1, 'فعّال', 'غير فعّال') AS "حالة الكوبون",
-            C.CURDATETIME AS "تاريخ العملية",
+            DECODE(B.AC_CHKINMARKET, 1, 'غير مباع', 'مباع') AS "حالة البيع",
+            DECODE(B.AC_CHKINMARKET, 1, '', MARKETSDATA.GetMarketDesc(C.BRANCHNO)) AS "السوق",
+            TO_CHAR(C.CURDATETIME, 'DD/MM/YYYY') AS "التاريخ",
             C.RECEIPTNO AS "رقم الفاتورة",
             C.POSNO AS "رقم النقطة",
             NVL(C.PAYVALUECHECK, 0) AS "المبلغ المستخدم من الكوبون",

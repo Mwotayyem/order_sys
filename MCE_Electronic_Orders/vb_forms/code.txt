@@ -1,0 +1,659 @@
+Imports CrystalDecisions.CrystalReports.Engine
+Imports Oracle.ManagedDataAccess.Client
+
+Public Class FrmQuery
+    Dim Card_Dt As New DataTable
+    Public CodeId As String
+
+    Private Sub BtnAllCard_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnAllCard.Click
+        Try
+            Dim msg As String
+            Dim CR As New ReportDocument
+
+            msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut,count(CA_SERIAL) CountIn,sum(CA_AMOUNT) SumIn" _
+            & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE  " _
+            & " group by CH_COMPANY,GetComDesc(CH_COMPANY)  order by CH_COMPANY "
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+
+            ' Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\AllOutIn_Card.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnCardByBatch_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnCardByBatch.Click
+        Try
+            Dim msg As String
+            Dim Msg1 As String
+            Dim CR As New ReportDocument
+            If txtCompany.TextLength = 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut,Nvl(count(CA_SERIAL),0) CountIn,Nvl(sum(CA_AMOUNT),0) SumIn,CH_BATCH_NO" _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE    " _
+                    & " group by CH_COMPANY,GetComDesc(CH_COMPANY),CH_BATCH_NO   "
+            Else
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut,Nvl(count(CA_SERIAL),0) CountIn,Nvl(sum(CA_AMOUNT),0) SumIn,CH_BATCH_NO" _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE  " _
+                    & " where CH_COMPANY = " & txtCompany.Text & "     group by CH_COMPANY,GetComDesc(CH_COMPANY),CH_BATCH_NO "
+            End If
+            If ChkZeroIn.Checked = True Then
+                Msg1 = msg & " Having Nvl(count(CA_SERIAL),0) = 0  order by CH_COMPANY,CH_BATCH_NO "
+            Else
+                Msg1 = msg & " order by CH_COMPANY,CH_BATCH_NO "
+            End If
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+            'Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardByBatch.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(Msg1, "Ash"))
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub txtCardNo_TextChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles txtCardNo.TextChanged
+        'Try
+        '    If IS_Found(txtCardNo.Text.Length) = True Then
+        '        DG1.DataSource = Card_Dt
+        '        txtCardNo.Focus()
+        '        txtCardNo.SelectAll()
+        '        Exit Sub
+        '    Else
+        '        MsgBox("رقم هذا الكوبون غير مدخل")
+        '    End If
+        'Catch ex As Exception
+        '    MessageBox.Show(ex.Message)
+        'End Try
+    End Sub
+    Private Function IS_Found(ByVal C_Code As String) As Boolean
+        Dim Str As String
+        Try
+            Str = "Select  CA_MARKET_ID,McePos.GetMarketDesc(CA_MARKET_ID) as MarkDesc,GetComDesc(CA_COMPANY) as CoId,CA_BOOK_NO,CA_BOOK_DATE,CH_BATCH_NO,CA_ENTER_DATE " _
+            & "  From CARDS_MANUAL_CHECK inner join CHARITY_CARDS on CHARITY_CARDS.CH_BARCODE =   CARDS_MANUAL_CHECK.CA_BARCODE " _
+            & "  Where CA_BARCODE = '" & Trim(CodeId) & "' "
+            Card_Dt = GetOrclDt(Str, "Tx")
+            If Card_Dt.Rows.Count <> 0 Then
+                Return True
+            Else
+                Return False
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Function
+
+    Private Sub FrmQuery_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If LocalCon Is Nothing Then
+            LocalCon = New OracleConnection(LocalPath)
+        End If
+        Me.WindowState = FormWindowState.Maximized
+        OraConnString(LocalPath)
+    End Sub
+
+    Private Sub txtCompany_KeyDown(ByVal sender As System.Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles txtCompany.KeyDown
+        Try
+            If e.KeyCode = Keys.F12 Then
+                _BtnTag = 2
+                _FrmName = Me
+                ListView.Show()
+            End If
+            If e.KeyCode = Keys.Enter Then
+                txtCoDesc.Text = GetDescr("Select CH_COM_DESC From CHARITY_COMPANY  Where CH_COM_ID  = " & Trim(txtCompany.Text) & " ")
+                txtCardNo.Focus()
+                txtCardNo.SelectAll()
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub txtCardNo_KeyDown(ByVal sender As System.Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles txtCardNo.KeyDown
+        Try
+            'txtMarketId.TabStop = False
+            'txtBookNo.TabStop = False
+            If e.KeyCode = Keys.Enter Then
+                If GetCard_Code(txtCardNo.Text) = True Then
+                    If IS_Found(CodeId) = True Then
+                        DG1.DataSource = Card_Dt
+                        txtCardNo.Focus()
+                        txtCardNo.SelectAll()
+                        Exit Sub
+                    End If
+                Else
+                    MessageBox.Show("تأكد من إدخال الرقم")
+                End If
+            End If
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+    Private Function GetCard_Code(ByVal C_Code As String) As Boolean
+        Dim Str As String
+        Dim Dtx As DataTable
+
+        Try
+            Str = "Select CH_BARCODE  From CHARITY_CARDS Where CH_SERIAL = '" & Trim(txtCardNo.Text) & "' And CH_COMPANY  = " & txtCompany.Text & ""
+            Dtx = GetOrclDt(Str, "Tx")
+            If Dtx.Rows.Count <> 0 Then
+                CodeId = Dtx.Rows(0).Item("CH_BARCODE").ToString
+                Return True
+            Else
+                Return False
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Function
+
+    Private Sub PrntBook_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles PrntBook.Click
+        Dim RowIndex As Integer
+        Try
+            Dim msg As String
+            Dim CR As New ReportDocument
+            RowIndex = DG1.CurrentRow.Index
+
+            msg = "Select CA_MARKET_ID,MARKETDESC,CA_AMOUNT,count(CA_AMOUNT),(CA_AMOUNT * count(CA_AMOUNT)) As Tot,CA_BOOK_NO ,CA_BOOK_DATE,CA_COMPANY," _
+            & " GetComDesc(CA_COMPANY),CH_BATCH_NO  From CARDS_MANUAL_CHECK inner join MCEPOS.MARKETS ON MCEPOS.MARKETS.MARKETID = CARDS_MANUAL_CHECK.CA_MARKET_ID" _
+            & "  inner join CHARITY_CARDS on CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE" _
+            & " WHERE CA_MARKET_ID = " & Trim(DG1.Rows(RowIndex).Cells("CA_MARKET_ID").Value) & "" _
+            & " And CA_ENTER_DATE  =  to_Date('" & Format(DG1.Rows(RowIndex).Cells("CA_ENTER_DATE").Value, "dd/MM/yyyy") & "','dd/mm/yyyy') " _
+            & " And CA_BOOK_NO = '" & Trim(DG1.Rows(RowIndex).Cells("CA_BOOK_NO").Value) & "'  " _
+            & " And  CA_BOOK_DATE =  to_Date('" & Format(DG1.Rows(RowIndex).Cells("CA_BOOK_DATE").Value, "dd/MM/yyyy") & "','dd/mm/yyyy') " _
+            & " group by CA_MARKET_ID,MARKETDESC,CA_AMOUNT,CA_BOOK_NO ,CA_BOOK_DATE,CA_COMPANY,CH_BATCH_NO Order BY CA_COMPANY,CA_AMOUNT,CH_BATCH_NO"
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+            '   Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\Card4.rpt")
+            'CR.Load(My.Application.Info.DirectoryPath & "\Rep" & RepName & ".RPT")
+            'CR.Load("D:\InputCard\InputCard\REP\" & RepName & ".RPT")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CR.SetParameterValue(0, Format(DG1.Rows(0).Cells("CA_BOOK_DATE").Value, "dd/MM/yyyy"))
+            CRV1.ReportSource = CR
+
+            ClearTxt()
+
+            FrmWait.Dispose()
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub txtMarketId_KeyDown(ByVal sender As System.Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles txtMarketId.KeyDown
+        Try
+            If e.KeyCode = Keys.F12 Then
+                _BtnTag = 1
+                _FrmName = Me
+                ListView.Show()
+            End If
+            If e.KeyCode = Keys.Enter Then
+                txtMarketDesc.Text = GetDescr("Select MARKETDESC From MCEPOS.MARKETS Where MARKETID = " & Trim(txtMarketId.Text) & " ")
+                Do_KeyTab(e)
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+
+    Private Sub Button2_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles Button2.Click
+        Dim msg As String
+        Dim CR As New ReportDocument
+        Try
+            If txtMarketId.TextLength = 0 Then
+                MessageBox.Show("الرجاء إدخال رقم السوق")
+                txtMarketId.Focus()
+                Exit Sub
+            End If
+            msg = "Select CA_MARKET_ID,MARKETDESC,CA_AMOUNT,count(CA_AMOUNT),Sum(CA_AMOUNT),CA_COMPANY,GetComDesc(CA_COMPANY),CH_BATCH_NO,CA_BOOK_NO,CA_BOOK_DATE" _
+                    & " From CARDS_MANUAL_CHECK inner join MCEPOS.MARKETS ON MCEPOS.MARKETS.MARKETID = CARDS_MANUAL_CHECK.CA_MARKET_ID " _
+                    & " inner join CHARITY_CARDS on CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE" _
+                    & " WHERE CA_MARKET_ID = " & Trim(txtMarketId.Text) & " And CA_COMPANY = '" & Trim(txtCompany.Text) & "' " _
+                    & " group by CA_MARKET_ID,MARKETDESC,CA_COMPANY,CH_BATCH_NO,CA_AMOUNT,CA_BOOK_NO,CA_BOOK_DATE " _
+                    & " Order BY CA_COMPANY,CH_BATCH_NO "
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+            Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\Card3.rpt")
+            CR.SetDatabaseLogon("MCECARD", "mce")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            '     CR.SetParameterValue(0, Format(Date.Now, "dd/MM/yyyy"))
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+
+
+    End Sub
+
+    Private Sub BtnCardByBatchAndAmnt_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnCardByBatchAndAmnt.Click
+        Try
+            Dim msg As String
+            Dim CR As New ReportDocument
+            If txtCompany.TextLength = 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,Nvl(count(CH_SERIAL),0) CountOut,CH_AMOUNT,Nvl(Sum(CH_AMOUNT),0) SumOut,NVL(count(CA_SERIAL),0) CountIn,Nvl(sum(CA_AMOUNT),0) SumIn,CH_BATCH_NO " _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE   WHERE SUBSTR(CH_BATCH_NO,1,2) = '" & txtBatchNo.Text & "' " _
+                    & " group by CH_COMPANY,GetComDesc(CH_COMPANY),CH_BATCH_NO,CH_AMOUNT  order by CH_COMPANY,CH_BATCH_NO "
+            Else
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,Nvl(count(CH_SERIAL),0) CountOut,CH_AMOUNT,Nvl(Sum(CH_AMOUNT),0) SumOut,NVL(count(CA_SERIAL),0) CountIn,Nvl(sum(CA_AMOUNT),0) SumIn,CH_BATCH_NO  " _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE  " _
+                    & " where CH_COMPANY = " & txtCompany.Text & "  And  SUBSTR(CH_BATCH_NO,1,2) = '" & txtBatchNo.Text & "'  group by CH_COMPANY,GetComDesc(CH_COMPANY),CH_BATCH_NO,CH_AMOUNT  order by CH_COMPANY,CH_BATCH_NO "
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+            ' Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardByBatchAndAmount.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BetweenDate_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BetweenDate.Click
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+        Try
+            Dim DateFilter As String = " Where CA_ENTER_DATE  between  To_date('" & Format(CDate(DTP1.Value.Date), "dd/MM/yyyy") & " 00:00:00','dd/MM/yyyy HH24:mi:ss') AND To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') "
+            If txtCompany.TextLength <> 0 And txtBatchNo.TextLength = 0 Then
+                msg = " SELECT CA_COMPANY,GetComDesc(CA_COMPANY),CH_BATCH_NO,SUBSTR(CA_BARCODE,15,3),SUM(CA_AMOUNT),CA_MARKET_ID,mcepos.GetMarketDesc(CA_MARKET_ID)," _
+                    & " CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE FROM CARDS_MANUAL_CHECK  INNER JOIN CHARITY_CARDS ON CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE " _
+                    & " " & DateFilter & " " _
+                    & " And CA_COMPANY   = " & txtCompany.Text & " " _
+                    & " GROUP BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID,CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE,SUBSTR(CA_BARCODE,15,3) " _
+                    & " ORDER BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID"
+            ElseIf txtCompany.TextLength = 0 And txtBatchNo.TextLength = 0 Then
+                msg = " SELECT CA_COMPANY,GetComDesc(CA_COMPANY),CH_BATCH_NO,SUBSTR(CA_BARCODE,15,3),SUM(CA_AMOUNT),CA_MARKET_ID,mcepos.GetMarketDesc(CA_MARKET_ID)," _
+                    & " CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE FROM CARDS_MANUAL_CHECK  INNER JOIN CHARITY_CARDS ON CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE " _
+                     & " " & DateFilter & " " _
+                    & " GROUP BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID,CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE,SUBSTR(CA_BARCODE,15,3) " _
+                    & " ORDER BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID"
+            ElseIf txtCompany.TextLength <> 0 And txtBatchNo.TextLength <> 0 Then
+                msg = " SELECT CA_COMPANY,GetComDesc(CA_COMPANY),CH_BATCH_NO,SUBSTR(CA_BARCODE,15,3),SUM(CA_AMOUNT),CA_MARKET_ID,mcepos.GetMarketDesc(CA_MARKET_ID)," _
+                    & " CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE FROM CARDS_MANUAL_CHECK  INNER JOIN CHARITY_CARDS ON CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE " _
+                     & " " & DateFilter & " " _
+                    & " And CH_BATCH_NO   = " & txtBatchNo.Text & " And CA_COMPANY   = " & txtCompany.Text & "  " _
+                    & " GROUP BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID,CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE,SUBSTR(CA_BARCODE,15,3) " _
+                    & " ORDER BY CA_COMPANY,CH_BATCH_NO,CA_MARKET_ID"
+            Else
+                MessageBox.Show("الرجاء اختيار رقم الشركة أو الدفعة أو كليهما معاً")
+                Exit Sub
+            End If
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+            ' Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\BetweenDate1.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CR.SetParameterValue(0, Format(DTP1.Value, "dd/MM/yyyy"))
+            CR.SetParameterValue(1, Format(DTP2.Value, "dd/MM/yyyy"))
+
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub Button3_Click(ByVal sender As System.Object, ByVal e As System.EventArgs)
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+
+        Try
+            If txtCompany.TextLength = 0 And txtBatchNo.TextLength = 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,CH_BATCH_NO,CH_VALID_DT,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut" _
+                     & " From CHARITY_CARDS Where CH_ACTIVE = 0   " _
+                    & " group by CH_COMPANY,GetComDesc(CH_COMPANY) ,CH_BATCH_NO,CH_VALID_DT" _
+                    & " order by CH_COMPANY,CH_BATCH_NO"
+            ElseIf txtCompany.TextLength <> 0 And txtBatchNo.TextLength = 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,CH_BATCH_NO,CH_VALID_DT,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut" _
+                    & " From CHARITY_CARDS Where CH_ACTIVE = 0  And CH_COMPANY = " & txtCompany.Text & " " _
+                   & " group by CH_COMPANY,GetComDesc(CH_COMPANY) ,CH_BATCH_NO,CH_VALID_DT" _
+                   & " order by CH_COMPANY,CH_BATCH_NO"
+            ElseIf txtCompany.TextLength <> 0 And txtBatchNo.TextLength <> 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,CH_BATCH_NO,CH_VALID_DT,count(CH_SERIAL) CountOut,Sum(CH_AMOUNT) SumOut" _
+                    & " From CHARITY_CARDS Where CH_ACTIVE = 0  And CH_COMPANY = " & txtCompany.Text & "  And CH_BATCH_NO =  " & txtBatchNo.Text & " " _
+                   & " group by CH_COMPANY,GetComDesc(CH_COMPANY) ,CH_BATCH_NO,CH_VALID_DT" _
+                   & " order by CH_COMPANY,CH_BATCH_NO"
+            End If
+
+
+            ' Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardByBatch1.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CRV1.ReportSource = CR
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub Button4_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnNotInCardDtl.Click
+        Try
+            Dim msg As String = ""
+            Dim CR As New ReportDocument
+            If txtCompany.TextLength <> 0 And txtBatchNo.TextLength = 0 Then
+                msg = "Select MCECARD.GetComDesc(CH_COMPANY),CH_BATCH_NO,CH_SERIAL,to_number(CH_AMOUNT) Amt " _
+                & " From CHARITY_CARDS C LEFT OUTER Join CARDS_MANUAL_CHECK On CARDS_MANUAL_CHECK.CA_BARCODE = C.CH_BARCODE  " _
+                & " Where CARDS_MANUAL_CHECK.CA_BARCODE Is NULL And CH_COMPANY = " & txtCompany.Text & "  Order by CH_BATCH_NO,CH_SERIAL "
+            ElseIf txtCompany.TextLength <> 0 And txtBatchNo.TextLength <> 0 Then
+                msg = "Select MCECARD.GetComDesc(CH_COMPANY),CH_BATCH_NO,CH_SERIAL,to_number(CH_AMOUNT) Amt " _
+                & " From CHARITY_CARDS C LEFT OUTER Join CARDS_MANUAL_CHECK On CARDS_MANUAL_CHECK.CA_BARCODE = C.CH_BARCODE  " _
+                & " Where CARDS_MANUAL_CHECK.CA_BARCODE Is NULL And CH_COMPANY = " & txtCompany.Text & "  And CH_BATCH_NO   = " & txtBatchNo.Text & " Order by CH_BATCH_NO,CH_SERIAL "
+            Else
+                MessageBox.Show("الرجاء اختيار رقم الشركة أو الدفعة أو كليهما معاً")
+                Exit Sub
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardNotIn.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnCheckedInMarket_Click(ByVal sender As System.Object, ByVal e As System.EventArgs)
+        Try
+            Dim msg As String
+            Dim CR As New ReportDocument
+            If txtCompany.TextLength = 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,count(CH_SERIAL) CountOut,CH_AMOUNT,Sum(CH_AMOUNT) SumOut,count(CA_SERIAL) CountIn,sum(CA_AMOUNT) SumIn,CH_BATCH_NO" _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE    " _
+                    & " group by CH_COMPANY,GetComDesc(CH_COMPANY),CH_BATCH_NO,CH_AMOUNT  order by CH_COMPANY,CH_BATCH_NO "
+            Else
+                msg = "Select CH_BATCH_NO,count(AC_ID) CntInMarket " _
+                    & " From CHARITY_CARDS left join MARKETSPOS.ARMYCOUPON_INFO X on X.AC_ID = CHARITY_CARDS.CH_BARCODE " _
+                    & " where where X.AC_CHKINMARKET = 0 and X.AC_CHKINMCEHQ = 1 And CH_COMPANY = " & txtCompany.Text & " group by CH_COMPANY,CH_BATCH_NO  order by CH_COMPANY,CH_BATCH_NO "
+            End If
+
+
+            ' Ds = GetDS(msg, "Ash")
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardByBatchAndAmount1.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CRV1.ReportSource = CR
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BetweenDateMarkets_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BetweenDateMarkets.Click
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+        Try
+            Dim DateFilter As String = " Where CA_ENTER_DATE  between  To_date('" & Format(CDate(DTP1.Value.Date), "dd/MM/yyyy") & " 00:00:00','dd/MM/yyyy HH24:mi:ss') AND To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') "
+            If txtMarketId.TextLength = 0 Then
+                msg = " SELECT  CA_MARKET_ID,MCEPOS.GetAccCode(CA_MARKET_ID) As AccNo,MCEPOS.GetMarketDesc(CA_MARKET_ID) As MName,SUM(CA_AMOUNT)As Total" _
+           & " FROM MCECARD.CARDS_MANUAL_CHECK " _
+           & "  " & DateFilter & " " _
+           & " Group by  CA_MARKET_ID Order by 2"
+            Else
+                msg = " SELECT  CA_MARKET_ID,MCEPOS.GetAccCode(CA_MARKET_ID) As AccNo,MCEPOS.GetMarketDesc(CA_MARKET_ID) As MName,SUM(CA_AMOUNT)As Total" _
+           & " FROM MCECARD.CARDS_MANUAL_CHECK " _
+           & " " & DateFilter & " " _
+           & " And CA_MARKET_ID = " & txtMarketId.Text & " " _
+           & " Group by  CA_MARKET_ID Order by 2"
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\MarketsBetweenDate.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "ASH"))
+            CR.SetParameterValue(0, Format(DTP1.Value, "dd/MM/yyyy"))
+            CR.SetParameterValue(1, Format(DTP2.Value, "dd/MM/yyyy"))
+
+            CRV1.ReportSource = CR
+            ClearTxt()
+
+            FrmWait.Dispose()
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnSumByBatchNo_Click(sender As Object, e As EventArgs) Handles BtnSumByBatchNo.Click
+        Try
+            Dim msg As String
+            Dim CR As New ReportDocument
+            If txtBatchNo.TextLength <> 0 Then
+                msg = "Select CH_COMPANY,GetComDesc(CH_COMPANY) ComID,count(CH_SERIAL) CountOut,Nvl(Sum(CH_AMOUNT),0) SumOut,count(CA_SERIAL) CountIn,Nvl(sum(CA_AMOUNT),0) SumIn" _
+                    & " From CHARITY_CARDS left  join CARDS_MANUAL_CHECK on CARDS_MANUAL_CHECK.CA_BARCODE = CHARITY_CARDS.CH_BARCODE    " _
+                    & "  Where Substr(CH_BATCH_NO,1,2)  = '" & txtBatchNo.Text & "' group by CH_COMPANY,GetComDesc(CH_COMPANY)  order by CH_COMPANY "
+            Else
+                MessageBox.Show("الرجاء إدخال أول خانتين من رقم الدفعة")
+                Exit Sub
+            End If
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+            'Ds = GetDS(msg, "Ash")            
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\CardByBatchSum.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CR.SetParameterValue(0, "20" & txtBatchNo.Text)
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnNotInCardSum_Click(sender As Object, e As EventArgs) Handles BtnNotInCardSum.Click
+        Try
+            Dim msg As String = ""
+            Dim CR As New ReportDocument
+            If txtCompany.TextLength <> 0 And txtBatchNo.TextLength = 0 Then
+                msg = "Select MCECARD.GetComDesc(CH_COMPANY) As COMPANY,CH_BATCH_NO,Count(CH_SERIAL) Cnt,to_number(CH_AMOUNT) Amt,Sum(to_number(CH_AMOUNT)) SumAmt " _
+                & " From CHARITY_CARDS C LEFT OUTER Join CARDS_MANUAL_CHECK On CARDS_MANUAL_CHECK.CA_BARCODE = C.CH_BARCODE  " _
+                & " Where CARDS_MANUAL_CHECK.CA_BARCODE Is NULL And CH_COMPANY = " & txtCompany.Text & "   Group By CH_COMPANY, CH_BATCH_NO, to_number(CH_AMOUNT) Order By CH_BATCH_NO "
+            ElseIf txtCompany.TextLength <> 0 And txtBatchNo.TextLength <> 0 Then
+                msg = "Select MCECARD.GetComDesc(CH_COMPANY) As COMPANY,CH_BATCH_NO,Count(CH_SERIAL) Cnt,to_number(CH_AMOUNT) Amt,Sum(to_number(CH_AMOUNT)) SumAmt " _
+                & " From CHARITY_CARDS C LEFT OUTER Join CARDS_MANUAL_CHECK On CARDS_MANUAL_CHECK.CA_BARCODE = C.CH_BARCODE  " _
+                & " Where CARDS_MANUAL_CHECK.CA_BARCODE Is NULL And CH_COMPANY = " & txtCompany.Text & "  And CH_BATCH_NO   = " & txtBatchNo.Text & "  Group By CH_COMPANY, CH_BATCH_NO, to_number(CH_AMOUNT) Order By CH_BATCH_NO "
+            Else
+                MessageBox.Show("الرجاء اختيار رقم الشركة")
+                Exit Sub
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\MissingCardSum1.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "Ash"))
+            CR.SetParameterValue(0, Format(DTP1.Value, "dd/MM/yyyy"))
+            CR.SetParameterValue(1, Format(DTP2.Value, "dd/MM/yyyy"))
+
+
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnSalesNotArrived_Click(sender As Object, e As EventArgs) Handles BtnSalesNotArrivedDtl.Click
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+        Try
+            Dim DateFilter As String = " Where CURDATETIME  between  To_date('" & Format(CDate(DTP1.Value.Date), "dd/MM/yyyy") & " 00:00:00','dd/MM/yyyy HH24:mi:ss') AND To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') "
+            If txtMarketId.TextLength = 0 Then
+                msg = "SELECT MCEPOS.GetMarketIdByStoreID(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketID,MCEPOS.GetMarketDescStore(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketName,CASHIERNO,CASHIERNAME,POSNO,RECEIPTNO,to_char(CURDATETIME,'dd/MM/yyyy') SlipDate,Substr(PAYVALUECHECKNUMBER,18,3) CoNo,MCECARD.GetComDesc(Substr(PAYVALUECHECKNUMBER,18,3)) As Company,PAYVALUECHECKNUMBER,Substr(PAYVALUECHECKNUMBER,9,6) As AcNo,To_Number(Substr(PAYVALUECHECKNUMBER,15,3)) As Amnt " _
+           & " FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT " _
+           & " " & DateFilter & "  " _
+           & " And PAYVALUECHECKNUMBER not in (Select CA_BARCODE From MCECARD.CARDS_MANUAL_CHECK)  And RECEIPTTYPE = 1 "
+            Else
+                msg = "SELECT MCEPOS.GetMarketIdByStoreID(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketID,MCEPOS.GetMarketDescStore(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketName,CASHIERNO,CASHIERNAME,POSNO,RECEIPTNO,to_char(CURDATETIME,'dd/MM/yyyy') SlipDate,Substr(PAYVALUECHECKNUMBER,18,3) CoNo,MCECARD.GetComDesc(Substr(PAYVALUECHECKNUMBER,18,3)) As Company,PAYVALUECHECKNUMBER,Substr(PAYVALUECHECKNUMBER,9,6) As AcNo,To_Number(Substr(PAYVALUECHECKNUMBER,15,3)) As Amnt " _
+           & " FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT " _
+          & " " & DateFilter & "  " _
+           & " And RECEIPTTYPE = 1 And PAYVALUECHECKNUMBER not in (Select CA_BARCODE From MCECARD.CARDS_MANUAL_CHECK) And Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO) = MCEPOS.GetStoreCode(" & txtMarketId.Text & ")   Order By 6,5,8"
+
+                '     msg = " SELECT  CA_MARKET_ID,MCEPOS.GetAccCode(CA_MARKET_ID) As AccNo,MCEPOS.GetMarketDesc(CA_MARKET_ID) As MName,SUM(CA_AMOUNT)As Total" _
+                '& " FROM MCECARD.CARDS_MANUAL_CHECK " _
+                '& " WHERE CA_ENTER_DATE Between to_Date('" & Format(DTP1.Value.Date, "dd/MM/yyyy") & "','dd/mm/yyyy')  And to_Date('" & Format(DTP2.Value.Date, "dd/MM/yyyy") & "','dd/mm/yyyy')  " _
+                '& " And CA_MARKET_ID = " & txtMarketId.Text & " " _
+                '& " Group by  CA_MARKET_ID Order by 2"
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\MissingCard.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "ASH"))
+            CR.SetParameterValue(0, Format(DTP1.Value, "dd/MM/yyyy"))
+            CR.SetParameterValue(1, Format(DTP2.Value, "dd/MM/yyyy"))
+
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnSalesNotArrivedHdr_Click(sender As Object, e As EventArgs) Handles BtnSalesNotArrivedHdr.Click
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+        Try
+            Dim DateFilter As String = " Where CURDATETIME  between  To_date('" & Format(CDate(DTP1.Value.Date), "dd/MM/yyyy") & " 00:00:00','dd/MM/yyyy HH24:mi:ss') AND To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') "
+
+            If txtMarketId.TextLength = 0 Then
+                msg = "SELECT BRANCHNO,MCEPOS.GetMarketDescStore(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketName,Count(PAYVALUECHECKNUMBER) Cnt,Sum(to_number(Substr(PAYVALUECHECKNUMBER,15,3))) Total " _
+           & " FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT " & DateFilter & "  " _
+           & " And  PAYVALUECHECKNUMBER not in (Select CA_BARCODE From MCECARD.CARDS_MANUAL_CHECK) And RECEIPTTYPE = 1  " _
+           & " Group by BRANCHNO order by 3 Desc "
+            Else
+                msg = "SELECT BRANCHNO,MCEPOS.GetMarketDescStore(Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO)) MarketName,Count(PAYVALUECHECKNUMBER) Cnt,Sum(to_number(Substr(PAYVALUECHECKNUMBER,15,3))) Total " _
+           & " FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT " & DateFilter & " " _
+           & " And  PAYVALUECHECKNUMBER not in (Select CA_BARCODE From MCECARD.CARDS_MANUAL_CHECK) " _
+           & " And Decode(BRANCHNO,2,216,3,202,4,100,7,225,8,132,BRANCHNO) = MCEPOS.GetStoreCode(" & txtMarketId.Text & ")  And RECEIPTTYPE = 1  " _
+           & " Group by BRANCHNO order by 3 Desc "
+            End If
+            FrmWait.Show()
+            FrmWait.Refresh()
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\MissingCardSum.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "ASH"))
+            CR.SetParameterValue(0, Format(DTP1.Value, "dd/MM/yyyy"))
+            CR.SetParameterValue(1, Format(DTP2.Value, "dd/MM/yyyy"))
+
+            CRV1.ReportSource = CR
+            ClearTxt()
+            FrmWait.Dispose()
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub ClearTxt()
+        txtCompany.Text = String.Empty
+        txtCoDesc.Text = String.Empty
+        txtMarketId.Text = String.Empty
+        txtMarketDesc.Text = String.Empty
+        txtBatchNo.Text = String.Empty
+        txtCardNo.Text = String.Empty
+    End Sub
+
+    Private Sub BtnSerch_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnSerch.Click
+        Dim str As String
+        Try
+            If txtMarketId.TextLength = 0 Then
+                MessageBox.Show("الرجاء إدخال رقم السوق")
+                txtMarketId.Focus()
+                Exit Sub
+            End If
+
+            str = "SELECT CA_MARKET_ID,CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE,Count(CA_SERIAL) Cnt,Sum(CA_AMOUNT) Amnt
+                    FROM MCECARD.CARDS_MANUAL_CHECK Where CA_MARKET_ID = " & Trim(txtMarketId.Text) & " group by CA_BOOK_NO,CA_BOOK_DATE,CA_ENTER_DATE,CA_ENTER_DATE,CA_MARKET_ID Order by CA_ENTER_DATE Desc "
+            If txtMarketId.TextLength <> 0 Then
+                DG1.DataSource = General.GetOrclDt(str, "A")
+            End If
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub BtnByDate_Click(sender As Object, e As EventArgs) Handles BtnByDate.Click
+        Dim Str1 As String
+        Dim StrUp As String
+        Dim InsString As String
+        Dim i As Integer
+        Dim msg As String = ""
+        Dim CR As New ReportDocument
+        Try
+            Do_OrclSQL("Truncate Table MCECARD.TMPREPORT ")
+            Do_OrclSQL("Commit  ")
+            InsString = "Insert Into MCECARD.TMPREPORT Select CH_COMPANY,MCECARD.GetComDesc(CH_COMPANY),CH_BATCH_NO,Count(CH_SERIAL),Sum(Nvl(To_Number(CH_AMOUNT),0)),0,0 FROM MCECARD.CHARITY_CARDS " _
+                & " Group By CH_COMPANY,CH_BATCH_NO Order by CH_COMPANY,CH_BATCH_NO"
+
+            FrmWait.Show()
+            FrmWait.Refresh()
+
+            Do_OrclSQL(InsString)
+            Dim TmpDt1 As DataTable
+            'Dim DateFilter As String = " Where CURDATETIME  between  To_date('" & Format(CDate(DTP1.Value.Date), "dd/MM/yyyy") & " 00:00:00','dd/MM/yyyy HH24:mi:ss') AND To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') "
+            Str1 = "Select CA_COMPANY,CH_BATCH_NO,count(CA_SERIAL) CountIn,sum(CA_AMOUNT) SumIn From CARDS_MANUAL_CHECK inner join CHARITY_CARDS on CHARITY_CARDS.CH_BARCODE = CARDS_MANUAL_CHECK.CA_BARCODE " _
+                 & " where CA_ENTER_DATE <= To_date('" & Format(CDate(DTP2.Value.Date), "dd/MM/yyyy") & " 23:59:59','dd/MM/yyyy HH24:mi:ss') Group By CH_BATCH_NO,CA_COMPANY "
+
+            TmpDt1 = GetOrclDt(Str1, "XX")
+            If TmpDt1.Rows.Count <> 0 Then
+                For i = 0 To TmpDt1.Rows.Count - 1
+                    StrUp = "Update MCECARD.TMPREPORT Set COUNTIN = " & TmpDt1.Rows(i).Item("CountIn") & ", SUMIN = " & TmpDt1.Rows(i).Item("SumIn") & " " _
+                                & " Where COMID = " & TmpDt1.Rows(i).Item("CA_COMPANY") & " And BATCH_NO =" & TmpDt1.Rows(i).Item("CH_BATCH_NO") & "  "
+                    Do_OrclSQL(StrUp)
+                Next
+
+            End If
+
+            msg = "SELECT * FROM MCECARD.TMPREPORT Order by COMID,BATCH_NO "
+
+            CR.Load(My.Application.Info.DirectoryPath & "\Rep\AllOutIn_Card_ByDate.rpt")
+            CR.SetDatabaseLogon("MCECARD", "MCE")
+            CR.SetDataSource(GetOrclDt(msg, "ASH"))
+            CR.SetParameterValue(0, Format(DTP2.Value, "dd/MM/yyyy"))
+            CRV1.ReportSource = CR
+            FrmWait.Dispose()
+
+        Catch ex As Exception
+            MessageBox.Show(ex.Message)
+        End Try
+    End Sub
+End Class

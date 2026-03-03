@@ -2,6 +2,8 @@ using MCE_Electronic_Orders.Controllers;
 using MCE_Electronic_Orders.CustomPolicy;
 using MCE_Electronic_Orders.Models;
 using MCE_Electronic_Orders.Services;
+using MCE_Electronic_Orders.Interfaces;
+using MCE_Electronic_Orders.Repositories;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Authorization;
@@ -47,6 +49,10 @@ namespace MCE_Electronic_Orders
             
             // تسجيل خدمة EmailHelper
             services.AddScoped<EmailHelper>();
+            
+            // تسجيل خدمات CharityCard
+            services.AddScoped<ICharityCardRepository, CharityCardRepository>();
+            services.AddScoped<ICharityCardService, CharityCardService>();
             
            
             
@@ -107,7 +113,7 @@ namespace MCE_Electronic_Orders
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.Name = ".AspNetCore.Identity.Application";
-                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
                 options.SlidingExpiration = true;
                 options.LoginPath = "/Account/Login"; // مسار تسجيل الدخول
                 options.AccessDeniedPath = "/Account/AccessDenied"; // مسار رفض الوصول
@@ -164,7 +170,7 @@ namespace MCE_Electronic_Orders
 
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromHours(8); // مدة الجلسة 8 ساعات
+                options.IdleTimeout = TimeSpan.FromMinutes(10); // مدة الجلسة 10 دقائق
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
