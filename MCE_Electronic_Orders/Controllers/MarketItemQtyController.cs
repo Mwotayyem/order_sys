@@ -36,7 +36,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> UpdateQuantity(MarketItemQtyViewModel model)
+        public async Task<IActionResult> ApplyBoost(MarketItemQtyViewModel model)
         {
             model.AvailableMarkets = await GetActiveMarketsForDropdown();
 
@@ -78,10 +78,8 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
 
-                    // Update quantity (assuming IB_ITEMQTY or similar column exists based on the name)
-                    // Note: Update logic depends on the specific requirement for "Qty"
-                    // If it was meant for something else, this serves as a placeholder for the original controller
-                    string updateSql = "UPDATE ORION.IN_BRANCH_ITEMS SET IB_ITEMQTY = :p_qty WHERE IB_ITEM = :p_item_no AND IB_BranchNO = :p_branch_no";
+                    // Update quantity (IB_ITEM_MAXQTYSALE for "Boost" logic)
+                    string updateSql = "UPDATE ORION.IN_BRANCH_ITEMS SET IB_ITEM_MAXQTYSALE = :p_qty WHERE IB_ITEM = :p_item_no AND IB_BranchNO = :p_branch_no";
                     using (var cmd = new OracleCommand(updateSql, conn))
                     {
                         cmd.Parameters.Add("p_qty", OracleDbType.Int32).Value = model.NewQuantity;
