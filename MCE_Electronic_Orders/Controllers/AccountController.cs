@@ -119,7 +119,6 @@ namespace MCE_Electronic_Orders.Controllers
                     if (appUser != null)
                     {
                         // Check if user is an active employee
-                        // 0 = not found, 1 = active, 2 = inactive
                         var employeeStatus = await CheckActiveEmployeeAsync(appUser.UserName);
                         
                         if (employeeStatus == 0)
@@ -137,8 +136,8 @@ namespace MCE_Electronic_Orders.Controllers
                         var passwordCheck = await userManager.CheckPasswordAsync(appUser, login.Password);
                         if (passwordCheck)
                         {
-                            // استثناء الأدمن (BRANCHID = 3) من الـ OTP
-                            if (appUser.BRANCHID == "3")
+                            // استثناء الأدمن (USERTYPE == 3) من الـ OTP
+                            if (appUser.USERTYPE == 3)
                             {
                                 await signInManager.SignOutAsync();
                                 await signInManager.SignInAsync(appUser, login.RememberMe);
@@ -147,8 +146,8 @@ namespace MCE_Electronic_Orders.Controllers
 
                             if (string.IsNullOrEmpty(appUser.PHONENUM))
                             {
-                                ModelState.AddModelError("", "رقم الهاتف غير مسجل لهذا الحساب. يرجى مراجعة الإدارة.");
-                                return View(login);
+                                // Redirect to update phone number page if not registered
+                                return RedirectToAction("UpdatePhoneAndVerify", new { userId = appUser.Id, returnUrl = login.ReturnUrl, rememberMe = login.RememberMe });
                             }
 
                             // توليد وإرسال رمز OTP
@@ -166,29 +165,6 @@ namespace MCE_Electronic_Orders.Controllers
                                 return View(login);
                             }
                         }
-
-                        //await signInManager.SignOutAsync();
-                        //var result = await signInManager.PasswordSignInAsync(appUser, login.Password, login.RememberMe, lockoutOnFailure: false);
-
-                        //if (result.Succeeded)
-                        //    return Redirect(login.ReturnUrl ?? "/");
-
-                        // uncomment Two Factor Authentication https://www.yogihosting.com/aspnet-core-identity-two-factor-authentication/
-                        /*if (result.RequiresTwoFactor)
-                        {
-                            return RedirectToAction("LoginTwoStep", new { appUser.Email, login.ReturnUrl });
-                        }*/
-
-                        // Uncomment Email confirmation https://www.yogihosting.com/aspnet-core-identity-email-confirmation/
-                        /*bool emailStatus = await userManager.IsEmailConfirmedAsync(appUser);
-                        if (emailStatus == false)
-                        {
-                            ModelState.AddModelError(nameof(login.Email), "Email is unconfirmed, please confirm it first");
-                        }*/
-
-                        // Uncomment user lockout https://www.yogihosting.com/aspnet-core-identity-user-lockout/
-                        /*if (result.IsLockedOut)
-                            ModelState.AddModelError("", "Your account is locked out. Kindly wait for 10 minutes and try again");*/
                     }
 
                     ModelState.AddModelError(nameof(login.Email), "خطأ في تسجيل الدخول:الايميل او كلمة المرور غير صحيحة");
@@ -201,6 +177,69 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return View(login);
+        }
+
+        [HttpGet]
+        [AllowAnonymous]
+        public async Task<IActionResult> UpdatePhoneAndVerify(string userId, string returnUrl, bool rememberMe)
+        {
+            if (string.IsNullOrEmpty(userId)) return RedirectToAction("Login");
+            
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null) return RedirectToAction("Login");
+
+            var model = new UpdatePhoneViewModel
+            {
+                UserId = userId,
+                ReturnUrl = returnUrl,
+                RememberMe = rememberMe
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdatePhoneAndVerify(UpdatePhoneViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            var user = await userManager.FindByIdAsync(model.UserId);
+            if (user == null) return RedirectToAction("Login");
+
+            // تأكد من أن الرقم غير مستخدم من قبل مستخدم آخر (اختياري، لكن مفضل)
+            var existingUser = await userManager.Users.FirstOrDefaultAsync(u => u.PHONENUM == model.PhoneNumber && u.Id != user.Id);
+            if (existingUser != null)
+            {
+                ModelState.AddModelError("PhoneNumber", "رقم الهاتف هذا مسجل لمستخدم آخر");
+                return View(model);
+            }
+
+            // تحديث رقم الهاتف
+            user.PHONENUM = model.PhoneNumber;
+            var updateResult = await userManager.UpdateAsync(user);
+
+            if (!updateResult.Succeeded)
+            {
+                ModelState.AddModelError("", "فشل تحديث رقم الهاتف. يرجى المحاولة لاحقاً.");
+                return View(model);
+            }
+
+            // إرسال OTP بعد التحديث مباشرة
+            var otpCode = _otpService.GenerateOtp();
+            await _otpService.StoreOtpAsync(user.Id, otpCode);
+            var smsResult = await _otpService.SendOtpSmsAsync(user.PHONENUM, otpCode);
+
+            if (smsResult.Success)
+            {
+                return RedirectToAction("LoginStep2", new { userId = user.Id, returnUrl = model.ReturnUrl, rememberMe = model.RememberMe });
+            }
+            else
+            {
+                ModelState.AddModelError("", "تم تحديث الرقم ولكن فشل إرسال رمز التحقق: " + smsResult.ErrorMessage);
+                return View(model);
+            }
         }
 
         [HttpGet]
