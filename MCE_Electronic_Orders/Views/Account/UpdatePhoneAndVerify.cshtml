@@ -1,0 +1,47 @@
+@model UpdatePhoneViewModel
+@{
+    ViewData["Title"] = "تحديث رقم الهاتف";
+    ViewData["BodyClass"] = "login-page";
+}
+<link href="~/css/Login/style.css" rel="stylesheet" />
+<link href="~/css/Login/login-background.css" rel="stylesheet" />
+
+<div class="main">
+    <section class="sign-in">
+        <div class="container">
+            <div class="signin-content">
+                <div class="signin-image">
+                    <figure><img src="~/img/newmce.png" alt="sing up image"></figure>
+                </div>
+
+                <div class="signin-form">
+                    <h2 class="form-title">تحديث رقم الهاتف</h2>
+                    <p style="text-align: right; margin-bottom: 20px; color: #666;">
+                        يرجى إدخال رقم هاتفك الصحيح لتتمكن من استلام رمز التحقق (OTP) وإتمام عملية الدخول.
+                    </p>
+                    
+                    <form asp-action="UpdatePhoneAndVerify" method="post" class="register-form" id="update-phone-form">
+                        <input type="hidden" asp-for="UserId" />
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <input type="hidden" asp-for="RememberMe" />
+
+                        <div class="form-group">
+                            <label asp-for="PhoneNumber"><i class="zmdi zmdi-phone"></i></label>
+                            <input asp-for="PhoneNumber" type="text" placeholder="رقم الهاتف (مثلاً: 07XXXXXXXX)" required autocomplete="off" />
+                        </div>
+
+                        <div class="text-danger validation" asp-validation-summary="All"></div>
+
+                        <div class="form-group form-button">
+                            <button style="font-weight: 800; color: white; background-color: #2c3e50; font-family: Arial; text-align:center; width: 100%;" class="form-submit" type="submit">إرسال رمز التحقق</button>
+                        </div>
+                        
+                        <div class="form-group" style="text-align: center; margin-top: 15px;">
+                            <a href="/Account/Login" style="color: #666; font-size: 0.9rem;">العودة لتسجيل الدخول</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
