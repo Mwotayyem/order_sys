@@ -334,7 +334,7 @@ namespace MCE_Electronic_Orders.Repositories
             using (var conn = new OracleConnection(_connectionString))
             {
                 await conn.OpenAsync();
-                using (var cmd = new OracleCommand("MCECARD.SP_AUTO_INJECT_PROCESS", conn))
+                using (var cmd = new OracleCommand("MCECARD.PRO_COUPON_TRAN", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("p_enter_date", OracleDbType.Date).Value = enterDate;
