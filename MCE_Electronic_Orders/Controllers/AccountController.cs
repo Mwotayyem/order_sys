@@ -136,6 +136,8 @@ namespace MCE_Electronic_Orders.Controllers
                         var passwordCheck = await userManager.CheckPasswordAsync(appUser, login.Password);
                         if (passwordCheck)
                         {
+                            // تم تهميش كود OTP بناءً على طلب المستخدم للدخول المباشر
+                            /*
                             // استثناء الأدمن (USERTYPE == 3) من الـ OTP
                             if (appUser.USERTYPE == 3)
                             {
@@ -164,6 +166,12 @@ namespace MCE_Electronic_Orders.Controllers
                                 ModelState.AddModelError("", "فشل إرسال رمز التحقق: " + smsResult.ErrorMessage);
                                 return View(login);
                             }
+                            */
+
+                            // تسجيل الدخول المباشر لجميع المستخدمين
+                            await signInManager.SignOutAsync();
+                            await signInManager.SignInAsync(appUser, login.RememberMe);
+                            return Redirect(login.ReturnUrl ?? "/");
                         }
                     }
 
