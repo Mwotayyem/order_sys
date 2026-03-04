@@ -160,7 +160,7 @@ public class ItemsController : Controller
     }
     [HttpGet("GetCouponInfo/{barcode}")]
     public async Task<IActionResult> GetCouponInfo(string barcode)
-    {
+    {   
         try
         {
             using (var connection = new OracleConnection(_connectionString))
@@ -291,6 +291,52 @@ public class ItemsController : Controller
         {
             _logger.LogError(ex, "Error retrieving coupon information. Serial: {Serial}, BatchNo: {BatchNo}, Company: {Company}", serial, batchNo, company);
             return StatusCode(500, new { message = "حدث خطأ أثناء جلب معلومات الكوبون" });
+        }
+    }
+
+    [HttpGet("GetCouponUsageDetails/{barcode}")]
+    public async Task<IActionResult> GetCouponUsageDetails(string barcode)
+    {
+        if (string.IsNullOrEmpty(barcode))
+        {
+            return BadRequest(new { message = "الباركود مطلوب" });
+        }
+
+        try
+        {
+            using (var connection = new OracleConnection(_connectionString))
+            {
+                await connection.OpenAsync();
+
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = "MCECARD.GetCouponUsageDetails";
+                    command.CommandType = CommandType.StoredProcedure;
+
+                    command.Parameters.Add("P_BARCODE", OracleDbType.Varchar2).Value = barcode;
+                    
+                    var refCursor = new OracleParameter
+                    {
+                        ParameterName = "P_CURSOR",
+                        OracleDbType = OracleDbType.RefCursor,
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(refCursor);
+
+                    await command.ExecuteNonQueryAsync();
+
+                    using (var reader = ((OracleRefCursor)refCursor.Value).GetDataReader())
+                    {
+                        var results = GetDynamicResult(reader);
+                        return Json(new { success = true, results = results });
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving coupon usage details for barcode: {Barcode}", barcode);
+            return StatusCode(500, new { message = "حدث خطأ أثناء جلب تفاصيل الاستخدام" });
         }
     }
 

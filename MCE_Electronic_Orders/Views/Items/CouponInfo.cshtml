@@ -15,18 +15,6 @@
                                placeholder="قم بتمرير الكوبون" dir="rtl" autofocus>
                     </div>
 
-                    <div id="resultContainer" style="display: none;">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-striped">
-                                <thead class="table-primary" id="singleResultHead">
-                                    <!-- Dynamic Headers -->
-                                </thead>
-                                <tbody id="singleResultBody">
-                                    <!-- Dynamic Body -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
 
                    @*  <div id="loadingSpinner" style="display: none;" class="text-center">
                         <div class="spinner-border text-primary" role="status">
@@ -180,8 +168,8 @@
             let allSearchResults = []; // لتخزين جميع النتائج الأصلية
             let totalCouponAmount = 0; // لتخزين المجموع الكلي للمبلغ المستخدم من الكوبون
 
-            const visibleKeys = ['باركود الكوبون', 'الشركة', 'رقم الدفعة', 'الرقم التسلسلي', 'قيمة الكوبون الأصلية', 'حالة الكوبون', 'نوع الكوبون', 'حالة البيع'];
-            const detailKeys = ['السوق', 'التاريخ', 'رقم الفاتورة', 'رقم النقطة', 'المبلغ المستخدم من الكوبون', 'الرصيد المتبقي', 'نوع الدفع'];
+            const visibleKeys = ['باركود الكوبون', 'الشركة', 'رقم الدفعة', 'الرقم التسلسلي', 'قيمة الكوبون الأصلية', 'حالة الكوبون', 'نوع الدفع', 'الرصيد المتبقي', 'حالة البيع'];
+            const detailKeys = ['السوق', 'التاريخ', 'رقم الفاتورة', 'رقم النقطة', 'المبلغ المستخدم من الكوبون'];
 
             // متغيرات للتحكم في الصفحات
             let currentPage = 1;
@@ -348,8 +336,7 @@
 
             async function fetchCouponInfo(barcode) {
                 try {
-        showLoader();
-                            resultContainer.style.display = 'none';
+                    showLoader();
                     errorMessage.style.display = 'none';
 
                     const response = await fetch(`/Items/GetCouponInfo/${barcode}`);
@@ -359,8 +346,13 @@
                         throw new Error(data.message || 'حدث خطأ أثناء جلب البيانات');
                     }
 
-                    displayCouponInfo(data.result);
-                    updateSummary(data.results, data.soldCount, data.unsoldCount);
+                    if (data.result) {
+                        displaySerialSearchResults([data.result]);
+                        updateSummary([data.result], data.soldCount, data.unsoldCount);
+                    } else {
+                        displaySerialSearchResults([]);
+                        updateSummary([], 0, 0);
+                    }
                 } catch (error) {
                     errorMessage.textContent = error.message;
                     errorMessage.style.display = 'block';
@@ -372,83 +364,64 @@
                 }
             }
 
-        function displayCouponInfo(data) {
-            const thead = document.getElementById('singleResultHead');
-            const tbody = document.getElementById('singleResultBody');
-            
-            thead.innerHTML = '';
-            tbody.innerHTML = '';
 
-            if (!data) return;
-
-            // Generate Headers
-            const headerRow = document.createElement('tr');
-            visibleKeys.forEach(key => {
-                const th = document.createElement('th');
-                th.className = 'text-center';
-                th.textContent = key;
-                headerRow.appendChild(th);
-            });
-            const thDetails = document.createElement('th');
-            thDetails.className = 'text-center';
-            thDetails.textContent = 'التفاصيل';
-            headerRow.appendChild(thDetails);
-            thead.appendChild(headerRow);
-
-            // Generate Body
-            const uniqueId = `details_single`;
-            const row = document.createElement('tr');
-            visibleKeys.forEach(key => {
-                const td = document.createElement('td');
-                td.className = 'text-center';
-                let val = data[key];
-                
-                if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
-                if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
-                 
-                td.textContent = (val !== null && val !== undefined) ? val : '-';
-                row.appendChild(td);
-            });
-
-            // Details Button
-            const tdBtn = document.createElement('td');
-            tdBtn.className = 'text-center';
-            tdBtn.innerHTML = `<button class="btn btn-sm btn-info" onclick="toggleDetails('${uniqueId}')">التفاصيل</button>`;
-            row.appendChild(tdBtn);
-            tbody.appendChild(row);
-
-            // Details Row
-            const detailsRow = document.createElement('tr');
-            detailsRow.id = uniqueId;
-            detailsRow.style.display = 'none';
-            detailsRow.className = 'table-secondary';
-            const detailsTd = document.createElement('td');
-            detailsTd.colSpan = visibleKeys.length + 1;
-            
-            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
-            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
-            detailKeys.forEach(key => {
-                detailsHtml += `<th class="text-center">${key}</th>`;
-            });
-            detailsHtml += '</tr></thead><tbody><tr>';
-            detailKeys.forEach(key => {
-                let val = data[key];
-                if (key === 'التاريخ') val = formatDateTime(val);
-                detailsHtml += `<td class="text-center">${val !== null ? val : '-'}</td>`;
-            });
-            detailsHtml += '</tr></tbody></table></div>';
-            
-            detailsTd.innerHTML = detailsHtml;
-            detailsRow.appendChild(detailsTd);
-            tbody.appendChild(detailsRow);
-
-            resultContainer.style.display = 'block';
-        }
-
-        window.toggleDetails = function(id) {
+        window.toggleDetails = async function(id, barcode) {
             const row = document.getElementById(id);
-            if (row) {
-                row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+            if (!row) return;
+
+            if (row.style.display === 'none') {
+                row.style.display = 'table-row';
+                
+                const contentDiv = row.querySelector('td');
+                if (contentDiv.innerHTML.includes('جاري تحميل التفاصيل...')) {
+                    try {
+                        const response = await fetch(`/Items/GetCouponUsageDetails/${barcode}`);
+                        const data = await response.json();
+                        
+                        // Find the original item to get static fields (Balance, Type)
+                        const originalItem = allSearchResults.find(i => i['باركود الكوبون'] === barcode) || {};
+
+                        if (data.success && data.results.length > 0) {
+                            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
+                            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
+                            detailKeys.forEach(key => {
+                                detailsHtml += `<th class="text-center">${key}</th>`;
+                            });
+                            detailsHtml += '</tr></thead><tbody>';
+                            
+                            data.results.forEach(detail => {
+                                detailsHtml += '<tr>';
+                                detailKeys.forEach(key => {
+                                    // Take from transaction detail OR from original item (for static fields)
+                                    let val = detail[key] !== undefined ? detail[key] : originalItem[key];
+                                    if (key === 'التاريخ' && val) val = formatDateTime(val);
+                                    detailsHtml += `<td class="text-center">${(val !== null && val !== undefined) ? val : '-'}</td>`;
+                                });
+                                detailsHtml += '</tr>';
+                            });
+                            detailsHtml += '</tbody></table></div>';
+                            contentDiv.innerHTML = detailsHtml;
+                        } else {
+                            // If no transactions, show static info anyway
+                            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><div class="alert alert-warning mb-3 text-center">لا توجد حركات مسجلة لهذا الكوبون</div>';
+                            detailsHtml += '<table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
+                            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
+                            ['الرصيد المتبقي', 'نوع الدفع'].forEach(key => {
+                                detailsHtml += `<th class="text-center">${key}</th>`;
+                            });
+                            detailsHtml += '</tr></thead><tbody><tr>';
+                            ['الرصيد المتبقي', 'نوع الدفع'].forEach(key => {
+                                detailsHtml += `<td class="text-center">${originalItem[key] !== undefined ? originalItem[key] : '-'}</td>`;
+                            });
+                            detailsHtml += '</tr></tbody></table></div>';
+                            contentDiv.innerHTML = detailsHtml;
+                        }
+                    } catch (error) {
+                        contentDiv.innerHTML = '<div class="alert alert-danger m-2 text-center">حدث خطأ أثناء تحميل التفاصيل</div>';
+                    }
+                }
+            } else {
+                row.style.display = 'none';
             }
         };
 
@@ -735,32 +708,18 @@
             // Details Button
             const tdBtn = document.createElement('td');
             tdBtn.className = 'text-center';
-            tdBtn.innerHTML = `<button class="btn btn-sm btn-info" onclick="toggleDetails('${uniqueId}')">التفاصيل</button>`;
+            tdBtn.innerHTML = `<button class="btn btn-sm btn-info" onclick="toggleDetails('${uniqueId}', '${item['باركود الكوبون']}')">التفاصيل</button>`;
             row.appendChild(tdBtn);
             searchResultsBody.appendChild(row);
 
-            // Details Row
+            // Details Row (Placeholder)
             const detailsRow = document.createElement('tr');
             detailsRow.id = uniqueId;
             detailsRow.style.display = 'none';
             detailsRow.className = 'table-secondary';
             const detailsTd = document.createElement('td');
             detailsTd.colSpan = visibleKeys.length + 1;
-            
-            let detailsHtml = '<div class="p-3 bg-light shadow-sm"><table class="table table-sm table-bordered mb-0 bg-white" dir="rtl">';
-            detailsHtml += '<thead class="bg-secondary text-white"><tr>';
-            detailKeys.forEach(key => {
-                detailsHtml += `<th class="text-center">${key}</th>`;
-            });
-            detailsHtml += '</tr></thead><tbody><tr>';
-            detailKeys.forEach(key => {
-                let val = item[key];
-                if (key === 'التاريخ') val = formatDateTime(val);
-                detailsHtml += `<td class="text-center">${val !== null ? val : '-'}</td>`;
-            });
-            detailsHtml += '</tr></tbody></table></div>';
-            
-            detailsTd.innerHTML = detailsHtml;
+            detailsTd.innerHTML = '<div class="text-center p-3">جاري تحميل التفاصيل...</div>';
             detailsRow.appendChild(detailsTd);
             searchResultsBody.appendChild(detailsRow);
         }
