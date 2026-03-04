@@ -329,7 +329,7 @@ namespace MCE_Electronic_Orders.Repositories
 
         #region Auto Inject
 
-        public async Task<(int type1, int type2Log, int type2Pos)> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate)
+        public async Task<int> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate)
         {
             using (var conn = new OracleConnection(_connectionString))
             {
@@ -337,23 +337,18 @@ namespace MCE_Electronic_Orders.Repositories
                 using (var cmd = new OracleCommand("MCECARD.PRO_COUPON_TRAN", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.Add("p_enter_date", OracleDbType.Date).Value = enterDate;
-                    cmd.Parameters.Add("p_book_no", OracleDbType.Varchar2).Value = bookNo;
-                    cmd.Parameters.Add("p_book_date", OracleDbType.Date).Value = bookDate;
-                    cmd.Parameters.Add("p_search_from_date", OracleDbType.Date).Value = fromDate;
-                    cmd.Parameters.Add("p_search_to_date", OracleDbType.Date).Value = toDate;
+                    cmd.Parameters.Add("P_CA_ENTER_DATE", OracleDbType.Date).Value = enterDate;
+                    cmd.Parameters.Add("P_CA_BOOK_NO", OracleDbType.Varchar2).Value = bookNo;
+                    cmd.Parameters.Add("P_CA_BOOK_DATE", OracleDbType.Date).Value = bookDate;
+                    cmd.Parameters.Add("P_FOMRDATE", OracleDbType.Date).Value = fromDate;
+                    cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
                     
-                    cmd.Parameters.Add("p_type1_count", OracleDbType.Int32, ParameterDirection.Output);
-                    cmd.Parameters.Add("p_type2_log_count", OracleDbType.Int32, ParameterDirection.Output);
-                    cmd.Parameters.Add("p_type2_pos_count", OracleDbType.Int32, ParameterDirection.Output);
+                    cmd.Parameters.Add("p_R", OracleDbType.Int32, ParameterDirection.Output);
 
                     await cmd.ExecuteNonQueryAsync();
 
-                    int type1 = Convert.ToInt32(cmd.Parameters["p_type1_count"].Value.ToString());
-                    int type2Log = Convert.ToInt32(cmd.Parameters["p_type2_log_count"].Value.ToString());
-                    int type2Pos = Convert.ToInt32(cmd.Parameters["p_type2_pos_count"].Value.ToString());
-
-                    return (type1, type2Log, type2Pos);
+                    int result = Convert.ToInt32(cmd.Parameters["p_R"].Value.ToString());
+                    return result;
                 }
             }
         }

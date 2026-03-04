@@ -672,18 +672,11 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                var (type1, type2Log, type2Pos) = await _charityCardService.ExecuteAutoInjectAsync(
+                var rowCount = await _charityCardService.ExecuteAutoInjectAsync(
                     model.EnterDate, model.BookNo, model.BookDate, model.SearchFromDate, model.SearchToDate);
 
-                model.Message = $"تمت العملية بنجاح.\n" +
-                               $"- كوبونات فئة واحدة: {type1}\n" +
-                               $"- كوبونات متعددة (LOG): {type2Log}\n" +
-                               $"- كوبونات متعددة (POS): {type2Pos}";
+                model.Message = $"تمت العملية بنجاح. عدد الكوبونات المدخلة: {rowCount}";
                 
-                if (type2Pos > 0) {
-                    model.Message += "\n⚠ تنبيه: تم احتساب بعض الكوبونات متعددة الاستخدام من POS لعدم وجود LOG.";
-                }
-
                 model.IsSuccess = true;
             }
             catch (Exception ex)
