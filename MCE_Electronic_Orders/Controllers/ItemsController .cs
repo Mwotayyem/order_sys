@@ -339,7 +339,7 @@ public class ItemsController : Controller
             return StatusCode(500, new { message = "حدث خطأ أثناء جلب تفاصيل الاستخدام" });
         }
     }
-
+     
     private List<Dictionary<string, object>> GetDynamicResult(OracleDataReader reader)
     {
         var results = new List<Dictionary<string, object>>();
