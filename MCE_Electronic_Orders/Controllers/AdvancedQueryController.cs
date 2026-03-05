@@ -383,6 +383,30 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         /// <summary>
+        /// Open a simple table/view inspector page (popup) for schema.table
+        /// </summary>
+        [HttpGet]
+        public IActionResult TableView(string schema, string table)
+        {
+            ViewBag.Schema = schema;
+            ViewBag.Table = table;
+            return View();
+        }
+
+        /// <summary>
+        /// Open object source inspector page (popup)
+        /// </summary>
+        [HttpGet]
+        public IActionResult ObjectSourceView(string schema, string name, string type, string highlight = null)
+        {
+            ViewBag.Schema = schema;
+            ViewBag.Name = name;
+            ViewBag.Type = type;
+            ViewBag.Highlight = highlight;
+            return View();
+        }
+
+        /// <summary>
         /// Describe an Oracle object (F4 functionality) - find object type and schema
         /// </summary>
         [HttpGet]

@@ -310,10 +310,10 @@ public class ItemsController : Controller
 
                 using (var command = connection.CreateCommand())
                 {
-                    command.CommandText = "MCECARD.GetCouponUsageDetails";
+                    command.CommandText = "MCECARD.GetCouponRECEIPTSInfo";
                     command.CommandType = CommandType.StoredProcedure;
 
-                    command.Parameters.Add("P_BARCODE", OracleDbType.Varchar2).Value = barcode;
+                    command.Parameters.Add("P_SERIAL", OracleDbType.Varchar2).Value = barcode;
                     
                     var refCursor = new OracleParameter
                     {
