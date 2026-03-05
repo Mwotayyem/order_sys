@@ -29,7 +29,7 @@ namespace MCE_Electronic_Orders.Repositories
             using (var conn = new OracleConnection(_connectionString))
             {
                 await conn.OpenAsync();
-                using (var cmd = new OracleCommand("MCECARD.SP_GET_ALL_COMPANIESs", conn))
+                using (var cmd = new OracleCommand("MCECARD.SP_GET_ALL_COMPANIES", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
