@@ -1,0 +1,2679 @@
+﻿@{
+    ViewData["Title"] = "Oracle Query Tool";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oracle Query Tool</title>
+
+    <!-- CodeMirror CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #1e1e2e;
+            --bg-sidebar: #181825;
+            --bg-panel: #11111b;
+            --bg-toolbar: #313244;
+            --bg-input: #45475a;
+            --text-primary: #cdd6f4;
+            --text-secondary: #a6adc8;
+            --text-muted: #6c7086;
+            --accent-blue: #89b4fa;
+            --accent-green: #a6e3a1;
+            --accent-yellow: #f9e2af;
+            --accent-red: #f38ba8;
+            --accent-mauve: #cba6f7;
+            --accent-peach: #fab387;
+            --accent-teal: #94e2d5;
+            --border-color: #313244;
+            --hover-bg: #313244;
+            --selected-bg: #45475a;
+            --success-bg: #1e3a2f;
+            --error-bg: #3a1e2f;
+            --splitter-color: #585b70;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== TOOLBAR ===== */
+        .toolbar {
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border-color);
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            flex-shrink: 0;
+        }
+
+        .toolbar-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .toolbar-title i {
+                font-size: 18px;
+            }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            margin: 0 4px;
+        }
+
+        .btn-tool {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+
+            .btn-tool:hover {
+                background: var(--hover-bg);
+                color: var(--text-primary);
+                border-color: var(--border-color);
+            }
+
+        .btn-execute {
+            background: #2d5a27;
+            color: var(--accent-green);
+            border-color: #3a7a32;
+            font-weight: 600;
+        }
+
+            .btn-execute:hover {
+                background: #3a7a32;
+                color: #fff;
+            }
+
+        .btn-clear {
+            color: var(--accent-yellow);
+        }
+
+        .btn-export {
+            color: var(--accent-teal);
+        }
+
+        .toolbar-status {
+            margin-left: auto;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+        }
+
+            .status-dot.error {
+                background: var(--accent-red);
+            }
+
+            .status-dot.running {
+                background: var(--accent-yellow);
+                animation: pulse 1s infinite;
+            }
+
+        @@keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .main-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 280px;
+            min-width: 200px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .sidebar-search {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+            .sidebar-search input {
+                width: 100%;
+                background: var(--bg-input);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+                padding: 6px 10px;
+                border-radius: 5px;
+                font-size: 12px;
+                outline: none;
+                font-family: 'Inter', sans-serif;
+            }
+
+                .sidebar-search input:focus {
+                    border-color: var(--accent-blue);
+                }
+
+                .sidebar-search input::placeholder {
+                    color: var(--text-muted);
+                }
+
+        .tree-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 0;
+        }
+
+            .tree-container::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            .tree-container::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .tree-container::-webkit-scrollbar-thumb {
+                background: var(--bg-input);
+                border-radius: 3px;
+            }
+
+        .tree-item {
+            display: flex;
+            align-items: center;
+            padding: 4px 8px 4px 0;
+            cursor: pointer;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: background 0.1s;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+            .tree-item:hover {
+                background: var(--hover-bg);
+            }
+
+            .tree-item.selected {
+                background: rgba(137, 180, 250, 0.2) !important;
+                color: var(--accent-blue) !important;
+                border-left: 3px solid var(--accent-blue);
+                font-weight: 600;
+            }
+
+            .tree-item .icon {
+                width: 20px;
+                text-align: center;
+                flex-shrink: 0;
+                font-size: 10px;
+            }
+
+            .tree-item .arrow {
+                width: 16px;
+                text-align: center;
+                flex-shrink: 0;
+                font-size: 8px;
+                color: var(--text-muted);
+                transition: transform 0.15s;
+            }
+
+                .tree-item .arrow.open {
+                    transform: rotate(90deg);
+                }
+
+        .tree-children {
+            display: none;
+        }
+
+            .tree-children.open {
+                display: block;
+            }
+
+        .icon-schema {
+            color: var(--accent-mauve);
+        }
+
+        .icon-table {
+            color: var(--accent-blue);
+        }
+
+        .icon-view {
+            color: var(--accent-teal);
+        }
+
+        .icon-column {
+            color: var(--accent-yellow);
+        }
+
+        .icon-proc {
+            color: var(--accent-peach);
+        }
+
+        .icon-func {
+            color: var(--accent-green);
+        }
+
+        .icon-pkg {
+            color: var(--accent-mauve);
+        }
+
+        /* ===== SPLITTERS ===== */
+        .v-splitter {
+            width: 4px;
+            background: var(--border-color);
+            cursor: col-resize;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+
+            .v-splitter:hover, .v-splitter.active {
+                background: var(--accent-blue);
+            }
+
+        .h-splitter {
+            height: 4px;
+            background: var(--border-color);
+            cursor: row-resize;
+            flex-shrink: 0;
+            transition: background 0.15s;
+        }
+
+            .h-splitter:hover, .h-splitter.active {
+                background: var(--accent-blue);
+            }
+
+        /* ===== RIGHT PANEL ===== */
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ===== EDITOR AREA ===== */
+        .editor-area {
+            height: 45%;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-tabs {
+            display: flex;
+            align-items: center;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 4px;
+            height: 32px;
+            flex-shrink: 0;
+        }
+
+        .editor-tab {
+            padding: 6px 14px;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-family: 'Inter', sans-serif;
+        }
+
+            .editor-tab.active {
+                color: var(--accent-blue);
+                border-bottom-color: var(--accent-blue);
+            }
+
+        .editor-wrapper {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .CodeMirror {
+            height: 100% !important;
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: 13px !important;
+        }
+
+        /* ===== RESULTS AREA ===== */
+        .results-area {
+            flex: 1;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg-panel);
+        }
+
+        .results-tabs {
+            display: flex;
+            align-items: center;
+            background: var(--bg-toolbar);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 4px;
+            height: 30px;
+            flex-shrink: 0;
+        }
+
+        .results-tab {
+            padding: 5px 12px;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-family: 'Inter', sans-serif;
+        }
+
+            .results-tab.active {
+                color: var(--accent-green);
+                border-bottom-color: var(--accent-green);
+            }
+
+        .results-content {
+            flex: 1;
+            overflow: auto;
+        }
+
+            .results-content::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+            }
+
+            .results-content::-webkit-scrollbar-track {
+                background: var(--bg-panel);
+            }
+
+            .results-content::-webkit-scrollbar-thumb {
+                background: var(--bg-input);
+                border-radius: 4px;
+            }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+            .results-table thead {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+            }
+
+            .results-table th {
+                background: var(--bg-toolbar);
+                color: var(--text-secondary);
+                padding: 6px 12px;
+                text-align: left;
+                border-bottom: 1px solid var(--border-color);
+                border-right: 1px solid var(--border-color);
+                font-weight: 600;
+                white-space: nowrap;
+                cursor: pointer;
+                user-select: none;
+            }
+
+                .results-table th:hover {
+                    color: var(--accent-blue);
+                }
+
+            .results-table td {
+                padding: 4px 12px;
+                border-bottom: 1px solid #1e1e2e;
+                border-right: 1px solid #1e1e2e;
+                white-space: nowrap;
+                max-width: 400px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .results-table tr:hover td {
+                background: var(--hover-bg);
+            }
+
+            .results-table .null-value {
+                color: var(--text-muted);
+                font-style: italic;
+            }
+
+            .results-table .row-num {
+                color: var(--text-muted);
+                text-align: right;
+                padding-right: 10px;
+                border-right: 2px solid var(--border-color);
+                background: var(--bg-sidebar);
+            }
+
+        .message-panel {
+            padding: 12px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            overflow: auto;
+            height: 100%;
+        }
+
+        .msg-success {
+            color: var(--accent-green);
+        }
+
+        .msg-error {
+            color: var(--accent-red);
+        }
+
+        .msg-info {
+            color: var(--accent-blue);
+        }
+
+        .msg-time {
+            color: var(--text-muted);
+            margin-right: 10px;
+        }
+
+        .results-status {
+            height: 24px;
+            background: var(--bg-toolbar);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            gap: 16px;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .loading-overlay.active {
+                display: flex;
+            }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @@keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .col-type {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            margin-left: 6px;
+        }
+
+        .tree-loading {
+            padding: 8px 16px;
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .tree-loading .mini-spinner {
+                width: 12px;
+                height: 12px;
+                border: 2px solid var(--border-color);
+                border-top-color: var(--accent-blue);
+                border-radius: 50%;
+                animation: spin 0.6s linear infinite;
+            }
+
+        .global-search-container {
+            position: relative;
+        }
+
+        .global-search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--accent-blue);
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 200;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+            .search-result-item:hover {
+                background: var(--hover-bg);
+            }
+
+            .search-result-item .sr-owner {
+                color: var(--text-muted);
+                font-size: 10px;
+            }
+
+            .search-result-item .sr-type {
+                font-size: 9px;
+                padding: 1px 4px;
+                border-radius: 3px;
+                background: var(--bg-input);
+                color: var(--text-muted);
+                margin-left: auto;
+            }
+
+        .col-filter-popup {
+            position: absolute;
+            background: var(--bg-sidebar);
+            border: 1px solid var(--accent-blue);
+            border-radius: 5px;
+            padding: 8px;
+            z-index: 300;
+            min-width: 180px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+            .col-filter-popup input {
+                width: 100%;
+                background: var(--bg-input);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 11px;
+                outline: none;
+                font-family: 'JetBrains Mono', monospace;
+            }
+
+                .col-filter-popup input:focus {
+                    border-color: var(--accent-blue);
+                }
+
+            .col-filter-popup .filter-actions {
+                display: flex;
+                gap: 4px;
+                margin-top: 6px;
+            }
+
+                .col-filter-popup .filter-actions button {
+                    flex: 1;
+                    padding: 3px 6px;
+                    font-size: 10px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    font-family: 'Inter', sans-serif;
+                }
+
+        .filter-apply {
+            background: var(--accent-blue);
+            color: var(--bg-dark);
+            border: none;
+        }
+
+        .filter-clear {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        .sort-asc::after {
+            content: ' ▲';
+            font-size: 8px;
+            color: var(--accent-blue);
+        }
+
+        .sort-desc::after {
+            content: ' ▼';
+            font-size: 8px;
+            color: var(--accent-blue);
+        }
+
+        .th-content {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .th-filter-icon {
+            font-size: 9px;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px;
+        }
+
+            .th-filter-icon:hover {
+                color: var(--accent-blue);
+            }
+
+            .th-filter-icon.active {
+                color: var(--accent-yellow);
+            }
+
+        .btn-data {
+            color: var(--accent-mauve);
+        }
+
+        .cm-error-line {
+            background: rgba(243, 139, 168, 0.2) !important;
+        }
+
+        .copy-btn {
+            opacity: 0;
+            transition: opacity 0.2s;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .tree-item:hover .copy-btn {
+            opacity: 1;
+        }
+
+        /* ========================================
+                   F4 POPUP WINDOW - Toad-like inspector
+                   ======================================== */
+        .f4-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 9000;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 40px;
+        }
+
+            .f4-overlay.active {
+                display: flex;
+            }
+
+        .f4-popup {
+            background: var(--bg-sidebar);
+            border: 1px solid var(--accent-blue);
+            border-radius: 8px;
+            width: 900px;
+            max-width: 95vw;
+            height: 600px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+            overflow: hidden;
+            resize: both;
+            /* allow drag */
+            position: relative;
+        }
+
+        .f4-titlebar {
+            background: linear-gradient(90deg, #1e3a5a, #2a2a4a);
+            border-bottom: 1px solid var(--accent-blue);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: move;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .f4-titlebar-icon {
+            color: var(--accent-blue);
+            font-size: 14px;
+        }
+
+        .f4-titlebar-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .f4-titlebar-badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: var(--bg-input);
+            color: var(--accent-mauve);
+            font-weight: 600;
+        }
+
+        .f4-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            line-height: 1;
+            transition: all 0.15s;
+        }
+
+            .f4-close:hover {
+                background: var(--accent-red);
+                color: #fff;
+            }
+
+        /* F4 inner tabs */
+        .f4-tabs {
+            display: flex;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 6px;
+            flex-shrink: 0;
+        }
+
+        .f4-tab {
+            padding: 6px 16px;
+            font-size: 11px;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.15s;
+        }
+
+            .f4-tab:hover {
+                color: var(--text-primary);
+            }
+
+            .f4-tab.active {
+                color: var(--accent-blue);
+                border-bottom-color: var(--accent-blue);
+            }
+
+        /* F4 content pane */
+        .f4-body {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .f4-pane {
+            display: none;
+            flex: 1;
+            overflow: auto;
+            height: 100%;
+        }
+
+            .f4-pane.active {
+                display: flex;
+                flex-direction: column;
+            }
+
+        /* F4 Data grid */
+        .f4-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+            .f4-table thead {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+            }
+
+            .f4-table th {
+                background: var(--bg-toolbar);
+                color: var(--text-secondary);
+                padding: 0;
+                text-align: left;
+                border-bottom: 1px solid var(--border-color);
+                border-right: 1px solid var(--border-color);
+                font-weight: 600;
+                white-space: nowrap;
+                cursor: pointer;
+                user-select: none;
+            }
+
+        .f4-th-inner {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+        }
+
+            .f4-th-inner:hover {
+                color: var(--accent-blue);
+            }
+
+        .f4-th-sort {
+            font-size: 8px;
+            color: var(--accent-blue);
+        }
+
+        .f4-th-filter-btn {
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-left: auto;
+            padding: 2px 4px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+            .f4-th-filter-btn:hover {
+                color: var(--accent-blue);
+            }
+
+            .f4-th-filter-btn.active {
+                color: var(--accent-yellow);
+            }
+
+        /* Filter input row under headers */
+        .f4-filter-row th {
+            background: var(--bg-panel);
+            padding: 3px 4px;
+            border-bottom: 2px solid var(--accent-blue);
+        }
+
+        .f4-filter-row input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            color: var(--text-primary);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            outline: none;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+            .f4-filter-row input:focus {
+                border-color: var(--accent-blue);
+            }
+
+            .f4-filter-row input::placeholder {
+                color: var(--text-muted);
+                font-size: 10px;
+            }
+
+        .f4-table td {
+            padding: 4px 10px;
+            border-bottom: 1px solid #1e1e2e;
+            border-right: 1px solid #1e1e2e;
+            white-space: nowrap;
+            max-width: 350px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+        }
+
+            .f4-table td:hover {
+                color: var(--accent-blue);
+            }
+
+        .f4-table tr.f4-row-selected td {
+            background: rgba(137,180,250,0.15) !important;
+        }
+
+        .f4-table tr:hover td {
+            background: var(--hover-bg);
+        }
+
+        .f4-table .null-val {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .f4-table .row-num {
+            color: var(--text-muted);
+            text-align: right;
+            background: var(--bg-sidebar);
+            border-right: 2px solid var(--border-color);
+            padding-right: 8px;
+            min-width: 36px;
+            cursor: default;
+        }
+
+        /* Toolbar inside data pane */
+        .f4-data-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+            .f4-data-toolbar input {
+                background: var(--bg-input);
+                border: 1px solid var(--border-color);
+                color: var(--text-primary);
+                padding: 3px 8px;
+                border-radius: 4px;
+                font-size: 11px;
+                outline: none;
+                font-family: 'Inter', sans-serif;
+                width: 220px;
+            }
+
+                .f4-data-toolbar input:focus {
+                    border-color: var(--accent-blue);
+                }
+
+                .f4-data-toolbar input::placeholder {
+                    color: var(--text-muted);
+                }
+
+        .f4-tb-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 3px 9px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+
+            .f4-tb-btn:hover {
+                background: var(--hover-bg);
+                color: var(--text-primary);
+            }
+
+        .f4-tb-sep {
+            width: 1px;
+            height: 16px;
+            background: var(--border-color);
+            margin: 0 2px;
+        }
+
+        .f4-row-info {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        /* Cell copy tooltip */
+        .f4-copy-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 99999;
+            background: var(--accent-green);
+            color: var(--bg-dark);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+            .f4-copy-toast.show {
+                opacity: 1;
+            }
+
+        /* F4 Source editor container */
+        .f4-source-wrap {
+            flex: 1;
+            overflow: hidden;
+        }
+
+            .f4-source-wrap .CodeMirror {
+                height: 100% !important;
+                font-size: 12px !important;
+            }
+
+        /* F4 status bar */
+        .f4-statusbar {
+            height: 22px;
+            background: var(--bg-toolbar);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 10px;
+            color: var(--text-muted);
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        /* F4 loading */
+        .f4-loading {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 10;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .f4-loading.active {
+                display: flex;
+            }
+
+        /* Column type badges in columns tab */
+        .f4-type-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: var(--bg-input);
+            color: var(--accent-yellow);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .f4-pk-badge {
+            display: inline-block;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background: rgba(249, 226, 175, 0.2);
+            color: var(--accent-yellow);
+            border: 1px solid var(--accent-yellow);
+            margin-left: 4px;
+        }
+
+        .f4-nullable-y {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .f4-nullable-n {
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+        <div class="toolbar-title">
+            <i class="fas fa-database"></i> Oracle Query Tool
+        </div>
+        <div class="toolbar-divider"></div>
+        <button class="btn-tool btn-execute" id="btnExecute" title="Execute (F5)">
+            <i class="fas fa-play"></i> Execute
+        </button>
+        <button class="btn-tool btn-clear" id="btnClear" title="Clear Editor">
+            <i class="fas fa-eraser"></i> Clear
+        </button>
+        <button class="btn-tool btn-export" id="btnExport" title="Export Results">
+            <i class="fas fa-file-excel"></i> Export
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="btn-tool btn-data" id="btnData" title="Show Data (F6)">
+            <i class="fas fa-th-list"></i> Data
+        </button>
+        <button class="btn-tool" id="btnDescribe" title="Describe (F4)">
+            <i class="fas fa-info-circle" style="color: var(--accent-teal)"></i> Describe
+        </button>
+        <div class="toolbar-divider"></div>
+        <button class="btn-tool" id="btnCommit" title="Commit">
+            <i class="fas fa-check" style="color: var(--accent-green)"></i> Commit
+        </button>
+        <button class="btn-tool" id="btnRollback" title="Rollback">
+            <i class="fas fa-undo" style="color: var(--accent-red)"></i> Rollback
+        </button>
+        <div class="toolbar-status">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">Ready</span>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="main-container">
+
+        <!-- SIDEBAR -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-sitemap"></i> Schema Browser
+            </div>
+            <div class="sidebar-search global-search-container">
+                <input type="text" id="globalSearch" placeholder="Search tables, views, procs..." autocomplete="off" />
+                <div class="global-search-results" id="globalSearchResults"></div>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="schemaFilter" placeholder="Filter schemas..." />
+            </div>
+            <div class="tree-container" id="schemaTree">
+                <div class="tree-loading" id="schemaLoading">
+                    <div class="mini-spinner"></div> Loading schemas...
+                </div>
+            </div>
+        </div>
+
+        <!-- VERTICAL SPLITTER -->
+        <div class="v-splitter" id="vSplitter"></div>
+
+        <!-- RIGHT PANEL -->
+        <div class="right-panel" id="rightPanel">
+
+            <!-- EDITOR -->
+            <div class="editor-area" id="editorArea">
+                <div class="editor-tabs">
+                    <button class="editor-tab active" data-tabid="main">
+                        <i class="fas fa-file-code"></i> SQL Editor
+                    </button>
+                    <button id="btnNewEditor" style="margin-left:auto;padding:6px 10px;cursor:pointer;color:var(--accent-green);background:transparent;border:none;font-size:18px" title="New Editor Tab">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div class="editor-wrapper" id="editorWrapper">
+                    <textarea id="sqlEditor"></textarea>
+                </div>
+            </div>
+
+            <!-- HORIZONTAL SPLITTER -->
+            <div class="h-splitter" id="hSplitter"></div>
+
+            <!-- RESULTS -->
+            <div class="results-area" id="resultsArea" style="position:relative;">
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div class="loading-spinner"></div>
+                </div>
+                <div class="results-tabs">
+                    <button class="results-tab active" data-tab="results" id="tabResults">
+                        <i class="fas fa-table"></i> Results
+                    </button>
+                    <button class="results-tab" data-tab="data" id="tabData">
+                        <i class="fas fa-th-list"></i> Data
+                    </button>
+                    <button class="results-tab" data-tab="columns" id="tabColumns">
+                        <i class="fas fa-columns"></i> Columns
+                    </button>
+                    <button class="results-tab" data-tab="messages" id="tabMessages">
+                        <i class="fas fa-comment-dots"></i> Messages
+                    </button>
+                </div>
+                <div class="results-content" id="resultsContent">
+                    <div class="message-panel" id="msgWelcome">
+                        <span class="msg-info">-- Ready. Press F5 or click Execute to run your query. Press F4 on any object name to inspect it.</span>
+                    </div>
+                </div>
+                <div class="results-status">
+                    <span id="rowCountInfo"></span>
+                    <span id="execTimeInfo"></span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Copy toast notification -->
+    <div class="f4-copy-toast" id="f4CopyToast">Copied!</div>
+
+    <!-- ============================================================
+         F4 POPUP WINDOW  (Toad-style Object Inspector)
+         ============================================================ -->
+    <div class="f4-overlay" id="f4Overlay">
+        <div class="f4-popup" id="f4Popup">
+
+            <!-- Title bar (draggable) -->
+            <div class="f4-titlebar" id="f4Titlebar">
+                <i class="fas fa-search f4-titlebar-icon" id="f4Icon"></i>
+                <span class="f4-titlebar-text" id="f4Title">Object Inspector</span>
+                <span class="f4-titlebar-badge" id="f4Badge">TABLE</span>
+                <button class="f4-close" id="f4Close" title="Close (Esc)">&#x2715;</button>
+            </div>
+
+            <!-- Tabs inside popup -->
+            <div class="f4-tabs" id="f4TabsBar">
+                <!-- rendered dynamically based on object type -->
+            </div>
+
+            <!-- Body -->
+            <div class="f4-body">
+                <!-- Loading spinner for popup -->
+                <div class="f4-loading" id="f4Loading">
+                    <div class="loading-spinner"></div>
+                </div>
+
+                <!-- Tab panes -->
+                <div class="f4-pane" id="f4PaneColumns">
+                    <!-- columns grid rendered here -->
+                </div>
+                <div class="f4-pane" id="f4PaneData">
+                    <!-- data grid rendered here -->
+                </div>
+                <div class="f4-pane" id="f4PaneSource">
+                    <div class="f4-source-wrap" id="f4SourceWrap">
+                        <textarea id="f4SourceEditor"></textarea>
+                    </div>
+                </div>
+                <div class="f4-pane" id="f4PaneIndexes">
+                    <!-- indexes grid -->
+                </div>
+                <div class="f4-pane" id="f4PaneConstraints">
+                    <!-- constraints grid -->
+                </div>
+            </div>
+
+            <!-- Status bar -->
+            <div class="f4-statusbar">
+                <span id="f4StatusLeft"></span>
+                <span id="f4StatusRight" style="margin-left:auto"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- CodeMirror JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/sql-hint.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        (function() {
+            const API_BASE = '/AdvancedQuery';
+
+            // ===== CodeMirror Main Editor =====
+            const editor = CodeMirror.fromTextArea(document.getElementById('sqlEditor'), {
+                mode: 'text/x-plsql',
+                theme: 'dracula',
+                lineNumbers: true,
+                matchBrackets: true,
+                autoCloseBrackets: true,
+                styleActiveLine: true,
+                indentWithTabs: false,
+                indentUnit: 4,
+                tabSize: 4,
+                lineWrapping: false,
+                extraKeys: {
+                    'F5': executeQuery,
+                    'F4': openF4Inspector,       // ← F4 now opens popup, never touches editor
+                    'Ctrl-Enter': executeQuery,
+                    'Ctrl-Space': 'autocomplete'
+                },
+                hintOptions: { completeSingle: false }
+            });
+            editor.setSize('100%', '100%');
+            editor.setValue('-- Write your SQL query here\nSELECT * FROM ALL_TABLES WHERE ROWNUM <= 10');
+
+            let currentResults = null;
+            let columnsData = null;
+            let activeTab = 'results';
+            let messages = [];
+            let selectedTreeItem = null;
+            let lastSelectedObject = null;
+
+            // =====================================================================
+            //  F4 OBJECT INSPECTOR  (Toad-style popup)
+            // =====================================================================
+            let f4SourceCM = null;   // CodeMirror instance inside popup
+            let f4ActiveTab = null;
+
+            // Initialise the source editor inside popup once
+            function initF4SourceEditor() {
+                if (f4SourceCM) return;
+                f4SourceCM = CodeMirror.fromTextArea(document.getElementById('f4SourceEditor'), {
+                    mode: 'text/x-plsql',
+                    theme: 'dracula',
+                    lineNumbers: true,
+                    readOnly: true,
+                    styleActiveLine: true,
+                    matchBrackets: true,
+                });
+                f4SourceCM.setSize('100%', '100%');
+            }
+
+            // ---- Main entry point called by F4 key ----
+            async function openF4Inspector() {
+                // Grab the word under the cursor (supports schema.object notation)
+                let objectName = editor.getSelection().trim();
+                if (!objectName) {
+                    const cursor = editor.getCursor();
+                    const line   = editor.getLine(cursor.line);
+                    // Match identifiers including dots (schema.table)
+                    const re = /[\w$#.]+/g;
+                    let m;
+                    while ((m = re.exec(line)) !== null) {
+                        if (cursor.ch >= m.index && cursor.ch <= m.index + m[0].length) {
+                            objectName = m[0];
+                            break;
+                        }
+                    }
+                }
+                if (!objectName) return;
+
+                // Show popup immediately with a loading state
+                showF4Popup('', '', 'Searching…');
+                f4SetLoading(true);
+
+                try {
+                    await resolveAndShowObject(objectName);
+                } catch(e) {
+                    f4SetLoading(false);
+                    document.getElementById('f4PaneColumns').innerHTML =
+                        `<div class="message-panel"><span class="msg-error">Error: ${escapeHtml(e.message)}</span></div>`;
+                }
+            }
+
+            async function resolveAndShowObject(objectName) {
+                const parts = objectName.split('.');
+                let schema = null, name = null, type = null;
+
+                if (parts.length >= 2) {
+                    // Try SCHEMA.OBJECT
+                    const sch = parts[0].toUpperCase();
+                    const obj = parts[parts.length - 1].toUpperCase();
+                    const mid = parts.length === 3 ? parts[1].toUpperCase() : null;
+
+                    // First try the middle part as a package (SCHEMA.PKG.FUNC)
+                    if (mid) {
+                        const pkgSrc = await apiFetch(`${API_BASE}/GetObjectSource?schema=${enc(sch)}&name=${enc(mid)}&type=PACKAGE`);
+                        if (pkgSrc.success) {
+                            await renderF4Source(sch, mid, 'PACKAGE', pkgSrc.source, obj);
+                            return;
+                        }
+                    }
+
+                    // Try direct object in schema
+                    const d = await apiFetch(`${API_BASE}/DescribeObject?name=${enc(obj)}`);
+                    if (d.success && d.objects.length > 0) {
+                        const found = d.objects.find(o => o.owner.toUpperCase() === sch) || d.objects[0];
+                        schema = found.owner; name = found.name; type = found.type;
+                    }
+                } else {
+                    // Single name
+                    const d = await apiFetch(`${API_BASE}/DescribeObject?name=${enc(parts[0].toUpperCase())}`);
+                    if (d.success && d.objects.length > 0) {
+                        schema = d.objects[0].owner;
+                        name   = d.objects[0].name;
+                        type   = d.objects[0].type;
+                    }
+                }
+
+                if (!schema || !name || !type) {
+                    f4SetLoading(false);
+                    updateF4Title(objectName, '?');
+                    buildF4Tabs([]);
+                    document.getElementById('f4PaneColumns').innerHTML =
+                        `<div class="message-panel"><span class="msg-error">Object not found: ${escapeHtml(objectName)}</span></div>`;
+                    return;
+                }
+
+                if (['TABLE', 'VIEW'].includes(type)) {
+                    await renderF4TableInspector(schema, name, type);
+                } else {
+                    // PROCEDURE, FUNCTION, PACKAGE, TRIGGER …
+                    const src = await apiFetch(`${API_BASE}/GetObjectSource?schema=${enc(schema)}&name=${enc(name)}&type=${enc(type)}`);
+                    await renderF4Source(schema, name, type, src.success ? src.source : `-- source not available`, objectName);
+                }
+            }
+
+            // ---- Render TABLE / VIEW inspector ----
+            async function renderF4TableInspector(schema, name, type) {
+                updateF4Title(`${schema}.${name}`, type);
+
+                // Build tabs
+                if (type === 'TABLE') {
+                    buildF4Tabs(['columns', 'data', 'indexes', 'constraints']);
+                } else {
+                    buildF4Tabs(['columns', 'data']);
+                }
+
+                // Load columns first (fast)
+                const colData = await apiFetch(`${API_BASE}/GetColumns?schema=${enc(schema)}&table=${enc(name)}`);
+                f4SetLoading(false);
+
+                if (colData.success) {
+                    renderF4ColumnsGrid(colData.columns, schema, name);
+                    document.getElementById('f4StatusLeft').textContent = `${schema}.${name}  —  ${colData.columns.length} column(s)`;
+                }
+
+                switchF4Tab('columns');
+
+                // Load data lazily when user clicks Data tab
+                document.getElementById('f4PaneData').dataset.schema = schema;
+                document.getElementById('f4PaneData').dataset.table  = name;
+                document.getElementById('f4PaneData').dataset.loaded = '0';
+
+                // Load indexes / constraints lazily
+                if (type === 'TABLE') {
+                    document.getElementById('f4PaneIndexes').dataset.schema = schema;
+                    document.getElementById('f4PaneIndexes').dataset.table  = name;
+                    document.getElementById('f4PaneIndexes').dataset.loaded = '0';
+                    document.getElementById('f4PaneConstraints').dataset.schema = schema;
+                    document.getElementById('f4PaneConstraints').dataset.table  = name;
+                    document.getElementById('f4PaneConstraints').dataset.loaded = '0';
+                }
+            }
+
+            // ---- Render source code ----
+            async function renderF4Source(schema, name, type, source, highlightToken) {
+                updateF4Title(`${schema}.${name}`, type);
+                buildF4Tabs(['source']);
+                f4SetLoading(false);
+                initF4SourceEditor();
+                f4SourceCM.setValue(source || '-- No source available');
+                f4SourceCM.refresh();
+                switchF4Tab('source');
+
+                // Highlight token inside source
+                if (highlightToken) {
+                    try {
+                        const idx = source.toUpperCase().indexOf(highlightToken.toUpperCase());
+                        if (idx >= 0) {
+                            const pos = f4SourceCM.posFromIndex(idx);
+                            f4SourceCM.scrollIntoView(pos, 80);
+                            f4SourceCM.setCursor(pos);
+                            f4SourceCM.addLineClass(pos.line, 'background', 'cm-error-line');
+                            setTimeout(() => {
+                                try { f4SourceCM.removeLineClass(pos.line, 'background', 'cm-error-line'); } catch(e){}
+                            }, 4000);
+                        }
+                    } catch(e){}
+                }
+
+                const lineCount = (source || '').split('\n').length;
+                document.getElementById('f4StatusLeft').textContent = `${schema}.${name}  —  ${lineCount} line(s)`;
+            }
+
+            // ---- Render columns grid inside popup (FOCUS-SAFE: only tbody is rebuilt) ----
+            let f4ColSort    = { col: null, asc: true };
+            let f4ColFilters = {};
+
+            function renderF4ColumnsGrid(columns, schema, table) {
+                const pane = document.getElementById('f4PaneColumns');
+                if (!columns || columns.length === 0) {
+                    pane.innerHTML = '<div class="message-panel"><span class="msg-info">No columns found.</span></div>';
+                    return;
+                }
+                pane._rawCols = columns;
+                pane._schema  = schema;
+                pane._table   = table;
+
+                // Build full structure only ONCE (when tbody doesn't exist yet)
+                if (!pane.querySelector('tbody')) {
+                    pane.innerHTML = `
+                    <div style="overflow:auto;flex:1">
+                      <table class="f4-table" id="f4ColTable">
+                        <thead>
+                          <tr>
+                            <th class="row-num">#</th>
+                            <th onclick="f4ColSortBy('name')" id="f4ch_name"><div class="f4-th-inner">Column Name</div></th>
+                            <th onclick="f4ColSortBy('dataType')" id="f4ch_dataType"><div class="f4-th-inner">Data Type</div></th>
+                            <th onclick="f4ColSortBy('length')" id="f4ch_length"><div class="f4-th-inner">Length</div></th>
+                            <th onclick="f4ColSortBy('nullable')" id="f4ch_nullable"><div class="f4-th-inner">Nullable</div></th>
+                          </tr>
+                          <tr class="f4-filter-row" id="f4ColFilterRow">
+                            <th class="row-num"></th>
+                            <th><input type="text" id="f4cf_name"     placeholder="filter…" /></th>
+                            <th><input type="text" id="f4cf_dataType" placeholder="filter…" /></th>
+                            <th></th>
+                            <th><input type="text" id="f4cf_nullable" placeholder="Y/N" /></th>
+                          </tr>
+                        </thead>
+                        <tbody id="f4ColTbody"></tbody>
+                      </table>
+                    </div>`;
+
+                    // Attach input listeners ONCE — no re-render of inputs
+                    ['name','dataType','nullable'].forEach(field => {
+                        const inp = document.getElementById(`f4cf_${field}`);
+                        inp.addEventListener('input', function() {
+                            f4ColFilters[field] = this.value;
+                            f4RefreshColTbody();
+                        });
+                    });
+                }
+
+                f4RefreshColTbody();
+            }
+
+            function f4RefreshColTbody() {
+                const pane    = document.getElementById('f4PaneColumns');
+                const tbody   = document.getElementById('f4ColTbody');
+                const columns = pane._rawCols;
+                if (!tbody || !columns) return;
+
+                // Filter
+                let rows = columns.filter(col => {
+                    if (f4ColFilters.name     && !col.name.toLowerCase().includes(f4ColFilters.name.toLowerCase()))     return false;
+                    if (f4ColFilters.dataType && !col.dataType.toLowerCase().includes(f4ColFilters.dataType.toLowerCase())) return false;
+                    if (f4ColFilters.nullable) {
+                        const yn = col.nullable ? 'y' : 'n';
+                        if (!yn.includes(f4ColFilters.nullable.toLowerCase())) return false;
+                    }
+                    return true;
+                });
+
+                // Sort
+                if (f4ColSort.col) {
+                    const sf = f4ColSort.col;
+                    rows = [...rows].sort((a, b) => {
+                        const va = sf === 'length' ? (a.length||0) : sf === 'nullable' ? (a.nullable?'Y':'N') : (a[sf]||'');
+                        const vb = sf === 'length' ? (b.length||0) : sf === 'nullable' ? (b.nullable?'Y':'N') : (b[sf]||'');
+                        const cmp = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb));
+                        return f4ColSort.asc ? cmp : -cmp;
+                    });
+                }
+
+                // Update sort indicators in headers
+                ['name','dataType','length','nullable'].forEach(f => {
+                    const th = document.getElementById(`f4ch_${f}`);
+                    if (!th) return;
+                    const inner = th.querySelector('.f4-th-inner');
+                    const labels = { name:'Column Name', dataType:'Data Type', length:'Length', nullable:'Nullable' };
+                    const arrow = f4ColSort.col === f ? (f4ColSort.asc ? ' ▲' : ' ▼') : '';
+                    inner.innerHTML = `${labels[f]}<span class="f4-th-sort" style="color:var(--accent-blue)">${arrow}</span>`;
+                });
+
+                // Rebuild only tbody rows
+                let html = '';
+                rows.forEach((col, idx) => {
+                    html += `<tr>
+                        <td class="row-num">${idx+1}</td>
+                        <td onclick="f4CopyCell('${escapeHtml(col.name)}')" title="Click to copy">${escapeHtml(col.name)}</td>
+                        <td onclick="f4CopyCell('${escapeHtml(col.dataType)}')" title="Click to copy"><span class="f4-type-badge">${escapeHtml(col.dataType)}</span></td>
+                        <td>${col.length || ''}</td>
+                        <td class="${col.nullable ? 'f4-nullable-y' : 'f4-nullable-n'}">${col.nullable ? 'Y' : 'N'}</td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+
+                document.getElementById('f4StatusLeft').textContent =
+                    `${pane._schema}.${pane._table}  —  ${rows.length} / ${columns.length} column(s)`;
+            }
+
+            window.f4ColSortBy = function(field) {
+                if (f4ColSort.col === field) f4ColSort.asc = !f4ColSort.asc;
+                else { f4ColSort.col = field; f4ColSort.asc = true; }
+                f4RefreshColTbody();
+            };
+
+            window.f4CopyCell = function(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const toast = document.getElementById('f4CopyToast');
+                    toast.textContent = `Copied: ${text.length > 30 ? text.substring(0,30)+'…' : text}`;
+                    toast.classList.add('show');
+                    setTimeout(() => toast.classList.remove('show'), 1800);
+                });
+            };
+
+            // ---- Load data tab lazily ----
+            let f4DataSort    = { col: null, asc: true };
+            let f4DataFilters = {};
+            let f4DataQuick   = '';
+            let f4DataRaw     = null;
+
+            async function ensureF4DataLoaded() {
+                const pane = document.getElementById('f4PaneData');
+                if (pane.dataset.loaded === '1') return;
+                pane.dataset.loaded = '1';
+
+                const schema = pane.dataset.schema;
+                const table  = pane.dataset.table;
+                f4DataSort    = { col: null, asc: true };
+                f4DataFilters = {};
+                f4DataQuick   = '';
+                f4DataRaw     = null;
+
+                pane.innerHTML = '<div class="message-panel"><span class="msg-info"><i class="fas fa-spinner fa-spin"></i> Loading data…</span></div>';
+
+                const query = `SELECT * FROM "${schema.toUpperCase()}"."${table.toUpperCase()}" WHERE ROWNUM <= 500`;
+                try {
+                    const d = await apiFetch(`${API_BASE}/ExecuteQuery`, 'POST', { query });
+                    if (d.success && d.type === 'select') {
+                        f4DataRaw = { columns: d.columns, rows: d.rows, schema, table, truncated: d.truncated };
+                        f4BuildDataPane();
+                    } else {
+                        pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(d.error||'Query failed')}</span></div>`;
+                    }
+                } catch(e) {
+                    pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(e.message)}</span></div>`;
+                }
+            }
+
+            // Build the full data pane structure ONCE, then only update tbody
+            function f4BuildDataPane() {
+                if (!f4DataRaw) return;
+                const { columns, schema, table } = f4DataRaw;
+                const pane = document.getElementById('f4PaneData');
+
+                let filterInputsHtml = '<th class="row-num"></th>';
+                columns.forEach((c, i) => {
+                    filterInputsHtml += `<th><input type="text" class="f4-col-filter-inp" data-col="${escapeHtml(c)}" placeholder="🔍" /></th>`;
+                });
+
+                let headerHtml = '<th class="row-num">#</th>';
+                columns.forEach(c => {
+                    headerHtml += `<th class="f4-data-th" data-col="${escapeHtml(c)}"><div class="f4-th-inner">${escapeHtml(c)}</div></th>`;
+                });
+
+                pane.innerHTML = `
+                    <div class="f4-data-toolbar" id="f4DataToolbar">
+                        <i class="fas fa-search" style="color:var(--text-muted);font-size:11px"></i>
+                        <input type="text" id="f4QuickSearch" placeholder="Quick search all columns…" />
+                        <div class="f4-tb-sep"></div>
+                        <button class="f4-tb-btn" onclick="f4ReloadData()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+                        <button class="f4-tb-btn" onclick="f4ExportData()" title="Export"><i class="fas fa-download" style="color:var(--accent-teal)"></i> CSV</button>
+                        <button class="f4-tb-btn" id="f4ClearFiltersBtn" onclick="f4ClearAllFilters()" style="display:none;color:var(--accent-red)"><i class="fas fa-times"></i> Clear All</button>
+                        <span class="f4-row-info" id="f4DataRowInfo"></span>
+                    </div>
+                    <div style="overflow:auto;flex:1">
+                      <table class="f4-table" id="f4DataTable">
+                        <thead>
+                          <tr id="f4DataHeaderRow">${headerHtml}</tr>
+                          <tr class="f4-filter-row">${filterInputsHtml}</tr>
+                        </thead>
+                        <tbody id="f4DataTbody"></tbody>
+                      </table>
+                    </div>`;
+
+                // Attach quick search listener ONCE
+                document.getElementById('f4QuickSearch').addEventListener('input', function() {
+                    f4DataQuick = this.value;
+                    f4RefreshDataTbody();
+                });
+
+                // Attach per-column filter listeners ONCE
+                pane.querySelectorAll('.f4-col-filter-inp').forEach(inp => {
+                    inp.addEventListener('input', function() {
+                        const col = this.dataset.col;
+                        if (this.value) f4DataFilters[col] = this.value;
+                        else delete f4DataFilters[col];
+                        this.style.borderColor = this.value ? 'var(--accent-yellow)' : '';
+                        f4RefreshDataTbody();
+                    });
+                });
+
+                // Attach sort listeners ONCE
+                pane.querySelectorAll('.f4-data-th').forEach(th => {
+                    th.addEventListener('click', function() {
+                        const col = this.dataset.col;
+                        if (f4DataSort.col === col) f4DataSort.asc = !f4DataSort.asc;
+                        else { f4DataSort.col = col; f4DataSort.asc = true; }
+                        f4RefreshDataTbody();
+                    });
+                });
+
+                f4RefreshDataTbody();
+            }
+
+            function f4RefreshDataTbody() {
+                if (!f4DataRaw) return;
+                const { columns, rows, schema, table, truncated } = f4DataRaw;
+                const tbody  = document.getElementById('f4DataTbody');
+                if (!tbody) return;
+
+                const qs = f4DataQuick.toLowerCase();
+
+                // Filter
+                let visRows = rows.filter(row => {
+                    // Per-column filters
+                    for (const [col, val] of Object.entries(f4DataFilters)) {
+                        if (!val) continue;
+                        const v = row[col];
+                        const sv = v === null || v === undefined ? '(null)' : String(v);
+                        if (!sv.toLowerCase().includes(val.toLowerCase())) return false;
+                    }
+                    // Quick search (any column)
+                    if (qs) {
+                        return columns.some(c => {
+                            const v = row[c];
+                            if (v === null || v === undefined) return false;
+                            return String(v).toLowerCase().includes(qs);
+                        });
+                    }
+                    return true;
+                });
+
+                // Sort
+                if (f4DataSort.col) {
+                    const sc = f4DataSort.col;
+                    visRows = [...visRows].sort((a, b) => {
+                        const cmp = String(a[sc]??'').localeCompare(String(b[sc]??''), undefined, { numeric: true });
+                        return f4DataSort.asc ? cmp : -cmp;
+                    });
+                }
+
+                // Update sort arrows in headers (only text, no re-render of inputs)
+                document.querySelectorAll('.f4-data-th').forEach(th => {
+                    const col    = th.dataset.col;
+                    const inner  = th.querySelector('.f4-th-inner');
+                    const active = f4DataSort.col === col;
+                    const arrow  = active ? (f4DataSort.asc ? ' ▲' : ' ▼') : '';
+                    inner.textContent = col;
+                    if (arrow) {
+                        const s = document.createElement('span');
+                        s.className = 'f4-th-sort';
+                        s.textContent = arrow;
+                        inner.appendChild(s);
+                    }
+                    th.style.color = active ? 'var(--accent-blue)' : '';
+                });
+
+                // Show/hide Clear button
+                const hasFilters = Object.values(f4DataFilters).some(v => v) || qs;
+                const clearBtn = document.getElementById('f4ClearFiltersBtn');
+                if (clearBtn) clearBtn.style.display = hasFilters ? '' : 'none';
+
+                // Rebuild ONLY tbody
+                let html = '';
+                visRows.forEach((row, idx) => {
+                    html += `<tr onclick="f4SelectRow(this)"><td class="row-num">${idx+1}</td>`;
+                    columns.forEach(c => {
+                        const v = row[c];
+                        if (v === null || v === undefined) {
+                            html += `<td class="null-val">(null)</td>`;
+                        } else {
+                            const sv = escapeHtml(String(v));
+                            html += `<td onclick="f4CopyCell(this.dataset.v);event.stopPropagation()" data-v="${sv}" title="${sv}">${sv}</td>`;
+                        }
+                    });
+                    html += `</tr>`;
+                });
+                tbody.innerHTML = html;
+
+                // Update status
+                const info = document.getElementById('f4DataRowInfo');
+                if (info) info.textContent = `${visRows.length} / ${rows.length} row(s)${truncated ? ' (first 500)' : ''}`;
+                document.getElementById('f4StatusLeft').textContent =
+                    `${schema}.${table}  —  ${visRows.length} / ${rows.length} row(s)${truncated?' (first 500)':''}`;
+            }
+
+            // Patch renderF4DataGrid to use new approach
+            function renderF4DataGrid() { f4RefreshDataTbody(); }
+
+            window.f4DataSortBy = function(col) {
+                if (f4DataSort.col === col) f4DataSort.asc = !f4DataSort.asc;
+                else { f4DataSort.col = col; f4DataSort.asc = true; }
+                f4RefreshDataTbody();
+            };
+            window.f4DataFilter = function(col, val) {
+                if (val) f4DataFilters[col] = val;
+                else delete f4DataFilters[col];
+                f4RefreshDataTbody();
+            };
+            window.f4QuickSearchFn = function(val) {
+                f4DataQuick = val;
+                f4RefreshDataTbody();
+            };
+            window.f4SelectRow = function(tr) {
+                const table = tr.closest('table');
+                if (table) table.querySelectorAll('tr.f4-row-selected').forEach(r => r.classList.remove('f4-row-selected'));
+                tr.classList.add('f4-row-selected');
+            };
+            window.f4ClearAllFilters = function() {
+                f4DataFilters = {};
+                f4DataQuick   = '';
+                const qs = document.getElementById('f4QuickSearch');
+                if (qs) qs.value = '';
+                document.querySelectorAll('.f4-col-filter-inp').forEach(inp => {
+                    inp.value = '';
+                    inp.style.borderColor = '';
+                });
+                f4RefreshDataTbody();
+            };
+            window.f4ReloadData = function() {
+                const pane = document.getElementById('f4PaneData');
+                pane.dataset.loaded = '0';
+                f4DataRaw = null;
+                f4DataSort = { col: null, asc: true };
+                f4DataFilters = {};
+                f4DataQuick = '';
+                ensureF4DataLoaded();
+            };
+            window.f4ExportData = function() {
+                if (!f4DataRaw) return;
+                const { columns, rows } = f4DataRaw;
+                const qs = f4DataQuick.toLowerCase();
+                let visRows = rows.filter(row => {
+                    for (const [col, val] of Object.entries(f4DataFilters)) {
+                        if (!val) continue;
+                        const v = row[col]; const sv = v === null || v === undefined ? '(null)' : String(v);
+                        if (!sv.toLowerCase().includes(val.toLowerCase())) return false;
+                    }
+                    if (qs) return columns.some(c => { const v = row[c]; return v !== null && v !== undefined && String(v).toLowerCase().includes(qs); });
+                    return true;
+                });
+                const lines = [columns.join(',')];
+                visRows.forEach(row => {
+                    lines.push(columns.map(c => {
+                        const v = row[c]; if (v === null || v === undefined) return '';
+                        const s = String(v); return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g,'""')}"` : s;
+                    }).join(','));
+                });
+                const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+                const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+                a.download = `${f4DataRaw.schema}_${f4DataRaw.table}.csv`; a.click();
+            };
+
+            // ---- Simple grid renderer for indexes/constraints (no filter needed) ----
+            function renderSimpleGrid(pane, columns, rows) {
+                let html = `<div style="overflow:auto;flex:1"><table class="f4-table">
+                    <thead><tr><th class="row-num">#</th>`;
+                columns.forEach(c => { html += `<th><div class="f4-th-inner">${escapeHtml(c)}</div></th>`; });
+                html += `</tr></thead><tbody>`;
+                rows.forEach((row, idx) => {
+                    html += `<tr><td class="row-num">${idx+1}</td>`;
+                    columns.forEach(c => {
+                        const v = row[c];
+                        html += v === null || v === undefined
+                            ? '<td class="null-val">(null)</td>'
+                            : `<td onclick="f4CopyCell('${escapeHtml(String(v)).replace(/'/g,"\\'")}');event.stopPropagation()" title="${escapeHtml(String(v))}">${escapeHtml(String(v))}</td>`;
+                    });
+                    html += `</tr>`;
+                });
+                html += `</tbody></table></div>`;
+                pane.innerHTML = html;
+            }
+
+            // ---- Load indexes lazily ----
+            async function ensureF4IndexesLoaded() {
+                const pane = document.getElementById('f4PaneIndexes');
+                if (pane.dataset.loaded === '1') return;
+                pane.dataset.loaded = '1';
+                const schema = pane.dataset.schema;
+                const table  = pane.dataset.table;
+                pane.innerHTML = '<div class="message-panel"><span class="msg-info"><i class="fas fa-spinner fa-spin"></i> Loading indexes…</span></div>';
+                const q = `SELECT INDEX_NAME, INDEX_TYPE, UNIQUENESS, STATUS FROM ALL_INDEXES WHERE OWNER='${schema.toUpperCase()}' AND TABLE_NAME='${table.toUpperCase()}' ORDER BY INDEX_NAME`;
+                try {
+                    const d = await apiFetch(`${API_BASE}/ExecuteQuery`, 'POST', { query: q });
+                    if (d.success && d.type === 'select') renderSimpleGrid(pane, d.columns, d.rows);
+                    else pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(d.error||'')}</span></div>`;
+                } catch(e) { pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(e.message)}</span></div>`; }
+            }
+
+            // ---- Load constraints lazily ----
+            async function ensureF4ConstraintsLoaded() {
+                const pane = document.getElementById('f4PaneConstraints');
+                if (pane.dataset.loaded === '1') return;
+                pane.dataset.loaded = '1';
+                const schema = pane.dataset.schema;
+                const table  = pane.dataset.table;
+                pane.innerHTML = '<div class="message-panel"><span class="msg-info"><i class="fas fa-spinner fa-spin"></i> Loading constraints…</span></div>';
+                const q = `SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE, STATUS, SEARCH_CONDITION FROM ALL_CONSTRAINTS WHERE OWNER='${schema.toUpperCase()}' AND TABLE_NAME='${table.toUpperCase()}' ORDER BY CONSTRAINT_TYPE, CONSTRAINT_NAME`;
+                try {
+                    const d = await apiFetch(`${API_BASE}/ExecuteQuery`, 'POST', { query: q });
+                    if (d.success && d.type === 'select') renderSimpleGrid(pane, d.columns, d.rows);
+                    else pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(d.error||'')}</span></div>`;
+                } catch(e) { pane.innerHTML = `<div class="message-panel"><span class="msg-error">${escapeHtml(e.message)}</span></div>`; }
+            }
+
+            // ---- Popup helpers ----
+            function showF4Popup(title, type, badge) {
+                updateF4Title(title, badge || type);
+                // reset all panes
+                f4ColFilters = {};
+                f4ColSort    = { col: null, asc: true };
+                f4DataSort    = { col: null, asc: true };
+                f4DataFilters = {};
+                f4DataQuick   = '';
+                f4DataRaw     = null;
+                document.getElementById('f4PaneData').dataset.loaded = '0';
+                document.getElementById('f4PaneIndexes').dataset.loaded = '0';
+                document.getElementById('f4PaneConstraints').dataset.loaded = '0';
+                document.getElementById('f4PaneColumns').innerHTML = '';
+                document.getElementById('f4PaneData').innerHTML = '';
+                document.getElementById('f4PaneIndexes').innerHTML = '';
+                document.getElementById('f4PaneConstraints').innerHTML = '';
+                document.getElementById('f4StatusLeft').textContent = '';
+                document.getElementById('f4StatusRight').textContent = '';
+                document.getElementById('f4Overlay').classList.add('active');
+            }
+
+            function hideF4Popup() {
+                document.getElementById('f4Overlay').classList.remove('active');
+            }
+
+            function updateF4Title(title, badge) {
+                document.getElementById('f4Title').textContent = title || 'Object Inspector';
+                document.getElementById('f4Badge').textContent = badge || '';
+                // choose icon
+                const icons = { TABLE:'fa-table', VIEW:'fa-eye', PACKAGE:'fa-box', PROCEDURE:'fa-play-circle', FUNCTION:'fa-code', TRIGGER:'fa-bolt' };
+                const iconEl = document.getElementById('f4Icon');
+                iconEl.className = 'fas f4-titlebar-icon';
+                iconEl.classList.add(icons[badge] || 'fa-search');
+            }
+
+            function f4SetLoading(on) {
+                document.getElementById('f4Loading').classList.toggle('active', on);
+            }
+
+            // Build tab bar for popup
+            const F4_TAB_DEFS = {
+                columns:     { label: 'Columns',     icon: 'fa-columns' },
+                data:        { label: 'Data',         icon: 'fa-table' },
+                source:      { label: 'Source',       icon: 'fa-code' },
+                indexes:     { label: 'Indexes',      icon: 'fa-key' },
+                constraints: { label: 'Constraints',  icon: 'fa-lock' }
+            };
+
+            function buildF4Tabs(tabIds) {
+                const bar = document.getElementById('f4TabsBar');
+                bar.innerHTML = '';
+                tabIds.forEach(id => {
+                    const def = F4_TAB_DEFS[id];
+                    if (!def) return;
+                    const btn = document.createElement('button');
+                    btn.className = 'f4-tab';
+                    btn.dataset.f4tab = id;
+                    btn.innerHTML = `<i class="fas ${def.icon}"></i> ${def.label}`;
+                    btn.addEventListener('click', () => switchF4Tab(id));
+                    bar.appendChild(btn);
+                });
+            }
+
+            async function switchF4Tab(tabId) {
+                f4ActiveTab = tabId;
+                // Update tab buttons
+                document.querySelectorAll('.f4-tab').forEach(b => b.classList.toggle('active', b.dataset.f4tab === tabId));
+
+                // Show/hide panes
+                const paneMap = {
+                    columns:     'f4PaneColumns',
+                    data:        'f4PaneData',
+                    source:      'f4PaneSource',
+                    indexes:     'f4PaneIndexes',
+                    constraints: 'f4PaneConstraints'
+                };
+                Object.entries(paneMap).forEach(([key, id]) => {
+                    const el = document.getElementById(id);
+                    el.classList.toggle('active', key === tabId);
+                });
+
+                // Lazy-load heavy panes
+                if (tabId === 'data')        await ensureF4DataLoaded();
+                if (tabId === 'indexes')     await ensureF4IndexesLoaded();
+                if (tabId === 'constraints') await ensureF4ConstraintsLoaded();
+                if (tabId === 'source' && f4SourceCM) f4SourceCM.refresh();
+            }
+
+            // ---- Draggable popup ----
+            (function setupDrag() {
+                const titlebar = document.getElementById('f4Titlebar');
+                const popup    = document.getElementById('f4Popup');
+                let dragging = false, ox = 0, oy = 0, px = 0, py = 0;
+
+                titlebar.addEventListener('mousedown', e => {
+                    dragging = true;
+                    const rect = popup.getBoundingClientRect();
+                    ox = e.clientX - rect.left;
+                    oy = e.clientY - rect.top;
+                    popup.style.position = 'absolute';
+                    document.body.style.userSelect = 'none';
+                });
+                document.addEventListener('mousemove', e => {
+                    if (!dragging) return;
+                    popup.style.left = (e.clientX - ox) + 'px';
+                    popup.style.top  = (e.clientY - oy) + 'px';
+                    popup.style.margin = '0';
+                });
+                document.addEventListener('mouseup', () => {
+                    dragging = false;
+                    document.body.style.userSelect = '';
+                });
+            })();
+
+            // Close popup
+            document.getElementById('f4Close').addEventListener('click', hideF4Popup);
+            document.getElementById('f4Overlay').addEventListener('click', e => {
+                if (e.target === document.getElementById('f4Overlay')) hideF4Popup();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && document.getElementById('f4Overlay').classList.contains('active')) {
+                    hideF4Popup();
+                }
+            });
+
+            // =====================================================================
+            //  Utility
+            // =====================================================================
+            function enc(s) { return encodeURIComponent(s); }
+
+            async function apiFetch(url, method, body) {
+                const opts = { method: method || 'GET', headers: {} };
+                if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+                const r = await fetch(url, opts);
+                return r.json();
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function setStatus(state, text) {
+                const dot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+                dot.className = 'status-dot';
+                if (state === 'error')   dot.classList.add('error');
+                if (state === 'running') dot.classList.add('running');
+                statusText.textContent = text;
+            }
+
+            // =====================================================================
+            //  Execute Query (unchanged logic, editor never touched by F4)
+            // =====================================================================
+            function executeQuery() {
+                const query = editor.getSelection() || editor.getValue();
+                if (!query.trim()) return;
+
+                setStatus('running', 'Executing...');
+                document.getElementById('loadingOverlay').classList.add('active');
+
+                const startTime = performance.now();
+
+                fetch(`${API_BASE}/ExecuteQuery`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+                    document.getElementById('loadingOverlay').classList.remove('active');
+
+                    if (data.success) {
+                        if (data.type === 'select') {
+                            currentResults = data;
+                            showResultsGrid(data);
+                            addMessage('success', `Query executed successfully. ${data.rowCount} row(s) returned${data.truncated ? ' (truncated at 20000)' : ''} in ${elapsed}s`);
+                            document.getElementById('rowCountInfo').textContent = `Rows: ${data.rowCount}${data.truncated ? '+' : ''}`;
+                            switchTab('results');
+                        } else {
+                            addMessage('success', data.message);
+                            document.getElementById('rowCountInfo').textContent = `Affected: ${data.affectedRows}`;
+                            switchTab('messages');
+                        }
+                        document.getElementById('execTimeInfo').textContent = `Time: ${elapsed}s`;
+                        setStatus('ok', 'Query completed');
+                    } else {
+                        addMessage('error', `Error: ${data.error}`);
+                        if (data.errorLine > 0) {
+                            editor.addLineClass(data.errorLine - 1, 'background', 'cm-error-line');
+                            setTimeout(() => editor.removeLineClass(data.errorLine - 1, 'background', 'cm-error-line'), 5000);
+                        }
+                        document.getElementById('rowCountInfo').textContent = '';
+                        document.getElementById('execTimeInfo').textContent = `Time: ${elapsed}s`;
+                        switchTab('messages');
+                        setStatus('error', 'Error');
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    addMessage('error', `Network error: ${err.message}`);
+                    switchTab('messages');
+                    setStatus('error', 'Connection error');
+                });
+            }
+
+            // ===== Results Grid with Sort/Filter =====
+            let sortState = { col: null, asc: true };
+            let columnFilters = {};
+
+            function showResultsGrid(data) {
+                const container = document.getElementById('resultsContent');
+                if (!data.columns || data.columns.length === 0) {
+                    container.innerHTML = '<div class="message-panel"><span class="msg-info">No columns returned.</span></div>';
+                    return;
+                }
+
+                let rows = [...data.rows];
+
+                Object.keys(columnFilters).forEach(col => {
+                    const filterVal = columnFilters[col].toLowerCase();
+                    if (filterVal) {
+                        rows = rows.filter(r => {
+                            const v = r[col];
+                            return v !== null && v !== undefined && String(v).toLowerCase().includes(filterVal);
+                        });
+                    }
+                });
+
+                if (sortState.col) {
+                    rows.sort((a, b) => {
+                        const va = a[sortState.col] || '';
+                        const vb = b[sortState.col] || '';
+                        const cmp = String(va).localeCompare(String(vb), undefined, { numeric: true });
+                        return sortState.asc ? cmp : -cmp;
+                    });
+                }
+
+                let html = '<table class="results-table" id="resTable"><thead><tr>';
+                html += '<th class="row-num">#</th>';
+                data.columns.forEach((col) => {
+                    const sortClass = sortState.col === col ? (sortState.asc ? 'sort-asc' : 'sort-desc') : '';
+                    const filterActive = columnFilters[col] ? 'active' : '';
+                    html += `<th class="${sortClass}" style="position:relative">
+                        <div class="th-content">
+                            <span style="cursor:pointer" onclick="window._sortCol('${escapeHtml(col)}')">${escapeHtml(col)}</span>
+                            <span class="th-filter-icon ${filterActive}" onclick="window._showFilter(event,'${escapeHtml(col)}')" title="Filter"><i class="fas fa-filter"></i></span>
+                            <span class="th-filter-icon" onclick="window._copyCol('${escapeHtml(col)}')" title="Copy"><i class="fas fa-copy"></i></span>
+                        </div>
+                    </th>`;
+                });
+                html += '</tr></thead><tbody>';
+                rows.forEach((row, idx) => {
+                    html += `<tr><td class="row-num">${idx + 1}</td>`;
+                    data.columns.forEach(col => {
+                        const val = row[col];
+                        html += val === null || val === undefined ? '<td class="null-value">(null)</td>' : `<td>${escapeHtml(String(val))}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody></table>';
+                container.innerHTML = html;
+
+                const filterCount = Object.values(columnFilters).filter(v => v).length;
+                const filterInfo = filterCount > 0 ? ` (${filterCount} filter${filterCount > 1 ? 's' : ''}, ${rows.length} shown)` : '';
+                document.getElementById('rowCountInfo').textContent = `Rows: ${data.rowCount}${data.truncated ? '+' : ''}${filterInfo}`;
+            }
+
+            window._sortCol = col => {
+                if (sortState.col === col) sortState.asc = !sortState.asc;
+                else { sortState.col = col; sortState.asc = true; }
+                if (currentResults) showResultsGrid(currentResults);
+            };
+            window._copyCol = col => { navigator.clipboard.writeText(col).then(() => setStatus('ok', `Copied: ${col}`)); };
+            window._showFilter = function(event, col) {
+                event.stopPropagation();
+                document.querySelectorAll('.col-filter-popup').forEach(p => p.remove());
+                const popup = document.createElement('div');
+                popup.className = 'col-filter-popup';
+                popup.innerHTML = `<input type="text" id="filterInput" placeholder="Filter ${col}..." value="${columnFilters[col] || ''}" />
+                    <div class="filter-actions">
+                        <button class="filter-apply" id="filterApply">Apply</button>
+                        <button class="filter-clear" id="filterClear">Clear</button>
+                    </div>`;
+                event.target.closest('th').appendChild(popup);
+                const input = popup.querySelector('#filterInput');
+                input.focus();
+                popup.querySelector('#filterApply').addEventListener('click', () => { columnFilters[col] = input.value; popup.remove(); if (currentResults) showResultsGrid(currentResults); });
+                popup.querySelector('#filterClear').addEventListener('click', () => { delete columnFilters[col]; popup.remove(); if (currentResults) showResultsGrid(currentResults); });
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') { columnFilters[col] = input.value; popup.remove(); if (currentResults) showResultsGrid(currentResults); }
+                    if (e.key === 'Escape') popup.remove();
+                });
+                setTimeout(() => document.addEventListener('click', function closeFilter(e) {
+                    if (!popup.contains(e.target)) { popup.remove(); document.removeEventListener('click', closeFilter); }
+                }, 100));
+            };
+
+            // ===== Messages =====
+            function addMessage(type, text) {
+                const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+                messages.push({ type, text, time });
+                if (activeTab === 'messages') renderMessages();
+            }
+            function renderMessages() {
+                const container = document.getElementById('resultsContent');
+                let html = '<div class="message-panel">';
+                messages.forEach(m => { html += `<div><span class="msg-time">[${m.time}]</span><span class="msg-${m.type}">${escapeHtml(m.text)}</span></div>`; });
+                html += '</div>';
+                container.innerHTML = html;
+            }
+
+            // ===== Main Results Tabs =====
+            function switchTab(tabId) {
+                activeTab = tabId;
+                document.querySelectorAll('.results-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+                const content = document.getElementById('resultsContent');
+                if (tabId === 'messages') renderMessages();
+                else if (tabId === 'columns') { if (columnsData) showColumnsGrid(columnsData); else content.innerHTML = '<div class="message-panel"><span class="msg-info">No column data. Use F4 to describe a table.</span></div>'; }
+                else if (tabId === 'results' || tabId === 'data') { if (currentResults) showResultsGrid(currentResults); else content.innerHTML = '<div class="message-panel"><span class="msg-info">No results to display.</span></div>'; }
+            }
+            document.querySelectorAll('.results-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (btn.dataset.tab === 'data') showSelectedData();
+                    else switchTab(btn.dataset.tab);
+                });
+            });
+
+            function showColumnsGrid(data) {
+                const container = document.getElementById('resultsContent');
+                if (!data.columns || data.columns.length === 0) { container.innerHTML = '<div class="message-panel"><span class="msg-info">No columns found.</span></div>'; return; }
+                let html = '<table class="results-table"><thead><tr><th class="row-num">#</th><th>Column Name</th><th>Data Type</th><th>Length</th><th>Nullable</th></tr></thead><tbody>';
+                data.columns.forEach((col, idx) => {
+                    html += `<tr><td class="row-num">${idx+1}</td><td>${escapeHtml(col.name)}</td><td style="color:var(--accent-yellow)">${escapeHtml(col.dataType)}</td><td>${col.length}</td><td style="color:${col.nullable?'var(--accent-green)':'var(--accent-red)'}">${col.nullable?'Y':'N'}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                container.innerHTML = html;
+                document.getElementById('rowCountInfo').textContent = `Columns: ${data.columns.length}`;
+            }
+
+            // ===== Toolbar Buttons =====
+            document.getElementById('btnExecute').addEventListener('click', executeQuery);
+            document.getElementById('btnClear').addEventListener('click', () => { editor.setValue(''); editor.focus(); });
+            document.getElementById('btnDescribe').addEventListener('click', openF4Inspector);  // Describe button also opens popup
+            document.getElementById('btnExport').addEventListener('click', () => {
+                if (!currentResults || !currentResults.rows || currentResults.rows.length === 0) return;
+                const ws = XLSX.utils.json_to_sheet(currentResults.rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Results');
+                XLSX.writeFile(wb, 'query_results.xlsx');
+            });
+            document.getElementById('btnCommit').addEventListener('click', () => {
+                fetch(`${API_BASE}/ExecuteQuery`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:'COMMIT'}) })
+                    .then(r=>r.json()).then(d => { addMessage(d.success?'success':'error', d.success?'COMMIT successful.':d.error); switchTab('messages'); });
+            });
+            document.getElementById('btnRollback').addEventListener('click', () => {
+                fetch(`${API_BASE}/ExecuteQuery`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:'ROLLBACK'}) })
+                    .then(r=>r.json()).then(d => { addMessage(d.success?'success':'error', d.success?'ROLLBACK successful.':d.error); switchTab('messages'); });
+            });
+
+            // ===== New Editor Tab =====
+            let editorCounter = 0;
+            const editorsMap = {};
+            let tabCounter = 0;
+
+            document.getElementById('btnNewEditor').addEventListener('click', () => {
+                const tabsBar = document.querySelector('.editor-tabs');
+                const newTabId = `editortab-${++editorCounter}`;
+                const btn = document.createElement('button');
+                btn.className = 'editor-tab';
+                btn.dataset.tabid = newTabId;
+                btn.innerHTML = `<i class="fas fa-file-code"></i> Editor ${editorCounter} <span class="close-x" style="margin-left:8px;cursor:pointer">&times;</span>`;
+                tabsBar.insertBefore(btn, document.getElementById('btnNewEditor'));
+                const editorWrapper = document.getElementById('editorWrapper');
+                const container = document.createElement('div');
+                container.style.cssText = 'width:100%;height:100%;display:none';
+                container.id = `${newTabId}-container`;
+                const ta = document.createElement('textarea');
+                container.appendChild(ta);
+                editorWrapper.appendChild(container);
+                const cm = CodeMirror.fromTextArea(ta, {
+                    mode:'text/x-plsql', theme:'dracula', lineNumbers:true, matchBrackets:true, autoCloseBrackets:true,
+                    styleActiveLine:true, indentWithTabs:false, indentUnit:4, tabSize:4, lineWrapping:false,
+                    extraKeys:{ 'F5': executeQuery, 'F4': openF4Inspector, 'Ctrl-Enter': executeQuery, 'Ctrl-Space':'autocomplete' }
+                });
+                cm.setSize('100%','100%');
+                editorsMap[newTabId] = { cm, container };
+                btn.querySelector('.close-x').addEventListener('click', ev => { ev.stopPropagation(); closeEditorTab(newTabId); });
+                btn.addEventListener('click', () => switchEditorTab(newTabId));
+                switchEditorTab(newTabId);
+            });
+            document.querySelector('.editor-tab[data-tabid="main"]').addEventListener('click', () => switchEditorTab('main'));
+
+            function switchEditorTab(tabId) {
+                document.querySelectorAll('.editor-tab').forEach(b => b.classList.toggle('active', b.dataset.tabid === tabId));
+                const wrapper = document.getElementById('editorWrapper');
+                Array.from(wrapper.children).forEach(ch => {
+                    if (ch.id && ch.id.endsWith('-container')) ch.style.display = (ch.id === `${tabId}-container`) ? 'block' : 'none';
+                    else ch.style.display = (tabId === 'main' || !tabId) ? 'block' : 'none';
+                });
+                if (editorsMap[tabId]) editorsMap[tabId].cm.refresh();
+            }
+
+            function closeEditorTab(tabId) {
+                const info = editorsMap[tabId];
+                if (!info) return;
+                try { info.cm.toTextArea(); } catch(e){}
+                info.container.remove();
+                document.querySelector(`.editor-tab[data-tabid="${tabId}"]`)?.remove();
+                delete editorsMap[tabId];
+                const remaining = Object.keys(editorsMap);
+                switchEditorTab(remaining.length > 0 ? remaining[remaining.length-1] : 'main');
+            }
+
+            function openSourceInTab(schema, name, type, source, highlightToken) {
+                const title = `${schema}.${name} (${type})`;
+                const tabId = `objtab-${++tabCounter}`;
+                const tabsBar = document.querySelector('.editor-tabs');
+                const btn = document.createElement('button');
+                btn.className = 'editor-tab';
+                btn.dataset.tabid = tabId;
+                btn.innerHTML = `<span style="font-weight:600">${escapeHtml(title)}</span> <span class="close-x" style="margin-left:8px;cursor:pointer;color:var(--text-muted)">&times;</span>`;
+                tabsBar.appendChild(btn);
+                const wrapper = document.getElementById('editorWrapper');
+                const container = document.createElement('div');
+                container.style.cssText = 'width:100%;height:100%;display:none';
+                container.id = `${tabId}-container`;
+                const ta = document.createElement('textarea');
+                container.appendChild(ta);
+                wrapper.appendChild(container);
+                const cm = CodeMirror.fromTextArea(ta, { mode:'text/x-plsql', theme:'dracula', lineNumbers:true, readOnly:true, styleActiveLine:true, matchBrackets:true });
+                cm.setSize('100%','100%');
+                cm.setValue(source || '');
+                editorsMap[tabId] = { cm, container };
+                switchEditorTab(tabId);
+                if (highlightToken) {
+                    const idx = (source||'').toUpperCase().indexOf(highlightToken.toUpperCase());
+                    if (idx >= 0) {
+                        const pos = cm.posFromIndex(idx);
+                        cm.scrollIntoView(pos, 100);
+                        cm.setCursor(pos);
+                        cm.addLineClass(pos.line, 'background', 'cm-error-line');
+                        setTimeout(() => { try { cm.removeLineClass(pos.line, 'background', 'cm-error-line'); } catch(e){} }, 4000);
+                    }
+                }
+                btn.querySelector('.close-x').addEventListener('click', ev => { ev.stopPropagation(); closeEditorTab(tabId); });
+                btn.addEventListener('click', () => switchEditorTab(tabId));
+            }
+
+            // ===== Schema Browser =====
+            async function loadSchemas() {
+                try {
+                    const res = await fetch(`${API_BASE}/GetSchemas`);
+                    const data = await res.json();
+                    const tree = document.getElementById('schemaTree');
+                    document.getElementById('schemaLoading').style.display = 'none';
+                    if (!data.success) { tree.innerHTML = `<div class="tree-loading"><span class="msg-error">${data.error}</span></div>`; return; }
+                    data.schemas.forEach(schema => {
+                        const schemaDiv = document.createElement('div');
+                        schemaDiv.className = 'tree-node';
+                        const item = document.createElement('div');
+                        item.className = 'tree-item';
+                        item.dataset.schema = schema;
+                        item.style.paddingLeft = '8px';
+                        item.innerHTML = `<span class="arrow">▶</span><span class="icon icon-schema"><i class="fas fa-database"></i></span><span>${schema}</span>`;
+                        const children = document.createElement('div');
+                        children.className = 'tree-children';
+                        item.addEventListener('click', function() {
+                            this.querySelector('.arrow').classList.toggle('open');
+                            children.classList.toggle('open');
+                            if (children.classList.contains('open') && children.children.length === 0) loadTablesAndProcs(schema, children);
+                        });
+                        schemaDiv.appendChild(item);
+                        schemaDiv.appendChild(children);
+                        tree.appendChild(schemaDiv);
+                    });
+                } catch(e) { document.getElementById('schemaTree').innerHTML = `<div class="tree-loading"><span class="msg-error">Failed to load schemas</span></div>`; }
+            }
+
+            async function loadTablesAndProcs(schema, container) {
+                container.innerHTML = '<div class="tree-loading"><div class="mini-spinner"></div> Loading...</div>';
+                try {
+                    const [tablesRes, procsRes] = await Promise.all([
+                        fetch(`${API_BASE}/GetTables?schema=${enc(schema)}`).then(r=>r.json()),
+                        fetch(`${API_BASE}/GetProcedures?schema=${enc(schema)}`).then(r=>r.json())
+                    ]);
+                    container.innerHTML = '';
+                    if (tablesRes.success && tablesRes.items.length > 0) {
+                        const tables = tablesRes.items.filter(i => i.type === 'TABLE');
+                        const views  = tablesRes.items.filter(i => i.type === 'VIEW');
+                        if (tables.length > 0) { const g = createGroup('Tables','fas fa-table','icon-table',tables.length); tables.forEach(t=>g.children.appendChild(createTableItem(schema,t.name,'TABLE'))); container.appendChild(g.node); }
+                        if (views.length  > 0) { const g = createGroup('Views','fas fa-eye','icon-view',views.length); views.forEach(v=>g.children.appendChild(createTableItem(schema,v.name,'VIEW'))); container.appendChild(g.node); }
+                    }
+                    if (procsRes.success && procsRes.procedures.length > 0) {
+                        const pg = createGroup('Procedures/Functions','fas fa-cog','icon-proc',procsRes.procedures.length);
+                        procsRes.procedures.forEach(p => {
+                            const pItem = document.createElement('div');
+                            pItem.className = 'tree-item';
+                            pItem.style.paddingLeft = '60px';
+                            const iconClass = p.type==='FUNCTION'?'icon-func':(p.type==='PACKAGE'?'icon-pkg':'icon-proc');
+                            const icon = p.type==='FUNCTION'?'fa-code':(p.type==='PACKAGE'?'fa-box':'fa-play-circle');
+                            pItem.innerHTML = `<span class="icon ${iconClass}"><i class="fas ${icon}"></i></span><span>${p.name}</span><span class="col-type">${p.type}</span>`;
+                            pItem.addEventListener('click', function() { selectTreeItem(this); viewObjectSource(schema, p.name, p.type); });
+                            pg.children.appendChild(pItem);
+                        });
+                        container.appendChild(pg.node);
+                    }
+                } catch(e) { container.innerHTML = '<div class="tree-loading"><span class="msg-error">Error loading objects</span></div>'; }
+            }
+
+            function createGroup(label, iconClass, colorClass, count) {
+                const node = document.createElement('div'); node.className = 'tree-node';
+                const item = document.createElement('div'); item.className = 'tree-item'; item.style.paddingLeft = '24px';
+                item.innerHTML = `<span class="arrow">▶</span><span class="icon ${colorClass}"><i class="${iconClass}"></i></span><span>${label}</span><span class="col-type">${count}</span>`;
+                const children = document.createElement('div'); children.className = 'tree-children';
+                item.addEventListener('click', function() { this.querySelector('.arrow').classList.toggle('open'); children.classList.toggle('open'); });
+                node.appendChild(item); node.appendChild(children);
+                return { node, children };
+            }
+
+            function createTableItem(schema, tableName, type) {
+                const wrapper = document.createElement('div'); wrapper.className = 'tree-node';
+                const item = document.createElement('div'); item.className = 'tree-item'; item.style.paddingLeft = '44px';
+                item.dataset.schema = schema; item.dataset.objectName = tableName; item.dataset.objectType = type;
+                const iconClass = type==='VIEW'?'icon-view':'icon-table';
+                const faIcon = type==='VIEW'?'fa-eye':'fa-table';
+                item.innerHTML = `<span class="arrow">▶</span><span class="icon ${iconClass}"><i class="fas ${faIcon}"></i></span><span>${tableName}</span>`;
+                const children = document.createElement('div'); children.className = 'tree-children';
+                item.addEventListener('click', function() {
+                    selectTreeItem(this);
+                    lastSelectedObject = { schema, name: tableName, type };
+                    this.querySelector('.arrow').classList.toggle('open');
+                    children.classList.toggle('open');
+                    if (children.classList.contains('open') && children.children.length === 0) loadColumns(schema, tableName, children);
+                    showTableData(schema, tableName);
+                });
+                wrapper.appendChild(item); wrapper.appendChild(children);
+                return wrapper;
+            }
+
+            async function loadColumns(schema, table, container) {
+                container.innerHTML = '<div class="tree-loading"><div class="mini-spinner"></div> Loading...</div>';
+                try {
+                    const res = await fetch(`${API_BASE}/GetColumns?schema=${enc(schema)}&table=${enc(table)}`);
+                    const data = await res.json();
+                    container.innerHTML = '';
+                    if (data.success) {
+                        data.columns.forEach(col => {
+                            const cItem = document.createElement('div'); cItem.className = 'tree-item'; cItem.style.paddingLeft = '60px';
+                            cItem.innerHTML = `<span class="icon icon-column"><i class="fas fa-columns"></i></span><span>${col.name}</span><span class="col-type">${col.dataType}</span><span class="copy-btn"><i class="fas fa-copy"></i></span>`;
+                            cItem.querySelector('.copy-btn').addEventListener('click', e => { e.stopPropagation(); navigator.clipboard.writeText(col.name); });
+                            cItem.addEventListener('dblclick', () => { editor.replaceSelection(col.name); editor.focus(); });
+                            container.appendChild(cItem);
+                        });
+                    }
+                } catch(e) { container.innerHTML = '<div class="tree-loading">Error</div>'; }
+            }
+
+            async function viewObjectSource(schema, name, type) {
+                try {
+                    const d = await fetch(`${API_BASE}/GetObjectSource?schema=${enc(schema)}&name=${enc(name)}&type=${enc(type)}`).then(r=>r.json());
+                    if (d.success) openSourceInTab(schema, name, type, d.source);
+                } catch(e){}
+            }
+
+            function setupGlobalSearch() {
+                const inp = document.getElementById('globalSearch');
+                const resDiv = document.getElementById('globalSearchResults');
+                let timeout = null;
+                inp.addEventListener('input', () => {
+                    clearTimeout(timeout);
+                    const q = inp.value.trim();
+                    if (q.length < 2) { resDiv.style.display = 'none'; return; }
+                    timeout = setTimeout(async () => {
+                        const d = await fetch(`${API_BASE}/SearchObjects?query=${enc(q)}`).then(r=>r.json());
+                        resDiv.innerHTML = '';
+                        if (d.success && d.results.length > 0) {
+                            d.results.forEach(obj => {
+                                const item = document.createElement('div'); item.className = 'search-result-item';
+                                item.innerHTML = `<span>${obj.name}</span><span class="sr-owner">${obj.owner}</span><span class="sr-type">${obj.type}</span>`;
+                                item.addEventListener('click', () => {
+                                    resDiv.style.display = 'none'; inp.value = '';
+                                    lastSelectedObject = { schema: obj.owner, name: obj.name, type: obj.type };
+                                    highlightAndExpand(obj.owner, obj.name, obj.type);
+                                    if (['TABLE','VIEW'].includes(obj.type)) showTableColumns(obj.owner, obj.name);
+                                    else viewObjectSource(obj.owner, obj.name, obj.type);
+                                });
+                                resDiv.appendChild(item);
+                            });
+                            resDiv.style.display = 'block';
+                        }
+                    }, 300);
+                });
+            }
+
+            async function highlightAndExpand(schema, objectName, type) {
+                if (!schema) return;
+                let schemaItem = Array.from(document.querySelectorAll('.tree-item[data-schema]')).find(i => i.dataset.schema && i.dataset.schema.toUpperCase() === schema.toUpperCase());
+                if (!schemaItem) schemaItem = Array.from(document.querySelectorAll('.tree-item')).filter(i => i.querySelector('.icon-schema')).find(i => { const t = i.querySelector('span:last-child'); return t && t.textContent.trim().toUpperCase() === schema.toUpperCase(); });
+                if (!schemaItem) return;
+                let schemaChildren = schemaItem.nextElementSibling;
+                if (!schemaChildren.classList.contains('open')) {
+                    schemaItem.querySelector('.arrow').classList.add('open');
+                    schemaChildren.classList.add('open');
+                    if (schemaChildren.children.length === 0) await loadTablesAndProcs(schema, schemaChildren);
+                }
+                const groupLabel = ['TABLE','VIEW'].includes(type) ? (type === 'TABLE' ? 'Tables' : 'Views') : 'Procedures/Functions';
+                const groupItems = Array.from(schemaChildren.querySelectorAll('.tree-item')).filter(i => i.innerText.trim().includes(groupLabel));
+                if (groupItems.length > 0) {
+                    const gi = groupItems[0]; const gc = gi.nextElementSibling;
+                    if (!gc.classList.contains('open')) { gi.querySelector('.arrow').classList.add('open'); gc.classList.add('open'); }
+                }
+                const objItem = Array.from(schemaChildren.querySelectorAll('.tree-item')).find(i => i.dataset.objectName && i.dataset.objectName.toUpperCase() === (objectName||'').toUpperCase());
+                if (objItem) { selectTreeItem(objItem); setTimeout(() => objItem.scrollIntoView({ behavior:'smooth', block:'center' }), 100); }
+            }
+
+            async function showTableColumns(schema, tableName) {
+                setStatus('running', 'Fetching columns...');
+                document.getElementById('loadingOverlay').classList.add('active');
+                try {
+                    const res = await fetch(`${API_BASE}/GetColumns?schema=${enc(schema)}&table=${enc(tableName)}`);
+                    const data = await res.json();
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                    if (data.success) { columnsData = data; switchTab('columns'); addMessage('success', `Described ${schema}.${tableName}`); setStatus('ok','Ready'); }
+                    else { addMessage('error', data.error); switchTab('messages'); }
+                } catch(e) { document.getElementById('loadingOverlay').classList.remove('active'); addMessage('error', e.message); switchTab('messages'); }
+            }
+
+            function quoteIdentifier(name) { if (!name) return name; return '"' + name.replace(/"/g,'""') + '"'; }
+
+            function showTableData(schema, tableName) {
+                const query = `SELECT * FROM ${quoteIdentifier(schema.toUpperCase())}.${quoteIdentifier(tableName.toUpperCase())} WHERE ROWNUM <= 20000`;
+                editor.setValue(query);
+                executeQuery();
+            }
+
+            function showSelectedData() {
+                if (lastSelectedObject && ['TABLE','VIEW'].includes(lastSelectedObject.type)) showTableData(lastSelectedObject.schema, lastSelectedObject.name);
+            }
+
+            function selectTreeItem(item) {
+                if (selectedTreeItem) selectedTreeItem.classList.remove('selected');
+                item.classList.add('selected');
+                selectedTreeItem = item;
+            }
+
+            document.getElementById('btnData').addEventListener('click', showSelectedData);
+            setupGlobalSearch();
+
+            // Splitters
+            const setupSplitter = (id, dir) => {
+                const s = document.getElementById(id);
+                let down = false;
+                s.addEventListener('mousedown', () => down = true);
+                document.addEventListener('mousemove', e => {
+                    if (!down) return;
+                    if (dir === 'v') document.getElementById('sidebar').style.width = e.clientX + 'px';
+                    else document.getElementById('editorArea').style.height = (e.clientY - 44) + 'px';
+                    editor.refresh();
+                });
+                document.addEventListener('mouseup', () => down = false);
+            };
+            setupSplitter('vSplitter','v');
+            setupSplitter('hSplitter','h');
+
+            loadSchemas();
+            editor.focus();
+        })();
+    </script>
+</body>
+</html>

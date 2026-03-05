@@ -100,7 +100,7 @@
         <div id="noResultsMessage" class="alert alert-danger alert-dismissible fade show" style="display: none;" role="alert">
             <h5 class="alert-heading">
                 <i class="fas fa-exclamation-circle"></i>
-                المادة غير موجودة
+                المادة غير موجودة أو فيها مشكلة
             </h5>
             <hr>
             <p class="mb-0">
@@ -108,7 +108,7 @@
             </p>
             <p class="mt-2 mb-0">
                 <i class="fas fa-info-circle"></i>
-                <strong>هذه المادة لا يوجد لها اتفاقية سارية للسوق المختار</strong>
+                <strong>السبب:</strong> <span id="diagnosticReason" class="fw-bold text-dark"></span>
             </p>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
@@ -393,10 +393,33 @@
                         $('#noResultsMessage').hide();
                     }
                 } else {
+                    // لم يتم العثور عليها في القائمة المحلية - استدعاء التشخيص التلقائي من الخادم
                     $('#searchedItemCode').text(itemCode);
-                    alert('اتفاقية هذه المادة غير معرفة على السوق ');
+                    $('#diagnosticReason').html('<i class="fas fa-spinner fa-spin"></i> جاري تشخيص السبب...');
                     $('#noResultsMessage').show();
                     $('#itemDetailsContainer').hide();
+                    
+                    $.ajax({
+                        url: '/Supplier/DiagnoseItem',
+                        method: 'GET',
+                        data: {
+                            itemCode: itemCode,
+                            supplierId: '@Model.SupplierId',
+                            storeNo: '@Model.StoreNo',
+                            marketNo: '@Model.MarketNo'
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                $('#diagnosticReason').text(response.message);
+                            } else {
+                                $('#diagnosticReason').text('المادة غير موجودة ضمن مواد الشركة أو ليس لها اتفاقية سارية');
+                            }
+                        },
+                        error: function() {
+                            $('#diagnosticReason').text('حدث خطأ أثناء الاتصال بالخادم للتشخيص');
+                        }
+                    });
+                    
                     $('#itemCodeSearch').val('').focus();
                 }
 

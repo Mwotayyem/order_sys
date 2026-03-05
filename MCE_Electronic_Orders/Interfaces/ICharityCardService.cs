@@ -23,7 +23,7 @@ namespace MCE_Electronic_Orders.Interfaces
         Task<List<PrintBookViewModel>> GetPrintBookDataAsync(int marketId, string bookNo, DateTime bookDate, DateTime enterDate);
         Task<List<ByDateViewModel>> GetByDateMatchAsync(DateTime toDate);
 
-        Task<(int type1, int type2Log, int type2Pos)> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate);
+        Task<int> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate);
         Task<List<AutoInjectMarketReportModel>> GetAutoInjectMarketReportAsync(string monthYear, string bookNo);
         Task<List<AutoInjectCompanyReportModel>> GetAutoInjectCompanyReportAsync(string monthYear, string bookNo);
     }

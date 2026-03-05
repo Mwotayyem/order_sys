@@ -464,9 +464,9 @@ END;
 /
 
 --------------------------------------------------------
--- 16. SP_AUTO_INJECT_PROCESS
+-- 16. PRO_COUPON_TRAN
 --------------------------------------------------------
-CREATE OR REPLACE PROCEDURE MCECARD.SP_AUTO_INJECT_PROCESS (
+CREATE OR REPLACE PROCEDURE MCECARD.PRO_COUPON_TRAN (
     p_enter_date IN DATE,
     p_book_no IN VARCHAR2,
     p_book_date IN DATE,
@@ -542,6 +542,102 @@ END;
 /
 
 --------------------------------------------------------
+-- 19. GetCouponInfo (Summary for single barcode)
+--------------------------------------------------------
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponInfo (
+    P_BARCODE IN VARCHAR2,
+    P_CURSOR OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN P_CURSOR FOR
+        SELECT 
+            A.CH_BARCODE AS "باركود الكوبون",
+            MCECARD.GetComDesc(A.CH_COMPANY) AS "الشركة",
+            A.CH_BATCH_NO AS "رقم الدفعة",
+            A.CH_SERIAL AS "الرقم التسلسلي",
+            TO_NUMBER(A.CH_AMOUNT) AS "قيمة الكوبون الأصلية",
+            DECODE(B.AC_ISACTIVE, 1, 'فعّال', 'غير فعّال') AS "حالة الكوبون",
+            DECODE(B.AC_CHKINMARKET, 1, 'غير مباع', 'مباع') AS "حالة البيع",
+            null AS "السوق",
+            null AS "التاريخ",
+            null AS "رقم الفاتورة",
+            null AS "رقم النقطة",
+            null AS "المبلغ المستخدم من الكوبون",
+            TO_NUMBER(B.AC_BALANCE) AS "الرصيد المتبقي",
+            CASE 
+                WHEN B.AC_TYPE = 1 THEN 'لمره واحده'
+                ELSE 'متعدد'
+            END AS "نوع الدفع"
+        FROM MCECARD.CHARITY_CARDS A 
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_INFO B 
+            ON B.AC_ID = A.CH_BARCODE
+        WHERE A.CH_BARCODE = P_BARCODE;
+END;
+/
+
+--------------------------------------------------------
+-- 20. GetCouponInfoBySerial (Summary for Search)
+--------------------------------------------------------
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponInfoBySerial (
+    P_SERIAL IN VARCHAR2,
+    P_BATCHNO IN VARCHAR2,
+    P_COMPANY IN VARCHAR2,
+    P_CURSOR OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN P_CURSOR FOR
+        SELECT DISTINCT
+            A.CH_BARCODE AS "باركود الكوبون",
+            MCECARD.GetComDesc(A.CH_COMPANY) AS "الشركة",
+            A.CH_BATCH_NO AS "رقم الدفعة",
+            A.CH_SERIAL AS "الرقم التسلسلي",
+            TO_NUMBER(A.CH_AMOUNT) AS "قيمة الكوبون الأصلية",
+            DECODE(B.AC_ISACTIVE, 1, 'فعّال', 'غير فعّال') AS "حالة الكوبون",
+            DECODE(B.AC_CHKINMARKET, 1, 'غير مباع', 'مباع') AS "حالة البيع",
+            null AS "السوق",
+            null AS "التاريخ",
+            null AS "رقم الفاتورة",
+            null AS "رقم النقطة",
+            null AS "المبلغ المستخدم من الكوبون",
+            TO_NUMBER(B.AC_BALANCE) AS "الرصيد المتبقي",
+            CASE 
+                WHEN B.AC_TYPE = 1 THEN 'لمره واحده'
+                ELSE 'متعدد'
+            END AS "نوع الدفع"
+        FROM MCECARD.CHARITY_CARDS A 
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_INFO B 
+            ON B.AC_ID = A.CH_BARCODE
+        LEFT JOIN MARKETSPOS.ARMYCOUPON_POSRECEIPT C 
+            ON C.PAYVALUECHECKNUMBER = A.CH_BARCODE
+        WHERE LTRIM(A.CH_COMPANY, '0') = P_COMPANY
+          AND (A.CH_BATCH_NO = P_BATCHNO OR P_BATCHNO IS NULL)
+          AND (P_SERIAL IS NULL OR A.CH_SERIAL = P_SERIAL)
+        ORDER BY A.CH_BARCODE ASC;
+END;
+/
+
+--------------------------------------------------------
+-- 21. GetCouponDetails (Transaction History)
+--------------------------------------------------------
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponDetails (
+    P_BARCODE IN VARCHAR2,
+    P_CURSOR OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN P_CURSOR FOR
+        SELECT 
+            MARKETSDATA.GetMarketDesc(C.BRANCHNO) AS "السوق",
+            TO_CHAR(C.CURDATETIME, 'DD/MM/YYYY HH24:MI') AS "التاريخ",
+            C.RECEIPTNO AS "رقم الفاتورة",
+            C.POSNO AS "رقم النقطة",
+            NVL(C.PAYVALUECHECK, 0) AS "المبلغ المستخدم"
+        FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT C 
+        WHERE C.PAYVALUECHECKNUMBER = P_BARCODE
+        ORDER BY C.CURDATETIME DESC;
+END;
+/
+
+--------------------------------------------------------
 -- 17. SP_AUTO_INJECT_MKT_REPORT
 --------------------------------------------------------
 CREATE OR REPLACE PROCEDURE MCECARD.SP_AUTO_INJECT_MKT_REPORT (
@@ -578,4 +674,25 @@ BEGIN
     GROUP BY B.CH_BATCH_NO, B.CH_COMPANY 
     ORDER BY 1, 3;
 END;
+/
+
+--------------------------------------------------------
+-- 22. GetCouponUsageDetails (Transaction History)
+--------------------------------------------------------
+CREATE OR REPLACE PROCEDURE MCECARD.GetCouponUsageDetails (
+    P_BARCODE IN VARCHAR2,
+    P_CURSOR  OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN P_CURSOR FOR
+        SELECT 
+            MARKETSDATA.GetMarketDesc(C.BRANCHNO)            AS "السوق",
+            TO_CHAR(C.CURDATETIME, 'DD/MM/YYYY HH24:MI')     AS "التاريخ",
+            C.RECEIPTNO                                       AS "رقم الفاتورة",
+            C.POSNO                                           AS "رقم النقطة",
+            NVL(C.PAYVALUECHECK, 0)                          AS "المبلغ المستخدم من الكوبون"
+        FROM MARKETSPOS.ARMYCOUPON_POSRECEIPT C
+        WHERE C.PAYVALUECHECKNUMBER = P_BARCODE
+        ORDER BY C.CURDATETIME DESC;
+END GetCouponUsageDetails;
 /

@@ -432,6 +432,22 @@ namespace MCE_Electronic_Orders.Controllers
 
                     if (foundItems.Any())
                     {
+                        // Check if all found items are stopped or have zero qty
+                        var validItems = foundItems.Cast<dynamic>().Where(item => {
+                            string stop = (item.mssStop ?? "").ToString().Trim().ToUpper();
+                            return item.trnBqty > 0 && stop != "S";
+                        }).ToList();
+
+                        if (!validItems.Any())
+                        {
+                            string diagnosticMsg = await GetDiagnosticMessage(conn, itemCode, supplierId, storeNo, marketNo);
+                            return Json(new
+                            {
+                                success = false,
+                                message = diagnosticMsg
+                            });
+                        }
+
                         return Json(new
                         {
                             success = true,
@@ -440,10 +456,11 @@ namespace MCE_Electronic_Orders.Controllers
                         });
                     }
 
+                    string fallbackMsg = await GetDiagnosticMessage(conn, itemCode, supplierId, storeNo, marketNo);
                     return Json(new
                     {
                         success = false,
-                        message = $"المادة {itemCode} غير موجودة ضمن مواد الشركة رقم {supplierId} أو ليس لها اتفاقية سارية للسوق المختار"
+                        message = fallbackMsg
                     });
                 }
             }
@@ -454,6 +471,116 @@ namespace MCE_Electronic_Orders.Controllers
                     success = false,
                     message = "خطأ: " + ex.Message
                 });
+            }
+        }
+
+        private async Task<string> GetDiagnosticMessage(OracleConnection conn, string itemCode, int supplierId, string storeNo, string marketNo)
+        {
+            try
+            {
+                string sql = @"
+                    SELECT 
+                        (SELECT COUNT(*) FROM ARMYGEN.SYSTEMF WHERE SYS_MINOR = :itemCode) AS IS_EXIST_IN_SYSTEM,
+                        (SELECT COUNT(*) FROM ARMYINV.REQ_FOLLOW1 rf
+                         INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
+                         WHERE rf.RF1_STNO = :itemCode 
+                         AND mr.REQ_SUPPLIER = :supplierNo
+                         AND trunc(mr.REQ_ENDATE) >= trunc(SYSDATE)) AS IS_LINKED_TO_SUPPLIER,
+                        (SELECT COUNT(*) FROM COMMDIV.AGREEMENT_ITEMS ai
+                         INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                         WHERE ai.ITEM_CODE = :itemCode
+                         AND ag.AGRMNT_COMP_CODE = :supplierNo
+                         AND ag.STATUS = 1 
+                         AND trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE)) AS HAS_VALID_AGREEMENT,
+                        (SELECT COUNT(*) FROM COMMDIV.ITEMS_MARKET im
+                         WHERE im.MARKET_ID = :marketNo
+                         AND im.AGR_NO IN (
+                            SELECT ai.AGRMNT_NO 
+                            FROM COMMDIV.AGREEMENT_ITEMS ai
+                            INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                            WHERE ai.ITEM_CODE = :itemCode
+                            AND ag.AGRMNT_COMP_CODE = :supplierNo
+                            AND ag.STATUS = 1 
+                         )) AS IS_LINKED_TO_MARKET,
+                        (SELECT COUNT(*) FROM JEHADJ.MOH moh
+                         WHERE moh.SYS_MINOR = :itemCode
+                         AND trunc(moh.J_EXDATE) >= trunc(SYSDATE)
+                         AND moh.J_LINLKNO IN (
+                            SELECT ai.AGRMNT_NO 
+                            FROM COMMDIV.AGREEMENT_ITEMS ai
+                            INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                            WHERE ai.ITEM_CODE = :itemCode
+                            AND ag.AGRMNT_COMP_CODE = :supplierNo
+                         )) AS IS_VALID_IN_MOH,
+                        (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
+                         WHERE ms.MSS_STNO = :itemCode
+                         AND ms.MSS_STORE = :storeNo
+                         AND NVL(ms.MSS_CQTY, 0) > 0) AS HAS_STOCK_IN_STORE,
+                        (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
+                         WHERE ms.MSS_STNO = :itemCode
+                         AND ms.MSS_STORE = :storeNo
+                         AND TRIM(UPPER(ms.MSS_STOP)) = 'S') AS IS_STOPPED_FLAG
+                    FROM DUAL";
+
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    cmd.BindByName = true;
+                    cmd.Parameters.Add("itemCode", itemCode);
+                    cmd.Parameters.Add("supplierNo", supplierId);
+                    cmd.Parameters.Add("storeNo", storeNo);
+                    cmd.Parameters.Add("marketNo", marketNo);
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        if (await reader.ReadAsync())
+                        {
+                            bool isExistInSystem = Convert.ToInt32(reader["IS_EXIST_IN_SYSTEM"]) > 0;
+                            bool isLinkedToSupplier = Convert.ToInt32(reader["IS_LINKED_TO_SUPPLIER"]) > 0;
+                            bool hasValidAgreement = Convert.ToInt32(reader["HAS_VALID_AGREEMENT"]) > 0;
+                            bool isLinkedToMarket = Convert.ToInt32(reader["IS_LINKED_TO_MARKET"]) > 0;
+                            bool isValidInMoh = Convert.ToInt32(reader["IS_VALID_IN_MOH"]) > 0;
+                            bool hasStockInStore = Convert.ToInt32(reader["HAS_STOCK_IN_STORE"]) > 0;
+                            bool isStopped = Convert.ToInt32(reader["IS_STOPPED_FLAG"]) > 0;
+
+                            if (!isExistInSystem) return "المادة غير موجودة في النظام";
+                            if (!isLinkedToSupplier) return "المادة غير مربوطة بهذا المورد";
+                            if (!hasValidAgreement) return "لا يوجد اتفاقية سارية ومفعلة لهذه المادة";
+                            if (!isLinkedToMarket) return "غير معرفة على هذه السوق";
+                            if (!isValidInMoh) return "هذه المادة غير معاينة";
+                            if (isStopped) return "موقوفة";
+                            if (!hasStockInStore) return "لا يوجد رصيد لهذه المادة في المستودع المختار";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return "خطأ في التشخيص: " + ex.Message;
+            }
+
+            return "المادة غير متاحة لسبب غير معروف";
+        }
+
+        [HttpGet]
+        public async Task<JsonResult> DiagnoseItem(string itemCode, int supplierId, string storeNo, string marketNo)
+        {
+            if (string.IsNullOrEmpty(itemCode))
+            {
+                return Json(new { success = false, message = "يرجى إدخال رقم المادة" });
+            }
+
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    string message = await GetDiagnosticMessage(conn, itemCode, supplierId, storeNo, marketNo);
+                    return Json(new { success = true, message = message });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Error: " + ex.Message });
             }
         }
 

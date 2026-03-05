@@ -57,7 +57,7 @@ namespace MCE_Electronic_Orders.Services
         public async Task<List<ByDateViewModel>> GetByDateMatchAsync(DateTime toDate)
             => await _repository.GetByDateMatchAsync(toDate);
 
-        public async Task<(int type1, int type2Log, int type2Pos)> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate)
+        public async Task<int> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate)
             => await _repository.ExecuteAutoInjectAsync(enterDate, bookNo, bookDate, fromDate, toDate);
 
         public async Task<List<AutoInjectMarketReportModel>> GetAutoInjectMarketReportAsync(string monthYear, string bookNo)
