@@ -170,7 +170,7 @@ namespace MCE_Electronic_Orders
 
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(10); // مدة الجلسة 10 دقائق
+                options.IdleTimeout = TimeSpan.FromMinutes(30); // مدة الجلسة 10 دقائق
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
