@@ -734,6 +734,16 @@
                 const saveBtn = $(this);
                 saveBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
 
+                // ✅ فتح النافذة هنا قبل طلب الأجاكس بناءً على إجراء المستخدم المباشر
+                let popupBlocked = false;
+                const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+                if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
+                    popupBlocked = true;
+                } else {
+                    printWindow.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جاري التحميل...</title><style>body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial; background: #f5f5f5; }</style></head><body><h2>جاري حفظ وطباعة الوصل...</h2>');
+                    printWindow.document.close();
+                }
+
                 const receiptData = {
                     items: selectedItems,
                     supplierId: parseInt('@Model.SupplierId'),
@@ -755,14 +765,16 @@
                             const receiptParts = response.receiptNo.split('-');
                             const last6Digits = receiptParts[receiptParts.length - 1];
 
-                            printReceiptAfterSave(last6Digits, '@Model.MarketNo', '@Model.StoreNo', saveBtn);
+                            printReceiptAfterSave(last6Digits, '@Model.MarketNo', '@Model.StoreNo', saveBtn, printWindow, popupBlocked);
                         } else {
+                            if (!popupBlocked && printWindow) printWindow.close();
                             const errorMsg = response ? response.message : 'استجابة غير صحيحة من الخادم';
                             alert('فشل في حفظ الوصل: ' + errorMsg);
                             resetSaveButton(saveBtn);
                         }
                     },
                     error: function(xhr, status, error) {
+                        if (!popupBlocked && printWindow) printWindow.close();
                         let errorMessage = 'حدث خطأ أثناء حفظ الوصل';
                         if (status === 'timeout') {
                             errorMessage = 'انتهت مهلة الانتظار. يرجى المحاولة مرة أخرى';
@@ -775,7 +787,7 @@
         });
 
         // دالة طباعة الوصل بعد الحفظ
-        function printReceiptAfterSave(receiptNo, marketCode, storeNo, saveBtn) {
+        function printReceiptAfterSave(receiptNo, marketCode, storeNo, saveBtn, printWindow, popupBlocked) {
             $.ajax({
                 url: '/Supplier/PrintReceipt',
                 type: 'POST',
@@ -787,6 +799,7 @@
                 timeout: 20000,
                 success: function (html) {
                     if (!html || html.includes('خطأ') || html.includes('error') || html.includes('لم يتم العثور')) {
+                        if (!popupBlocked && printWindow) printWindow.close();
                         alert('تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء طباعة الوصل');
                         resetSaveButton(saveBtn);
                         setTimeout(() => {
@@ -796,14 +809,22 @@
                     }
 
                     try {
-                        const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-
-                        if (!printWindow) {
-                            throw new Error('تم حظر النافذة المنبثقة');
+                        if (popupBlocked) {
+                            // Try again when we have the html, but it might still be blocked
+                            const newWin = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
+                            if (newWin) {
+                                newWin.document.write(html);
+                                newWin.document.close();
+                            } else {
+                                alert('تم حفظ الوصل بنجاح، ولكن يرجى السماح بالنوافذ المنبثقة لطباعته.');
+                            }
+                        } else {
+                            if (printWindow) {
+                                printWindow.document.open();
+                                printWindow.document.write(html);
+                                printWindow.document.close();
+                            }
                         }
-
-                        printWindow.document.write(html);
-                        printWindow.document.close();
 
                         alert(`تم حفظ الوصل بنجاح!\nرقم الوصل: ${receiptNo}\nتم فتح نافذة الطباعة`);
 
@@ -821,6 +842,7 @@
                         }, 1000);
 
                     } catch (printError) {
+                        if (!popupBlocked && printWindow) printWindow.close();
                         alert('تم حفظ الوصل بنجاح ولكن حدث خطأ في فتح نافذة الطباعة');
                         resetSaveButton(saveBtn);
                         setTimeout(() => {
@@ -829,6 +851,7 @@
                     }
                 },
                 error: function (xhr, status, error) {
+                    if (!popupBlocked && printWindow) printWindow.close();
                     let errorMessage = 'تم حفظ الوصل بنجاح ولكن حدث خطأ أثناء الطباعة';
                     if (status === 'timeout') {
                         errorMessage = 'تم حفظ الوصل بنجاح ولكن انتهت مهلة انتظار الطباعة';

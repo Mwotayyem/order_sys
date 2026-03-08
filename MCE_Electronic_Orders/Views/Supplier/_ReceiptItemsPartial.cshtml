@@ -588,6 +588,39 @@ else
 
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري المعالجة...');
 
+                // ✅ فتح النافذة هنا قبل طلب الأجاكس لتجنب حظر النوافذ المنبثقة
+                let popupBlocked = false;
+                const printWindow = window.open('', 'printInvoice', 'width=900,height=700,scrollbars=yes,resizable=yes');
+
+                if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
+                    popupBlocked = true;
+                    showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة لطباعة الفاتورة', 'warning');
+                } else {
+                    printWindow.document.write(`
+                        <!DOCTYPE html>
+                        <html dir="rtl">
+                        <head>
+                            <meta charset="UTF-8">
+                            <title>جاري التحميل...</title>
+                            <style>
+                                body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; background: #f5f5f5; }
+                                .loader { text-align: center; }
+                                .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+                                @@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                                h2 { color: #333; margin: 10px 0; }
+                                p { color: #666; }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="loader">
+                                <div class="spinner"></div>
+                                <h2>جاري تجهيز وتحميل الفاتورة...</h2>
+                                <p>الرجاء الانتظار</p>
+                            </div>
+                    `);
+                    printWindow.document.close();
+                }
+
                 // جمع بيانات تواريخ الانتهاء
                 const expiryDates = {};
                 $('.expiryDateInput').each(function() {
@@ -610,11 +643,7 @@ else
                             showAlert(response.message, 'success');
 
                             if (response.printUrl) {
-                                const printWindow = window.open('', 'printInvoice', 'width=900,height=700,scrollbars=yes,resizable=yes');
-
-                                if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
-                                    showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة لطباعة الفاتورة', 'warning');
-
+                                if (popupBlocked) {
                                     setTimeout(function() {
                                         if (confirm('هل تريد فتح صفحة الطباعة في نافذة جديدة؟')) {
                                             window.location.href = response.printUrl;
@@ -623,50 +652,26 @@ else
                                         }
                                     }, 1000);
                                 } else {
-                                    printWindow.document.write(`
-                                        <!DOCTYPE html>
-                                        <html>
-                                        <head>
-                                            <meta charset="UTF-8">
-                                            <title>جاري التحميل...</title>
-                                            <style>
-                                                body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; background: #f5f5f5; }
-                                                .loader { text-align: center; }
-                                                .spinner { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 60px; height: 60px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
-                                                @@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-                                                h2 { color: #333; margin: 10px 0; }
-                                                p { color: #666; }
-                                            </style>
-                                        </head>
-                                        <body>
-                                            <div class="loader">
-                                                <div class="spinner"></div>
-                                                <h2>جاري تحميل الفاتورة...</h2>
-                                                <p>الرجاء الانتظار</p>
-                                            </div>
-                                        </body>
-                                        </html>
-                                    `);
-                                    printWindow.document.close();
-
-                                    setTimeout(function() {
-                                        printWindow.location.href = response.printUrl;
-                                    }, 500);
+                                    // توجيه النافذة التي فتحناها سابقاً
+                                    printWindow.location.href = response.printUrl;
 
                                     setTimeout(function() {
                                         location.reload();
                                     }, 3000);
                                 }
                             } else {
+                                if (!popupBlocked && printWindow) printWindow.close();
                                 setTimeout(function() {
                                     location.reload();
                                 }, 2000);
                             }
                         } else {
+                            if (!popupBlocked && printWindow) printWindow.close();
                             showAlert(response.message || 'حدث خطأ أثناء الحفظ', 'error');
                         }
                     },
                     error: function (xhr, status, error) {
+                        if (!popupBlocked && printWindow) printWindow.close();
                         let errorMsg = 'حدث خطأ أثناء حفظ الفاتورة';
 
                         if (xhr.responseJSON && xhr.responseJSON.message) {

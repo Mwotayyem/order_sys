@@ -372,6 +372,18 @@
 
             showLoading(true);
 
+            // ✅ Open window synchronously to avoid popup blocker
+            let popupBlocked = false;
+            const printWindow = window.open('', 'printInvoice', 'width=900,height=700,scrollbars=yes,resizable=yes');
+            
+            if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
+                popupBlocked = true;
+                showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة', 'warning');
+            } else {
+                printWindow.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جاري التحميل...</title><style>body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: Arial; background: #f5f5f5; }</style></head><body><h2>جاري تجهيز الفاتورة...</h2>');
+                printWindow.document.close();
+            }
+
             $.ajax({
                 url: '/Supplier/AdminDirectPrint',
                 method: 'POST',
@@ -381,15 +393,10 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        const printWindow = window.open(
-                            response.printUrl,
-                            'printInvoice',
-                            'width=900,height=700,scrollbars=yes,resizable=yes'
-                        );
-
-                        if (!printWindow || printWindow.closed || typeof printWindow.closed === 'undefined') {
-                            showAlert('⚠️ الرجاء السماح بفتح النوافذ المنبثقة', 'warning');
+                        if (popupBlocked) {
                             window.open(response.printUrl, '_blank');
+                        } else {
+                            printWindow.location.href = response.printUrl;
                         }
 
                         const newCount = currentPrintCount + 1;
@@ -399,10 +406,12 @@
                             searchInvoices();
                         }, 1000);
                     } else {
+                        if (!popupBlocked && printWindow) printWindow.close();
                         showAlert(response.message, 'error');
                     }
                 },
                 error: function(xhr) {
+                    if (!popupBlocked && printWindow) printWindow.close();
                     let errorMsg = 'حدث خطأ أثناء إنشاء رابط الطباعة';
                     if (xhr.responseJSON && xhr.responseJSON.message) {
                         errorMsg = xhr.responseJSON.message;
