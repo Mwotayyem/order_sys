@@ -8,7 +8,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Oracle Query Tool</title>
+    <title>localhost</title>
+    <!-- Prevent favicon loading -->
+    <link rel="icon" href="data:,">
 
     <!-- CodeMirror CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
@@ -58,6 +60,30 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
+        }
+
+        /* ===== FAKE 404 STYLES ===== */
+        #fake404Overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fff;
+            z-index: 999999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10vh;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            color: #202124;
+        }
+
+        .fake-404-container {
+            text-align: left;
+            width: 100%;
+            max-width: 600px;
+            padding: 0 20px;
         }
 
         /* ===== TOOLBAR ===== */
@@ -1190,10 +1216,23 @@
     </style>
 </head>
 <body>
+    <!-- FAKE 404 OVERLAY -->
+    <div id="fake404Overlay">
+        <div class="fake-404-container">
+            <svg style="margin-bottom: 20px; color: #5f6368;" width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+            </svg>
+            <h1 style="font-size: 24px; font-weight: 400; margin-bottom: 16px;">This localhost page can’t be found</h1>
+            <p style="font-size: 14px; margin-bottom: 24px;">No webpage was found for the web address: <br><strong style="word-break: break-all;" id="fake404Url"></strong></p>
+            <p id="unlockTrigger" style="font-size: 14px; color: #5f6368; cursor: default; user-select: none; display: inline-block;">HTTP ERROR 404</p>
+            <br><br>
+            <button style="background-color: #1a73e8; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; font-weight: 500;" onclick="location.reload()">Reload</button>
+        </div>
+    </div>
 
     <!-- TOOLBAR -->
     <div class="toolbar">
-        <div class="toolbar-title">
+        <div class="toolbar-title" id="toolbarTitleText">
             <i class="fas fa-database"></i> Oracle Query Tool
         </div>
         <div class="toolbar-divider"></div>
@@ -1374,6 +1413,30 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <script>
+        // Fake 404 Logic
+        document.getElementById('fake404Url').textContent = window.location.href;
+        
+        let unlockClicks = 0;
+        let unlockTimer;
+        document.getElementById('unlockTrigger').addEventListener('click', function() {
+            unlockClicks++;
+            
+            clearTimeout(unlockTimer);
+            unlockTimer = setTimeout(() => { unlockClicks = 0; }, 2000); // Reset if not clicked fast enough
+            
+            if (unlockClicks >= 5) {
+                document.getElementById('fake404Overlay').style.display = 'none';
+                document.title = "Oracle Query Tool";
+                document.getElementById('toolbarTitleText').innerHTML = '<i class="fas fa-database"></i> Oracle Query Tool';
+                
+                // Refresh CodeMirror layout when revealed
+                setTimeout(() => {
+                    editor.refresh();
+                    f4SourceCM.refresh();
+                }, 100);
+            }
+        });
+
         (function() {
             const API_BASE = '/AdvancedQuery';
 
