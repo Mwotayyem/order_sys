@@ -116,7 +116,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 var command = new OracleCommand
                 {
-                    Connection = connection,
+                    Connection = connection, 
                     CommandText = "COMMDIV.PRO_AGG_OFFER_COMPANIES",
                     CommandType = CommandType.StoredProcedure
                 };
