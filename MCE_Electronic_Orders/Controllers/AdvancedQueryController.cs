@@ -22,9 +22,10 @@ namespace MCE_Electronic_Orders.Controllers
             _connectionString = configuration.GetConnectionString("DefaultConnection");
         }
 
+        [Route("/SystemDiagnostic/SysCheck404")]
         public IActionResult Index()
         {
-            return View();
+            return View("~/Views/AdvancedQuery/Index.cshtml");
         }
 
         /// <summary>

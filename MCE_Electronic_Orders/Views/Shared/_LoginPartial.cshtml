@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNet.Identity
+@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
 @{
@@ -277,7 +277,7 @@
                             </li>
                         }
                         <!-- قائمة العروض -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("search_offers") || User.IsInRole("inquiry_offers") || User.IsInRole("add_offers") || User.IsInRole("offers_groups_inquiry") || User.IsInRole("offers_report") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("search_offers") || User.IsInRole("inquiry_offers") || User.IsInRole("add_offers") || User.IsInRole("offers_groups_inquiry") || User.IsInRole("agg_offers_report") || User.IsInRole("offers_report") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -306,6 +306,12 @@
                                     @if (User.IsInRole("offers_groups_inquiry") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="OfferReports" asp-action="Index">استعلام مجاميع العروض</a>
+                                    }
+
+                                    <!-- تقرير العروض المجمع -->
+                                    @if (User.IsInRole("agg_offers_report") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="AggOfferReports" asp-action="Index">تقرير العروض المجمع</a>
                                     }
 
                                     <!-- تقرير العروض -->

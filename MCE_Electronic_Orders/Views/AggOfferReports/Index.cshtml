@@ -1,0 +1,191 @@
+@model MCE_Electronic_Orders.Models.AggOfferReportViewModel
+
+@{
+    ViewData["Title"] = "تقرير العروض المجمع";
+}
+
+<div class="card card-custom">
+    <div class="card-header">
+        <h3 class="card-title">
+            <span class="card-label font-weight-bolder text-dark">تقرير العروض المجمع</span>
+        </h3>
+    </div>
+    <div class="card-body">
+        <form asp-action="Index" method="post" id="reportForm">
+            <div class="row form-group">
+                <div class="col-md-3">
+                    <label asp-for="FromDate" class="control-label"></label>
+                    <input asp-for="FromDate" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ToDate" class="control-label"></label>
+                    <input asp-for="ToDate" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label class="control-label">@Html.DisplayNameFor(m => m.ReportType)</label>
+                    <div class="radio-inline mt-2">
+                        <label class="radio radio-primary">
+                            <input type="radio" asp-for="ReportType" value="Company" />
+                            <span></span>
+                            حسب الشركات
+                        </label>
+                        <label class="radio radio-success">
+                            <input type="radio" asp-for="ReportType" value="Market" />
+                            <span></span>
+                            حسب الأسواق
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-2 mt-auto">
+                    <button type="submit" class="btn btn-primary btn-block font-weight-bold mb-2" formaction="@Url.Action("Index")">
+                        <i class="flaticon-search"></i> عرض التقرير
+                    </button>
+                    <button type="submit" class="btn btn-success btn-block font-weight-bold" formaction="@Url.Action("ExportToExcel")">
+                        <i class="fa fa-file-excel"></i> تصدير إكسل
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        @if (Model.MarketDetails != null && Model.MarketDetails.Any())
+        {
+            <div class="mt-8">
+                <h4>تفاصيل الأسواق</h4>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped custom-datatable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>رقم السوق</th>
+                                <th>اسم السوق</th>
+                                <th>رقم الشركة</th>
+                                <th>اسم الشركة</th>
+                                <th>قيمة المرتجع</th>
+                                <th>نسبة الشركة</th>
+                                <th>نسبة المؤسسة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var item in Model.MarketDetails)
+                            {
+                                <tr>
+                                    <td>@item.MARKET_NO</td>
+                                    <td>@item.MARKET_NAME</td>
+                                    <td>@item.COMPANY_NO</td>
+                                    <td>@item.COMP_NAME01</td>
+                                    <td>@item.Return_value.ToString("N2")</td>
+                                    <td>@item.Company_perce.ToString("N2")</td>
+                                    <td>@item.mce_perce.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="font-weight-bold bg-light">
+                                <td colspan="4" class="text-right">الإجمالي:</td>
+                                <td>@Model.MarketDetails.Sum(x => x.Return_value).ToString("N2")</td>
+                                <td>@Model.MarketDetails.Sum(x => x.Company_perce).ToString("N2")</td>
+                                <td>@Model.MarketDetails.Sum(x => x.mce_perce).ToString("N2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        }
+
+        @if (Model.CompanyAggregates != null && Model.CompanyAggregates.Any())
+        {
+            <div class="mt-8">
+                <h4>مبيعات الشركات</h4>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped custom-datatable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>رقم الشركة</th>
+                                <th>اسم الشركة</th>
+                                <th>قيمة المرتجع</th>
+                                <th>نسبة الشركة</th>
+                                <th>نسبة المؤسسة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var item in Model.CompanyAggregates)
+                            {
+                                <tr>
+                                    <td>@item.COMPANY_NO</td>
+                                    <td>@item.COMP_NAME01</td>
+                                    <td>@item.Return_value.ToString("N2")</td>
+                                    <td>@item.Company_perce.ToString("N2")</td>
+                                    <td>@item.mce_perce.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="font-weight-bold bg-light">
+                                <td colspan="2" class="text-right">الإجمالي:</td>
+                                <td>@Model.CompanyAggregates.Sum(x => x.Return_value).ToString("N2")</td>
+                                <td>@Model.CompanyAggregates.Sum(x => x.Company_perce).ToString("N2")</td>
+                                <td>@Model.CompanyAggregates.Sum(x => x.mce_perce).ToString("N2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        }
+
+        @if (Model.MarketAggregates != null && Model.MarketAggregates.Any())
+        {
+            <div class="mt-8">
+                <h4>مبيعات الأسواق</h4>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped custom-datatable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>رقم السوق</th>
+                                <th>اسم السوق</th>
+                                <th>قيمة المرتجع</th>
+                                <th>نسبة الشركة</th>
+                                <th>نسبة المؤسسة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach(var item in Model.MarketAggregates)
+                            {
+                                <tr>
+                                    <td>@item.MARKET_NO</td>
+                                    <td>@item.MARKET_NAME</td>
+                                    <td>@item.Return_value.ToString("N2")</td>
+                                    <td>@item.Company_perce.ToString("N2")</td>
+                                    <td>@item.mce_perce.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="font-weight-bold bg-light">
+                                <td colspan="2" class="text-right">الإجمالي:</td>
+                                <td>@Model.MarketAggregates.Sum(x => x.Return_value).ToString("N2")</td>
+                                <td>@Model.MarketAggregates.Sum(x => x.Company_perce).ToString("N2")</td>
+                                <td>@Model.MarketAggregates.Sum(x => x.mce_perce).ToString("N2")</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('.custom-datatable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.10.21/i18n/Arabic.json"
+                },
+                "pageLength": 50,
+                dom: 'Bfrtip',
+                buttons: [
+                    'copy', 'csv', 'excel', 'print'
+                ]
+            });
+        });
+    </script>
+}
