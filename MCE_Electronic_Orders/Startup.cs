@@ -113,7 +113,7 @@ namespace MCE_Electronic_Orders
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.Name = ".AspNetCore.Identity.Application";
-                options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
                 options.SlidingExpiration = true;
                 options.LoginPath = "/Account/Login"; // مسار تسجيل الدخول
                 options.AccessDeniedPath = "/Account/AccessDenied"; // مسار رفض الوصول
