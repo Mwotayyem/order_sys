@@ -40,8 +40,9 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             var query = request.Query.Trim();
-            // Remove trailing semicolons (Oracle doesn't accept them via ODP.NET)
-            if (query.EndsWith(";"))
+            // Remove trailing semicolons for single SQL statements, 
+            // but NOT for PL/SQL blocks (which must end with END;)
+            if (query.EndsWith(";") && !query.StartsWith("BEGIN", StringComparison.OrdinalIgnoreCase))
                 query = query.TrimEnd(';').Trim();
 
             try

@@ -1142,6 +1142,89 @@
                 opacity: 1;
             }
 
+        /* ===== CONTEXT MENU ===== */
+        .grid-context-menu {
+            position: fixed;
+            background: #2d2d3d;
+            border: 1px solid #444b6a;
+            border-radius: 6px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.5);
+            z-index: 10000;
+            min-width: 180px;
+            padding: 5px 0;
+            display: none;
+        }
+
+        .menu-item {
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            color: #a9b1d6;
+            font-size: 11px;
+            transition: all 0.1s;
+        }
+
+            .menu-item:hover {
+                background: #3d3d5d;
+                color: #fff;
+            }
+
+            .menu-item i {
+                width: 16px;
+                text-align: center;
+                color: #7aa2f7;
+            }
+
+            .menu-item.danger:hover {
+                background: #f7768e;
+                color: #fff;
+            }
+
+            .menu-item.danger:hover i {
+                color: #fff;
+            }
+
+        .menu-sep {
+            height: 1px;
+            background: #444b6a;
+            margin: 5px 0;
+        }
+
+        /* ===== IN-PLACE EDITING ===== */
+        .td-editing {
+            padding: 0 !important;
+            background: transparent !important;
+        }
+
+        .td-editor {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #7aa2f7 !important;
+            background: #1e1e2e !important;
+            color: #fff !important;
+            padding: 4px 10px;
+            font-family: inherit;
+            font-size: inherit;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .modified-cell {
+            background: rgba(224, 175, 104, 0.15) !important;
+        }
+
+        .pending-delete {
+            opacity: 0.5;
+            text-decoration: line-through;
+            background: rgba(247, 118, 142, 0.1) !important;
+        }
+        
+        .pending-insert {
+            border-left: 3px solid var(--accent-green) !important;
+        }
+
         /* F4 Source editor container */
         .f4-source-wrap {
             flex: 1;
@@ -1347,6 +1430,14 @@
     <!-- Copy toast notification -->
     <div class="f4-copy-toast" id="f4CopyToast">Copied!</div>
 
+    <!-- Grid Context Menu -->
+    <div id="gridContextMenu" class="grid-context-menu">
+        <div class="menu-item" onclick="duplicateCurrentRow()"><i class="fas fa-copy"></i> Duplicate Row</div>
+        <div class="menu-item" onclick="generateInsertFromRow()"><i class="fas fa-code"></i> Copy as INSERT SQL</div>
+        <div class="menu-sep"></div>
+        <div class="menu-item danger" onclick="deleteCurrentRow()"><i class="fas fa-trash-alt"></i> Delete Row</div>
+    </div>
+
     <!-- ============================================================
          F4 POPUP WINDOW  (Toad-style Object Inspector)
          ============================================================ -->
@@ -1469,6 +1560,20 @@
             let messages = [];
             let selectedTreeItem = null;
             let lastSelectedObject = null;
+            
+            // --- Transaction Buffer ---
+            let pendingChanges = {
+                updates: {}, // ROWID -> { table: "...", cols: { colName: val } }
+                deletes: {}, // ROWID -> table
+                inserts: []  // { schema, table, cols, vals }
+            };
+
+            function clearPendingChanges() {
+                pendingChanges = { updates: {}, deletes: {}, inserts: [] };
+                document.querySelectorAll('.modified-cell').forEach(td => td.classList.remove('modified-cell'));
+                document.querySelectorAll('.pending-delete').forEach(tr => tr.classList.remove('pending-delete'));
+                document.querySelectorAll('.pending-insert').forEach(tr => tr.remove());
+            }
 
             // =====================================================================
             //  F4 OBJECT INSPECTOR  (Toad-style popup)
@@ -1785,7 +1890,8 @@
 
                 pane.innerHTML = '<div class="message-panel"><span class="msg-info"><i class="fas fa-spinner fa-spin"></i> Loading data…</span></div>';
 
-                const query = `SELECT * FROM "${schema.toUpperCase()}"."${table.toUpperCase()}" WHERE ROWNUM <= 500`;
+                // Try to include ROWID for updates
+                const query = `SELECT t.ROWID as "ORACLE_ROWID", t.* FROM "${schema.toUpperCase()}"."${table.toUpperCase()}" t WHERE ROWNUM <= 500`;
                 try {
                     const d = await apiFetch(`${API_BASE}/ExecuteQuery`, 'POST', { query });
                     if (d.success && d.type === 'select') {
@@ -1926,14 +2032,20 @@
                 // Rebuild ONLY tbody
                 let html = '';
                 visRows.forEach((row, idx) => {
-                    html += `<tr onclick="f4SelectRow(this)"><td class="row-num">${idx+1}</td>`;
+                    const rowid = row['ORACLE_ROWID'] || '';
+                    const isDeleted = rowid && pendingChanges.deletes[rowid];
+                    
+                    html += `<tr onclick="f4SelectRow(this)" data-rowid="${rowid}" class="${isDeleted ? 'pending-delete' : ''}"><td class="row-num">${idx+1}</td>`;
                     columns.forEach(c => {
+                        if (c === 'ORACLE_ROWID') return; // Hide ROWID
                         const v = row[c];
+                        const isModified = rowid && pendingChanges.updates[rowid] && pendingChanges.updates[rowid].cols && pendingChanges.updates[rowid].cols.hasOwnProperty(c);
+
                         if (v === null || v === undefined) {
-                            html += `<td class="null-val">(null)</td>`;
+                            html += `<td class="null-val ${isModified ? 'modified-cell' : ''}">(null)</td>`;
                         } else {
                             const sv = escapeHtml(String(v));
-                            html += `<td onclick="f4CopyCell(this.dataset.v);event.stopPropagation()" data-v="${sv}" title="${sv}">${sv}</td>`;
+                            html += `<td class="${isModified ? 'modified-cell' : ''}" onclick="f4CopyCell(this.dataset.v);event.stopPropagation()" data-v="${sv}" title="${sv}">${sv}</td>`;
                         }
                     });
                     html += `</tr>`;
@@ -2012,6 +2124,163 @@
                 const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
                 const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
                 a.download = `${f4DataRaw.schema}_${f4DataRaw.table}.csv`; a.click();
+            };
+
+            // =====================================================================
+            //  GRID EDITING & CONTEXT MENU LOGIC
+            // =====================================================================
+            let contextRow = null; 
+            let contextTable = null;
+
+            // Handle Right Click for Context Menu
+            document.addEventListener('contextmenu', function(e) {
+                const tr = e.target.closest('tr');
+                const table = tr ? tr.closest('table') : null;
+                
+                if (tr && (table.id === 'f4DataTable' || table.id === 'resTable')) {
+                    e.preventDefault();
+                    contextRow = tr;
+                    contextTable = table;
+                    
+                    const menu = document.getElementById('gridContextMenu');
+                    menu.style.display = 'block';
+                    menu.style.left = e.clientX + 'px';
+                    menu.style.top = e.clientY + 'px';
+                } else {
+                    document.getElementById('gridContextMenu').style.display = 'none';
+                }
+            });
+
+            document.addEventListener('click', () => {
+                document.getElementById('gridContextMenu').style.display = 'none';
+            });
+
+            // Double Click to Edit
+            document.addEventListener('dblclick', function(e) {
+                const td = e.target.closest('td');
+                const tr = td ? td.closest('tr') : null;
+                const table = tr ? tr.closest('table') : null;
+
+                if (td && tr && table && (table.id === 'f4DataTable' || table.id === 'resTable')) {
+                    if (td.classList.contains('row-num') || td.classList.contains('null-val')) return;
+                    startEditing(td);
+                }
+            });
+
+            function startEditing(td) {
+                if (td.classList.contains('td-editing')) return;
+                
+                const originalVal = td.dataset.v || td.textContent;
+                td.classList.add('td-editing');
+                
+                const input = document.createElement('input');
+                input.className = 'td-editor';
+                input.value = originalVal;
+                
+                td.innerHTML = '';
+                td.appendChild(input);
+                input.focus();
+                
+                input.onblur = () => finishEditing(td, originalVal);
+                input.onkeydown = (e) => {
+                    if (e.key === 'Enter') input.blur();
+                    if (e.key === 'Escape') {
+                        td.textContent = originalVal;
+                        td.classList.remove('td-editing');
+                    }
+                };
+            }
+
+            async function finishEditing(td, originalVal) {
+                const newVal = td.querySelector('input').value;
+                td.classList.remove('td-editing');
+                
+                if (newVal === originalVal) {
+                    td.textContent = originalVal;
+                    return;
+                }
+
+                td.textContent = newVal;
+                td.dataset.v = newVal;
+
+                const tr = td.closest('tr');
+                const rowid = tr.dataset.rowid;
+                const table = tr.closest('table');
+                
+                if (!rowid) {
+                    addMessage('error', 'Cannot record edit: No ROWID found for this row. Re-run your query — ROWID will be added automatically.');
+                    switchTab('messages');
+                    setStatus('error', 'No ROWID — re-run query');
+                    return;
+                }
+
+                // Record in buffer
+                const colIndex = Array.from(tr.children).indexOf(td) - 1; // -1 for row-num
+                const columns = table.id === 'f4DataTable' ? f4DataRaw.columns : currentResults.columns;
+                const visibleColumns = columns.filter(c => c !== 'ORACLE_ROWID');
+                const colName = visibleColumns[colIndex];
+                
+                const tableRef = table.id === 'f4DataTable' ? `"${f4DataRaw.schema.toUpperCase()}"."${f4DataRaw.table.toUpperCase()}"` : window._lastQueryTable;
+
+                if (!pendingChanges.updates[rowid]) pendingChanges.updates[rowid] = { table: tableRef, cols: {} };
+                pendingChanges.updates[rowid].cols[colName] = newVal;
+                
+                td.classList.add('modified-cell');
+                setStatus('ok', `Buffered change for ${colName}`);
+            }
+
+            window.duplicateCurrentRow = function() {
+                if (!contextRow || !contextTable) return;
+                
+                const isF4 = contextTable.id === 'f4DataTable';
+                const cols = isF4 ? f4DataRaw.columns : currentResults.columns;
+                const rowData = {};
+                
+                const visibleCols = cols.filter(c => c !== 'ORACLE_ROWID');
+
+                Array.from(contextRow.children).forEach((td, i) => {
+                    if (i === 0) return; // skip row-num
+                    const colName = visibleCols[i-1];
+                    rowData[colName] = td.dataset.v || td.textContent;
+                });
+
+                const tableRef = isF4 ? `"${f4DataRaw.schema.toUpperCase()}"."${f4DataRaw.table.toUpperCase()}"` : window._lastQueryTable;
+
+                // Record in buffer
+                pendingChanges.inserts.push({ tableRef, cols: visibleCols, vals: rowData });
+
+                // Update UI (New row at top)
+                const tbody = contextTable.querySelector('tbody');
+                const newRow = contextRow.cloneNode(true);
+                newRow.classList.add('pending-insert');
+                newRow.dataset.rowid = ''; // New row has no ROWID yet
+                Array.from(newRow.children).forEach(td => td.classList.add('modified-cell'));
+                tbody.insertBefore(newRow, tbody.firstChild);
+
+                setStatus('ok', 'Row duplicated (Pending Commit)');
+            };
+
+            window.deleteCurrentRow = function() {
+                if (!contextRow || !contextTable) return;
+                const rowid = contextRow.dataset.rowid;
+                
+                if (!rowid) {
+                    if (contextRow.classList.contains('pending-insert')) {
+                        contextRow.remove();
+                    }
+                    return;
+                }
+
+                const tableRef = contextTable.id === 'f4DataTable' ? `"${f4DataRaw.schema.toUpperCase()}"."${f4DataRaw.table.toUpperCase()}"` : window._lastQueryTable;
+
+                if (pendingChanges.deletes[rowid]) {
+                    delete pendingChanges.deletes[rowid];
+                    contextRow.classList.remove('pending-delete');
+                } else {
+                    pendingChanges.deletes[rowid] = tableRef;
+                    contextRow.classList.add('pending-delete');
+                }
+                setStatus('ok', 'Delete buffered (Pending Commit)');
             };
 
             // ---- Simple grid renderer for indexes/constraints (no filter needed) ----
@@ -2222,9 +2491,39 @@
             // =====================================================================
             //  Execute Query (unchanged logic, editor never touched by F4)
             // =====================================================================
+            function injectRowid(sql) {
+                // Auto-inject ROWID for simple SELECT queries to enable grid editing
+                const trimmed = sql.trim();
+                // Match: SELECT ... FROM schema.table or SELECT ... FROM table
+                const m = trimmed.match(/^SELECT\s+(.*?)\s+FROM\s+((?:["']?[A-Z0-9_$]+["']?\.)?["']?[A-Z0-9_$]+["']?)(.*)$/is);
+                if (!m) return sql;
+                
+                const selectPart = m[1].trim();
+                const tablePart = m[2].trim();
+                const rest = m[3]; // WHERE, ORDER BY, etc.
+                
+                // Don't inject if ROWID is already selected
+                if (/ROWID/i.test(selectPart)) return sql;
+                
+                // Only inject for simple queries (no JOINs, subqueries, UNIONs)
+                if (/\bJOIN\b|\bUNION\b|\(\s*SELECT/i.test(rest)) return sql;
+                
+                if (selectPart === '*') {
+                    // SELECT * FROM table → SELECT ROWID AS ORACLE_ROWID, t.* FROM table t
+                    return `SELECT ROWID AS ORACLE_ROWID, t.* FROM ${tablePart} t${rest}`;
+                } else {
+                    // SELECT col1, col2 FROM table → SELECT ROWID AS ORACLE_ROWID, col1, col2 FROM table
+                    return `SELECT ROWID AS ORACLE_ROWID, ${selectPart} FROM ${tablePart}${rest}`;
+                }
+            }
+
             function executeQuery() {
-                const query = editor.getSelection() || editor.getValue();
+                let query = editor.getSelection() || editor.getValue();
                 if (!query.trim()) return;
+
+                // Auto-inject ROWID for editable grid
+                const isSelect = /^\s*(SELECT|WITH)\s+/i.test(query.trim());
+                if (isSelect) query = injectRowid(query);
 
                 setStatus('running', 'Executing...');
                 document.getElementById('loadingOverlay').classList.add('active');
@@ -2246,6 +2545,26 @@
                             currentResults = data;
                             showResultsGrid(data);
                             addMessage('success', `Query executed successfully. ${data.rowCount} row(s) returned${data.truncated ? ' (truncated at 20000)' : ''} in ${elapsed}s`);
+                            
+                            // Try to extract table name for later updates
+                            function parseTableName(sql) {
+                                // Improved regex to handle quoted/unquoted and schema
+                                const fromMatch = sql.match(/FROM\s+((?:["'][^"']+["']|[A-Z0-9_$]+)(?:\.(?:["'][^"']+["']|[A-Z0-9_$]+))?)/i);
+                                if (!fromMatch) return null;
+                                
+                                const parts = fromMatch[1].split('.');
+                                const formatted = parts.map(p => {
+                                    p = p.trim();
+                                    if (p.startsWith('"') || p.startsWith("'")) {
+                                        return p.replace(/['']/g, '"'); // Normalize quotes
+                                    }
+                                    return `"${p.toUpperCase()}"`; // Oracle defaults to uppercase
+                                });
+                                return formatted.join('.');
+                            }
+
+                            window._lastQueryTable = parseTableName(query);
+
                             document.getElementById('rowCountInfo').textContent = `Rows: ${data.rowCount}${data.truncated ? '+' : ''}`;
                             switchTab('results');
                         } else {
@@ -2310,6 +2629,7 @@
                 let html = '<table class="results-table" id="resTable"><thead><tr>';
                 html += '<th class="row-num">#</th>';
                 data.columns.forEach((col) => {
+                    if (col === 'ORACLE_ROWID') return; // Hide ROWID column
                     const sortClass = sortState.col === col ? (sortState.asc ? 'sort-asc' : 'sort-desc') : '';
                     const filterActive = columnFilters[col] ? 'active' : '';
                     html += `<th class="${sortClass}" style="position:relative">
@@ -2322,10 +2642,20 @@
                 });
                 html += '</tr></thead><tbody>';
                 rows.forEach((row, idx) => {
-                    html += `<tr><td class="row-num">${idx + 1}</td>`;
+                    const rowid = row['ORACLE_ROWID'] || row['ROWID'] || '';
+                    const isDeleted = rowid && pendingChanges.deletes[rowid];
+
+                    html += `<tr data-rowid="${rowid}" class="${isDeleted ? 'pending-delete' : ''}"><td class="row-num">${idx + 1}</td>`;
                     data.columns.forEach(col => {
+                        if (col === 'ORACLE_ROWID') return;
                         const val = row[col];
-                        html += val === null || val === undefined ? '<td class="null-value">(null)</td>' : `<td>${escapeHtml(String(val))}</td>`;
+                        const isModified = rowid && pendingChanges.updates[rowid] && pendingChanges.updates[rowid].cols && pendingChanges.updates[rowid].cols.hasOwnProperty(col);
+                        
+                        if (val === null || val === undefined) {
+                            html += `<td class="null-value ${isModified ? 'modified-cell' : ''}">(null)</td>`;
+                        } else {
+                            html += `<td class="${isModified ? 'modified-cell' : ''}">${escapeHtml(String(val))}</td>`;
+                        }
                     });
                     html += '</tr>';
                 });
@@ -2420,13 +2750,90 @@
                 XLSX.utils.book_append_sheet(wb, ws, 'Results');
                 XLSX.writeFile(wb, 'query_results.xlsx');
             });
-            document.getElementById('btnCommit').addEventListener('click', () => {
-                fetch(`${API_BASE}/ExecuteQuery`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:'COMMIT'}) })
-                    .then(r=>r.json()).then(d => { addMessage(d.success?'success':'error', d.success?'COMMIT successful.':d.error); switchTab('messages'); });
+            document.getElementById('btnCommit').addEventListener('click', async () => {
+                const hasUpdates = Object.keys(pendingChanges.updates).length > 0;
+                const hasDeletes = Object.keys(pendingChanges.deletes).length > 0;
+                const hasInserts = pendingChanges.inserts.length > 0;
+
+                if (!hasUpdates && !hasDeletes && !hasInserts) {
+                    // Normal standalone commit
+                    fetch(`${API_BASE}/ExecuteQuery`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:'COMMIT'}) })
+                        .then(r=>r.json()).then(d => { 
+                            addMessage(d.success?'success':'error', d.success?'COMMIT successful.':d.error); 
+                            setStatus(d.success?'ok':'error', d.success?'Ready':'COMMIT failed');
+                            switchTab('messages'); 
+                        });
+                    return;
+                }
+
+                // Generate PL/SQL Block
+                let sql = "BEGIN\n";
+                
+                function escapeSqlVal(val) {
+                    if (val === null || val === undefined || val === '(null)') return 'NULL';
+                    return `'${String(val).replace(/'/g, "''")}'`;
+                }
+
+                // Process Updates
+                for (const [rowid, data] of Object.entries(pendingChanges.updates)) {
+                    if (pendingChanges.deletes[rowid]) continue; 
+                    
+                    const setClause = Object.entries(data.cols).map(([col, val]) => {
+                        return `"${col}" = ${escapeSqlVal(val)}`;
+                    }).join(', ');
+                    
+                    if (data.table) {
+                        sql += `  UPDATE ${data.table} SET ${setClause} WHERE ROWID = '${rowid}';\n`;
+                    }
+                }
+
+                // Process Deletes
+                for (const [rowid, table] of Object.entries(pendingChanges.deletes)) {
+                    if (table) {
+                        sql += `  DELETE FROM ${table} WHERE ROWID = '${rowid}';\n`;
+                    }
+                }
+
+                // Process Inserts
+                pendingChanges.inserts.forEach(ins => {
+                    const colList = ins.cols.map(c => `"${c}"`).join(', ');
+                    const valList = ins.cols.map(c => escapeSqlVal(ins.vals[c])).join(', ');
+                    sql += `  INSERT INTO ${ins.tableRef} (${colList}) VALUES (${valList});\n`;
+                });
+
+                sql += "  COMMIT;\nEND;";
+
+                console.log('Generated PL/SQL:', sql);
+                addMessage('info', 'Generated SQL:\n' + sql);
+                setStatus('running', 'Committing changes...');
+                const res = await apiFetch(`${API_BASE}/ExecuteQuery`, 'POST', { query: sql });
+                if (res.success) {
+                    addMessage('success', 'Changes committed successfully.');
+                    clearPendingChanges();
+                    setStatus('ok', 'Ready');
+                } else {
+                    addMessage('error', 'Commit failed: ' + res.error);
+                    setStatus('error', 'Commit failed');
+                    switchTab('messages');
+                }
             });
+
             document.getElementById('btnRollback').addEventListener('click', () => {
+                if (Object.keys(pendingChanges.updates).length > 0 || Object.keys(pendingChanges.deletes).length > 0 || pendingChanges.inserts.length > 0) {
+                    if (!confirm('Discard all pending changes?')) return;
+                }
+                
+                clearPendingChanges();
+                
+                // Refresh grid to remove highlight/revert vals
+                if (f4ActiveTab === 'data') f4RefreshDataTbody();
+                else if (activeTab === 'results' && currentResults) showResultsGrid(currentResults);
+
                 fetch(`${API_BASE}/ExecuteQuery`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:'ROLLBACK'}) })
-                    .then(r=>r.json()).then(d => { addMessage(d.success?'success':'error', d.success?'ROLLBACK successful.':d.error); switchTab('messages'); });
+                    .then(r=>r.json()).then(d => { 
+                        addMessage(d.success?'success':'error', d.success?'ROLLBACK successful.':d.error); 
+                        switchTab('messages'); 
+                    });
             });
 
             // ===== New Editor Tab =====
@@ -2595,8 +3002,19 @@
                 item.dataset.schema = schema; item.dataset.objectName = tableName; item.dataset.objectType = type;
                 const iconClass = type==='VIEW'?'icon-view':'icon-table';
                 const faIcon = type==='VIEW'?'fa-eye':'fa-table';
-                item.innerHTML = `<span class="arrow">▶</span><span class="icon ${iconClass}"><i class="fas ${faIcon}"></i></span><span>${tableName}</span>`;
+                item.innerHTML = `<span class="arrow">▶</span><span class="icon ${iconClass}"><i class="fas ${faIcon}"></i></span><span class="tree-obj-name">${tableName}</span><span class="copy-btn" title="Copy name"><i class="fas fa-copy"></i></span>`;
                 const children = document.createElement('div'); children.className = 'tree-children';
+                
+                // Copy table name on click of copy button
+                item.querySelector('.copy-btn').addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    navigator.clipboard.writeText(tableName);
+                    // Brief visual feedback
+                    const btn = this;
+                    btn.style.color = 'var(--accent-green)';
+                    setTimeout(() => btn.style.color = '', 800);
+                });
+                
                 item.addEventListener('click', function() {
                     selectTreeItem(this);
                     lastSelectedObject = { schema, name: tableName, type };

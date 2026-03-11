@@ -113,7 +113,7 @@ namespace MCE_Electronic_Orders
             services.ConfigureApplicationCookie(options =>
             {
                 options.Cookie.Name = ".AspNetCore.Identity.Application";
-                options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
                 options.SlidingExpiration = true;
                 options.LoginPath = "/Account/Login"; // مسار تسجيل الدخول
                 options.AccessDeniedPath = "/Account/AccessDenied"; // مسار رفض الوصول
@@ -170,7 +170,7 @@ namespace MCE_Electronic_Orders
 
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(10); // مدة الجلسة 10 دقائق
+                options.IdleTimeout = TimeSpan.FromMinutes(30); // مدة الجلسة 30 دقيقة
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
             });
