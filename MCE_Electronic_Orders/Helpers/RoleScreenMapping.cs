@@ -29,6 +29,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "inquiry_offers", "استعلام عن العروض" },
                 { "add_offers", "إضافة العروض" },
                 { "offers_groups_inquiry", "استعلام مجاميع العروض" },
+                { "agg_offers_report", "تقرير العروض المجمع" },
                 { "offers_report", "تقرير العروض" },
 
                 // المستودعات
