@@ -1602,16 +1602,19 @@ SELECT rd.ITEM_CODE,
        NVL(rd.ITEM_QTY, 0)  AS REQUESTED_QTY,
        NVL(ms.MSS_QTY, 0)   AS AVAILABLE_QTY
 FROM BRANCHES.RECIPTS_DTL rd
+INNER JOIN BRANCHES.RECIPTS_MASTER rm
+        ON rm.RECIPT_NO = rd.RECIPT_NO
 LEFT JOIN ARMYINV.MASTER_STORE ms
        ON ms.MSS_STNO  = rd.ITEM_CODE
-      AND ms.MSS_STORE = :p_store_no
+      AND ms.MSS_STORE = rm.STORE
+      AND ms.MSS_EXDATE = rd.MSS_EXDATE
 WHERE rd.RECIPT_NO = :p_receipt_no
-  AND NVL(rd.ITEM_QTY, 0) > NVL(ms.MSS_QTY, 0)";
+  AND NVL(rd.ITEM_QTY, 0) < NVL(ms.MSS_QTY, 0)";
 
                     using (var qtyCmd = new OracleCommand(qtyCheckQuery, conn))
                     {
-                        qtyCmd.Parameters.Add("p_store_no",   OracleDbType.Varchar2).Value = storeNo;
                         qtyCmd.Parameters.Add("p_receipt_no", OracleDbType.Varchar2).Value = receiptNo;
+
 
                         var qtyErrors = new List<string>();
                         using (var qtyReader = await qtyCmd.ExecuteReaderAsync())
