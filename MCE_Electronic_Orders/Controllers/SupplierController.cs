@@ -1595,7 +1595,50 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         }
                     }
                     // ============================================
-                    // 5. استدعاء البروسيجر
+                    // 5. فحص توفر الكميات قبل الصرف
+                    // ============================================
+                    string qtyCheckQuery = @"
+SELECT rd.ITEM_CODE,
+       NVL(rd.ITEM_QTY, 0)  AS REQUESTED_QTY,
+       NVL(ms.MSS_QTY, 0)   AS AVAILABLE_QTY
+FROM BRANCHES.RECIPTS_DTL rd
+LEFT JOIN ARMYINV.MASTER_STORE ms
+       ON ms.MSS_STNO  = rd.ITEM_CODE
+      AND ms.MSS_STORE = :p_store_no
+WHERE rd.RECIPT_NO = :p_receipt_no
+  AND NVL(rd.ITEM_QTY, 0) > NVL(ms.MSS_QTY, 0)";
+
+                    using (var qtyCmd = new OracleCommand(qtyCheckQuery, conn))
+                    {
+                        qtyCmd.Parameters.Add("p_store_no",   OracleDbType.Varchar2).Value = storeNo;
+                        qtyCmd.Parameters.Add("p_receipt_no", OracleDbType.Varchar2).Value = receiptNo;
+
+                        var qtyErrors = new List<string>();
+                        using (var qtyReader = await qtyCmd.ExecuteReaderAsync())
+                        {
+                            while (await qtyReader.ReadAsync())
+                            {
+                                string itemCode     = qtyReader["ITEM_CODE"]?.ToString() ?? "";
+                                decimal requested   = Convert.ToDecimal(qtyReader["REQUESTED_QTY"]);
+                                decimal available   = Convert.ToDecimal(qtyReader["AVAILABLE_QTY"]);
+                                qtyErrors.Add(
+                                    $"• المادة ({itemCode}): الكمية المطلوبة {requested} | الكمية المتوفرة {available}");
+                            }
+                        }
+
+                        if (qtyErrors.Count > 0)
+                        {
+                            return Json(new
+                            {
+                                success = false,
+                                message = "⚠️ لا يمكن تحويل الوصل، الكمية المراد صرفها غير متوفرة في المستودع:\n"
+                                          + string.Join("\n", qtyErrors)
+                            });
+                        }
+                    }
+
+                    // ============================================
+                    // 6. استدعاء البروسيجر
                     // ============================================
                     using (var cmd = new OracleCommand("SP_SAVE_AND_CONVERT_RECEIPT", conn))
                     {
@@ -1630,6 +1673,8 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         string message = pMessage.Value?.ToString() ?? "";
                         string voucher = pVoucher.Value?.ToString() ?? "";
                         string ser = pSer.Value?.ToString() ?? "";
+
+
 
                         if (success == 1)
                         {
