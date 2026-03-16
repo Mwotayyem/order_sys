@@ -381,105 +381,81 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> ExportToExcel(OfferItemSalesAnalysisSearchModel searchModel)
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
-            
-            var results = await FetchDataFromSp(searchModel);
-            
-            if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
-            {
-                results = results.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
-            }
 
-            // Apply multi-select company filter
+            var results = await FetchDataFromSp(searchModel);
+
+            if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
+                results = results.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+
             if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
-            {
                 results = results.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
-            }
 
             try
             {
-                 using (var workbook = new ClosedXML.Excel.XLWorkbook())
+                // ✅ CSV streaming — لا يُحمَّل شيء في الذاكرة دفعة واحدة
+                var fileName = $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.csv";
+
+                // UTF-8 BOM حتى يفتحه Excel بشكل صحيح
+                var bom = new byte[] { 0xEF, 0xBB, 0xBF };
+
+                Response.ContentType = "text/csv; charset=utf-8";
+                Response.Headers["Content-Disposition"] = $"attachment; filename=\"{fileName}\"";
+                Response.Headers["Cache-Control"] = "no-cache";
+                Response.Cookies.Append("OfferItemSalesDownloadToken", "done",
+                    new Microsoft.AspNetCore.Http.CookieOptions { HttpOnly = false, Path = "/" });
+
+                await Response.Body.WriteAsync(bom, 0, bom.Length);
+
+                using (var writer = new System.IO.StreamWriter(Response.Body,
+                    new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                    bufferSize: 65536,
+                    leaveOpen: true))
                 {
-                    var worksheet = workbook.Worksheets.Add("تحليل الأصناف");
-                    worksheet.RightToLeft = true;
+                    // ترويسة
+                    await writer.WriteLineAsync(
+                        "السوق,رقم العرض,وصف العرض,رقم المادة,اسم المادة,السعر,الشركة," +
+                        "الكمية,المرتجع,حصة الشركة,حصة المؤسسة,بداية العرض,نهاية العرض");
 
-                    // Header Style
-                    var headerRow = worksheet.Row(1);
-                    headerRow.Style.Font.Bold = true;
-                    headerRow.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#17a2b8");
-                    headerRow.Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
-                    headerRow.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
-
-                    int col = 1;
-                    worksheet.Cell(1, col++).Value = "السوق";
-                    worksheet.Cell(1, col++).Value = "رقم العرض";
-                    worksheet.Cell(1, col++).Value = "وصف العرض";
-                    worksheet.Cell(1, col++).Value = "رقم المادة";
-                    worksheet.Cell(1, col++).Value = "اسم المادة";
-                    worksheet.Cell(1, col++).Value = "السعر";
-                    worksheet.Cell(1, col++).Value = "الشركة";
-                    worksheet.Cell(1, col++).Value = "الكمية";
-                    worksheet.Cell(1, col++).Value = "المرتجع";
-                    worksheet.Cell(1, col++).Value = "حصة الشركة";
-                    worksheet.Cell(1, col++).Value = "حصة المؤسسة";
-                    worksheet.Cell(1, col++).Value = "بداية العرض";
-                    worksheet.Cell(1, col++).Value = "نهاية العرض";
-
-                    int rowIdx = 2;
                     foreach (var item in results)
                     {
-                        col = 1;
-                        worksheet.Cell(rowIdx, col++).Value = item.MarketName;
-                        worksheet.Cell(rowIdx, col++).Value = item.OfferId;
-                        worksheet.Cell(rowIdx, col++).Value = item.OfferDesc;
-                        worksheet.Cell(rowIdx, col++).Value = item.ItemNo ?? "-";
-                        worksheet.Cell(rowIdx, col++).Value = item.ItemName;
-                        worksheet.Cell(rowIdx, col++).Value = item.OfferPrice;
-                        worksheet.Cell(rowIdx, col++).Value = item.CompanyName;
-                        worksheet.Cell(rowIdx, col++).Value = item.Quantity;
-                        worksheet.Cell(rowIdx, col++).Value = item.ReturnValue;
-                        worksheet.Cell(rowIdx, col++).Value = item.CompanyShare;
-                        worksheet.Cell(rowIdx, col++).Value = item.MceShare;
-                        worksheet.Cell(rowIdx, col++).Value = item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-";
-                        worksheet.Cell(rowIdx, col++).Value = item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-";
-
-                        if (rowIdx % 2 == 0)
-                            worksheet.Row(rowIdx).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#f8f9fa");
-
-                        rowIdx++;
+                        var line = string.Join(",", new[]
+                        {
+                            CsvEscape(item.MarketName),
+                            CsvEscape(item.OfferId.ToString()),
+                            CsvEscape(item.OfferDesc),
+                            CsvEscape(item.ItemNo ?? "-"),
+                            CsvEscape(item.ItemName),
+                            CsvEscape(item.OfferPrice.ToString("F2")),
+                            CsvEscape(item.CompanyName),
+                            CsvEscape(item.Quantity.ToString("F2")),
+                            CsvEscape(item.ReturnValue.ToString("F2")),
+                            CsvEscape(item.CompanyShare.ToString("F2")),
+                            CsvEscape(item.MceShare.ToString("F2")),
+                            CsvEscape(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-"),
+                            CsvEscape(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
+                        });
+                        await writer.WriteLineAsync(line);
                     }
 
-                    // Adjust column widths manually to avoid System.Drawing.Common issues
-                    worksheet.Column(1).Width = 20; // السوق
-                    worksheet.Column(2).Width = 12; // رقم العرض
-                    worksheet.Column(3).Width = 30; // وصف العرض
-                    worksheet.Column(4).Width = 15; // رقم المادة
-                    worksheet.Column(5).Width = 35; // اسم المادة
-                    worksheet.Column(6).Width = 10; // السعر
-                    worksheet.Column(7).Width = 25; // الشركة
-                    worksheet.Column(8).Width = 12; // الكمية
-                    worksheet.Column(9).Width = 15; // المرتجع
-                    worksheet.Column(10).Width = 15; // حصة الشركة
-                    worksheet.Column(11).Width = 15; // حصة المؤسسة
-                    worksheet.Column(12).Width = 15; // بداية
-                    worksheet.Column(13).Width = 15; // نهاية
-
-                    using (var stream = new System.IO.MemoryStream())
-                    {
-                        workbook.SaveAs(stream);
-                        var content = stream.ToArray();
-
-                        // Set a cookie to signal the client that the download has started/finished
-                        Response.Cookies.Append("OfferItemSalesDownloadToken", "done", new Microsoft.AspNetCore.Http.CookieOptions() { HttpOnly = false, Path = "/" });
-
-                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.xlsx");
-                    }
+                    await writer.FlushAsync();
                 }
+
+                return new EmptyResult();
             }
-             catch (Exception ex)
+            catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting to excel");
+                _logger.LogError(ex, "Error exporting to CSV");
                 return StatusCode(500, ex.Message);
             }
+        }
+
+        private static string CsvEscape(string value)
+        {
+            if (value == null) return "";
+            // إذا احتوت على فاصلة أو علامة اقتباس أو سطر جديد → يُلفّ بعلامات اقتباس
+            if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
+                return "\"" + value.Replace("\"", "\"\"") + "\"";
+            return value;
         }
     }
 }
