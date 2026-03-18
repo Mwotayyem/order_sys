@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -383,7 +383,8 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             ItemCode = c.ItemCode,
                             Barcode = c.Barcode,
-                            AgrmntEndDate = c.AgrmntEndDate
+                            AgrmntEndDate = c.AgrmntEndDate,
+                            CompName = c.CompName
                         })
                         .ToList();
 

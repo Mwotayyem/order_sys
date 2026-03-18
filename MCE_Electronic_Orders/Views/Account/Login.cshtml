@@ -1,10 +1,10 @@
-﻿@model Login
+@model Login
 @{
     ViewData["Title"] = "تسجيل الدخول";
     ViewData["BodyClass"] = "login-page";
 }
-<link href="~/css/Login/style.css" rel="stylesheet" />
-<link href="~/css/Login/login-background.css" rel="stylesheet" />
+<link href="~/css/Login/style.css?v=1.1" rel="stylesheet" />
+<link href="~/css/Login/login-background.css?v=1.1" rel="stylesheet" />
 
 
 @*<h1 class="bg-info text-white">Login</h1>*@
@@ -14,13 +14,10 @@
     <section class="sign-in">
         <div class="container">
             <div class="signin-content">
-                <div class="signin-image">
-                    <figure><img src="~/img/newmce.png" alt="sing up image"></figure>
-@*                     <a href="~/Admin/Create" class="~/img/newmce.png">انشاء يشيشسيحساب جديد</a>
- *@
-                </div>
-
                 <div class="signin-form">
+                    <div class="login-logo">
+                        <img src="~/img/newmce.png?v=1.1" alt="MCE Logo" />
+                    </div>
                     <h2 class="form-title">تسجيل الدخول </h2>
                     <form asp-action="Login" method="post" class="register-form" id="register-form">
                         <input type="hidden" asp-for="ReturnUrl" />
@@ -44,7 +41,7 @@
                                 <label style="display: contents;">تــــذكرنـــي</label>
                             </div>
                             <div class="form-group">
-                                <a href="~/Account/ForgotPassword" class="images/newmce.png">نسيت كلمة السر  </a>
+                                <a href="~/Account/ForgotPassword">نسيت كلمة السر  </a>
                             </div>
 
                             <div class="form-group form-button">
@@ -56,7 +53,6 @@
                         </div>
                     </form>
                 </div>
-
             </div>
         </div>
     </section>

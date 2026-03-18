@@ -1,34 +1,16 @@
 /* Login page background styles */
-/* 
-   للتحكم بدرجة الطبقة البيضاء:
-   - غيّر قيمة --body-overlay-opacity للخلفية الرئيسية (من 0 إلى 1)
-   - غيّر قيمة --container-overlay-opacity للـ container (من 0 إلى 1)
-   - 0 = بدون طبقة بيضاء (الصورة واضحة تماماً)
-   - 0.3 = طبقة بيضاء خفيفة (30%)
-   - 0.5 = طبقة بيضاء متوسطة (50%)
-   - 1 = طبقة بيضاء كاملة (الصورة مخفية تماماً)
-*/
 body.login-page {
-    --body-overlay-opacity: 0.1;
-    /* درجة الطبقة البيضاء للخلفية الرئيسية */
-    --container-overlay-opacity: 0.5;
-    /* درجة الطبقة البيضاء للـ container */
-
     font-size: 13px;
     line-height: 1.8;
-    color: #222;
+    color: #fff;
     font-weight: 400;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     /* Full-page background image */
-    background-image:
-        linear-gradient(to bottom,
-            rgba(255, 255, 255, var(--body-overlay-opacity)),
-            rgba(255, 255, 255, var(--body-overlay-opacity))),
-        url('../../img/MCE_new.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('../../images/Gemini_Generated_Image_b9no9pb9no9pb9no2.png') !important;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
     min-height: 100vh;
 }
 
@@ -37,12 +19,7 @@ body.login-page .main {
 }
 
 body.login-page .container {
-    background-image:
-        linear-gradient(to bottom,
-            rgba(255, 255, 255, var(--container-overlay-opacity)),
-            rgba(255, 255, 255, var(--container-overlay-opacity))),
-        url('../../img/MCE_new.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    background: transparent;
+    background-image: none;
+    box-shadow: none;
 }
