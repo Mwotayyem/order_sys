@@ -1,0 +1,537 @@
+@{
+    Layout = null; // نستخدم تصميم مخصص بالكامل بدون Layout الأساسي حسب الكود المرفق
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عارض ملفات العقود</title>
+<script src="~/js/xlsx.full.min.js"></script>
+<link href="~/css/contract-fonts.css" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e1a;
+    --bg-card: #0f1628;
+    --bg-glass: rgba(255,255,255,0.04);
+    --bg-glass-hover: rgba(255,255,255,0.07);
+    --accent: #00d4ff;
+    --accent-2: #7b5ea7;
+    --gold: #f5c518;
+    --success: #00e676;
+    --error: #ff5252;
+    --text-primary: #e8eaf0;
+    --text-secondary: #8892a4;
+    --text-muted: #4a5568;
+    --border: rgba(255,255,255,0.08);
+    --border-accent: rgba(0,212,255,0.3);
+    --shadow-lg: 0 25px 50px rgba(0,0,0,0.5);
+    --shadow-glow: 0 0 40px rgba(0,212,255,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 60% at 80% 80%, rgba(123,94,167,0.08) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none; z-index: 0;
+  }
+  .container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 30px 24px; }
+
+  /* HEADER */
+  .page-header { text-align: center; margin-bottom: 48px; animation: fadeDown 0.8s ease; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,212,255,0.1); border: 1px solid var(--border-accent);
+    color: var(--accent); padding: 6px 18px; border-radius: 50px;
+    font-size: 13px; font-weight: 600; margin-bottom: 20px; letter-spacing: 1px;
+  }
+  .page-header h1 {
+    font-family: 'Tajawal', sans-serif;
+    font-size: clamp(28px, 5vw, 52px); font-weight: 900;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent-2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    line-height: 1.2; margin-bottom: 12px;
+  }
+  .page-header p { color: var(--text-secondary); font-size: 15px; max-width: 500px; margin: 0 auto; }
+
+  /* UPLOAD */
+  .upload-section { margin-bottom: 36px; animation: fadeUp 0.8s ease 0.2s both; }
+  .upload-zone {
+    border: 2px dashed var(--border-accent); border-radius: var(--radius);
+    padding: 56px 40px; text-align: center; cursor: pointer;
+    transition: all 0.3s ease; background: var(--bg-glass);
+    backdrop-filter: blur(10px); position: relative; overflow: hidden;
+  }
+  .upload-zone::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,212,255,0.07) 0%, transparent 70%);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent); background: rgba(0,212,255,0.04);
+    transform: translateY(-2px); box-shadow: var(--shadow-glow);
+  }
+  .upload-zone:hover::before, .upload-zone.drag-over::before { opacity: 1; }
+  .upload-icon {
+    width: 72px; height: 72px; margin: 0 auto 20px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.18), rgba(123,94,167,0.18));
+    border-radius: 20px; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; border: 1px solid var(--border-accent);
+    box-shadow: 0 0 30px rgba(0,212,255,0.12);
+  }
+  .upload-zone h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+  .upload-zone p  { color: var(--text-secondary); font-size: 14px; }
+  .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .file-types { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+  .ftype { background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2); color: var(--accent); padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+
+  /* ALERTS */
+  .alert { border-radius: var(--radius-sm); padding: 14px 20px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 12px; font-size: 14px; font-weight: 500; animation: slideIn 0.4s ease; }
+  .alert-error   { background: rgba(255,82,82,0.09);  border: 1px solid rgba(255,82,82,0.28);  color: #ff8a8a; }
+  .alert-success { background: rgba(0,230,118,0.07);  border: 1px solid rgba(0,230,118,0.22);  color: var(--success); }
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .alert-list { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .alert-list li::before { content: '• '; font-weight: 700; }
+
+  /* CONTRACT HEADER CARD */
+  .contract-card {
+    background: linear-gradient(135deg, var(--bg-card), rgba(15,22,40,0.95));
+    border: 1px solid var(--border-accent); border-radius: var(--radius);
+    padding: 28px 32px; margin-bottom: 24px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--shadow-glow); animation: fadeUp 0.6s ease;
+  }
+  .contract-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(0,212,255,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .contract-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(123,94,167,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .contract-lbl {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--accent); text-transform: uppercase;
+    background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2);
+    padding: 4px 14px; border-radius: 50px; margin-bottom: 22px;
+  }
+  .contract-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; position: relative; z-index: 1; }
+  .cf { display: flex; flex-direction: column; gap: 6px; }
+  .cf-lbl { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--text-muted); text-transform: uppercase; }
+  .cf-val { font-size: 19px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .cf-val.ac { color: var(--accent); }
+  .cf-val.go { color: var(--gold); }
+  .cf-val.ok { color: var(--success); }
+  .cf-val.er { color: var(--error); }
+  .cf-val.wh { color: var(--text-primary); }
+
+  /* STATS */
+  .stats-bar { display: flex; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; animation: fadeUp 0.6s ease 0.1s both; }
+  .stat {
+    background: var(--bg-glass); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    flex: 1; min-width: 140px; backdrop-filter: blur(8px); transition: all 0.3s;
+  }
+  .stat:hover { border-color: var(--border-accent); background: var(--bg-glass-hover); }
+  .stat-ico { font-size: 20px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.04); border-radius: 10px; flex-shrink: 0; }
+  .stat-v { font-size: 20px; font-weight: 800; line-height: 1; }
+  .stat-l { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+  /* TABLE */
+  .tbl-section { animation: fadeUp 0.7s ease 0.2s both; }
+  .tbl-controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 12px; }
+  .tbl-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .tbl-cnt { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25); color: var(--accent); padding: 2px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+  .search-box { display: flex; align-items: center; gap: 10px; background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 16px; backdrop-filter: blur(8px); transition: all 0.3s; min-width: 260px; }
+  .search-box:focus-within { border-color: var(--border-accent); box-shadow: 0 0 20px rgba(0,212,255,0.08); }
+  .search-box input { background: none; border: none; outline: none; color: var(--text-primary); font-family: 'Cairo', sans-serif; font-size: 14px; width: 100%; direction: rtl; }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .tbl-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-lg); }
+  .tbl-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead tr { background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(123,94,167,0.06)); border-bottom: 1px solid var(--border-accent); }
+  thead th { padding: 16px 18px; font-weight: 700; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); text-align: right; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-glass-hover); }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+  tbody tr:nth-child(even):hover { background: var(--bg-glass-hover); }
+  td { padding: 13px 18px; text-align: right; vertical-align: middle; }
+
+  /* Cell types */
+  .ci { color: var(--text-muted); font-size: 12px; font-weight: 600; text-align: center; width: 44px; }
+  .cs { font-weight: 700; color: var(--accent); font-size: 14px; }
+  .cm { font-family: 'Tajawal', monospace; font-weight: 700; font-size: 13px; color: var(--accent); background: rgba(0,212,255,0.07); padding: 4px 10px; border-radius: 7px; display: inline-block; }
+  .cn { font-weight: 500; color: var(--text-primary); }
+  .cq { font-weight: 700; font-size: 14px; color: var(--gold); background: rgba(245,197,24,0.08); padding: 4px 12px; border-radius: 7px; display: inline-block; }
+
+  /* CONFLICTS */
+  .rej-section { margin-bottom: 24px; }
+  .rej-title { font-size: 15px; font-weight: 700; color: var(--error); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .rej-row { background: rgba(255,82,82,0.06); border: 1px solid rgba(255,82,82,0.22); border-radius: var(--radius-sm); padding: 14px 18px; margin-bottom: 10px; }
+  .rej-hdr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .rej-badge { background: rgba(255,82,82,0.15); color: var(--error); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 6px; }
+  .rej-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .rej-meta strong { color: var(--text-primary); }
+  .rej-errs { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .rej-errs li { font-size: 13px; color: #ff8a8a; }
+  .rej-errs li::before { content: '↳ '; font-weight: 700; }
+
+  /* STATES */
+  .state-panel { text-align: center; padding: 80px 20px; color: var(--text-secondary); }
+  .state-panel .ico { font-size: 64px; margin-bottom: 20px; opacity: 0.45; }
+  .state-panel h3 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .state-panel p { font-size: 14px; color: var(--text-muted); }
+  .no-res { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+  .loading { display: flex; flex-direction: column; align-items: center; padding: 60px; gap: 16px; }
+  .spinner { width: 48px; height: 48px; border: 3px solid rgba(0,212,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .page-footer { text-align: center; padding: 40px 0 20px; color: var(--text-muted); font-size: 13px; }
+
+  /* BUTTON UPLOAD */
+  .btn-upload {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: #fff; border: none; padding: 10px 20px; border-radius: var(--radius-sm);
+    font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,212,255,0.2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-upload:hover {
+    transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,212,255,0.3);
+  }
+
+  @@keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @@keyframes fadeUp   { from { opacity:0; transform:translateY(20px);  } to { opacity:1; transform:translateY(0); } }
+  @@keyframes slideIn  { from { opacity:0; transform:translateX(-8px);  } to { opacity:1; transform:translateX(0); } }
+  @@keyframes spin     { to { transform:rotate(360deg); } }
+
+  @@media (max-width: 600px) {
+    .contract-grid { grid-template-columns: 1fr 1fr; }
+    .stats-bar { flex-direction: column; }
+    .tbl-controls { flex-direction: column; align-items: stretch; }
+    .search-box { min-width: unset; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="page-header">
+    <div class="badge">📋 نظام إدارة العقود والمواد</div>
+    <h1>عارض ملف الاتفاقيات</h1>
+    <p>ارفع ملف Excel لعرض بياناته بشكل احترافي مع التحقق التلقائي من صحة البيانات</p>
+  </div>
+
+  <div class="upload-section">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+      <div class="upload-icon">📊</div>
+      <h3>اسحب ملف Excel هنا أو انقر للاختيار</h3>
+      <p>سيتم تحليل البيانات والتحقق من التضارب تلقائياً</p>
+      <div class="file-types">
+        <span class="ftype">.xlsx</span>
+        <span class="ftype">.xls</span>
+        <span class="ftype">.csv</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="msgs"></div>
+  <div id="main">
+    <div class="state-panel">
+      <div class="ico">📂</div>
+      <h3>لا يوجد ملف محمّل</h3>
+      <p>ارفع ملف Excel للبدء بعرض البيانات</p>
+    </div>
+  </div>
+
+  <div class="page-footer">نظام عرض الاتفاقيات — يدعم ملفات Excel مع التحقق الذكي من صحة البيانات</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// ترتيب الأعمدة الصحيح (حسب الصورة):
+//  A(0)=ت   B(1)=رقم مادة   C(2)=اسم مادة
+//  D(3)=الكمية   E(4)=رقم الاتفاقية   F(5)=اسم الشركة
+// ══════════════════════════════════════════════════
+const COL = {
+  SEQ:      { i: 0, name: 'التسلسل (ت)',    type: 'number' },
+  ITEM_ID:  { i: 1, name: 'رقم المادة',      type: 'number' },
+  ITEM_NM:  { i: 2, name: 'اسم المادة',      type: 'text'   },
+  QTY:      { i: 3, name: 'الكمية',          type: 'number' },
+  CONTRACT: { i: 4, name: 'رقم الاتفاقية',   type: 'number' },
+  COMPANY:  { i: 5, name: 'اسم الشركة',      type: 'text'   },
+};
+
+const isNum = v => v !== null && v !== undefined && String(v).trim() !== '' && !isNaN(Number(String(v).trim()));
+const isTxt = v => v !== null && v !== undefined && String(v).trim().length > 0;
+const toNum = v => Number(String(v).trim());
+const toStr = v => String(v ?? '').trim();
+const fmt   = n => isNaN(n) ? '—' : n.toLocaleString('ar-EG');
+
+function checkType(val, type, name) {
+  if (type === 'number' && !isNum(val)) return `عمود "${name}": القيمة "${val ?? '(فارغ)'}" يجب أن تكون رقمًا`;
+  if (type === 'text'   && !isTxt(val)) return `عمود "${name}": الحقل فارغ`;
+  return null;
+}
+
+function processData(rows) {
+  // اكتشاف صف الرأس
+  let start = 0;
+  const r0 = rows[0] || [];
+  if (!isNum(r0[COL.SEQ.i]) && !isNum(r0[COL.ITEM_ID.i])) start = 1;
+  const data = rows.slice(start);
+
+  // استخراج رقم الاتفاقية واسم الشركة (مرة واحدة فقط من أول صف صالح)
+  let hContract = null, hCompany = null;
+  for (const row of data) {
+    if (isNum(row[COL.CONTRACT.i]) && isTxt(row[COL.COMPANY.i])) {
+      hContract = toNum(row[COL.CONTRACT.i]);
+      hCompany  = toStr(row[COL.COMPANY.i]);
+      break;
+    }
+  }
+  if (hContract === null)
+    return { valid: [], rejected: [], header: null, fatal: 'لم يتم العثور على رقم اتفاقية صالح في الملف.' };
+
+  const valid = [], rejected = [];
+  const seqMap = new Map(), midMap = new Map();
+
+  data.forEach((row, idx) => {
+    const rowNum = idx + start + 2;
+    // تخطي الصفوف الفارغة
+    if (Object.values(COL).every(c => !isTxt(row[c.i]) && !isNum(row[c.i]))) return;
+
+    const errors = [];
+
+    // ─ فحص نوع البيانات
+    for (const col of Object.values(COL)) {
+      const e = checkType(row[col.i], col.type, col.name);
+      if (e) errors.push(e);
+    }
+
+    // ─ فحص الكمية ألا تكون صفراً أو أقل
+    if (isNum(row[COL.QTY.i]) && toNum(row[COL.QTY.i]) <= 0) {
+      errors.push(`الكمية المرفوعة غير صالحة (${toNum(row[COL.QTY.i])}) — يجب أن تكون أكبر من 0`);
+    }
+
+    // ─ فحص اتساق رقم الاتفاقية
+    if (isNum(row[COL.CONTRACT.i]) && toNum(row[COL.CONTRACT.i]) !== hContract)
+      errors.push(`رقم الاتفاقية (${toNum(row[COL.CONTRACT.i])}) يختلف عن الرقم الرئيسي (${hContract})`);
+
+    // ─ فحص اتساق اسم الشركة
+    if (isTxt(row[COL.COMPANY.i]) && toStr(row[COL.COMPANY.i]).toLowerCase() !== hCompany.toLowerCase())
+      errors.push(`اسم الشركة ("${toStr(row[COL.COMPANY.i])}") يختلف عن الاسم الرئيسي ("${hCompany}")`);
+
+    // ─ فحص تكرار التسلسل
+    if (isNum(row[COL.SEQ.i])) {
+      const s = toNum(row[COL.SEQ.i]);
+      if (seqMap.has(s)) errors.push(`تكرار في التسلسل (${s}) — موجود في الصف ${seqMap.get(s)}`);
+      else seqMap.set(s, rowNum);
+    }
+
+    // ─ فحص تكرار رقم المادة
+    if (isNum(row[COL.ITEM_ID.i])) {
+      const m = toNum(row[COL.ITEM_ID.i]);
+      if (midMap.has(m)) errors.push(`تكرار في رقم المادة (${m}) — موجود في الصف ${midMap.get(m)}`);
+      else midMap.set(m, rowNum);
+    }
+
+    const entry = { rowNum, seq: row[COL.SEQ.i], itemId: row[COL.ITEM_ID.i], itemNm: row[COL.ITEM_NM.i], qty: row[COL.QTY.i], errors };
+    if (errors.length) rejected.push(entry); else valid.push(entry);
+  });
+
+  return { valid, rejected, header: { contract: hContract, company: hCompany }, fatal: null };
+}
+
+let allValid = [], allFiltered = [];
+
+function render(res) {
+  const msgs = document.getElementById('msgs');
+  const main = document.getElementById('main');
+  msgs.innerHTML = '';
+
+  if (res.fatal) {
+    msgs.innerHTML = mkAlert('error','⛔', res.fatal);
+    main.innerHTML = '';
+    return;
+  }
+
+  allValid = res.valid; allFiltered = [...allValid];
+
+  // Alerts
+  if (res.rejected.length)
+    msgs.innerHTML += mkAlert('error','⚠️',
+      `<strong>تم رفض ${res.rejected.length} صف بسبب أخطاء في البيانات:</strong>
+       <ul class="alert-list" style="margin-top:6px;">
+         ${res.rejected.map(r=>`<li>الصف ${r.rowNum}: ${r.errors[0]}</li>`).join('')}
+       </ul>`);
+
+  if (allValid.length)
+    msgs.innerHTML += mkAlert('success','✅',
+      `تم تحميل <strong>${allValid.length}</strong> مادة بنجاح${res.rejected.length ? ` — تم استبعاد ${res.rejected.length} صف` : ''}`);
+
+  // Contract header card
+  const h = res.header;
+  const rj = res.rejected.length;
+  let html = `
+  <div class="contract-card">
+    <div class="contract-lbl">🔖 بيانات الاتفاقية</div>
+    <div class="contract-grid">
+      <div class="cf"><span class="cf-lbl">رقم الاتفاقية</span><span class="cf-val ac">🔢 ${h.contract}</span></div>
+      <div class="cf"><span class="cf-lbl">اسم الشركة</span><span class="cf-val go">🏢 ${h.company}</span></div>
+      <div class="cf"><span class="cf-lbl">المواد الصالحة</span><span class="cf-val wh">${allValid.length} مادة</span></div>
+      <div class="cf"><span class="cf-lbl">صفوف مرفوضة</span><span class="cf-val ${rj?'er':'ok'}">${rj?'⚠️ '+rj:'✅ لا يوجد'}</span></div>
+    </div>
+  </div>`;
+
+  // Rejected detail
+  if (rj) {
+    html += `<div class="rej-section">
+      <div class="rej-title">⛔ تفاصيل الصفوف المرفوضة (${rj})</div>
+      ${res.rejected.map(r=>`
+        <div class="rej-row">
+          <div class="rej-hdr">
+            <span class="rej-badge">الصف ${r.rowNum}</span>
+            <span style="color:#ff8a8a;font-size:13px;font-weight:600;">${r.errors.length} ${r.errors.length===1?'خطأ':'أخطاء'}</span>
+          </div>
+          <div class="rej-meta">
+            <span>ت: <strong>${r.seq??'—'}</strong></span>
+            <span>رقم المادة: <strong>${r.itemId??'—'}</strong></span>
+            <span>الاسم: <strong>${r.itemNm??'—'}</strong></span>
+            <span>الكمية: <strong>${r.qty??'—'}</strong></span>
+          </div>
+          <ul class="rej-errs">${r.errors.map(e=>`<li>${e}</li>`).join('')}</ul>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  // Stats
+  html += `
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-ico">${rj?'⚠️':'✅'}</div><div><div class="stat-v" style="color:${rj?'var(--error)':'var(--success)'}">${rj}</div><div class="stat-l">صفوف مرفوضة</div></div></div>
+  </div>`;
+
+  // Table
+  html += `
+  <div class="tbl-section">
+    <div class="tbl-controls">
+      <div class="tbl-title">📋 جدول المواد <span class="tbl-cnt" id="rowBadge">${allValid.length}</span></div>
+      
+      <div style="display:flex; gap: 12px; align-items:center; flex-wrap:wrap;">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="srch" placeholder="ابحث باسم المادة أو رقمها..." oninput="doSearch(this.value)" />
+        </div>
+        ${allValid.length > 0 ? `<button id="btnUploadDb" class="btn-upload" onclick="uploadToDb()">⬆️ رفع الى قاعدة البيانات</button>` : ''}
+      </div>
+
+    </div>
+    <div class="tbl-wrap"><div class="tbl-scroll">
+      <table>
+        <thead><tr>
+          <th style="width:44px;text-align:center;">#</th>
+          <th>التسلسل (ت)</th>
+          <th>رقم المادة</th>
+          <th>اسم المادة</th>
+          <th>الكمية</th>
+        </tr></thead>
+        <tbody id="tbody">${mkRows(allValid)}</tbody>
+      </table>
+    </div></div>
+  </div>`;
+
+  main.innerHTML = html;
+}
+
+function mkRows(rows) {
+  if (!rows.length) return `<tr><td colspan="5" class="no-res">لا توجد نتائج مطابقة للبحث</td></tr>`;
+  return rows.map((r,i)=>`
+    <tr>
+      <td class="ci">${i+1}</td>
+      <td><span class="cs">${r.seq}</span></td>
+      <td><span class="cm">${r.itemId}</span></td>
+      <td class="cn">${r.itemNm}</td>
+      <td><span class="cq">${isNum(r.qty)?fmt(toNum(r.qty)):r.qty}</span></td>
+    </tr>`).join('');
+}
+
+function doSearch(q) {
+  const s = q.trim().toLowerCase();
+  allFiltered = s ? allValid.filter(r=>
+    toStr(r.itemNm).toLowerCase().includes(s)||
+    String(r.itemId??'').includes(s)||
+    String(r.seq??'').includes(s)) : [...allValid];
+  const b = document.getElementById('tbody'), bg = document.getElementById('rowBadge');
+  if (b) b.innerHTML = mkRows(allFiltered);
+  if (bg) bg.textContent = allFiltered.length;
+}
+
+function mkAlert(type, icon, body) {
+  return `<div class="alert alert-${type}"><span class="alert-icon">${icon}</span><div>${body}</div></div>`;
+}
+
+function uploadToDb() {
+  // TODO: Add database upload logic here
+  alert('سيتم كتابة كود الرفع لقاعدة البيانات بمجرد توفر التفاصيل من قِبَلِك.');
+}
+
+// ─── File events ───
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const f = e.target.files[0]; if (f) { loadFile(f); this.value=''; }
+});
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); const f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+
+function loadFile(file) {
+  const msgs=document.getElementById('msgs'), main=document.getElementById('main');
+  msgs.innerHTML='';
+  main.innerHTML=`<div class="loading"><div class="spinner"></div><div style="color:var(--text-secondary)">جارٍ تحليل الملف...</div></div>`;
+  if (!['xlsx','xls','csv'].includes(file.name.split('.').pop().toLowerCase())) {
+    msgs.innerHTML=mkAlert('error','⛔','نوع الملف غير مدعوم. يرجى رفع ملف .xlsx أو .xls أو .csv');
+    main.innerHTML=''; return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+      render(processData(rows));
+    } catch(err) {
+      msgs.innerHTML=mkAlert('error','⛔',`خطأ في قراءة الملف: ${err.message}`);
+      main.innerHTML='';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+</script>
+</body>
+</html>

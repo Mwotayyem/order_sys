@@ -1,0 +1,494 @@
+@{
+    ViewData["BodyClass"] = "dashboard-page";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+}
+
+<div class="db-wrap" id="dbWrap" dir="rtl" data-theme="dark">
+
+    <!-- ═══ TOP BAR ═══ -->
+    <div class="db-topbar">
+        <div class="db-topbar-right">
+            <div class="db-logo">
+                <div class="db-logo-icon">📊</div>
+                <div>
+                    <div class="db-logo-text">لوحة التحكم</div>
+                    <div class="db-logo-sub">نظام الطلبيات الإلكتروني</div>
+                </div>
+            </div>
+            <div class="db-live">
+                <span class="db-live-dot"></span>
+                LIVE
+            </div>
+        </div>
+        <div class="db-topbar-left">
+            <input id="dbFromDate" type="date" class="db-ctrl-input no-loader" title="من تاريخ" />
+            <input id="dbToDate" type="date" class="db-ctrl-input no-loader" title="إلى تاريخ" />
+            <button id="dbRefreshBtn" class="db-btn-refresh no-loader">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                تحديث
+            </button>
+            <button id="dbThemeToggle" class="db-theme-toggle no-loader" title="تبديل المظهر">☀️</button>
+        </div>
+    </div>
+
+    <!-- ═══ ERROR ═══ -->
+    <div id="dbError" class="db-error"></div>
+
+    <!-- ═══ LOADER OVERLAY ═══ -->
+    <div id="dbLoader" class="db-loading-overlay">
+        <div class="db-spinner"></div>
+    </div>
+
+    <!-- ═══ KPI TICKER ═══ -->
+    <div class="db-kpi-row" id="dbKpiRow">
+        <div class="db-kpi">
+            <div class="db-kpi-icon db-kpi-icon--receipts">📋</div>
+            <div class="db-kpi-info">
+                <div class="db-kpi-value" id="kpiTotalReceipts">0</div>
+                <div class="db-kpi-label">الوصولات</div>
+                <div class="db-kpi-sub">القيمة: <span class="val" id="kpiReceiptValue">0</span> د.أ</div>
+            </div>
+        </div>
+        <div class="db-kpi">
+            <div class="db-kpi-icon db-kpi-icon--invoices">🧾</div>
+            <div class="db-kpi-info">
+                <div class="db-kpi-value" id="kpiTotalInvoices">0</div>
+                <div class="db-kpi-label">الفواتير</div>
+                <div class="db-kpi-sub">القيمة: <span class="val" id="kpiInvoiceValue">0</span> د.أ</div>
+            </div>
+        </div>
+        <div class="db-kpi">
+            <div class="db-kpi-icon db-kpi-icon--companies">🏢</div>
+            <div class="db-kpi-info">
+                <div class="db-kpi-value" id="kpiTotalCompanies">0</div>
+                <div class="db-kpi-label">الشركات</div>
+                <div class="db-kpi-sub">شركات نشطة خلال الفترة</div>
+            </div>
+        </div>
+        <div class="db-kpi">
+            <div class="db-kpi-icon db-kpi-icon--items">📦</div>
+            <div class="db-kpi-info">
+                <div class="db-kpi-value" id="kpiTotalItems">0</div>
+                <div class="db-kpi-label">المواد</div>
+                <div class="db-kpi-sub">أصناف مختلفة</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ TABS ═══ -->
+    <div class="db-tabs" id="dbTabs">
+        <button class="db-tab active" data-tab="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            نظرة عامة
+        </button>
+        <button class="db-tab" data-tab="receipts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            الوصولات
+        </button>
+        <button class="db-tab" data-tab="invoices">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            الفواتير
+        </button>
+        <button class="db-tab" data-tab="companies">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            الشركات والمواد
+        </button>
+        <button class="db-tab" data-tab="markets">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            الأسواق
+        </button>
+
+        <button class="db-tab" data-tab="expiry">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            تنبيهات الصلاحية
+        </button>
+    </div>
+
+    <!-- ═══════ TAB: OVERVIEW ═══════ -->
+    <div class="db-tab-panel active" data-panel="overview">
+        <div class="db-grid-2">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-1);">📊</span>
+                        حالة الوصولات
+                    </div>
+                    <div class="db-chart-switch" id="receiptChartSwitch">
+                        <button class="db-chart-switch-btn active" data-type="doughnut">دائري</button>
+                        <button class="db-chart-switch-btn" data-type="bar">أعمدة</button>
+                        <button class="db-chart-switch-btn" data-type="polarArea">قطبي</button>
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="receiptStatusChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-2);">🧾</span>
+                        أنواع الفواتير
+                    </div>
+                    <div class="db-chart-switch" id="invoiceChartSwitch">
+                        <button class="db-chart-switch-btn active" data-type="doughnut">دائري</button>
+                        <button class="db-chart-switch-btn" data-type="bar">أعمدة</button>
+                        <button class="db-chart-switch-btn" data-type="polarArea">قطبي</button>
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="invoiceDocChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="db-card" style="margin-bottom: 12px;">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <span class="icon" style="background:var(--db-gradient-5);">📈</span>
+                    حركة الوصولات اليومية
+                </div>
+                <div class="db-card-badge">DAILY TREND</div>
+            </div>
+            <div class="db-card-body">
+                <div class="db-chart-wrap">
+                    <canvas id="receiptTrendChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="db-grid-2-1">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-3);">📉</span>
+                        اتجاه الفواتير الشهري
+                    </div>
+                    <div class="db-card-badge">MONTHLY</div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="monthlyTrendChart" height="160"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-4);">⚡</span>
+                        ملخص سريع
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-mini-stats" id="miniStatsGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TAB: RECEIPTS ═══════ -->
+    <div class="db-tab-panel" data-panel="receipts">
+        <div class="db-grid-2">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-1);">📊</span>
+                        توزيع حالة الوصولات
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="receiptStatusChart2" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-5);">📈</span>
+                        حركة الوصولات يومياً
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="receiptTrendChart2" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="db-card" style="margin-top: 12px;">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <span class="icon" style="background:var(--db-gradient-2);">🕐</span>
+                    آخر الوصولات المدخلة
+                </div>
+                <div class="db-card-badge" id="recentReceiptsCount">0</div>
+            </div>
+            <div class="db-card-body db-card-body--scroll">
+                <table class="db-table">
+                    <thead>
+                        <tr>
+                            <th>رقم الوصل</th>
+                            <th>الشركة</th>
+                            <th>التاريخ</th>
+                            <th>المستودع</th>
+                            <th>المواد</th>
+                            <th>الحالة</th>
+                            <th class="text-left">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentReceiptsTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TAB: INVOICES ═══════ -->
+    <div class="db-tab-panel" data-panel="invoices">
+        <div class="db-grid-2">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-2);">🧾</span>
+                        أنواع الفواتير
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="invoiceDocChart2" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-3);">📉</span>
+                        الاتجاه الشهري للفواتير
+                    </div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap">
+                        <canvas id="monthlyTrendChart2" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="db-card" style="margin-top: 12px;">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <span class="icon" style="background:var(--db-gradient-4);">🕐</span>
+                    آخر الفواتير المدخلة
+                </div>
+                <div class="db-card-badge" id="recentInvoicesCount">0</div>
+            </div>
+            <div class="db-card-body db-card-body--scroll">
+                <table class="db-table">
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>الشركة</th>
+                            <th>التاريخ</th>
+                            <th>السوق</th>
+                            <th>النوع</th>
+                            <th>المواد</th>
+                            <th class="text-left">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentInvoicesTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TAB: COMPANIES & ITEMS ═══════ -->
+    <div class="db-tab-panel" data-panel="companies">
+        <div class="db-grid-2">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-3);">🏆</span>
+                        أفضل 10 شركات
+                    </div>
+                    <div class="db-card-badge">TOP 10</div>
+                </div>
+                <div class="db-card-body db-card-body--scroll">
+                    <table class="db-table">
+                        <thead>
+                            <tr>
+                                <th style="width:50px">#</th>
+                                <th>الشركة</th>
+                                <th class="text-left" style="width:200px">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topCompaniesTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--db-gradient-4);">📦</span>
+                        أعلى 10 مواد مطلوبة
+                    </div>
+                    <div class="db-card-badge">TOP 10</div>
+                </div>
+                <div class="db-card-body db-card-body--scroll">
+                    <table class="db-table">
+                        <thead>
+                            <tr>
+                                <th style="width:50px">#</th>
+                                <th>المادة</th>
+                                <th class="text-left" style="width:200px">الكمية</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topItemsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="db-card" style="margin-top: 12px;">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <span class="icon" style="background:var(--db-gradient-1);">📊</span>
+                    مقارنة الشركات
+                </div>
+            </div>
+            <div class="db-card-body">
+                <div class="db-chart-wrap">
+                    <canvas id="companiesBarChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TAB: MARKETS ═══════ -->
+    <div class="db-tab-panel" data-panel="markets">
+        <div class="db-grid-2">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--g2);">🧾</span>
+                        أكثر الأسواق استلاماً للفواتير
+                    </div>
+                    <div class="db-card-badge">TOP 10</div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap" style="margin-bottom:16px;">
+                        <canvas id="marketsInvoicesChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--g5);">📋</span>
+                        أكثر الأسواق طلباً للوصولات
+                    </div>
+                    <div class="db-card-badge">TOP 10</div>
+                </div>
+                <div class="db-card-body">
+                    <div class="db-chart-wrap" style="margin-bottom:16px;">
+                        <canvas id="marketsReceiptsChart" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="db-grid-2" style="margin-top:0;">
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--g2);">📊</span>
+                        تفاصيل الأسواق — الفواتير
+                    </div>
+                </div>
+                <div class="db-card-body db-card-body--scroll">
+                    <table class="db-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px">#</th>
+                                <th>السوق</th>
+                                <th>عدد الفواتير</th>
+                                <th class="text-left">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marketInvoicesTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="db-card">
+                <div class="db-card-head">
+                    <div class="db-card-title">
+                        <span class="icon" style="background:var(--g5);">📊</span>
+                        تفاصيل الأسواق — الوصولات
+                    </div>
+                </div>
+                <div class="db-card-body db-card-body--scroll">
+                    <table class="db-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px">#</th>
+                                <th>السوق</th>
+                                <th>عدد الوصولات</th>
+                                <th class="text-left">الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marketReceiptsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ TAB: EXPIRY ═══════ -->
+    <div class="db-tab-panel" data-panel="expiry">
+        <div class="db-card">
+            <div class="db-card-head">
+                <div class="db-card-title">
+                    <span class="icon" style="background:var(--g3);">⏰</span>
+                    مواد تنتهي صلاحيتها خلال 60 يوماً
+                </div>
+                <div class="db-card-badge" id="expiryCount" style="background:rgba(255,77,106,0.1);color:var(--clr-danger);border-color:rgba(255,77,106,0.2);">0</div>
+            </div>
+            <div class="db-card-body db-card-body--scroll" style="max-height:550px;">
+                <table class="db-table">
+                    <thead>
+                        <tr>
+                            <th>اسم المادة</th>
+                            <th>تاريخ الانتهاء</th>
+                            <th>الأيام المتبقية</th>
+                            <th class="text-left">الكمية</th>
+                            <th>المستودع</th>
+                            <th>الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expiryTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

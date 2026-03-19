@@ -169,6 +169,22 @@
                                 الصفحة الرئيسية
                             </a>
                         </li> *@
+                        <!-- لوحة التحكم (Dashboard) -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("store_dispensing") || User.IsInRole("view_voucher_receipts") || User.IsInRole("LATE_RECEIPTS")))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-primary font-weight-bold" asp-controller="Dashboard" asp-action="Index">لوحة تحكم (Dashboard)</a>
+                            </li>
+                        }
+
+                        <!-- عارض ملفات العقود -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("store_dispensing") || User.IsInRole("view_voucher_receipts")))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-success font-weight-bold" asp-controller="ContractUpload" asp-action="Index">إدارة العقود</a>
+                            </li>
+                        }
+
                         <!-- قائمة الطلبيات -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
                         {
@@ -792,6 +808,7 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Receipts" asp-action="Index"> الوصولات المتأخرة  </a>
                                     }
+
                                     @if (User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index"> استعلامات بطاقات الخيرية  </a>
