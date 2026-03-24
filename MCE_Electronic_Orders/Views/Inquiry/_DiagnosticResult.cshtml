@@ -1,200 +1,499 @@
 @model MCE_Electronic_Orders.Models.ItemDiagnosticViewModel
 
-<div class="card border-info mt-4">
-    <div class="card-header bg-info text-white">
-        <h6 class="mb-0"><i class="fa fa-stethoscope"></i> نتيجة تشخيص المادة: @Model.ItemCode</h6>
+<style>
+    .diag-card {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .diag-header {
+        padding: 14px 20px;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .diag-row {
+        display: flex;
+        align-items: flex-start;
+        padding: 14px 18px;
+        border-bottom: 1px solid #f0f0f0;
+        gap: 14px;
+    }
+
+        .diag-row:last-child {
+            border-bottom: none;
+        }
+
+    .diag-step {
+        min-width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: white;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+        .diag-step.ok {
+            background: #22c55e;
+        }
+
+        .diag-step.fail {
+            background: #ef4444;
+        }
+
+        .diag-step.warn {
+            background: #f59e0b;
+        }
+
+    .diag-title {
+        font-weight: 700;
+        font-size: 0.92rem;
+        color: #1e293b;
+    }
+
+    .diag-source {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        font-family: monospace;
+        margin-top: 1px;
+    }
+
+    .diag-msg {
+        margin-top: 6px;
+        font-size: 0.85rem;
+    }
+
+        .diag-msg.ok {
+            color: #16a34a;
+        }
+
+        .diag-msg.fail {
+            color: #dc2626;
+        }
+
+        .diag-msg.warn {
+            color: #d97706;
+        }
+
+    .diag-detail {
+        margin-top: 6px;
+    }
+
+    .diag-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin: 2px;
+    }
+
+    .badge-blue {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .badge-green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .badge-red {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .badge-yellow {
+        background: #fef9c3;
+        color: #92400e;
+    }
+
+    .badge-gray {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .diag-tip {
+        background: #f8fafc;
+        border-left: 3px solid #3b82f6;
+        padding: 8px 12px;
+        border-radius: 0 6px 6px 0;
+        font-size: 0.82rem;
+        color: #334155;
+        margin-top: 6px;
+    }
+
+        .diag-tip i {
+            color: #3b82f6;
+        }
+
+    .summary-bar {
+        display: flex;
+        gap: 10px;
+        padding: 12px 18px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        flex-wrap: wrap;
+    }
+
+    .summary-item {
+        font-size: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .dot-green {
+        background: #22c55e;
+    }
+
+    .dot-red {
+        background: #ef4444;
+    }
+
+    .dot-yellow {
+        background: #f59e0b;
+    }
+</style>
+
+@{
+    int passCount = new[] {
+        Model.IsExistInSystem, Model.IsLinkedToSupplier, Model.HasValidAgreement,
+        Model.IsLinkedToMarket, Model.IsValidInMoh, Model.HasStockInStore, !Model.IsStopped
+    }.Count(x => x);
+    int total = 7;
+    bool allGood = passCount == total;
+    string headerColor = allGood ? "#16a34a" : (passCount >= 4 ? "#d97706" : "#dc2626");
+    string headerBg = allGood ? "#dcfce7" : (passCount >= 4 ? "#fef9c3" : "#fee2e2");
+}
+
+<div class="diag-card border" style="border-color: @headerColor !important;">
+
+    <!-- Header -->
+    <div class="diag-header" style="background: @headerBg; color: @headerColor; border-bottom: 2px solid @headerColor;">
+        <i class="fa fa-stethoscope"></i>
+        تشخيص المادة: <strong>@Model.ItemCode</strong>
+        @if (!string.IsNullOrEmpty(Model.ItemName))
+        {
+            <span class="text-muted font-weight-normal" style="font-size:0.85rem;"> — @Model.ItemName</span>
+        }
+        <span class="float-left" style="font-size:0.82rem; font-weight:500;">
+            @passCount / @total اجتازت الفحص
+        </span>
     </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped">
-                <thead class="thead-light">
-                    <tr>
-                        <th style="width: 40%">مرحلة الفحص</th>
-                        <th style="width: 15%">الحالة</th>
-                        <th style="width: 45%">التفسير / الإجراء المطلوب</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- 1. الوجود في النظام -->
-                    <tr>
-                        <td><strong>1. وجود المادة في النظام</strong> (ARMYGEN.SYSTEMF)</td>
-                        <td class="text-center">
-                            @if (Model.IsExistInSystem)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> موجودة</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-times text-danger"></i> غير موجودة</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.IsExistInSystem)
-                            {
-                                <span class="text-danger">المادة غير معرفة في النظام نهائياً. تأكد من رقم المادة.</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">المادة معرفة بشكل صحيح.</span>
-                            }
-                        </td>
-                    </tr>
 
-                    <!-- 2. الارتباط بالمورد -->
-                    <tr>
-                        <td><strong>2. الارتباط بالمورد</strong> (ARMYINV.REQ_FOLLOW1)</td>
-                        <td class="text-center">
-                            @if (Model.IsLinkedToSupplier)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> مرتبط</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-times text-danger"></i> غير مرتبط</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.IsLinkedToSupplier)
-                            {
-                                <span class="text-danger">المادة غير مربوطة بالمورد المختار في أي طلب شراء ساري.</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">المادة تابعة لهذا المورد.</span>
-                            }
-                        </td>
-                    </tr>
+    <!-- Summary Bar -->
+    <div class="summary-bar">
+        <span class="summary-item"><span class="dot dot-green"></span> @passCount ناجح</span>
+        <span class="summary-item"><span class="dot dot-red"></span> @(total - passCount) فاشل</span>
+        @if (allGood)
+        {
+            <span class="summary-item text-success font-weight-bold"><i class="fa fa-check-circle ml-1"></i> المادة مكتملة وجاهزة للظهور في البحث</span>
+        }
+        else
+        {
+            <span class="summary-item text-danger font-weight-bold"><i class="fa fa-times-circle ml-1"></i> المادة لن تظهر في البحث — راجع البنود الفاشلة</span>
+        }
+    </div>
 
-                    <!-- 3. الاتفاقية -->
-                    <tr>
-                        <td><strong>3. وجود اتفاقية سارية</strong> (COMMDIV.AGREEMENTS)</td>
-                        <td class="text-center">
-                            @if (Model.HasValidAgreement)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> يوجد</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-times text-danger"></i> لا يوجد</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.HasValidAgreement)
-                            {
-                                <span class="text-danger">لا توجد اتفاقية سارية ومفعلة (Status=1) لهذه المادة مع هذا المورد.</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">توجد اتفاقية سارية.</span>
-                            }
-                        </td>
-                    </tr>
-
-                    <!-- 4. ربط السوق -->
-                    <tr>
-                        <td><strong>4. السماح للسوق</strong> (COMMDIV.ITEMS_MARKET)</td>
-                        <td class="text-center">
-                            @if (Model.IsLinkedToMarket)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> مسموح</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-times text-danger"></i> غير مسموح</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.IsLinkedToMarket)
-                            {
-                                <span class="text-danger">اتفاقية المادة غير مخصصة للبيع في هذا السوق (ITEMS_MARKET).</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">المادة مسموحة لهذا السوق.</span>
-                            }
-                        </td>
-                    </tr>
-
-                    <!-- 5. جدول MOH -->
-                    <tr>
-                        <td><strong>5. جاهزية MOH</strong> (JEHADJ.MOH)</td>
-                        <td class="text-center">
-                            @if (Model.IsValidInMoh)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> جاهزة</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-times text-danger"></i> غير جاهزة</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.IsValidInMoh)
-                            {
-                                <span class="text-danger font-weight-bold">المادة غير موجودة في جدول فحص الصحة (MOH) أو صلاحيتها منتهية. قم بحفظها في شاشة المعاينة أولاً.</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">بيانات الصحة جاهزة وسارية.</span>
-                            }
-                        </td>
-                    </tr>
-
-                    <!-- 6. الرصيد -->
-                    <tr>
-                        <td><strong>6. الرصيد في المستودع</strong> (ARMYINV.MASTER_STORE)</td>
-                        <td class="text-center">
-                            @if (Model.HasStockInStore)
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> متوفر</span>
-                            }
-                            else
-                            {
-                                <span style="color: black; font-weight: bold;"><i class="fa fa-exclamation-triangle text-warning"></i> غير متوفر</span>
-                            }
-                        </td>
-                        <td>
-                            @if (!Model.HasStockInStore)
-                            {
-                                <span class="text-warning">لا يوجد سجل رصيد للمادة في المستودع المختار (أو الكمية null).</span>
-                            }
-                            else
-                            {
-                                <span class="text-success">يوجد رصيد للمادة.</span>
-                            }
-                        </td>
-                    </tr>
-                    
-                    <!-- 7. الإيقاف -->
-                    <tr>
-                         <td><strong>7. حالة الإيقاف</strong> (MSS_STOP)</td>
-                         <td class="text-center">
-                             @if (Model.IsStopped)
-                             {
-                                 <span style="color: black; font-weight: bold;"><i class="fa fa-ban text-danger"></i> موقوفة</span>
-                             }
-                             else
-                             {
-                                 <span style="color: black; font-weight: bold;"><i class="fa fa-check text-success"></i> فعالة</span>
-                             }
-                         </td>
-                         <td>
-                             @if (Model.IsStopped)
-                             {
-                                 <span class="text-danger">المادة موقوفة عن التعامل في هذا المستودع (MSS_STOP = S).</span>
-                             }
-                             else
-                             {
-                                 <span class="text-success">المادة غير موقوفة.</span>
-                             }
-                         </td>
-                    </tr>
-                </tbody>
-            </table>
+    <!-- ================================ 1. وجود المادة ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.IsExistInSystem ? "ok" : "fail")">1</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">وجود المادة في النظام</div>
+            <div class="diag-source">ARMYGEN.SYSTEMF → SYS_MINOR = '@Model.ItemCode'</div>
+            @if (Model.IsExistInSystem)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> المادة معرّفة في النظام بشكل صحيح.</div>
+                @if (!string.IsNullOrEmpty(Model.ItemName))
+                {
+                    <div class="diag-detail">
+                        <span class="diag-badge badge-green">الاسم: @Model.ItemName</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> المادة غير موجودة في جدول SYSTEMF نهائياً.</div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> تأكد من صحة رقم المادة المدخل (@Model.ItemCode). إذا كان الرقم صحيحاً، فالمادة غير معرّفة في النظام وتحتاج إلى إضافتها.</div>
+            }
         </div>
-        
-        <div class="alert alert-secondary mt-3 mb-0">
-            <i class="fa fa-lightbulb"></i> <strong>الخلاصة:</strong> لكي تظهر المادة في البحث، يجب أن تكون جميع الحالات "خضراء" (موجودة، مرتبطة، اتفاقية سارية، مسموحة للسوق، جاهزة في MOH). إذا كان الرصيد فقط هو المشكلة، ستظهر المادة ولكن بكمية صفر.
+    </div>
+
+    <!-- ================================ 2. الارتباط بالمورد ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.IsLinkedToSupplier ? "ok" : (Model.SupplierHasExpiredOnly ? "warn" : "fail"))">2</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">الارتباط بالمورد عبر طلب شراء ساري</div>
+            <div class="diag-source">ARMYINV.REQ_FOLLOW1 ← ARMYINV.MASTER_REQ → REQ_SUPPLIER = @Model.SupplierTotalRequests</div>
+
+            @if (Model.IsLinkedToSupplier)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> يوجد @Model.SupplierActiveRequests طلب شراء ساري مرتبط بهذا المورد.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-green">طلبات سارية: @Model.SupplierActiveRequests</span>
+                    <span class="diag-badge badge-gray">إجمالي الطلبات: @Model.SupplierTotalRequests</span>
+                    @if (Model.SupplierMaxEndate.HasValue)
+                    {
+                        <span class="diag-badge badge-blue">آخر تاريخ انتهاء: @Model.SupplierMaxEndate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+            }
+            else if (Model.SupplierHasExpiredOnly)
+            {
+                <div class="diag-msg warn"><i class="fa fa-exclamation-triangle"></i> يوجد @Model.SupplierTotalRequests طلب شراء لكن جميعها منتهية الصلاحية.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-yellow">إجمالي الطلبات: @Model.SupplierTotalRequests</span>
+                    <span class="diag-badge badge-red">طلبات سارية: 0</span>
+                    @if (Model.SupplierMaxEndate.HasValue)
+                    {
+                        <span class="diag-badge badge-red">آخر تاريخ انتهاء: @Model.SupplierMaxEndate.Value.ToString("dd/MM/yyyy") (منتهي)</span>
+                    }
+                </div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> طلبات الشراء موجودة لكن تواريخها انتهت. يجب تجديد طلب الشراء (REQ_ENDATE) لهذه المادة مع المورد.</div>
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> لا يوجد أي طلب شراء لهذه المادة مع المورد المختار في النظام.</div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> تحقق من أن هذه المادة مربوطة بالمورد الصحيح في جدول REQ_FOLLOW1، أو أن رقم المورد (@Model.SupplierTotalRequests) مطابق للبيانات الفعلية.</div>
+            }
         </div>
+    </div>
+
+    <!-- ================================ 3. الاتفاقية ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.HasValidAgreement ? "ok" : (Model.AgreementTotalCount > 0 ? "warn" : "fail"))">3</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">وجود اتفاقية سارية ومفعّلة</div>
+            <div class="diag-source">COMMDIV.AGREEMENT_ITEMS ← COMMDIV.AGREEMENTS → STATUS=1 & END_DATE >= TODAY</div>
+
+            @if (Model.HasValidAgreement)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> يوجد @Model.AgreementActiveCount اتفاقية سارية ومفعّلة.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-green">اتفاقيات سارية: @Model.AgreementActiveCount</span>
+                    <span class="diag-badge badge-gray">الإجمالي: @Model.AgreementTotalCount</span>
+                    @if (!string.IsNullOrEmpty(Model.LastAgreementNo))
+                    {
+                        <span class="diag-badge badge-blue">رقم الاتفاقية: @Model.LastAgreementNo</span>
+                    }
+                    @if (Model.AgreementMaxEndDate.HasValue)
+                    {
+                        <span class="diag-badge badge-blue">تاريخ الانتهاء: @Model.AgreementMaxEndDate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+            }
+            else if (Model.AgreementTotalCount > 0)
+            {
+                <div class="diag-msg warn"><i class="fa fa-exclamation-triangle"></i> يوجد @Model.AgreementTotalCount اتفاقية لكن لا توجد اتفاقية سارية ومفعّلة.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-yellow">الإجمالي: @Model.AgreementTotalCount</span>
+                    <span class="diag-badge badge-red">منتهية الصلاحية: @Model.AgreementExpiredCount</span>
+                    <span class="diag-badge badge-red">غير مفعّلة (Status≠1): @Model.AgreementInactiveCount</span>
+                    @if (Model.AgreementMaxEndDate.HasValue)
+                    {
+                        <span class="diag-badge badge-red">آخر تاريخ انتهاء: @Model.AgreementMaxEndDate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+                <div class="diag-tip">
+                    <i class="fa fa-info-circle"></i>
+                    @if (Model.AgreementExpiredCount > 0 && Model.AgreementInactiveCount == 0)
+                    {
+                        <text>الاتفاقية منتهية الصلاحية. يجب تجديد الاتفاقية مع المورد ورفع تاريخ AGRMNT_END_DATE.</text>
+                    }
+                    else if (Model.AgreementInactiveCount > 0 && Model.AgreementExpiredCount == 0)
+                    {
+                        <text>الاتفاقية موجودة لكن STATUS ≠ 1. يجب تفعيل الاتفاقية (تغيير STATUS إلى 1).</text>
+                    }
+                    else
+                    {
+                        <text>الاتفاقية منتهية أو غير مفعّلة. راجع حالة STATUS وتاريخ الانتهاء.</text>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> لا توجد أي اتفاقية لهذه المادة مع المورد المختار.</div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> يجب إضافة المادة (@Model.ItemCode) إلى اتفاقية فعّالة مع هذا المورد في جدول AGREEMENT_ITEMS.</div>
+            }
+        </div>
+    </div>
+
+    <!-- ================================ 4. ربط السوق ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.IsLinkedToMarket ? "ok" : "fail")">4</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">السماح للسوق بهذه الاتفاقية</div>
+            <div class="diag-source">COMMDIV.ITEMS_MARKET → MARKET_ID = '@Model.MarketAgreementNo'</div>
+
+            @if (Model.IsLinkedToMarket)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> الاتفاقية مخصصة لهذا السوق.</div>
+                @if (!string.IsNullOrEmpty(Model.MarketAgreementNo))
+                {
+                    <div class="diag-detail">
+                        <span class="diag-badge badge-green">رقم الاتفاقية المرتبطة: @Model.MarketAgreementNo</span>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> الاتفاقية غير مربوطة بهذا السوق في جدول ITEMS_MARKET.</div>
+                <div class="diag-tip">
+                    <i class="fa fa-info-circle"></i>
+                    @if (!Model.HasValidAgreement)
+                    {
+                        <text>هذه المشكلة مرتبطة بمشكلة الاتفاقية في الخطوة السابقة. حل مشكلة الاتفاقية أولاً.</text>
+                    }
+                    else
+                    {
+                        <text>الاتفاقية سارية لكنها غير مخصصة لهذا السوق. يجب إضافة سجل في ITEMS_MARKET يربط رقم الاتفاقية بهذا السوق.</text>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ================================ 5. MOH ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.IsValidInMoh ? "ok" : (Model.MohHasExpiredOnly ? "warn" : "fail"))">5</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">جاهزية بيانات الفحص الصحي (MOH)</div>
+            <div class="diag-source">JEHADJ.MOH → SYS_MINOR = '@Model.ItemCode' & J_EXDATE >= TODAY</div>
+
+            @if (Model.IsValidInMoh)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> بيانات MOH جاهزة وسارية (@Model.MohActiveCount سجل).</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-green">سجلات سارية: @Model.MohActiveCount</span>
+                    @if (Model.MohMaxExdate.HasValue)
+                    {
+                        <span class="diag-badge badge-blue">تاريخ الانتهاء: @Model.MohMaxExdate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.MohJnnValue))
+                    {
+                        <span class="diag-badge badge-gray">JNN: @Model.MohJnnValue</span>
+                    }
+                </div>
+            }
+            else if (Model.MohHasExpiredOnly)
+            {
+                <div class="diag-msg warn"><i class="fa fa-exclamation-triangle"></i> يوجد @Model.MohTotalCount سجل MOH لكن جميعها منتهية الصلاحية.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-yellow">إجمالي السجلات: @Model.MohTotalCount</span>
+                    <span class="diag-badge badge-red">سارية: 0</span>
+                    @if (Model.MohMaxExdate.HasValue)
+                    {
+                        <span class="diag-badge badge-red">آخر تاريخ: @Model.MohMaxExdate.Value.ToString("dd/MM/yyyy") (منتهي)</span>
+                    }
+                </div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> بيانات MOH موجودة لكن صلاحيتها انتهت. قم بتجديد الفحص الصحي للمادة من شاشة المعاينة لتحديث J_EXDATE.</div>
+            }
+            else if (Model.MohTotalCount == 0)
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> لا توجد أي سجلات MOH لهذه المادة مع اتفاقيات المورد المختار.</div>
+                <div class="diag-tip">
+                    <i class="fa fa-info-circle"></i>
+                    @if (!Model.HasValidAgreement)
+                    {
+                        <text>لا توجد اتفاقية سارية أصلاً، لذلك لن يوجد MOH. حل مشكلة الاتفاقية أولاً.</text>
+                    }
+                    else
+                    {
+                        <text>الاتفاقية موجودة لكن لا يوجد سجل MOH مرتبط بها. افتح شاشة المعاينة وقم بحفظ بيانات الفحص الصحي لهذه المادة.</text>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ================================ 6. الرصيد ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.HasStockInStore ? (Model.StockQuantity <= 0 ? "warn" : "ok") : "fail")">6</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">الرصيد في المستودع</div>
+            <div class="diag-source">ARMYINV.MASTER_STORE → MSS_STNO = '@Model.ItemCode' & MSS_STORE = '@Model.StockStopFlag'</div>
+
+            @if (Model.HasStockInStore)
+            {
+                @if (Model.StockQuantity > 0)
+                {
+                    <div class="diag-msg ok"><i class="fa fa-check-circle"></i> يوجد رصيد للمادة في المستودع.</div>
+                }
+                else
+                {
+                    <div class="diag-msg warn"><i class="fa fa-exclamation-triangle"></i> السجل موجود لكن الكمية صفر أو سالبة.</div>
+                }
+                <div class="diag-detail">
+                    <span class="diag-badge @(Model.StockQuantity > 0 ? "badge-green" : "badge-yellow")">الكمية: @(Model.StockQuantity?.ToString("N2") ?? "null")</span>
+                    @if (Model.StockPrice.HasValue)
+                    {
+                        <span class="diag-badge badge-blue">السعر: @Model.StockPrice.Value.ToString("N3")</span>
+                    }
+                    @if (Model.StockExdate.HasValue)
+                    {
+                        <span class="diag-badge badge-blue">تاريخ الانتهاء: @Model.StockExdate.Value.ToString("dd/MM/yyyy")</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-times-circle"></i> لا يوجد سجل رصيد لهذه المادة في المستودع المختار.</div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> المادة غير مسجّلة في جدول MASTER_STORE للمستودع المحدد. يجب إضافة سجل رصيد أو التحقق من رقم المستودع.</div>
+            }
+        </div>
+    </div>
+
+    <!-- ================================ 7. الإيقاف ================================ -->
+    <div class="diag-row">
+        <div class="diag-step @(Model.IsStopped ? "fail" : "ok")">7</div>
+        <div class="flex-grow-1">
+            <div class="diag-title">حالة الإيقاف</div>
+            <div class="diag-source">ARMYINV.MASTER_STORE → MSS_STOP</div>
+
+            @if (!Model.IsStopped)
+            {
+                <div class="diag-msg ok"><i class="fa fa-check-circle"></i> المادة غير موقوفة وجاهزة للتداول.</div>
+                <div class="diag-detail">
+                    <span class="diag-badge badge-green">MSS_STOP = @(string.IsNullOrEmpty(Model.StockStopFlag) ? "NULL (فعّالة)" : Model.StockStopFlag)</span>
+                </div>
+            }
+            else
+            {
+                <div class="diag-msg fail"><i class="fa fa-ban"></i> المادة موقوفة عن التعامل في هذا المستودع (MSS_STOP = S).</div>
+                <div class="diag-tip"><i class="fa fa-info-circle"></i> يجب إلغاء الإيقاف عبر تغيير قيمة MSS_STOP من 'S' إلى NULL أو قيمة أخرى في جدول MASTER_STORE.</div>
+            }
+        </div>
+    </div>
+
+    <!-- ================================ الخلاصة النهائية ================================ -->
+    <div class="p-3" style="background: #f8fafc; border-top: 2px solid #e2e8f0;">
+        @if (allGood)
+        {
+            <div class="alert alert-success mb-0 py-2">
+                <i class="fa fa-check-circle"></i>
+                <strong>الخلاصة:</strong> جميع الفحوصات ناجحة. المادة يجب أن تظهر في نتائج البحث بشكل طبيعي. إذا لم تظهر، راجع الـ Stored Procedure مباشرةً.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger mb-0 py-2">
+                <i class="fa fa-times-circle"></i>
+                <strong>الخلاصة:</strong> يوجد @(total - passCount) مشكلة تمنع ظهور المادة في البحث.
+                ابدأ بحل المشاكل <strong>بالترتيب من الخطوة 1 إلى 7</strong> — كل خطوة تعتمد على ما قبلها.
+            </div>
+        }
     </div>
 </div>
