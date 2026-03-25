@@ -1,0 +1,549 @@
+@model MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
+@{
+    ViewData["Title"] = "مبيعات الأسواق الشهرية";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    body { direction: rtl; font-family: 'Tajawal', 'Segoe UI', sans-serif; background: #f0f4f8; }
+    
+    .page-header {
+        background: linear-gradient(135deg, #1a3a5c 0%, #2196f3 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 15px rgba(33,150,243,0.3);
+    }
+    .page-header h2 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+    .page-header p  { margin: 4px 0 0; opacity: 0.85; font-size: 0.9rem; }
+
+    .card-section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 22px 24px;
+        margin-bottom: 22px;
+    }
+    .card-section h5 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #1a3a5c;
+        border-right: 4px solid #2196f3;
+        padding-right: 10px;
+        margin-bottom: 18px;
+    }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .filter-group { display: flex; flex-direction: column; gap: 5px; }
+    .filter-group label { font-size: .82rem; font-weight: 600; color: #555; }
+    .filter-group input[type=date] {
+        border: 1.5px solid #d0d7de;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: .9rem;
+        color: #222;
+        outline: none;
+        transition: border-color .2s;
+    }
+    .filter-group input[type=date]:focus { border-color: #2196f3; }
+
+    .btn-primary-custom {
+        background: linear-gradient(135deg, #1976d2, #2196f3);
+        color: white; border: none; border-radius: 8px;
+        padding: 9px 22px; font-size: .9rem; font-weight: 600;
+        cursor: pointer; transition: all .2s;
+        box-shadow: 0 3px 10px rgba(33,150,243,0.3);
+    }
+    .btn-primary-custom:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(33,150,243,0.4); }
+
+    .btn-warning-custom {
+        background: linear-gradient(135deg, #f57c00, #ffa726);
+        color: white; border: none; border-radius: 8px;
+        padding: 9px 22px; font-size: .9rem; font-weight: 600;
+        cursor: pointer; transition: all .2s;
+    }
+    .btn-warning-custom:hover { transform: translateY(-1px); }
+
+    .btn-check-all {
+        background: #e3f2fd; color: #1565c0; border: 1.5px solid #90caf9;
+        border-radius: 8px; padding: 7px 16px; font-size: .82rem;
+        cursor: pointer; font-weight: 600; transition: background .2s;
+    }
+    .btn-check-all:hover { background: #bbdefb; }
+
+    /* Markets grid */
+    .markets-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 10px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding: 4px;
+    }
+    .market-card {
+        display: flex; align-items: center; gap: 9px;
+        background: #f8fafd; border: 1.5px solid #e0e7ef;
+        border-radius: 9px; padding: 9px 12px;
+        cursor: pointer; transition: all .18s;
+        user-select: none;
+    }
+    .market-card:hover { border-color: #2196f3; background: #e3f2fd; }
+    .market-card.selected { border-color: #2196f3; background: #e3f2fd; }
+    .market-card input[type=checkbox] { accent-color: #2196f3; width: 16px; height: 16px; cursor: pointer; }
+    .market-card span { font-size: .85rem; font-weight: 600; color: #1a3a5c; }
+
+    /* Alert */
+    .alert-msg {
+        border-radius: 9px; padding: 12px 18px;
+        font-size: .9rem; font-weight: 600; margin-bottom: 16px;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .alert-success { background: #e8f5e9; color: #2e7d32; border: 1.5px solid #a5d6a7; }
+    .alert-error   { background: #fce4ec; color: #c62828; border: 1.5px solid #ef9a9a; }
+    .alert-warning { background: #fff8e1; color: #e65100; border: 1.5px solid #ffcc80; }
+
+    /* Tables */
+    .data-table {
+        width: 100%; border-collapse: separate; border-spacing: 0;
+        font-size: .83rem;
+    }
+    .data-table thead tr th {
+        background: #1a3a5c; color: white;
+        padding: 10px 12px; text-align: center;
+        font-weight: 600; white-space: nowrap;
+    }
+    .data-table thead tr th:first-child { border-radius: 0 8px 0 0; }
+    .data-table thead tr th:last-child  { border-radius: 8px 0 0 0; }
+    .data-table tbody tr { transition: background .15s; }
+    .data-table tbody tr:hover { background: #e3f2fd; }
+    .data-table tbody tr:nth-child(even) { background: #f5f8ff; }
+    .data-table tbody tr:nth-child(even):hover { background: #e3f2fd; }
+    .data-table td {
+        padding: 9px 12px; text-align: center;
+        border-bottom: 1px solid #e8edf3;
+        color: #2c3e50;
+    }
+    .data-table tfoot td {
+        background: #e8f4fd; font-weight: 700; color: #1565c0;
+        padding: 10px 12px; text-align: center;
+        border-top: 2px solid #90caf9;
+    }
+
+    /* Loading overlay */
+    #loadingOverlay {
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.5); z-index: 9999;
+        justify-content: center; align-items: center; flex-direction: column; gap: 16px;
+    }
+    #loadingOverlay.show { display: flex; }
+    .spinner {
+        width: 52px; height: 52px;
+        border: 5px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+    @@keyframes spin { to { transform: rotate(360deg); } }
+    #loadingOverlay p { color: white; font-size: 1rem; font-weight: 600; }
+
+    /* Badge */
+    .badge-count {
+        background: #2196f3; color: white;
+        border-radius: 12px; padding: 2px 8px;
+        font-size: .75rem; font-weight: 700;
+    }
+    .section-tabs {
+        display: flex; gap: 8px; margin-bottom: 18px; border-bottom: 2px solid #e0e7ef; padding-bottom: 0;
+    }
+    .tab-btn {
+        padding: 9px 20px; font-size: .88rem; font-weight: 600;
+        border: none; background: transparent; color: #666; cursor: pointer;
+        border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .2s;
+        border-radius: 6px 6px 0 0;
+    }
+    .tab-btn.active { color: #1976d2; border-bottom-color: #1976d2; background: #e3f2fd; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Layout structure */
+    .main-layout { display: flex; gap: 20px; align-items: flex-start; }
+    .sidebar-markets { width: 320px; flex-shrink: 0; position: sticky; top: 20px; }
+    .main-content-area { flex: 1; min-width: 0; }
+
+    /* Search box */
+    .search-wrapper { position: relative; margin-bottom: 15px; }
+    .search-wrapper input {
+        width: 100%; border-radius: 20px; border: 1.5px solid #d0d7de;
+        padding: 8px 35px 8px 15px; font-size: .85rem; outline: none; transition: border-color .2s;
+    }
+    .search-wrapper input:focus { border-color: #2196f3; }
+    .search-wrapper i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #999; }
+
+    .table-wrapper { overflow-x: auto; max-height: 550px; overflow-y: auto; border-radius: 8px; }
+    .table-wrapper::-webkit-scrollbar { width: 6px; height: 6px; }
+    .table-wrapper::-webkit-scrollbar-track { background: #f0f4f8; }
+    .table-wrapper::-webkit-scrollbar-thumb { background: #90caf9; border-radius: 3px; }
+
+    .disco-badge {
+        display: inline-block; background: #fce4ec; color: #c62828;
+        border-radius: 6px; padding: 2px 8px; font-size: .78rem; font-weight: 700;
+    }
+
+    /* Override markets grid for list style */
+    .markets-list {
+        display: flex; flex-direction: column; gap: 6px;
+        max-height: 600px; overflow-y: auto; padding: 2px;
+    }
+    .market-item {
+        display: flex; align-items: center; gap: 10px;
+        background: white; border: 1px solid #e0e7ef;
+        border-radius: 8px; padding: 8px 12px;
+        cursor: pointer; transition: all .15s;
+    }
+    .market-item:hover { background: #f0f8ff; border-color: #2196f3; }
+    .market-item.selected { background: #e3f2fd; border-color: #2196f3; }
+    .market-item input { accent-color: #2196f3; }
+    .market-item span { font-size: .82rem; font-weight: 600; }
+</style>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+    <div class="spinner"></div>
+    <p>جاري جلب مبيعات الأسواق... يرجى الانتظار</p>
+</div>
+
+<div class="container-fluid py-3">
+
+    <!-- Header -->
+    <div class="page-header">
+        <h2><i class="fas fa-store-alt me-2"></i> مبيعات الأسواق الشهرية</h2>
+        <p>جلب وتحليل المبيعات من الأسواق المتصلة</p>
+    </div>
+
+    <!-- Alert message -->
+    @if (!string.IsNullOrEmpty(Model.ResultMessage))
+    {
+        string alertClass = Model.IsSuccess ? "alert-success" : "alert-error";
+        <div class="alert-msg @alertClass">
+            <span>@Model.ResultMessage</span>
+        </div>
+    }
+
+    <!-- Filter + Markets Form -->
+    <form id="mainForm" method="post" onsubmit="showLoading()">
+        <div class="main-layout">
+            
+            <!-- Sidebar: Markets -->
+            <div class="sidebar-markets">
+                <div class="card-section">
+                    <h5 style="margin-bottom:12px;">🏪 الأسواق (@Model.MarketList?.Count ?? 0)</h5>
+                    
+                    <div class="search-wrapper">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="marketSearch" placeholder="بحث باسم السوق..." onkeyup="filterMarkets()">
+                    </div>
+
+                    <div style="display:flex; gap:5px; margin-bottom:12px;">
+                        <button type="button" class="btn-check-all" style="flex:1; padding:5px;" onclick="selectAll(true)">تحديد الكل</button>
+                        <button type="button" class="btn-check-all" style="flex:1; padding:5px;" onclick="selectAll(false)">إلغاء</button>
+                    </div>
+
+                    <div class="markets-list" id="marketsContainer">
+                        @if (Model.MarketList != null)
+                        {
+                            foreach (var market in Model.MarketList)
+                            {
+                                <label class="market-item" data-name="@market.MarketDesc">
+                                    <input type="checkbox" name="selectedMarkets" value="@market.MarketId"
+                                           class="market-chk" onchange="updateCount()" />
+                                    <span>@market.MarketDesc</span>
+                                </label>
+                            }
+                        }
+                    </div>
+                    
+                    <div style="margin-top:10px; font-size:.8rem; color:#666; text-align:center;">
+                         تم اختيار <span id="selectedCount" style="font-weight:700; color:#2196f3;">0</span> سوقاً
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content: Filters and Results -->
+            <div class="main-content-area">
+                <div class="card-section">
+                    <h5>⚙️ الفترة والعمليات الرئيسية</h5>
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label>من تاريخ</label>
+                            <input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="filter-group">
+                            <label>إلى تاريخ</label>
+                            <input type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" required />
+                        </div>
+                    </div>
+                    
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; border-top:1px solid #eee; padding-top:15px;">
+                        <!-- الأزرار الرئيسية في سطر مستقل -->
+                        <button type="submit" formaction="@Url.Action("GetMonthlySales", "VoucherReceipt")" class="btn-primary-custom">
+                            <i class="fas fa-sync-alt me-1"></i> (1) سحب المبيعات 
+                        </button>
+                        
+                        <button type="submit" formaction="@Url.Action("BtnPrintAllSales", "VoucherReceipt")" class="btn-check-all">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> (2) طباعة الملخص
+                        </button>
+                        
+                        <button type="submit" formaction="@Url.Action("BtnPrintAllSalesByMarket", "VoucherReceipt")" class="btn-check-all">
+                            <i class="fas fa-list-alt me-1"></i> (3) مبيعات مفصلة
+                        </button>
+
+                        <button type="submit" formaction="@Url.Action("BtnNotConeectMarket", "VoucherReceipt")" class="btn-check-all" style="color:#d32f2f; border-color:#ffcdd2;">
+                            <i class="fas fa-unlink me-1"></i> (4) طباعة المنقطع
+                        </button>
+
+                        <button type="submit" formaction="@Url.Action("BtnNotCloseSales", "VoucherReceipt")" class="btn-warning-custom">
+                            <i class="fas fa-search-dollar me-1"></i> (5) جلب غير المغلقة
+                        </button>
+
+                        <button type="submit" formaction="@Url.Action("Button3_PrintNotClose", "VoucherReceipt")" class="btn-warning-custom" style="background: #fb8c00;">
+                            <i class="fas fa-print me-1"></i> (6) طباعة غير المغلقة
+                        </button>
+                    </div>
+                </div>
+
+
+    <!-- Results Tabs -->
+    @if (Model.SalesSummary != null || Model.DisconnectedMarkets != null || Model.NotCloseSales != null)
+    {
+        <div class="card-section">
+            <div class="section-tabs">
+                <button type="button" class="tab-btn active" onclick="switchTab('sales', this)">
+                    📊 ملخص المبيعات
+                    @if (Model.SalesSummary != null) { <span class="badge-count">@Model.SalesSummary.Rows.Count</span> }
+                </button>
+                <button type="button" class="tab-btn" onclick="switchTab('disco', this)">
+                    ⚠️ الأسواق المنقطعة
+                    @if (Model.DisconnectedMarkets != null) { <span class="badge-count" style="background:#e53935;">@Model.DisconnectedMarkets.Rows.Count</span> }
+                </button>
+                <button type="button" class="tab-btn" onclick="switchTab('notclosed', this)">
+                    🕒 نقاط بيع غير مغلقة
+                    @if (Model.NotCloseSales != null) { <span class="badge-count" style="background:#fb8c00;">@Model.NotCloseSales.Rows.Count</span> }
+                </button>
+            </div>
+
+            <!-- Sales Summary Tab -->
+            <div class="tab-content active" id="tab-sales">
+                @if (Model.SalesSummary != null && Model.SalesSummary.Rows.Count > 0)
+                {
+                    <div style="margin-bottom:15px; display:flex; justify-content:flex-end;">
+                        <button type="submit" formaction="@Url.Action("BtnPrintAllSales", "VoucherReceipt")" class="btn-primary-custom" style="padding: 6px 16px;">
+                            <i class="fas fa-print me-1"></i> طباعة الكشف
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>السوق</th>
+                                    <th>مبيع نقد</th>
+                                    <th>مدخل نقد</th>
+                                    <th>الصافي</th>
+                                    <th>مبيع فيزا</th>
+                                    <th>مدخل فيزا</th>
+                                    <th>الصافي</th>
+                                    <th>مبيع كوبون</th>
+                                    <th>مدخل كوبون</th>
+                                    <th>الصافي</th>
+                                    <th>مرتجع</th>
+                                    <th>الإجمالي الصافي</th>
+                                    <th>الحسم</th>
+                                    <th>صافي مبيعات طلبات</th>
+                                    <th>مبيعات الذمم</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int rowNum = 1; }
+                                @foreach (System.Data.DataRow row in Model.SalesSummary.Rows)
+                                {
+                                    <tr>
+                                        <td>@rowNum</td>
+                                        <td style="text-align:right; font-weight:600;">@row["MARKETDESC"]</td>
+                                        <td>@string.Format("{0:N3}", row["CASHSALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["INCASH"])</td>
+                                        <td style="color:@(Convert.ToDecimal(row["NETCASHSALES"]) < 0 ? "#c62828" : "#2e7d32")">@string.Format("{0:N3}", row["NETCASHSALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["VISASALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["INVISASALES"])</td>
+                                        <td style="color:@(Convert.ToDecimal(row["NETVISASALES"]) < 0 ? "#c62828" : "#2e7d32")">@string.Format("{0:N3}", row["NETVISASALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["CPONSALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["INCPONSALES"])</td>
+                                        <td style="color:@(Convert.ToDecimal(row["NETCPONSALES"]) < 0 ? "#c62828" : "#2e7d32")">@string.Format("{0:N3}", row["NETCPONSALES"])</td>
+                                        <td style="color:#c62828;">@string.Format("{0:N3}", row["RSALES"])</td>
+                                        <td style="color:#1565c0; font-weight:700;">@string.Format("{0:N3}", row["NETSALES"])</td>
+                                        <td>@string.Format("{0:N3}", row["DISCOUNT"])</td>
+                                        <td style="color:#6a1b9a; font-weight:600;">@string.Format("{0:N3}", row["NETTALBAT"])</td>
+                                        <td style="color:#e65100; font-weight:600;">@string.Format("{0:N3}", row["RECEIVABLE"])</td>
+                                    </tr>
+                                    rowNum++;
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="2">📊 الإجمالي الكلي</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(CASHSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(INCASH)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(NETCASHSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(VISASALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(INVISASALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(NETVISASALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(CPONSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(INCPONSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(NETCPONSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(RSALES)", ""))</td>
+                                    <td style="color:#1565c0">@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(NETSALES)", ""))</td>
+                                    <td>@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(DISCOUNT)", ""))</td>
+                                    <td style="color:#6a1b9a">@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(NETTALBAT)", ""))</td>
+                                    <td style="color:#e65100">@string.Format("{0:N3}", Model.SalesSummary.Compute("SUM(RECEIVABLE)", ""))</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <!-- Disconnected Tab -->
+            <div class="tab-content" id="tab-disco">
+                @if (Model.DisconnectedMarkets != null && Model.DisconnectedMarkets.Rows.Count > 0)
+                {
+                    <div style="margin-bottom:15px; display:flex; justify-content:flex-end; gap:8px;">
+                        <button type="submit" formaction="@Url.Action("BtnNotConeectMarket", "VoucherReceipt")" class="btn-check-all" style="color:#d32f2f; border-color:#ffcdd2; padding: 6px 16px;">
+                            <i class="fas fa-print me-1"></i> طباعة كشف المنقطع
+                        </button>
+                        <button type="submit" formaction="@Url.Action("RetryDisconnected", "VoucherReceipt")" class="btn-warning-custom" style="padding: 6px 16px;">
+                            <i class="fas fa-sync-alt me-1"></i> إعادة محاولة المحددة
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>رقم السوق</th><th>اسم السوق</th><th>IP السوق</th><th>السبب</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (System.Data.DataRow row in Model.DisconnectedMarkets.Rows)
+                                {
+                                    <tr>
+                                        <td>@row["MARKETID"]</td>
+                                        <td style="text-align:right;">@row["MARKETDESC"]</td>
+                                        <td>@row["MARKETIP"]</td>
+                                        <td><span class="disco-badge">@row["NOTES"]</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            <!-- Not Closed POS Tab -->
+            <div class="tab-content" id="tab-notclosed">
+                @if (Model.NotCloseSales != null && Model.NotCloseSales.Rows.Count > 0)
+                {
+                    <div style="margin-bottom:15px; display:flex; justify-content:flex-end;">
+                        <button type="submit" formaction="@Url.Action("Button3_PrintNotClose", "VoucherReceipt")" class="btn-warning-custom" style="background: #fb8c00; padding: 6px 16px;">
+                            <i class="fas fa-print me-1"></i> طباعة تقرير النقاط
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>السوق</th>
+                                    <th>رقم الفرع</th>
+                                    <th>رقم النقطة</th>
+                                    <th>تاريخ الفتح</th>
+                                    <th>عدد الأيام</th>
+                                    <th>عدد الفواتير</th>
+                                    <th>المبلغ الإجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (System.Data.DataRow row in Model.NotCloseSales.Rows)
+                                {
+                                    <tr>
+                                        <td style="text-align:right; font-weight:600;">@row["BranchName"]</td>
+                                        <td>@row["BRANCHNO"]</td>
+                                        <td>@row["POS_NO"]</td>
+                                        <td>@Convert.ToDateTime(row["OpenDate"]).ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td style="color:#c62828; font-weight:700;">@row["DaysNo"]</td>
+                                        <td>@row["CNT"]</td>
+                                        <td style="font-weight:700;">@string.Format("{0:N3}", row["TOTAL"])</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p style="text-align:center; padding:30px; color:#999;">لا توجد نقاط بيع مفتوحة للفترة المحددة.</p>
+                }
+                
+                </div> @* End of tab-notclosed *@
+            </div> @* End of Results card-section *@
+        } @* End of if (Model.SalesSummary...) *@
+        </div> @* End of main-content-area *@
+    </div> @* End of main-layout *@
+</form> @* End of mainForm *@
+</div> @* End of container-fluid *@
+
+@section Scripts {
+<script>
+    // ── تحديد الكل / إلغاء الكل ─────────────────────────────
+    // ── Search & Filter ────────────────────────────────────
+    function filterMarkets() {
+        let val = document.getElementById('marketSearch').value.toLowerCase();
+        document.querySelectorAll('.market-item').forEach(item => {
+            let name = item.getAttribute('data-name').toLowerCase();
+            item.style.display = name.includes(val) ? 'flex' : 'none';
+        });
+    }
+
+    function selectAll(state) {
+        document.querySelectorAll('.market-chk').forEach(chk => {
+            // Only select visible ones if filtering
+            let parent = chk.closest('.market-item');
+            if (parent.style.display !== 'none') {
+                chk.checked = state;
+                parent.classList.toggle('selected', state);
+            }
+        });
+        updateCount();
+    }
+
+    function updateCount() {
+        let count = document.querySelectorAll('.market-chk:checked').length;
+        document.getElementById('selectedCount').textContent = count;
+        document.querySelectorAll('.market-chk').forEach(chk => {
+            chk.closest('.market-item').classList.toggle('selected', chk.checked);
+        });
+    }
+
+    // ── Tabs ─────────────────────────────────────────────────
+    function switchTab(name, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // ── Loading overlay ───────────────────────────────────────
+    function showLoading() {
+        let checked = document.querySelectorAll('.market-chk:checked').length;
+        document.getElementById('loadingOverlay').classList.add('show');
+    }
+</script>
+}
+
