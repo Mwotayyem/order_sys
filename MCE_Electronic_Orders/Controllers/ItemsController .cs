@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders;
+using MCE_Electronic_Orders;
 using MCE_Electronic_Orders.Auth;
 using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Models;
@@ -2078,9 +2078,15 @@ public class ItemsController : Controller
                 await connection.OpenAsync();
 
                 var storeCommand = new OracleCommand(@"
-        SELECT MSS_LINKNO, MSS_CQTY, MSS_STORE, MSS_STOP
-        FROM ARMYINV.MASTER_STORE 
-        WHERE MSS_STNO = :itemCode", connection);
+       SELECT 
+    MSS_LINKNO,
+    MSS_STORE,
+    SUM(MSS_CQTY) AS MSS_CQTY,
+    MSS_STOP
+FROM ARMYINV.MASTER_STORE
+WHERE MSS_STNO = :itemCode
+GROUP BY MSS_LINKNO, MSS_STORE, MSS_STOP
+ORDER BY MSS_CQTY DESC", connection);
 
                 storeCommand.Parameters.Add(new OracleParameter("itemCode", itemCode));
 
@@ -2092,10 +2098,10 @@ public class ItemsController : Controller
                         {
                             MssLinkno = reader["MSS_LINKNO"]?.ToString(),
                             MssCqty = reader["MSS_CQTY"] != DBNull.Value
-                                ? Convert.ToDecimal(reader["MSS_CQTY"])
+                                ? Convert.ToInt32(reader["MSS_CQTY"])
                                 : 0,
                             store = reader["MSS_STORE"] != DBNull.Value
-                                ? Convert.ToDecimal(reader["MSS_STORE"])
+                                ? Convert.ToInt32(reader["MSS_STORE"])
                                 : 0,
                             MSS_STOP = reader["MSS_STOP"] != DBNull.Value
                                 ? "موقوفة"
