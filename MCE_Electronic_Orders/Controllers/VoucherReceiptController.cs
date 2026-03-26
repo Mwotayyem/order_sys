@@ -3804,7 +3804,7 @@ WHERE ROWNUM <= {limit}";
         // ============================================================
 
         // GET: VoucherReceipt/ConnToMarket
-        [Authorize(Roles = "view_voucher_receipts,admin")]
+        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
         public IActionResult ConnToMarket()
         {
             var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
@@ -3818,7 +3818,7 @@ WHERE ROWNUM <= {limit}";
 
         // POST: VoucherReceipt/GetMonthlySales - جلب وحفظ مبيعات الأسواق
         [HttpPost]
-        [Authorize(Roles = "view_voucher_receipts,admin")]
+        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
         public IActionResult GetMonthlySales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
             var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
@@ -3905,7 +3905,7 @@ WHERE ROWNUM <= {limit}";
 
         // POST: VoucherReceipt/RetryDisconnected - إعادة الاتصال بالأسواق المنقطعة
         [HttpPost]
-        [Authorize(Roles = "view_voucher_receipts,admin")]
+        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
         public IActionResult RetryDisconnected(DateTime fromDate, DateTime toDate, List<string> retryMarkets)
         {
             var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
@@ -3997,7 +3997,7 @@ WHERE ROWNUM <= {limit}";
 
         // POST: VoucherReceipt/GetNotCloseSales - جلب نقاط البيع غير المغلقة من الأسواق
         [HttpPost]
-        [Authorize(Roles = "view_voucher_receipts,admin")]
+        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
         public IActionResult GetNotCloseSales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
             var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
