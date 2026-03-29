@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "admin")]
     public class DashboardController : Controller
     {
         private readonly string _connectionString;
