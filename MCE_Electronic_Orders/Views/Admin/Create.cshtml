@@ -1,331 +1,200 @@
-﻿@model User
+@model User
 @{
-    ViewData["Title"] = "انشاء حساب جديد";
+    ViewData["Title"] = "إنشاء مستخدم جديد";
 }
-<link href="~/css/Login/style.css" rel="stylesheet" />
 
 <style>
-    .signup-form {
-        margin-left: 75px;
-        margin-right: 75px;
-        font-size: 19px;
-        padding-left: 34px;
-        text-align: right;
+    .card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
     }
-</style>
-<style>
+    .card-header {
+        background-color: #2c3e50;
+        color: white;
+        font-weight: bold;
+        text-align: center;
+        border-top-left-radius: 10px !important;
+        border-top-right-radius: 10px !important;
+        padding: 15px;
+    }
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 5px;
+        color: #555;
+    }
     .progress {
-        height: 5px;
-    }
-
-    .control-label {
-        text-align: left !important;
-        padding-bottom: 7px;
-    }
-
-    .form-horizontal {
-        padding: 25px 20px;
-        border: 1px solid #eee;
+        height: 10px;
+        margin-top: 5px;
         border-radius: 5px;
     }
-
-    select.form-control:focus {
-        border-color: #e9ab66;
-        box-shadow: none;
+    .password-rules {
+        font-size: 0.85rem;
+        color: #666;
+        margin-top: 10px;
+        padding-left: 0;
+        list-style: none;
     }
-
-    .block-help {
-        font-weight: 300;
+    .password-rules li i {
+        margin-right: 5px;
     }
-
-    .terms {
-        text-decoration: underline;
-    }
-
-    .modal {
-        text-align: center;
-        padding: 0 !important;
-    }
-
-        .modal:before {
-            content: '';
-            display: inline-block;
-            height: 100%;
-            vertical-align: middle;
-            margin-right: -4px;
-        }
-
-    .modal-dialog {
-        display: inline-block;
-        text-align: left;
-        vertical-align: middle;
-    }
-
-    .divider {
-        position: absolute;
-        height: 2px;
-        border: 1px solid #eee;
-        width: 100%;
-        top: 10px;
-        z-index: -5;
-    }
-
-    .ex-account {
-        position: relative;
-    }
-
-        .ex-account p {
-            background-color: rgba(255, 255, 255, 0.41);
-        }
-
-    select:hover {
-        color: #444645;
-        background: #ddd;
-    }
-
-    .fa-file-text {
-        color: #edda39;
-    }
-
-    .mar-top-bot-50 {
-        margin-top: 50px;
-        margin-bottom: 50px;
-    }
-
-    .fa-check:before {
-        content: "√";
-        color: #8ae78a;
-        font-size: 18px;
-        font-weight: bolder;
-    }
-
-    .fa-file-text:before {
-        content: "×";
-        color: red;
-        font-size: 17px;
-        font-weight: bolder;
-    }
+    .text-success { color: #28a745 !important; }
+    .text-danger { color: #dc3545 !important; }
+    
+    /* RTL adjustments */
+    .text-right { text-align: right; }
+    .form-control { text-align: right; }
 </style>
 
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="fas fa-user-plus"></i> إنشاء مستخدم جديد</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" id="register-form">
+                        <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
+                        <div class="row">
+                            <!-- National Number -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label asp-for="Name">الرقم الوطني</label>
+                                <input asp-for="Name" class="form-control" placeholder="أدخل الرقم الوطني" />
+                                <span asp-validation-for="Name" class="text-danger"></span>
+                            </div>
 
-<script>
-    function comfun() {
-        var xx = document.getElementById('USERTYPE');
-        var Val = xx.value;
-        if (Val == 2) {
-            document.getElementById('sss').style.display = 'none';
-            document.getElementById('MMMM').style.display = 'block';
-        }
-        else if (Val == 1) {
-            document.getElementById('MMMM').style.display = 'block';
-            document.getElementById('sss').style.display = 'none';
-        }
-        else if (Val == 3) {
-            document.getElementById('MMMM').style.display = 'none';
-            document.getElementById('sss').style.display = 'none';
-        }
-        else if (Val == 4) {
-            document.getElementById('MMMM').style.display = 'none';
-            document.getElementById('sss').style.display = 'none';
-        }
-    }
-
-
-    function validatePassword() {
-        var password = document.getElementById("password");
-        var confirm_password = document.getElementById("confirm_password");
-        if (password && confirm_password) {
-            if (password.value != confirm_password.value) {
-                confirm_password.setCustomValidity("Passwords Don't Match");
-            } else {
-                confirm_password.setCustomValidity('');
-            }
-        }
-    }
-
-
-
-</script>
-
-
-
-<h2 style=" font-weight: 800; color: white; background-color: #2c3e50; font-family: Arial; text-align:center; ">انشاء مستخدم جديد</h2>
-
-
-<form method="post" class="register-form" id="register-form">
-
-    <!-- Sign up form -->
-    <section class="signup">
-        <div class="container">
-            <div class="signup-content">
-                <div class="signup-form" style="margin-right: 4%;">
-                    <div class="signin-image">
-                        <figure><img src="~/img/newmce.png" alt="sing up image"></figure>
-
-                    </div>
-                    @*<div class="text-danger validation" asp-validation-summary="All"></div>*@
-
-                    <form method="POST" class="register-form" id="register-form">
-                        <div class="form-group">
-                            @*<label for="name"><i class="zmdi zmdi-account material-icons-name"></i></label>*@
-                            <label class="form-group" style="display: contents;"> الرقم الوطني </label>
-                            <input asp-for="Name" class="form-control" />
-                            @*<span asp-validation-for="Name" class="text-danger validation"></span>*@
+                            <!-- Email -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label asp-for="Email">البريد الإلكتروني</label>
+                                <input asp-for="Email" class="form-control" id="Email" placeholder="example@domain.com" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                                <small id="lblError" class="text-danger"></small>
+                            </div>
                         </div>
-                        <div class="text-danger validation" asp-validation-summary="All">
-                            <div class="form-group">
-                                @*<label for="email"><i class="zmdi zmdi-email"></i></label>
-                                    <input type="email" name="email" id="email" placeholder="الايميل " required />*@
-                                <label class="form-group" style="display: contents;">      البريد الالكتروني</label>
-                                <input asp-for="Email" class="form-control" />
-                                <span asp-validation-for="Email" class="text-danger validation"></span>
 
-                            </div>
-                            <div class="form-group">
-                                <label asp-for="PHONENUM" class="form-group" style="display: contents;"></label>
-                                <input asp-for="PHONENUM" placeholder="00962" required />
-                                <span asp-validation-for="PHONENUM" class="text-danger validation"></span>
-
+                        <div class="row">
+                            <!-- Phone Number -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label asp-for="PHONENUM">رقم الهاتف</label>
+                                <input asp-for="PHONENUM" class="form-control" placeholder="00962..." required />
+                                <span asp-validation-for="PHONENUM" class="text-danger"></span>
                             </div>
 
-
-                            <!-- Password input-->
-                            <div class="form-group">
-                                <label asp-for="Password"><i class="zmdi zmdi-lock"></i></label>
-
-                                <div class="col-md-12">
-                                    <input type="Password" asp-for="Password" name="password" id="password" class="form-control" onchange="validatePassword()" placeholder="الرقم السري" required />
-
-                                    <div id="popover-password">
-                                        <p>Password Strength: <span id="result"> </span></p>
-                                        <div class="progress">
-                                            <div id="password-strength" class="progress-bar progress-bar-success" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100" style="width:0%">
-                                            </div>
-                                        </div>
-                                        <ul class="list-unstyled">
-                                            <li class=""><span class="low-upper-case"><i class="fa fa-file-text" aria-hidden="true"></i></span>&nbsp; 1 lowercase &amp; 1 uppercase</li>
-                                            <li class=""><span class="one-number"><i class="fa fa-file-text" aria-hidden="true"></i></span> &nbsp;1 number (0-9)</li>
-                                            <li class=""><span class="one-special-char"><i class="fa fa-file-text" aria-hidden="true"></i></span> &nbsp;1 Special Character (!@@#$%^&*).</li>
-                                            <li class=""><span class="eight-character"><i class="fa fa-file-text" aria-hidden="true"></i></span>&nbsp; Atleast 8 Character</li>
-                                        </ul>
-                                    </div>
-                                    <span asp-validation-for="Password" class="text-danger validation"></span>
-
-                                </div>
-                            </div>
-                            <!-- Password input-->
-
-                            <div class="form-group">
-                                <label for="confirm_password"><i class="zmdi zmdi-lock-outline"></i></label>
-                                <input type="password" name="confirm_password" id="confirm_password" onchange="validatePassword()" placeholder="اعادة كتابة الرقم السري" required />
-
-                            </div>
-
-                            <div class="from-group">
-                                <label class="form-group" style="display: table-cell;">      نوع المستخدم : </label>
-                                <select asp-for="USERTYPE" onchange="comfun()" required class="form-group" style="height: 51px; text-align: center; width: 100%; border: none; border-bottom: 1px solid #999; padding: 6px 30px; font-family: Poppins; box-sizing: border-box;">
+                            <!-- User Type -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label asp-for="USERTYPE">نوع المستخدم</label>
+                                <select asp-for="USERTYPE" id="USERTYPE" onchange="comfun()" class="form-control" required>
+                                    <option value="">-- اختر نوع المستخدم --</option>
                                     <option value="1">سوق</option>
                                     <option value="2">شركة</option>
                                     <option value="3">مدير النظام</option>
-                                    <option value="4">الشعبه التجارية</option>
-                                    <option value="5">الشعبه المالية</option>
+                                    <option value="4">الشعبة التجارية</option>
+                                    <option value="5">الشعبة المالية</option>
                                     <option value="6">ركن التزويد</option>
-                                    <option value="7">مأمور مستودع </option>
+                                    <option value="7">مأمور مستودع</option>
                                     <option value="8">لجنة معاينة</option>
                                     <option value="9">المستودعات</option>
                                     <option value="10">رئيس شعبة</option>
-                                    <option value="11">ترميز مركزي</option> 
-                                    <option value="12"> رفاق السلاح</option>
-                                    <option value="13">معاينة المواد </option>
+                                    <option value="11">ترميز مركزي</option>
+                                    <option value="12">رفاق السلاح</option>
+                                    <option value="13">معاينة المواد</option>
                                 </select>
-                                <span asp-validation-for="USERTYPE" class="text-danger validation"></span>
+                                <span asp-validation-for="USERTYPE" class="text-danger"></span>
                             </div>
-                            @*<td style="text-align: center;">*@
-                            @*<div class="form-group" style="text-align: center;">*@
-                            @*<label asp-for="CompNo" class="control-label">  </label>*@
-                            @*<input asp-for="BRANCHID" class="form-control" />*@
-                            @*<span asp-validation-for="CompNo" class="text-danger"></span>*@
-                            @*</div>*@
-                            @*</td>*@
-                            <!-- للشركات - بعد التعديل -->
-                            @* <div class="col-12" id="sss" style="display: none">
-                                <td style="text-align: center; padding: 30PX;">
-                                    <select id="BRANCHID"
-                                            asp-for="BRANCHID"
-                                            class="js-example-basic-single form-control"
-                                            asp-items="ViewBag.Compno"
-                                            style="width: 560px;">
-                                        <option value="0">--أختر الشركة--</option>
-                                    </select>
-                                    <span asp-validation-for="BRANCHID" class="text-danger"></span>
-                                </td>
-                            </div> *@
+                        </div>
 
-                            <div class="col-12" id="MMMM">
-                                <select id="StoreCode" asp-for="BRANCHID" class="js-example-basic-single form-control">
-                                    <option value="0">--أختر السوق--</option>
+                        <div class="row">
+                            <!-- Password -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label asp-for="Password">كلمة المرور</label>
+                                <input type="password" asp-for="Password" id="password" class="form-control" onchange="validatePassword()" placeholder="كلمة المرور" required />
+                                <div id="popover-password" class="mt-2 text-right">
+                                    <p class="mb-1">قوة كلمة المرور: <span id="result" class="font-weight-bold"> </span></p>
+                                    <div class="progress mb-2">
+                                        <div id="password-strength" class="progress-bar" role="progressbar" style="width:0%"></div>
+                                    </div>
+                                    <ul class="password-rules">
+                                        <li class="low-upper-case"><i class="fas fa-times-circle"></i> حرف كبير وحرف صغير</li>
+                                        <li class="one-number"><i class="fas fa-times-circle"></i> رقم واحد على الأقل (0-9)</li>
+                                        <li class="one-special-char"><i class="fas fa-times-circle"></i> رمز خاص على الأقل (!@@#$%^&*)</li>
+                                        <li class="eight-character"><i class="fas fa-times-circle"></i> 8 أحرف على الأقل</li>
+                                    </ul>
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                            </div>
+
+                            <!-- Confirm Password -->
+                            <div class="col-md-6 form-group mb-3 text-right">
+                                <label for="confirm_password">تأكيد كلمة المرور</label>
+                                <input type="password" name="confirm_password" id="confirm_password" class="form-control" onchange="validatePassword()" placeholder="أعد إدخال كلمة المرور" required />
+                            </div>
+                        </div>
+
+                        <div class="row" id="MMMM">
+                            <!-- Select Market/Branch -->
+                            <div class="col-md-12 form-group mb-3 text-right font-weight-bold">
+                                <label asp-for="BRANCHID">السوق / الموقع</label>
+                                <select id="StoreCode" asp-for="BRANCHID" class="js-example-basic-single form-control" style="width: 100%;">
+                                    <option value="0">-- اختر الموقع --</option>
                                     @foreach (var item in ViewBag.CompName)
                                     {
                                         <option value="@item.Value">@item.Text</option>
                                     }
                                 </select>
                                 <span asp-validation-for="BRANCHID" class="text-danger"></span>
-                            </div>  
-                            @*<div class="col-12" id="MMMM" style="display: none;">
-                                    <div class="row">
-
-                                        <div class="form-group col-8">
-                                            <label class="control-label"></label>
-                                            <select id="StoreCode" class="form-control" filterBarPlaceholder="Search" asp-items="ViewBag.CompName">
-                                                <option>--أختر--</option>
-                                            </select>
-                                        </div>
-
-
-                                    </div>
-                                </div>*@
-
-                            <div class="form-group" style="display:flex">
-                                <input type="checkbox" name="agree-term" id="agree-term" required />
-                                <label for="agree-term" class="label-agree-term">اوافق على جميع الشروط و الاحكام  </label>
-                                <span validation-for="agree-term" class="text-danger validation"></span>
-
-                            </div>
-                            <div class="form-group form-button">
-                                <button type="submit" id="Save" class="btn btn-primary">تسجيل</button>
-
-                                @*<input type="submit" name="signup" id="signup" class="form-submit" value="تسجيل" />*@
-
                             </div>
                         </div>
+
+                        <div class="form-check mb-4 mt-2 text-right">
+                            <input type="checkbox" name="agree-term" id="agree-term" class="form-check-input" required style="margin-right: -1.25rem; margin-left: 0;" />
+                            <label for="agree-term" class="form-check-label pr-4">أوافق على جميع الشروط والأحكام</label>
+                        </div>
+
+                        <div class="form-group text-center">
+                            <button type="submit" id="Save" class="btn btn-primary btn-lg px-5">
+                                <i class="fas fa-save"></i> تسجيل
+                            </button>
+                            <a href="/Account/Login" class="btn btn-link text-muted">أنا لدي حساب مسبقاً</a>
+                        </div>
                     </form>
-
-                    <a href="/Account/Login" class="images/newmce.png">انا لدي حساب مسبقا </a>
                 </div>
-
+                <div class="card-footer bg-light text-center py-3">
+                    <a href="tel:00962771099533" class="text-decoration-none text-primary">
+                        <i class="fas fa-headset"></i> اضغط هنا للاتصال بمركز المساعدة (00962771099533)
+                    </a>
+                </div>
             </div>
-            @*<a asp-action="Index" class="btn btn-secondary">رجوع</a>*@
         </div>
-        <div>
-            <a href="tel:00962771099533"> (00962771099533):اضغط هنا للاتصال بمركز المساعدة</a>
-        </div>
+    </div>
+</div>
 
-    </section>
+<script>
+    function comfun() {
+        var xx = document.getElementById('USERTYPE');
+        var Val = xx.value;
+        var mmmm = document.getElementById('MMMM');
+        
+        // Hide/Show logic for Market dropdown based on user type
+        // In the original, it checks for 1, 2, 3, 4. 
+        // 1 & 2 show it, 3 & 4 hide it.
+        if (Val == "1" || Val == "2") {
+            mmmm.style.display = 'block';
+        } else {
+            mmmm.style.display = 'none';
+        }
+    }
 
-    @*<div class="form-group">
-            <label asp-for="Name"></label>
-            <input asp-for="Name" class="form-control" />
-        </div>
-        <div class="form-group">
-            <label asp-for="Email"></label>
-            <input asp-for="Email" class="form-control" />
-        </div>
-        <div class="form-group">
-            <label asp-for="Password"></label>
-            <input asp-for="Password" class="form-control" />
-        </div>*@
-
+    function validatePassword() {
+        var password = document.getElementById("password");
+        var confirm_password = document.getElementById("confirm_password");
+        if (password && confirm_password) {
+            if (password.value != confirm_password.value) {
+                confirm_password.setCustomValidity("كلمة المرور غير متطابقة");
+            } else {
+                confirm_password.setCustomValidity('');
+            }
 
     <script src="~/js/jquery3.3.1.js"></script>
     <script>
@@ -505,7 +374,6 @@
         }
 
 
-    </script>
- 
 
-</form>
+    </script>
+

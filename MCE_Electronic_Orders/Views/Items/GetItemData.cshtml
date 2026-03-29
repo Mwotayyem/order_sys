@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.ItemViewModel
+@model MCE_Electronic_Orders.Models.ItemViewModel
 
 @{
     ViewData["Title"] = "   ";
@@ -738,7 +738,14 @@
                         @foreach (var offer in Model.ItemOffers)
                         {
                             <tr>
-                                <td>@offer.OffSerial</td>
+                                <td>
+                                    <a href="javascript:void(0)" 
+                                       onclick="openOfferMarketsPopup('@offer.OffSerial', '@offer.OffStDate.Year')" 
+                                       style="color: #007bff; text-decoration: underline; font-weight: bold;"
+                                       title="اضغط لمشاهدة تفاصيل الأسواق لهذا العرض">
+                                        @offer.OffSerial
+                                    </a>
+                                </td>
                                 <td>@offer.OffItemOldPrice</td>
                                 <td>@offer.OffItemNewPrice</td>
                                 <td>
@@ -927,7 +934,7 @@
 
                     data.data.forEach(item => {
                         html += `<tr>
-                            <td>${item.linkNo}</td>
+                            <td title="${item.details}" style="cursor: help; color: #0056b3;">${item.linkNo}</td>
                             <td>${item.quantity}</td>
                             <td>${item.store}</td>
                             <td>${item.status}</td>
@@ -1167,6 +1174,16 @@
             const modal = document.getElementById('priceHistoryModal');
             if (event.target === modal) {
                 closePriceHistory();
+            }
+        }
+
+        function openOfferMarketsPopup(offerNo, offerYear) {
+            var url = '/Offers/GetOfferMarkets?offerNo=' + offerNo + '&offerYear=' + offerYear;
+            var popupWindow = window.open(url, 'تفاصيل الأسواق', 'width=800,height=600,scrollbars=yes,resizable=yes');
+            if (popupWindow) {
+                popupWindow.focus();
+            } else {
+                alert('يرجى السماح بالنوافذ المنبثقة لهذا الموقع.');
             }
         }
     </script>

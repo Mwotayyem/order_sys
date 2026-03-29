@@ -1595,7 +1595,32 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         }
                     }
                     // ============================================
-                    // 5. استدعاء البروسيجر
+                    // 5. فحص توفر الكميات مسبقاً عبر البروسيجر
+                    // ============================================
+                    using (var checkCmd = new OracleCommand("commdiv.SP_CHECK_RECEIPT_QUANTITY", conn))
+                    {
+                        checkCmd.CommandType = CommandType.StoredProcedure;
+                        checkCmd.Parameters.Add("p_receipt_no", OracleDbType.Varchar2).Value = receiptNo;
+                        
+                        var pCheckSuccess = checkCmd.Parameters.Add("o_success", OracleDbType.Int32);
+                        pCheckSuccess.Direction = ParameterDirection.Output;
+
+                        var pCheckMessage = checkCmd.Parameters.Add("o_message", OracleDbType.Varchar2, 4000);
+                        pCheckMessage.Direction = ParameterDirection.Output;
+
+                        await checkCmd.ExecuteNonQueryAsync();
+
+                        int checkSuccess = Convert.ToInt32(pCheckSuccess.Value.ToString());
+                        string checkMessage = pCheckMessage.Value?.ToString() ?? "";
+
+                        if (checkSuccess == 0)
+                        {
+                            return Json(new { success = false, message = checkMessage });
+                        }
+                    }
+
+                    // ============================================
+                    // 6. استدعاء البروسيجر الأساسي للتحويل
                     // ============================================
                     using (var cmd = new OracleCommand("SP_SAVE_AND_CONVERT_RECEIPT", conn))
                     {

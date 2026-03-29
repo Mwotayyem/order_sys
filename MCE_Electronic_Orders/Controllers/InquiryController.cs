@@ -299,76 +299,202 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    string sql = @"
-                        SELECT 
-                            (SELECT COUNT(*) FROM ARMYGEN.SYSTEMF WHERE SYS_MINOR = :itemCode) AS IS_EXIST_IN_SYSTEM,
-                            
-                            (SELECT COUNT(*) FROM ARMYINV.REQ_FOLLOW1 rf
-                             INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
-                             WHERE rf.RF1_STNO = :itemCode 
-                             AND mr.REQ_SUPPLIER = :supplierNo
-                             AND trunc(mr.REQ_ENDATE) >= trunc(SYSDATE)) AS IS_LINKED_TO_SUPPLIER,
+                    // ======================================================
+                    // 1. وجود المادة في النظام
+                    // ======================================================
+                    string sql1 = @"
+                SELECT COUNT(*), MAX(SYS_DESC) AS ITEM_NAME
+                FROM ARMYGEN.SYSTEMF
+                WHERE SYS_MINOR = :itemCode";
 
-                            (SELECT COUNT(*) FROM COMMDIV.AGREEMENT_ITEMS ai
-                             INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
-                             WHERE ai.ITEM_CODE = :itemCode
-                             AND ag.AGRMNT_COMP_CODE = :supplierNo
-                             AND ag.STATUS = 1 
-                             AND trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE)) AS HAS_VALID_AGREEMENT,
+                    using (var cmd = new OracleCommand(sql1, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        using (var r = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await r.ReadAsync())
+                            {
+                                model.IsExistInSystem = Convert.ToInt32(r[0]) > 0;
+                                model.ItemName = r["ITEM_NAME"] == DBNull.Value ? "" : r["ITEM_NAME"].ToString();
+                            }
+                        }
+                    }
 
-                            (SELECT COUNT(*) FROM COMMDIV.ITEMS_MARKET im
-                             WHERE im.MARKET_ID = :marketNo
-                             AND im.AGR_NO IN (
-                                SELECT ai.AGRMNT_NO 
-                                FROM COMMDIV.AGREEMENT_ITEMS ai
-                                INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
-                                WHERE ai.ITEM_CODE = :itemCode
-                                AND ag.AGRMNT_COMP_CODE = :supplierNo
-                                AND ag.STATUS = 1 
-                             )) AS IS_LINKED_TO_MARKET,
+                    // ======================================================
+                    // 2. الارتباط بالمورد - مع تفاصيل التواريخ
+                    // ======================================================
+                    string sql2 = @"
+                SELECT 
+                    COUNT(*) AS TOTAL_ROWS,
+                    SUM(CASE WHEN trunc(mr.REQ_ENDATE) >= trunc(SYSDATE) THEN 1 ELSE 0 END) AS ACTIVE_ROWS,
+                    MAX(mr.REQ_ENDATE) AS MAX_ENDATE,
+                    MIN(mr.REQ_ENDATE) AS MIN_ENDATE
+                FROM ARMYINV.REQ_FOLLOW1 rf
+                INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
+                WHERE rf.RF1_STNO = :itemCode
+                AND mr.REQ_SUPPLIER = :supplierNo";
 
-                            (SELECT COUNT(*) FROM JEHADJ.MOH moh
-                             WHERE moh.SYS_MINOR = :itemCode
-                             AND trunc(moh.J_EXDATE) >= trunc(SYSDATE)
-                             AND moh.J_LINLKNO IN (
-                                SELECT ai.AGRMNT_NO 
-                                FROM COMMDIV.AGREEMENT_ITEMS ai
-                                INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
-                                WHERE ai.ITEM_CODE = :itemCode
-                                AND ag.AGRMNT_COMP_CODE = :supplierNo
-                             )) AS IS_VALID_IN_MOH,
-
-                            (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
-                             WHERE ms.MSS_STNO = :itemCode
-                             AND ms.MSS_STORE = :storeNo
-                             AND NVL(ms.MSS_CQTY, 0) >= 0) AS HAS_STOCK_IN_STORE,
-
-                            (SELECT COUNT(*) FROM ARMYINV.MASTER_STORE ms
-                             WHERE ms.MSS_STNO = :itemCode
-                             AND ms.MSS_STORE = :storeNo
-                             AND TRIM(UPPER(ms.MSS_STOP)) = 'S') AS IS_STOPPED_FLAG
-
-                        FROM DUAL";
-
-                    using (var cmd = new OracleCommand(sql, conn))
+                    using (var cmd = new OracleCommand(sql2, conn))
                     {
                         cmd.BindByName = true;
                         cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
                         cmd.Parameters.Add("supplierNo", OracleDbType.Int32).Value = supplierNo;
-                        cmd.Parameters.Add("storeNo", OracleDbType.Varchar2).Value = storeNo;
-                        cmd.Parameters.Add("marketNo", OracleDbType.Varchar2).Value = marketNo;
-
-                        using (var reader = await cmd.ExecuteReaderAsync())
+                        using (var r = await cmd.ExecuteReaderAsync())
                         {
-                            if (await reader.ReadAsync())
+                            if (await r.ReadAsync())
                             {
-                                model.IsExistInSystem = Convert.ToInt32(reader["IS_EXIST_IN_SYSTEM"]) > 0;
-                                model.IsLinkedToSupplier = Convert.ToInt32(reader["IS_LINKED_TO_SUPPLIER"]) > 0;
-                                model.HasValidAgreement = Convert.ToInt32(reader["HAS_VALID_AGREEMENT"]) > 0;
-                                model.IsLinkedToMarket = Convert.ToInt32(reader["IS_LINKED_TO_MARKET"]) > 0;
-                                model.IsValidInMoh = Convert.ToInt32(reader["IS_VALID_IN_MOH"]) > 0;
-                                model.HasStockInStore = Convert.ToInt32(reader["HAS_STOCK_IN_STORE"]) > 0;
-                                model.IsStopped = Convert.ToInt32(reader["IS_STOPPED_FLAG"]) > 0;
+                                int totalRows = Convert.ToInt32(r["TOTAL_ROWS"]);
+                                int activeRows = r["ACTIVE_ROWS"] == DBNull.Value ? 0 : Convert.ToInt32(r["ACTIVE_ROWS"]);
+                                model.IsLinkedToSupplier = activeRows > 0;
+                                model.SupplierTotalRequests = totalRows;
+                                model.SupplierActiveRequests = activeRows;
+                                model.SupplierMaxEndate = r["MAX_ENDATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["MAX_ENDATE"]);
+                                // إذا كان هناك سجلات لكن كلها منتهية
+                                model.SupplierHasExpiredOnly = totalRows > 0 && activeRows == 0;
+                            }
+                        }
+                    }
+
+                    // ======================================================
+                    // 3. الاتفاقية - مع تفاصيل
+                    // ======================================================
+                    string sql3 = @"
+                SELECT 
+                    COUNT(*) AS TOTAL_AGR,
+                    SUM(CASE WHEN ag.STATUS = 1 AND trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE) THEN 1 ELSE 0 END) AS ACTIVE_AGR,
+                    SUM(CASE WHEN ag.STATUS <> 1 THEN 1 ELSE 0 END) AS INACTIVE_STATUS,
+                    SUM(CASE WHEN ag.STATUS = 1 AND trunc(ag.AGRMNT_END_DATE) < trunc(SYSDATE) THEN 1 ELSE 0 END) AS EXPIRED_AGR,
+                    MAX(ag.AGRMNT_END_DATE) AS MAX_END_DATE,
+                    MAX(ag.AGRMNT_NO) AS LAST_AGR_NO
+                FROM COMMDIV.AGREEMENT_ITEMS ai
+                INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                WHERE ai.ITEM_CODE = :itemCode
+                AND ag.AGRMNT_COMP_CODE = :supplierNo";
+
+                    using (var cmd = new OracleCommand(sql3, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("supplierNo", OracleDbType.Int32).Value = supplierNo;
+                        using (var r = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await r.ReadAsync())
+                            {
+                                model.HasValidAgreement = Convert.ToInt32(r["ACTIVE_AGR"]) > 0;
+                                model.AgreementTotalCount = Convert.ToInt32(r["TOTAL_AGR"]);
+                                model.AgreementActiveCount = Convert.ToInt32(r["ACTIVE_AGR"]);
+                                model.AgreementInactiveCount = r["INACTIVE_STATUS"] == DBNull.Value ? 0 : Convert.ToInt32(r["INACTIVE_STATUS"]);
+                                model.AgreementExpiredCount = r["EXPIRED_AGR"] == DBNull.Value ? 0 : Convert.ToInt32(r["EXPIRED_AGR"]);
+                                model.AgreementMaxEndDate = r["MAX_END_DATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["MAX_END_DATE"]);
+                                model.LastAgreementNo = r["LAST_AGR_NO"] == DBNull.Value ? "" : r["LAST_AGR_NO"].ToString();
+                            }
+                        }
+                    }
+
+                    // ======================================================
+                    // 4. ربط السوق - مع تفاصيل
+                    // ======================================================
+                    string sql4 = @"
+                SELECT 
+                    COUNT(*) AS MARKET_COUNT,
+                    MAX(im.AGR_NO) AS MARKET_AGR_NO
+                FROM COMMDIV.ITEMS_MARKET im
+                WHERE im.MARKET_ID = :marketNo
+                AND im.AGR_NO IN (
+                    SELECT ai.AGRMNT_NO 
+                    FROM COMMDIV.AGREEMENT_ITEMS ai
+                    INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                    WHERE ai.ITEM_CODE = :itemCode
+                    AND ag.AGRMNT_COMP_CODE = :supplierNo
+                    AND ag.STATUS = 1
+                )";
+
+                    using (var cmd = new OracleCommand(sql4, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("marketNo", OracleDbType.Varchar2).Value = marketNo;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("supplierNo", OracleDbType.Int32).Value = supplierNo;
+                        using (var r = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await r.ReadAsync())
+                            {
+                                model.IsLinkedToMarket = Convert.ToInt32(r["MARKET_COUNT"]) > 0;
+                                model.MarketAgreementNo = r["MARKET_AGR_NO"] == DBNull.Value ? "" : r["MARKET_AGR_NO"].ToString();
+                            }
+                        }
+                    }
+
+                    // ======================================================
+                    // 5. MOH - مع تفاصيل التواريخ والأسباب
+                    // ======================================================
+                    string sql5 = @"
+                SELECT 
+                    COUNT(*) AS TOTAL_MOH,
+                    SUM(CASE WHEN trunc(moh.J_EXDATE) >= trunc(SYSDATE) THEN 1 ELSE 0 END) AS ACTIVE_MOH,
+                    MAX(moh.J_EXDATE) AS MAX_EXDATE,
+                    MAX(moh.J_NNN) AS JNN_VALUE
+                FROM JEHADJ.MOH moh
+                WHERE moh.SYS_MINOR = :itemCode
+                AND moh.J_LINLKNO IN (
+                    SELECT TO_CHAR(ai.AGRMNT_NO)
+                    FROM COMMDIV.AGREEMENT_ITEMS ai
+                    INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
+                    WHERE ai.ITEM_CODE = :itemCode
+                    AND ag.AGRMNT_COMP_CODE = :supplierNo
+                )";
+
+                    using (var cmd = new OracleCommand(sql5, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("supplierNo", OracleDbType.Int32).Value = supplierNo;
+                        using (var r = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await r.ReadAsync())
+                            {
+                                int totalMoh = Convert.ToInt32(r["TOTAL_MOH"]);
+                                int activeMoh = r["ACTIVE_MOH"] == DBNull.Value ? 0 : Convert.ToInt32(r["ACTIVE_MOH"]);
+                                model.IsValidInMoh = activeMoh > 0;
+                                model.MohTotalCount = totalMoh;
+                                model.MohActiveCount = activeMoh;
+                                model.MohHasExpiredOnly = totalMoh > 0 && activeMoh == 0;
+                                model.MohMaxExdate = r["MAX_EXDATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["MAX_EXDATE"]);
+                                model.MohJnnValue = r["JNN_VALUE"] == DBNull.Value ? "" : r["JNN_VALUE"].ToString();
+                            }
+                        }
+                    }
+
+                    // ======================================================
+                    // 6. الرصيد في المستودع - مع تفاصيل
+                    // ======================================================
+                    string sql6 = @"
+                SELECT 
+                    COUNT(*) AS ROW_COUNT,
+                    MAX(ms.MSS_CQTY) AS QTY,
+                    MAX(ms.MSS_STOP) AS STOP_FLAG,
+                    MAX(ms.MSS_PRICE) AS PRICE,
+                    MAX(ms.MSS_EXDATE) AS EXDATE
+                FROM ARMYINV.MASTER_STORE ms
+                WHERE ms.MSS_STNO = :itemCode
+                AND ms.MSS_STORE = :storeNo";
+
+                    using (var cmd = new OracleCommand(sql6, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("storeNo", OracleDbType.Varchar2).Value = storeNo;
+                        using (var r = await cmd.ExecuteReaderAsync())
+                        {
+                            if (await r.ReadAsync())
+                            {
+                                model.HasStockInStore = Convert.ToInt32(r["ROW_COUNT"]) > 0;
+                                model.StockQuantity = r["QTY"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(r["QTY"]);
+                                model.StockStopFlag = r["STOP_FLAG"] == DBNull.Value ? "" : r["STOP_FLAG"].ToString().Trim().ToUpper();
+                                model.StockPrice = r["PRICE"] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(r["PRICE"]);
+                                model.StockExdate = r["EXDATE"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["EXDATE"]);
+                                model.IsStopped = model.StockStopFlag == "S";
                             }
                         }
                     }

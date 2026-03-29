@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.VStoreCheckItem
+@model MCE_Electronic_Orders.Models.VStoreCheckItem
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
@@ -121,7 +121,7 @@
                             </td>
                             <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
                                 <p class="MsoNormal" align="center" dir="LTR" style="text-align:center; margin:0;">
-                                    <span style="font-size:10.0pt;">@item.Compname</span>
+                                    <span style="font-size:10.0pt;">@(item.CommdivData?.CompName ?? item.Compname)</span>
                                 </p>
                             </td>
                             <td style="border:solid windowtext 1.0pt; padding:2px; white-space:nowrap;">
