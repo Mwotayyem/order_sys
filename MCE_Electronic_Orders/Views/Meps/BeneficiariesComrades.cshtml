@@ -1,4 +1,4 @@
-﻿@model List<MCE_Electronic_Orders.Models.BeneficiaryComrade>
+@model List<MCE_Electronic_Orders.Models.BeneficiaryComrade>
 @{
     ViewData["Title"] = "المستفيدين رفقاء السلاح";
 }
@@ -286,8 +286,8 @@
                         isNationalIdValid = false;
                     }
                     else {
-                        // الحالة 4: خطأ غير متوقع
-                        showNationalIdValidation('warning', 'لا يمكن التحقق من الرقم الوطني حالياً');
+                        // الحالة 4: خطأ غير متوقع أو فشل اتصال
+                        showNationalIdValidation('warning', response.message || 'لا يمكن التحقق من الرقم الوطني حالياً');
                         isNationalIdValid = false;
                     }
                     updateSubmitButton();
