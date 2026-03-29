@@ -40,6 +40,7 @@ bld/
 !nuget-packages/Microsoft.AspNetCore.App.Ref.5.0.0.nupkg
 !nuget-packages/Microsoft.NETCore.App.Ref.5.0.0.nupkg
 !nuget-packages/Microsoft.NETCore.App.Host.linux-x64.5.0.0.nupkg
+!nuget-packages/system.resources.extensions.10.0.5.nupkg
 !nuget-packages2/**/*.nupkg
 
 # Visual Studio 2015/2017 cache/options directory

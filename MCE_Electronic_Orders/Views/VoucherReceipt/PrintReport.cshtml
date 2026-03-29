@@ -1,0 +1,97 @@
+@using System.Data
+@{
+    Layout = null;
+    var reportName = ViewBag.ReportName ?? "تقرير الأسواق";
+    var reportType = ViewBag.ReportType ?? "Summary";
+    DataTable dt = ViewBag.Data as DataTable;
+}
+
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="utf-8" />
+    <title>@reportName</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .header p { margin: 5px 0; color: #666; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+        th { background-color: #f2f2f2; border: 1px solid #ddd; padding: 10px; text-align: center; font-weight: bold; }
+        td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        tr:nth-child(even) { background-color: #fafafa; }
+        
+        .footer { margin-top: 40px; text-align: left; font-size: 11px; color: #999; }
+        
+        @@media print {
+            .no-print { display: none; }
+            body { padding: 0; }
+            table { font-size: 12px; }
+        }
+        
+        .btn-print {
+            background-color: #2196f3; color: white; border: none; padding: 10px 20px;
+            border-radius: 4px; cursor: pointer; font-size: 14px; margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button class="btn-print" onclick="window.print()">🖨️ طباعة التقرير</button>
+        <button class="btn-print" style="background-color: #666;" onclick="window.history.back()">🔙 العودة</button>
+    </div>
+
+    <div class="header">
+        <h1>الشركة العربية لتجارة المواد الغذائية</h1>
+        <h2>@reportName</h2>
+        <p>تاريخ الاستخراج: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p>
+    </div>
+
+    @if (dt != null && dt.Rows.Count > 0)
+    {
+        <table>
+            <thead>
+                <tr>
+                    @foreach (DataColumn col in dt.Columns)
+                    {
+                        <th>@col.ColumnName</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (DataRow row in dt.Rows)
+                {
+                    <tr>
+                        @foreach (var cell in row.ItemArray)
+                        {
+                            <td>@(cell == DBNull.Value ? "0" : cell.ToString())</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        
+        @if (reportType == "Summary" || reportType == "Detailed")
+        {
+            <div style="margin-top: 20px; font-weight: bold; text-align: left; padding: 10px; background: #eee;">
+                إجمالي السطور: @dt.Rows.Count
+            </div>
+        }
+    }
+    else
+    {
+        <div style="text-align: center; padding: 50px; color: #999;">
+            لا توجد بيانات لعرضها في هذا التقرير.
+        </div>
+    }
+
+    <div class="footer">
+        نظام الأوامر الإلكترونية - MCE
+    </div>
+
+    <script>
+        // window.print(); // تفعيل الطباعة التلقائية عند رغبة المستخدم
+    </script>
+</body>
+</html>
