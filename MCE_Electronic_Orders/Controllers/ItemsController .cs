@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders;
+using MCE_Electronic_Orders;
 using MCE_Electronic_Orders.Auth;
 using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Models;
@@ -1023,13 +1023,16 @@ public class ItemsController : Controller
             return Json(new
             {
                 success = true,
-                data = viewModel.StoreData.Select(s => new
-                {
-                    linkNo = s.MssLinkno,
-                    quantity = s.MssCqty.ToString("N2"),
-                    store = s.store.ToString("N2"),
-                    status = s.MSS_STOP
-                })
+                data = viewModel.StoreData
+                    .GroupBy(s => s.store)
+                    .Select(g => new
+                    {
+                        linkNo = string.Join(", ", g.Select(s => s.MssLinkno).Where(l => !string.IsNullOrEmpty(l)).Distinct()),
+                        quantity = g.Sum(s => s.MssCqty).ToString("N2"),
+                        store = g.Key.ToString("0.##"),
+                        status = g.Any(s => s.MSS_STOP == "موقوفة") ? "موقوفة" : "غير موقوفة",
+                        details = string.Join("\r\n", g.Select(s => $"الرابط {s.MssLinkno}: {s.MssCqty:N2}")) // تفاصيل للـ Tooltip
+                    })
             });
         }
         catch (Exception ex)
