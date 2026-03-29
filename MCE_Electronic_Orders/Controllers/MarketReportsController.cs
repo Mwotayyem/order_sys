@@ -1,7 +1,8 @@
-﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
@@ -31,6 +32,9 @@ namespace MCE_Electronic_Orders.Controllers
 
         private string GetMarketIpAddress(string storeCode)
         {
+            var sessionIp = HttpContext.Session.GetString("SelectedMarketIp");
+            if (!string.IsNullOrEmpty(sessionIp)) return sessionIp;
+
             try
             {
                 if (string.IsNullOrEmpty(storeCode))
