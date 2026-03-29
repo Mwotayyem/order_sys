@@ -170,7 +170,7 @@
                             </a>
                         </li> *@
                         <!-- لوحة التحكم (Dashboard) -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("store_dispensing") || User.IsInRole("view_voucher_receipts") || User.IsInRole("LATE_RECEIPTS")))
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-primary font-weight-bold" asp-controller="Dashboard" asp-action="Index">لوحة تحكم (Dashboard)</a>
@@ -178,7 +178,7 @@
                         }
 
                         <!-- عارض ملفات العقود -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("store_dispensing") || User.IsInRole("view_voucher_receipts")))
+                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-success font-weight-bold" asp-controller="ContractUpload" asp-action="Index">إدارة العقود</a>
