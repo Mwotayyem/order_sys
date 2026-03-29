@@ -253,7 +253,7 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     await conn.OpenAsync();
 
-                    using (var cmd = new OracleCommand("GET_SUPPLIER_ITEMS", conn))
+                    using (var cmd = new OracleCommand("commdiv.GET_SUPPLIER_ITEMS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
                         cmd.BindByName = true;
@@ -423,7 +423,8 @@ namespace MCE_Electronic_Orders.Controllers
                                             Convert.ToDateTime(reader["TRN_EXDATE"]).ToString("yyyy-MM-dd") : "",
                                         agreementDesc = reader["AGREEMENT_DESC"]?.ToString() ?? "",
                                         itemType = reader["ITEM_TYPE"]?.ToString() ?? "",
-                                        mssStop = mssStop
+                                        mssStop = mssStop,
+                                        actualQty = await GetActualQty(conn, reader["ITEM_CODE"]?.ToString())
                                     });
                                 }
                             }
@@ -561,6 +562,39 @@ namespace MCE_Electronic_Orders.Controllers
             return "المادة غير متاحة لسبب غير معروف";
         }
 
+        private async Task<decimal> GetActualQty(OracleConnection conn, string itemCode)
+        {
+            if (string.IsNullOrEmpty(itemCode)) return 0;
+            try
+            {
+                using (var cmd = new OracleCommand("BRANCHES.GET_UNVOUCHERED_ITEM_QTY", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.BindByName = true;
+
+                    // Return value (الناتج من الفنكشن)
+                    var retParam = new OracleParameter("RETURN_VALUE", OracleDbType.Decimal)
+                    {
+                        Direction = ParameterDirection.ReturnValue
+                    };
+                    cmd.Parameters.Add(retParam);
+
+                    // Input parameter
+                    cmd.Parameters.Add("p_item_no", OracleDbType.Varchar2).Value = itemCode;
+
+                    await cmd.ExecuteNonQueryAsync();
+
+                    var result = retParam.Value;
+                    if (result == null || result == DBNull.Value) return 0;
+                    return decimal.TryParse(result.ToString(), out decimal val) ? val : 0;
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
         [HttpGet]
         public async Task<JsonResult> DiagnoseItem(string itemCode, int supplierId, string storeNo, string marketNo)
         {
@@ -581,6 +615,29 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
                 return Json(new { success = false, message = "Error: " + ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<JsonResult> GetItemActualQty(string itemCode)
+        {
+            if (string.IsNullOrEmpty(itemCode))
+            {
+                return Json(new { success = false, actualQty = 0 });
+            }
+
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    decimal qty = await GetActualQty(conn, itemCode);
+                    return Json(new { success = true, actualQty = qty });
+                }
+            }
+            catch
+            {
+                return Json(new { success = false, actualQty = 0 });
             }
         }
 
@@ -2739,6 +2796,7 @@ ORDER BY HT.HIS_SRL";
         public string MohDate { get; set; }
         public decimal Jnn { get; set; }
         public string ItemType { get; set; }
+        public decimal ActualQty { get; set; }
     }
 
     public class ItemsViewModel

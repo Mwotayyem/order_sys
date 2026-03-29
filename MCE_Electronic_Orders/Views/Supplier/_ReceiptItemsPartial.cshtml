@@ -291,6 +291,7 @@ else
                                         <tr class="table-light">
                                             <th>اسم المادة</th>
                                             <th>الكمية المتاحة</th>
+                                            <th>الكمية الفعلية</th>
                                             <th>الاتفاقية</th>
                                             <th>تاريخ الانتهاء</th>
                                             <th>سعر البيع</th>
@@ -301,6 +302,7 @@ else
                                         <tr>
                                             <td><span id="displayItemName">-</span></td>
                                             <td><span id="displayAvailableQty" class="badge bg-info">-</span></td>
+                                            <td><span id="displayActualQty" class="badge bg-primary">-</span></td>
                                             <td><span id="displayAgreement">-</span></td>
                                             <td><span id="displayExpiryDate" class="badge bg-secondary">-</span></td>
                                             <td><span id="displaySalePrice">-</span> دينار</td>
@@ -369,6 +371,7 @@ else
                             <tr>
                                 <th>اسم المادة</th>
                                 <th>الكمية المتوفرة</th>
+                                <th>الكمية الفعلية</th>
                                 <th>السعر</th>
                                 <th>تاريخ الانتهاء</th>
                                 <th>اختيار</th>
@@ -914,8 +917,9 @@ else
         function displayItemData(data) {
             $('#displayItemName').text(data.itemName);
             $('#displayAvailableQty').text(parseFloat(data.trnBqty).toFixed(2));
-            $('#displaySalePrice').text(parseFloat(data.itemSalePrice).toFixed(3));
-            $('#displayAqabaPrice').text(parseFloat(data.itemAqabaPrice).toFixed(3));
+            $('#displayActualQty').text(parseFloat(data.actualQty || 0).toFixed(2));
+            $('#displaySalePrice').text(parseFloat(data.itemSalePrice || data.price || 0).toFixed(3));
+            $('#displayAqabaPrice').text(parseFloat(data.itemAqabaPrice || data.aqabaPrice || 0).toFixed(3));
             $('#displayCarton').text(parseFloat(data.trnCap).toFixed(2));
             $('#displayAgreement').text(data.agreementDesc || 'غير محدد');
             $('#displayItemType').text(data.itemType || 'مادة عادية');
@@ -1146,6 +1150,7 @@ else
                     <tr>
                         <td>${item.itemName}</td>
                         <td class="fw-bold text-success">${parseFloat(item.trnBqty || 0).toFixed(2)}</td>
+                        <td class="fw-bold text-primary">${parseFloat(item.actualQty || 0).toFixed(2)}</td>
                         <td>${parseFloat(item.itemSalePrice || 0).toFixed(3)}</td>
                         <td>${exDate}</td>
                         <td>

@@ -808,74 +808,57 @@ namespace MCE_Electronic_Orders.Controllers
 
         private async Task<NationalIdCheckResponse> CheckNationalIdAsync(string nationalId)
         {
-            if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
-                return new NationalIdCheckResponse { Status = CheckNationalIdResult.InvalidInput };
-
-            var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
-            if (string.IsNullOrWhiteSpace(baseUrl))
+            try
             {
-                var logger = _loggerFactory.CreateLogger<MepsController>();
-                logger.LogWarning("MepsBaseUrl is not configured.");
-                return new NationalIdCheckResponse { Status = CheckNationalIdResult.ConfigurationError };
-            }
+                if (string.IsNullOrWhiteSpace(nationalId) || nationalId.Length != 10)
+                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.InvalidInput, Message = "الرقم الوطني يجب أن يكون 10 أرقام" };
 
-            var handler = new HttpClientHandler
-            {
-                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
-            };
+                var baseUrl = _configuration["ApiSettings:MepsBaseUrl"];
+                if (string.IsNullOrWhiteSpace(baseUrl))
+                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.ConfigurationError, Message = "عنوان النظام الخارجي غير مهيأ" };
 
-            using (var client = new HttpClient(handler))
-            {
-                client.BaseAddress = new Uri(baseUrl);
-                client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
-                client.Timeout = TimeSpan.FromSeconds(25);
-
-                try
+                // استخدام Handler لتجاوز شهادة SSL الداخلية (self-signed)
+                var handler = new HttpClientHandler
                 {
+                    ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+                };
+
+                using (var client = new HttpClient(handler))
+                {
+                    client.BaseAddress = new Uri(baseUrl);
+                    client.DefaultRequestHeaders.Clear();
+                    client.DefaultRequestHeaders.Add("x-api-key", "349b65e7c23f476987bfe99357f4d085");
+                    client.Timeout = TimeSpan.FromSeconds(20);
+
                     var response = await client.GetAsync($"/api/MEPS/CheckStatus?natId={nationalId}");
+                    
                     if (response.IsSuccessStatusCode)
                     {
                         var jsonContent = await response.Content.ReadAsStringAsync();
                         if (string.IsNullOrWhiteSpace(jsonContent) || jsonContent.Trim() == "{}" || jsonContent.Trim() == "null")
-                        {
-                            return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
-                        }
+                            return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound, Message = "لم يتم العثور على بيانات" };
 
                         var result = await response.Content.ReadFromJsonAsync<ApiResult>();
                         if (result != null && !string.IsNullOrEmpty(result.Name))
                         {
-                            return new NationalIdCheckResponse
-                            {
-                                Status = CheckNationalIdResult.Found,
-                                Data = result
-                            };
+                            return new NationalIdCheckResponse { Status = CheckNationalIdResult.Found, Data = result };
                         }
-
-                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
+                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound, Message = "البيانات فارغة من المصدر" };
                     }
                     else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     {
-                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound };
+                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.NotFound, Message = "الرقم غير موجود في النظام الخارجي" };
+                    }
+                    else
+                    {
+                        return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError, Message = $"خطأ من النظام الخارجي: {response.StatusCode}" };
                     }
                 }
-                catch (HttpRequestException ex)
-                {
-                    _loggerFactory.CreateLogger<MepsController>().LogWarning(ex, "Connection issue while calling MEPS API.");
-                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.NetworkError, Message = ex.Message };
-                }
-                catch (TaskCanceledException ex)
-                {
-                    _loggerFactory.CreateLogger<MepsController>().LogWarning(ex, "Timeout while calling MEPS API.");
-                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.TimeoutError, Message = ex.Message };
-                }
-                catch (Exception ex)
-                {
-                    _loggerFactory.CreateLogger<MepsController>().LogError(ex, "Unexpected error while calling MEPS API.");
-                    return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError, Message = ex.Message };
-                }
             }
-
-            return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError };
+            catch (Exception ex)
+            {
+                return new NationalIdCheckResponse { Status = CheckNationalIdResult.UnexpectedError, Message = "فشل الاتصال بـ API: " + ex.Message };
+            }
         }
         [HttpGet]
         [Authorize(Roles = "orange_comrades_inquiry,admin")]
@@ -959,7 +942,7 @@ namespace MCE_Electronic_Orders.Controllers
                         return RedirectToAction("BeneficiariesComrades");
                     }
                     // التحقق من وجود الرقم في الجدولين (الأساسي والباك أب)
-                    if (IsNationalIdExistsInBothTables(beneficiary.NationalId))
+                    if (await IsNationalIdExistsAsync(beneficiary.NationalId))
                     {
                         TempData["Error"] = "هذا الرقم الوطني موجود مسبقاً في النظام (الجدول الحالي أو orange_cards_BACKUP)";
                         return RedirectToAction("BeneficiariesComrades");
@@ -1000,21 +983,34 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("BeneficiariesComrades");
         }
 
-        private bool IsNationalIdExistsInBothTables(string nationalId)
+        private async Task<bool> IsNationalIdExistsAsync(string nationalId, int? excludeId = null)
         {
-            using (var connection = new OracleConnection(_connectionString))
+            try
             {
-                connection.Open();
-                var command = new OracleCommand("COMMDIV.SP_CHECK_NATID_EXISTS", connection);
-                command.CommandType = CommandType.StoredProcedure;
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+                    using (var command = new OracleCommand("COMMDIV.SP_CHECK_NATID_EXISTS", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
 
-                command.Parameters.Add("p_nat_id", OracleDbType.Varchar2).Value = nationalId;
-                command.Parameters.Add("p_exclude_id", OracleDbType.Int32).Value = DBNull.Value;
-                command.Parameters.Add("p_exists", OracleDbType.Int32).Direction = ParameterDirection.Output;
+                        command.Parameters.Add("p_nat_id", OracleDbType.Varchar2).Value = nationalId;
+                        command.Parameters.Add("p_exclude_id", OracleDbType.Int32).Value = excludeId ?? (object)DBNull.Value;
+                        command.Parameters.Add("p_exists", OracleDbType.Int32).Direction = ParameterDirection.Output;
 
-                command.ExecuteNonQuery();
+                        await command.ExecuteNonQueryAsync();
 
-                return Convert.ToInt32(command.Parameters["p_exists"].Value) == 1;
+                        var res = command.Parameters["p_exists"].Value;
+                        if (res == null || res == DBNull.Value) return false;
+                        // OracleDecimal cannot be cast via Convert.ToInt32 directly
+                        return int.TryParse(res.ToString(), out int val) && val == 1;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                 _loggerFactory.CreateLogger<MepsController>().LogError(ex, "Error in IsNationalIdExistsAsync");
+                 throw; // إعادة الرمي ليتم التقاطها في ValidateNationalId
             }
         }
 
@@ -1178,7 +1174,10 @@ namespace MCE_Electronic_Orders.Controllers
 
                     command.ExecuteNonQuery();
 
-                    return Convert.ToInt32(command.Parameters["p_exists"].Value) == 1;
+                    var existsVal = command.Parameters["p_exists"].Value;
+                    if (existsVal == null || existsVal == DBNull.Value) return false;
+                    // OracleDecimal cannot be cast via Convert.ToInt32 directly
+                    return int.TryParse(existsVal.ToString(), out int n) && n == 1;
                 }
             }
         }
@@ -1200,8 +1199,10 @@ namespace MCE_Electronic_Orders.Controllers
                 });
             }
 
-
-            return Json(new { success = false, message = "لا يمكن التحقق من الرقم الوطني" });
+            var message = apiResult?.Message ?? "لا يمكن التحقق من الرقم الوطني حالياً عبر النظام الخارجي";
+            if (string.IsNullOrEmpty(message)) message = "لا يمكن التحقق من الرقم الوطني حالياً عبر النظام الخارجي";
+            
+            return Json(new { success = false, message = message });
         }
 
         [HttpPost]
@@ -1215,35 +1216,35 @@ namespace MCE_Electronic_Orders.Controllers
                     return Json(new
                     {
                         success = false,
-                        message = "صيغة الرقم الوطني غير صحيحة",
+                        message = "صيغة الرقم الوطني غير صحيحة (يجب أن يكون 10 أرقام)",
                         existsInDatabase = false,
                         existsInAPI = false
                     });
                 }
 
-                // 2. التحقق من وجوده محلياً
-                bool existsInDb = IsNationalIdExists(nationalId, excludeId);
+                // 2. التحقق من وجوده محلياً أو في Backup
+                bool existsInDb = await IsNationalIdExistsAsync(nationalId, excludeId);
                 if (existsInDb)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "الرقم الوطني موجود مسبقاً في النظام المحلي",
+                        message = "الرقم الوطني موجود مسبقاً في النظام المحلي (أو الأرشيف)",
                         existsInDatabase = true,
                         existsInAPI = false
                     });
                 }
 
-                // 3. التحقق من وجوده في API
+                // 3. التحقق من وجوده في API الخارجي
                 var apiResult = await CheckNationalIdAsync(nationalId);
-                bool existsInApi = apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null && !string.IsNullOrEmpty(apiResult.Data.Name);
-
-                if (existsInApi)
+                
+                // حالة 1: وجدناه في الـ API (يعني ممنوع الإضافة)
+                if (apiResult != null && apiResult.Status == CheckNationalIdResult.Found && apiResult.Data != null)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = "الرقم الوطني موجود في النظام الخارجي",
+                        message = "الرقم الوطني موجود في النظام الخارجي - لا يمكن الإضافة",
                         existsInDatabase = false,
                         existsInAPI = true,
                         apiData = new
@@ -1256,27 +1257,9 @@ namespace MCE_Electronic_Orders.Controllers
                     });
                 }
 
-                if (apiResult.Message != null)
+                // حالة 2: لم يجد الـ API الشخص (NotFound) - وهذا هو المطلوب للإضافة
+                if (apiResult != null && apiResult.Status == CheckNationalIdResult.NotFound)
                 {
-                    return Json(new
-                    {
-                        success = false,
-                        message = apiResult.Message,
-                        existsInDatabase = false,
-                        existsInAPI = true,
-                        apiData = new
-                        {
-                            name = apiResult.Data.Name,
-                            status = apiResult.Data.Stat == "is active" ? "فعالة" : "غير فعالة",
-                            inheritor = apiResult.Data.Inheritor,
-                            cardType = apiResult.Data.CardType
-                        }
-                    });
-                }
-                else
-                {
-
-                    // 4. الرقم صالح للإضافة
                     return Json(new
                     {
                         success = true,
@@ -1285,15 +1268,28 @@ namespace MCE_Electronic_Orders.Controllers
                         existsInAPI = false
                     });
                 }
-            }
-            catch (Exception ex)
-            {
-                //_logger.LogError(ex, "خطأ في التحقق من الرقم الوطني");
+
+                // حالة 3: أي خطأ آخر (فشل اتصال، مهلة زمنية، إلخ)
+                string errorMsg = apiResult?.Message ?? "تعذر الاتصال بالنظام الخارجي للتحقق حالياً";
+                if (string.IsNullOrEmpty(errorMsg)) errorMsg = "تعذر الاتصال بالنظام الخارجي للتحقق حالياً";
+                
                 return Json(new
                 {
                     success = false,
-                    message = "حدث خطأ أثناء التحقق",
-                    error = true
+                    message = errorMsg,
+                    existsInDatabase = false,
+                    existsInAPI = false,
+                    apiError = true
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "حدث خطأ غير متوقع أثناء التحقق: " + ex.Message,
+                    existsInDatabase = false,
+                    existsInAPI = false
                 });
             }
         }

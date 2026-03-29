@@ -15,6 +15,8 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -170,8 +172,19 @@ namespace MCE_Electronic_Orders.Controllers
 
                             // تسجيل الدخول المباشر لجميع المستخدمين
                             await signInManager.SignOutAsync();
-                            await signInManager.SignInAsync(appUser, login.RememberMe);
-                            return Redirect(login.ReturnUrl ?? "/");
+
+                            // تأجيل تسجيل الدخول للأدمن حتى يختار السوق
+                            if (appUser.USERTYPE == 3)
+                            {
+                                HttpContext.Session.SetString("PendingAdminId", appUser.Id);
+                                HttpContext.Session.SetString("PendingAdminRememberMe", login.RememberMe.ToString());
+                                return RedirectToAction("SelectMarket", new { returnUrl = login.ReturnUrl ?? "/" });
+                            }
+                            else
+                            {
+                                await signInManager.SignInAsync(appUser, login.RememberMe);
+                                return Redirect(login.ReturnUrl ?? "/");
+                            }
                         }
                     }
 
@@ -305,6 +318,12 @@ namespace MCE_Electronic_Orders.Controllers
         }
         public async Task<IActionResult> Logout()
         {
+            // تنظيف بيانات السوق من الجلسة في حال تسجيل الخروج
+            HttpContext.Session.Remove("SelectedMarketId");
+            HttpContext.Session.Remove("SelectedMarketName");
+            HttpContext.Session.Remove("SelectedMarketIp");
+            HttpContext.Session.Remove("SelectedMarketConnString");
+
             await signInManager.SignOutAsync();
             return RedirectToAction("Index", "Home");
         }
@@ -850,6 +869,159 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return Json(new { success = false, message = "فشل تحديث البيانات في قاعدة البيانات" });
+        }
+
+        // ============================================================
+        // 🏪 صفحة اختيار السوق للأدمن بعد تسجيل الدخول
+        // ============================================================
+
+        [AllowAnonymous]
+        public async Task<IActionResult> SelectMarket(string returnUrl)
+        {
+            var pendingUserId = HttpContext.Session.GetString("PendingAdminId");
+            if (string.IsNullOrEmpty(pendingUserId))
+                return RedirectToAction("Login");
+
+            var user = await userManager.FindByIdAsync(pendingUserId);
+            if (user == null || user.USERTYPE != 3)
+                return RedirectToAction("Login");
+
+            var model = new SelectMarketViewModel
+            {
+                ReturnUrl = returnUrl ?? "/",
+                Markets = await GetActiveMarketsAsync()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SelectMarket(string selectedMarketId, string returnUrl)
+        {
+            var pendingUserId = HttpContext.Session.GetString("PendingAdminId");
+            if (string.IsNullOrEmpty(pendingUserId))
+                return RedirectToAction("Login");
+
+            var user = await userManager.FindByIdAsync(pendingUserId);
+            if (user == null || user.USERTYPE != 3)
+                return RedirectToAction("Login");
+
+            if (!string.IsNullOrEmpty(selectedMarketId))
+            {
+                var markets = await GetActiveMarketsAsync();
+                var selected = markets.FirstOrDefault(m => m.MarketId == selectedMarketId);
+
+                if (selected != null)
+                {
+                    // حفظ معلومات السوق المختار في الـ Session
+                    HttpContext.Session.SetString("SelectedMarketId", selected.MarketId);
+                    HttpContext.Session.SetString("SelectedMarketName", selected.MarketName);
+                    HttpContext.Session.SetString("SelectedMarketIp", selected.IpAddress);
+
+                    // بناء connection string من قالب DefaultConnection1 مع تعويض IP
+                    string connTemplate = _configuration.GetConnectionString("DefaultConnection1");
+                    string newConn = System.Text.RegularExpressions.Regex.Replace(
+                        connTemplate,
+                        @"HOST=([^)]+)",
+                        $"HOST={selected.IpAddress}");
+                    HttpContext.Session.SetString("SelectedMarketConnString", newConn);
+                }
+            }
+            else
+            {
+                // إذا لم يختر سوقاً (اختار الدخول بدون سوق) -> مسح بيانات السوق من الـ Session للرجوع للمركزي
+                HttpContext.Session.Remove("SelectedMarketId");
+                HttpContext.Session.Remove("SelectedMarketName");
+                HttpContext.Session.Remove("SelectedMarketIp");
+                HttpContext.Session.Remove("SelectedMarketConnString");
+            }
+
+            // الآن نقوم بتسجيل الدخول الفعلي
+            bool rememberMe = false;
+            if (bool.TryParse(HttpContext.Session.GetString("PendingAdminRememberMe"), out bool parsed))
+                rememberMe = parsed;
+
+            await signInManager.SignInAsync(user, rememberMe);
+            
+            // تنظيف الـ Session
+            HttpContext.Session.Remove("PendingAdminId");
+            HttpContext.Session.Remove("PendingAdminRememberMe");
+
+            return Redirect(returnUrl ?? "/");
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SkipMarketSelection(string returnUrl)
+        {
+            var pendingUserId = HttpContext.Session.GetString("PendingAdminId");
+            if (string.IsNullOrEmpty(pendingUserId))
+                return RedirectToAction("Login");
+
+            var user = await userManager.FindByIdAsync(pendingUserId);
+            if (user == null || user.USERTYPE != 3)
+                return RedirectToAction("Login");
+
+            // تخطي اختيار السوق -> مسح الجلسة للرجوع للإعدادات الافتراضية
+            HttpContext.Session.Remove("SelectedMarketId");
+            HttpContext.Session.Remove("SelectedMarketName");
+            HttpContext.Session.Remove("SelectedMarketIp");
+            HttpContext.Session.Remove("SelectedMarketConnString");
+
+            // تسجيل الدخول الفعلي
+            bool rememberMe = false;
+            if (bool.TryParse(HttpContext.Session.GetString("PendingAdminRememberMe"), out bool parsed))
+                rememberMe = parsed;
+
+            await signInManager.SignInAsync(user, rememberMe);
+            
+            HttpContext.Session.Remove("PendingAdminId");
+            HttpContext.Session.Remove("PendingAdminRememberMe");
+
+            return Redirect(returnUrl ?? "/");
+        }
+
+        /// <summary>
+        /// جلب قائمة الأسواق النشطة من البروسيجر COMMDIV.GET_ACTIVE_MARKETS_IP
+        /// </summary>
+        private async Task<List<MarketOption>> GetActiveMarketsAsync()
+        {
+            var list = new List<MarketOption>();
+            try
+            {
+                string connString = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new OracleConnection(connString))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.GET_ACTIVE_MARKETS_IP", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                        cursorParam.Direction = ParameterDirection.Output;
+
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                list.Add(new MarketOption
+                                {
+                                    MarketId = reader["MARKET_ID"].ToString(),
+                                    MarketName = reader["MARKET_NAME"].ToString(),
+                                    IpAddress = reader["IP_ADDRESS"].ToString().Trim()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching active markets from COMMDIV.GET_ACTIVE_MARKETS_IP");
+            }
+            return list;
         }
     }
 }

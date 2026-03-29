@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Controllers.ItemsViewModel
+@model MCE_Electronic_Orders.Controllers.ItemsViewModel
 
 <div class="card">
     <div class="card-header">
@@ -47,6 +47,7 @@
                                     <th>المستودع</th>
                                     <th>نوع المادة</th>
                                     <th>الكمية المتاحة</th>
+                                    <th>الكمية الفعلية</th>
                                     <th>سعر البيع</th>
                                     <th>سعر العقبة</th>
                                     <th>تاريخ الانتهاء</th>
@@ -62,6 +63,7 @@
                                     <td id="displayTrnStore">-</td>
                                     <td id="displayItemType">-</td>
                                     <td><span id="displayTrnBqty" class="badge bg-info">-</span></td>
+                                    <td><span id="displayActualQty" class="badge bg-primary">-</span></td>
                                     <td id="displayItemSalePrice">-</td>
                                     <td id="displayItemAqabaPrice">-</td>
                                     <td id="displayTrnExdate">-</td>
@@ -152,6 +154,7 @@
                                 <th>اسم المادة</th>
                                 <th>المستودع</th>
                                 <th>الكمية المتوفرة</th>
+                                <th>الكمية الفعلية</th>
                                 <th>السعر</th>
                                 <th>تاريخ الانتهاء</th>
                                 <th>اختيار</th>
@@ -464,6 +467,7 @@
                         <td>${item.itemName}</td>
                         <td>${item.trnStore || '-'}</td>
                         <td class="fw-bold text-success">${parseFloat(item.trnBqty || 0).toFixed(2)}</td>
+                        <td class="fw-bold text-primary">${parseFloat(item.actualQty || 0).toFixed(2)}</td>
                         <td>${parseFloat(item.itemSalePrice || 0).toFixed(3)}</td>
                         <td>${exDate}</td>
                         <td>
@@ -556,6 +560,35 @@
             $('#displayAgreementDesc').text(item.agreementDesc || '-');
             $('#displayAgreementNo').text(item.agreementNo || '-');
             $('#displayTrnBqty').text(parseFloat(item.trnBqty || 0).toFixed(2));
+            
+            // جلب الكمية الفعلية بشكل مباشر وفوري من السيرفر
+            $('#displayActualQty').html('<i class="fas fa-spinner fa-spin"></i>');
+            $.ajax({
+                url: '/Supplier/GetItemActualQty',
+                method: 'GET',
+                data: { itemCode: item.itemCode },
+                success: function(response) {
+                    if (response && response.success) {
+                        const actualQty = parseFloat(response.actualQty || 0);
+                        $('#displayActualQty').text(actualQty.toFixed(2));
+                        item.actualQty = response.actualQty; // تحديث الكائن المحلي
+
+                        // حساب الفرق: الكمية المتاحة - الكمية الفعلية
+                        const availableQty = parseFloat(item.trnBqty || 0);
+                        const remaining = availableQty - actualQty;
+
+                        if (remaining <= 0) {
+                            alert(`⚠️ كمية المصروف من هذه المادة على وصولات غير محولة لفواتير اكبر من الكمية المتاحة !\n\nالكمية المتاحة: ${availableQty.toFixed(2)}\nالكمية الفعلية (المصروفة): ${actualQty.toFixed(2)}\nالمتبقي: ${remaining.toFixed(2)}`);
+                        }
+                    } else {
+                        $('#displayActualQty').text('0.00');
+                    }
+                },
+                error: function() {
+                    $('#displayActualQty').text('خطأ');
+                }
+            });
+
             $('#displayItemSalePrice').text(parseFloat(item.itemSalePrice || 0).toFixed(2));
             $('#displayItemAqabaPrice').text(parseFloat(item.itemAqabaPrice || 0).toFixed(2));
             $('#displayTrnStore').text(item.trnStore || '-');
