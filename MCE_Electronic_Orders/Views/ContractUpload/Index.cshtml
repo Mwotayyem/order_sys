@@ -222,6 +222,24 @@
         transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,212,255,0.3);
       }
 
+      /* GUIDE */
+      .guide-section { margin-bottom: 32px; animation: fadeUp 0.8s ease 0.1s both; }
+      .guide-card {
+        background: var(--bg-glass); border: 1px solid var(--border-accent);
+        border-radius: var(--radius); padding: 24px; backdrop-filter: blur(12px);
+      }
+      .guide-title { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+      .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+      .guide-item {
+        background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+        padding: 12px 16px; border-radius: var(--radius-sm); transition: all 0.3s;
+      }
+      .guide-item:hover { border-color: var(--border-accent); background: rgba(0,212,255,0.03); transform: translateY(-2px); }
+      .gi-col { font-size: 11px; font-weight: 800; color: var(--accent); opacity: 0.7; margin-bottom: 4px; text-transform: uppercase; }
+      .gi-name { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+      .gi-type { font-size: 11px; color: var(--text-secondary); }
+      .gi-note { font-size: 10px; color: var(--gold); margin-top: 4px; font-weight: 600; }
+
       @@keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
       @@keyframes fadeUp   { from { opacity:0; transform:translateY(20px);  } to { opacity:1; transform:translateY(0); } }
       @@keyframes slideIn  { from { opacity:0; transform:translateX(-8px);  } to { opacity:1; transform:translateX(0); } }
@@ -243,6 +261,46 @@
         <div class="badge-custom">📋 نظام إدارة العقود والمواد</div>
         <h1>عارض ملف الاتفاقيات</h1>
         <p>ارفع ملف Excel لعرض بياناته بشكل احترافي مع التحقق التلقائي من صحة البيانات</p>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-card">
+          <div class="guide-title">📖 دليل تنسيق ملف Excel المطلوب</div>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <div class="gi-col">Column A</div>
+              <div class="gi-name">التسلسل (ت)</div>
+              <div class="gi-type">رقم (مثال: 1, 2)</div>
+            </div>
+            <div class="guide-item">
+              <div class="gi-col">Column B</div>
+              <div class="gi-name">رقم المادة</div>
+              <div class="gi-type">رقم (8 خانات)</div>
+            </div>
+            <div class="guide-item">
+              <div class="gi-col">Column C</div>
+              <div class="gi-name">اسم المادة</div>
+              <div class="gi-type">نص</div>
+            </div>
+            <div class="guide-item">
+              <div class="gi-col">Column D</div>
+              <div class="gi-name">الكمية</div>
+              <div class="gi-type">رقم (أكبر من 0)</div>
+            </div>
+            <div class="guide-item">
+              <div class="gi-col">Column E</div>
+              <div class="gi-name">رقم الاتفاقية</div>
+              <div class="gi-type">رقم (موحد للملف)</div>
+              <div class="gi-note">⚠️ يجب أن يتطابق في جميع الصفوف</div>
+            </div>
+            <div class="guide-item">
+              <div class="gi-col">Column F</div>
+              <div class="gi-name">اسم الشركة</div>
+              <div class="gi-type">نص (موحد للملف)</div>
+              <div class="gi-note">⚠️ يجب أن يتطابق في جميع الصفوف</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="upload-section">
