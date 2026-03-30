@@ -351,12 +351,14 @@
             document.getElementById("global-loader").style.display = "none";
         }
 
-        // لودر عند إرسال أي نموذج (submit)
+        // لودر عند إرسال أي نموذج (submit) - فقط إذا نجح التحقق
         document.addEventListener('DOMContentLoaded', function () {
             const forms = document.querySelectorAll('form');
             forms.forEach(form => {
-                form.addEventListener('submit', function () {
-                    showLoader();
+                form.addEventListener('submit', function (e) {
+                    if (form.checkValidity()) {
+                        showLoader();
+                    }
                 });
             });
         });

@@ -44,6 +44,57 @@
     /* RTL adjustments */
     .text-right { text-align: right; }
     .form-control { text-align: right; }
+
+    /* Custom Checkbox Styles */
+    .custom-checkbox-container {
+        display: inline-flex;
+        align-items: center;
+        background-color: #f8f9fa;
+        padding: 12px 20px;
+        border-radius: 8px;
+        border: 2px solid transparent;
+        transition: all 0.3s ease;
+        margin-top: 15px;
+        margin-bottom: 25px;
+        cursor: pointer;
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .agree-term-checkbox {
+        width: 24px;
+        height: 24px;
+        margin-left: 12px; /* RTL spacing */
+        cursor: pointer;
+        accent-color: #007bff; /* Modern bright color */
+    }
+    
+    .agree-term-label {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+        cursor: pointer;
+        color: #2c3e50;
+        user-select: none;
+    }
+
+    .validation-error-glow {
+        border-color: #dc3545 !important;
+        background-color: #fdf2f2 !important;
+        animation: shake 0.4s;
+    }
+    
+    .validation-error-glow .agree-term-label {
+        color: #dc3545 !important;
+    }
+
+    @@keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(8px); }
+      50% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+      100% { transform: translateX(0); }
+    }
 </style>
 
 <div class="container">
@@ -147,10 +198,10 @@
                             </div>
                         </div>
 
-                        <div class="form-check mb-4 mt-2 text-right">
-                            <input type="checkbox" name="agree-term" id="agree-term" class="form-check-input" required style="margin-right: -1.25rem; margin-left: 0;" />
-                            <label for="agree-term" class="form-check-label pr-4">أوافق على جميع الشروط والأحكام</label>
-                        </div>
+                        <label class="custom-checkbox-container" id="terms-container">
+                            <input type="checkbox" name="agree-term" id="agree-term" class="agree-term-checkbox" required />
+                            <span class="agree-term-label">أوافق على جميع الشروط والأحكام</span>
+                        </label>
 
                         <div class="form-group text-center">
                             <button type="submit" id="Save" class="btn btn-primary btn-lg px-5">
@@ -195,6 +246,9 @@
             } else {
                 confirm_password.setCustomValidity('');
             }
+        }
+    }
+</script>
 
     <script src="~/js/jquery3.3.1.js"></script>
     <script>
@@ -240,6 +294,29 @@
 
 
         $(document).ready(function () {
+
+            // Checkbox Validation Animation
+            $('#Save').click(function () {
+                var termsCheckbox = document.getElementById('agree-term');
+                var termsContainer = document.getElementById('terms-container');
+                
+                if (!termsCheckbox.checked) {
+                    termsContainer.classList.add('validation-error-glow');
+                    setTimeout(function() {
+                        termsContainer.classList.remove('validation-error-glow');
+                    }, 500); // Remove animation so it can play again on next click
+                }
+            });
+
+            $('#agree-term').change(function() {
+                var termsContainer = document.getElementById('terms-container');
+                if (this.checked) {
+                    termsContainer.classList.remove('validation-error-glow');
+                    termsContainer.style.borderColor = '#28a745'; // Green success border
+                } else {
+                    termsContainer.style.borderColor = 'transparent';
+                }
+            });
 
             $('#password').keyup(function () {
                 var password = $('#password').val();
