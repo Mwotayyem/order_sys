@@ -267,7 +267,7 @@
                 });
             });
 
-            // زر التصدير
+            // زر التصدير - AJAX Blob Download (لا يفتح صفحة خطأ)
             $('#btnExport').click(function () {
                 var selectedBranches = $('.market-chk:checked').map(function() { return $(this).val(); }).get();
                 var selectedCompanies = $('.company-chk:checked').map(function() { return $(this).val(); }).get();
@@ -277,51 +277,72 @@
                     return;
                 }
 
-                // استخدام اللودر العام
-                if (typeof showLoader === 'function') {
-                    showLoader();
-                } else {
-                    $('#global-loader').show(); // Fallback
-                }
+                var btn = $(this);
+                var originalHtml = btn.html();
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التصدير...');
 
-                var form = $('<form>', {
-                    action: '@Url.Action("ExportToExcel", "OfferItemSalesAnalysis")',
-                    method: 'POST'
-                });
+                // Build FormData
+                var formData = new FormData();
+                formData.append('Year', $('#Year').val());
+                formData.append('FromDate', $('#FromDate').val());
+                formData.append('ToDate', $('#ToDate').val());
+                formData.append('OfferId', $('#OfferId').val() || '');
+                formData.append('CompanyId', $('#CompanyId').val() || '');
+                formData.append('ReportType', $('input[name="ReportType"]:checked').val());
 
-                form.append($('<input>', { type: 'hidden', name: 'Year', value: $('#Year').val() }));
-                
                 selectedBranches.forEach(function(val) {
-                    form.append($('<input>', { type: 'hidden', name: 'BranchNos', value: val }));
+                    formData.append('BranchNos', val);
                 });
-
                 selectedCompanies.forEach(function(val) {
-                    form.append($('<input>', { type: 'hidden', name: 'CompanyNos', value: val }));
+                    formData.append('CompanyNos', val);
                 });
 
-                form.append($('<input>', { type: 'hidden', name: 'FromDate', value: $('#FromDate').val() }));
-                form.append($('<input>', { type: 'hidden', name: 'ToDate', value: $('#ToDate').val() }));
-                form.append($('<input>', { type: 'hidden', name: 'OfferId', value: $('#OfferId').val() }));
-                form.append($('<input>', { type: 'hidden', name: 'CompanyId', value: $('#CompanyId').val() }));
-                form.append($('<input>', { type: 'hidden', name: 'ReportType', value: $('input[name="ReportType"]:checked').val() }));
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '@Url.Action("ExportToExcel", "OfferItemSalesAnalysis")', true);
+                xhr.responseType = 'blob';
 
-                $('body').append(form);
-                form.submit();
-                form.remove();
+                xhr.onload = function() {
+                    btn.prop('disabled', false).html(originalHtml);
 
-                // مراقبة الكوكيز لمعرفة متى ينتهي التنزيل
-                var downloadTimer = setInterval(function() {
-                    var token = getCookie("OfferItemSalesDownloadToken");
-                    if (token === "done") {
-                        clearInterval(downloadTimer);
-                        deleteCookie("OfferItemSalesDownloadToken");
-                        if (typeof hideLoader === 'function') {
-                            hideLoader();
-                        } else {
-                            $('#global-loader').hide();
+                    if (xhr.status === 200) {
+                        // Success — trigger download
+                        var blob = new Blob([xhr.response], { type: 'text/csv; charset=utf-8' });
+                        var url = window.URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        // Extract filename from header or use default
+                        var disposition = xhr.getResponseHeader('Content-Disposition');
+                        var fileName = 'OfferItemSalesAnalysis.csv';
+                        if (disposition && disposition.indexOf('filename=') !== -1) {
+                            fileName = disposition.split('filename=')[1].replace(/"/g, '').trim();
                         }
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                    } else {
+                        // Error — show message, NOT a page
+                        var reader2 = new FileReader();
+                        reader2.onload = function() {
+                            alert('حدث خطأ أثناء التصدير:\n' + reader2.result);
+                        };
+                        reader2.readAsText(new Blob([xhr.response]));
                     }
-                }, 1000);
+                };
+
+                xhr.onerror = function() {
+                    btn.prop('disabled', false).html(originalHtml);
+                    alert('حدث خطأ في الاتصال بالخادم. حاول مرة أخرى.');
+                };
+
+                xhr.ontimeout = function() {
+                    btn.prop('disabled', false).html(originalHtml);
+                    alert('انتهت مهلة الاتصال. البيانات كبيرة جداً، حاول تضييق نطاق البحث.');
+                };
+
+                xhr.timeout = 600000; // 10 minutes
+                xhr.send(formData);
             });
 
             // دالتان لمساعدة التعامل مع الكوكيز
