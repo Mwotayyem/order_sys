@@ -75,9 +75,9 @@
                         <th width="50">
                             <input type="checkbox" id="selectAll" /> الكل
                         </th>
-                        <th>اسم المستخدم (UserName)</th>
-                        <th>الاسم بالعربي</th>
-                        <th>موقع العمل / السوق</th>
+                        <th>الرقم الوطني (UserName)</th>
+                        <th>الاسم </th>
+                        <th> السوق</th>
                         <th>رقم الهاتف</th>
                     </tr>
                 </thead>
@@ -101,6 +101,7 @@
 </form>
 
 @section Scripts {
+    <script src="~/js/jquery.dataTables.min.js"></script>
     <script>
         $(document).ready(function () {
             var table = $('#usersTable').DataTable({
