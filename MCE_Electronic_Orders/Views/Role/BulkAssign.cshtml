@@ -1,0 +1,127 @@
+@model MCE_Electronic_Orders.Models.BulkRoleAssignViewModel
+@{
+    ViewData["Title"] = "تعيين صلاحية جماعية";
+    var roleScreenMap = ViewBag.RoleScreenMap as Dictionary<string, string>;
+}
+
+<h1 class="bg-primary text-white p-2">تعيين صلاحية جماعية</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success mt-3">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger mt-3">@TempData["Error"]</div>
+}
+
+<div class="card my-4">
+    <div class="card-header bg-dark text-white">
+        فلترة حسب نوع المستخدم
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="BulkAssign" class="form-inline">
+            <div class="form-group mb-2">
+                <label class="mr-2">اختر النوع: </label>
+                <select name="userType" class="form-control" onchange="this.form.submit()">
+                    <option value="1" selected="@(Model.SelectedUserType == 1)">سوق</option>
+                    <option value="2" selected="@(Model.SelectedUserType == 2)">شركة</option>
+                    <option value="3" selected="@(Model.SelectedUserType == 3)">مدير النظام</option>
+                    <option value="4" selected="@(Model.SelectedUserType == 4)">الشعبة التجارية</option>
+                    <option value="5" selected="@(Model.SelectedUserType == 5)">الشعبة المالية</option>
+                    <option value="6" selected="@(Model.SelectedUserType == 6)">ركن التزويد</option>
+                    <option value="7" selected="@(Model.SelectedUserType == 7)">مأمور مستودع</option>
+                    <option value="8" selected="@(Model.SelectedUserType == 8)">لجنة معاينة</option>
+                    <option value="9" selected="@(Model.SelectedUserType == 9)">المستودعات</option>
+                    <option value="10" selected="@(Model.SelectedUserType == 10)">رئيس شعبة</option>
+                    <option value="11" selected="@(Model.SelectedUserType == 11)">ترميز مركزي</option>
+                    <option value="12" selected="@(Model.SelectedUserType == 12)">رفاق السلاح</option>
+                    <option value="13" selected="@(Model.SelectedUserType == 13)">معاينة المواد</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="post" asp-action="BulkAssign">
+    <input type="hidden" asp-for="SelectedUserType" />
+    
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            مستخدمين النوع المختار: @Model.Users.Count مستخدم
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center mb-3">
+                <div class="col-md-6">
+                    <label>اختر الصلاحية المراد إضافتها:</label>
+                    <select asp-for="SelectedRole" class="form-control js-example-basic-single" required>
+                        <option value="">-- اختر الصلاحية --</option>
+                        @foreach (var role in Model.Roles)
+                        {
+                            var screenName = roleScreenMap != null && roleScreenMap.ContainsKey(role.Name) ? roleScreenMap[role.Name] : "بدون وصف";
+                            <option value="@role.Name">@role.Name - @screenName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">حفظ الصلاحية للمستخدمين المحددين</button>
+                    <a asp-action="Index" class="btn btn-secondary btn-lg ml-2">رجوع للصلاحيات</a>
+                </div>
+            </div>
+
+            <table class="table table-bordered table-striped mt-3" id="usersTable">
+                <thead class="thead-dark">
+                    <tr>
+                        <th width="50">
+                            <input type="checkbox" id="selectAll" /> الكل
+                        </th>
+                        <th>الرقم الوطني (UserName)</th>
+                        <th>الاسم </th>
+                        <th> السوق</th>
+                        <th>رقم الهاتف</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="SelectedUserIds" value="@user.Id" class="userCheckbox" />
+                            </td>
+                            <td>@user.UserName</td>
+                            <td>@user.ArabicName</td>
+                            <td>@user.MarketName - (@user.BranchId)</td>
+                            <td>@user.PhoneNum</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var table = $('#usersTable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.10.20/i18n/Arabic.json"
+                },
+                "pageLength": 50
+            });
+
+            // تحديد / إلغاء تحديد جميع الصفوف في جميع الصفحات
+            $('#selectAll').change(function () {
+                var isChecked = $(this).prop('checked');
+                // جلب جميع الصفوف (كل الصفحات) من النتائج المصفاة الحالية
+                var nodes = table.rows({ 'search': 'applied' }).nodes();
+                $('input.userCheckbox', nodes).prop('checked', isChecked);
+                
+                if(isChecked && nodes.length > 0) {
+                    alert('✅ تم تحديد ' + nodes.length + ' مستخدم بنجاح!');
+                }
+            });
+        });
+    </script>
+}

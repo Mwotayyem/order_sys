@@ -177,13 +177,7 @@
                             </li>
                         }
 
-                        <!-- عارض ملفات العقود -->
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-success font-weight-bold" asp-controller="ContractUpload" asp-action="Index">إدارة العقود</a>
-                            </li>
-                        }
+
 
                         <!-- قائمة الطلبيات -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
@@ -675,13 +669,19 @@
                         }
 
                         <!-- قائمة إدارة المواد -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("upload_installment_items") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                     إدارة المواد
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                    <!-- رفع مواد اقساط -->
+                                    @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("upload_installment_items")))
+                                    {
+                                        <a class="dropdown-item" asp-controller="ContractUpload" asp-action="Index">رفع مواد اقساط</a>
+                                    }
+
                                     <!-- شاشة إدخال المواد -->
                                     @if (User.IsInRole("enter_materials") || User.IsInRole("admin"))
                                     {

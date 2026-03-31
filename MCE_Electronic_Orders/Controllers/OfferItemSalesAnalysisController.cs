@@ -382,20 +382,9 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
 
-            var results = await FetchDataFromSp(searchModel);
-
-            if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
-                results = results.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
-
-            if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
-                results = results.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
-
             try
             {
-                // ✅ CSV streaming — لا يُحمَّل شيء في الذاكرة دفعة واحدة
                 var fileName = $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.csv";
-
-                // UTF-8 BOM حتى يفتحه Excel بشكل صحيح
                 var bom = new byte[] { 0xEF, 0xBB, 0xBF };
 
                 Response.ContentType = "text/csv; charset=utf-8";
@@ -411,30 +400,101 @@ namespace MCE_Electronic_Orders.Controllers
                     bufferSize: 65536,
                     leaveOpen: true))
                 {
-                    // ترويسة
+                    // Header (Arabic)
                     await writer.WriteLineAsync(
                         "السوق,رقم العرض,وصف العرض,رقم المادة,اسم المادة,السعر,الشركة," +
                         "الكمية,المرتجع,حصة الشركة,حصة المؤسسة,بداية العرض,نهاية العرض");
 
-                    foreach (var item in results)
+                    using (var connection = new OracleConnection(_connectionString))
                     {
-                        var line = string.Join(",", new[]
+                        await connection.OpenAsync();
+                        using (var command = new OracleCommand("GET_OFFER_SALES_ANALYSIS", connection))
                         {
-                            CsvEscape(item.MarketName),
-                            CsvEscape(item.OfferId.ToString()),
-                            CsvEscape(item.OfferDesc),
-                            CsvEscape(item.ItemNo ?? "-"),
-                            CsvEscape(item.ItemName),
-                            CsvEscape(item.OfferPrice.ToString("F2")),
-                            CsvEscape(item.CompanyName),
-                            CsvEscape(item.Quantity.ToString("F2")),
-                            CsvEscape(item.ReturnValue.ToString("F2")),
-                            CsvEscape(item.CompanyShare.ToString("F2")),
-                            CsvEscape(item.MceShare.ToString("F2")),
-                            CsvEscape(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-"),
-                            CsvEscape(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
-                        });
-                        await writer.WriteLineAsync(line);
+                            command.CommandType = CommandType.StoredProcedure;
+                            command.BindByName = true;
+                            command.CommandTimeout = 300; // 5 minutes timeout for large data
+
+                            command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
+
+                            string branchList = null;
+                            if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
+                            {
+                                branchList = string.Join(",", searchModel.BranchNos);
+                            }
+                            else if (searchModel.BranchNo.HasValue)
+                            {
+                                branchList = searchModel.BranchNo.Value.ToString();
+                            }
+
+                            command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = (object)branchList ?? DBNull.Value;
+                            command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
+                            command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
+                            command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
+                            command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                            using (var reader = await command.ExecuteReaderAsync())
+                            {
+                                // ✅ Control Oracle FetchSize to prevent OutOfMemoryException
+                                // Default FetchSize loads huge chunks; limit to ~32KB per fetch
+                                if (reader is Oracle.ManagedDataAccess.Client.OracleDataReader oraReader)
+                                {
+                                    oraReader.FetchSize = 1024 * 32; // 32 KB per fetch batch
+                                }
+
+                                var errs = new System.Text.StringBuilder();
+                                while (await reader.ReadAsync())
+                                {
+                                    errs.Clear();
+                                    
+                                    // Row-by-row filtering to save memory
+                                    int companyNo = SafeGetInt(reader, "CompanyNo", errs);
+                                    
+                                    if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
+                                    {
+                                        if (companyNo != searchModel.CompanyId.Value) continue;
+                                    }
+
+                                    if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+                                    {
+                                        if (!searchModel.CompanyNos.Contains(companyNo)) continue;
+                                    }
+
+                                    // Map data (Minimal mapping, just for export)
+                                    var marketName = SafeGetString(reader, "MarketName", errs);
+                                    var offerId = SafeGetInt(reader, "OfferId", errs);
+                                    var offerDesc = SafeGetString(reader, "OfferDesc", errs);
+                                    var itemNo = SafeGetString(reader, "ItemNo", errs);
+                                    var itemName = SafeGetString(reader, "ItemName", errs);
+                                    var offerPrice = SafeGetDecimal(reader, "OfferPrice", errs);
+                                    var companyName = SafeGetString(reader, "CompanyName", errs);
+                                    var quantity = SafeGetDecimal(reader, "Quantity", errs);
+                                    var returnValue = SafeGetDecimal(reader, "ReturnValue", errs);
+                                    var companyShare = SafeGetDecimal(reader, "CompanyShare", errs);
+                                    var mceShare = SafeGetDecimal(reader, "MceShare", errs);
+                                    var offerStartDate = SafeGetDate(reader, "OfferStartDate", errs);
+                                    var offerEndDate = SafeGetDate(reader, "OfferEndDate", errs);
+
+                                    var line = string.Join(",", new[]
+                                    {
+                                        CsvEscape(marketName),
+                                        CsvEscape(offerId.ToString()),
+                                        CsvEscape(offerDesc),
+                                        CsvEscape(itemNo ?? "-"),
+                                        CsvEscape(itemName),
+                                        CsvEscape(offerPrice.ToString("F2")),
+                                        CsvEscape(companyName),
+                                        CsvEscape(quantity.ToString("F2")),
+                                        CsvEscape(returnValue.ToString("F2")),
+                                        CsvEscape(companyShare.ToString("F2")),
+                                        CsvEscape(mceShare.ToString("F2")),
+                                        CsvEscape(offerStartDate?.ToString("dd/MM/yyyy") ?? "-"),
+                                        CsvEscape(offerEndDate?.ToString("dd/MM/yyyy") ?? "-")
+                                    });
+
+                                    await writer.WriteLineAsync(line);
+                                }
+                            }
+                        }
                     }
 
                     await writer.FlushAsync();
@@ -444,8 +504,8 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting to CSV");
-                return StatusCode(500, ex.Message);
+                _logger.LogError(ex, "Error exporting to CSV through stream.");
+                return StatusCode(500, "حدث خطأ أثناء تصدير البيانات: " + ex.Message);
             }
         }
 

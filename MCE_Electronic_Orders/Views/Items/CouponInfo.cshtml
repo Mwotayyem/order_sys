@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "معلومات الكوبون";
 }
 
@@ -168,7 +168,7 @@
             let allSearchResults = []; // لتخزين جميع النتائج الأصلية
             let totalCouponAmount = 0; // لتخزين المجموع الكلي للمبلغ المستخدم من الكوبون
 
-            const visibleKeys = ['باركود الكوبون', 'الشركة', 'رقم الدفعة', 'الرقم التسلسلي', 'قيمة الكوبون الأصلية', 'حالة الكوبون', 'نوع الدفع', 'الرصيد المتبقي', 'حالة البيع'];
+            const visibleKeys = ['باركود الكوبون', 'الشركة', 'رقم الدفعة', 'الرقم التسلسلي', 'قيمة الكوبون الأصلية', 'حالة الكوبون', 'نوع الدفع', 'الرصيد المتبقي', 'حالة البيع', 'END_DATE'];
             const detailKeys = ['السوق', 'التاريخ', 'رقم الفاتورة', 'رقم النقطة', 'المبلغ المستخدم من الكوبون'];
 
             // متغيرات للتحكم في الصفحات
@@ -521,7 +521,7 @@
                      visibleKeys.forEach(key => {
                          const th = document.createElement('th');
                          th.className = 'text-center';
-                         th.textContent = key;
+                         th.textContent = key === 'END_DATE' ? 'تاريخ الانتهاء' : key;
                          headerRow.appendChild(th);
                      });
                      const thDetails = document.createElement('th');
@@ -700,6 +700,7 @@
 
                 if (val === 'فعـال' || val === 'غير مبـاع') td.classList.add('text-success');
                 if (val === 'غير فعـال' || val === 'مبـاع') td.classList.add('text-danger');
+                if (key === 'END_DATE' && val) val = formatDate(val);
 
                 td.textContent = (val !== null && val !== undefined) ? val : '-';
                 row.appendChild(td);

@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "إدارة العقود";
+    ViewData["Title"] = "رفع مواد الاقساط";
 }
 
 @section Styles {
@@ -258,9 +258,9 @@
     <div class="contract-container">
 
       <div class="page-header">
-        <div class="badge-custom">📋 نظام إدارة العقود والمواد</div>
-        <h1>عارض ملف الاتفاقيات</h1>
-        <p>ارفع ملف Excel لعرض بياناته بشكل احترافي مع التحقق التلقائي من صحة البيانات</p>
+        <div class="badge-custom">ادارة مواد الاقساط</div>
+        <h1>رفع مواد الاقساط</h1>
+        <p>ارفع ملف Exel لعرض البيانات</p>
       </div>
 
       <div class="guide-section">
@@ -269,35 +269,23 @@
           <div class="guide-grid">
             <div class="guide-item">
               <div class="gi-col">Column A</div>
-              <div class="gi-name">التسلسل (ت)</div>
-              <div class="gi-type">رقم (مثال: 1, 2)</div>
+              <div class="gi-name">ت</div>
+              <div class="gi-type">رقم</div>
             </div>
             <div class="guide-item">
               <div class="gi-col">Column B</div>
-              <div class="gi-name">رقم المادة</div>
-              <div class="gi-type">رقم (8 خانات)</div>
-            </div>
-            <div class="guide-item">
-              <div class="gi-col">Column C</div>
-              <div class="gi-name">اسم المادة</div>
+              <div class="gi-name">اسم الصنف</div>
               <div class="gi-type">نص</div>
             </div>
             <div class="guide-item">
+              <div class="gi-col">Column C</div>
+              <div class="gi-name">السعر</div>
+              <div class="gi-type">  رقم</div>
+            </div>
+            <div class="guide-item">
               <div class="gi-col">Column D</div>
-              <div class="gi-name">الكمية</div>
-              <div class="gi-type">رقم (أكبر من 0)</div>
-            </div>
-            <div class="guide-item">
-              <div class="gi-col">Column E</div>
-              <div class="gi-name">رقم الاتفاقية</div>
-              <div class="gi-type">رقم (موحد للملف)</div>
-              <div class="gi-note">⚠️ يجب أن يتطابق في جميع الصفوف</div>
-            </div>
-            <div class="guide-item">
-              <div class="gi-col">Column F</div>
-              <div class="gi-name">اسم الشركة</div>
-              <div class="gi-type">نص (موحد للملف)</div>
-              <div class="gi-note">⚠️ يجب أن يتطابق في جميع الصفوف</div>
+              <div class="gi-name">باركود</div>
+              <div class="gi-type">نص</div>
             </div>
           </div>
         </div>
@@ -326,7 +314,7 @@
         </div>
       </div>
 
-      <div class="page-footer-custom">نظام عرض الاتفاقيات — يدعم ملفات Excel مع التحقق الذكي من صحة البيانات</div>
+      <div class="page-footer-custom">نظام رفع مواد الاقساط — يدعم ملفات Excel</div>
     </div>
 </div>
 
@@ -334,17 +322,14 @@
     <script src="~/js/xlsx.full.min.js"></script>
     <script>
     // ══════════════════════════════════════════════════
-    // ترتيب الأعمدة الصحيح (حسب الصورة):
-    //  A(0)=ت   B(1)=رقم مادة   C(2)=اسم مادة
-    //  D(3)=الكمية   E(4)=رقم الاتفاقية   F(5)=اسم الشركة
+    // ترتيب الأعمدة الصحيح:
+    //  A(0)=ت   B(1)=اسم الصنف   C(2)=السعر   D(3)=باركود
     // ══════════════════════════════════════════════════
     const COL = {
-      SEQ:      { i: 0, name: 'التسلسل (ت)',    type: 'number' },
-      ITEM_ID:  { i: 1, name: 'رقم المادة',      type: 'number' },
-      ITEM_NM:  { i: 2, name: 'اسم المادة',      type: 'text'   },
-      QTY:      { i: 3, name: 'الكمية',          type: 'number' },
-      CONTRACT: { i: 4, name: 'رقم الاتفاقية',   type: 'number' },
-      COMPANY:  { i: 5, name: 'اسم الشركة',      type: 'text'   },
+      SEQ:      { i: 0, name: 'ت',          type: 'number' },
+      ITEM_NM:  { i: 1, name: 'اسم الصنف',   type: 'text'   },
+      PRICE:    { i: 2, name: 'السعر',       type: 'number' },
+      BARCODE:  { i: 3, name: 'باركود',      type: 'text'   },
     };
 
     const isNum = v => v !== null && v !== undefined && String(v).trim() !== '' && !isNaN(Number(String(v).trim()));
@@ -363,23 +348,11 @@
       // اكتشاف صف الرأس
       let start = 0;
       const r0 = rows[0] || [];
-      if (!isNum(r0[COL.SEQ.i]) && !isNum(r0[COL.ITEM_ID.i])) start = 1;
+      if (!isNum(r0[COL.SEQ.i])) start = 1;
       const data = rows.slice(start);
 
-      // استخراج رقم الاتفاقية واسم الشركة (مرة واحدة فقط من أول صف صالح)
-      let hContract = null, hCompany = null;
-      for (const row of data) {
-        if (isNum(row[COL.CONTRACT.i]) && isTxt(row[COL.COMPANY.i])) {
-          hContract = toNum(row[COL.CONTRACT.i]);
-          hCompany  = toStr(row[COL.COMPANY.i]);
-          break;
-        }
-      }
-      if (hContract === null)
-        return { valid: [], rejected: [], header: null, fatal: 'لم يتم العثور على رقم اتفاقية صالح في الملف.' };
-
       const valid = [], rejected = [];
-      const seqMap = new Map(), midMap = new Map();
+      const seqMap = new Map(), barcodeMap = new Map();
 
       data.forEach((row, idx) => {
         const rowNum = idx + start + 2;
@@ -389,23 +362,16 @@
         const errors = [];
 
         // ─ فحص نوع البيانات
+        // للباركود، قد يكون رقم أو نص، لذلك سنتحقق منه كـ text ليشمل كليهما
         for (const col of Object.values(COL)) {
           const e = checkType(row[col.i], col.type, col.name);
           if (e) errors.push(e);
         }
 
-        // ─ فحص الكمية ألا تكون صفراً أو أقل
-        if (isNum(row[COL.QTY.i]) && toNum(row[COL.QTY.i]) <= 0) {
-          errors.push(`الكمية المرفوعة غير صالحة (${toNum(row[COL.QTY.i])}) — يجب أن تكون أكبر من 0`);
+        // ─ فحص السعر ألا يكون صفراً أو أقل
+        if (isNum(row[COL.PRICE.i]) && toNum(row[COL.PRICE.i]) <= 0) {
+          errors.push(`السعر المرفوع غير صالح (${toNum(row[COL.PRICE.i])}) — يجب أن يكون أكبر من 0`);
         }
-
-        // ─ فحص اتساق رقم الاتفاقية
-        if (isNum(row[COL.CONTRACT.i]) && toNum(row[COL.CONTRACT.i]) !== hContract)
-          errors.push(`رقم الاتفاقية (${toNum(row[COL.CONTRACT.i])}) يختلف عن الرقم الرئيسي (${hContract})`);
-
-        // ─ فحص اتساق اسم الشركة
-        if (isTxt(row[COL.COMPANY.i]) && toStr(row[COL.COMPANY.i]).toLowerCase() !== hCompany.toLowerCase())
-          errors.push(`اسم الشركة ("${toStr(row[COL.COMPANY.i])}") يختلف عن الاسم الرئيسي ("${hCompany}")`);
 
         // ─ فحص تكرار التسلسل
         if (isNum(row[COL.SEQ.i])) {
@@ -414,18 +380,22 @@
           else seqMap.set(s, rowNum);
         }
 
-        // ─ فحص تكرار رقم المادة
-        if (isNum(row[COL.ITEM_ID.i])) {
-          const m = toNum(row[COL.ITEM_ID.i]);
-          if (midMap.has(m)) errors.push(`تكرار في رقم المادة (${m}) — موجود في الصف ${midMap.get(m)}`);
-          else midMap.set(m, rowNum);
+        // ─ فحص تكرار الباركود
+        if (row[COL.BARCODE.i] !== undefined && row[COL.BARCODE.i] !== null && String(row[COL.BARCODE.i]).trim() !== '') {
+          const m = String(row[COL.BARCODE.i]).trim();
+          if (barcodeMap.has(m)) errors.push(`تكرار في الباركود (${m}) — موجود في الصف ${barcodeMap.get(m)}`);
+          else barcodeMap.set(m, rowNum);
         }
 
-        const entry = { rowNum, seq: row[COL.SEQ.i], itemId: row[COL.ITEM_ID.i], itemNm: row[COL.ITEM_NM.i], qty: row[COL.QTY.i], errors };
+        const entry = { rowNum, seq: row[COL.SEQ.i], itemNm: row[COL.ITEM_NM.i], price: row[COL.PRICE.i], barcode: row[COL.BARCODE.i], errors };
         if (errors.length) rejected.push(entry); else valid.push(entry);
       });
 
-      return { valid, rejected, header: { contract: hContract, company: hCompany }, fatal: null };
+      if(valid.length === 0 && rejected.length === 0) {
+        return { valid: [], rejected: [], header: null, fatal: 'الملف لا يحتوي على بيانات صالحة' };
+      }
+
+      return { valid, rejected, fatal: null };
     }
 
     let allValid = [], allFiltered = [];
@@ -455,15 +425,12 @@
         msgs.innerHTML += mkAlert('success','✅',
           `تم تحميل <strong>${allValid.length}</strong> مادة بنجاح${res.rejected.length ? ` — تم استبعاد ${res.rejected.length} صف` : ''}`);
 
-      // Contract header card
-      const h = res.header;
+      // Contract header card (Reused for Summary)
       const rj = res.rejected.length;
       let html = `
       <div class="contract-card">
-        <div class="contract-lbl">🔖 بيانات الاتفاقية</div>
+        <div class="contract-lbl">🔖 ملخص الملف</div>
         <div class="contract-grid">
-          <div class="cf"><span class="cf-lbl">رقم الاتفاقية</span><span class="cf-val ac">🔢 ${h.contract}</span></div>
-          <div class="cf"><span class="cf-lbl">اسم الشركة</span><span class="cf-val go">🏢 ${h.company}</span></div>
           <div class="cf"><span class="cf-lbl">المواد الصالحة</span><span class="cf-val wh">${allValid.length} مادة</span></div>
           <div class="cf"><span class="cf-lbl">صفوف مرفوضة</span><span class="cf-val ${rj?'er':'ok'}">${rj?'⚠️ '+rj:'✅ لا يوجد'}</span></div>
         </div>
@@ -481,9 +448,9 @@
               </div>
               <div class="rej-meta">
                 <span>ت: <strong>${r.seq??'—'}</strong></span>
-                <span>رقم المادة: <strong>${r.itemId??'—'}</strong></span>
                 <span>الاسم: <strong>${r.itemNm??'—'}</strong></span>
-                <span>الكمية: <strong>${r.qty??'—'}</strong></span>
+                <span>السعر: <strong>${r.price??'—'}</strong></span>
+                <span>باركود: <strong>${r.barcode??'—'}</strong></span>
               </div>
               <ul class="rej-errs">${r.errors.map(e=>`<li>${e}</li>`).join('')}</ul>
             </div>`).join('')}
@@ -505,7 +472,7 @@
           <div style="display:flex; gap: 12px; align-items:center; flex-wrap:wrap;">
             <div class="search-box-custom">
               <span>🔍</span>
-              <input type="text" id="srch" placeholder="ابحث باسم المادة أو رقمها..." oninput="doSearch(this.value)" />
+              <input type="text" id="srch" placeholder="ابحث باسم المادة أو الباركود..." oninput="doSearch(this.value)" />
             </div>
             ${allValid.length > 0 ? `<button id="btnUploadDb" class="btn-upload-custom" onclick="uploadToDb()">⬆️ رفع الى قاعدة البيانات</button>` : ''}
           </div>
@@ -514,11 +481,10 @@
         <div class="tbl-wrap"><div class="tbl-scroll">
           <table class="contract-table">
             <thead><tr>
-              <th style="width:44px;text-align:center;">#</th>
-              <th>التسلسل (ت)</th>
-              <th>رقم المادة</th>
-              <th>اسم المادة</th>
-              <th>الكمية</th>
+              <th>ت</th>
+              <th>اسم الصنف</th>
+              <th>السعر</th>
+              <th>باركود</th>
             </tr></thead>
             <tbody id="tbody">${mkRows(allValid)}</tbody>
           </table>
@@ -529,14 +495,13 @@
     }
 
     function mkRows(rows) {
-      if (!rows.length) return `<tr><td colspan="5" class="no-res">لا توجد نتائج مطابقة للبحث</td></tr>`;
+      if (!rows.length) return `<tr><td colspan="4" class="no-res">لا توجد نتائج مطابقة للبحث</td></tr>`;
       return rows.map((r,i)=>`
         <tr>
-          <td class="ci">${i+1}</td>
           <td><span class="cs">${r.seq}</span></td>
-          <td><span class="cm">${r.itemId}</span></td>
           <td class="cn">${r.itemNm}</td>
-          <td><span class="cq">${isNum(r.qty)?fmt(toNum(r.qty)):r.qty}</span></td>
+          <td><span class="cq">${isNum(r.price)?fmt(toNum(r.price)):r.price}</span></td>
+          <td><span class="cm">${r.barcode}</span></td>
         </tr>`).join('');
     }
 
@@ -544,7 +509,7 @@
       const s = q.trim().toLowerCase();
       allFiltered = s ? allValid.filter(r=>
         toStr(r.itemNm).toLowerCase().includes(s)||
-        String(r.itemId??'').includes(s)||
+        String(r.barcode??'').includes(s)||
         String(r.seq??'').includes(s)) : [...allValid];
       const b = document.getElementById('tbody'), bg = document.getElementById('rowBadge');
       if (b) b.innerHTML = mkRows(allFiltered);
@@ -582,7 +547,8 @@
         try {
           const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
           const ws = wb.Sheets[wb.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:null});
+          // استخدام raw: false لضمان قراءة القيم كـ نص منسق والحفاظ على الأصفار في البداية
+          const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:false});
           render(processData(rows));
         } catch(err) {
           msgs.innerHTML=mkAlert('error','⛔',`خطأ في قراءة الملف: ${err.message}`);
