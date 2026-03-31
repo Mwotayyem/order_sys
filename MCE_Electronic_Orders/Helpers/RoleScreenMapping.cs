@@ -85,7 +85,14 @@ namespace MCE_Electronic_Orders.Helpers
                 { "LATE_RECEIPTS", "الوصولات المتأخرة" },
                 { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" },
                 { "top_selling_items_report", "المواد الأكثر مبيعاً" },
-                { "emp_punches_report", "سجلات دوام موظفين تحضير طلبات" }
+                { "emp_punches_report", "سجلات دوام موظفين تحضير طلبات" },
+
+                // صلاحيات إضافية موجودة في القائمة ولم تكن ممابة
+                { "Marketsales", "تقارير مبيعات الأسواق" },
+                { "inquiry_materials2", "استعلام عن مواد الموردين" },
+                { "INSPECT", "معاينة الأسعار" },
+                { "aqsat", "تقرير الاقساط" },
+                { "charity_card_query", "استلام واستعلامات بطاقات الخيرية" }
 
             };
         }

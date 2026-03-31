@@ -1882,7 +1882,11 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
                                 string currentVoucher = reader["HIS_VOUCHER"]?.ToString() ?? "";
 
-                                if (isVoucherSearch && invoiceDate.Date < DateTime.Today.AddDays(-maxOldDays))
+                                // 🔐 للأسواق (USERTYPE=1): فقط فواتير اليوم
+                                bool isMarketUserCheck = currentUser.USERTYPE == 1 && currentUser.BRANCHID != "990";
+                                DateTime cutoffDate = isMarketUserCheck ? DateTime.Today : DateTime.Today.AddDays(-maxOldDays);
+
+                                if (isVoucherSearch && invoiceDate.Date < cutoffDate)
                                 {
                                     hasOldInvoice = true;
                                     oldInvoiceDate = invoiceDate.ToString("yyyy-MM-dd");
@@ -2015,8 +2019,46 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                     marketCode = "ALL";
                 }
 
-                // 🔑 إنشاء Token مع تمييز أنه أدمن أو لا
+                // 🔐 للأسواق (USERTYPE=1): التحقق من أن الفاتورة بتاريخ اليوم فقط
                 bool isActualAdmin = (currentUser.USERTYPE == 3); // كلمة "أدمن" فقط لنوع 3
+
+                if (currentUser.USERTYPE == 1 && !isWarehouseUser)
+                {
+                    using (var conn = new OracleConnection(GetConnectionString()))
+                    {
+                        await conn.OpenAsync();
+                        string dateCheckQuery = @"
+                            SELECT TRUNC(MIN(HIS_ENTER_DATE)) AS INV_DATE
+                            FROM ARMYINV.HIST_TRAN
+                            WHERE HIS_VOUCHER = :p_voucher
+                              AND HIS_UNIT = :p_market";
+
+                        using (var dateCmd = new OracleCommand(dateCheckQuery, conn))
+                        {
+                            dateCmd.Parameters.Add("p_voucher", OracleDbType.Varchar2).Value = voucher;
+                            dateCmd.Parameters.Add("p_market", OracleDbType.Varchar2).Value = marketCode;
+
+                            var result = await dateCmd.ExecuteScalarAsync();
+
+                            if (result == null || result == DBNull.Value)
+                            {
+                                return Json(new { success = false, message = $"❌ الفاتورة رقم ({voucher}) غير موجودة" });
+                            }
+
+                            DateTime invoiceDate = Convert.ToDateTime(result);
+                            if (invoiceDate.Date != DateTime.Today)
+                            {
+                                return Json(new
+                                {
+                                    success = false,
+                                    message = $"⚠️ هذه فاتورة قديمة بتاريخ ({invoiceDate:yyyy-MM-dd}) - لا يمكن إعادة طباعتها. يُسمح فقط بطباعة فواتير اليوم."
+                                });
+                            }
+                        }
+                    }
+                }
+
+                // 🔑 إنشاء Token مع تمييز أنه أدمن أو لا
                 string adminToken = EncryptionHelper.CreateAdminPrintToken(voucher, marketCode, isActualAdmin);
 
                 string printUrl = $"/Supplier/PrintInvoice?token={adminToken}";

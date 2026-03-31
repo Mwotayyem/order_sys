@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -7,6 +7,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Helpers;
+using System.Linq;
+using Microsoft.Extensions.Configuration;
+using Oracle.ManagedDataAccess.Client;
+using System;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -15,11 +19,13 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private RoleManager<IdentityRole> roleManager;
         private UserManager<AppUser> userManager;
+        private readonly IConfiguration _configuration;
 
-        public RoleController(RoleManager<IdentityRole> roleMgr, UserManager<AppUser> userMrg)
+        public RoleController(RoleManager<IdentityRole> roleMgr, UserManager<AppUser> userMrg, IConfiguration configuration)
         {
             roleManager = roleMgr;
             userManager = userMrg;
+            _configuration = configuration;
         }
 
         public IActionResult Index()
@@ -117,6 +123,107 @@ namespace MCE_Electronic_Orders.Controllers
             else
                 ModelState.AddModelError("", "No role found");
             return View("Index", roleManager.Roles);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> BulkAssign(int userType = 1)
+        {
+            var users = new List<UserViewModel>();
+            string connString = _configuration.GetConnectionString("DefaultConnection");
+
+            try
+            {
+                using (var conn = new OracleConnection(connString))
+                {
+                    await conn.OpenAsync();
+
+                    string query = @"
+                        SELECT 
+                            U.""Id"",
+                            U.PHONENUM,
+                            U.BRANCHID,
+                            M.MARKET_NAME,
+                            U.USERTYPE,
+                            U.""UserName"",
+                            U.""Email"",
+                            P.PPI_ANAME
+                        FROM COMMDIV.""AspNetUsers"" U
+                        LEFT JOIN COMMDIV.MARKETS M 
+                            ON U.BRANCHID = TO_CHAR(M.STORE_CODE)
+                        LEFT JOIN EISPAY.PAY_PERSONNEL_INFO P
+                            ON P.PPI_SCC_NO =
+                               CASE
+                                   WHEN REGEXP_LIKE(U.""UserName"", '^[0-9]+$')
+                                   THEN TO_NUMBER(U.""UserName"")
+                               END
+                        WHERE U.USERTYPE = :userType
+                        ORDER BY U.""UserName""";
+
+                    using (var cmd = new OracleCommand(query, conn))
+                    {
+                        cmd.Parameters.Add(new OracleParameter("userType", userType));
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                users.Add(new UserViewModel
+                                {
+                                    Id = reader["Id"]?.ToString(),
+                                    PhoneNum = reader["PHONENUM"]?.ToString(),
+                                    BranchId = reader["BRANCHID"]?.ToString(),
+                                    MarketName = reader["MARKET_NAME"]?.ToString() ?? "غير محدد",
+                                    UserType = reader["USERTYPE"] == DBNull.Value ? 0 : Convert.ToInt32(reader["USERTYPE"]),
+                                    UserName = reader["UserName"]?.ToString(),
+                                    Email = reader["Email"]?.ToString(),
+                                    ArabicName = reader["PPI_ANAME"]?.ToString() ?? "-"
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = "حدث خطأ أثناء جلب بيانات المستخدمين: " + ex.Message;
+            }
+
+            ViewBag.RoleScreenMap = RoleScreenMapping.GetRoleScreenMap();
+
+            var viewModel = new BulkRoleAssignViewModel
+            {
+                SelectedUserType = userType,
+                Roles = roleManager.Roles.ToList(),
+                Users = users
+            };
+            return View(viewModel);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> BulkAssign(BulkRoleAssignViewModel model)
+        {
+            int successCount = 0;
+            if (model.SelectedUserIds != null && model.SelectedUserIds.Count > 0 && !string.IsNullOrEmpty(model.SelectedRole))
+            {
+                foreach (var userId in model.SelectedUserIds)
+                {
+                    var user = await userManager.FindByIdAsync(userId);
+                    if (user != null)
+                    {
+                        if (!await userManager.IsInRoleAsync(user, model.SelectedRole))
+                        {
+                            var result = await userManager.AddToRoleAsync(user, model.SelectedRole);
+                            if (result.Succeeded) successCount++;
+                        }
+                    }
+                }
+                TempData["Message"] = $"تم بنجاح إضافة الصلاحية '{model.SelectedRole}' لعدد {successCount} مستخدم(ين).";
+            }
+            else
+            {
+                TempData["Error"] = "الرجاء اختيار مستخدم واحد على الأقل وتحديد الصلاحية.";
+            }
+
+            return RedirectToAction("BulkAssign", new { userType = model.SelectedUserType });
         }
     }
 }

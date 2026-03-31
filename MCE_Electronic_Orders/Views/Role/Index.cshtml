@@ -1,4 +1,4 @@
-﻿@model IEnumerable<IdentityRole>
+@model IEnumerable<IdentityRole>
 @{
     ViewData["Title"] = "ROLES";
     var roleScreenMap = ViewBag.RoleScreenMap as Dictionary<string, string>;
@@ -7,6 +7,7 @@
   
 <h1 class="bg-info text-white">جميع الصلاحيات (المعرفة والمفعلة)</h1>
 <a asp-action="Create" class="btn btn-secondary mb-3">إنشاء صلاحية جديدة يدوياً</a>
+<a asp-action="BulkAssign" class="btn btn-primary mb-3 mr-3">تعيين صلاحية جماعية</a>
   
 <table class="table table-sm table-bordered table-striped">
     <thead class="thead-dark">
