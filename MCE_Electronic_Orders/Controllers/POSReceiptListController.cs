@@ -623,19 +623,19 @@ namespace MCE_Electronic_Orders.Controllers
 
                     decimal delSlipCnt = 0, delSlipTotal = 0, delItemCnt = 0, delItemTotal = 0;
 
-                    using (OracleCommand cmd = new OracleCommand($"SELECT COUNT(*) FROM ORION.IN_POSRECEIPTLOG {delReceiptFilter}", conn))
+                    using (OracleCommand cmd = new OracleCommand($"SELECT COUNT(*) FROM ORION.IN_POSRECEIPTLOG {delReceiptFilter} AND POSNO = {posNo}", conn))
                     {
                         delSlipCnt = Convert.ToDecimal(cmd.ExecuteScalar() ?? 0);
                     }
-                    using (OracleCommand cmd = new OracleCommand($"SELECT NVL(SUM(NETVALUE),0) FROM ORION.IN_POSRECEIPTLOG {delReceiptFilter}", conn))
+                    using (OracleCommand cmd = new OracleCommand($"SELECT NVL(SUM(NETVALUE),0) FROM ORION.IN_POSRECEIPTLOG {delReceiptFilter} AND POSNO = {posNo}", conn))
                     {
                         delSlipTotal = Convert.ToDecimal(cmd.ExecuteScalar() ?? 0);
                     }
-                    using (OracleCommand cmd = new OracleCommand($"SELECT COUNT(*) FROM ORION.IN_POSRECEIPTDTL_LOG {delItemFilter}", conn))
+                    using (OracleCommand cmd = new OracleCommand($"SELECT COUNT(*) FROM ORION.IN_POSRECEIPTDTL_LOG {delItemFilter} AND POSNO = {posNo}", conn))
                     {
                         delItemCnt = Convert.ToDecimal(cmd.ExecuteScalar() ?? 0);
                     }
-                    using (OracleCommand cmd = new OracleCommand($"SELECT NVL(SUM(TOTAL_PRICE),0) FROM ORION.IN_POSRECEIPTDTL_LOG {delItemFilter}", conn))
+                    using (OracleCommand cmd = new OracleCommand($"SELECT NVL(SUM(TOTAL_PRICE),0) FROM ORION.IN_POSRECEIPTDTL_LOG {delItemFilter} AND POSNO = {posNo}", conn))
                     {
                         delItemTotal = Convert.ToDecimal(cmd.ExecuteScalar() ?? 0);
                     }
