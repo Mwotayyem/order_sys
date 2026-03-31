@@ -669,17 +669,17 @@
                         }
 
                         <!-- قائمة إدارة المواد -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("upload_installment_items") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                     إدارة المواد
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                    <!-- إضافات مواد استثمار -->
-                                    @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                    <!-- رفع مواد اقساط -->
+                                    @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("upload_installment_items")))
                                     {
-                                        <a class="dropdown-item" asp-controller="ContractUpload" asp-action="Index">اضافة مواد الاقساط</a>
+                                        <a class="dropdown-item" asp-controller="ContractUpload" asp-action="Index">رفع مواد اقساط</a>
                                     }
 
                                     <!-- شاشة إدخال المواد -->
