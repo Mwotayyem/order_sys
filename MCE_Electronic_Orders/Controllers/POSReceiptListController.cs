@@ -568,19 +568,19 @@ namespace MCE_Electronic_Orders.Controllers
 
                     // Get XZ Report Header
                     string headerSql = @"
-                        SELECT 
-                            R.*, 
-                            U.USR_NAME, 
-                            U.USR_FULLNAME,
-                            B.Bra_Descr,
-                            SB.Bra_Descr AS Store_Name
-                        FROM ORION.IN_POSXZ R
-                        JOIN ORION.SYS_BRANCH B ON R.XZ_BranchNo = B.BRA_NUMBER AND B.Bra_Level = 1
-                        JOIN ORION.SYS_BRANCH SB ON R.XZ_StoreNo = SB.BRA_CODE
-                        LEFT JOIN ORION.Sys_Users U ON R.XZ_CASHEIR = U.USR_NUMBER
-                        WHERE R.XZ_BranchNo = :br 
-                        AND R.XZ_YEAR = :yr 
-                        AND R.XZ_SERIAL = :ser";
+                SELECT 
+                    R.*, 
+                    U.USR_NAME, 
+                    U.USR_FULLNAME,
+                    B.Bra_Descr,
+                    SB.Bra_Descr AS Store_Name
+                FROM ORION.IN_POSXZ R
+                JOIN ORION.SYS_BRANCH B ON R.XZ_BranchNo = B.BRA_NUMBER AND B.Bra_Level = 1
+                JOIN ORION.SYS_BRANCH SB ON R.XZ_StoreNo = SB.BRA_CODE
+                LEFT JOIN ORION.Sys_Users U ON R.XZ_CASHEIR = U.USR_NUMBER
+                WHERE R.XZ_BranchNo = :br 
+                AND R.XZ_YEAR = :yr 
+                AND R.XZ_SERIAL = :ser";
 
                     DataTable headerDt = new DataTable("V_POSXZ");
                     using (OracleCommand cmd = new OracleCommand(headerSql, conn))
@@ -597,32 +597,29 @@ namespace MCE_Electronic_Orders.Controllers
                     }
 
                     DataRow xzRow = headerDt.Rows[0];
-                    
-                    // Get time range and cashier for filtering
+
+                    // Get time range for filtering
                     DateTime xzDate = Convert.ToDateTime(xzRow["XZ_DATE"]);
-                    
+
                     // Parse time strings - they might be in format "HH:mm:ss" or DateTime
-                    string fromTime = xzRow["XZ_FROMTIME"] is DateTime 
+                    string fromTime = xzRow["XZ_FROMTIME"] is DateTime
                         ? ((DateTime)xzRow["XZ_FROMTIME"]).ToString("HH:mm:ss")
                         : xzRow["XZ_FROMTIME"].ToString();
-                    
-                    string toTime = xzRow["XZ_TOTIME"] is DateTime 
+
+                    string toTime = xzRow["XZ_TOTIME"] is DateTime
                         ? ((DateTime)xzRow["XZ_TOTIME"]).ToString("HH:mm:ss")
                         : xzRow["XZ_TOTIME"].ToString();
-                    
-                    int cashier = Convert.ToInt32(xzRow["XZ_CASHEIR"]);
+
                     int posNo = Convert.ToInt32(xzRow["XZ_POSNO"]);
 
                     // Query Deleted Receipts (from LOG table)
                     string delReceiptFilter = $@"
-                        WHERE TRUNC(CURDATETIME) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
-                        AND TO_CHAR(CURDATETIME,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'
-                        AND CASHIERNO = {cashier}";
+                WHERE TRUNC(CURDATETIME) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
+                AND TO_CHAR(CURDATETIME,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'";
 
                     string delItemFilter = $@"
-                        WHERE TRUNC(CREATED_DATE) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
-                        AND TO_CHAR(CREATED_DATE,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'
-                        AND USER_NO = {cashier}";
+                WHERE TRUNC(CREATED_DATE) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
+                AND TO_CHAR(CREATED_DATE,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'";
 
                     decimal delSlipCnt = 0, delSlipTotal = 0, delItemCnt = 0, delItemTotal = 0;
 
@@ -645,17 +642,16 @@ namespace MCE_Electronic_Orders.Controllers
 
                     // Query Visa Details (grouped by type)
                     string visaSql = $@"
-                        SELECT 
-                            DECODE(PAYVISATYPE, NULL, 'No Name', PAYVISATYPE) AS VISATYPE,
-                            COUNT(RECEIPTNO) AS Cnt,
-                            SUM(PAYVALUEVISA) AS VisaTotal
-                        FROM ORION.IN_POSRECEIPT
-                        WHERE TRUNC(CURDATETIME) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
-                        AND TO_CHAR(CURDATETIME,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'
-                        AND PAYVALUEVISA <> 0 
-                        AND CASHIERNO = {cashier}
-                        AND POSNO = {posNo}
-                        GROUP BY DECODE(PAYVISATYPE, NULL, 'No Name', PAYVISATYPE)";
+                SELECT 
+                    DECODE(PAYVISATYPE, NULL, 'No Name', PAYVISATYPE) AS VISATYPE,
+                    COUNT(RECEIPTNO) AS Cnt,
+                    SUM(PAYVALUEVISA) AS VisaTotal
+                FROM ORION.IN_POSRECEIPT
+                WHERE TRUNC(CURDATETIME) = TO_DATE('{xzDate:dd/MM/yyyy}','dd/MM/yyyy')
+                AND TO_CHAR(CURDATETIME,'HH24:MI:SS') BETWEEN '{fromTime}' AND '{toTime}'
+                AND PAYVALUEVISA <> 0 
+                AND POSNO = {posNo}
+                GROUP BY DECODE(PAYVISATYPE, NULL, 'No Name', PAYVISATYPE)";
 
                     DataTable visaDt = new DataTable("TblCreditDetails");
                     using (OracleCommand cmd = new OracleCommand(visaSql, conn))
@@ -681,7 +677,6 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(ds);
         }
-
         public async Task<IActionResult> PrintDetailedList(
             DateTime? startDate, DateTime? endDate,
             string receiptNo1, string receiptNo2,
