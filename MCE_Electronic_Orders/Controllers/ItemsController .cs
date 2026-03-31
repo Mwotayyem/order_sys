@@ -63,9 +63,20 @@ public class ItemsController : Controller
 
                 using (var command = connection.CreateCommand())
                 {
-                    command.CommandText = "SELECT CH_COM_ID, CH_COM_DESC FROM MCECARD.CHARITY_COMPANY ORDER BY CH_COM_DESC";
+                    command.CommandText = "MCECARD.GetCharityCompanies";
+                    command.CommandType = CommandType.StoredProcedure;
 
-                    using (var reader = await command.ExecuteReaderAsync())
+                    var refCursor = new OracleParameter
+                    {
+                        ParameterName = "P_CURSOR",
+                        OracleDbType = OracleDbType.RefCursor,
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(refCursor);
+
+                    await command.ExecuteNonQueryAsync();
+
+                    using (var reader = ((OracleRefCursor)refCursor.Value).GetDataReader())
                     {
                         while (await reader.ReadAsync())
                         {
@@ -82,6 +93,11 @@ public class ItemsController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error retrieving company list");
+            companyList.Add(new SelectListItem 
+            { 
+                Value = "", 
+                Text = "خطأ في جلب البيانات: " + ex.Message 
+            });
         }
 
         return companyList;
