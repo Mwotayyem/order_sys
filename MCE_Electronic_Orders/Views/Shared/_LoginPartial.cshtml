@@ -177,13 +177,7 @@
                             </li>
                         }
 
-                        <!-- عارض ملفات العقود -->
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-success font-weight-bold" asp-controller="ContractUpload" asp-action="Index">إدارة العقود</a>
-                            </li>
-                        }
+
 
                         <!-- قائمة الطلبيات -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
@@ -682,6 +676,12 @@
                                     إدارة المواد
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                    <!-- إضافات مواد استثمار -->
+                                    @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="ContractUpload" asp-action="Index">اضافة مواد الاقساط</a>
+                                    }
+
                                     <!-- شاشة إدخال المواد -->
                                     @if (User.IsInRole("enter_materials") || User.IsInRole("admin"))
                                     {
