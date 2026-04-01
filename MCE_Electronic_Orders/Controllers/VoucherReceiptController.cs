@@ -3819,7 +3819,105 @@ WHERE ROWNUM <= {limit}";
             return View(model);
         }
 
-        // POST: VoucherReceipt/GetMonthlySales - جلب وحفظ مبيعات الأسواق
+        private (DataTable SalesSummary, DataTable DisconnectedMarkets, int SuccessCount, int FailCount) GenerateSalesDataTables(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
+        {
+            var salesTable = new DataTable();
+            salesTable.Columns.Add("MARKETID", typeof(string));
+            salesTable.Columns.Add("MARKETDESC", typeof(string));
+            salesTable.Columns.Add("CASHSALES", typeof(decimal));
+            salesTable.Columns.Add("INCASH", typeof(decimal));
+            salesTable.Columns.Add("NETCASHSALES", typeof(decimal));
+            salesTable.Columns.Add("VISASALES", typeof(decimal));
+            salesTable.Columns.Add("INVISASALES", typeof(decimal));
+            salesTable.Columns.Add("NETVISASALES", typeof(decimal));
+            salesTable.Columns.Add("CPONSALES", typeof(decimal));
+            salesTable.Columns.Add("INCPONSALES", typeof(decimal));
+            salesTable.Columns.Add("NETCPONSALES", typeof(decimal));
+            salesTable.Columns.Add("RSALES", typeof(decimal));
+            salesTable.Columns.Add("NETSALES", typeof(decimal));
+            salesTable.Columns.Add("SUMSALES", typeof(decimal));
+            salesTable.Columns.Add("SUMINSALES", typeof(decimal));
+            salesTable.Columns.Add("DISCOUNT", typeof(decimal));
+            salesTable.Columns.Add("NETTALBAT", typeof(decimal));
+            salesTable.Columns.Add("RECEIVABLE", typeof(decimal));
+
+            var discoTable = new DataTable();
+            discoTable.Columns.Add("MARKETID", typeof(string));
+            discoTable.Columns.Add("MARKETDESC", typeof(string));
+            discoTable.Columns.Add("MARKETIP", typeof(string));
+            discoTable.Columns.Add("SYEAR", typeof(string));
+            discoTable.Columns.Add("SMONTH", typeof(string));
+            discoTable.Columns.Add("NOTES", typeof(string));
+
+            string syear = fromDate.ToString("yyyy");
+            string smonth = fromDate.ToString("MM");
+            int successCount = 0;
+            int failCount = 0;
+
+            var allMarkets = GetMarketsFromMcepos();
+
+            foreach (var market in allMarkets)
+            {
+                if (selectedMarkets == null || !selectedMarkets.Contains(market.MarketId)) continue;
+
+                string marketConn = BuildMcePosConnectionString(market.IpAddress);
+
+                try
+                {
+                    DataTable dbData = FetchMarketSales(market.IpAddress, market.SystemId.ToString(), fromDate, toDate, marketConn);
+                    if (dbData != null && dbData.Rows.Count > 0 && dbData.Rows[0][0] != DBNull.Value)
+                    {
+                        var row = dbData.Rows[0];
+                        
+                        decimal cashSales = row["CashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CashSales"]);
+                        decimal inCash = row["InCashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCashSales"]);
+                        decimal visaSales = row["VisaSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["VisaSales"]);
+                        decimal inVisa = row["InVisaSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InVisaSales"]);
+                        decimal cponSales = row["CponSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CponSales"]);
+                        decimal inCpon = row["InCponSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCponSales"]);
+                        decimal rSales = row["RSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["RSales"]);
+                        decimal sumSales = row["SUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMSALES"]);
+                        decimal sumInSales = row["SUMINSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMINSALES"]);
+                        decimal discount = row["Discount"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Discount"]);
+                        decimal netTalbat = row["NetTalbat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["NetTalbat"]);
+                        decimal receivable = row["Receivable"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Receivable"]);
+
+                        decimal netCashSales = inCash - cashSales;
+                        decimal netVisaSales = inVisa - visaSales;
+                        decimal netCponSales = inCpon - cponSales;
+                        decimal netSales = (cashSales + visaSales + cponSales) - rSales;
+
+                        salesTable.Rows.Add(
+                            market.MarketId, market.MarketDesc,
+                            cashSales, inCash, netCashSales,
+                            visaSales, inVisa, netVisaSales,
+                            cponSales, inCpon, netCponSales,
+                            rSales, netSales,
+                            sumSales, sumInSales, discount,
+                            netTalbat, receivable
+                        );
+                        successCount++;
+                    }
+                    else
+                    {
+                        discoTable.Rows.Add(market.MarketId, market.MarketDesc, market.IpAddress, syear, smonth, "لا يوجد مبيعات لهذا السوق ضمن الفترة المحددة");
+                        failCount++;
+                    }
+                }
+                catch
+                {
+                    discoTable.Rows.Add(market.MarketId, market.MarketDesc, market.IpAddress, syear, smonth, "عدم إتصال");
+                    failCount++;
+                }
+            }
+
+            salesTable.DefaultView.Sort = "NETSALES DESC";
+            salesTable = salesTable.DefaultView.ToTable();
+
+            return (salesTable, discoTable, successCount, failCount);
+        }
+
+        // POST: VoucherReceipt/GetMonthlySales - جلب مبيعات الأسواق
         [HttpPost]
         [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
         public IActionResult GetMonthlySales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
@@ -3837,63 +3935,17 @@ WHERE ROWNUM <= {limit}";
                 {
                     model.ResultMessage = "⚠️ الرجاء اختيار سوق واحد على الأقل";
                     model.IsSuccess = false;
-                    model.SalesSummary = GetSalesSummaryTable();
-                    model.DisconnectedMarkets = GetDisconnectedMarketsTable(fromDate);
+                    model.SalesSummary = new DataTable();
+                    model.DisconnectedMarkets = new DataTable();
                     return View("ConnToMarket", model);
                 }
 
-                string syear = fromDate.ToString("yyyy");
-                string smonth = fromDate.ToString("MM");
-                string d1 = fromDate.ToString("yyyy-MM-dd");
-                string d2 = toDate.ToString("yyyy-MM-dd");
-
-                // حذف البيانات القديمة
-                ExecuteNonQuery("DELETE FROM MCEPOS.CASH_DAILYSALES_SUM", _connCommdiv);
-                ExecuteNonQuery("DELETE FROM MCEPOS.DISCONNECT_MARKET1", _connCommdiv);
-                ExecuteNonQuery("COMMIT", _connCommdiv);
-
-                int successCount = 0;
-                int failCount = 0;
-
-                foreach (var market in model.MarketList)
-                {
-                    if (!selectedMarkets.Contains(market.MarketId)) continue;
-
-                    // بناء connection string ديناميكي للسوق
-                    string marketConn = BuildMcePosConnectionString(market.IpAddress);
-
-                    try
-                    {
-                        DataTable salesData = FetchMarketSales(market.IpAddress, market.SystemId.ToString(), d1, d2, marketConn);
-
-                        if (salesData != null && salesData.Rows.Count > 0 && salesData.Rows[0][0] != DBNull.Value)
-                        {
-                            InsertSalesToDb(salesData.Rows[0], market.MarketId, market.SystemId.ToString());
-                            successCount++;
-                        }
-                        else
-                        {
-                            // تسجيل سوق بلا مبيعات
-                            string noSalesNote = "لا يوجد مبيعات لهذا السوق ضمن الفترة المحددة";
-                            string insertDiscoSql = $"INSERT INTO MCEPOS.DISCONNECT_MARKET1(MARKETID,MARKETDESC,MARKETIP,SYEAR,SMONTH,NOTES) VALUES ({market.MarketId},'{market.MarketDesc}','{market.IpAddress}','{syear}','{smonth}','{noSalesNote}')";
-                            ExecuteNonQuery(insertDiscoSql, _connCommdiv);
-                            failCount++;
-                        }
-                    }
-                    catch
-                    {
-                        // تسجيل سوق غير متصل
-                        string connNote = "عدم إتصال";
-                        string insertDiscoSql = $"INSERT INTO MCEPOS.DISCONNECT_MARKET1(MARKETID,MARKETDESC,MARKETIP,SYEAR,SMONTH,NOTES) VALUES ({market.MarketId},'{market.MarketDesc}','{market.IpAddress}','{syear}','{smonth}','{connNote}')";
-                        ExecuteNonQuery(insertDiscoSql, _connCommdiv);
-                        failCount++;
-                    }
-                }
-
-                ExecuteNonQuery("COMMIT", _connCommdiv);
-
+                var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
+                
+                model.SalesSummary = data.SalesSummary;
+                model.DisconnectedMarkets = data.DisconnectedMarkets;
                 model.IsSuccess = true;
-                model.ResultMessage = $"✅ تمت العملية: {successCount} سوق بنجاح، {failCount} سوق غير متصل";
+                model.ResultMessage = $"✅ تمت العملية: {data.SuccessCount} سوق بنجاح، {data.FailCount} سوق غير متصل";
             }
             catch (Exception ex)
             {
@@ -3901,66 +3953,16 @@ WHERE ROWNUM <= {limit}";
                 model.ResultMessage = $"❌ خطأ: {ex.Message}";
             }
 
-            model.SalesSummary = GetSalesSummaryTable();
-            model.DisconnectedMarkets = GetDisconnectedMarketsTable(fromDate);
             return View("ConnToMarket", model);
         }
 
         // POST: VoucherReceipt/RetryDisconnected - إعادة الاتصال بالأسواق المنقطعة
         [HttpPost]
         [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
-        public IActionResult RetryDisconnected(DateTime fromDate, DateTime toDate, List<string> retryMarkets)
+        public IActionResult RetryDisconnected(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
-            var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
-            {
-                FromDate = fromDate,
-                ToDate = toDate,
-                MarketList = GetMarketsFromMcepos()
-            };
-
-            try
-            {
-                string syear = fromDate.ToString("yyyy");
-                string smonth = fromDate.ToString("MM");
-                string d1 = fromDate.ToString("yyyy-MM-dd");
-                string d2 = toDate.ToString("yyyy-MM-dd");
-
-                int successCount = 0;
-
-                foreach (var market in model.MarketList)
-                {
-                    if (retryMarkets == null || !retryMarkets.Contains(market.MarketId)) continue;
-
-                    string marketConn = BuildMcePosConnectionString(market.IpAddress);
-
-                    try
-                    {
-                        DataTable salesData = FetchMarketSales(market.IpAddress, market.SystemId.ToString(), d1, d2, marketConn);
-
-                        if (salesData != null && salesData.Rows.Count > 0 && salesData.Rows[0][0] != DBNull.Value)
-                        {
-                            InsertSalesToDb(salesData.Rows[0], market.MarketId, market.SystemId.ToString());
-                            // حذف من قائمة المنقطعين
-                            ExecuteNonQuery($"DELETE FROM MCEPOS.DISCONNECT_MARKET1 WHERE MARKETID = {market.MarketId} AND SYEAR = '{syear}' AND SMONTH = '{smonth}'", _connCommdiv);
-                            ExecuteNonQuery("COMMIT", _connCommdiv);
-                            successCount++;
-                        }
-                    }
-                    catch { /* لا يزال منقطع */ }
-                }
-
-                model.IsSuccess = true;
-                model.ResultMessage = $"✅ تم استعادة {successCount} سوق";
-            }
-            catch (Exception ex)
-            {
-                model.IsSuccess = false;
-                model.ResultMessage = $"❌ خطأ: {ex.Message}";
-            }
-
-            model.SalesSummary = GetSalesSummaryTable();
-            model.DisconnectedMarkets = GetDisconnectedMarketsTable(fromDate);
-            return View("ConnToMarket", model);
+            // بما أننا توقفنا عن استخدام قاعدة البيانات لحفظ النتائج، يجب علينا جلب الكل للحفاظ على التقرير
+            return GetMonthlySales(fromDate, toDate, selectedMarkets);
         }
 
         // ─── دوال مساعدة لـ ConnToMarket ─────────────────────────────
@@ -3972,7 +3974,7 @@ WHERE ROWNUM <= {limit}";
             {
                 using var conn = new OracleConnection(_connCommdiv);
                 conn.Open();
-                using var cmd = new OracleCommand("MCEPOS.GET_ACTIVE_MARKETS", conn);
+                using var cmd = new OracleCommand("COMMDIV.GET_ACTIVE_MARKETS_IP ", conn);
                 cmd.CommandType = System.Data.CommandType.StoredProcedure;
 
                 // إضافة بارامتر الـ REF CURSOR للإخراج
@@ -3984,10 +3986,10 @@ WHERE ROWNUM <= {limit}";
                 {
                     list.Add(new MCE_Electronic_Orders.Models.VoucherReceipt.MarketItem
                     {
-                        MarketId = reader["MARKETID"].ToString(),
-                        MarketDesc = reader["MARKETDESC"].ToString(),
-                        IpAddress = reader["IPADDRESS"].ToString().Trim(),
-                        SystemId = Convert.ToInt32(reader["SYSTEMID"])
+                        MarketId = reader["MARKET_ID"].ToString(),
+                        MarketDesc = reader["MARKET_NAME"].ToString(),
+                        IpAddress = reader["IP_ADDRESS"].ToString().Trim(),
+                        SystemId = 0 // أو احذفه إذا مش ضروري
                     });
                 }
             }
@@ -4018,11 +4020,6 @@ WHERE ROWNUM <= {limit}";
                     model.IsSuccess = false;
                     return View("ConnToMarket", model);
                 }
-
-                // حذف البيانات القديمة كما في VB
-                ExecuteNonQuery("DELETE FROM MCEPOS.CASH_DAILYSALES_SUM", _connCommdiv);
-                ExecuteNonQuery("DELETE FROM MCEPOS.DISCONNECT_MARKET1", _connCommdiv);
-                ExecuteNonQuery("COMMIT", _connCommdiv);
 
                 DataTable dtAll = new DataTable();
 
@@ -4056,101 +4053,119 @@ WHERE ROWNUM <= {limit}";
                 model.ResultMessage = $"❌ خطأ: {ex.Message}";
             }
 
-            model.SalesSummary = GetSalesSummaryTable();
-            model.DisconnectedMarkets = GetDisconnectedMarketsTable(fromDate);
+            model.SalesSummary = new DataTable();
+            model.DisconnectedMarkets = new DataTable();
             return View("ConnToMarket", model);
         }
 
         private DataTable FetchNotCloseSales(string marketName, string ip, DateTime startDate, DateTime endDate, string marketConn)
         {
-            DateTime nextDayEnd = endDate.AddDays(1).AddSeconds(-1);
+            var dt = new DataTable();
+            using var conn = new OracleConnection(marketConn);
+            conn.Open();
+            using var cmd = new OracleCommand("ORION.FetchNotCloseSales", conn);
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            cmd.Parameters.Add("p_marketName", OracleDbType.Varchar2).Value = marketName;
+            cmd.Parameters.Add("p_startDate", OracleDbType.Date).Value = startDate;
+            cmd.Parameters.Add("p_endDate", OracleDbType.Date).Value = endDate;
+            cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+            using var da = new OracleDataAdapter(cmd);
+            da.Fill(dt);
+            return dt;
+        }
+
+        private DataTable FetchMarketSales(string ip, string systemType, DateTime d1, DateTime d2, string marketConn)
+        {
+            var dt = new DataTable();
+            dt.Columns.Add("CashSales", typeof(object));
+            dt.Columns.Add("InCashSales", typeof(object));
+            dt.Columns.Add("VisaSales", typeof(object));
+            dt.Columns.Add("InVisaSales", typeof(object));
+            dt.Columns.Add("CponSales", typeof(object));
+            dt.Columns.Add("InCponSales", typeof(object));
+            dt.Columns.Add("Discount", typeof(object));
+            dt.Columns.Add("SUMSALES", typeof(object));
+            dt.Columns.Add("SUMINSALES", typeof(object));
+            dt.Columns.Add("RSales", typeof(object));
+            dt.Columns.Add("NetTalbat", typeof(object));
+            dt.Columns.Add("Receivable", typeof(object));
+
+            using var conn = new OracleConnection(marketConn);
+            conn.Open();
+
+            using var cmd = new OracleCommand("ORION.PROC_GET_SALES_bra", conn);
+            cmd.CommandType = System.Data.CommandType.StoredProcedure;
+
+            cmd.Parameters.Add("P_D1", OracleDbType.Date).Value = d1.Date;
+            cmd.Parameters.Add("P_D2", OracleDbType.Date).Value = d2.Date;
+
+            cmd.Parameters.Add("P_CashSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_InCashSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_VisaSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_InVisaSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_CponSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_InCponSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_Discount", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_SUMSALES", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_SUMINSALES", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_RSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_NetTalbat", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_Receivable", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+
+            cmd.ExecuteNonQuery();
+
+            DataRow row = dt.NewRow();
             
-            string query = $@"SELECT '{marketName}' As BranchName, P.BRANCHNO, P.POS_NO, P.CURDATETIME AS OpenDate,
-                   TRUNC(TO_DATE('{nextDayEnd:dd/MM/yyyy HH:mm:ss}','dd/mm/yyyy HH24:mi:ss')) - TRUNC(P.CURDATETIME) AS DaysNo,
-                   COUNT(R.RECEIPTNO) AS CNT, SUM(R.TOTAL) AS TOTAL
-                   FROM ORION.IN_POS P LEFT JOIN ORION.IN_POSRECEIPT R ON R.BRANCHNO = P.BRANCHNO AND R.POSNO = P.POS_NO
-                    AND R.CURDATETIME BETWEEN P.CURDATETIME AND TO_DATE('{nextDayEnd:dd/MM/yyyy HH:mm:ss}','dd/mm/yyyy HH24:mi:ss')
-                    WHERE P.CURDATETIME BETWEEN TO_DATE('{startDate:dd/MM/yyyy HH:mm:ss}','dd/mm/yyyy HH24:mi:ss')
-                    AND TO_DATE('{nextDayEnd:dd/MM/yyyy HH:mm:ss}','dd/mm/yyyy HH24:mi:ss') AND P.CURDATETIME < SYSDATE
-                    GROUP BY P.POS_NO, P.CURDATETIME, P.BRANCHNO HAVING COUNT(R.RECEIPTNO) <> 0 AND P.POS_NO < 50 ORDER BY P.CURDATETIME";
+            object GetParamValue(string paramName)
+            {
+                var val = cmd.Parameters[paramName].Value;
+                // Handle OracleDecimal.Null and DBNull
+                if (val == null || val == DBNull.Value || val.ToString() == "null")
+                    return DBNull.Value;
+                return val.ToString();
+            }
 
-            var dt = new DataTable();
-            using var conn = new OracleConnection(marketConn);
-            conn.Open();
-            using var cmd = new OracleCommand(query, conn);
-            using var da = new OracleDataAdapter(cmd);
-            da.Fill(dt);
+            row["CashSales"] = GetParamValue("P_CashSales");
+            row["InCashSales"] = GetParamValue("P_InCashSales");
+            row["VisaSales"] = GetParamValue("P_VisaSales");
+            row["InVisaSales"] = GetParamValue("P_InVisaSales");
+            row["CponSales"] = GetParamValue("P_CponSales");
+            row["InCponSales"] = GetParamValue("P_InCponSales");
+            row["Discount"] = GetParamValue("P_Discount");
+            row["SUMSALES"] = GetParamValue("P_SUMSALES");
+            row["SUMINSALES"] = GetParamValue("P_SUMINSALES");
+            row["RSales"] = GetParamValue("P_RSales");
+            row["NetTalbat"] = GetParamValue("P_NetTalbat");
+            row["Receivable"] = GetParamValue("P_Receivable");
+
+            dt.Rows.Add(row);
+
             return dt;
         }
-
-        private DataTable FetchMarketSales(string ip, string systemType, string d1, string d2, string marketConn)
-        {
-            string sql = $@"SELECT SUM(XZ_CASHSALES) AS CashSales, SUM(XZ_INCASHSALES) AS InCashSales,
-                                SUM(XZ_CREDITSALES) AS VisaSales, SUM(XZ_INCREDITSALES) AS InVisaSales,
-                                SUM(XZ_COUPONSALES) AS CponSales, SUM(XZ_INCOUPONSALES) AS InCponSales,
-                                SUM(XZ_DISCOUNTVALUE) AS Discount,
-                                SUM(XZ_CASHSALES + XZ_CREDITSALES + XZ_COUPONSALES + NVL(XZ_TALBATVALUE - XZ_TALBATRETURN,0) + NVL(XZ_RECEIVABLEVALUE,0)) AS SUMSALES,
-                                SUM(XZ_INCASHSALES + XZ_INCREDITSALES + XZ_INCOUPONSALES+ NVL(XZ_TALBATVALUE - XZ_TALBATRETURN,0) + NVL(XZ_RECEIVABLEVALUE,0)) AS SUMINSALES,
-                                SUM(XZ_RETURNAMOUNT) AS RSales,
-                                SUM(NVL(XZ_TALBATVALUE,0) - NVL(XZ_TALBATRETURN,0)) AS NetTalbat,
-                                SUM(NVL(XZ_RECEIVABLEVALUE,0)) AS Receivable
-                         FROM IN_POSXZ
-                         WHERE XZ_TYPE = 'Z'
-                           AND XZ_DATE BETWEEN TO_DATE('{d1} 00:00:00','dd/mm/yyyy HH24:mi:ss')
-                                           AND TO_DATE('{d2} 23:59:59','dd/mm/yyyy HH24:mi:ss')";
-
-            var dt = new DataTable();
-            using var conn = new OracleConnection(marketConn);
-            conn.Open();
-            using var cmd = new OracleCommand(sql, conn);
-            using var da = new OracleDataAdapter(cmd);
-            da.Fill(dt);
-            return dt;
-        }
-
-        private void InsertSalesToDb(DataRow row, string marketId, string systemType)
-        {
-            string cashSales  = row["CashSales"]   == DBNull.Value ? "0" : Convert.ToDecimal(row["CashSales"]).ToString();
-            string inCash     = row["InCashSales"]  == DBNull.Value ? "0" : Convert.ToDecimal(row["InCashSales"]).ToString();
-            string visaSales  = row["VisaSales"]   == DBNull.Value ? "0" : Convert.ToDecimal(row["VisaSales"]).ToString();
-            string inVisa     = row["InVisaSales"]  == DBNull.Value ? "0" : Convert.ToDecimal(row["InVisaSales"]).ToString();
-            string cponSales  = row["CponSales"]   == DBNull.Value ? "0" : Convert.ToDecimal(row["CponSales"]).ToString();
-            string inCpon     = row["InCponSales"]  == DBNull.Value ? "0" : Convert.ToDecimal(row["InCponSales"]).ToString();
-            string rSales     = row["RSales"]      == DBNull.Value ? "0" : Convert.ToDecimal(row["RSales"]).ToString();
-            string sumSales   = row["SUMSALES"]    == DBNull.Value ? "0" : Convert.ToDecimal(row["SUMSALES"]).ToString();
-            string sumInSales = row["SUMINSALES"]  == DBNull.Value ? "0" : Convert.ToDecimal(row["SUMINSALES"]).ToString();
-            string discount   = row["Discount"]    == DBNull.Value ? "0" : Convert.ToDecimal(row["Discount"]).ToString();
-            string netTalbat  = row["NetTalbat"]   == DBNull.Value ? "0" : Convert.ToDecimal(row["NetTalbat"]).ToString();
-            string receivable = row["Receivable"]  == DBNull.Value ? "0" : Convert.ToDecimal(row["Receivable"]).ToString();
-
-            string sql = $@"INSERT INTO MCEPOS.CASH_DAILYSALES_SUM
-                            (MARKETID,CASHSALES,INCASH,VISASALES,INVISASALES,CPONSALES,INCPONSALES,RSALES,SUMSALES,SUMINSALES,DISCOUNT,FLAG,NETTALBAT,RECEIVABLE)
-                            VALUES ({marketId},{cashSales},{inCash},{visaSales},{inVisa},{cponSales},{inCpon},{rSales},{sumSales},{sumInSales},{discount},0,{netTalbat},{receivable})";
-            ExecuteNonQuery(sql, _connCommdiv);
-        }
-
         // 1. BtnPrintAllSales_Click -> طباعة ملخص المبيعات
         [HttpPost]
-        public IActionResult BtnPrintAllSales()
+        public IActionResult BtnPrintAllSales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
-            var dt = GetSalesSummaryTable();
-            return View("PrintReport", new { ReportName = "ملخص المبيعات لكافة الأسواق", Data = dt, ReportType = "Summary" });
+            var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
+            return View("PrintReport", new { ReportName = "ملخص المبيعات لكافة الأسواق", Data = data.SalesSummary, ReportType = "Summary" });
         }
 
         // 2. BtnPrintAllSalesByMarket_Click -> طباعة تفصيلية لكل سوق
         [HttpPost]
-        public IActionResult BtnPrintAllSalesByMarket()
+        public IActionResult BtnPrintAllSalesByMarket(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
-            var dt = GetSalesSummaryTable(); // نفس البيانات تقريباً ولكن بتقرير مختلف في VB
-            return View("PrintReport", new { ReportName = "مبيعات الأسواق - تفصيلي", Data = dt, ReportType = "Detailed" });
+            var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
+            return View("PrintReport", new { ReportName = "مبيعات الأسواق - تفصيلي", Data = data.SalesSummary, ReportType = "Detailed" });
         }
 
         // 3. BtnNotConeectMarket_Click -> طباعة الأسواق المنقطعة
         [HttpPost]
-        public IActionResult BtnNotConeectMarket(DateTime fromDate)
+        public IActionResult BtnNotConeectMarket(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
-            var dt = GetDisconnectedMarketsTable(fromDate);
-            return View("PrintReport", new { ReportName = "قائمة الأسواق المنقطعة", Data = dt, ReportType = "Disconnected" });
+            var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
+            return View("PrintReport", new { ReportName = "قائمة الأسواق المنقطعة", Data = data.DisconnectedMarkets, ReportType = "Disconnected" });
         }
 
         // 4. BtnNotCloseSales_Click -> جلب نقاط البيع غير المغلقة (Fetching)
@@ -4186,42 +4201,6 @@ WHERE ROWNUM <= {limit}";
             return View("PrintReport", new { ReportName = "نقاط البيع غير المغلقة", Data = dtAll, ReportType = "NotClosed" });
         }
 
-        private DataTable GetSalesSummaryTable()
-        {
-            try
-            {
-                // تحديث الاستعلام ليشمل الحسابات كما في تقرير VB
-                string sql = @"SELECT C.MARKETID, M.MARKETDESC,
-                                      CASHSALES, INCASH, (INCASH - CASHSALES) AS NETCASHSALES,
-                                      VISASALES, INVISASALES, (INVISASALES - VISASALES) AS NETVISASALES,
-                                      CPONSALES, INCPONSALES, (INCPONSALES - CPONSALES) AS NETCPONSALES,
-                                      RSALES, 
-                                      (CASHSALES + VISASALES + CPONSALES) - RSALES AS NETSALES,
-                                      SUMSALES, SUMINSALES, DISCOUNT,
-                                      NVL(NETTALBAT,0) AS NETTALBAT,
-                                      NVL(RECEIVABLE,0) AS RECEIVABLE
-                               FROM MCEPOS.CASH_DAILYSALES_SUM C
-                               INNER JOIN MCEPOS.MARKETS M ON M.MARKETID = C.MARKETID
-                               ORDER BY NETSALES DESC";
-                return GetDataTable(sql, _connCommdiv);
-            }
-            catch { return new DataTable(); }
-        }
-
-        private DataTable GetDisconnectedMarketsTable(DateTime fromDate)
-        {
-            try
-            {
-                string syear = fromDate.ToString("yyyy");
-                string smonth = fromDate.ToString("MM");
-                string sql = $@"SELECT S.MARKETID, S.MARKETDESC, S.MARKETIP, S.SYEAR, S.SMONTH, S.NOTES
-                                FROM MCEPOS.DISCONNECT_MARKET1 S
-                                INNER JOIN MCEPOS.MARKETS M ON M.MARKETID = S.MARKETID
-                                WHERE SYEAR = '{syear}' AND SMONTH = '{smonth}'";
-                return GetDataTable(sql, _connCommdiv);
-            }
-            catch { return new DataTable(); }
-        }
 
         private string BuildMcePosConnectionString(string ipAddress)
         {
