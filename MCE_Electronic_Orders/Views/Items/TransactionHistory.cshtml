@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "سجل المعاملات";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var User = new MCEPrincipal(this.User);
@@ -339,6 +339,10 @@
                                 <th>اسم المادة</th>
                                 <th>رقم المادة</th>
                                 <th>السعر المتوسط</th>
+                                <th>صرف</th>
+                                <th>مرتجع</th>
+                                <th>تدوير اليه</th>
+                                <th>تدوير منه</th>
                                 <th>الكمية الصافية</th>
                             </tr>
                         </thead>
@@ -350,11 +354,19 @@
                             <td>${item.itemName || 'غير محدد'}</td>
                             <td>${item.itemCode || 'غير محدد'}</td>
                             <td>${(item.averagePrice || 0).toFixed(2)}</td>
+                            <td>${(item.issueQty || 0).toFixed(0)}</td>
+                            <td>${(item.returnQty || 0).toFixed(0)}</td>
+                            <td>${(item.rotatedToQty || 0).toFixed(0)}</td>
+                            <td>${(item.rotatedFromQty || 0).toFixed(0)}</td>
                             <td>${(item.netQuantity || 0).toFixed(0)}</td>
                         </tr>`;
                 });
 
                 const totalQuantity = result.reduce((sum, item) => sum + (item.netQuantity || 0), 0);
+                const totalIssue = result.reduce((sum, item) => sum + (item.issueQty || 0), 0);
+                const totalReturn = result.reduce((sum, item) => sum + (item.returnQty || 0), 0);
+                const totalRotatedTo = result.reduce((sum, item) => sum + (item.rotatedToQty || 0), 0);
+                const totalRotatedFrom = result.reduce((sum, item) => sum + (item.rotatedFromQty || 0), 0);
                 const averagePrice = result.length > 0 ?
                     result.reduce((sum, item) => sum + (item.averagePrice || 0), 0) / result.length : 0;
 
@@ -364,6 +376,10 @@
                             <tr class="table-info">
                                 <td colspan="2"><strong>المجموع</strong></td>
                                 <td><strong>${averagePrice.toFixed(2)}</strong></td>
+                                <td><strong>${totalIssue.toFixed(0)}</strong></td>
+                                <td><strong>${totalReturn.toFixed(0)}</strong></td>
+                                <td><strong>${totalRotatedTo.toFixed(0)}</strong></td>
+                                <td><strong>${totalRotatedFrom.toFixed(0)}</strong></td>
                                 <td><strong>${totalQuantity.toFixed(0)}</strong></td>
                             </tr>
                         </tfoot>

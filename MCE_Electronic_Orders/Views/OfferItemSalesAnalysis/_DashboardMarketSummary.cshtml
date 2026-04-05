@@ -1,0 +1,82 @@
+@model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
+
+<div class="row justify-content-center">
+    <div class="col-md-6" id="marketSummaryBlock">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">ملخص الأسواق</div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0 text-center">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>السوق</th>
+                            <th>عدد العروض</th>
+                            <th>إجمالي المرتجعات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach(var sum in Model.MarketSummaries) {
+                            <tr>
+                                <td>@sum.MarketName</td>
+                                <td>@sum.OfferCount</td>
+                                <td>@sum.TotalReturn.ToString("N3")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="text-center mt-3 d-print-none pb-4 pt-2">
+            <button class="btn btn-danger" onclick="exportToPdf()">
+                <i class="far fa-file-pdf"></i> حفظ بصيغة PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+        #marketSummaryBlock, #marketSummaryBlock * {
+            visibility: visible;
+        }
+        #marketSummaryBlock {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .d-print-none {
+            display: none !important;
+        }
+        
+        /* إعدادات لتحسين جودة الطباعة والألوان */
+        @@page {
+            margin: 1cm;
+        }
+        .bg-primary {
+            background-color: #007bff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color: white !important;
+        }
+        .table-bordered th, .table-bordered td {
+            border: 1px solid #dee2e6 !important;
+        }
+        .thead-light th {
+            background-color: #e9ecef !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+    }
+</style>
+
+<script>
+function exportToPdf() {
+    // يتيح تحويل الصفحة إلى PDF بدون أي مكتبات خارجية
+    // سيعرض نافذة الطباعة الخاصة بالمتصفح، ويمكن للمستخدم اختيار "Save as PDF"
+    window.print();
+}
+</script>

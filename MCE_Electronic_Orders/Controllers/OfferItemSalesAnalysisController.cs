@@ -203,7 +203,9 @@ namespace MCE_Electronic_Orders.Controllers
 
                 ViewBag.ReportType = searchModel.ReportType;
                 
-                if (searchModel.ReportType == 3)
+                if (searchModel.ReportType == 4)
+                    return PartialView("_DashboardMarketSummary", dashboard);
+                else if (searchModel.ReportType == 3)
                     return PartialView("_DashboardCompany", dashboard);
                 else
                     return PartialView("_DashboardMarket", dashboard);

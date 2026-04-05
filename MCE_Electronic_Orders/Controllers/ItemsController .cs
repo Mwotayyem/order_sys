@@ -499,9 +499,12 @@ public class ItemsController : Controller
                                 {
                                     itemName = SafeGetString(reader, "ITEMNAME"),
                                     itemCode = SafeGetString(reader, "ITEMCODE"),
-                                    netQuantity = SafeGetDecimal(reader, "NETQUANTITY"),
+                                    netQuantity = SafeGetDecimal(reader, "صافي"),
                                     averagePrice = SafeGetDecimal(reader, "AVERAGEPRICE"),
-                                    marketName = ""
+                                    issueQty = SafeGetDecimal(reader, "صرف"),
+                                    returnQty = SafeGetDecimal(reader, "مرتجع"),
+                                    rotatedToQty = SafeGetDecimal(reader, "تدوير اليه"),
+                                    rotatedFromQty = SafeGetDecimal(reader, "تدوير منه")
                                 });
                             }
                         }
@@ -637,10 +640,13 @@ public class ItemsController : Controller
                                 results.Add(new
                                 {
                                     ItemName = SafeGetString(reader, "ITEMNAME"),
-                                    MarketName = SafeGetString(reader, "MARKETNAME"),
                                     ItemCode = SafeGetString(reader, "ITEMCODE"),
-                                    NetQuantity = SafeGetDecimal(reader, "NETQUANTITY"),
-                                    AveragePrice = SafeGetDecimal(reader, "AVERAGEPRICE")
+                                    NetQuantity = SafeGetDecimal(reader, "صافي"),
+                                    AveragePrice = SafeGetDecimal(reader, "AVERAGEPRICE"),
+                                    IssueQty = SafeGetDecimal(reader, "صرف"),
+                                    ReturnQty = SafeGetDecimal(reader, "مرتجع"),
+                                    RotatedToQty = SafeGetDecimal(reader, "تدوير اليه"),
+                                    RotatedFromQty = SafeGetDecimal(reader, "تدوير منه")
                                 });
                             }
                         }
@@ -656,12 +662,15 @@ public class ItemsController : Controller
                 // إضافة الرؤوس
                 worksheet.Cells[1, 1].Value = "اسم المادة";
                 worksheet.Cells[1, 2].Value = "رقم المادة";
-                worksheet.Cells[1, 3].Value = "اسم السوق";
-                worksheet.Cells[1, 4].Value = "السعر";
-                worksheet.Cells[1, 5].Value = "الكمية الصافية";
+                worksheet.Cells[1, 3].Value = "السعر";
+                worksheet.Cells[1, 4].Value = "صرف";
+                worksheet.Cells[1, 5].Value = "مرتجع";
+                worksheet.Cells[1, 6].Value = "تدوير اليه";
+                worksheet.Cells[1, 7].Value = "تدوير منه";
+                worksheet.Cells[1, 8].Value = "الكمية الصافية";
 
                 // تنسيق الرؤوس
-                using (var range = worksheet.Cells[1, 1, 1, 5])
+                using (var range = worksheet.Cells[1, 1, 1, 8])
                 {
                     range.Style.Font.Bold = true;
                     range.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
@@ -673,32 +682,50 @@ public class ItemsController : Controller
                 int row = 2;
                 decimal totalQuantity = 0;
                 decimal totalPrice = 0;
+                decimal totalIssue = 0;
+                decimal totalReturn = 0;
+                decimal totalRotatedTo = 0;
+                decimal totalRotatedFrom = 0;
 
                 foreach (dynamic item in results)
                 {
                     worksheet.Cells[row, 1].Value = item.ItemName;
                     worksheet.Cells[row, 2].Value = item.ItemCode;
-                    worksheet.Cells[row, 3].Value = item.MarketName;
-                    worksheet.Cells[row, 4].Value = item.AveragePrice;
-                    worksheet.Cells[row, 5].Value = item.NetQuantity;
+                    worksheet.Cells[row, 3].Value = item.AveragePrice;
+                    worksheet.Cells[row, 4].Value = item.IssueQty;
+                    worksheet.Cells[row, 5].Value = item.ReturnQty;
+                    worksheet.Cells[row, 6].Value = item.RotatedToQty;
+                    worksheet.Cells[row, 7].Value = item.RotatedFromQty;
+                    worksheet.Cells[row, 8].Value = item.NetQuantity;
 
                     // تنسيق الخلايا الرقمية
-                    worksheet.Cells[row, 4].Style.Numberformat.Format = "#,##0.00";
-                    worksheet.Cells[row, 5].Style.Numberformat.Format = "#,##0";
+                    worksheet.Cells[row, 3].Style.Numberformat.Format = "#,##0.00";
+                    using (var range = worksheet.Cells[row, 4, row, 8])
+                    {
+                        range.Style.Numberformat.Format = "#,##0";
+                    }
 
                     totalQuantity += item.NetQuantity;
                     totalPrice += item.AveragePrice;
+                    totalIssue += item.IssueQty;
+                    totalReturn += item.ReturnQty;
+                    totalRotatedTo += item.RotatedToQty;
+                    totalRotatedFrom += item.RotatedFromQty;
 
                     row++;
                 }
 
                 // إضافة الإجماليات
                 worksheet.Cells[row, 1].Value = "المجموع";
-                worksheet.Cells[row, 4].Value = results.Count > 0 ? totalPrice / results.Count : 0; // متوسط السعر
-                worksheet.Cells[row, 5].Value = totalQuantity;
+                worksheet.Cells[row, 3].Value = results.Count > 0 ? totalPrice / results.Count : 0; // متوسط السعر
+                worksheet.Cells[row, 4].Value = totalIssue;
+                worksheet.Cells[row, 5].Value = totalReturn;
+                worksheet.Cells[row, 6].Value = totalRotatedTo;
+                worksheet.Cells[row, 7].Value = totalRotatedFrom;
+                worksheet.Cells[row, 8].Value = totalQuantity;
 
                 // تنسيق الإجماليات
-                using (var range = worksheet.Cells[row, 1, row, 5])
+                using (var range = worksheet.Cells[row, 1, row, 8])
                 {
                     range.Style.Font.Bold = true;
                     range.Style.Border.Top.Style = OfficeOpenXml.Style.ExcelBorderStyle.Thin;
@@ -706,8 +733,11 @@ public class ItemsController : Controller
                 }
 
                 // تنسيق الأرقام في الإجماليات
-                worksheet.Cells[row, 4].Style.Numberformat.Format = "#,##0.00";
-                worksheet.Cells[row, 5].Style.Numberformat.Format = "#,##0";
+                worksheet.Cells[row, 3].Style.Numberformat.Format = "#,##0.00";
+                using (var range = worksheet.Cells[row, 4, row, 8])
+                {
+                    range.Style.Numberformat.Format = "#,##0";
+                }
 
                 // أوتوفيت لجميع الأعمدة
                 worksheet.Cells.AutoFitColumns();
