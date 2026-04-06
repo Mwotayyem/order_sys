@@ -1,8 +1,11 @@
 @model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
 
-<div class="card mb-4 shadow-sm">
-    <div class="card-header bg-dark text-white">
+<div class="card mb-4 shadow-sm" id="companySummaryBlock">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0">تقرير الشركات</h5>
+        <button class="btn btn-sm btn-danger d-print-none" onclick="exportCompanyToPdf()">
+            <i class="far fa-file-pdf"></i> حفظ بصيغة PDF
+        </button>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -15,7 +18,7 @@
                         <th>إجمالي المرتجعات</th>
                         <th>نسبة الشركة</th>
                         <th>نسبة المؤسسة</th>
-                        <th>تفاصيل</th>
+                        <th class="d-print-none">تفاصيل</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -28,7 +31,7 @@
                             <td class="font-weight-bold text-primary">@item.TotalReturn.ToString("N3")</td>
                             <td>@item.TotalCompanyShare.ToString("N3")</td>
                             <td>@item.TotalMceShare.ToString("N3")</td>
-                             <td class="text-center">
+                             <td class="text-center d-print-none">
                                  <button class="btn btn-sm btn-outline-primary btn-expand-company" 
                                          data-target="#comp_rows_@item.CompanyNo">
                                      <i class="fas fa-list"></i> التفاصيل
@@ -97,13 +100,69 @@
                          <td>@Model.TotalReturn.ToString("N3")</td>
                          <td>@Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N3")</td>
                          <td>@Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N3")</td>
-                         <td></td>
+                         <td class="d-print-none"></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
     </div>
 </div>
+
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #companySummaryBlock, #companySummaryBlock * {
+            visibility: visible;
+        }
+        #companySummaryBlock {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .d-print-none {
+            display: none !important;
+        }
+        
+        @page {
+            margin: 1cm;
+        }
+        .bg-dark {
+            background-color: #343a40 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color: white !important;
+        }
+        .bg-secondary {
+            background-color: #6c757d !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color: white !important;
+        }
+        .table-bordered th, .table-bordered td {
+            border: 1px solid #dee2e6 !important;
+        }
+        .thead-light th, .bg-light th {
+            background-color: #e9ecef !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .text-primary {
+            color: #007bff !important;
+        }
+        
+        /* Hide DataTables controls on print */
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate,
+        .dataTables_wrapper .dataTables_length,
+        .dataTables_wrapper .dataTables_filter,
+        .dt-buttons {
+            display: none !important;
+        }
+    }
+</style>
 
 <script>
     $(document).ready(function() {
@@ -130,4 +189,8 @@
             }
         });
     });
+
+    function exportCompanyToPdf() {
+        window.print();
+    }
 </script>
