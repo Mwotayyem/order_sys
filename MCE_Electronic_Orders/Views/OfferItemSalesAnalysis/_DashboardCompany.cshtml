@@ -28,9 +28,9 @@
                             <td>@item.CompanyNo</td>
                             <td>@item.CompanyName</td>
                             <td class="text-center">@item.OfferCount</td>
-                            <td class="font-weight-bold text-primary">@item.TotalReturn.ToString("N3")</td>
-                            <td>@item.TotalCompanyShare.ToString("N3")</td>
-                            <td>@item.TotalMceShare.ToString("N3")</td>
+                            <td class="font-weight-bold text-primary">@item.TotalReturn.ToString("N4")</td>
+                            <td>@item.TotalCompanyShare.ToString("N4")</td>
+                            <td>@item.TotalMceShare.ToString("N4")</td>
                              <td class="text-center d-print-none">
                                  <button class="btn btn-sm btn-outline-primary btn-expand-company" 
                                          data-target="#comp_rows_@item.CompanyNo">
@@ -73,18 +73,18 @@
                                                             @if(offer.OfferStatus == "نشط") { <span class="badge badge-success">نشط</span> }
                                                             else { <span class="badge badge-danger">منتهي</span> }
                                                         </td>
-                                                        <td class="font-weight-bold">@totalShareReturn.ToString("N3")</td>
-                                                        <td>@offer.MceShare.ToString("N3")</td>
-                                                        <td>@offer.CompanyShare.ToString("N3")</td>
+                                                        <td class="font-weight-bold">@totalShareReturn.ToString("N4")</td>
+                                                        <td>@offer.MceShare.ToString("N4")</td>
+                                                        <td>@offer.CompanyShare.ToString("N4")</td>
                                                     </tr>
                                                 }
                                             </tbody>
                                             <tfoot class="bg-secondary text-white font-weight-bold">
                                                 <tr>
                                                     <td colspan="4" class="text-center">المجموع الكلي</td>
-                                                    <td>@item.TotalReturn.ToString("N3")</td>
-                                                    <td>@item.TotalMceShare.ToString("N3")</td>
-                                                    <td>@item.TotalCompanyShare.ToString("N3")</td>
+                                                    <td>@item.TotalReturn.ToString("N4")</td>
+                                                    <td>@item.TotalMceShare.ToString("N4")</td>
+                                                    <td>@item.TotalCompanyShare.ToString("N4")</td>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -97,9 +97,9 @@
                 <tfoot class="bg-dark text-white font-weight-bold">
                     <tr>
                          <td colspan="3" class="text-center">المجموع الكلي للشركات</td>
-                         <td>@Model.TotalReturn.ToString("N3")</td>
-                         <td>@Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N3")</td>
-                         <td>@Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N3")</td>
+                         <td>@Model.TotalReturn.ToString("N4")</td>
+                         <td>@Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N4")</td>
+                         <td>@Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N4")</td>
                          <td class="d-print-none"></td>
                     </tr>
                 </tfoot>

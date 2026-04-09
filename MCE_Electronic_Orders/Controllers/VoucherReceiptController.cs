@@ -561,16 +561,21 @@ WHERE HIS_VOUCHER = '{voucher}'
 
                 var headerRow = headerData.Rows[0];
                 string docId = headerRow["HIS_DOCID"].ToString();
-                string hisUnit = headerRow["HIS_UNIT"].ToString();
-                string hisStore = headerRow["HIS_STORE"].ToString();
+                string hisUnit = ApplyBranchDecode(headerRow["HIS_UNIT"].ToString());
+                string hisStore = ApplyBranchDecode(headerRow["HIS_STORE"].ToString());
 
                 string voucherType = DetermineVoucherType(docId, hisUnit, hisStore, branchNo);
                 int serial = GetNewSerial(voucherType, currentYear, branchNo);
 
-                var stores = GetStoreInfo(voucherType);
+                var stores = GetStoreInfo(voucherType, branchNo);
+
                 string storeFrom = stores.Item1;
                 string storeTo = stores.Item2;
-
+                if (string.IsNullOrEmpty(storeFrom) || string.IsNullOrEmpty(storeTo))
+                {
+                    _tmpErrorMsg = $"تعذر تحديد المخزن: storeFrom='{storeFrom}', storeTo='{storeTo}', VoucherType='{voucherType}', BranchNo={branchNo}";
+                    return false;
+                }
                 decimal totalQty = 0;
                 decimal totalInvoiceSum = 0;
                 if (itemsData != null && itemsData.Rows.Count > 0)
@@ -813,9 +818,20 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
             }
             return "014"; // القيمة الافتراضية
         }
-
+        private string ApplyBranchDecode(string value)
+        {
+            return value switch
+            {
+                "100" => "4",
+                "216" => "2",
+                "203" => "3",
+                "225" => "7",
+                "132" => "8",
+                _ => value
+            };
+        }
         // 📌 الحصول على معلومات المخزن
-        private (string, string) GetStoreInfo(string voucherType)
+        private (string, string) GetStoreInfo(string voucherType, int branchNo)
         {
             string storeFrom = "";
             string storeTo = "";
@@ -823,19 +839,21 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
             if (voucherType == "007")
             {
                 storeFrom = GetScalarValue<string>(
-                    "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1",
+                    $"SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
                     _dynamicConnOrion) ?? "";
+
                 storeTo = GetScalarValue<string>(
-                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0",
+                    $"SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0 AND BRA_LOCATION = {branchNo}",
                     _dynamicConnOrion) ?? "";
             }
             else if (voucherType == "012")
             {
                 storeFrom = GetScalarValue<string>(
-                    "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 1",
+                    $"SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
                     _dynamicConnOrion) ?? "";
+
                 storeTo = GetScalarValue<string>(
-                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1",
+                    $"SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
                     _dynamicConnOrion) ?? "";
             }
 
@@ -982,7 +1000,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
         // 📌 عرض الفواتير مع checkbox
         private async Task<IActionResult> LoadVoucherData()
-          {
+        {
             var dt = new DataTable();
             try
             {
@@ -1553,7 +1571,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                 // ✅ جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 if (currentUser == null) return RedirectToAction("Login", "Account");
-                
+
                 string branchId = currentUser.BRANCHID;
 
                 // ✅ جلب IP السوق وبناء الاتصال الديناميكي
@@ -1579,7 +1597,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         private DataTable LoadVoucherData(int year)
         {
             DataTable dt = new DataTable();
-            
+
             try
             {
                 string sql = @"
@@ -1628,12 +1646,12 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
-                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
-                 string marketIp = GetMarketIpAddress(branchNo.ToString());
-                 if (!string.IsNullOrEmpty(marketIp))
-                 {
-                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
-                 }
+                // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                string marketIp = GetMarketIpAddress(branchNo.ToString());
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
 
                 DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
                 if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
@@ -1680,12 +1698,12 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
-                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
-                 string marketIp = GetMarketIpAddress(branchNo.ToString());
-                 if (!string.IsNullOrEmpty(marketIp))
-                 {
-                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
-                 }
+                // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                string marketIp = GetMarketIpAddress(branchNo.ToString());
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
 
                 DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
                 if (ds == null || ds.Tables[0].Rows.Count == 0) return NotFound();
@@ -1766,12 +1784,12 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         {
             try
             {
-                 // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
-                 string marketIp = GetMarketIpAddress(branchNo.ToString());
-                 if (!string.IsNullOrEmpty(marketIp))
-                 {
-                     _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
-                 }
+                // ✅ بناء الاتصال الديناميكي بناءً على الفرع القادم من الرابط
+                string marketIp = GetMarketIpAddress(branchNo.ToString());
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
 
                 if (selectedSerials == null || selectedSerials.Count == 0)
                 {
@@ -1801,7 +1819,7 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             }
         }
 
-        
+
         // دالة مساعدة لجلب اسم الفرع
         private string GetBranchDesc(string storeNo)
         {
@@ -1824,12 +1842,12 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
                 return "";
             }
         }
-/// <summary>
-/// ///////////////////////////////////////////////////////////////////////
-/// </summary>
-/// <param name="year"></param>
-/// <param name="qohNo"></param>
-/// <returns></returns>
+        /// <summary>
+        /// ///////////////////////////////////////////////////////////////////////
+        /// </summary>
+        /// <param name="year"></param>
+        /// <param name="qohNo"></param>
+        /// <returns></returns>
         #region QOH Master (Quantity On Hand - نظام الحصر والجرد)
 
         // GET: QOHMasterIndex - مع مزامنة تلقائية من المديرية
@@ -2794,7 +2812,7 @@ WHERE QOH_NO = :QohNo
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 if (currentUser == null)
                     return Json(new { success = false, message = "خطأ في تحديد المستخدم" });
-                
+
                 string username = currentUser.UserName;
                 string branchId = currentUser.BRANCHID;
                 string marketIp = GetMarketIpAddress(branchId);
@@ -2905,7 +2923,7 @@ WHERE QOH_NO = :QohNo
                     Case "2" -> "216"
                     ...
                 */
-                
+
                 string sql = @"
                     SELECT QOH_NO, QOH_YEAR, QOH_ITEM_NO, SHORT_NAME, TOTAL,
                            (CASE WHEN TOTAL > 0 THEN 'مرتجع' WHEN TOTAL < 0 THEN 'علاوة' END) AS STATUS
@@ -2926,9 +2944,9 @@ WHERE QOH_NO = :QohNo
 
                     if (qohList.Any())
                     {
-                         // If list is valid, we can append it. 
-                         // Note: Oracle limits number of expressions in a list to 1000.
-                         sql += $" AND QOH_NO IN ({string.Join(",", qohList)})";
+                        // If list is valid, we can append it. 
+                        // Note: Oracle limits number of expressions in a list to 1000.
+                        sql += $" AND QOH_NO IN ({string.Join(",", qohList)})";
                     }
                 }
 
@@ -2966,7 +2984,7 @@ WHERE QOH_NO = :QohNo
                 // If Total < 0 Then Bonus += Total
                 // Else Sum1 += Total
                 // Note: The VB code had checks for IsDBNull but we handled that in reading.
-                
+
                 model.TotalBonuses = model.Items.Where(i => i.Total < 0).Sum(i => i.Total);
                 model.TotalRefunds = model.Items.Where(i => i.Total >= 0).Sum(i => i.Total);
 
@@ -3252,7 +3270,7 @@ WHERE RN > {start}";
                         while (await reader.ReadAsync())
                         {
                             var dict = new Dictionary<string, object>();
-                            
+
                             // تعبئة البيانات في القاموس للحفاظ على حالة الأحرف (Uppercase)
                             // كما هو متوقع في الواجهة الأمامية
                             dict["ITM_CODE"] = reader["ITM_CODE"]?.ToString() ?? "";
@@ -3260,16 +3278,16 @@ WHERE RN > {start}";
                             dict["ITM_NAME_EN"] = reader["ITM_NAME_EN"]?.ToString() ?? "";
                             dict["ITM_UNIT"] = reader["ITM_UNIT"]?.ToString() ?? "";
                             dict["ITM_NOTES"] = reader["ITM_NOTES"]?.ToString() ?? "";
-                            
+
                             decimal price = reader.IsDBNull(reader.GetOrdinal("ITM_PRICE")) ? 0 : Convert.ToDecimal(reader["ITM_PRICE"]);
                             dict["ITM_PRICE"] = price;
-                            
+
                             dict["IB_ITEMSTOP"] = reader["IB_ITEMSTOP"]?.ToString() ?? "";
                             dict["IS_DESCR"] = reader["IS_DESCR"]?.ToString() ?? "";
-                            
+
                             decimal qty = reader.IsDBNull(reader.GetOrdinal("ITM_QTYONHAND")) ? 0 : Convert.ToDecimal(reader["ITM_QTYONHAND"]);
                             dict["ITM_QTYONHAND"] = qty;
-                            
+
                             dict["TotalPrice"] = qty * price;
 
                             itemData.Add(dict);
@@ -3561,7 +3579,7 @@ WHERE ROWNUM <= {limit}";
         {
             try
             {
-                 
+
 
                 // التحقق من إدخال رمز المادة
                 if (string.IsNullOrWhiteSpace(itemCode))
@@ -3655,7 +3673,7 @@ WHERE ROWNUM <= {limit}";
                     {
                         cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
                         cmd.Parameters.Add("year", OracleDbType.Int32).Value = currentYear;
-                        
+
                         if (!string.IsNullOrEmpty(vchType))
                         {
                             cmd.Parameters.Add("vchType", OracleDbType.Varchar2).Value = vchType;
@@ -3677,7 +3695,7 @@ WHERE ROWNUM <= {limit}";
                 if (dt.Rows.Count > 0)
                 {
                     var firstReceived = dt.AsEnumerable()
-                        .Where(r => r["VCHT_TYPE"].ToString() == "008" && 
+                        .Where(r => r["VCHT_TYPE"].ToString() == "008" &&
                                    (r["VCHT_STATUS"].ToString() == "1" || r["VCHT_STATUS"].ToString() == "2"))
                         .OrderBy(r => r["VCHT_CURRENTDATE"])
                         .FirstOrDefault();
@@ -3731,7 +3749,7 @@ WHERE ROWNUM <= {limit}";
                     {
                         cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
                         cmd.Parameters.Add("branchNo", OracleDbType.Varchar2).Value = actualBranchNo;
-                        
+
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {
                             if (await reader.ReadAsync())
@@ -3759,9 +3777,10 @@ WHERE ROWNUM <= {limit}";
                         lifecycleData.Add(dict);
                     }
 
-                    return Json(new { 
-                        success = true, 
-                        data = lifecycleData, 
+                    return Json(new
+                    {
+                        success = true,
+                        data = lifecycleData,
                         count = dt.Rows.Count,
                         firstReceivedDate = firstReceivedDate,
                         lastSaleDate = lastSaleDate,
@@ -3770,8 +3789,9 @@ WHERE ROWNUM <= {limit}";
                 }
                 else
                 {
-                    return Json(new { 
-                        success = false, 
+                    return Json(new
+                    {
+                        success = false,
                         message = "لا توجد حركات لهذه المادة",
                         firstReceivedDate = firstReceivedDate,
                         lastSaleDate = lastSaleDate,
@@ -3798,8 +3818,8 @@ WHERE ROWNUM <= {limit}";
                 "7" => "225", // مجمع راس العين
                 "8" => "132", // سوق ياجوز
                 _ => branchId
-        
-            }; 
+
+            };
         }
 
         // ============================================================
@@ -3825,21 +3845,16 @@ WHERE ROWNUM <= {limit}";
             salesTable.Columns.Add("MARKETID", typeof(string));
             salesTable.Columns.Add("MARKETDESC", typeof(string));
             salesTable.Columns.Add("CASHSALES", typeof(decimal));
-            salesTable.Columns.Add("INCASH", typeof(decimal));
-            salesTable.Columns.Add("NETCASHSALES", typeof(decimal));
+            salesTable.Columns.Add("INCASHSALES", typeof(decimal));
             salesTable.Columns.Add("VISASALES", typeof(decimal));
-            salesTable.Columns.Add("INVISASALES", typeof(decimal));
-            salesTable.Columns.Add("NETVISASALES", typeof(decimal));
             salesTable.Columns.Add("CPONSALES", typeof(decimal));
-            salesTable.Columns.Add("INCPONSALES", typeof(decimal));
-            salesTable.Columns.Add("NETCPONSALES", typeof(decimal));
             salesTable.Columns.Add("RSALES", typeof(decimal));
-            salesTable.Columns.Add("NETSALES", typeof(decimal));
-            salesTable.Columns.Add("SUMSALES", typeof(decimal));
-            salesTable.Columns.Add("SUMINSALES", typeof(decimal));
-            salesTable.Columns.Add("DISCOUNT", typeof(decimal));
             salesTable.Columns.Add("NETTALBAT", typeof(decimal));
             salesTable.Columns.Add("RECEIVABLE", typeof(decimal));
+            salesTable.Columns.Add("SUMSALES", typeof(decimal));
+            salesTable.Columns.Add("NETSUMSALES", typeof(decimal));
+            salesTable.Columns.Add("INCASH", typeof(decimal));
+            salesTable.Columns.Add("DIFFINCASH", typeof(decimal));
 
             var discoTable = new DataTable();
             discoTable.Columns.Add("MARKETID", typeof(string));
@@ -3865,36 +3880,29 @@ WHERE ROWNUM <= {limit}";
                 try
                 {
                     DataTable dbData = FetchMarketSales(market.IpAddress, market.SystemId.ToString(), fromDate, toDate, marketConn);
-                    if (dbData != null && dbData.Rows.Count > 0 && dbData.Rows[0][0] != DBNull.Value)
+                    if (dbData != null && dbData.Rows.Count > 0)
                     {
                         var row = dbData.Rows[0];
-                        
+
                         decimal cashSales = row["CashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CashSales"]);
-                        decimal inCash = row["InCashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCashSales"]);
+                        decimal inCashSales = row["InCashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCashSales"]);
                         decimal visaSales = row["VisaSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["VisaSales"]);
-                        decimal inVisa = row["InVisaSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InVisaSales"]);
                         decimal cponSales = row["CponSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CponSales"]);
-                        decimal inCpon = row["InCponSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCponSales"]);
                         decimal rSales = row["RSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["RSales"]);
-                        decimal sumSales = row["SUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMSALES"]);
-                        decimal sumInSales = row["SUMINSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMINSALES"]);
-                        decimal discount = row["Discount"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Discount"]);
                         decimal netTalbat = row["NetTalbat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["NetTalbat"]);
                         decimal receivable = row["Receivable"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Receivable"]);
-
-                        decimal netCashSales = inCash - cashSales;
-                        decimal netVisaSales = inVisa - visaSales;
-                        decimal netCponSales = inCpon - cponSales;
-                        decimal netSales = (cashSales + visaSales + cponSales) - rSales;
+                        decimal sumSales = row["SUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMSALES"]);
+                        decimal netSumSales = row["netSUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["netSUMSALES"]);
+                        decimal inCash = row["In_Cash"] == DBNull.Value ? 0 : Convert.ToDecimal(row["In_Cash"]);
+                        decimal diffInCash = row["diff_In_Cash"] == DBNull.Value ? 0 : Convert.ToDecimal(row["diff_In_Cash"]);
 
                         salesTable.Rows.Add(
                             market.MarketId, market.MarketDesc,
-                            cashSales, inCash, netCashSales,
-                            visaSales, inVisa, netVisaSales,
-                            cponSales, inCpon, netCponSales,
-                            rSales, netSales,
-                            sumSales, sumInSales, discount,
-                            netTalbat, receivable
+                            cashSales, inCashSales,
+                            visaSales, cponSales,
+                            rSales, netTalbat, receivable,
+                            sumSales, netSumSales,
+                            inCash, diffInCash
                         );
                         successCount++;
                     }
@@ -3904,14 +3912,17 @@ WHERE ROWNUM <= {limit}";
                         failCount++;
                     }
                 }
-                catch
+                // ✅ الجديد
+                catch (Exception ex)
                 {
-                    discoTable.Rows.Add(market.MarketId, market.MarketDesc, market.IpAddress, syear, smonth, "عدم إتصال");
+                    discoTable.Rows.Add(market.MarketId, market.MarketDesc,
+                        market.IpAddress, syear, smonth,
+                        $"خطأ: {ex.GetType().Name} - {ex.Message}");
                     failCount++;
                 }
             }
 
-            salesTable.DefaultView.Sort = "NETSALES DESC";
+            salesTable.DefaultView.Sort = "NETSUMSALES DESC";
             salesTable = salesTable.DefaultView.ToTable();
 
             return (salesTable, discoTable, successCount, failCount);
@@ -3941,7 +3952,7 @@ WHERE ROWNUM <= {limit}";
                 }
 
                 var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
-                
+
                 model.SalesSummary = data.SalesSummary;
                 model.DisconnectedMarkets = data.DisconnectedMarkets;
                 model.IsSuccess = true;
@@ -4000,146 +4011,73 @@ WHERE ROWNUM <= {limit}";
             return list;
         }
 
-        // POST: VoucherReceipt/GetNotCloseSales - جلب نقاط البيع غير المغلقة من الأسواق
-        [HttpPost]
-        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
-        public IActionResult GetNotCloseSales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
-        {
-            var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
-            {
-                FromDate = fromDate,
-                ToDate = toDate,
-                MarketList = GetMarketsFromMcepos()
-            };
-
-            try
-            {
-                if (selectedMarkets == null || selectedMarkets.Count == 0)
-                {
-                    model.ResultMessage = "⚠️ الرجاء اختيار سوق واحد على الأقل";
-                    model.IsSuccess = false;
-                    return View("ConnToMarket", model);
-                }
-
-                DataTable dtAll = new DataTable();
-
-                foreach (var market in model.MarketList)
-                {
-                    if (!selectedMarkets.Contains(market.MarketId)) continue;
-
-                    string marketConn = BuildMcePosConnectionString(market.IpAddress);
-                    try
-                    {
-                        DataTable dtBranch = FetchNotCloseSales(market.MarketDesc, market.IpAddress, fromDate, toDate, marketConn);
-                        if (dtBranch != null && dtBranch.Rows.Count > 0)
-                        {
-                            if (dtAll.Columns.Count == 0) dtAll = dtBranch.Clone();
-                            foreach (DataRow row in dtBranch.Rows)
-                            {
-                                dtAll.ImportRow(row);
-                            }
-                        }
-                    }
-                    catch { /* انقطاع */ }
-                }
-
-                model.NotCloseSales = dtAll;
-                model.IsSuccess = true;
-                model.ResultMessage = $"✅ تم جلب {dtAll.Rows.Count} سجل لنقاط البيع المفتوحة";
-            }
-            catch (Exception ex)
-            {
-                model.IsSuccess = false;
-                model.ResultMessage = $"❌ خطأ: {ex.Message}";
-            }
-
-            model.SalesSummary = new DataTable();
-            model.DisconnectedMarkets = new DataTable();
-            return View("ConnToMarket", model);
-        }
-
-        private DataTable FetchNotCloseSales(string marketName, string ip, DateTime startDate, DateTime endDate, string marketConn)
-        {
-            var dt = new DataTable();
-            using var conn = new OracleConnection(marketConn);
-            conn.Open();
-            using var cmd = new OracleCommand("ORION.FetchNotCloseSales", conn);
-            cmd.CommandType = CommandType.StoredProcedure;
-
-            cmd.Parameters.Add("p_marketName", OracleDbType.Varchar2).Value = marketName;
-            cmd.Parameters.Add("p_startDate", OracleDbType.Date).Value = startDate;
-            cmd.Parameters.Add("p_endDate", OracleDbType.Date).Value = endDate;
-            cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-
-            using var da = new OracleDataAdapter(cmd);
-            da.Fill(dt);
-            return dt;
-        }
 
         private DataTable FetchMarketSales(string ip, string systemType, DateTime d1, DateTime d2, string marketConn)
         {
             var dt = new DataTable();
-            dt.Columns.Add("CashSales", typeof(object));
-            dt.Columns.Add("InCashSales", typeof(object));
-            dt.Columns.Add("VisaSales", typeof(object));
-            dt.Columns.Add("InVisaSales", typeof(object));
-            dt.Columns.Add("CponSales", typeof(object));
-            dt.Columns.Add("InCponSales", typeof(object));
-            dt.Columns.Add("Discount", typeof(object));
-            dt.Columns.Add("SUMSALES", typeof(object));
-            dt.Columns.Add("SUMINSALES", typeof(object));
-            dt.Columns.Add("RSales", typeof(object));
-            dt.Columns.Add("NetTalbat", typeof(object));
-            dt.Columns.Add("Receivable", typeof(object));
+            dt.Columns.Add("CashSales", typeof(decimal));
+            dt.Columns.Add("InCashSales", typeof(decimal));
+            dt.Columns.Add("VisaSales", typeof(decimal));
+            dt.Columns.Add("CponSales", typeof(decimal));
+            dt.Columns.Add("RSales", typeof(decimal));
+            dt.Columns.Add("NetTalbat", typeof(decimal));
+            dt.Columns.Add("Receivable", typeof(decimal));
+            dt.Columns.Add("SUMSALES", typeof(decimal));
+            dt.Columns.Add("netSUMSALES", typeof(decimal));
+            dt.Columns.Add("In_Cash", typeof(decimal));
+            dt.Columns.Add("diff_In_Cash", typeof(decimal));
 
             using var conn = new OracleConnection(marketConn);
             conn.Open();
 
             using var cmd = new OracleCommand("ORION.PROC_GET_SALES_bra", conn);
             cmd.CommandType = System.Data.CommandType.StoredProcedure;
+            cmd.BindByName = true;
+            cmd.CommandTimeout = 30;
 
-            cmd.Parameters.Add("P_D1", OracleDbType.Date).Value = d1.Date;
-            cmd.Parameters.Add("P_D2", OracleDbType.Date).Value = d2.Date;
-
-            cmd.Parameters.Add("P_CashSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_InCashSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_VisaSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_InVisaSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_CponSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_InCponSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_Discount", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_SUMSALES", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_SUMINSALES", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_RSales", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_NetTalbat", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
-            cmd.Parameters.Add("P_Receivable", OracleDbType.Decimal).Direction = System.Data.ParameterDirection.Output;
+            cmd.Parameters.Add("P_fromdate", OracleDbType.Date).Value = d1.Date;
+            cmd.Parameters.Add("P_todate", OracleDbType.Date).Value = d2.Date;
+            cmd.Parameters.Add("P_CashSales", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_InCashSales", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_VisaSales", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_CponSales", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_RSales", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_NetTalbat", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_Receivable", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_SUMSALES", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_netSUMSALES", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_In_Cash", OracleDbType.Decimal).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("P_diff_In_Cash", OracleDbType.Decimal).Direction = ParameterDirection.Output;
 
             cmd.ExecuteNonQuery();
 
-            DataRow row = dt.NewRow();
-            
-            object GetParamValue(string paramName)
+            decimal GetDecimalValue(string paramName)
             {
-                var val = cmd.Parameters[paramName].Value;
-                // Handle OracleDecimal.Null and DBNull
-                if (val == null || val == DBNull.Value || val.ToString() == "null")
-                    return DBNull.Value;
-                return val.ToString();
+                try
+                {
+                    var val = cmd.Parameters[paramName].Value;
+                    if (val == null || val == DBNull.Value) return 0m;
+
+                    if (val is Oracle.ManagedDataAccess.Types.OracleDecimal od)
+                        return od.IsNull ? 0m : od.Value;
+
+                    return Convert.ToDecimal(val);
+                }
+                catch { return 0m; }
             }
 
-            row["CashSales"] = GetParamValue("P_CashSales");
-            row["InCashSales"] = GetParamValue("P_InCashSales");
-            row["VisaSales"] = GetParamValue("P_VisaSales");
-            row["InVisaSales"] = GetParamValue("P_InVisaSales");
-            row["CponSales"] = GetParamValue("P_CponSales");
-            row["InCponSales"] = GetParamValue("P_InCponSales");
-            row["Discount"] = GetParamValue("P_Discount");
-            row["SUMSALES"] = GetParamValue("P_SUMSALES");
-            row["SUMINSALES"] = GetParamValue("P_SUMINSALES");
-            row["RSales"] = GetParamValue("P_RSales");
-            row["NetTalbat"] = GetParamValue("P_NetTalbat");
-            row["Receivable"] = GetParamValue("P_Receivable");
-
+            DataRow row = dt.NewRow();
+            row["CashSales"] = GetDecimalValue("P_CashSales");
+            row["InCashSales"] = GetDecimalValue("P_InCashSales");
+            row["VisaSales"] = GetDecimalValue("P_VisaSales");
+            row["CponSales"] = GetDecimalValue("P_CponSales");
+            row["RSales"] = GetDecimalValue("P_RSales");
+            row["NetTalbat"] = GetDecimalValue("P_NetTalbat");
+            row["Receivable"] = GetDecimalValue("P_Receivable");
+            row["SUMSALES"] = GetDecimalValue("P_SUMSALES");
+            row["netSUMSALES"] = GetDecimalValue("P_netSUMSALES");
+            row["In_Cash"] = GetDecimalValue("P_In_Cash");
+            row["diff_In_Cash"] = GetDecimalValue("P_diff_In_Cash");
             dt.Rows.Add(row);
 
             return dt;
@@ -4168,39 +4106,144 @@ WHERE ROWNUM <= {limit}";
             return View("PrintReport", new { ReportName = "قائمة الأسواق المنقطعة", Data = data.DisconnectedMarkets, ReportType = "Disconnected" });
         }
 
-        // 4. BtnNotCloseSales_Click -> جلب نقاط البيع غير المغلقة (Fetching)
-        [HttpPost]
-        public IActionResult BtnNotCloseSales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
-        {
-            return GetNotCloseSales(fromDate, toDate, selectedMarkets); // استدعاء الأكشن الذي أنشأناه سابقاً
-        }
 
-        // 5. Button3_Click -> طباعة نقاط البيع غير المغلقة (Report)
+
+        // POST: VoucherReceipt/ExportSalesToExcel - تصدير ملخص المبيعات إلى Excel
         [HttpPost]
-        public IActionResult Button3_PrintNotClose(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
+        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
+        public IActionResult ExportSalesToExcel(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
-            // سنحتاج لإعادة الجلب أو الاعتماد على البيانات الممررة لطباعتها
-            // للتبسيط، سنقوم بجلبها مؤقتاً لعرض التقرير
-            DataTable dtAll = new DataTable();
-            if (selectedMarkets != null)
+            try
             {
-                foreach (var marketId in selectedMarkets)
-                {
-                    var m = GetMarketsFromMcepos().FirstOrDefault(x => x.MarketId == marketId);
-                    if (m != null)
-                    {
-                        try {
-                            string marketConn = BuildMcePosConnectionString(m.IpAddress);
-                            DataTable dtBranch = FetchNotCloseSales(m.MarketDesc, m.IpAddress, fromDate, toDate, marketConn);
-                            if (dtAll.Columns.Count == 0) dtAll = dtBranch.Clone();
-                            foreach (DataRow row in dtBranch.Rows) dtAll.ImportRow(row);
-                        } catch { }
-                    }
-                }
-            }
-            return View("PrintReport", new { ReportName = "نقاط البيع غير المغلقة", Data = dtAll, ReportType = "NotClosed" });
-        }
+                var data = GenerateSalesDataTables(fromDate, toDate, selectedMarkets);
+                DataTable dt = data.SalesSummary;
 
+                using var workbook = new ClosedXML.Excel.XLWorkbook();
+                var ws = workbook.Worksheets.Add("ملخص المبيعات");
+
+                // ─── العنوان الرئيسي ───────────────────────────────────
+                ws.Cell(1, 1).Value = "ملخص مبيعات الأسواق الشهرية";
+                var titleRange = ws.Range(1, 1, 1, 13);
+                titleRange.Merge();
+                titleRange.Style.Font.Bold = true;
+                titleRange.Style.Font.FontSize = 14;
+                titleRange.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+                titleRange.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#1a3a5c");
+                titleRange.Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
+
+                // ─── سطر الفترة ───────────────────────────────────────
+                ws.Cell(2, 1).Value = $"الفترة: {fromDate:dd/MM/yyyy} - {toDate:dd/MM/yyyy}";
+                var periodRange = ws.Range(2, 1, 2, 13);
+                periodRange.Merge();
+                periodRange.Style.Font.Italic = true;
+                periodRange.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+                periodRange.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#e3f2fd");
+
+                // ─── رؤوس الأعمدة ─────────────────────────────────────
+                string[] headers = {
+                    "#", "السوق",
+                    "مبيع نقد", "مدخل نقد",
+                    "مبيع فيزا", "مبيع كوبون",
+                    "مرتجع", "صافي طلبات", "ذمم",
+                    "إجمالي المبيعات", "صافي المبيعات",
+                    "النقد الفعلي", "فرق النقد"
+                };
+
+                int headerRow = 3;
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var cell = ws.Cell(headerRow, i + 1);
+                    cell.Value = headers[i];
+                    cell.Style.Font.Bold = true;
+                    cell.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#2196f3");
+                    cell.Style.Font.FontColor = ClosedXML.Excel.XLColor.White;
+                    cell.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+                    cell.Style.Border.OutsideBorder = ClosedXML.Excel.XLBorderStyleValues.Thin;
+                }
+
+                // ─── البيانات ─────────────────────────────────────────
+                string[] cols = {
+                    "MARKETDESC",
+                    "CASHSALES","INCASHSALES",
+                    "VISASALES","CPONSALES",
+                    "RSALES","NETTALBAT","RECEIVABLE",
+                    "SUMSALES","NETSUMSALES",
+                    "INCASH","DIFFINCASH"
+                };
+
+                int dataRow = headerRow + 1;
+                int rowNum = 1;
+                foreach (DataRow row in dt.Rows)
+                {
+                    ws.Cell(dataRow, 1).Value = rowNum++;
+                    for (int c = 0; c < cols.Length; c++)
+                    {
+                        var cell = ws.Cell(dataRow, c + 2);
+                        if (c == 0)
+                        {
+                            cell.Value = row[cols[c]]?.ToString();
+                            cell.Style.Font.Bold = true;
+                        }
+                        else
+                        {
+                            cell.Value = row[cols[c]] == DBNull.Value ? 0 : Convert.ToDouble(row[cols[c]]);
+                            cell.Style.NumberFormat.Format = "#,##0.000";
+                        }
+                        cell.Style.Alignment.Horizontal = c == 0
+                            ? ClosedXML.Excel.XLAlignmentHorizontalValues.Right
+                            : ClosedXML.Excel.XLAlignmentHorizontalValues.Center;
+                        cell.Style.Border.OutsideBorder = ClosedXML.Excel.XLBorderStyleValues.Thin;
+                    }
+
+                    // تلوين الصفوف بالتناوب
+                    if (dataRow % 2 == 0)
+                        ws.Row(dataRow).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#f5f8ff");
+
+                    dataRow++;
+                }
+
+                // ─── سطر الإجماليات ───────────────────────────────────
+                int totalRow = dataRow;
+                ws.Cell(totalRow, 1).Value = "الإجمالي";
+                ws.Range(totalRow, 1, totalRow, 2).Merge();
+                ws.Cell(totalRow, 1).Style.Font.Bold = true;
+                ws.Cell(totalRow, 1).Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#e8f4fd");
+
+                string[] sumCols = { "CASHSALES", "INCASHSALES", "VISASALES", "CPONSALES", "RSALES", "NETTALBAT", "RECEIVABLE", "SUMSALES", "NETSUMSALES", "INCASH", "DIFFINCASH" };
+                for (int i = 0; i < sumCols.Length; i++)
+                {
+                    var totalCell = ws.Cell(totalRow, i + 3);
+                    var sum = dt.Compute($"SUM({sumCols[i]})", "");
+                    totalCell.Value = sum == DBNull.Value ? 0 : Convert.ToDouble(sum);
+                    totalCell.Style.NumberFormat.Format = "#,##0.000";
+                    totalCell.Style.Font.Bold = true;
+                    totalCell.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromHtml("#e8f4fd");
+                    totalCell.Style.Border.OutsideBorder = ClosedXML.Excel.XLBorderStyleValues.Thin;
+                }
+
+                // ─── تنسيق الأعمدة ────────────────────────────────────
+                ws.Column(1).Width = 5;
+                ws.Column(2).Width = 25;
+                for (int c = 3; c <= 13; c++) ws.Column(c).Width = 14;
+
+                // ─── RTL ──────────────────────────────────────────────
+                ws.RightToLeft = true;
+
+                using var stream = new System.IO.MemoryStream();
+                workbook.SaveAs(stream);
+                stream.Seek(0, System.IO.SeekOrigin.Begin);
+
+                string fileName = $"مبيعات_الأسواق_{fromDate:yyyyMMdd}_{toDate:yyyyMMdd}.xlsx";
+                return File(stream.ToArray(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    fileName);
+            }
+            catch (Exception ex)
+            {
+                TempData["Message"] = $"❌ خطأ في التصدير: {ex.Message}";
+                return RedirectToAction("ConnToMarket");
+            }
+        }
 
         private string BuildMcePosConnectionString(string ipAddress)
         {
