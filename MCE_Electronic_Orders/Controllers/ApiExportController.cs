@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Linq;
+using System.Data;
+using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -50,9 +52,9 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> SendToApi(ApiExportModel model)
         {
             // Re-populate markets if valid fails
+            string connString = _configuration.GetConnectionString("DefaultConnection");
             if (!ModelState.IsValid)
             {
-                string connString = _configuration.GetConnectionString("DefaultConnection");
                 var marketHelper = new MarketHelper(connString, _logger);
                 model.Markets = await marketHelper.GetMarketsAsync();
                 return View("Index", model);
@@ -68,75 +70,90 @@ namespace MCE_Electronic_Orders.Controllers
                     return RedirectToAction("Index");
                 }
 
-                var client = _httpClientFactory.CreateClient();
-                string baseUrl = $"{_configuration["ApiSettings:erpBaseUrl"]}/posdata/export";
+                model.ReportData = new DataTable();
                 string startDateStr = model.StartDate.ToString("MM/dd/yyyy");
                 string endDateStr = model.EndDate.ToString("MM/dd/yyyy");
 
                 int successCount = 0;
                 int failCount = 0;
-                int totalRecords = 0;
                 List<string> errorMessages = new List<string>();
 
-                // Loop through each selected market and send data
-                foreach (var branchNo in model.SelectedMarkets)
+                using (var conn = new OracleConnection(connString))
                 {
-                    try
+                    await conn.OpenAsync();
+
+                    foreach (var branchNo in model.SelectedMarkets)
                     {
-                        // Updated: Removed curYear parameter
-                        string apiUrl = $"{baseUrl}?startDate={startDateStr}&endDate={endDateStr}&branchNo={branchNo}";
-                        var response = await client.GetAsync(apiUrl);
-                        int statusCode = (int)response.StatusCode;
-
-                        if (response.IsSuccessStatusCode)
+                        try
                         {
-                            var responseContent = await response.Content.ReadAsStringAsync();
-                            var result = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, object>>(responseContent);
+                            using (var cmd = new OracleCommand("COMMDIV.PRO_market_description", conn))
+                            {
+                                cmd.CommandType = CommandType.StoredProcedure;
+                                cmd.Parameters.Add("p_branchno", OracleDbType.Int32).Value = branchNo;
+                                cmd.Parameters.Add("p_from_date", OracleDbType.Varchar2).Value = startDateStr;
+                                cmd.Parameters.Add("p_to_date", OracleDbType.Varchar2).Value = endDateStr;
+                                cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
-                            int recordCount = result.ContainsKey("recordCount") ? Convert.ToInt32(result["recordCount"]) : 0;
-                            totalRecords += recordCount;
-                            successCount++;
+                                using (var da = new OracleDataAdapter(cmd))
+                                {
+                                    DataTable dtBranch = new DataTable();
+                                    da.Fill(dtBranch);
 
-                            _logger.LogInformation($"✅ [{statusCode}] نجح إرسال البيانات للسوق {branchNo}: {recordCount} سجل");
+                                    if (model.ReportData.Columns.Count == 0 && dtBranch.Columns.Count > 0)
+                                    {
+                                        model.ReportData = dtBranch.Clone();
+                                    }
+
+                                    foreach (DataRow row in dtBranch.Rows)
+                                    {
+                                        model.ReportData.ImportRow(row);
+                                    }
+
+                                    successCount++;
+                                    _logger.LogInformation($"✅ نجح استرجاع البيانات للسوق {branchNo}: {dtBranch.Rows.Count} سجل");
+                                }
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
                             failCount++;
-                            var errorContent = await response.Content.ReadAsStringAsync();
-                            errorMessages.Add($"الفرع {branchNo}: [{statusCode}] {response.ReasonPhrase}");
-                            _logger.LogError($"❌ [{statusCode}] فشل إرسال البيانات للفرع {branchNo}: {errorContent}");
+                            errorMessages.Add($"الفرع {branchNo}: {ex.Message}");
+                            _logger.LogError($"❌ خطأ في استرجاع البيانات للفرع {branchNo}: {ex.Message}");
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        failCount++;
-                        errorMessages.Add($"الفرع {branchNo}: {ex.Message}");
-                        _logger.LogError($"❌ خطأ في إرسال البيانات للفرع {branchNo}: {ex.Message}");
                     }
                 }
 
-                // Build summary message with HTML breaks
-                string message = "ملخص الإرسال:<br>";
+                // Build summary message
+                string message = "ملخص الاسترجاع:<br>";
                 message += $"نجح: {successCount} سوق<br>";
                 if (failCount > 0)
                 {
                     message += $"فشل: {failCount} سوق<br>";
                     message += $"التفاصيل: {string.Join(", ", errorMessages)}<br>";
                 }
-                message += $"إجمالي السجلات: {totalRecords}<br>";
+                message += $"إجمالي السجلات: {model.ReportData.Rows.Count}<br>";
                 message += $"الفترة: من {startDateStr} إلى {endDateStr}";
 
                 TempData["Message"] = message;
                 TempData["MessageType"] = failCount == 0 ? "success" : "warning";
+
+                // Repopulate Markets list for the view
+                var marketHelperObj = new MarketHelper(connString, _logger);
+                model.Markets = await marketHelperObj.GetMarketsAsync();
+
+                return View("Index", model);
             }
             catch (Exception ex)
             {
-                TempData["Message"] = $"حدث خطأ أثناء الاتصال بالخادم: {ex.Message}";
+                TempData["Message"] = $"حدث خطأ عام: {ex.Message}";
                 TempData["MessageType"] = "error";
                 _logger.LogError($"❌ خطأ عام في SendToApi: {ex.Message}");
-            }
 
-            return RedirectToAction("Index");
+                // Repopulate Markets list for the view on crash
+                var marketHelperObj = new MarketHelper(connString, _logger);
+                model.Markets = await marketHelperObj.GetMarketsAsync();
+                return View("Index", model);
+            }
         }
     }
 }

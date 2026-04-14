@@ -9,7 +9,7 @@
         <h4 class="mb-0"><i class="fa fa-cloud-upload"></i> تصدير البيانات</h4>
     </div>
     <div class="card-body">
-        
+
 
 
         @if (!ViewData.ModelState.IsValid)
@@ -26,7 +26,7 @@
                         <label class="control-label font-weight-bold">
                             <i class="fa fa-building"></i> اختيار الأسواق
                         </label>
-                        
+
                         <!-- Toggle Button and Select All -->
                         <div class="mb-2">
                             <button type="button" class="btn btn-sm btn-outline-primary" data-toggle="collapse" data-target="#marketsList">
@@ -56,10 +56,10 @@
                                     @for (int i = 0; i < Model.Markets.Count; i++)
                                     {
                                         <div class="custom-control custom-checkbox mb-2 market-item">
-                                            <input type="checkbox" 
-                                                   class="custom-control-input market-checkbox" 
-                                                   id="market_@Model.Markets[i].Value" 
-                                                   name="SelectedMarkets" 
+                                            <input type="checkbox"
+                                                   class="custom-control-input market-checkbox"
+                                                   id="market_@Model.Markets[i].Value"
+                                                   name="SelectedMarkets"
                                                    value="@Model.Markets[i].Value">
                                             <label class="custom-control-label" for="market_@Model.Markets[i].Value">
                                                 @Model.Markets[i].Text
@@ -103,11 +103,82 @@
                 </div>
             </div>
         </form>
+        <hr class="mt-4 mb-4" />
+
+        @if (Model != null && Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            <div class="mt-4">
+                <div class="d-flex justify-content-between align-items-center bg-info text-white p-2 mb-2 rounded">
+                    <h5 class="mb-0"><i class="fa fa-table"></i> نتائج البيانات المصدرة (@Model.ReportData.Rows.Count سجل)</h5>
+                    <button class="btn btn-sm btn-light" onclick="exportTableToExcel('resultsTable', 'ExportedData.xls')">
+                        <i class="fa fa-file-excel-o"></i> تصدير إلى Excel
+                    </button>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-bordered table-striped table-hover table-sm" id="resultsTable" style="white-space: nowrap;">
+                        <thead class="table-dark" style="position: sticky; top: 0; z-index: 1;">
+                            <tr>
+                                @foreach (System.Data.DataColumn col in Model.ReportData.Columns)
+                                {
+                                    <th>@col.ColumnName</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (System.Data.DataRow row in Model.ReportData.Rows)
+                            {
+                                <tr>
+                                    @foreach (var item in row.ItemArray)
+                                    {
+                                        <td>@item</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
     </div>
 </div>
 
+<script>
+    function exportTableToExcel(tableID, filename = ''){
+        var downloadLink;
+        var dataType = 'application/vnd.ms-excel';
+        var tableSelect = document.getElementById(tableID);
+        var tableHTML = tableSelect.outerHTML.replace(/ /g, '%20');
+
+        // Specify file name
+        filename = filename?filename+'.xls':'excel_data.xls';
+
+        // Create download link element
+        downloadLink = document.createElement("a");
+
+        document.body.appendChild(downloadLink);
+
+        if(navigator.msSaveOrOpenBlob){
+            var blob = new Blob(['\ufeff', tableHTML], {
+                type: dataType
+            });
+            navigator.msSaveOrOpenBlob( blob, filename);
+        }else{
+            // Create a link to the file
+            downloadLink.href = 'data:' + dataType + ', ' + tableHTML;
+
+            // Setting the file name
+            downloadLink.download = filename;
+
+            //triggering the function
+            downloadLink.click();
+        }
+    }
+</script>
+
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>

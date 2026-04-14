@@ -9,24 +9,36 @@
 
 @if (TempData["Message"] != null)
 {
-    <div class="alert alert-success">@TempData["Message"]</div>
 }
+
+<form method="post" asp-action="PrintReturnVouchers" target="_blank" class="mb-3 p-3 border rounded bg-light d-flex align-items-end gap-3" style="max-width: 600px;">
+    <div class="flex-grow-1">
+        <label for="returnDate" class="form-label font-weight-bold">تاريخ المرتجعات</label>
+        <input type="date" id="returnDate" name="selectedDate" value="@DateTime.Now.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div>
+        <button type="submit" class="btn btn-warning font-weight-bold">
+            <i class="fa fa-print"></i> طباعة فواتير المرتجعات
+        </button>
+    </div>
+</form>
 
 <form method="post" asp-action="PrintMultiple" target="_blank" id="printForm">
     <!--- Hidden fields for common parameters --->
-    
-    <div class="mb-3">
-        <button type="submit" class="btn btn-success">
-            <i class="fa fa-print"></i> طباعة المحدد 
-        </button>
+    <div class="mb-3 d-flex align-items-end justify-content-between">
+        <div>
+            <button type="submit" class="btn btn-success">
+                <i class="fa fa-print"></i> طباعة المحدد
+            </button>
+        </div>
     </div>
 
     @if (Model != null && Model.Rows.Count > 0)
     {
-         var firstRow = Model.Rows[0];
-         <input type="hidden" name="type" value="007" />
-         <input type="hidden" name="year" value="@firstRow["VCHT_YEAR"]" />
-         <input type="hidden" name="branchNo" value="@firstRow["VCHT_BRANCHNO"]" />
+        var firstRow = Model.Rows[0];
+        <input type="hidden" name="type" value="007" />
+        <input type="hidden" name="year" value="@firstRow["VCHT_YEAR"]" />
+        <input type="hidden" name="branchNo" value="@firstRow["VCHT_BRANCHNO"]" />
     }
 
     <table class="table table-striped table-bordered">
@@ -53,7 +65,7 @@
                 {
                     bool isPrinted = row["VCHT_PRINTED"] != DBNull.Value && Convert.ToInt32(row["VCHT_PRINTED"]) == 1;
                     // استخدام لون أحمر فاتح جداً (Style مباشر) بدلاً من table-danger
-                    string rowStyle = isPrinted ? "background-color: #ffeaea;" : ""; 
+                    string rowStyle = isPrinted ? "background-color: #ffeaea;" : "";
 
                     <tr style="@rowStyle">
                         <td>

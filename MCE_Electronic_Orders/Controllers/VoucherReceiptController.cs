@@ -1,18 +1,20 @@
 using MCE_Electronic_Orders.Models;
 using MCE_Electronic_Orders.Models; // AppUser
+using MCE_Electronic_Orders.Models.VoucherReceipt;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
-using MCE_Electronic_Orders.Models.VoucherReceipt;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -567,7 +569,7 @@ WHERE HIS_VOUCHER = '{voucher}'
                 string voucherType = DetermineVoucherType(docId, hisUnit, hisStore, branchNo);
                 int serial = GetNewSerial(voucherType, currentYear, branchNo);
 
-                var stores = GetStoreInfo(voucherType, branchNo);
+                var stores = GetStoreInfo(voucherType);
 
                 string storeFrom = stores.Item1;
                 string storeTo = stores.Item2;
@@ -831,7 +833,7 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
             };
         }
         // 📌 الحصول على معلومات المخزن
-        private (string, string) GetStoreInfo(string voucherType, int branchNo)
+        private (string, string) GetStoreInfo(string voucherType)
         {
             string storeFrom = "";
             string storeTo = "";
@@ -839,26 +841,26 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
             if (voucherType == "007")
             {
                 storeFrom = GetScalarValue<string>(
-                    $"SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
+                    "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1",
                     _dynamicConnOrion) ?? "";
-
                 storeTo = GetScalarValue<string>(
-                    $"SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0 AND BRA_LOCATION = {branchNo}",
+                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0",
                     _dynamicConnOrion) ?? "";
             }
             else if (voucherType == "012")
             {
                 storeFrom = GetScalarValue<string>(
-                    $"SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
+                    "SELECT BRA_CODE FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 0",
                     _dynamicConnOrion) ?? "";
-
                 storeTo = GetScalarValue<string>(
-                    $"SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 1 AND BRA_MAIN = 1 AND BRA_LOCATION = {branchNo}",
+                    "SELECT MIN(BRA_CODE) FROM ORION.SYS_BRANCH WHERE BRA_TYPE = 2 AND BRA_MAIN = 0",
                     _dynamicConnOrion) ?? "";
             }
 
             return (storeFrom, storeTo);
         }
+
+
 
         // 📌 الحصول على رقم المحطة
         private int GetStationNo()
@@ -1641,6 +1643,74 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
             return dt;
         }
 
+        [HttpPost]
+        public async Task<IActionResult> PrintReturnVouchers(DateTime? selectedDate)
+        {
+            try
+            {
+                // ✅ جلب المستخدم الحالي
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return RedirectToAction("Login", "Account");
+                string branchId = currentUser.BRANCHID;
+
+                // ✅ جلب IP السوق وبناء الاتصال الديناميكي
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+
+                DateTime targetDate = selectedDate ?? DateTime.Now;
+
+                // ✅ تحديد بداية ونهاية اليوم كـ DateTime مباشرة
+                DateTime startDate = targetDate.Date;                          // 13/04/2026 00:00:00
+                DateTime endDate = DateTime.Now;             // تاريخ ووقت الآن
+                int currentYear = targetDate.Year;
+
+                DataTable dt = new DataTable();
+
+                string sql = @"
+            Select 
+                A.VCH_DESCR v_desc,
+                D.VDTT_TYPE v_Type,
+                D.VDTT_YEAR v_Year,
+                H.VCHT_SERIAL v_Serial,
+                H.VCHT_BRANCH_INVOICE_NO As v_InvNO,
+                ORION.GetBranchDesc(D.VDTT_STORE_TO) v_Store,
+                to_char(H.VCHT_CURRENTDATE,'dd/MM/yyyy') v_Date,
+                Sum(D.VDTT_TOTALROW) v_Total 
+            From ORION.IN_VCHDTL_TRANS D 
+            INNER Join ORION.IN_VCHHDR_TRANS H ON H.VCHT_TYPE=D.VDTT_TYPE And H.VCHT_SERIAL = D.VDTT_NUMBER 
+            Inner Join ORION.IN_VCHTYPE A on A.VCH_CODE = D.VDTT_TYPE  
+            Where D.VDTT_TYPE = '012'  
+            AND H.VCHT_CURRENTDATE BETWEEN :StartDate AND :EndDate
+            And D.VDTT_YEAR = :Year And H.VCHT_YEAR = :Year 
+            GROUP BY A.VCH_DESCR,D.VDTT_TYPE,D.VDTT_YEAR,H.VCHT_SERIAL,D.VDTT_BRANCHNO,D.VDTT_STORE_TO,to_char(H.VCHT_CURRENTDATE,'dd/MM/yyyy'),H.VCHT_BRANCH_INVOICE_NO 
+            Order by H.VCHT_SERIAL";
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                using (var cmd = new OracleCommand(sql, conn))
+                using (var da = new OracleDataAdapter(cmd))
+                {
+                    // ✅ تمرير DateTime مباشرة بدون To_date في SQL
+                    cmd.Parameters.Add("StartDate", OracleDbType.Date).Value = startDate;
+                    cmd.Parameters.Add("EndDate", OracleDbType.Date).Value = endDate;
+                    cmd.Parameters.Add("Year", OracleDbType.Int32).Value = currentYear;
+                    da.Fill(dt);
+                }
+
+                string branchName = GetBranchDesc(branchId);
+                ViewBag.BranchName = branchName;
+                ViewBag.ReportDate = targetDate.ToString("yyyy/MM/dd");
+
+                return View("PrintReturnVouchers", dt);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"خطأ في طباعة المرتجعات: {ex.Message}";
+                return View("Error", new ErrorViewModel { Message = $"خطأ في طباعة المرتجعات: {ex.Message}" });
+            }
+        }
         // PRINT
         public IActionResult Print(string type, int year, int serial, int branchNo)
         {
@@ -3827,7 +3897,7 @@ WHERE ROWNUM <= {limit}";
         // ============================================================
 
         // GET: VoucherReceipt/ConnToMarket
-        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
+        [Authorize(Roles = "admin,Marketsales")]
         public IActionResult ConnToMarket()
         {
             var model = new MCE_Electronic_Orders.Models.VoucherReceipt.ConnToMarketViewModel
@@ -3839,8 +3909,10 @@ WHERE ROWNUM <= {limit}";
             return View(model);
         }
 
-        private (DataTable SalesSummary, DataTable DisconnectedMarkets, int SuccessCount, int FailCount) GenerateSalesDataTables(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
+        private (DataTable SalesSummary, DataTable DisconnectedMarkets, int SuccessCount, int FailCount)
+            GenerateSalesDataTables(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
+            // ─── تعريف الجداول ────────────────────────────────────────────
             var salesTable = new DataTable();
             salesTable.Columns.Add("MARKETID", typeof(string));
             salesTable.Columns.Add("MARKETDESC", typeof(string));
@@ -3866,68 +3938,100 @@ WHERE ROWNUM <= {limit}";
 
             string syear = fromDate.ToString("yyyy");
             string smonth = fromDate.ToString("MM");
+
+            // ─── تحضير الأسواق المطلوبة فقط ──────────────────────────────
+            var marketsToProcess = GetMarketsFromMcepos()
+                .Where(m => selectedMarkets != null && selectedMarkets.Contains(m.MarketId))
+                .ToList();
+
+            // ─── ConcurrentBag لجمع النتائج بأمان من عدة Threads ─────────
+            var salesResults = new ConcurrentBag<object[]>();
+            var discoResults = new ConcurrentBag<object[]>();
             int successCount = 0;
             int failCount = 0;
 
-            var allMarkets = GetMarketsFromMcepos();
+            Parallel.ForEach(
+       marketsToProcess,
+       new ParallelOptions { MaxDegreeOfParallelism = 15 },
+       market =>
+       {
+           // ✅ تحقق من الاتصال أولاً (Ping)
+           if (!IsReachable(market.IpAddress))
+           {
+               discoResults.Add(new object[]
+               {
+                market.MarketId, market.MarketDesc,
+                market.IpAddress, syear, smonth,
+                "السوق غير متصل (Ping failed)"
+               });
 
-            foreach (var market in allMarkets)
-            {
-                if (selectedMarkets == null || !selectedMarkets.Contains(market.MarketId)) continue;
+               Interlocked.Increment(ref failCount);
+               return; // 🔥 مهم جدًا - تخطي السوق
+           }
 
-                string marketConn = BuildMcePosConnectionString(market.IpAddress);
+           string marketConn = BuildMcePosConnectionString(market.IpAddress);
 
-                try
-                {
-                    DataTable dbData = FetchMarketSales(market.IpAddress, market.SystemId.ToString(), fromDate, toDate, marketConn);
-                    if (dbData != null && dbData.Rows.Count > 0)
-                    {
-                        var row = dbData.Rows[0];
+           try
+           {
+               DataTable dbData = FetchMarketSales(
+                   market.IpAddress,
+                   market.SystemId.ToString(),
+                   fromDate, toDate, marketConn);
 
-                        decimal cashSales = row["CashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CashSales"]);
-                        decimal inCashSales = row["InCashSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["InCashSales"]);
-                        decimal visaSales = row["VisaSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["VisaSales"]);
-                        decimal cponSales = row["CponSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["CponSales"]);
-                        decimal rSales = row["RSales"] == DBNull.Value ? 0 : Convert.ToDecimal(row["RSales"]);
-                        decimal netTalbat = row["NetTalbat"] == DBNull.Value ? 0 : Convert.ToDecimal(row["NetTalbat"]);
-                        decimal receivable = row["Receivable"] == DBNull.Value ? 0 : Convert.ToDecimal(row["Receivable"]);
-                        decimal sumSales = row["SUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["SUMSALES"]);
-                        decimal netSumSales = row["netSUMSALES"] == DBNull.Value ? 0 : Convert.ToDecimal(row["netSUMSALES"]);
-                        decimal inCash = row["In_Cash"] == DBNull.Value ? 0 : Convert.ToDecimal(row["In_Cash"]);
-                        decimal diffInCash = row["diff_In_Cash"] == DBNull.Value ? 0 : Convert.ToDecimal(row["diff_In_Cash"]);
+               if (dbData != null && dbData.Rows.Count > 0)
+               {
+                   var row = dbData.Rows[0];
 
-                        salesTable.Rows.Add(
-                            market.MarketId, market.MarketDesc,
-                            cashSales, inCashSales,
-                            visaSales, cponSales,
-                            rSales, netTalbat, receivable,
-                            sumSales, netSumSales,
-                            inCash, diffInCash
-                        );
-                        successCount++;
-                    }
-                    else
-                    {
-                        discoTable.Rows.Add(market.MarketId, market.MarketDesc, market.IpAddress, syear, smonth, "لا يوجد مبيعات لهذا السوق ضمن الفترة المحددة");
-                        failCount++;
-                    }
-                }
-                // ✅ الجديد
-                catch (Exception ex)
-                {
-                    discoTable.Rows.Add(market.MarketId, market.MarketDesc,
+                   // helper داخلي
+                   decimal GetVal(string col) =>
+                       row[col] == DBNull.Value ? 0m : Convert.ToDecimal(row[col]);
+
+                   salesResults.Add(new object[]
+                   {
+                        market.MarketId,   market.MarketDesc,
+                        GetVal("CashSales"),   GetVal("InCashSales"),
+                        GetVal("VisaSales"),   GetVal("CponSales"),
+                        GetVal("RSales"),      GetVal("NetTalbat"),
+                        GetVal("Receivable"),  GetVal("SUMSALES"),
+                        GetVal("netSUMSALES"), GetVal("In_Cash"),
+                        GetVal("diff_In_Cash")
+                   });
+
+                   Interlocked.Increment(ref successCount);
+               }
+               else
+               {
+                   discoResults.Add(new object[]
+                   {
+                        market.MarketId, market.MarketDesc,
                         market.IpAddress, syear, smonth,
-                        $"خطأ: {ex.GetType().Name} - {ex.Message}");
-                    failCount++;
-                }
-            }
+                        "لا يوجد مبيعات لهذا السوق ضمن الفترة المحددة"
+                   });
+                   Interlocked.Increment(ref failCount);
+               }
+           }
+           catch (Exception ex)
+           {
+               discoResults.Add(new object[]
+               {
+                    market.MarketId, market.MarketDesc,
+                    market.IpAddress, syear, smonth,
+                    $"خطأ: {ex.GetType().Name} - {ex.Message}"
+               });
+               Interlocked.Increment(ref failCount);
+           }
+       });
 
+            // ─── نملأ الجداول بعد انتهاء جميع الـ Threads ────────────────
+            foreach (var r in salesResults) salesTable.Rows.Add(r);
+            foreach (var r in discoResults) discoTable.Rows.Add(r);
+
+            // ─── ترتيب تنازلي حسب صافي المبيعات ─────────────────────────
             salesTable.DefaultView.Sort = "NETSUMSALES DESC";
             salesTable = salesTable.DefaultView.ToTable();
 
             return (salesTable, discoTable, successCount, failCount);
         }
-
         // POST: VoucherReceipt/GetMonthlySales - جلب مبيعات الأسواق
         [HttpPost]
         [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
@@ -4012,7 +4116,8 @@ WHERE ROWNUM <= {limit}";
         }
 
 
-        private DataTable FetchMarketSales(string ip, string systemType, DateTime d1, DateTime d2, string marketConn)
+        private DataTable FetchMarketSales(string ip, string systemType,
+            DateTime d1, DateTime d2, string marketConn)
         {
             var dt = new DataTable();
             dt.Columns.Add("CashSales", typeof(decimal));
@@ -4027,13 +4132,14 @@ WHERE ROWNUM <= {limit}";
             dt.Columns.Add("In_Cash", typeof(decimal));
             dt.Columns.Add("diff_In_Cash", typeof(decimal));
 
+            // ✅ Open() العادية — الـ "Connection Timeout=5" في الـ string يحكم الانتظار
             using var conn = new OracleConnection(marketConn);
             conn.Open();
 
             using var cmd = new OracleCommand("ORION.PROC_GET_SALES_bra", conn);
-            cmd.CommandType = System.Data.CommandType.StoredProcedure;
+            cmd.CommandType = CommandType.StoredProcedure;
             cmd.BindByName = true;
-            cmd.CommandTimeout = 30;
+            cmd.CommandTimeout = 10;
 
             cmd.Parameters.Add("P_fromdate", OracleDbType.Date).Value = d1.Date;
             cmd.Parameters.Add("P_todate", OracleDbType.Date).Value = d2.Date;
@@ -4057,10 +4163,8 @@ WHERE ROWNUM <= {limit}";
                 {
                     var val = cmd.Parameters[paramName].Value;
                     if (val == null || val == DBNull.Value) return 0m;
-
                     if (val is Oracle.ManagedDataAccess.Types.OracleDecimal od)
                         return od.IsNull ? 0m : od.Value;
-
                     return Convert.ToDecimal(val);
                 }
                 catch { return 0m; }
@@ -4081,8 +4185,7 @@ WHERE ROWNUM <= {limit}";
             dt.Rows.Add(row);
 
             return dt;
-        }
-        // 1. BtnPrintAllSales_Click -> طباعة ملخص المبيعات
+        }        // 1. BtnPrintAllSales_Click -> طباعة ملخص المبيعات
         [HttpPost]
         public IActionResult BtnPrintAllSales(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
@@ -4106,11 +4209,23 @@ WHERE ROWNUM <= {limit}";
             return View("PrintReport", new { ReportName = "قائمة الأسواق المنقطعة", Data = data.DisconnectedMarkets, ReportType = "Disconnected" });
         }
 
-
+        bool IsReachable(string ip)
+        {
+            try
+            {
+                using var ping = new System.Net.NetworkInformation.Ping();
+                var reply = ping.Send(ip, 1000); // 1 ثانية فقط
+                return reply.Status == System.Net.NetworkInformation.IPStatus.Success;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         // POST: VoucherReceipt/ExportSalesToExcel - تصدير ملخص المبيعات إلى Excel
         [HttpPost]
-        [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
+        [Authorize(Roles = "admin,Marketsales")]
         public IActionResult ExportSalesToExcel(DateTime fromDate, DateTime toDate, List<string> selectedMarkets)
         {
             try
@@ -4247,7 +4362,11 @@ WHERE ROWNUM <= {limit}";
 
         private string BuildMcePosConnectionString(string ipAddress)
         {
-            return $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
+            // ✅ أضف Connection Timeout=5 هنا
+            return $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)" +
+                   $"(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)" +
+                   $"(SERVICE_NAME=orcl)));Persist Security Info=True;" +
+                   $"User Id=orion;Password=orion;Connection Timeout=5;";
         }
     }
 

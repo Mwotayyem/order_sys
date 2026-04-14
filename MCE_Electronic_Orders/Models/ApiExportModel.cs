@@ -20,5 +20,7 @@ namespace MCE_Electronic_Orders.Models
         public List<int> SelectedMarkets { get; set; } = new List<int>();
 
         public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
+
+        public System.Data.DataTable ReportData { get; set; }
     }
 }

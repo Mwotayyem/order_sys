@@ -2,7 +2,7 @@
     ViewData["Title"] = "قائمة المواد";
 }
 
-<h2 class="mb-3">قائمة المواد - Items List</h2>
+<h2 class="mb-3">قائمة المواد </h2>
 
 <!-- رسائل النتائج -->
 <div id="messageContainer"></div>
@@ -157,7 +157,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                
+
                 <!-- خيارات البحث -->
                 <div class="row mb-3">
                     <div class="col-md-4">
@@ -201,7 +201,7 @@
                                 </div>
                             </div>
                         </div>
-                        
+
                         <table class="table table-bordered table-striped table-hover table-sm" id="lifecycleTable">
                             <thead class="table-dark">
                                 <tr>
@@ -233,6 +233,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/jquery.dataTables.min.js"></script>
     <script>
         $(function () {
             // تحويل الصفحة إلى عرض كامل
@@ -242,7 +243,7 @@
             loadAllData();
 
             $('#btnSearch').on('click', searchItemData);
-            
+
             // زر تحميل جميع المواد
             $('#btnLoadAll').on('click', function() {
                 loadAllData();
@@ -602,7 +603,7 @@
                     timeout: 20000, // زيادة الوقت المستقطع للبيانات الكبيرة
                     success: function (res) {
                         $('#lifecycleLoading').hide();
-                     
+
                         if (res.success) {
                              $('#firstReceivedDate').text(res.firstReceivedDate || '-');
                             $('#lastSaleDate').text(res.lastSaleDate || '-');
@@ -650,7 +651,9 @@
     </script>
 
     <style>
-        html, body { height: 100%; }
+        html, body {
+            height: 100%;
+        }
 
         .container-fluid {
             height: 100vh;
@@ -658,33 +661,43 @@
             flex-direction: column;
         }
 
-        .card.mb-3 { flex-shrink: 0; }
+        .card.mb-3 {
+            flex-shrink: 0;
+        }
 
         #resultsContainer {
             flex: 1;
             display: flex;
             flex-direction: column;
-        } 
-
-        #resultsContainer .card {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
         }
 
-        #resultsContainer .card-body {
-            flex: 1;
-            overflow: auto;
-        }
+            #resultsContainer .card {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+            }
+
+            #resultsContainer .card-body {
+                flex: 1;
+                overflow: auto;
+            }
 
         .table-responsive {
             height: 100%;
             overflow-y: auto;
         }
 
-        .bg-pink { background-color: #ffccff !important; }
-        .bg-light-green { background-color: #ccffcc !important; }
-        .bg-light-orange { background-color: #ffe5cc !important; }
+        .bg-pink {
+            background-color: #ffccff !important;
+        }
+
+        .bg-light-green {
+            background-color: #ccffcc !important;
+        }
+
+        .bg-light-orange {
+            background-color: #ffe5cc !important;
+        }
 
         .dataTables_processing {
             background: rgba(255,255,255,0.9) !important;

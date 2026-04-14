@@ -225,7 +225,16 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     string branchCode = GetBranchCode(user.BRANCHID);
                     string decodedBranchCode = DecodeBranchCode(branchCode);
-                    model.ReportData = GetItemsSalesPeriodData(decodedBranchCode, startDate.Value, endDate.Value, itemCode, qty1, qty2, topN, model.SortOrder);
+                    model.ReportData = GetItemsSalesPeriodData(
+                        decodedBranchCode,
+                        startDate.Value,
+                        endDate.Value,
+                        itemCode,
+                        qty1,
+                        qty2,
+                        topN,
+                        model.SortOrder
+                    );
                 }
                 catch (Exception ex)
                 {
@@ -236,55 +245,49 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
-        private DataTable GetItemsSalesPeriodData(string branchCode, DateTime startDate, DateTime endDate, string itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder)
+        private DataTable GetItemsSalesPeriodData(
+            string branchCode,
+            DateTime startDate,
+            DateTime endDate,
+            string itemCode,
+            decimal? qty1,
+            decimal? qty2,
+            int? topN,
+            string sortOrder)
         {
             DataTable dt = new DataTable();
             try
             {
-                StringBuilder sql = new StringBuilder();
-                sql.Append("SELECT * FROM (");
-                sql.Append("SELECT IN_ITEMS.ITM_CODE, IN_ITEMS.ITM_NAME, IN_POSRECEIPTDTL.BARCODE, ");
-                sql.Append("SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) AS ITEMQTY, ");
-                sql.Append("IN_POSRECEIPTDTL.ITEMPRICE ");
-                sql.Append("FROM ORION.IN_POSRECEIPT ");
-                sql.Append("INNER JOIN ORION.IN_POSRECEIPTDTL ON IN_POSRECEIPT.CURYEAR = IN_POSRECEIPTDTL.CURYEAR ");
-                sql.Append("AND IN_POSRECEIPT.BRANCHNO = IN_POSRECEIPTDTL.BRANCHNO AND IN_POSRECEIPT.POSNO = IN_POSRECEIPTDTL.POSNO ");
-                sql.Append("AND IN_POSRECEIPT.RECEIPTNO = IN_POSRECEIPTDTL.RECEIPTNO ");
-                sql.Append("INNER JOIN ORION.IN_ITEMS ON IN_POSRECEIPTDTL.ITEMNO = IN_ITEMS.ITM_CODE ");
-                sql.Append($"WHERE IN_POSRECEIPT.POS_STATUS IN (1,2) AND IN_POSRECEIPT.BRANCHNO = {branchCode} ");
-                sql.Append("AND IN_POSRECEIPT.CURDATETIME BETWEEN :StartDate AND :EndDate ");
-
-                if (!string.IsNullOrEmpty(itemCode))
-                    sql.Append("AND (IN_ITEMS.ITM_CODE LIKE :ItemCode OR IN_POSRECEIPTDTL.ITEMNO LIKE :ItemCode) ");
-
-                sql.Append("GROUP BY IN_ITEMS.ITM_CODE, IN_ITEMS.ITM_NAME, IN_POSRECEIPTDTL.BARCODE, IN_POSRECEIPTDTL.ITEMPRICE ");
-
-                decimal q1 = qty1 ?? 0;
-                decimal q2 = qty2 ?? 0;
-                if (q1 > q2 && q1 > 0 && q2 > 0) { var t = q1; q1 = q2; q2 = t; }
-
-                if (q1 != 0 && q2 != 0)
-                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) BETWEEN {q1} AND {q2} ");
-                else if (q1 != 0)
-                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) = {q1} ");
-                else if (q2 != 0)
-                    sql.Append($"HAVING SUM(DECODE(IN_POSRECEIPT.RECEIPTTYPE, 1, IN_POSRECEIPTDTL.ITEMQTY * 1, 2, IN_POSRECEIPTDTL.ITEMQTY * -1)) = {q2} ");
-
-                string orderDir = sortOrder == "asc" ? "ASC" : "DESC";
-                sql.Append($"ORDER BY ITEMQTY {orderDir}) ");
-
-                if (topN.HasValue && topN.Value > 0)
-                    sql.Append($"WHERE ROWNUM <= {topN.Value}");
-
                 using (var conn = new OracleConnection(_connectionString))
-                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                using (var cmd = new OracleCommand("GET_ITEMS_SALES_PERIOD", conn))
                 {
-                    conn.Open();
-                    cmd.Parameters.Add("StartDate", startDate.Date);
-                    cmd.Parameters.Add("EndDate", endDate.Date.AddDays(1).AddSeconds(-1));
+                    cmd.CommandType = CommandType.StoredProcedure;
 
-                    if (!string.IsNullOrEmpty(itemCode))
-                        cmd.Parameters.Add("ItemCode", itemCode);
+                    // المعاملات الداخلية
+                    cmd.Parameters.Add("p_branch_code", OracleDbType.Varchar2).Value = branchCode;
+                    cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Date;
+                    cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Date;
+
+                    cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value =
+                        !string.IsNullOrEmpty(itemCode) ? (object)itemCode : DBNull.Value;
+
+                    cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
+                        qty1.HasValue ? (object)qty1.Value : DBNull.Value;
+
+                    cmd.Parameters.Add("p_qty2", OracleDbType.Decimal).Value =
+                        qty2.HasValue ? (object)qty2.Value : DBNull.Value;
+
+                    cmd.Parameters.Add("p_top_n", OracleDbType.Int32).Value =
+                        topN.HasValue ? (object)topN.Value : DBNull.Value;
+
+                    cmd.Parameters.Add("p_sort_order", OracleDbType.Varchar2).Value =
+                        !string.IsNullOrEmpty(sortOrder) ? (object)sortOrder.ToUpper() : (object)"DESC";
+
+                    // معامل الإخراج (cursor)
+                    var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                    cursorParam.Direction = ParameterDirection.Output;
+
+                    conn.Open();
 
                     using (var da = new OracleDataAdapter(cmd))
                     {
@@ -299,7 +302,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
             return dt;
         }
-
         public async Task<IActionResult> ItemsQtyTranQuery(
             List<string> selectedStores,
             string itemCode,
