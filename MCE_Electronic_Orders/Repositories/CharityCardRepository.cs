@@ -1,5 +1,6 @@
 using MCE_Electronic_Orders.Interfaces;
 using MCE_Electronic_Orders.Models.CharityCard;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Oracle.ManagedDataAccess.Client;
@@ -81,7 +82,7 @@ namespace MCE_Electronic_Orders.Repositories
 
         public async Task<List<AllCardsReportViewModel>> GetAllCardsReportAsync()
         {
-            return await ExecuteReaderAsync<AllCardsReportViewModel>("MCECARD.SP_GET_ALL_CARDS_REPORT", 
+            return await ExecuteReaderAsync<AllCardsReportViewModel>("MCECARD.SP_GET_ALL_CARDS_REPORT",
                 reader => new AllCardsReportViewModel
                 {
                     CompanyId = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader.GetValue(0)),
@@ -99,7 +100,7 @@ namespace MCE_Electronic_Orders.Repositories
                 new OracleParameter("p_company_id", OracleDbType.Int32) { Value = (object)companyId ?? DBNull.Value },
                 new OracleParameter("p_zero_in", OracleDbType.Int32) { Value = zeroIn ? 1 : 0 }
             };
-            return await ExecuteReaderAsync<CardsByBatchViewModel>("MCECARD.SP_GET_CARDS_BY_BATCH", 
+            return await ExecuteReaderAsync<CardsByBatchViewModel>("MCECARD.SP_GET_CARDS_BY_BATCH",
                 reader => new CardsByBatchViewModel
                 {
                     CompanyId = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader.GetValue(0)),
@@ -342,7 +343,7 @@ namespace MCE_Electronic_Orders.Repositories
                     cmd.Parameters.Add("P_CA_BOOK_DATE", OracleDbType.Date).Value = bookDate;
                     cmd.Parameters.Add("P_FOMRDATE", OracleDbType.Date).Value = fromDate;
                     cmd.Parameters.Add("P_TODATE", OracleDbType.Date).Value = toDate;
-                    
+
                     cmd.Parameters.Add("p_R", OracleDbType.Int32, ParameterDirection.Output);
 
                     await cmd.ExecuteNonQueryAsync();
@@ -427,5 +428,89 @@ namespace MCE_Electronic_Orders.Repositories
         }
 
         #endregion
+
+        #region Manual InputCard
+
+        public async Task<(int status, string message)> ProcessManualInputCardAsync(string barcode, int marketId, DateTime enterDate, string bookNo, DateTime bookDate)
+        {
+            using (var conn = new OracleConnection(_connectionString))
+            {
+                await conn.OpenAsync();
+                using (var cmd = new OracleCommand("MCECARD.PRO_INSERT_MANUAL_CHECK", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("p_barcode", OracleDbType.Varchar2).Value = barcode;
+                    cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value = marketId;
+                    cmd.Parameters.Add("p_enter_date", OracleDbType.Date).Value = enterDate;
+                    cmd.Parameters.Add("p_book_no", OracleDbType.Varchar2).Value = bookNo;
+                    cmd.Parameters.Add("p_book_date", OracleDbType.Date).Value = bookDate;
+
+                    var outStatus = new OracleParameter("p_status", OracleDbType.Int32);
+                    outStatus.Direction = ParameterDirection.Output;
+                    cmd.Parameters.Add(outStatus);
+
+                    var outMessage = new OracleParameter("p_message", OracleDbType.Varchar2, 500);
+                    outMessage.Direction = ParameterDirection.Output;
+                    cmd.Parameters.Add(outMessage);
+
+                    await cmd.ExecuteNonQueryAsync();
+
+                    int status = outStatus.Value == DBNull.Value ? -1 : Convert.ToInt32(outStatus.Value.ToString());
+                    string message = outMessage.Value == DBNull.Value ? "Unknown error" : outMessage.Value.ToString();
+
+                    return (status, message);
+                }
+            }
+        }
+
+
+        public async Task<(int status, string message, int insertedCount)> ProcessMultiWaysCardsAsync(int companyId, int marketId, DateTime enterDate, string bookNo, DateTime bookDate, int methodType, long? batchNo, long? minSerial, long? maxSerial)
+        {
+            using (var conn = new OracleConnection(_connectionString))
+            {
+                await conn.OpenAsync();
+                using (var cmd = new OracleCommand("MCECARD.PROC_RECEIVE_MULTI_COUPONS", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("p_companyId", OracleDbType.Int32).Value = companyId;
+                    cmd.Parameters.Add("p_marketId", OracleDbType.Int32).Value = marketId;
+                    cmd.Parameters.Add("p_enterDate", OracleDbType.Date).Value = enterDate;
+                    cmd.Parameters.Add("p_bookNo", OracleDbType.Varchar2).Value = bookNo;
+                    cmd.Parameters.Add("p_bookDate", OracleDbType.Date).Value = bookDate;
+                    cmd.Parameters.Add("p_methodType", OracleDbType.Int32).Value = methodType;
+                    cmd.Parameters.Add("p_batchNo", OracleDbType.Int64).Value = (object)batchNo ?? DBNull.Value;
+                    cmd.Parameters.Add("p_minSerial", OracleDbType.Int64).Value = (object)minSerial ?? DBNull.Value;
+                    cmd.Parameters.Add("p_maxSerial", OracleDbType.Int64).Value = (object)maxSerial ?? DBNull.Value;
+
+                    var outStatus = new OracleParameter("p_status", OracleDbType.Int32);
+                    outStatus.Direction = ParameterDirection.Output;
+                    cmd.Parameters.Add(outStatus);
+
+                    var outMessage = new OracleParameter("p_message", OracleDbType.Varchar2, 500);
+                    outMessage.Direction = ParameterDirection.Output;
+                    cmd.Parameters.Add(outMessage);
+
+                    var outInserted = new OracleParameter("p_insertedCount", OracleDbType.Int32);
+                    outInserted.Direction = ParameterDirection.Output;
+                    cmd.Parameters.Add(outInserted);
+
+                    await cmd.ExecuteNonQueryAsync();
+
+                    int status = outStatus.Value == DBNull.Value ? -1 : Convert.ToInt32(outStatus.Value.ToString());
+                    string message = outMessage.Value == DBNull.Value ? "Unknown error" : outMessage.Value.ToString();
+                    int insertedCount = outInserted.Value == DBNull.Value ? 0 : Convert.ToInt32(outInserted.Value.ToString());
+
+                    return (status, message, insertedCount);
+                }
+            }
+        }
+
+        #endregion
+
+
+
+
     }
 }

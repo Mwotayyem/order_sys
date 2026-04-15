@@ -1,0 +1,219 @@
+﻿@model MCE_Electronic_Orders.Models.CharityCard.CharityCardInjectModel
+
+@{
+    ViewData["Title"] = "إدخال الكوبونات (اليدوي)";
+
+    var marketsList = ViewBag.Markets;
+    var marketsJson = marketsList != null
+        ? System.Text.Json.JsonSerializer.Serialize(marketsList)
+        : "[]";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary text-white">
+                <h6 class="m-0 font-weight-bold">إدخال الكوبونات (InputCard - اليدوي)</h6>
+            </div>
+            <div class="card-body">
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>رقم السوق</label>
+                            <select id="marketSelect"
+                                    class="form-control text-center font-weight-bold"
+                                    style="direction: rtl;">
+                                <option value="">-- اختر السوق --</option>
+                            </select>
+                            <input type="hidden" id="MarketId" />
+                            <small id="marketDescDisplay" class="text-primary font-weight-bold mt-1 d-block"></small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>رقم الكتاب</label>
+                            <input type="text" id="BookNo_Manual" class="form-control text-center" />
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>تاريخ الكتاب</label>
+                            <input type="date" id="BookDate_Manual" class="form-control"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label>تاريخ الإدخال</label>
+                            <input type="date" id="EnterDate_Manual" class="form-control"
+                                   value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group bg-light p-3 rounded border">
+                    <label class="font-weight-bold text-danger">مسح الباركود (Barcode Scan)</label>
+                    <input type="text"
+                           id="barcodeInput"
+                           class="form-control form-control-lg text-center"
+                           style="font-size: 1.5rem; letter-spacing: 2px;"
+                           placeholder="امسح الكوبون هنا..." />
+                    <p class="small text-muted mt-1">سيتم الحفظ تلقائياً عند المسح باستخدام الـ Stored Procedure.</p>
+                </div>
+
+                <div class="table-responsive" style="max-height: 300px; overflow-y:auto;">
+                    <table class="table table-sm table-bordered" id="scannedTable">
+                        <thead class="bg-dark text-white">
+                            <tr>
+                                <th>#</th>
+                                <th>الباركود</th>
+                                <th>الوقت</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script src="~/js/sweetalert2.all.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+
+            // ====================================================
+            // بيانات الأسواق من الـ Server
+            // ====================================================
+            var allMarkets = @Html.Raw(marketsJson);
+
+            // ====================================================
+            // تعبئة الـ Select بالأسواق
+            // ====================================================
+            var select = $("#marketSelect");
+            $.each(allMarkets, function (i, m) {
+                select.append(
+                    $('<option>', {
+                        value: m.Id,
+                        text: m.Id + ' - ' + m.Name
+                    })
+                );
+            });
+
+            // ====================================================
+            // عند اختيار سوق من القائمة
+            // ====================================================
+            $("#marketSelect").on("change", function () {
+                var selectedId = $(this).val();
+                var selectedText = $(this).find("option:selected").text();
+
+                if (selectedId) {
+                    $("#MarketId").val(selectedId);
+                    $("#marketDescDisplay").html(
+                        '<i class="fa fa-check-circle text-success"></i> ' + selectedText
+                    );
+                    $("#barcodeInput").focus();
+                } else {
+                    $("#MarketId").val('');
+                    $("#marketDescDisplay").text('');
+                }
+            });
+
+            // ====================================================
+            // مسح الباركود وإرساله للـ Server
+            // ====================================================
+            $("#barcodeInput").on("keydown", function (e) {
+                if (e.keyCode !== 13) return;
+                e.preventDefault();
+
+                var barcode   = $(this).val().trim();
+                var marketId  = $("#MarketId").val();
+                var bookNo    = $("#BookNo_Manual").val().trim();
+                var bookDate  = $("#BookDate_Manual").val();
+                var enterDate = $("#EnterDate_Manual").val();
+
+                if (!marketId) {
+                    Swal.fire('تنبيه', 'يرجى اختيار السوق من القائمة أولاً', 'warning');
+                    $("#marketSelect").focus();
+                    return;
+                }
+                if (!bookNo) {
+                    Swal.fire('تنبيه', 'يرجى إدخال رقم الكتاب', 'warning');
+                    $("#BookNo_Manual").focus();
+                    return;
+                }
+                if (!barcode) {
+                    return;
+                }
+
+                $(this).prop('disabled', true);
+
+                $.post("/CharityCardQuery/ProcessBarcode", {
+                    barcode:   barcode,
+                    marketId:  marketId,
+                    enterDate: enterDate,
+                    bookNo:    bookNo,
+                    bookDate:  bookDate
+                })
+                .done(function (data) {
+                    $("#barcodeInput").prop('disabled', false).val('').focus();
+
+                    var rowNum = $("#scannedTable tbody tr").length + 1;
+                    var timeNow = new Date().toLocaleTimeString('ar-JO');
+
+                    if (data.success) {
+                        var row = `<tr class="table-success">
+                            <td>${rowNum}</td>
+                            <td><strong>${barcode}</strong></td>
+                            <td>${timeNow}</td>
+                            <td class="text-success">
+                                <i class="fa fa-check-circle"></i> تم الحفظ
+                            </td>
+                        </tr>`;
+                        $("#scannedTable tbody").prepend(row);
+
+                        Swal.mixin({
+                            toast: true,
+                            position: 'top-end',
+                            showConfirmButton: false,
+                            timer: 1500,
+                            timerProgressBar: true
+                        }).fire({ icon: 'success', title: 'تم الحفظ بنجاح' });
+
+                    } else {
+                        var errorRow = `<tr class="table-danger">
+                            <td>${rowNum}</td>
+                            <td><strong>${barcode}</strong></td>
+                            <td>${timeNow}</td>
+                            <td class="text-danger">
+                                <i class="fa fa-times-circle"></i> ${data.message}
+                            </td>
+                        </tr>`;
+                        $("#scannedTable tbody").prepend(errorRow);
+
+                        Swal.fire('خطأ', data.message, 'error');
+                    }
+                })
+                .fail(function () {
+                    $("#barcodeInput").prop('disabled', false).val('').focus();
+                    Swal.fire('خطأ', 'فشل الاتصال بالخادم، يرجى المحاولة مرة أخرى', 'error');
+                });
+            });
+
+        });
+    </script>
+}

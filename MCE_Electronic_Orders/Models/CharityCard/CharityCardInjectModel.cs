@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Models.CharityCard
 {
@@ -11,6 +12,25 @@ namespace MCE_Electronic_Orders.Models.CharityCard
         public string BookNo { get; set; }
         public string Message { get; set; }
         public bool IsSuccess { get; set; }
+
+        // InputCard properties
+        public int MarketId { get; set; }
+        public string MarketDesc { get; set; }
+        public List<ScannedCardItem> ScannedCards { get; set; } = new List<ScannedCardItem>();
+    }
+
+    public class ScannedCardItem
+    {
+        public int RecId { get; set; }
+        public string Serial { get; set; }
+        public decimal Amount { get; set; }
+        public string Company { get; set; }
+        public string ValidDate { get; set; }
+        public string Barcode { get; set; }
+        public int MarketId { get; set; }
+        public string EnterDate { get; set; }
+        public string BookNo { get; set; }
+        public string BookDate { get; set; }
     }
 
     public class AutoInjectMarketReportModel

@@ -697,79 +697,42 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     conn.Open();
 
-                    // Build query using same logic as ReceiptListXZ
-                    StringBuilder query = new StringBuilder(@"
-                        SELECT 
-                            R.*, 
-                            U.USR_NAME,
-                            B.Bra_Descr,
-                            SB.Bra_Descr AS Store_Name,
-                            R.XZ_SERIAL AS MySerial
-                        FROM ORION.IN_POSXZ R
-                        JOIN ORION.SYS_BRANCH B ON R.XZ_BranchNo = B.BRA_NUMBER AND B.Bra_Level = 1
-                        JOIN ORION.SYS_BRANCH SB ON R.XZ_StoreNo = SB.BRA_CODE
-                        LEFT JOIN ORION.Sys_Users U ON R.XZ_CASHEIR = U.USR_NUMBER
-                        WHERE R.XZ_DATE BETWEEN :startDate AND :endDate
-                    ");
-
-                    if (posNos != null && posNos.Count > 0)
+                    using (OracleCommand cmd = new OracleCommand("SP_GET_DETAILED_LIST", conn))
                     {
-                        query.Append($" AND R.XZ_POSNO IN ({string.Join(",", posNos)})");
-                    }
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                    if (cashierIds != null && cashierIds.Count > 0)
-                    {
-                        query.Append($" AND R.XZ_CASHEIR IN ({string.Join(",", cashierIds)})");
-                    }
+                        cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Value.Date;
+                        cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Value.Date;
 
-                    if (!string.IsNullOrEmpty(receiptNo1) && !string.IsNullOrEmpty(receiptNo2))
-                    {
-                        query.Append($" AND R.XZ_SERIAL BETWEEN {receiptNo1} AND {receiptNo2}");
-                    }
-                    else if (!string.IsNullOrEmpty(receiptNo1))
-                    {
-                        query.Append($" AND R.XZ_SERIAL = {receiptNo1}");
-                    }
+                        cmd.Parameters.Add("p_receipt_no1", OracleDbType.Varchar2).Value =
+                            !string.IsNullOrEmpty(receiptNo1) ? (object)receiptNo1 : DBNull.Value;
 
-                    if (!string.IsNullOrEmpty(reportType))
-                    {
-                        query.Append($" AND R.XZ_TYPE = '{reportType}'");
-                    }
+                        cmd.Parameters.Add("p_receipt_no2", OracleDbType.Varchar2).Value =
+                            !string.IsNullOrEmpty(receiptNo2) ? (object)receiptNo2 : DBNull.Value;
 
-                    query.Append(" ORDER BY R.XZ_SERIAL ASC");
+                        cmd.Parameters.Add("p_pos_nos", OracleDbType.Varchar2).Value =
+                            posNos != null && posNos.Count > 0 ? (object)string.Join(",", posNos) : DBNull.Value;
 
-                    using (OracleCommand cmd = new OracleCommand(query.ToString(), conn))
-                    {
-                        cmd.Parameters.Add("startDate", OracleDbType.Date).Value = startDate.Value.Date;
-                        cmd.Parameters.Add("endDate", OracleDbType.Date).Value = endDate.Value.Date;
+                        cmd.Parameters.Add("p_cashier_ids", OracleDbType.Varchar2).Value =
+                            cashierIds != null && cashierIds.Count > 0 ? (object)string.Join(",", cashierIds) : DBNull.Value;
+
+                        cmd.Parameters.Add("p_report_type", OracleDbType.Varchar2).Value =
+                            !string.IsNullOrEmpty(reportType) ? (object)reportType : DBNull.Value;
+
+                        OracleParameter cursorParam = cmd.Parameters.Add("p_main_cursor", OracleDbType.RefCursor);
+                        cursorParam.Direction = ParameterDirection.Output;
+
+                        OracleParameter discountParam = cmd.Parameters.Add("p_rf_discount", OracleDbType.Decimal);
+                        discountParam.Direction = ParameterDirection.Output;
 
                         using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
                         {
                             adapter.Fill(dt);
                         }
-                    }
 
-                    // Get Refund Discount (legacy logic)
-                    string discountFilter = $@"
-                        WHERE CURDATETIME BETWEEN 
-                            TO_DATE('{startDate.Value:dd/MM/yyyy} 00:00:00','dd/MM/yyyy HH24:mi:ss') 
-                            AND TO_DATE('{endDate.Value:dd/MM/yyyy} 23:59:59','dd/MM/yyyy HH24:mi:ss')";
-
-                    using (OracleCommand cmd = new OracleCommand(
-                        $"SELECT SUM(DECODE(RECEIPTTYPE, 2, NVL(DISCOUNTVALUE, 0))) FROM ORION.IN_POSRECEIPT {discountFilter}", conn))
-                    {
-                        var result = cmd.ExecuteScalar();
-                        rfDiscount = result != DBNull.Value ? Convert.ToDecimal(result) : 0;
-                    }
-
-                    // Check discount report type setting
-                    using (OracleCommand cmd = new OracleCommand("SELECT DISCOUNTREP_TYPE FROM ORION.SYS_SETTINGS", conn))
-                    {
-                        var discountRepType = cmd.ExecuteScalar();
-                        if (discountRepType == null || Convert.ToInt32(discountRepType) != 1)
-                        {
-                            rfDiscount = 0;
-                        }
+                        rfDiscount = discountParam.Value != null && discountParam.Value != DBNull.Value
+                            ? Convert.ToDecimal(discountParam.Value.ToString())
+                            : 0;
                     }
                 }
             }

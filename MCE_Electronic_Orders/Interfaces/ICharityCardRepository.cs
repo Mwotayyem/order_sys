@@ -30,6 +30,8 @@ namespace MCE_Electronic_Orders.Interfaces
         Task<int> ExecuteAutoInjectAsync(DateTime enterDate, string bookNo, DateTime bookDate, DateTime fromDate, DateTime toDate);
         Task<List<AutoInjectMarketReportModel>> GetAutoInjectMarketReportAsync(string monthYear, string bookNo);
         Task<List<AutoInjectCompanyReportModel>> GetAutoInjectCompanyReportAsync(string monthYear, string bookNo);
+        Task<(int status, string message)> ProcessManualInputCardAsync(string barcode, int marketId, DateTime enterDate, string bookNo, DateTime bookDate);
+        Task<(int status, string message, int insertedCount)> ProcessMultiWaysCardsAsync(int companyId, int marketId, DateTime enterDate, string bookNo, DateTime bookDate, int methodType, long? batchNo, long? minSerial, long? maxSerial);
     }
 
     // Small helper models for dropdowns if not in CharityCardViewModel

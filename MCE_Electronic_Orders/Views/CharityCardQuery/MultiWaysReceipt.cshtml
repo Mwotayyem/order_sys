@@ -1,0 +1,221 @@
+@model MCE_Electronic_Orders.Models.CharityCard.CharityCardInjectModel
+
+@{
+    ViewData["Title"] = "استلام الكوبونات بعدة طرق";
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-10 col-lg-12">
+        <div class="card shadow-lg border-0 rounded-lg mb-4">
+            <div class="card-header py-4 bg-gradient-primary text-white" style="background: linear-gradient(135deg, #4e73df 0%, #224ebe 100%);">
+                <h4 class="m-0 font-weight-bold text-center"><i class="fas fa-layer-group mr-2"></i> استلام الكوبونات بعدة طرق</h4>
+            </div>
+            <div class="card-body p-5">
+                <form id="multiWaysForm">
+                    <!-- General Settings -->
+                    <h5 class="text-primary border-bottom pb-2 mb-4">البيانات الأساسية</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="font-weight-bold text-dark">الشركة</label>
+                                @Html.DropDownList("CompanyId", (IEnumerable<SelectListItem>)ViewBag.Companies, "اختر الشركة", new { @class = "form-control custom-select", id = "CompanyId", required = "required" })
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="font-weight-bold text-dark">رقم السوق</label>
+                                <input type="number" id="MarketId" name="MarketId" class="form-control text-center font-weight-bold" placeholder="أدخل رقم السوق ثم اضغط Enter" required />
+                                <small id="marketDescDisplay" class="text-info font-weight-bold mt-1 d-block"></small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="font-weight-bold text-dark">تاريخ الإدخال</label>
+                                <input type="date" id="EnterDate" name="EnterDate" class="form-control text-center" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="font-weight-bold text-dark">رقم الكتاب</label>
+                                <input type="text" id="BookNo" name="BookNo" class="form-control text-center" required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="font-weight-bold text-dark">تاريخ الكتاب</label>
+                                <input type="date" id="BookDate" name="BookDate" class="form-control text-center" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Method Selection -->
+                    <h5 class="text-success border-bottom pb-2 mt-4 mb-4">طريقة الاستلام</h5>
+                    
+                    <div class="btn-group btn-group-toggle w-100 mb-4 shadow-sm" data-toggle="buttons">
+                        <label class="btn btn-outline-success active font-weight-bold p-3">
+                            <input type="radio" name="MethodType" id="methodBatch" value="1" autocomplete="off" checked> 
+                            <i class="fas fa-box pr-2"></i> الإدخال بواسطة رقم الدفعة
+                        </label>
+                        <label class="btn btn-outline-info font-weight-bold p-3">
+                            <input type="radio" name="MethodType" id="methodSerial" value="2" autocomplete="off"> 
+                            <i class="fas fa-barcode pr-2"></i> الإدخال بواسطة نطاق السيريال
+                        </label>
+                    </div>
+
+                    <!-- Batch Section -->
+                    <div id="batchSection" class="p-4 bg-light rounded border border-success method-section" style="transition: all 0.3s ease;">
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold text-success">رقم الدفعة (Batch No)</label>
+                            <input type="number" id="BatchNo" name="BatchNo" class="form-control form-control-lg text-center" placeholder="أدخل رقم الدفعة..." />
+                        </div>
+                    </div>
+
+                    <!-- Serial Range Section -->
+                    <div id="serialSection" class="p-4 bg-light rounded border border-info method-section" style="display:none; transition: all 0.3s ease;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="font-weight-bold text-info">السيريال من (Min Serial)</label>
+                                    <input type="number" id="MinSerial" name="MinSerial" class="form-control form-control-lg text-center" placeholder="من السيريال..." />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="font-weight-bold text-info">السيريال إلى (Max Serial)</label>
+                                    <input type="number" id="MaxSerial" name="MaxSerial" class="form-control form-control-lg text-center" placeholder="إلى السيريال..." />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 text-center">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm px-5 py-3 rounded-pill" id="btnSubmit">
+                            <i class="fas fa-save mr-2"></i> حـــفـــظ واعــتــمـــاد
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function() {
+            // Method Toggle
+            $('input[name="MethodType"]').change(function() {
+                $('.method-section').slideUp(300);
+                if ($(this).val() == '1') {
+                    $('#batchSection').slideDown(300);
+                } else {
+                    $('#serialSection').slideDown(300);
+                }
+            });
+
+            // Handle Market ID lookup
+            $("#MarketId").on("keydown blur", function(e) {
+                if (e.keyCode === 13 || e.type === "blur") { 
+                    e.preventDefault();
+                    var marketId = $(this).val();
+                    if (marketId) {
+                        $.get("/CharityCardQuery/GetMarketDescription", { marketId: marketId }, function(data) {
+                            if (data.success) {
+                                $("#marketDescDisplay").text(data.description).removeClass("text-danger").addClass("text-info");
+                            } else {
+                                $("#marketDescDisplay").text("⚠️ السوق غير موجود").removeClass("text-info").addClass("text-danger");
+                            }
+                        });
+                    }
+                }
+            });
+
+            // Prevent form submit on Enter in inputs
+            $(window).keydown(function(event){
+                if(event.keyCode == 13 && event.target.nodeName !== "BUTTON") {
+                  event.preventDefault();
+                  return false;
+                }
+            });
+
+            // Submit Form
+            $("#multiWaysForm").on("submit", function(e) {
+                e.preventDefault();
+
+                var methodType = $('input[name="MethodType"]:checked').val();
+                
+                // Form validation based on method
+                if (methodType == '1' && !$('#BatchNo').val()) {
+                    Swal.fire('تنبيه', 'الرجاء إدخال رقم الدفعة.', 'warning');
+                    return;
+                }
+                
+                if (methodType == '2' && (!$('#MinSerial').val() || !$('#MaxSerial').val())) {
+                    Swal.fire('تنبيه', 'الرجاء إدخال نطاق السيريال من وإلى.', 'warning');
+                    return;
+                }
+
+                if (!$('#CompanyId').val() || !$('#MarketId').val() || !$('#BookNo').val()) {
+                    Swal.fire('تنبيه', 'الرجاء إكمال كافة البيانات الأساسية.', 'warning');
+                    return;
+                }
+
+                // Show Loading
+                Swal.fire({
+                    title: 'جاري المعالجة...',
+                    html: 'يرجى الانتظار، يتم إدخال الكوبونات.',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                var formData = {
+                    companyId: $('#CompanyId').val(),
+                    marketId: $('#MarketId').val(),
+                    enterDate: $('#EnterDate').val(),
+                    bookNo: $('#BookNo').val(),
+                    bookDate: $('#BookDate').val(),
+                    methodType: methodType,
+                    batchNo: $('#BatchNo').val() || null,
+                    minSerial: $('#MinSerial').val() || null,
+                    maxSerial: $('#MaxSerial').val() || null
+                };
+
+                $.post("/CharityCardQuery/ProcessMultiWaysReceipt", formData, function(response) {
+                    if (response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'اكتملت العملية',
+                            text: response.message
+                        });
+                        // Clear Inputs if needed
+                        $('#BatchNo').val('');
+                        $('#MinSerial').val('');
+                        $('#MaxSerial').val('');
+                        $('#BookNo').val('');
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'خطأ',
+                            text: response.message
+                        });
+                    }
+                }).fail(function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'خطأ في الاتصال',
+                        text: 'حدث خطأ غير متوقع أثناء معالجة الطلب.'
+                    });
+                });
+            });
+        });
+    </script>
+}

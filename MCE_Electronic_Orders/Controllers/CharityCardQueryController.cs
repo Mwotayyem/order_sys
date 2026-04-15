@@ -292,7 +292,7 @@ namespace MCE_Electronic_Orders.Controllers
                     ViewBag.BookNo = firstItem.BookNo;
                     ViewBag.BookDate = firstItem.BookDate.ToString("dd/MM/yyyy");
                 }
-                
+
                 return PartialView("_PrintBookReport", result);
             }
             catch (Exception ex)
@@ -311,7 +311,7 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 var result = await _charityCardService.GetByDateMatchAsync(toDate);
-                
+
                 ViewBag.ReportDate = toDate.ToString("dd/MM/yyyy");
                 return PartialView("_ByDateReport", result);
             }
@@ -350,7 +350,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 5).Value = "العدد الوارد";
                             worksheet.Cell(1, 6).Value = "القيمة الواردة";
                             worksheet.Cell(1, 7).Value = "الفرق";
-                            foreach (var item in allCardsData) {
+                            foreach (var item in allCardsData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyId;
                                 worksheet.Cell(row, 2).Value = item.CompanyName;
                                 worksheet.Cell(row, 3).Value = item.CountOut;
@@ -373,7 +374,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 5).Value = "القيمة الصادرة";
                             worksheet.Cell(1, 6).Value = "العدد الوارد";
                             worksheet.Cell(1, 7).Value = "القيمة الواردة";
-                            foreach (var item in batchData) {
+                            foreach (var item in batchData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyId;
                                 worksheet.Cell(row, 2).Value = item.CompanyName;
                                 worksheet.Cell(row, 3).Value = item.BatchNo;
@@ -396,7 +398,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 5).Value = "القيمة الصادرة";
                             worksheet.Cell(1, 6).Value = "العدد الوارد";
                             worksheet.Cell(1, 7).Value = "القيمة الواردة";
-                            foreach (var item in batchAmtData) {
+                            foreach (var item in batchAmtData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyId;
                                 worksheet.Cell(row, 2).Value = item.CompanyName;
                                 worksheet.Cell(row, 3).Value = item.BatchNo;
@@ -417,7 +420,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 3).Value = "السيريال";
                             worksheet.Cell(1, 4).Value = "القيمة";
                             worksheet.Cell(1, 5).Value = "المبلغ المتبقي";
-                            foreach (var item in notInDtlData) {
+                            foreach (var item in notInDtlData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyName;
                                 worksheet.Cell(row, 2).Value = item.BatchNo;
                                 worksheet.Cell(row, 3).Value = item.Serial;
@@ -437,7 +441,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 4).Value = "القيمة";
                             worksheet.Cell(1, 5).Value = "إجمالي القيمة";
                             worksheet.Cell(1, 6).Value = "نوع الكوبون";
-                            foreach (var item in notInSumData) {
+                            foreach (var item in notInSumData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyName;
                                 worksheet.Cell(row, 2).Value = item.BatchNo;
                                 worksheet.Cell(row, 3).Value = item.Count;
@@ -457,7 +462,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 4).Value = "قيمة الصادر";
                             worksheet.Cell(1, 5).Value = "عدد الوارد";
                             worksheet.Cell(1, 6).Value = "قيمة الوارد";
-                            foreach (var item in sumBatchData) {
+                            foreach (var item in sumBatchData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyId;
                                 worksheet.Cell(row, 2).Value = item.CompanyName;
                                 worksheet.Cell(row, 3).Value = item.CountOut;
@@ -467,7 +473,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 row++;
                             }
                             break;
-                            
+
                         case "BetweenDates":
                             DateTime fromDate = DateTime.Parse(paramsDict["fromDate"]);
                             DateTime toDate2 = DateTime.Parse(paramsDict["toDate"]);
@@ -486,7 +492,7 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 9).Value = "قيمة الكوبون";
 
                             row = 2;
-                            foreach(var item in betData)
+                            foreach (var item in betData)
                             {
                                 worksheet.Cell(row, 1).Value = item.CompanyName;
                                 worksheet.Cell(row, 2).Value = item.BatchNo;
@@ -510,7 +516,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 2).Value = "رقم الحساب";
                             worksheet.Cell(1, 3).Value = "اسم السوق";
                             worksheet.Cell(1, 4).Value = "الإجمالي";
-                            foreach (var item in mBetData) {
+                            foreach (var item in mBetData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.MarketId;
                                 worksheet.Cell(row, 2).Value = item.AccountNo;
                                 worksheet.Cell(row, 3).Value = item.MarketName;
@@ -532,7 +539,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 6).Value = "اسم الشركة";
                             worksheet.Cell(1, 7).Value = "الباركود";
                             worksheet.Cell(1, 8).Value = "المبلغ";
-                            foreach (var item in salesData) {
+                            foreach (var item in salesData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.MarketName;
                                 worksheet.Cell(row, 2).Value = item.CashierName;
                                 worksheet.Cell(row, 3).Value = item.PosNo;
@@ -546,15 +554,16 @@ namespace MCE_Electronic_Orders.Controllers
                             break;
 
                         case "SalesNotArrivedSummary":
-                             DateTime fromDateSS = DateTime.Parse(paramsDict["fromDate"]);
-                             DateTime toDateSS = DateTime.Parse(paramsDict["toDate"]);
-                             int? marketIdSS = !string.IsNullOrEmpty(paramsDict["marketId"]) ? int.Parse(paramsDict["marketId"]) : (int?)null;
-                             var salesSumData = await _charityCardService.GetSalesNotArrivedSummaryAsync(fromDateSS, toDateSS, marketIdSS);
+                            DateTime fromDateSS = DateTime.Parse(paramsDict["fromDate"]);
+                            DateTime toDateSS = DateTime.Parse(paramsDict["toDate"]);
+                            int? marketIdSS = !string.IsNullOrEmpty(paramsDict["marketId"]) ? int.Parse(paramsDict["marketId"]) : (int?)null;
+                            var salesSumData = await _charityCardService.GetSalesNotArrivedSummaryAsync(fromDateSS, toDateSS, marketIdSS);
                             worksheet.Cell(1, 1).Value = "رقم الفرع";
                             worksheet.Cell(1, 2).Value = "اسم السوق";
                             worksheet.Cell(1, 3).Value = "العدد";
                             worksheet.Cell(1, 4).Value = "الإجمالي";
-                            foreach (var item in salesSumData) {
+                            foreach (var item in salesSumData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.BranchNo;
                                 worksheet.Cell(row, 2).Value = item.MarketName;
                                 worksheet.Cell(row, 3).Value = item.Count;
@@ -562,8 +571,8 @@ namespace MCE_Electronic_Orders.Controllers
                                 row++;
                             }
                             break;
-                            
-                         case "SearchByMarket":
+
+                        case "SearchByMarket":
                             int marketIdSch = int.Parse(paramsDict["marketId"]);
                             var searchData = await _charityCardService.GetSearchByMarketAsync(marketIdSch);
                             worksheet.Cell(1, 1).Value = "رقم السوق";
@@ -573,7 +582,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 5).Value = "تاريخ الإدخال";
                             worksheet.Cell(1, 6).Value = "العدد";
                             worksheet.Cell(1, 7).Value = "القيمة";
-                            foreach (var item in searchData) {
+                            foreach (var item in searchData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.MarketId;
                                 worksheet.Cell(row, 2).Value = item.MarketName;
                                 worksheet.Cell(row, 3).Value = item.BookNo;
@@ -585,7 +595,7 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                             break;
 
-                         case "PrintBook":
+                        case "PrintBook":
                             int marketIdPb = int.Parse(paramsDict["marketId"]);
                             string bookNoPb = paramsDict["bookNo"];
                             DateTime bookDatePb = DateTime.Parse(paramsDict["bookDate"]);
@@ -599,7 +609,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 6).Value = "قيمة الفئة";
                             worksheet.Cell(1, 7).Value = "العدد";
                             worksheet.Cell(1, 8).Value = "الإجمالي";
-                            foreach (var item in bookData) {
+                            foreach (var item in bookData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.MarketDesc;
                                 worksheet.Cell(row, 2).Value = item.BookNo;
                                 worksheet.Cell(row, 3).Value = item.BookDate.ToShortDateString();
@@ -613,8 +624,8 @@ namespace MCE_Electronic_Orders.Controllers
                             break;
 
                         case "ByDate":
-                             DateTime toDateBd = DateTime.Parse(paramsDict["toDate"]);
-                             var byDateData = await _charityCardService.GetByDateMatchAsync(toDateBd);
+                            DateTime toDateBd = DateTime.Parse(paramsDict["toDate"]);
+                            var byDateData = await _charityCardService.GetByDateMatchAsync(toDateBd);
                             worksheet.Cell(1, 1).Value = "رقم الشركة";
                             worksheet.Cell(1, 2).Value = "اسم الشركة";
                             worksheet.Cell(1, 3).Value = "رقم الدفعة";
@@ -622,7 +633,8 @@ namespace MCE_Electronic_Orders.Controllers
                             worksheet.Cell(1, 5).Value = "القيمة الصادرة";
                             worksheet.Cell(1, 6).Value = "العدد الوارد";
                             worksheet.Cell(1, 7).Value = "القيمة الواردة";
-                            foreach (var item in byDateData) {
+                            foreach (var item in byDateData)
+                            {
                                 worksheet.Cell(row, 1).Value = item.CompanyId;
                                 worksheet.Cell(row, 2).Value = item.CompanyName;
                                 worksheet.Cell(row, 3).Value = item.BatchNo;
@@ -633,7 +645,7 @@ namespace MCE_Electronic_Orders.Controllers
                                 row++;
                             }
                             break;
-                            
+
                     }
 
                     // تنسيق الجدول
@@ -643,7 +655,7 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         workbook.SaveAs(stream);
                         var content = stream.ToArray();
-                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 
+                        return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             $"CharityCardReport_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
                     }
                 }
@@ -666,6 +678,16 @@ namespace MCE_Electronic_Orders.Controllers
         {
             return View(new CharityCardInjectModel());
         }
+
+        /// <summary>
+        /// صفحة الإدخال اليدوي للبطاقات
+        /// </summary>
+        public async Task<IActionResult> ManualInput()
+        {
+            var markets = await _charityCardService.GetMarketsAsync();
+            ViewBag.Markets = markets;
+            return View(new CharityCardInjectModel());
+        }
         // coupons misery
         [HttpPost]
         public async Task<IActionResult> AutoInjectProcess(CharityCardInjectModel model)
@@ -676,7 +698,7 @@ namespace MCE_Electronic_Orders.Controllers
                     model.EnterDate, model.BookNo, model.BookDate, model.SearchFromDate, model.SearchToDate);
 
                 model.Message = $"تمت العملية بنجاح. عدد الكوبونات المدخلة: {rowCount}";
-                
+
                 model.IsSuccess = true;
             }
             catch (Exception ex)
@@ -701,7 +723,81 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(marketReport);
         }
-        #endregion
+        [HttpPost]
+        public async Task<IActionResult> ProcessBarcode(string barcode, int marketId, DateTime enterDate, string bookNo, DateTime bookDate)
+        {
+            try
+            {
+                var result = await _charityCardService.ProcessManualInputCardAsync(barcode, marketId, enterDate, bookNo, bookDate);
 
+                // If successful (status 0), return success + parsed data for the UI grid
+                if (result.status == 0)
+                {
+                    // Parsing is done in SP, but we return a success signal
+                    return Json(new { success = true, message = result.message });
+                }
+                else
+                {
+                    return Json(new { success = false, message = result.message });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "خطأ في الاتصال: " + ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetMarketDescription(int marketId)
+        {
+            try
+            {
+                var markets = await _charityCardService.GetMarketsAsync();
+                var market = markets.FirstOrDefault(m => m.Id == marketId);
+                return Json(new { success = market != null, description = market?.Name ?? "السوق غير موجود" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// صفحة استلام الكوبونات بعدة طرق
+        /// </summary>
+        public async Task<IActionResult> MultiWaysReceipt()
+        {
+            var companies = await _charityCardService.GetCompaniesAsync();
+            ViewBag.Companies = companies.Select(c => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.Name
+            }).ToList();
+
+            return View(new CharityCardInjectModel());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ProcessMultiWaysReceipt(int companyId, int marketId, DateTime enterDate, string bookNo, DateTime bookDate, int methodType, long? batchNo, long? minSerial, long? maxSerial)
+        {
+            try
+            {
+                var result = await _charityCardService.ProcessMultiWaysCardsAsync(companyId, marketId, enterDate, bookNo, bookDate, methodType, batchNo, minSerial, maxSerial);
+
+                if (result.status == 0)
+                {
+                    return Json(new { success = true, insertedCount = result.insertedCount, message = $"تم إدخال ({result.insertedCount}) كوبون بنجاح." });
+                }
+                else
+                {
+                    return Json(new { success = false, message = result.message });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "خطأ في الاتصال: " + ex.Message });
+            }
+        }
+        #endregion
     }
 }

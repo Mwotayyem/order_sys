@@ -65,5 +65,11 @@ namespace MCE_Electronic_Orders.Services
 
         public async Task<List<AutoInjectCompanyReportModel>> GetAutoInjectCompanyReportAsync(string monthYear, string bookNo)
             => await _repository.GetAutoInjectCompanyReportAsync(monthYear, bookNo);
+
+        public async Task<(int status, string message)> ProcessManualInputCardAsync(string barcode, int marketId, DateTime enterDate, string bookNo, DateTime bookDate)
+            => await _repository.ProcessManualInputCardAsync(barcode, marketId, enterDate, bookNo, bookDate);
+
+        public async Task<(int status, string message, int insertedCount)> ProcessMultiWaysCardsAsync(int companyId, int marketId, DateTime enterDate, string bookNo, DateTime bookDate, int methodType, long? batchNo, long? minSerial, long? maxSerial)
+            => await _repository.ProcessMultiWaysCardsAsync(companyId, marketId, enterDate, bookNo, bookDate, methodType, batchNo, minSerial, maxSerial);
     }
 }
