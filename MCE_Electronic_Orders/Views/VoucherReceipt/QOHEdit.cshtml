@@ -1,14 +1,14 @@
 @model MCE_Electronic_Orders.Models.QOH.QOHDetailsViewModel
 @{
     ViewData["Title"] = "تعديل الحصر";
-    var isReadOnly = Model.Master?.QohFlag == 8; // مرحّل نهائياً
+    var isReadOnly = Model.Master?.QohFlag == 8;
 }
 
 <div class="container-fluid mt-4">
     <div class="row">
         <div class="col-12">
             <div class="card shadow">
-                <div class="card-header bg-primary text-white">
+                <div class="card-header bg-primary text-white no-print">
                     <h4 class="mb-0">
                         <i class="fas fa-edit"></i>
                         تعديل الحصر رقم @Model.Master?.QohNo لسنة @Model.Master?.QohYear
@@ -17,7 +17,7 @@
                 <div class="card-body">
                     @if (TempData["ErrorMessage"] != null)
                     {
-                        <div class="alert alert-danger alert-dismissible fade show">
+                        <div class="alert alert-danger alert-dismissible fade show no-print">
                             <button type="button" class="close" data-dismiss="alert">&times;</button>
                             <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
                         </div>
@@ -25,117 +25,128 @@
 
                     @if (isReadOnly)
                     {
-                        <div class="alert alert-warning">
+                        <div class="alert alert-warning no-print">
                             <i class="fas fa-lock"></i>
                             <strong>تنبيه:</strong> تم ترحيل هذا الحصر إلى المديرية ولا يمكن التعديل عليه
                         </div>
                     }
 
-                    <!-- Master Info Card -->
-                    <div class="card mb-4 border-info">
-                        <div class="card-header bg-info text-white">
-                            <h5 class="mb-0"><i class="fas fa-info-circle"></i> معلومات الحصر</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-3">
-                                    <p><strong>رقم الحصر:</strong> @Model.Master?.QohNo</p>
-                                </div>
-                                <div class="col-md-3">
-                                    <p><strong>السنة:</strong> @Model.Master?.QohYear</p>
-                                </div>
-                                <div class="col-md-3">
-                                    <p><strong>نوع الحصر:</strong> @Model.Master?.QohTypeDesc</p>
-                                </div>
-                                <div class="col-md-3">
-                                    <p>
-                                        <strong>الحالة:</strong>
-                                        <span class="badge badge-@(Model.Master?.QohStatus == 1 ? "success" : "warning")">
-                                            @Model.Master?.QohStatusDesc
-                                        </span>
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p><strong>تاريخ الحصر:</strong> @Model.Master?.QohDate.ToString("dd/MM/yyyy")</p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p>
-                                        <strong>رمز الحالة:</strong>
-                                        <span class="badge badge-secondary">@Model.Master?.QohFlagDesc</span>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- منطقة الطباعة والتصدير تبدأ هنا -->
+                    <div id="printArea">
 
-                    <!-- Items Table -->
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover" id="qohItemsTable">
-                            <thead class="thead-dark">
-                                <tr>
-                                    <th class="text-center" style="width: 100px;">رقم الصنف</th>
-                                    <th class="text-center">اسم الصنف</th>
-                                    <th class="text-center" style="width: 120px;">الباركود</th>
-                                    <th class="text-center" style="width: 100px;">السعر</th>
-                                    <th class="text-center" style="width: 120px;">الكمية</th>
-                                    <th class="text-center" style="width: 80px;">عرض</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if (Model.Items != null && Model.Items.Any())
-                                {
-                                    foreach (var item in Model.Items)
+                        <!-- عنوان يظهر فقط عند الطباعة -->
+                        <div class="print-only text-center mb-3">
+                            <h4>تقرير الحصر رقم @Model.Master?.QohNo لسنة @Model.Master?.QohYear</h4>
+                            <hr />
+                        </div>
+
+                        <!-- Master Info Card -->
+                        <div class="card mb-4 border-info">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="mb-0"><i class="fas fa-info-circle"></i> معلومات الحصر</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <p><strong>رقم الحصر:</strong> @Model.Master?.QohNo</p>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <p><strong>السنة:</strong> @Model.Master?.QohYear</p>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <p><strong>نوع الحصر:</strong> @Model.Master?.QohTypeDesc</p>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <p>
+                                            <strong>الحالة:</strong>
+                                            <span class="badge badge-@(Model.Master?.QohStatus == 1 ? "success" : "warning")">
+                                                @Model.Master?.QohStatusDesc
+                                            </span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>تاريخ الحصر:</strong> @Model.Master?.QohDate.ToString("dd/MM/yyyy")</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p>
+                                            <strong>رمز الحالة:</strong>
+                                            <span class="badge badge-secondary">@Model.Master?.QohFlagDesc</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Items Table -->
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover" id="qohItemsTable">
+                                <thead class="thead-dark">
+                                    <tr>
+                                        <th class="text-center" style="width: 100px;">رقم الصنف</th>
+                                        <th class="text-center">اسم الصنف</th>
+                                        <th class="text-center" style="width: 120px;">الباركود</th>
+                                        <th class="text-center" style="width: 100px;">السعر</th>
+                                        <th class="text-center" style="width: 120px;">الكمية</th>
+                                        <th class="text-center" style="width: 80px;">عرض</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.Items != null && Model.Items.Any())
                                     {
-                                        <tr data-item-no="@item.QohItemNo">
-                                            <td class="text-center align-middle">@item.QohItemNo</td>
-                                            <td class="align-middle">@item.ItemName</td>
-                                            <td class="text-center align-middle">@item.QohItemBarcode</td>
-                                            <td class="text-center align-middle">@item.ItemCurrPrice.ToString("N2")</td>
-                                            <td class="text-center align-middle">
-                                                <input type="number"
-                                                       class="form-control form-control-sm qty-input"
-                                                       value="@item.QohItemQty"
-                                                       min="0"
-                                                       step="0.01"
-                                                       data-item-no="@item.QohItemNo"
-                                                       @(isReadOnly ? "readonly" : "") />
-                                            </td>
-                                            <td class="text-center align-middle">
-                                                <span class="badge badge-light qoh-offer-badge">
-                                                    @(item.QohIsOffer == 1 ? "نعم" : "لا")
-                                                </span>
+                                        foreach (var item in Model.Items)
+                                        {
+                                            <tr data-item-no="@item.QohItemNo">
+                                                <td class="text-center align-middle">@item.QohItemNo</td>
+                                                <td class="align-middle">@item.ItemName</td>
+                                                <td class="text-center align-middle">@item.QohItemBarcode</td>
+                                                <td class="text-center align-middle">@item.ItemCurrPrice.ToString("N2")</td>
+                                                <td class="text-center align-middle">
+                                                    <input type="number"
+                                                           class="form-control form-control-sm qty-input"
+                                                           value="@item.QohItemQty"
+                                                           min="0"
+                                                           step="0.01"
+                                                           data-item-no="@item.QohItemNo"
+                                                           @(isReadOnly ? "readonly" : "") />
+                                                </td>
+                                                <td class="text-center align-middle">
+                                                    <span class="badge badge-light qoh-offer-badge">
+                                                        @(item.QohIsOffer == 1 ? "نعم" : "لا")
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">
+                                                <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                                                لا توجد أصناف لهذا الحصر
                                             </td>
                                         </tr>
                                     }
-                                }
-                                else
-                                {
+                                </tbody>
+                                <tfoot class="bg-light">
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted">
-                                            <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
-                                            لا توجد أصناف لهذا الحصر
-                                        </td>
+                                        <th colspan="4" class="text-center align-middle">المجموع الكلي:</th>
+                                        <th class="text-center align-middle">
+                                            <span id="totalQty" class="badge badge-primary badge-lg total-qty-badge">
+                                                @Model.Items?.Sum(i => i.QohItemQty ?? 0).ToString("N2")
+                                            </span>
+                                        </th>
+                                        <th></th>
                                     </tr>
-                                }
-                            </tbody>
-                            <tfoot class="bg-light">
-                                <tr>
-                                    <th colspan="4" class="text-center align-middle">المجموع الكلي:</th>
-                                    <th class="text-center align-middle">
-                                        <span id="totalQty" class="badge badge-primary badge-lg total-qty-badge">
-                                            @Model.Items?.Sum(i => i.QohItemQty ?? 0).ToString("N2")
-                                        </span>
-                                    </th>
-                                    <th></th>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                                </tfoot>
+                            </table>
+                        </div>
 
+                    </div>
+                    <!-- نهاية منطقة الطباعة -->
                     <!-- Action Buttons -->
-                    <div class="mt-4">
+                    <div class="mt-4 no-print">
                         <div class="row">
                             <div class="col-md-6">
                                 <a asp-action="QOHMasterIndex" class="btn btn-secondary">
@@ -155,12 +166,13 @@
                                 <button type="button" class="btn btn-warning" id="btnExport">
                                     <i class="fas fa-file-excel"></i> تصدير Excel
                                 </button>
-                                <button type="button" class="btn btn-info" onclick="window.print()">
+                                <button type="button" class="btn btn-info" id="btnPrint">
                                     <i class="fas fa-print"></i> طباعة
                                 </button>
                             </div>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -170,27 +182,103 @@
 @section Scripts {
     <script src="~/js/xlsx.full.min.js"></script>
     <script>
-        $(document).ready(function() {
-            // Update total when quantity changes
-            $('.qty-input').on('input', function() {
+        $(document).ready(function () {
+
+            // تحديث المجموع عند تغيير الكمية
+            $('.qty-input').on('input', function () {
                 updateTotal();
             });
 
-            // Save button
-            $('#btnSave').click(function() {
+            // زر الحفظ
+            $('#btnSave').click(function () {
                 saveItems();
             });
 
-            // Transfer button
-            $('#btnTransfer').click(function() {
+            // زر الترحيل
+            $('#btnTransfer').click(function () {
                 if (confirm('هل أنت متأكد من ترحيل الحصر؟')) {
                     transferQOH();
                 }
             });
 
+            // زر الطباعة
+            $('#btnPrint').click(function () {
+                window.print();
+            });
+
+            // زر التصدير - يصدر معلومات الحصر + الجدول
+            $('#btnExport').click(function () {
+                var wb = XLSX.utils.book_new();
+                var ws_data = [];
+
+                // ===== معلومات الحصر =====
+                ws_data.push(['تقرير الحصر']);
+                ws_data.push([]);
+                ws_data.push(['رقم الحصر:', '@Model.Master?.QohNo', 'السنة:', '@Model.Master?.QohYear']);
+                ws_data.push(['نوع الحصر:', '@Model.Master?.QohTypeDesc', 'الحالة:', '@Model.Master?.QohStatusDesc']);
+                ws_data.push(['تاريخ الحصر:', '@Model.Master?.QohDate.ToString("dd/MM/yyyy")', 'رمز الحالة:', '@Model.Master?.QohFlagDesc']);
+                ws_data.push([]); // صف فارغ فاصل
+
+                // ===== Headers الجدول =====
+                var headers = [];
+                document.querySelectorAll('#qohItemsTable thead th').forEach(function (th) {
+                    headers.push(th.innerText.trim());
+                });
+                ws_data.push(headers);
+
+                // ===== بيانات الصفوف =====
+                var totalQty = 0;
+                document.querySelectorAll('#qohItemsTable tbody tr').forEach(function (tr) {
+                    var row = [];
+                    var cells = tr.querySelectorAll('td');
+
+                    if (cells.length === 0) return;
+
+                    cells.forEach(function (td, index) {
+                        if (index === 4) { // عمود الكمية
+                            var input = td.querySelector('input');
+                            var qty = input ? (parseFloat(input.value) || 0) : 0;
+                            row.push(qty);
+                            totalQty += qty;
+                        } else {
+                            var text = td.innerText.trim();
+                            var num = parseFloat(text.replace(/,/g, ''));
+                            if (!isNaN(num) && text.match(/^[0-9,.-]+$/)) {
+                                row.push(num);
+                            } else {
+                                row.push(text);
+                            }
+                        }
+                    });
+
+                    ws_data.push(row);
+                });
+
+                // ===== صف المجموع =====
+                ws_data.push(['', '', '', 'المجموع الكلي:', totalQty.toFixed(2), '']);
+
+                // ===== إنشاء الملف =====
+                var ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+                // تنسيق عرض الأعمدة
+                ws['!cols'] = [
+                    { wch: 12 },
+                    { wch: 30 },
+                    { wch: 15 },
+                    { wch: 12 },
+                    { wch: 12 },
+                    { wch: 8 }
+                ];
+
+                XLSX.utils.book_append_sheet(wb, ws, 'الحصر');
+                XLSX.writeFile(wb, 'حصر_@(Model.Master.QohNo)_@(Model.Master.QohYear).xlsx');
+            });
+
+            // ===== الدوال =====
+
             function updateTotal() {
                 let total = 0;
-                $('.qty-input').each(function() {
+                $('.qty-input').each(function () {
                     const val = parseFloat($(this).val()) || 0;
                     total += val;
                 });
@@ -199,29 +287,30 @@
 
             function saveItems() {
                 const items = [];
-                $('.qty-input').each(function() {
-                    const itemNo = $(this).data('item-no');
-                    const qty = parseFloat($(this).val()) || 0;
+                let hasError = false;
 
+                $('.qty-input').each(function () {
+                    const qty = parseFloat($(this).val()) || 0;
                     if (qty < 0) {
                         alert('الكمية يجب أن تكون أكبر من أو تساوي صفر');
+                        hasError = true;
                         return false;
                     }
-
                     items.push({
                         QohNo: @Model.Master.QohNo,
                         Year: @Model.Master.QohYear,
-                        ItemNo: itemNo,
+                        ItemNo: $(this).data('item-no'),
                         Quantity: qty
                     });
                 });
+
+                if (hasError) return;
 
                 if (items.length === 0) {
                     alert('لا توجد بيانات للحفظ');
                     return;
                 }
 
-                // Show loading
                 const btn = $('#btnSave');
                 const originalHtml = btn.html();
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...');
@@ -231,7 +320,7 @@
                     type: 'POST',
                     contentType: 'application/json',
                     data: JSON.stringify(items),
-                    success: function(response) {
+                    success: function (response) {
                         btn.prop('disabled', false).html(originalHtml);
                         if (response.success) {
                             alert(response.message);
@@ -240,7 +329,7 @@
                             alert('خطأ: ' + response.message);
                         }
                     },
-                    error: function(xhr, status, error) {
+                    error: function (xhr, status, error) {
                         btn.prop('disabled', false).html(originalHtml);
                         alert('حدث خطأ في الاتصال: ' + error);
                     }
@@ -248,7 +337,6 @@
             }
 
             function transferQOH() {
-                // Show loading
                 const btn = $('#btnTransfer');
                 const originalHtml = btn.html();
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري الترحيل...');
@@ -260,86 +348,21 @@
                         qohNo: @Model.Master.QohNo,
                         year: @Model.Master.QohYear
                     },
-                    success: function(response) {
+                    success: function (response) {
                         btn.prop('disabled', false).html(originalHtml);
                         if (response.success) {
                             alert(response.message);
-                            location.reload(); // Reload to show updated status (ReadOnly)
+                            location.reload();
                         } else {
                             alert('خطأ: ' + response.message);
                         }
                     },
-                    error: function(xhr, status, error) {
+                    error: function (xhr, status, error) {
                         btn.prop('disabled', false).html(originalHtml);
                         alert('حدث خطأ في الاتصال: ' + error);
                     }
                 });
             }
-
-            // Export to Excel
-            $('#btnExport').click(function() {
-                var table = document.getElementById('qohItemsTable');
-                if (!table) {
-                    alert('لا توجد بيانات للتصدير');
-                    return;
-                }
-
-                var wb = XLSX.utils.book_new();
-                var ws_data = [];
-
-                // إضافة معلومات الحصر
-                ws_data.push(['تقرير الحصر - رقم @Model.Master.QohNo لسنة @Model.Master.QohYear']);
-                ws_data.push(['نوع الحصر:', '@Model.Master.QohTypeDesc']);
-                ws_data.push(['تاريخ الحصر:', '@Model.Master.QohDate.ToString("dd/MM/yyyy")']);
-                ws_data.push(['الحالة:', '@Model.Master.QohFlagDesc']);
-                ws_data.push([]); // صف فارغ
-
-                // إضافة Headers
-                var headers = [];
-                table.querySelectorAll('thead th').forEach(function(th) {
-                    headers.push(th.innerText.trim());
-                });
-                ws_data.push(headers);
-
-                // إضافة البيانات
-                var totalQty = 0;
-                table.querySelectorAll('tbody tr').forEach(function(tr) {
-                    var row = [];
-                    tr.querySelectorAll('td').forEach(function(td, index) {
-                        var text = td.innerText.trim();
-
-                        // عمود الكمية (index 4)
-                        if (index === 4) {
-                            var input = td.querySelector('input');
-                            if (input) {
-                                var qty = parseFloat(input.value) || 0;
-                                row.push(qty);
-                                totalQty += qty;
-                            } else {
-                                row.push(text);
-                            }
-                        }
-                        // الأعمدة الأخرى
-                        else {
-                            var num = parseFloat(text.replace(/,/g, ''));
-                            if (!isNaN(num) && text.match(/^[0-9,.-]+$/)) {
-                                row.push(num);
-                            } else {
-                                row.push(text);
-                            }
-                        }
-                    });
-                    ws_data.push(row);
-                });
-
-                // صف المجموع
-                ws_data.push(['', '', '', '', totalQty.toFixed(2), '']);
-
-                // إنشاء الملف
-                var ws = XLSX.utils.aoa_to_sheet(ws_data);
-                XLSX.utils.book_append_sheet(wb, ws, 'الحصر');
-                XLSX.writeFile(wb, 'حصر_@(Model.Master.QohNo)_@(Model.Master.QohYear).xlsx');
-            });
         });
     </script>
 }
@@ -366,29 +389,87 @@
         vertical-align: middle !important;
     }
 
-   media print {
-        .btn, .card-header, .alert
-
-    {
-        display: none !important;
+    /* يظهر فقط عند الطباعة */
+    .print-only {
+        display: none;
     }
 
-    .card {
-        border: none !important;
-        box-shadow: none !important;
-    }
+    /* ===== CSS الطباعة ===== */
+    @@media print {
+        /* إخفاء كل شيء */
+        body * {
+            visibility: hidden;
+        }
+        /* إظهار منطقة الطباعة فقط */
+        #printArea,
+        #printArea * {
+            visibility: visible;
+        }
 
-    .qty-input {
-        border: none;
-        background: transparent;
-    }
+        #printArea {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+        }
+        /* إظهار عنوان الطباعة */
+        .print-only {
+            display: block !important;
+        }
+        /* إخفاء عناصر UI */
+        .no-print {
+            display: none !important;
+        }
+        /* تنسيق حقل الكمية */
+        .qty-input {
+            border: none !important;
+            background: transparent !important;
+            font-weight: bold;
+            text-align: center;
+            -webkit-appearance: none;
+            pointer-events: none;
+        }
+        /* تنسيق الـ badges */
+        .total-qty-badge,
+        .qoh-offer-badge,
+        .badge {
+            color: #000 !important;
+            background-color: transparent !important;
+            border: none !important;
+            font-size: inherit !important;
+        }
+        /* تنسيق card header عند الطباعة */
+        .card-header {
+            background-color: #f8f9fa !important;
+            color: #000 !important;
+            border-bottom: 2px solid #000 !important;
+        }
 
-    .qoh-status-badge,
-    .total-qty-badge,
-    .qoh-offer-badge {
-        color: #000 !important;
-        background-color: transparent !important;
-    }
+        .card {
+            border: 1px solid #000 !important;
+            box-shadow: none !important;
+        }
+        /* حجم الخط */
+        body {
+            font-size: 12px;
+        }
+        /* الجدول */
+        .table {
+            width: 100% !important;
+        }
 
+            .table th,
+            .table td {
+                border: 1px solid #000 !important;
+                padding: 5px !important;
+            }
+
+        .thead-dark th {
+            background-color: #343a40 !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
     }
 </style>

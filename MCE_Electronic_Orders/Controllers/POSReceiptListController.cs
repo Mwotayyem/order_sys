@@ -18,7 +18,7 @@ namespace MCE_Electronic_Orders.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly UserManager<AppUser> _userManager;
-        
+
         // This will hold the dynamically resolved connection string
         private string _dynamicConnOrion;
         // This holds the Commdiv connection to look up Markets
@@ -28,7 +28,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             _configuration = configuration;
             _userManager = userManager;
-            
+
             // Initial default, will be overridden dynamically
             _dynamicConnOrion = _configuration.GetConnectionString("DefaultConnection1");
             _connCommdiv = _configuration.GetConnectionString("DefaultConnection");
@@ -95,11 +95,73 @@ namespace MCE_Electronic_Orders.Controllers
             return $"Data Source=(DESCRIPTION=(ADDRESS_LIST=(ADDRESS=(PROTOCOL=TCP)(HOST={ipAddress})(PORT=1521)))(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=orcl)));Persist Security Info=True;User Id=orion;Password=orion;";
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            await SetupDynamicConnectionAsync();
+
             ViewBag.StartDate = DateTime.Now;
             ViewBag.EndDate = DateTime.Now;
+
+            ViewBag.POSList = GetPOSListFromReceipt();
+            ViewBag.Cashiers = GetCashiersFromReceipt();
+
             return View(new DataTable());
+        }
+
+        private List<SelectListItem> GetPOSListFromReceipt()
+        {
+            List<SelectListItem> list = new List<SelectListItem>();
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    using (var cmd = new OracleCommand("SELECT DISTINCT POSNO FROM ORION.IN_POSRECEIPT WHERE POSNO IS NOT NULL ORDER BY POSNO", conn))
+                    {
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                list.Add(new SelectListItem
+                                {
+                                    Value = reader["POSNO"].ToString(),
+                                    Text = reader["POSNO"].ToString()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        private List<SelectListItem> GetCashiersFromReceipt()
+        {
+            List<SelectListItem> list = new List<SelectListItem>();
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    using (var cmd = new OracleCommand("SELECT DISTINCT CASHIERNAME FROM ORION.IN_POSRECEIPT WHERE CASHIERNAME IS NOT NULL ORDER BY CASHIERNAME", conn))
+                    {
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                list.Add(new SelectListItem
+                                {
+                                    Value = reader["CASHIERNAME"].ToString(),
+                                    Text = reader["CASHIERNAME"].ToString()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return list;
         }
 
         [HttpPost]
@@ -110,6 +172,7 @@ namespace MCE_Electronic_Orders.Controllers
             string itemCode, string barcode,
             bool checkNew, bool checkUpdate, bool checkCancel,
             List<int> receiptTypes, List<int> posNos, List<string> storeNos,
+            List<string> cashierNames,
             bool hasVisa, bool hasCoupon, bool hasDiscount,
             bool custNormal, bool custTalbat, bool custDept,
             bool typeSale, bool typeReturn)
@@ -121,9 +184,11 @@ namespace MCE_Electronic_Orders.Controllers
 
             ViewBag.StartDate = startDate;
             ViewBag.EndDate = endDate;
+            ViewBag.POSList = GetPOSListFromReceipt();
+            ViewBag.Cashiers = GetCashiersFromReceipt();
 
             DataTable dt = new DataTable();
-            
+
             try
             {
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
@@ -135,6 +200,7 @@ namespace MCE_Electronic_Orders.Controllers
                             TO_CHAR(R.CURDATETIME, 'HH24:MI:SS') AS RECEIPT_TIME, 
                             R.RECEIPTno, 
                             R.POSNO, 
+                            R.CASHIERNAME,
                             R.NETVALUE, 
                             R.POS_STATUS, 
                             CASE R.POS_STATUS 
@@ -167,6 +233,17 @@ namespace MCE_Electronic_Orders.Controllers
                         query.Append($" AND (R.NETVALUE BETWEEN {netValue1} AND {netValue2})");
                     }
 
+                    if (posNos != null && posNos.Count > 0)
+                    {
+                        query.Append($" AND R.POSNO IN ({string.Join(",", posNos)})");
+                    }
+
+                    if (cashierNames != null && cashierNames.Count > 0)
+                    {
+                        var formattedCashiers = cashierNames.Select(c => $"'{c.Replace("'", "''")}'");
+                        query.Append($" AND R.CASHIERNAME IN ({string.Join(",", formattedCashiers)})");
+                    }
+
                     // Item/Barcode Filter (Subquery)
                     if (!string.IsNullOrEmpty(itemCode) || !string.IsNullOrEmpty(barcode))
                     {
@@ -174,13 +251,13 @@ namespace MCE_Electronic_Orders.Controllers
                             SELECT D.CURYear, D.BranchNo, D.POSNO, D.RECEIPTno 
                             FROM ORION.IN_POSRECEIPTDTL D 
                             WHERE D.CURYear=R.CURYear AND D.BranchNo=R.BranchNo AND D.POSNO=R.POSNO AND D.RECEIPTno=R.RECEIPTno");
-                        
+
                         if (!string.IsNullOrEmpty(itemCode))
                             query.Append($" AND D.itemno = '{itemCode}'");
-                        
+
                         if (!string.IsNullOrEmpty(barcode))
                             query.Append($" AND D.BarCode = '{barcode}'");
-                            
+
                         query.Append(")");
                     }
 
@@ -208,14 +285,14 @@ namespace MCE_Electronic_Orders.Controllers
 
                     if (custTypes.Count > 0)
                     {
-                         query.Append($" AND R.CUSTTYPE IN ({string.Join(",", custTypes)})");
+                        query.Append($" AND R.CUSTTYPE IN ({string.Join(",", custTypes)})");
                     }
 
                     // Receipt Type (Sale/Return)
                     List<int> rTypes = new List<int>();
                     if (typeSale) rTypes.Add(1);
                     if (typeReturn) rTypes.Add(2);
-                    
+
                     if (rTypes.Count > 0)
                     {
                         query.Append($" AND R.RECEIPTTYPE IN ({string.Join(",", rTypes)})");
@@ -275,7 +352,7 @@ namespace MCE_Electronic_Orders.Controllers
                         LEFT JOIN ORION.IN_ITEMS I ON D.itemno = I.ITM_CODE
                         WHERE D.BranchNo=:br AND D.CURYear=:yr AND D.POSNO=:pos AND D.RECEIPTno=:rcp
                         ORDER BY D.itemno";
-                        
+
                     using (OracleCommand cmd = new OracleCommand(dtlSql, conn))
                     {
                         cmd.Parameters.Add("br", branchNo);
@@ -513,14 +590,20 @@ namespace MCE_Electronic_Orders.Controllers
         private List<SelectListItem> GetPOSList()
         {
             List<SelectListItem> list = new List<SelectListItem>();
-            try {
+            try
+            {
                 // Warning: GetPOSList is synchronous, so it uses _dynamicConnOrion assuming SetupDynamicConnectionAsync was called by the ACTION before this.
-                using (var conn = new OracleConnection(_dynamicConnOrion)) {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
                     conn.Open();
-                    using (var cmd = new OracleCommand("SELECT POS_No FROM ORION.IN_POS ORDER BY POS_No", conn)) {
-                        using (var reader = cmd.ExecuteReader()) {
-                            while (reader.Read()) {
-                                list.Add(new SelectListItem {
+                    using (var cmd = new OracleCommand("SELECT POS_No FROM ORION.IN_POS ORDER BY POS_No", conn))
+                    {
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                list.Add(new SelectListItem
+                                {
                                     Value = reader["POS_No"].ToString(),
                                     Text = reader["POS_No"].ToString()
                                 });
@@ -528,23 +611,30 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
-            } catch { }
+            }
+            catch { }
             return list;
         }
 
         private List<SelectListItem> GetCashiers()
         {
             List<SelectListItem> list = new List<SelectListItem>();
-             try {
-                using (var conn = new OracleConnection(_dynamicConnOrion)) {
+            try
+            {
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
                     conn.Open();
                     // Query distinct cashiers directly from Users table that have activity in POSXZ or generally all users
                     // Legacy code used MyDll.GetUsers() which implies all users.
                     // But to be helpful, let's only show users who ARE cashiers.
-                    using (var cmd = new OracleCommand("SELECT USR_NUMBER, USR_NAME FROM ORION.Sys_Users WHERE USR_NUMBER IN (SELECT DISTINCT XZ_CASHEIR FROM ORION.IN_POSXZ) ORDER BY USR_NAME", conn)) {
-                         using (var reader = cmd.ExecuteReader()) {
-                            while (reader.Read()) {
-                                list.Add(new SelectListItem {
+                    using (var cmd = new OracleCommand("SELECT USR_NUMBER, USR_NAME FROM ORION.Sys_Users WHERE USR_NUMBER IN (SELECT DISTINCT XZ_CASHEIR FROM ORION.IN_POSXZ) ORDER BY USR_NAME", conn))
+                    {
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                list.Add(new SelectListItem
+                                {
                                     Value = reader["USR_NUMBER"].ToString(),
                                     Text = reader["USR_NAME"].ToString()
                                 });
@@ -552,7 +642,8 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
-            } catch { }
+            }
+            catch { }
             return list;
         }
         public async Task<IActionResult> PrintXZ(int branchNo, int year, int serial)
@@ -801,15 +892,15 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
                 }
-                
+
                 // Calculate "CashDifference" and "Different" columns if needed logic exists
                 if (!dt.Columns.Contains("CashDifference")) dt.Columns.Add("CashDifference", typeof(decimal));
-                
-                foreach(DataRow row in dt.Rows)
+
+                foreach (DataRow row in dt.Rows)
                 {
                     decimal deposit = row["XZ_DEPOSIT"] != DBNull.Value ? Convert.ToDecimal(row["XZ_DEPOSIT"]) : 0;
                     decimal inCashInfo = row["XZ_INCASHSALES"] != DBNull.Value ? Convert.ToDecimal(row["XZ_INCASHSALES"]) : 0; // Legacy logic usually compares deposit vs system cash
-                    
+
                     // Legacy "Different" column is usually 0 in query but might be calculated
                     // Assuming basic difference for display
                     row["CashDifference"] = deposit - inCashInfo;
@@ -828,15 +919,15 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> PostXZ()
         {
             await SetupDynamicConnectionAsync();
-            
+
             int postedCount = 0;
             string lastError = "";
 
             // استخراج القيم المختارة يدوياً من النموذج
             if (!Request.HasFormContentType)
             {
-                 TempData["Message"] = "❌ لم يتم إرسال نموذج بيانات صحيح";
-                 return RedirectToAction("XZClosePost");
+                TempData["Message"] = "❌ لم يتم إرسال نموذج بيانات صحيح";
+                return RedirectToAction("XZClosePost");
             }
 
             var form = Request.Form;
@@ -844,8 +935,8 @@ namespace MCE_Electronic_Orders.Controllers
 
             if (selectedXZ == null || !selectedXZ.Any())
             {
-                  TempData["Message"] = "⚠️ لم يتم اختيار أي تقرير للترحيل";
-                  return RedirectToAction("XZClosePost");
+                TempData["Message"] = "⚠️ لم يتم اختيار أي تقرير للترحيل";
+                return RedirectToAction("XZClosePost");
             }
 
             try
@@ -892,7 +983,7 @@ namespace MCE_Electronic_Orders.Controllers
                         }
 
                         // 1. Fetch full XZ record from Source (Now it has updated values)
-                         string fetchSql = "SELECT * FROM ORION.IN_POSXZ WHERE XZ_BranchNo=:br AND XZ_YEAR=:yr AND XZ_SERIAL=:ser";
+                        string fetchSql = "SELECT * FROM ORION.IN_POSXZ WHERE XZ_BranchNo=:br AND XZ_YEAR=:yr AND XZ_SERIAL=:ser";
                         DataTable xzData = new DataTable();
                         using (var cmd = new OracleCommand(fetchSql, srcConn))
                         {
@@ -905,7 +996,7 @@ namespace MCE_Electronic_Orders.Controllers
                         if (xzData.Rows.Count > 0)
                         {
                             DataRow row = xzData.Rows[0];
-                            
+
                             // 2. Insert into Destination (ORION.IN_POSXZ - Correct Table per User)
                             string insertSql = @"
                                 INSERT INTO ORION.IN_POSXZ (
@@ -919,16 +1010,16 @@ namespace MCE_Electronic_Orders.Controllers
                                     :p14, :p15, :p16, :p17, :p18, 
                                     :p19, :p20, :p21, :p22
                                 )";
-                            
+
                             using (var cmd = new OracleCommand(insertSql, destConn))
                             {
                                 cmd.Parameters.Add("p1", row["XZ_BRANCHNO"]);
                                 cmd.Parameters.Add("p2", row["XZ_POSNO"]);
                                 cmd.Parameters.Add("p3", row["XZ_YEAR"]);
                                 cmd.Parameters.Add("p4", row["XZ_SERIAL"]);
-                                cmd.Parameters.Add("p5", row["XZ_DATE"]); 
-                                cmd.Parameters.Add("p6", row["XZ_FROMTIME"]); 
-                                cmd.Parameters.Add("p7", row["XZ_TOTIME"]); 
+                                cmd.Parameters.Add("p5", row["XZ_DATE"]);
+                                cmd.Parameters.Add("p6", row["XZ_FROMTIME"]);
+                                cmd.Parameters.Add("p7", row["XZ_TOTIME"]);
                                 cmd.Parameters.Add("p8", row["XZ_CASHEIR"]);
                                 cmd.Parameters.Add("p9", row["XZ_SalesAmount"]);
                                 cmd.Parameters.Add("p10", row["XZ_ReturnAmount"]);
@@ -944,8 +1035,8 @@ namespace MCE_Electronic_Orders.Controllers
                                 cmd.Parameters.Add("p20", row["XZ_ReturnCount"]);
                                 cmd.Parameters.Add("p21", row["XZ_CreatedDate"]); // Date
                                 cmd.Parameters.Add("p22", row["XZ_TYPE"]);
-                                
-                                try { cmd.ExecuteNonQuery(); } catch {} 
+
+                                try { cmd.ExecuteNonQuery(); } catch { }
                             }
 
                             // 3. Update Source as Posted
@@ -957,12 +1048,12 @@ namespace MCE_Electronic_Orders.Controllers
                                 cmd.Parameters.Add("ser", serial);
                                 cmd.ExecuteNonQuery();
                             }
-                            
+
                             postedCount++;
                         }
                     }
                 }
-                
+
                 TempData["Message"] = $"✅ تم إغلاق الصناديق وترحيلها بنجاح. عدد السجلات: {postedCount}";
             }
             catch (Exception ex)

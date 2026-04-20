@@ -818,7 +818,7 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
                 case "F1":
                     return "012";
             }
-            return "014"; // القيمة الافتراضية
+            return "007"; // القيمة الافتراضية
         }
         private string ApplyBranchDecode(string value)
         {
@@ -3093,24 +3093,13 @@ WHERE QOH_NO = :QohNo
 
                 string branchId = currentUser.BRANCHID;
 
-                // جلب IP السوق وبناء الاتصال الديناميكي
-                string marketIp = GetMarketIpAddress(branchId);
-                if (!string.IsNullOrEmpty(marketIp))
-                {
-                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
-                }
-                else
-                {
-                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
-                }
-
-                // الاستعلام من MARKETSPOS.VOCHERPRICE (مطابق لـ VB.NET)
+                // الاستعلام من MARKETSPOS.VOCHERPRICE باستخدام COMMDIV
                 string sql = @"SELECT * FROM MARKETSPOS.VOCHERPRICE 
                            WHERE ITEM_BAR LIKE '%' || :barcode || '%'";
 
                 DataTable dt = new DataTable();
 
-                using (var conn = new OracleConnection(_dynamicConnOrion))
+                using (var conn = new OracleConnection(_connCommdiv))
                 {
                     await conn.OpenAsync();
                     using (var cmd = new OracleCommand(sql, conn))
@@ -3224,6 +3213,20 @@ WHERE QOH_NO = :QohNo
             }
         }
 
+        // 📌 مساعد: تحويل رمز الفرع
+        private string GetActualBranchNo(string branchNo)
+        {
+            return branchNo switch
+            {
+                "216" => "2",
+                "202" => "3",
+                "100" => "4",
+                "225" => "7",
+                "132" => "8",
+                _ => branchNo
+            };
+        }
+
         // 📌 دالة جلب قائمة المواد - Server-Side DataTables (pagination من الخادم)
         [HttpGet]
         public async Task<IActionResult> GetItemsListServerSide(
@@ -3249,14 +3252,7 @@ WHERE QOH_NO = :QohNo
 
                 // تحويل رقم الفرع
                 string branchNo = branchId;
-                switch (branchNo)
-                {
-                    case "216": branchNo = "2"; break;
-                    case "202": branchNo = "3"; break;
-                    case "100": branchNo = "4"; break;
-                    case "225": branchNo = "7"; break;
-                    case "132": branchNo = "8"; break;
-                }
+                branchNo = GetActualBranchNo(branchNo);
 
                 // تنظيف قيمة البحث لمنع SQL Injection
                 string safeSearch = searchValue?.Replace("'", "''") ?? "";
@@ -3459,15 +3455,7 @@ WHERE RN > {start}";
         {
             // تحويل رقم الفرع حسب طلب المستخدم (عكس التحويل السابق)
             // لأن الجداول تحتاج الرقم القديم (مثلاً 4 بدلاً من 100)
-            switch (branchNo)
-            {
-                case "216": branchNo = "2"; break;
-                case "202": branchNo = "3"; break;
-                case "100": branchNo = "4"; break;
-                case "225": branchNo = "7"; break;
-                case "132": branchNo = "8"; break;
-                default: break;
-            }
+            branchNo = GetActualBranchNo(branchNo);
 
             // ✅ تحسين الأداء: استخدام JOIN مباشر بدلاً من استدعاء GetBranchQTY لكل صف
             // هذا يحسن الأداء بشكل كبير خاصة مع البيانات الكبيرة
@@ -3514,15 +3502,7 @@ WHERE ROWNUM <= {limit}";
         private string BuildWhereClause(string branchNo, string filter, bool qtyFilter)
         {
             // تحويل رقم الفرع حسب طلب المستخدم
-            switch (branchNo)
-            {
-                case "216": branchNo = "2"; break;
-                case "202": branchNo = "3"; break;
-                case "100": branchNo = "4"; break;
-                case "225": branchNo = "7"; break;
-                case "132": branchNo = "8"; break;
-                default: break;
-            }
+            branchNo = GetActualBranchNo(branchNo);
 
             string where = " WHERE ";
 
@@ -3559,15 +3539,7 @@ WHERE ROWNUM <= {limit}";
                 _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
 
                 // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
-                switch (branchId)
-                {
-                    case "216": branchId = "2"; break;
-                    case "202": branchId = "3"; break;
-                    case "100": branchId = "4"; break;
-                    case "225": branchId = "7"; break;
-                    case "132": branchId = "8"; break;
-                    default: break;
-                }
+                branchId = GetActualBranchNo(branchId);
 
                 string sql = @"
     SELECT 
@@ -3681,15 +3653,7 @@ WHERE ROWNUM <= {limit}";
 
                 // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
                 string actualBranchNo = branchId;
-                switch (branchId)
-                {
-                    case "216": actualBranchNo = "2"; break;
-                    case "202": actualBranchNo = "3"; break;
-                    case "100": actualBranchNo = "4"; break;
-                    case "225": actualBranchNo = "7"; break;
-                    case "132": actualBranchNo = "8"; break;
-                    default: break;
-                }
+                actualBranchNo = GetActualBranchNo(branchId);
 
                 // الاستعلام الرئيسي - مطابق تماماً للكود في VB.NET
                 string sql = @"

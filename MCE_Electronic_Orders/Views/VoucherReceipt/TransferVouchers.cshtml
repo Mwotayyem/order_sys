@@ -76,7 +76,9 @@
                                asp-route-type="@row["VCHT_TYPE"]"
                                asp-route-year="@row["VCHT_YEAR"]"
                                asp-route-serial="@row["VCHT_SERIAL"]"
-                               asp-route-branchNo="@row["VCHT_BRANCHNO"]">
+                               asp-route-branchNo="@row["VCHT_BRANCHNO"]"
+                               target="_blank">
+
                                 @row["VCHT_SERIAL"]
                             </a>
                         </td>
@@ -95,7 +97,9 @@
                                asp-route-type="@row["VCHT_TYPE"]"
                                asp-route-year="@row["VCHT_YEAR"]"
                                asp-route-serial="@row["VCHT_SERIAL"]"
-                               asp-route-branchNo="@row["VCHT_BRANCHNO"]">
+                               asp-route-branchNo="@row["VCHT_BRANCHNO"]"
+                               target="_blank">
+
                                 @(isPrinted ? "تمت الطباعة" : "طباعة")
                             </a>
                         </td>

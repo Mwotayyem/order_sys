@@ -1,6 +1,8 @@
 @model MCE_Electronic_Orders.Controllers.ItemsOffersItemsViewModel
 @{
-    ViewData["Title"] = "تقرير عروض الأصناف";
+    @using System.Data
+
+        ViewData["Title"] = "تقرير عروض الأصناف";
 }
 
 <style>
@@ -8,17 +10,20 @@
         .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
             display: none !important;
         }
+
         .card {
             border: none !important;
             box-shadow: none !important;
         }
+
         .table {
             border: 1px solid #000 !important;
         }
-        .table th, .table td {
-            border: 1px solid #000 !important;
-            color: #000 !important;
-        }
+
+            .table th, .table td {
+                border: 1px solid #000 !important;
+                color: #000 !important;
+            }
     }
 </style>
 
@@ -30,11 +35,11 @@
         </button>
     </div>
     <div class="card-body">
-        
+
         @* Form *@
         <form method="get" asp-action="ItemsOffersItems">
             <input type="hidden" name="isSearch" value="true" />
-            
+
             <div class="row mb-3">
                 <div class="col-md-3">
                     <label class="form-label">حالة العرض</label>
@@ -100,72 +105,87 @@
         @* Report Results *@
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
-            <div class="table-responsive">
-                <table class="table table-bordered table-striped table-hover table-sm" id="reportTable">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>رقم العرض</th>
-                            <th>السنة</th>
-                            <th>بداية العرض</th>
-                            <th>نهاية العرض</th>
-                            @if (Model.DetailedView)
-                            {
-                                <th>رقم الصنف</th>
-                                <th>اسم الصنف</th>
-                                <th>السعر القديم</th>
-                                <th>السعر الجديد</th>
-                                <th>الكمية</th>
-                            }
-                            else
-                            {
-                                <th>رقم الصنف</th>
-                                <th>اسم الصنف</th>
-                                <th>الباركود</th>
-                                <th>الكمية</th>
-                                <th>سعر البيع</th>
-                                <th>سعر وت</th>
-                                <th>سعر جديد</th>
-                                <th>خصم</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (System.Data.DataRow row in Model.ReportData.Rows)
-                        {
-                            <tr>
-                                <td>@row["OFF_SERIAL"]</td>
-                                <td>@row["OFF_YEAR"]</td>
-                                <td>@(row["OFF_STDATE"] != DBNull.Value ? Convert.ToDateTime(row["OFF_STDATE"]).ToString("yyyy-MM-dd") : "")</td>
-                                <td>@(row["OFF_ENDATE"] != DBNull.Value ? Convert.ToDateTime(row["OFF_ENDATE"]).ToString("yyyy-MM-dd") : "")</td>
-                                
-                                @if (Model.DetailedView)
-                                {
-                                    <td>@row["OFF_ITEMNO"]</td>
-                                    <td>@row["ITM_NAME"]</td>
-                                    <td>@row["OFF_ITEMOLDPRICE"]</td>
-                                    <td>@row["OFF_ITEMNEWPRICE"]</td>
-                                    <td>@row["OFFER_QTY"]</td>
-                                }
-                                else
-                                {
-                                    <td>@row["ITEMNO"]</td>
-                                    <td>@row["ITEMSHORTNAME"]</td>
-                                    <td>@row["BARCODE"]</td>
-                                    <td>@row["ITEMQTY"]</td>
-                                    <td>@row["ITEM_SALEPRICE"]</td>
-                                    <td>@row["OFF_ITEMOLDPRICE"]</td>
-                                    <td>@row["OFF_ITEMNEWPRICE"]</td>
-                                    <td>@row["VDTT_PRICE_DIFFERENCE"]</td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+            var groupedData = Model.ReportData.AsEnumerable()
+            .GroupBy(row => new
+            {
+                Serial = row["OFF_SERIAL"].ToString(),
+                Year = row["OFF_YEAR"].ToString(),
+                StDate = row["OFF_STDATE"],
+                EnDate = row["OFF_ENDATE"]
+            });
+
+            foreach (var group in groupedData)
+            {
+                <div class="card mb-3 border-primary">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between">
+                        <span>
+                            <strong>رقم العرض:</strong> @group.Key.Serial &nbsp;|&nbsp;
+                            <strong>السنة:</strong> @group.Key.Year &nbsp;|&nbsp;
+                            <strong>من:</strong> @(group.Key.StDate != DBNull.Value ? Convert.ToDateTime(group.Key.StDate).ToString("yyyy-MM-dd") : "-") &nbsp;|&nbsp;
+                            <strong>إلى:</strong> @(group.Key.EnDate != DBNull.Value ? Convert.ToDateTime(group.Key.EnDate).ToString("yyyy-MM-dd") : "-")
+                        </span>
+                        <span class="badge bg-light text-dark">عدد الأصناف: @group.Count()</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover table-sm mb-0">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        @if (Model.DetailedView)
+                                        {
+                                            <th>رقم الصنف</th>
+                                            <th>اسم الصنف</th>
+                                            <th>السعر القديم</th>
+                                            <th>السعر الجديد</th>
+                                            <th>الكمية</th>
+                                        }
+                                        else
+                                        {
+                                            <th>رقم الصنف</th>
+                                            <th>اسم الصنف</th>
+                                            <th>الباركود</th>
+                                            <th>الكمية</th>
+                                            <th>سعر البيع</th>
+                                            <th>سعر وت</th>
+                                            <th>سعر جديد</th>
+                                            <th>خصم</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in group)
+                                    {
+                                        <tr>
+                                            @if (Model.DetailedView)
+                                            {
+                                                <td>@row["OFF_ITEMNO"]</td>
+                                                <td>@row["ITM_NAME"]</td>
+                                                <td>@row["OFF_ITEMOLDPRICE"]</td>
+                                                <td>@row["OFF_ITEMNEWPRICE"]</td>
+                                                <td>@row["OFFER_QTY"]</td>
+                                            }
+                                            else
+                                            {
+                                                <td>@row["ITEMNO"]</td>
+                                                <td>@row["ITEMSHORTNAME"]</td>
+                                                <td>@row["BARCODE"]</td>
+                                                <td>@row["ITEMQTY"]</td>
+                                                <td>@row["ITEM_SALEPRICE"]</td>
+                                                <td>@row["OFF_ITEMOLDPRICE"]</td>
+                                                <td>@row["OFF_ITEMNEWPRICE"]</td>
+                                                <td>@row["VDTT_PRICE_DIFFERENCE"]</td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
         }
         else if (Context.Request.Query.ContainsKey("isSearch"))
         {
             <div class="alert alert-warning text-center">لا توجد عروض مطابقة للشروط</div>
         }
     </div>
-</div>

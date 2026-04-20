@@ -137,7 +137,7 @@
                     var voucherHeader = ds.Tables["Header"].Rows[0];
                     var voucherItems = ds.Tables["Items"];
                     decimal voucherTotal = 0;
-                    
+
                     foreach (System.Data.DataRow item in voucherItems.Rows)
                     {
                         var quantity = Convert.ToDecimal(item["VDTT_QTY"]);
@@ -164,8 +164,13 @@
     </div>
 
     <script>
-        // Auto print on load
-        window.onload = function() { window.print(); }
+        window.onload = function () {
+            window.print();
+            window.addEventListener('afterprint', function () {
+                window.close();
+            });
+        }
     </script>
 </body>
+
 </html>

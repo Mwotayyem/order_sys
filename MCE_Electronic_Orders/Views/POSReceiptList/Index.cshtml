@@ -14,108 +14,154 @@
                     <div class="row g-3">
                         <!-- Date Range -->
                         <div class="col-md-3">
-                            <label class="form-label">من تاريخ (From Date)</label>
+                            <label class="form-label">من تاريخ </label>
                             <input type="date" name="startDate" class="form-control" value="@(ViewBag.StartDate?.ToString("yyyy-MM-dd"))" />
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">إلى تاريخ (To Date)</label>
+                            <label class="form-label">إلى تاريخ </label>
                             <input type="date" name="endDate" class="form-control" value="@(ViewBag.EndDate?.ToString("yyyy-MM-dd"))" />
                         </div>
 
                         <!-- Receipt No Range -->
                         <div class="col-md-3">
-                            <label class="form-label">رقم الإيصال من (From No)</label>
+                            <label class="form-label">رقم الإيصال من </label>
                             <input type="text" name="receiptNo1" class="form-control" placeholder="1" />
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">رقم الإيصال إلى (To No)</label>
+                            <label class="form-label">رقم الإيصال إلى </label>
                             <input type="text" name="receiptNo2" class="form-control" placeholder="999999" />
                         </div>
-                        
+
                         <!-- Net Value Range -->
                         <div class="col-md-3">
                             <label class="form-label">القيمة من (From Value)</label>
                             <input type="text" name="netValue1" class="form-control" />
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">القيمة إلى (To Value)</label>
+                            <label class="form-label">القيمة إلى </label>
                             <input type="text" name="netValue2" class="form-control" />
                         </div>
 
                         <!-- Item / Barcode -->
-                         <div class="col-md-3">
-                            <label class="form-label">رمز الصنف (Item Code)</label>
+                        <div class="col-md-3">
+                            <label class="form-label">رقم  المادة </label>
                             <input type="text" name="itemCode" class="form-control" />
                         </div>
-                         <div class="col-md-3">
-                            <label class="form-label">الباركود (Barcode)</label>
+                        <div class="col-md-3">
+                            <label class="form-label">الباركود </label>
                             <input type="text" name="barcode" class="form-control" />
-                        </div> 
+                        </div>
+
+                        <!-- POS & Cashier Filters -->
+                        <div class="col-md-3">
+                            <label class="form-label">رقم الكاشير </label>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary form-control dropdown-toggle text-right" type="button" id="posNosBtn" data-toggle="dropdown" aria-expanded="false">
+                                    اختر رقماً...
+                                </button>
+                                <div class="dropdown-menu w-100 p-2" aria-labelledby="posNosBtn" style="max-height: 200px; overflow-y: auto;" onclick="event.stopPropagation();">
+                                    @if (ViewBag.POSList != null)
+                                    {
+                                        foreach (var item in (List<SelectListItem>)ViewBag.POSList)
+                                        {
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="posNos" value="@item.Value" id="pos_@item.Value">
+                                                <label class="form-check-label w-100" style="cursor:pointer;" for="pos_@item.Value">
+                                                    @item.Text
+                                                </label>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">اسم الكاشير </label>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary form-control dropdown-toggle text-right" type="button" id="cashierNamesBtn" data-toggle="dropdown" aria-expanded="false">
+                                    اختر اسماً...
+                                </button>
+                                <div class="dropdown-menu w-100 p-2" aria-labelledby="cashierNamesBtn" style="max-height: 200px; overflow-y: auto;" onclick="event.stopPropagation();">
+                                    @if (ViewBag.Cashiers != null)
+                                    {
+                                        foreach (var item in (List<SelectListItem>)ViewBag.Cashiers)
+                                        {
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="cashierNames" value="@item.Value" id="cas_@item.Value.GetHashCode()">
+                                                <label class="form-check-label w-100" style="cursor:pointer;" for="cas_@item.Value.GetHashCode()">
+                                                    @item.Text
+                                                </label>
+                                            </div>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
 
                         <!-- Status Checkboxes -->
                         <div class="col-md-12">
-                            <label class="form-label d-block fw-bold">حالة الفاتورة (Status):</label>
+                            <label class="form-label d-block fw-bold">حالة الفاتورة :</label>
                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="checkNew" value="true" id="chkNew" >
-                                <label class="form-check-label" for="chkNew">جديد (New)</label>
+                                <input class="form-check-input" type="checkbox" name="checkNew" value="true" id="chkNew">
+                                <label class="form-check-label" for="chkNew">جديد </label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="checkUpdate" value="true" id="chkUpd">
-                                <label class="form-check-label" for="chkUpd">معدل (Updated)</label>
+                                <label class="form-check-label" for="chkUpd">معدل </label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="checkCancel" value="true" id="chkCan">
-                                <label class="form-check-label" for="chkCan">ملغي (Cancelled)</label>
+                                <label class="form-check-label" for="chkCan">ملغي </label>
                             </div>
                         </div>
 
                         <!-- Payment & Type Filters -->
-                         <div class="col-md-4">
-                            <label class="form-label d-block fw-bold">طريقة الدفع (Payment):</label>
+                        <div class="col-md-4">
+                            <label class="form-label d-block fw-bold">طريقة الدفع :</label>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="hasVisa" value="true" id="chkVisa">
-                                <label class="form-check-label" for="chkVisa">يوجد فيزا (Has Visa)</label>
+                                <label class="form-check-label" for="chkVisa">يوجد فيزا </label>
                             </div>
-                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="hasCoupon" value="true" id="chkCpn">
-                                <label class="form-check-label" for="chkCpn">يوجد كوبون (Has Coupon)</label>
-                            </div>
-                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="hasDiscount" value="true" id="chkDisc">
-                                <label class="form-check-label" for="chkDisc">يوجد خصم (Has Discount)</label>
-                            </div>
-                        </div>
-
-                         <div class="col-md-4">
-                            <label class="form-label d-block fw-bold">نوع العميل (Customer Type):</label>
                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="custNormal" value="true" id="ctNorm" checked>
-                                <label class="form-check-label" for="ctNorm">عادي (Normal)</label>
+                                <input class="form-check-input" type="checkbox" name="hasCoupon" value="true" id="chkCpn">
+                                <label class="form-check-label" for="chkCpn">يوجد كوبون </label>
                             </div>
-                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="custTalbat" value="true" id="ctTalb">
-                                <label class="form-check-label" for="ctTalb">طلبات (Talbat)</label>
-                            </div>
-                             <div class="form-check form-check-inline">
-                                <input class="form-check-input" type="checkbox" name="custDept" value="true" id="ctDept">
-                                <label class="form-check-label" for="ctDept">أقسام (Dept)</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="hasDiscount" value="true" id="chkDisc">
+                                <label class="form-check-label" for="chkDisc">يوجد خصم </label>
                             </div>
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label d-block fw-bold">نوع الفاتورة (Receipt Type):</label>
+                            <label class="form-label d-block fw-bold">نوع العميل :</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custNormal" value="true" id="ctNorm" checked>
+                                <label class="form-check-label" for="ctNorm">عادي </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custTalbat" value="true" id="ctTalb">
+                                <label class="form-check-label" for="ctTalb">طلبات </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" name="custDept" value="true" id="ctDept">
+                                <label class="form-check-label" for="ctDept">أقسام </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label d-block fw-bold">نوع الفاتورة :</label>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="typeSale" value="true" id="rtSale">
-                                <label class="form-check-label" for="rtSale">بيع (Sale)</label>
+                                <label class="form-check-label" for="rtSale">بيع </label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="typeReturn" value="true" id="rtReturn">
-                                <label class="form-check-label" for="rtReturn">إرجاع (Return)</label>
+                                <label class="form-check-label" for="rtReturn">إرجاع </label>
                             </div>
                         </div>
 
                         <div class="col-12 text-center mt-4">
-                            <button type="submit" class="btn btn-primary px-5"><i class="fas fa-search"></i> بحث (Search)</button>
+                            <button type="submit" class="btn btn-primary px-5"><i class="fas fa-search"></i> بحث </button>
                         </div>
                     </div>
                 </form>
@@ -131,6 +177,7 @@
                     <tr>
                         <th>الفرع</th>
                         <th>الكاشير (POS)</th>
+                        <th>اسم الكاشير</th>
                         <th>رقم الإيصال</th>
                         <th>التاريخ</th>
                         <th>الوقت</th>
@@ -148,6 +195,7 @@
                             <tr>
                                 <td>@row["BranchNo"]</td>
                                 <td>@row["POSNO"]</td>
+                                <td>@(Model.Columns.Contains("CASHIERNAME") ? row["CASHIERNAME"] : "")</td>
                                 <td>@row["RECEIPTno"]</td>
                                 <td>@Convert.ToDateTime(row["RECEIPT_DATE"]).ToString("dd/MM/yyyy")</td>
                                 <td>@row["RECEIPT_TIME"]</td>
@@ -162,7 +210,7 @@
                                        asp-route-year="@row["CURYear"]"
                                        asp-route-posNo="@row["POSNO"]"
                                        asp-route-receiptNo="@row["RECEIPTno"]">
-                                       <i class="fas fa-print"></i> طباعة الفاتورة
+                                        <i class="fas fa-print"></i> طباعة الفاتورة
                                     </a>
                                 </td>
                             </tr>

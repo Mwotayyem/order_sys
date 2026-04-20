@@ -111,59 +111,65 @@ namespace MCE_Electronic_Orders.Controllers
 
                 sql.Append(@"
             SELECT 
-                IN_ITEMS.ITM_CODE,
-                IN_ITEMS.ITM_NAME,
-                SYS_BRANCH.BRA_DESCR,
-                IN_STORES_ITEMS_UNITS.IU_STORE,
-                SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) AS IU_ITEMQTY,
-                SUM(IN_BRANCH_ITEMS.IB_ITEM_PRICE) AS IB_ITEM_PRICE
-            FROM ORION.IN_STORES_ITEMS_UNITS
-            INNER JOIN ORION.IN_ITEMS 
-                ON IN_STORES_ITEMS_UNITS.IU_ITEM = IN_ITEMS.ITM_CODE
-            INNER JOIN ORION.SYS_BRANCH 
-                ON IN_STORES_ITEMS_UNITS.IU_STORE = SYS_BRANCH.BRA_CODE
-            LEFT OUTER JOIN ORION.IN_BRANCH_ITEMS 
-                ON IN_ITEMS.ITM_CODE = IN_BRANCH_ITEMS.IB_ITEM
-            GROUP BY 
-                IN_ITEMS.ITM_CODE,
-                IN_ITEMS.ITM_NAME,
-                SYS_BRANCH.BRA_DESCR,
-                IN_STORES_ITEMS_UNITS.IU_STORE,
-                IN_BRANCH_ITEMS.IB_ITEM_PRICE,
-                IN_BRANCH_ITEMS.IB_BranchNO
-            HAVING 
-                IN_BRANCH_ITEMS.IB_BranchNO = :BranchCode
+                i.ITM_CODE,
+                i.ITM_NAME,
+                b.BRA_DESCR,
+                siu.IU_STORE,
+                SUM(siu.IU_ITEMQTY) AS IU_ITEMQTY,
+                MAX(ibi.IB_ITEM_PRICE) AS IB_ITEM_PRICE
+            FROM ORION.IN_STORES_ITEMS_UNITS siu
+            INNER JOIN ORION.IN_ITEMS i 
+                ON siu.IU_ITEM = i.ITM_CODE
+            INNER JOIN ORION.SYS_BRANCH b
+                ON siu.IU_STORE = b.BRA_CODE
+            LEFT JOIN ORION.IN_BRANCH_ITEMS ibi
+                ON i.ITM_CODE = ibi.IB_ITEM
+               
+            WHERE 1 = 1
+ AND ibi.IB_BRANCHNO = :BranchCode
         ");
 
+                // فلترة المادة
                 if (!string.IsNullOrEmpty(itemCode))
                 {
-                    sql.Append(" AND IN_ITEMS.ITM_CODE = :ItemCode ");
+                    sql.Append(" AND i.ITM_CODE = :ItemCode ");
                 }
 
+                sql.Append(@"
+            GROUP BY 
+                i.ITM_CODE,
+                i.ITM_NAME,
+                b.BRA_DESCR,
+                siu.IU_STORE
+        ");
+
+                // تجهيز القيم
                 decimal q1 = qty1 ?? 0;
                 decimal q2 = qty2 ?? 0;
 
-                if (q1 > q2 && q1 > 0 && q2 > 0)
+                if (q1 > q2 && q2 != 0)
                 {
-                    decimal temp = q1;
-                    q1 = q2;
-                    q2 = temp;
+                    (q1, q2) = (q2, q1);
                 }
 
+                // HAVING
+                sql.Append(" HAVING ");
+
                 if (q1 != 0 && q2 != 0)
-                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) BETWEEN :Q1 AND :Q2 ");
+                    sql.Append(" SUM(siu.IU_ITEMQTY) BETWEEN :Q1 AND :Q2 ");
                 else if (q1 != 0)
-                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) = :Q1 ");
+                    sql.Append(" SUM(siu.IU_ITEMQTY) = :Q1 ");
                 else if (q2 != 0)
-                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) = :Q2 ");
+                    sql.Append(" SUM(siu.IU_ITEMQTY) = :Q2 ");
                 else
-                    sql.Append(" AND SUM(IN_STORES_ITEMS_UNITS.IU_ITEMQTY) <> 0 ");
+                    sql.Append(" SUM(siu.IU_ITEMQTY) <> 0 ");
 
                 using (var conn = new OracleConnection(_connectionString))
                 using (var cmd = new OracleCommand(sql.ToString(), conn))
                 {
                     cmd.BindByName = true;
 
+                    // BranchCode (مهم)
                     cmd.Parameters.Add("BranchCode", OracleDbType.Int32)
                                    .Value = int.Parse(branchCode);
 

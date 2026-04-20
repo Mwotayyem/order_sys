@@ -208,5 +208,15 @@
         // Auto print on load
         window.onload = function() { window.print(); }
     </script>
+
+    <script>
+        window.onload = function () {
+            window.print();
+            // إغلاق النافذة بعد الطباعة (اختياري)
+            window.onafterprint = function () {
+                window.close();
+            };
+        };
+    </script>
 </body>
 </html>
