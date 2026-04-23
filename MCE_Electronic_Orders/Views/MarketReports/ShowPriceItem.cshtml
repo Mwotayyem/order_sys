@@ -6,9 +6,9 @@
 <style>
     /* Scoped styles for this view */
     /* Note: body selector might affect the whole page, but since we are inside _Layout,
-           we preferably shouldn't change body background globally unless intended.
-           However, the original had body { background-color: #f8f9fa; } which matches _Layout usually.
-           I will keep the custom fonts and main-container styles. */
+                   we preferably shouldn't change body background globally unless intended.
+                   However, the original had body { background-color: #f8f9fa; } which matches _Layout usually.
+                   I will keep the custom fonts and main-container styles. */
 
     .main-container {
         max-width: 900px;
@@ -240,14 +240,20 @@
             history.back();
         }
     });
+        // Auto-select input after search results are displayed
+    window.addEventListener('load', function() {
+        var input = document.querySelector('input[name="itemCode"]');
+        if (input) {
+            input.focus();
+            input.select(); // تحديد/تظليل النص كله
+        }
+    });
 
     // Maintain focus logic
+       // Maintain focus logic
     var input = document.querySelector('input[name="itemCode"]');
     if(input) {
         input.focus();
-        // Move cursor to end if value exists
-        var val = input.value;
-        input.value = '';
-        input.value = val;
+        input.select(); // بدل الكود القديم، استخدم select() مباشرة
     }
 </script>

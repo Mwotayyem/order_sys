@@ -3093,9 +3093,22 @@ WHERE QOH_NO = :QohNo
 
                 string branchId = currentUser.BRANCHID;
 
-                // الاستعلام من MARKETSPOS.VOCHERPRICE باستخدام COMMDIV
-                string sql = @"SELECT * FROM MARKETSPOS.VOCHERPRICE 
-                           WHERE ITEM_BAR LIKE '%' || :barcode || '%'";
+                // الاستعلام من MARKETSPOS.VOCHERPRICE وإعادة تسمية الأعمدة لتطابق الواجهة
+                string sql = @"
+                    SELECT 
+                        RF1_STNO AS ITM_CODE,
+                        SYS_DESC AS ITM_NAME,
+                        SYS_DESCE AS ITM_NAME_EN,
+                        ITEM_PRICE1 AS ITM_PRICE,
+                        DESC_SUPPLIER AS ITM_NOTES,
+                        SYS_ABBREV AS ITM_UNIT,
+                        0 AS ITM_QTYONHAND,
+                        '' AS IS_DESCR,
+                        '' AS IB_ITEMSTOP,
+                        ITEM_BAR AS BARCODE
+                    FROM MARKETSPOS.VOCHERPRICE 
+                    WHERE ITEM_BAR LIKE '%' || :barcode || '%'
+                       OR TO_CHAR(RF1_STNO) LIKE '%' || :barcode || '%'";
 
                 DataTable dt = new DataTable();
 
@@ -4332,6 +4345,173 @@ WHERE ROWNUM <= {limit}";
                    $"(SERVICE_NAME=orcl)));Persist Security Info=True;" +
                    $"User Id=orion;Password=orion;Connection Timeout=5;";
         }
+        [HttpGet]
+        public IActionResult ItemsCardsReport()
+        {
+            return View();
+        }
+
+        // 📌 دالة محولة من IN_FrmItemsCards.vb لاسترجاع بطاقة المادة
+        // تجمع حركات المواد وتالف الأسواق ومبيعات الكاشير ومشتريات المركز باستخدام UNION ALL
+        [HttpGet]
+        public async Task<IActionResult> GetItemsCardsReportData(string itemCode, DateTime? startDate, DateTime? endDate)
+        {
+            try
+            {
+                // التحقق من صلاحيات المستخدم
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "غير مصرح." });
+
+                string branchId = currentUser.BRANCHID;
+
+                // إعداد الاتصال
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                {
+                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                }
+                else
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                // بناء شروط البحث بناءً على مدخلات المستخدم
+                string itemFilter1 = "", itemFilter2 = "", itemFilter3 = "";
+                string dateFilter1 = "", dateFilter2 = "", dateFilter3 = "";
+
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    // تحضير الباركود أو رمز المادة
+                    itemFilter1 = " AND A.VDTT_ITMCODE LIKE :itemCode ";
+                    itemFilter2 = " AND IN_POSRECEIPTDTL.ITEMNO LIKE :itemCode ";
+                    itemFilter3 = " AND B.ITEM_NO LIKE :itemCode ";
+                }
+
+                if (startDate.HasValue && endDate.HasValue)
+                {
+                    dateFilter1 = " AND B.CREATED_DATE BETWEEN :startDate AND :endDate ";
+                    dateFilter2 = " AND IN_POSRECEIPT.CREATED_DATE BETWEEN :startDate AND :endDate ";
+                    dateFilter3 = " AND A.DATE_TRN BETWEEN :startDate AND :endDate ";
+                }
+
+                // دمج الاستعلامات (UNION ALL) بدلاً من Truncate & Insert للحفاظ على كفاءة التصفح المتعدد
+                string sql = $@"
+                    SELECT * FROM (
+                        SELECT 
+                            1 As ITM_TRNTYPE,
+                            VCHT_TYPE As ITM_TRNSUBTYPE,
+                            VCH_DESCR As ITM_TRNDESC,
+                            VCHT_BRANCH_INVOICE_NO As ITM_TRNINVNO,
+                            to_char(B.CREATED_DATE,'dd/MM/yyyy') As ITM_TRNDATE, 
+                            to_char(A.VDTT_ITMCODE) As ITM_ITEMID,
+                            COMMDIV.GetItemDesc@COMMDIV(A.VDTT_ITMCODE) AS ITM_ITEMDESC,
+                            VDTT_PRICE As ITM_ITEMPRICE,
+                            Nvl(Sum(Decode(VCHT_TYPE,'014',VDTT_QTY)),0) As ITM_INQTY,
+                            Nvl(Sum(Decode(VCHT_TYPE,'012',VDTT_QTY)),0) As ITM_OUTQTY,
+                            Sum(VDTT_TOTALROW) As ITM_TOTAL 
+                        FROM ORION.IN_VCHDTL_TRANS A 
+                        INNER JOIN ORION.IN_VCHHDR_TRANS B On B.VCHT_YEAR = A.VDTT_YEAR and B.VCHT_TYPE = A.VDTT_TYPE and B.VCHT_SERIAL = A.VDTT_NUMBER 
+                        INNER JOIN ORION.IN_VCHTYPE C on C.VCH_CODE = B.VCHT_TYPE 
+                        WHERE B.VCHT_TYPE in ('014','012') 
+                        {itemFilter1} {dateFilter1} 
+                        GROUP BY A.VDTT_ITMCODE, VCH_DESCR, VCHT_SERIAL, VCHT_TYPE, VCHT_YEAR, VDTT_ARRANGE_SERIAL, VDTT_BRANCHNO, VDTT_STORE_TO, VCHT_BRANCH_INVOICE_NO, VDTT_PRICE, to_char(B.CREATED_DATE,'dd/MM/yyyy') 
+                        
+                        UNION ALL 
+                        
+                        SELECT 
+                            2 As ITM_TRNTYPE,
+                            '2' As ITM_TRNSUBTYPE,
+                            'مبيعات الكاشير' As ITM_TRNDESC,
+                            ('فاتورة بيع ' || to_char(IN_POSRECEIPT.RECEIPTNO)) As ITM_TRNINVNO,
+                            to_char(IN_POSRECEIPT.CREATED_DATE,'dd/mm/yyyy hh24:mi') As ITM_TRNDATE, 
+                            to_char(ITEMNO) As ITM_ITEMID,
+                            COMMDIV.GetItemDesc@COMMDIV(ITEMNO) As ITM_ITEMDESC,
+                            ITEMPRICE As ITM_ITEMPRICE,
+                            0 As ITM_INQTY,
+                            Sum(Decode(RECEIPTTYPE,1,ITEMQTY * 1, 2, ITEMQTY * -1)) As ITM_OUTQTY,
+                            Sum(TOTAL_PRICE) As ITM_TOTAL 
+                        FROM ORION.IN_POSRECEIPTDTL 
+                        INNER JOIN ORION.IN_POSRECEIPT ON IN_POSRECEIPT.CURYEAR = IN_POSRECEIPTDTL.CURYEAR AND IN_POSRECEIPT.BRANCHNO = IN_POSRECEIPTDTL.BRANCHNO AND IN_POSRECEIPT.POSNO = IN_POSRECEIPTDTL.POSNO AND IN_POSRECEIPT.RECEIPTNO = IN_POSRECEIPTDTL.RECEIPTNO 
+                        WHERE IN_POSRECEIPT.POS_STATUS in(1,2) 
+                        {itemFilter2} {dateFilter2} 
+                        GROUP BY ITEMNO, BARCODE, ITEMSHORTNAME, ITEMPRICE, to_char(IN_POSRECEIPT.CREATED_DATE,'dd/mm/yyyy hh24:mi'), IN_POSRECEIPT.RECEIPTNO 
+
+                        UNION ALL 
+
+                        SELECT 
+                            3 As ITM_TRNTYPE,
+                            '3' As ITM_TRNSUBTYPE,
+                            'مشتريات المركز' As ITM_TRNDESC,
+                            TO_CHAR(A.VOUCHER_NO) As ITM_TRNINVNO,
+                            to_char(A.DATE_TRN,'dd/MM/yyyy hh24:mi') As ITM_TRNDATE, 
+                            to_char(B.ITEM_NO) As ITM_ITEMID,
+                            B.ITEM_DESC As ITM_ITEMDESC,
+                            B.PRICE_VAL As ITM_ITEMPRICE,
+                            0 As ITM_INQTY,
+                            NVL(SUM(B.Qty),0) As ITM_OUTQTY,
+                            Sum(B.PRICE_DIFF) As ITM_TOTAL 
+                        FROM VOUCHER.MASTER_FIN@Commdiv A 
+                        INNER JOIN VOUCHER.DTLS_FIN@Commdiv B ON A.VOUCHER_NO = B.DTLS_VOUCHER_NO  
+                        INNER JOIN VOUCHER.MARKET_INFO@Commdiv C on C.MARKET_NO = A.MARKET_NO 
+                        WHERE 1=1 {itemFilter3} {dateFilter3} And C.MARKET_BOOK_NO = :branchNo 
+                        GROUP BY A.VOUCHER_NO, A.DATE_TRN, B.ITEM_NO, B.ITEM_DESC, B.PRICE_VAL
+                    ) SubTotalQuery 
+                    ORDER BY ITM_TRNDATE, ITM_TRNTYPE
+                ";
+
+                DataTable dt = new DataTable();
+
+                using (var conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand(sql, conn))
+                    {
+                        cmd.BindByName = true; // ✔️ إضافة هذه الخاصية ضرورية في أوراكل عند استخدام المتغير أكثر من مرة في الاستعلام
+
+                        if (!string.IsNullOrEmpty(itemCode))
+                        {
+                            cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        }
+
+                        if (startDate.HasValue && endDate.HasValue)
+                        {
+                            DateTime sd = new DateTime(startDate.Value.Year, startDate.Value.Month, startDate.Value.Day, 0, 0, 0);
+                            DateTime ed = new DateTime(endDate.Value.Year, endDate.Value.Month, endDate.Value.Day, 23, 59, 59);
+                            cmd.Parameters.Add("startDate", OracleDbType.Date).Value = sd;
+                            cmd.Parameters.Add("endDate", OracleDbType.Date).Value = ed;
+                        }
+
+                        // تحويل branchId لاستخدامه بأسفل الاستعلام 
+                        cmd.Parameters.Add("branchNo", OracleDbType.Int32).Value = int.Parse(GetActualBranchNo(branchId));
+
+                        using (var adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+
+                // تحويل لمتوافق JSON
+                var list = new List<Dictionary<string, object>>();
+                foreach (DataRow row in dt.Rows)
+                {
+                    var dict = new Dictionary<string, object>();
+                    foreach (DataColumn col in dt.Columns)
+                    {
+                        dict[col.ColumnName] = row[col];
+                    }
+                    list.Add(dict);
+                }
+
+                return Json(new { success = true, data = list });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "خطأ في استرجاع البيانات: " + ex.Message });
+            }
+        }
+
     }
 
     // Model for updating QOH items

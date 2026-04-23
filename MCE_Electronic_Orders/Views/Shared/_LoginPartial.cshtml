@@ -571,9 +571,13 @@
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsSalesPeriod">   كشف المبيعات  </a>
                                     }
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
-                                    {
+                                        @* {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsQtyTranQuery">   حركة مادة   </a>
-                                    }
+                                    } *@
+                                        @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                        {
+                                            <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ItemsCardsReport">   حركة صرف المواد   </a>
+                                        }
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsStopItems">   المواد الموقوفه عن البيع    </a>

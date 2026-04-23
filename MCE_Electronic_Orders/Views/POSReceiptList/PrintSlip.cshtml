@@ -1,108 +1,314 @@
 @model System.Data.DataSet
 @{
     Layout = null;
-    var header = Model.Tables["Header"].Rows.Count > 0 ? Model.Tables["Header"].Rows[0] : null;
+    var header = Model.Tables["Header"]?.Rows.Count > 0 ? Model.Tables["Header"].Rows[0] : null;
     var items = Model.Tables["Items"];
+    var branch = Model.Tables["Branch"]?.Rows.Count > 0 ? Model.Tables["Branch"].Rows[0] : null;
+    var taxDetails = Model.Tables["TaxDetails"];
+
+    string GetStr(System.Data.DataRow row, string col)
+    {
+        try { return row != null && row.Table.Columns.Contains(col) && row[col] != DBNull.Value ? row[col].ToString() : ""; } catch { return ""; }
+    }
+    decimal GetDec(System.Data.DataRow row, string col)
+    {
+        try { return row != null && row.Table.Columns.Contains(col) && row[col] != DBNull.Value ? Convert.ToDecimal(row[col]) : 0; } catch { return 0; }
+    }
+
+    // Totals
+    decimal netValue = GetDec(header, "NETVALUE");
+    decimal payCash = GetDec(header, "PAYCASHAMOUNT");
+    decimal reminder = GetDec(header, "REMINDERVALUE"); // Change
+
+    // Total Tax
+    decimal totalTaxSum = 0;
+    if (taxDetails != null && taxDetails.Rows.Count > 0)
+    {
+        var sumObj = taxDetails.Compute("SUM(TotalTaxSum)", "");
+        totalTaxSum = sumObj != DBNull.Value ? Convert.ToDecimal(sumObj) : 0;
+    }
+
+    // Qtys
+    decimal totalQty = 0;
+    int itemsCount = 0;
+    if (items != null && items.Rows.Count > 0)
+    {
+        itemsCount = items.Rows.Count;
+        var qSum = items.Compute("SUM(ITEMQTY)", "");
+        totalQty = qSum != DBNull.Value ? Convert.ToDecimal(qSum) : 0;
+    }
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8" />
-    <title>POS Receipt</title>
+    <title>فاتورة المبيعات</title>
     <style>
-        body { font-family: 'Courier New', Courier, monospace; font-size: 12px; margin: 0 auto; padding: 10px; width: 80mm; }
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .text-left { text-align: left; }
-        .bold { font-weight: bold; }
-        .line { border-bottom: 1px dashed #000; margin: 5px 0; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: center; padding: 2px; }
-        .item-name { text-align: right; }
-        .totals { margin-top: 10px; }
-        .totals-row { display: flex; justify-content: space-between; }
+        body {
+            font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+            font-size: 13px;
+            background: #e8e8e8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .no-print {
+            margin-bottom: 20px;
+            width: 80mm;
+        }
+
+        .btn-print {
+            width: 100%;
+            padding: 10px;
+            background: #1a1a1a;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .receipt {
+            width: 85mm; /* Typical width */
+            background: #fff;
+            padding: 10px;
+            color: #000;
+        }
+
+        .header-title {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .header-branch {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .box-title {
+            border: 1px solid #000;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 2px 20px;
+            margin: 2px auto;
+            width: 100px;
+            display: block;
+        }
+
+        .box-sub {
+            border: 1px solid #000;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 2px 20px;
+            margin: 2px auto;
+            width: 150px;
+            display: block;
+            box-shadow: 2px 2px 0px 0px #000;
+        }
+
+        hr.thick {
+            border: none;
+            border-top: 3px solid #000;
+            margin: 3px 0;
+        }
+
+        hr.thin {
+            border: none;
+            border-top: 1px solid #000;
+            margin: 3px 0;
+        }
+
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #000;
+            margin-top: 5px;
+            font-size: 12px;
+        }
+
+            .receipt-table th, .receipt-table td {
+                border: 1px solid #000;
+                padding: 2px 4px;
+                vertical-align: middle;
+            }
+
+            .receipt-table td {
+                font-weight: bold; /* Based on image all table text is essentially bold */
+            }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .thick-top {
+            border-top: 2px solid #000 !important;
+        }
+
+        .thick-bottom {
+            border-bottom: 2px solid #000 !important;
+        }
+
+        .items-row td {
+            font-weight: normal; /* Items aren't fully bold */
+            padding: 1px 4px;
+            font-size: 13px;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 10px;
+            border: 1px solid #d99a5e; /* Exact replication of the orange/brown border */
+            padding: 3px 8px;
+            margin: 8px auto;
+            width: 95%;
+        }
+
+        .qr-placeholder {
+            text-align: center;
+            margin-top: 10px;
+        }
+
         @@media print {
-            .no-print { display: none; }
+            body {
+                background: none;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            .receipt {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="no-print" style="margin-bottom: 10px;">
-        <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; font-weight: bold; cursor: pointer;">طباعة الفاتورة</button>
+
+    <div class="no-print">
+        <button class="btn-print" onclick="window.print()">🖨 طباعة الفاتورة</button>
     </div>
 
-    @if (header != null)
+    @if (header == null)
     {
-        <div class="text-center bold">
-            MCE
-            <br />
-            Branch: @header["BranchNo"]
-        </div>
-        <div class="line"></div>
-        <div>
-            POS: @header["POSNO"] | Receipt: @header["RECEIPTno"]
-            <br />
-            Date: @Convert.ToDateTime(header["CURDATETIME"]).ToString("dd/MM/yyyy") | Time: @Convert.ToDateTime(header["CURDATETIME"]).ToString("HH:mm:ss")
-            <br />
-            Client: @header["CLIENT_NAME"]
-        </div>
-        <div class="line"></div>
-
-        <table>
-            <thead>
-                <tr style="border-bottom: 1px solid #000;">
-                    <th class="item-name">Item</th>
-                    <th>Qty</th>
-                    <th>Price</th>
-                    <th>Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (System.Data.DataRow item in items.Rows)
-                {
-                    <tr>
-                        <td class="item-name">@item["ITM_NAME"]</td>
-                        <td>@Convert.ToDecimal(item["ITEMQTY"]).ToString("0.##")</td>
-                        <td>@Convert.ToDecimal(item["ITEMPRICE"]).ToString("0.000")</td>
-                        <td>@Convert.ToDecimal(item["TOTAL_PRICE"]).ToString("0.000")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        
-        <div class="line"></div>
-        
-        <div class="totals">
-            <div class="totals-row">
-                <span>Total:</span>
-                <span>@Convert.ToDecimal(header["NETVALUE"]).ToString("N3")</span>
-            </div>
-             @if (Convert.ToDecimal(header["DISCOUNTVALUE"]) > 0)
-            {
-                <div class="totals-row">
-                    <span>Discount:</span>
-                    <span>@Convert.ToDecimal(header["DISCOUNTVALUE"]).ToString("N3")</span>
-                </div>
-            }
-             <div class="totals-row bold">
-                <span>Net To Pay:</span>
-                <span>@Convert.ToDecimal(header["NETVALUE"]).ToString("N3")</span>
-            </div>
-        </div>
-
-        <div class="line"></div>
-        <div class="text-center">
-            Thank You for Visiting<br />
-            شكراً لزيارتكم
-        </div>
+        <div class="receipt"><div class="text-center" style="color:red; font-size: 16px;">لم يتم العثور على الفاتورة</div></div>
     }
     else
     {
-        <div>Result not found</div>
+        <div class="receipt">
+            <!-- Header Section -->
+            <div class="header-title">المؤسسة الاستهلاكية العسكرية</div>
+            <div class="header-branch">@(branch != null ? GetStr(branch, "BRA_DESCR") : "مجمع خالد التجاري")</div>
+            <div class="box-title">بيــــــــع</div>
+            <div class="box-sub">نسخة طبق الأصل</div>
+
+            <hr class="thick" />
+            <hr class="thin" />
+            <hr class="thick" />
+
+            <!-- Main Info & Items Table -->
+            <table class="receipt-table">
+                <!-- Info Section -->
+                <tr>
+                    <td colspan="2" class="text-left" style="width: 50%;">@GetStr(header, "CASHIERNAME")  <span style="display:inline-block; width:40px; text-align:center;">@GetStr(header, "CASHIERNO")</span></td>
+                    <td colspan="2" class="text-right">اسم الكاشير</td>
+                </tr>
+                <tr>
+                    <td class="text-left">@Convert.ToDateTime(header["CURDATETIME"]).ToString("HH:mm:ss")</td>
+                    <td class="text-center" style="width: 15%;">الوقت</td>
+                    <td class="text-center">@Convert.ToDateTime(header["CURDATETIME"]).ToString("yyyy/MM/dd")</td>
+                    <td class="text-right">التاريخ</td>
+                </tr>
+                <tr>
+                    <td class="text-center">@GetStr(header, "POSNO")</td>
+                    <td class="text-center">النقطة</td>
+                    <td class="text-center">@GetStr(header, "RECEIPTno")</td>
+                    <td class="text-right">رقم الفاتورة</td>
+                </tr>
+
+                <!-- Items Header -->
+                <tr class="thick-top thick-bottom">
+                    <td class="text-center bold">المجموع</td>
+                    <td class="text-center bold">السعر</td>
+                    <td class="text-center bold">الكمية</td>
+                    <td class="text-right bold">الصنف</td>
+                </tr>
+
+                <!-- Items Rows -->
+                @if (items != null)
+                {
+                    foreach (System.Data.DataRow item in items.Rows)
+                    {
+                        <tr class="items-row">
+                            <td class="text-center">@Convert.ToDecimal(item["TOTAL_PRICE"]).ToString("0.000")</td>
+                            <td class="text-center">@Convert.ToDecimal(item["ITEMPRICE"]).ToString("0.000")</td>
+                            <td class="text-center">@Convert.ToDecimal(item["ITEMQTY"]).ToString("0.##")</td>
+                            <td class="text-right">@GetStr(item, "ITM_NAME")</td>
+                        </tr>
+                    }
+                }
+
+                <!-- Totals Section -->
+                <tr class="thick-top">
+                    <td colspan="2" class="text-center bold" style="font-size: 14px;">@totalTaxSum.ToString("0.000")</td>
+                    <td colspan="2" class="text-right bold" style="font-size: 13px;">مجموع الضريبة</td>
+                </tr>
+                <tr class="thick-bottom">
+                    <td colspan="2" class="text-center bold" style="font-size: 17px;">@netValue.ToString("0.000")</td>
+                    <td colspan="2" class="text-right bold" style="font-size: 15px;">المجمـــــــــــوع</td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="text-right" style="padding-right: 20px;">@payCash.ToString("0.000")</td>
+                    <td colspan="2" class="text-right">المدفوع نقدا</td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="text-right" style="padding-right: 20px;">@reminder.ToString("0.000")</td>
+                    <td colspan="2" class="text-right">الباقي</td>
+                </tr>
+
+                <!-- Footer Summary inside table -->
+                <tr class="thick-top">
+                    <td class="text-center">@totalQty.ToString("0.000")</td>
+                    <td class="text-center">عدد القطع</td>
+                    <td class="text-center">@itemsCount</td>
+                    <td class="text-right">عدد المواد</td>
+                </tr>
+            </table>
+
+            <div class="footer-note">
+                يرجى الإحتفاظ بالفاتوره لغايات إرجاع المواد خلال 2 يوم فقط
+            </div>
+
+            <!-- QR Code placeholder -->
+            <div class="qr-placeholder">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=@($"POS:{GetStr(header, "POSNO")}|RCP:{GetStr(header, "RECEIPTno")}|NET:{netValue}")" alt="QR Code" style="width:100px; height:100px; display:inline-block;" />
+            </div>
+        </div>
     }
 
-    <script>
-        // window.onload = function() { window.print(); }
-    </script>
 </body>
 </html>

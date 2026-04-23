@@ -27,7 +27,7 @@
                             <input type="date" name="endDate" class="form-control" value="@(endDate?.ToString("yyyy-MM-dd"))" />
                         </div>
 
-                         <!-- Receipt No Range -->
+                        <!-- Receipt No Range -->
                         <div class="col-md-3">
                             <label class="form-label">رقم التقرير من (Serial From)</label>
                             <input type="text" name="receiptNo1" class="form-control" placeholder="1" />
@@ -38,8 +38,8 @@
                         </div>
 
                         <!-- Filters -->
-                         <div class="col-md-3">
-                            <label class="form-label">نقطة البيع (POS)</label>
+                        <div class="col-md-3">
+                            <label class="form-label">نقطة البيع </label>
                             <select name="posNos" class="form-select" asp-items="posList" multiple>
                             </select>
                             <small class="text-muted">اضغط Ctrl للاختيار المتعدد</small>
@@ -49,7 +49,7 @@
                             <select name="cashierIds" class="form-select" asp-items="cashierList" multiple>
                             </select>
                         </div>
-                         <div class="col-md-3">
+                        <div class="col-md-3">
                             <label class="form-label">نوع التقرير (Type)</label>
                             <select name="reportType" class="form-select">
                                 <option value="">الكل (All)</option>
@@ -111,7 +111,7 @@
                                        asp-route-branchNo="@row["XZ_BRANCHNO"]"
                                        asp-route-year="@row["XZ_YEAR"]"
                                        asp-route-serial="@row["XZ_SERIAL"]">
-                                       <i class="fas fa-print"></i> طباعة
+                                        <i class="fas fa-print"></i> طباعة
                                     </a>
                                 </td>
                             </tr>

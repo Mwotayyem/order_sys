@@ -1,0 +1,281 @@
+﻿@{
+    ViewData["Title"] = "بطاقة حركة مادة";
+}
+
+<h2 class="mb-3">بطاقة حركات المادة </h2>
+
+<!-- رسائل النتائج -->
+<div id="messageContainer"></div>
+
+<!-- صندوق البحث -->
+<div class="card mb-3 shadow-sm border-0">
+    <div class="card-header bg-white pb-0 border-0">
+        <h5 class="card-title text-primary"><i class="fa fa-filter"></i> فلاتر البحث</h5>
+    </div>
+    <div class="card-body">
+        <form id="searchForm" class="row gx-3 gy-2 align-items-end">
+            <!-- بحث بواسطة الباركود / رقم المادة -->
+            <div class="col-md-4">
+                <label for="txtItemCode" class="form-label font-weight-bold">الباركود أو رقم المادة (مطلوب)</label>
+                <input type="text"
+                       id="txtItemCode"
+                       name="txtItemCode"
+                       class="form-control border-primary"
+                       placeholder="أدخل الباركود أو رقم المادة..."
+                       autocomplete="off" required />
+            </div>
+
+            <!-- تاريخ البداية -->
+            <div class="col-md-3">
+                <label for="txtStartDate" class="form-label font-weight-bold">من تاريخ</label>
+                <input type="date"
+                       id="txtStartDate"
+                       name="txtStartDate"
+                       class="form-control" />
+            </div>
+
+            <!-- تاريخ النهاية -->
+            <div class="col-md-3">
+                <label for="txtEndDate" class="form-label font-weight-bold">إلى تاريخ</label>
+                <input type="date"
+                       id="txtEndDate"
+                       name="txtEndDate"
+                       class="form-control" />
+            </div>
+
+            <!-- أزرار البحث -->
+            <div class="col-md-2 d-flex">
+                <button type="submit" id="btnSearch" class="btn btn-primary w-100 me-2 shadow-sm">
+                    <i class="fa fa-search"></i> عرض التقرير
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- نافذة تحميل -->
+<div id="loadingSpinner" class="text-center my-4" style="display:none;">
+    <div class="spinner-border text-primary" style="width:3rem;height:3rem;"></div>
+    <p class="mt-2 text-muted font-weight-bold">جاري البحث وجلب الحركات...</p>
+</div>
+
+<!-- جدول النتائج -->
+<div id="resultsContainer" style="display:none;" class="shadow-sm">
+    <div class="card border-0">
+        <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="fa fa-list"></i> نتائج البحث للحركات</h6>
+            <span id="resultsCount" class="badge bg-light text-primary"></span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="resultsTable" class="table table-bordered table-striped table-hover mb-0 w-100">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="text-center">تاريخ الحركة</th>
+                            <th class="text-center">نوع الحركة</th>
+                            <th class="text-center">الرقم المستندي</th>
+                            <th class="text-center">رقم المادة</th>
+                            <th class="text-right">اسم المادة</th>
+                            <th class="text-center">السعر</th>
+                            <th class="text-center">كمية وارد (الداخل)</th>
+                            <th class="text-center">كمية صادر (الخارج)</th>
+                            <th class="text-center">القيمة الإجمالية</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot class="bg-light font-weight-bold">
+                        <tr>
+                            <td colspan="6" class="text-left text-danger">المجاميع الكلية:</td>
+                            <td class="text-center text-success" id="totalIn">0.000</td>
+                            <td class="text-center text-danger" id="totalOut">0.000</td>
+                            <td class="text-center text-primary" id="totalVal">0.000</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- إضافة مكتبة DataTables لتنسيق الجدول بشكل متقدم -->
+    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script src="~/js/dataTables.bootstrap4.min.js"></script>
+
+    <style>
+        .table-responsive {
+            overflow-y: auto;
+            max-height: 600px;
+        }
+
+        .dataTables_processing {
+            background: rgba(255,255,255,0.9) !important;
+            border: 1px solid #ddd !important;
+            border-radius: 8px !important;
+            padding: 15px !important;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .text-right {
+            text-align: right !important;
+        }
+
+        .text-center {
+            text-align: center !important;
+        }
+
+        .text-left {
+            text-align: left !important;
+        }
+
+        /* تغيير ألوان الصفوف بناءً على نوع الحركة */
+        tr.row-sales td {
+            background-color: #fcf4f4 !important;
+        }
+        /* مبيعات - أحمر فاتح */
+        tr.row-purchases td {
+            background-color: #f4fcf4 !important;
+        }
+        /* مشتريات - أخضر فاتح */
+    </style>
+
+    <script>
+        $(document).ready(function () {
+            // تعيين تواريخ افتراضية (من بداية الشهر إلى اليوم)
+            var date = new Date();
+            var firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
+            document.getElementById('txtStartDate').valueAsDate = firstDay;
+            document.getElementById('txtEndDate').valueAsDate = date;
+
+            var itemsTable = null;
+
+            function showMessage(type, message) {
+                var alertClass = 'alert-' + type;
+                var html = '<div class="alert ' + alertClass + ' alert-dismissible fade show shadow-sm" role="alert">' +
+                           '<i class="fa fa-info-circle me-1"></i> ' + message +
+                           '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                           '</div>';
+                $('#messageContainer').html(html);
+            }
+
+            $('#searchForm').on('submit', function (e) {
+                e.preventDefault();
+                searchItemsCards();
+            });
+
+            function searchItemsCards() {
+                var itemCode = $.trim($('#txtItemCode').val());
+                if (!itemCode) {
+                    showMessage('warning', 'يرجى إدخال الباركود أو رقم المادة للبحث.');
+                    return;
+                }
+
+                $('#resultsContainer').hide();
+                $('#messageContainer').html('');
+                $('#loadingSpinner').show();
+                $('#btnSearch').prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> جاري البحث...');
+
+                var startDate = $('#txtStartDate').val();
+                var endDate = $('#txtEndDate').val();
+
+                $.ajax({
+                    url: '@Url.Action("GetItemsCardsReportData", "VoucherReceipt")',
+                    type: 'GET',
+                    data: {
+                        itemCode: itemCode,
+                        startDate: startDate,
+                        endDate: endDate
+                    },
+                    timeout: 60000, // 60 ثانية للانتظار كحد أقصى
+                    success: function (res) {
+                        $('#loadingSpinner').hide();
+                        $('#btnSearch').prop('disabled', false).html('<i class="fa fa-search"></i> عرض التقرير');
+
+                        if (res.success) {
+                            if (res.data && res.data.length > 0) {
+                                $('#resultsContainer').show();
+                                $('#resultsCount').text(res.data.length + ' حركة');
+                                displayData(res.data);
+                            } else {
+                                showMessage('info', 'لم يتم العثور على أي حركات لهذه المادة في الفترة المحددة.');
+                            }
+                        } else {
+                            showMessage('danger', res.message || 'حدث خطأ أثناء جلب البيانات.');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        $('#loadingSpinner').hide();
+                        $('#btnSearch').prop('disabled', false).html('<i class="fa fa-search"></i> عرض التقرير');
+                        showMessage('danger', 'تعذر الاتصال بالخادم. ' + (error || status));
+                    }
+                });
+            }
+
+            function displayData(data) {
+                // تدمير الجدول إذا كان موجودًا
+                if (itemsTable && $.fn.DataTable.isDataTable('#resultsTable')) {
+                    itemsTable.destroy();
+                    itemsTable = null;
+                }
+
+                var tbody = '';
+                var sumIn = 0;
+                var sumOut = 0;
+                var sumVal = 0;
+
+                data.forEach(function (r) {
+                    var inQty = parseFloat(r.ITM_INQTY || 0);
+                    var outQty = parseFloat(r.ITM_OUTQTY || 0);
+                    var total = parseFloat(r.ITM_TOTAL || 0);
+                    var price = parseFloat(r.ITM_ITEMPRICE || 0);
+                    var typeDesc = r.ITM_TRNDESC || '';
+
+                    sumIn += inQty;
+                    sumOut += outQty;
+                    sumVal += total;
+
+                    // تحديد لون الصف
+                    var rowClass = '';
+                    if (r.ITM_TRNTYPE == 2) rowClass = 'row-sales';
+                    else if (r.ITM_TRNTYPE == 3) rowClass = 'row-purchases';
+
+                    tbody += '<tr class="' + rowClass + '">';
+                    tbody += '<td class="text-center">' + (r.ITM_TRNDATE || '') + '</td>';
+                    tbody += '<td class="text-center font-weight-bold">' + typeDesc + '</td>';
+                    tbody += '<td class="text-center">' + (r.ITM_TRNINVNO || '') + '</td>';
+                    tbody += '<td class="text-center">' + (r.ITM_ITEMID || '') + '</td>';
+                    tbody += '<td class="text-right">' + (r.ITM_ITEMDESC || '') + '</td>';
+                    tbody += '<td class="text-center text-primary">' + price.toFixed(3) + '</td>';
+                    tbody += '<td class="text-center text-success font-weight-bold">' + inQty.toFixed(3) + '</td>';
+                    tbody += '<td class="text-center text-danger font-weight-bold">' + outQty.toFixed(3) + '</td>';
+                    tbody += '<td class="text-center font-weight-bold">' + total.toFixed(3) + '</td>';
+                    tbody += '</tr>';
+                });
+
+                $('#resultsTable tbody').html(tbody);
+
+                // تحديث المجاميع الكلية بالمجموع
+                $('#totalIn').text(sumIn.toFixed(3));
+                $('#totalOut').text(sumOut.toFixed(3));
+                $('#totalVal').text(sumVal.toFixed(3));
+
+                // تهيئة الداتا تيبل
+                itemsTable = $('#resultsTable').DataTable({
+                    language: { url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/ar.json" },
+                    paging: true,
+                    pageLength: 25,
+                    lengthMenu: [[25, 50, 100, -1], [25, 50, 100, "الكل"]],
+                    searching: true,
+                    ordering: true,
+                    info: true,
+                    responsive: false,
+                    order: [], // الإبقاء على الترتيب الأصلي القادم من الخادم
+                    columnDefs: [
+                        { orderable: false, targets: '_all' }
+                    ]
+                });
+            }
+        });
+    </script>
+}

@@ -34,7 +34,7 @@
 
                         <!-- Net Value Range -->
                         <div class="col-md-3">
-                            <label class="form-label">القيمة من (From Value)</label>
+                            <label class="form-label">القيمة من </label>
                             <input type="text" name="netValue1" class="form-control" />
                         </div>
                         <div class="col-md-3">
@@ -53,6 +53,7 @@
                         </div>
 
                         <!-- POS & Cashier Filters -->
+                        <!-- POS & Cashier Filters -->
                         <div class="col-md-3">
                             <label class="form-label">رقم الكاشير </label>
                             <div class="dropdown">
@@ -60,12 +61,22 @@
                                     اختر رقماً...
                                 </button>
                                 <div class="dropdown-menu w-100 p-2" aria-labelledby="posNosBtn" style="max-height: 200px; overflow-y: auto;" onclick="event.stopPropagation();">
+
+
+                                    <div class="form-check border-bottom pb-1 mb-1">
+                                        <input class="form-check-input" type="checkbox" id="posSelectAll" onchange="toggleAll('posNos', this.checked)">
+                                        <label class="form-check-label w-100 fw-bold" style="cursor:pointer;" for="posSelectAll">
+                                            ✔ اختيار الكل
+                                        </label>
+                                    </div>
+
                                     @if (ViewBag.POSList != null)
                                     {
                                         foreach (var item in (List<SelectListItem>)ViewBag.POSList)
                                         {
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="posNos" value="@item.Value" id="pos_@item.Value">
+                                                <input class="form-check-input pos-checkbox" type="checkbox" name="posNos" value="@item.Value" id="pos_@item.Value"
+                                                       onchange="updateSelectAll('posNos', 'posSelectAll')">
                                                 <label class="form-check-label w-100" style="cursor:pointer;" for="pos_@item.Value">
                                                     @item.Text
                                                 </label>
@@ -75,6 +86,7 @@
                                 </div>
                             </div>
                         </div>
+
                         <div class="col-md-3">
                             <label class="form-label">اسم الكاشير </label>
                             <div class="dropdown">
@@ -82,12 +94,22 @@
                                     اختر اسماً...
                                 </button>
                                 <div class="dropdown-menu w-100 p-2" aria-labelledby="cashierNamesBtn" style="max-height: 200px; overflow-y: auto;" onclick="event.stopPropagation();">
+
+
+                                    <div class="form-check border-bottom pb-1 mb-1">
+                                        <input class="form-check-input" type="checkbox" id="cashierSelectAll" onchange="toggleAll('cashierNames', this.checked)">
+                                        <label class="form-check-label w-100 fw-bold" style="cursor:pointer;" for="cashierSelectAll">
+                                            ✔ اختيار الكل
+                                        </label>
+                                    </div>
+
                                     @if (ViewBag.Cashiers != null)
                                     {
                                         foreach (var item in (List<SelectListItem>)ViewBag.Cashiers)
                                         {
                                             <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="cashierNames" value="@item.Value" id="cas_@item.Value.GetHashCode()">
+                                                <input class="form-check-input" type="checkbox" name="cashierNames" value="@item.Value" id="cas_@item.Value.GetHashCode()"
+                                                       onchange="updateSelectAll('cashierNames', 'cashierSelectAll')">
                                                 <label class="form-check-label w-100" style="cursor:pointer;" for="cas_@item.Value.GetHashCode()">
                                                     @item.Text
                                                 </label>
@@ -97,7 +119,6 @@
                                 </div>
                             </div>
                         </div>
-
                         <!-- Status Checkboxes -->
                         <div class="col-md-12">
                             <label class="form-label d-block fw-bold">حالة الفاتورة :</label>
@@ -227,3 +248,18 @@
         </div>
     </div>
 </div>
+<script>
+    // تحديد/إلغاء تحديد الكل
+    function toggleAll(inputName, isChecked) {
+        document.querySelectorAll(`input[name="${inputName}"]`).forEach(cb => {
+            cb.checked = isChecked;
+        });
+    }
+
+    // تحديث حالة "اختيار الكل" عند تغيير أحد العناصر
+    function updateSelectAll(inputName, selectAllId) {
+        const all = document.querySelectorAll(`input[name="${inputName}"]`);
+        const allChecked = [...all].every(cb => cb.checked);
+        document.getElementById(selectAllId).checked = allChecked;
+    }
+</script>
