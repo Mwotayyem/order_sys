@@ -53,6 +53,7 @@ namespace MCE_Electronic_Orders
             // تسجيل خدمات CharityCard
             services.AddScoped<ICharityCardRepository, CharityCardRepository>();
             services.AddScoped<ICharityCardService, CharityCardService>();
+            services.AddScoped<IDemoService, DemoService>();
             
            
             

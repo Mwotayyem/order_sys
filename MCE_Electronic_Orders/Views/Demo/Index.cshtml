@@ -1,0 +1,552 @@
+@{
+    ViewData["Title"] = "نظام الطلبيات الإلكتروني - المعاينة والتدقيق";
+}
+
+<style>
+    /* Global Styles */
+    @@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+
+    body { font-family: 'Amiri', serif; direction: rtl; background: #f8f9fa; }
+
+    /* Report A4 Styles (Exactly as provided) */
+    .page {
+        background: BLACK;
+        width: 210mm;
+        margin: 0 auto;
+        padding: 15mm 10mm;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        font-size: 8.5pt;
+        color: #000;
+        position: relative;
+        page-break-after: always;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8pt; color: #000; }
+    th, td { border: 1px solid #333; padding: 3px 4px; text-align: center; vertical-align: middle; }
+    th { background: BLACK; font-weight: bold; }
+
+    .doc-header h1 { font-size: 14pt; font-weight: bold; text-decoration: underline; text-align: center; }
+    .doc-header h2 { font-size: 12pt; font-weight: bold; text-decoration: underline; text-align: center; }
+    
+    .signatures-row { display: flex; justify-content: space-between; margin-top: 15px; gap: 5px; }
+    .sig-box { border: 1px solid #333; flex: 1; padding: 5px; text-align: center; min-height: 80px; font-size: 7.5pt; }
+    .sig-box .role { font-weight: bold; margin-bottom: 5px; }
+
+    .circled { display: inline-block; width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; text-align: center; line-height: 26px; font-weight: bold; }
+
+    #printContainer { display: none; }
+
+    @@media print {
+        body { background: white !important; }
+        body * { visibility: hidden; }
+        #printContainer { display: block !important; position: absolute; left: 0; top: 0; width: 100%; z-index: 9999; background: white !important; }
+        #printContainer * { visibility: visible; color: #000 !important; }
+        .no-print { display: none !important; }
+        .page { box-shadow: none; margin: 0; padding: 0; width: 100%; background: white !important; }
+    }
+
+    /* UI Theme */
+    .dashboard-card { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .status-warning { background: #fff3cd; color: #856404; }
+    .status-danger { background: #f8d7da; color: #721c24; }
+</style>
+
+<div class="container-fluid py-4 no-print" dir="rtl">
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card dashboard-card shadow-sm border-0 border-primary border-start" style="border-width: 5px !important;">
+                <div class="card-body p-2 bg-white rounded-3">
+                    <label class="form-label mb-1 fw-bold text-muted small ms-2">تبديل المستخدم:</label>
+                    <select id="userSelector" class="form-select border-0 bg-light fw-bold">
+                        <option value="User 1">User 1 (المدخل)</option>
+                        <option value="User 2">User 2 (المدقق)</option>
+                        <option value="User 3">User 3 (المعتمد)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8 text-start">
+            <h4 class="fw-bold mt-2" style="color: #2c3e50;">القوات المسلحة الأردنية - المؤسسة الاستهلاكية العسكرية</h4>
+        </div>
+    </div>
+
+    <div id="mainUI">
+        <!-- Rendered via JS -->
+    </div>
+</div>
+
+<!-- ================================= MODALS ================================= -->
+
+<!-- Modal: User 2 Inspection Details (The Data Table View) -->
+<div class="modal fade" id="modalInspectionDetails" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-bold">نموذج معاينة البضاعة - المعاينة الفنية</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-light" id="inspectionModalContent">
+                <!-- Exact Data Table structure from Photo -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                <button class="btn btn-dark" onclick="printInspectionReport()"><i class="fas fa-print me-1"></i> طباعة النموذج</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Document Details (For User 2 Approval/Return) -->
+<div class="modal fade" id="modalDocWorkflow" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">تدقيق بنود الشحنة</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 bg-light" id="workflowModalBody"></div>
+            <div class="modal-footer bg-white border-0" id="workflowModalFooter">
+                <!-- Dynamically assigned -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Return Reason -->
+<div class="modal fade" id="modalReturnReason" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white"><h5>سبب الإرجاع</h5></div>
+            <div class="modal-body"><textarea id="returnNote" class="form-control" rows="4" placeholder="اكتب سبب الرفض هنا..."></textarea></div>
+            <div class="modal-footer"><button class="btn btn-danger" onclick="submitReturn()">إرسال ملاحظة الإرجاع</button></div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden Print Area -->
+<div id="printContainer"></div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <script>
+        let currentDoc = null;
+
+        $(document).ready(function() {
+            loadApp();
+            $('#userSelector').change(loadApp);
+        });
+
+        function loadApp() {
+            const role = $('#userSelector').val();
+            const main = $('#mainUI');
+            main.empty();
+
+            if (role === "User 1") {
+                renderUser1(main);
+            } else if (role === "User 2") {
+                renderInbox(main, "User 2", "بانتظار التدقيق");
+            } else if (role === "User 3") {
+                renderInbox(main, "User 3", "بانتظار الاعتماد");
+            }
+        }
+
+        function renderUser1(container) {
+            container.html(`
+                <div class="card dashboard-card p-4">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">إنشاء طلبية توريد جديدة</h5>
+                    <div class="row g-3 text-end" dir="rtl">
+                        <div class="col-md-4"><label class="form-label fw-bold">الشركة الموردة</label><select id="u1Company" class="form-select"><option value="شركة الساعة الرملية">شركة الساعة الرملية</option><option value="شركة حمودة">شركة حمودة</option></select></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">المستودع</label><select id="u1Store" class="form-select"><option value="17">مستودع 17</option><option value="مركز الزرقاء">مركز الزرقاء</option></select></div>
+                        <div class="col-md-4"><label class="form-label fw-bold">التاريخ</label><input type="date" id="u1Date" class="form-control" value="${new Date().toISOString().split('T')[0]}"></div>
+                        <div class="col-12 text-center mt-3"><button class="btn btn-primary px-5 fw-bold" onclick="u1Search()">استعلام عن البيانات</button></div>
+                    </div>
+                    <div id="u1Table" class="mt-4" style="display:none">
+                        <table class="table table-bordered text-center">
+                            <thead class="table-light"><tr><th>رقم المادة</th><th>وصف الصنف</th><th>الكمية</th><th>المنشأ</th></tr></thead>
+                            <tbody id="u1Items"></tbody>
+                        </table>
+                        <div class="row g-3 mt-3 border-top pt-3">
+                            <div class="col-md-6 text-end"><label class="form-label fw-bold small">رقم الفاتورة الورقية</label><input type="text" id="u1InvNum" class="form-control"></div>
+                            <div class="col-md-6 text-end"><label class="form-label fw-bold small">تاريخ الفاتورة</label><input type="date" id="u1InvDate" class="form-control" value="${new Date().toISOString().split('T')[0]}"></div>
+                            <div class="col-12 text-start mt-4">
+                                <button class="btn btn-success px-5 fw-bold" onclick="u1Save()">حفظ وترحيل للمدقق</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Returned Section -->
+                <div class="mt-5" id="u1ReturnedArea"></div>
+            `);
+            loadUser1Data();
+        }
+
+        function u1Search() {
+            // In demo, we just show 9 default items
+            let rows = `
+                <tr><td>11331959</td><td class="text-end">رواني النخيل مخلل خيار ١كغم قنية بلاسلك</td><td>4</td><td>الأردن</td></tr>
+                <tr><td>11531967</td><td class="text-end">كارا كلاتنيب هار ٧٩٠ ثم مصلي ٦٨٥ كغم بلاسلك</td><td>4</td><td>الأردن</td></tr>
+                <tr><td>11531968</td><td class="text-end">كارا كلاتنيب هار ٧٧٠ ثم مصلي ٦٨٥ كغم بدون بلاسلك</td><td>4</td><td>الأردن</td></tr>
+                <tr><td>11258610</td><td class="text-end">عتيق للصحة رقيق خبز شعير دايتا بدون سكر ٣٢٠ كغم كيس</td><td>4</td><td>الأردن</td></tr>
+                <tr><td>11258611</td><td class="text-end">عتيق للصحة رقيق خبز نخالة دلبت بدون سكر ٣٢٠ كغم كيس</td><td>4</td><td>الأردن</td></tr>
+            `;
+            $('#u1Items').html(rows);
+            $('#u1Table').fadeIn();
+        }
+
+        function u1Save() {
+            const inv = $('#u1InvNum').val();
+            if(!inv) { alert("أدخل رقم الفاتورة"); return; }
+            
+            // Format dates properly for ASP.NET binding
+            const invoiceDateStr = $('#u1InvDate').val();
+            const invoiceDate = invoiceDateStr ? new Date(invoiceDateStr).toISOString() : new Date().toISOString();
+            
+            const data = { 
+                InvoiceNumber: inv, 
+                Company: $('#u1Company').val(), 
+                Store: $('#u1Store').val(), 
+                Date: invoiceDate 
+            };
+            
+            $.ajax({ 
+                url: '/demo/CreateDocument', 
+                type: 'POST', 
+                contentType: 'application/json', 
+                data: JSON.stringify(data), 
+                success: function() { 
+                    alert('تم الحفظ والترحيل بنجاح');
+                    location.reload(); 
+                },
+                error: function(err) {
+                    alert('عذراً، حدث خطأ أثناء الحفظ. يرجى المحاولة مرة أخرى.');
+                    console.error('Save error:', err);
+                }
+            });
+        }
+
+        function loadUser1Data() {
+            $.get('/demo/GetDocuments', { userRole: 'User 1' }, function(docs) {
+                if(docs.length > 0) {
+                    let html = `<h5 class="fw-bold text-danger border-bottom pb-2 mb-3">طلبيات تم إرجاعها للتعديل</h5><table class="table table-hover bg-white border"><thead><tr><th>الفاتورة</th><th>الشركة</th><th>السبب</th><th>إجراء</th></tr></thead><tbody>`;
+                    docs.forEach(d => {
+                        html += `<tr class="table-danger"><td>${d.invoiceNumber}</td><td>${d.company}</td><td class="fw-bold">${d.returnNote}</td><td><button class="btn btn-sm btn-dark" onclick="u1Resubmit('${d.invoiceNumber}')">إعادة إرسال</button></td></tr>`;
+                    });
+                    html += `</tbody></table>`;
+                    $('#u1ReturnedArea').html(html);
+                }
+            });
+        }
+
+        function u1Resubmit(inv) { $.post('/demo/Approve', { invoiceNumber: inv }, function() { location.reload(); }); }
+
+        function renderInbox(container, role, statusText) {
+            $.get('/demo/GetDocuments', { userRole: role }, function(docs) {
+                let rows = docs.map(d => `
+                    <tr>
+                        <td class="fw-bold"><a href="javascript:void(0)" onclick="openWorkflow('${d.invoiceNumber}')" class="text-primary text-decoration-none">${d.invoiceNumber}</a></td>
+                        <td>${d.company}</td>
+                        <td>${new Date(d.date).toLocaleDateString('ar-JO')}</td>
+                        <td><span class="badge ${d.status === 'Returned' ? 'bg-danger' : 'bg-warning text-dark'}">${d.status === 'Returned' ? 'مُرْجَع' : statusText} ${d.status === 'Returned' ? '(' + d.returnNote + ')' : ''}</span></td>
+                    </tr>
+                `).join('');
+
+                container.html(`
+                    <div class="card dashboard-card">
+                        <div class="card-header bg-white border-0 py-3"><h5 class="fw-bold mb-0">المعاملات الموجهة إليك (${role})</h5></div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover align-middle mb-0 text-end">
+                                <thead class="table-light"><tr><th>رقم الفاتورة</th><th>المورد</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+                                <tbody>${rows || '<tr><td colspan="4" class="text-center py-5">لا يوجد معاملات حالياً</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        function openWorkflow(inv) {
+            $.get('/demo/GetDetails', { invoiceNumber: inv }, function(doc) {
+                currentDoc = doc;
+                const role = $('#userSelector').val();
+                let html = '';
+                let footerHtml = '';
+
+                if (role === 'User 3') {
+                    html = generatePage1HTML(doc);
+                    footerHtml = `
+                        <button class="btn btn-dark btn-lg me-auto" onclick="printPage1Report()"><i class="fas fa-print me-2"></i>طباعة النموذج (A4 عرض)</button>
+                        <button class="btn btn-outline-danger btn-lg me-2" onclick="openReturn()"><i class="fas fa-undo me-2"></i>إرجاع للتدقيق</button>
+                        <button class="btn btn-success btn-lg px-5 shadow" onclick="approveCurrent()"><i class="fas fa-check-double me-2"></i>اعتماد نهائي</button>
+                    `;
+                } else {
+                    html = `
+                        <div class="bg-white p-3 border mb-3 rounded text-end">
+                            <span>المورد: <strong>${doc.company}</strong> | المستودع: <strong>${doc.store}</strong></span>
+                        </div>
+                        <table class="table table-bordered bg-white text-center">
+                            <thead class="table-dark"><tr><th>#</th><th>رقم المادة</th><th>الصنف</th><th>الكمية</th><th>المنشأ</th><th>الإجراء</th></tr></thead>
+                            <tbody>
+                                ${doc.details.map((d, i) => `<tr><td>${i+1}</td><td>${d.itemCode}</td><td class="text-end">${d.itemName}</td><td>${d.quantity}</td><td>${d.origin}</td><td><button class="btn btn-sm btn-info text-white shadow-sm fw-bold" onclick="showRealInspectionModal('${d.itemCode}')"><i class="fas fa-microscope me-1"></i>استعلام عن المعاينة</button></td></tr>`).join('')}
+                            </tbody>
+                        </table>`;
+                    
+                    footerHtml = `
+                        <button class="btn btn-outline-danger btn-lg me-2" onclick="openReturn()"><i class="fas fa-undo me-2"></i>إرجاع الطلبية</button>
+                        <button class="btn btn-primary btn-lg px-5 shadow" onclick="approveCurrent()"><i class="fas fa-check-circle me-2"></i>تحويل للاعتماد</button>
+                    `;
+                }
+                $('#workflowModalBody').html(html);
+                $('#workflowModalFooter').html(footerHtml);
+                $('#modalDocWorkflow').modal('show');
+            });
+        }
+
+        // Fix modal overlay hierarchy
+        $('#modalInspectionDetails').on('hidden.bs.modal', function () {
+            // When closing the inspection modal, show the workflow modal again
+            $('#modalDocWorkflow').modal('show');
+        });
+
+        let currentInspectionItem = null;
+
+        function showRealInspectionModal(itemCode) {
+            // Hide the first modal before showing the second to prevent z-index issues
+            $('#modalDocWorkflow').modal('hide');
+            
+            const doc = currentDoc;
+            currentInspectionItem = doc.details.find(d => d.itemCode === itemCode);
+            if (!currentInspectionItem) return;
+
+            let html = `
+                <div class="p-4" dir="rtl" style="font-family: 'Amiri', serif; color: #000;">
+                    <div class="doc-header"><h2>نموذج معاينة البضاعة</h2></div>
+                    <table class="table-bordered text-center table-sm mb-3">
+                        <thead class="bg-dark text-white">
+                            <tr><th>رقم الاتفاقية</th><th>اليوم</th><th>المورد</th><th>الانتهاء</th><th>مستودع</th></tr>
+                        </thead>
+                        <tbody><tr><td>2025310196</td><td>${new Date().toLocaleDateString()}</td><td>${doc.company}</td><td>2026/12/30</td><td>${doc.store}</td></tr></tbody>
+                    </table>
+                    
+                    <div class="fw-bold small mb-1">جدول المواد المفحوصة (Table 1):</div>
+                    <table class="table-bordered text-center table-sm mb-3">
+                        <thead class="bg-secondary text-white">
+                          <tr><th>ب</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>بلد الانتاج</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>${currentInspectionItem.itemCode}</td><td class="text-end">${currentInspectionItem.itemName}</td><td>${currentInspectionItem.quantity}</td><td>${currentInspectionItem.origin}</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="fw-bold small mb-1">تفاصيل المعاينة (Table 2):</div>
+                    <table class="table-bordered text-center table-sm" style="font-size: 7.5pt">
+                        <thead class="bg-secondary text-white">
+                          <tr><th>ت</th><th>ر ش</th><th>تاريخ الإنتاج</th><th>تاريخ الانتهاء</th><th>كفالة</th><th>الوزن</th><th>الماركة</th><th>تاريخ المعاينة</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>1</td><td>2236</td><td>2025/11</td><td>2026/11</td><td>سنة</td><td>١ كغم</td><td>رواني</td><td>${new Date().toLocaleDateString()}</td></tr>
+                        </tbody>
+                    </table>
+                </div>`;
+            $('#inspectionModalContent').html(html);
+            $('#modalInspectionDetails').modal('show');
+        }
+
+        function printInspectionReport() {
+            const doc = currentDoc;
+            const item = currentInspectionItem;
+            if (!item) return;
+
+            let html = `
+            <div class="page" dir="rtl" style="background: white !important; color: black !important;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+                <div class="circled">٥</div>
+                <div class="doc-header" style="flex:1">
+                  <div style="font-size:20pt; margin:4px 0">🪙</div>
+                  <h2>نموذج معاينة البضاعة</h2>
+                </div>
+                <div style="font-size:9pt; font-weight:bold">١</div>
+              </div>
+
+              <!-- Contract header -->
+              <table>
+                <thead>
+                  <tr><th>رقم الاتفاقية</th><th>تاريخ اليوم</th><th>المورد / اسم الشركة</th><th>تاريخ انتهاء الاتفاقية</th><th>توريد الى مستودع</th><th>قدرة المعاينة من</th><th>الى</th></tr>
+                </thead>
+                <tbody><tr><td>2025310196</td><td>${new Date().toLocaleDateString()}</td><td>${doc.company}</td><td>30/12/2026</td><td>${doc.store}</td><td>05/01/2026</td><td>30/12/2026</td></tr></tbody>
+              </table>
+
+              <!-- Materials Table -->
+              <table>
+                <thead>
+                  <tr><th>ب</th><th>رقم المادة</th><th>اسم المادة</th><th>الكمية</th><th>بلد الانتاج</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td>${item.itemCode}</td><td style="text-align:right">${item.itemName}</td><td>${item.quantity}</td><td>${item.origin}</td></tr>
+                </tbody>
+              </table>
+
+              <!-- Inspection Details Table -->
+              <table>
+                <thead>
+                  <tr><th>ت</th><th>ر ش</th><th>تاريخ التلزيز</th><th>تاريخ الانتهاء</th><th>المتبقي</th><th>الوزن</th><th>الماركة</th><th>الحلاحظات</th><th>تاريخ المعاينة</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>1</td><td>2236</td><td>2026-01-05</td><td>2026-11-30</td><td>سنة واحدة</td><td>١ كغم</td><td>رواني</td><td></td><td>${new Date().toLocaleDateString()}</td></tr>
+                </tbody>
+              </table>
+
+              <div class="signatures-row">
+                <div class="sig-box"><div class="role">رئيس لجنة الاستلام</div>الاسم:<br>التوقيع:<br><div style="border:2px solid #000; border-radius:50%; width:60px; height:40px; margin:0 auto; text-align:center; font-size:7pt; padding:2px">ختم لجنة<br>الاستلام</div></div>
+                <div class="sig-box"><div class="role">محاسب الاتفاقات</div>الاسم:<br>التوقيع:</div>
+                <div class="sig-box"><div class="role">المعاين</div>الاسم:<br>التوقيع:</div>
+                <div class="sig-box"><div class="role">مندوب الشركة</div>الاسم:<br>التوقيع:</div>
+              </div>
+              <div style="text-align:center; font-size:7.5pt; margin-top:10px; border-top:1px solid #333; padding-top:6px">لا يعتبر رسمياً ما لم يكن بالختم الرسمي | تاريخ الطباعة: ${new Date().toLocaleDateString()}</div>
+            </div>`;
+            $('#printContainer').html(html);
+            window.print();
+        }
+
+        function printPage1Report() {
+            const doc = currentDoc;
+            let html = `
+            <style>
+                @@media print {
+                    @@page { size: A4 landscape !important; margin: 10mm; }
+                }
+            </style>
+            ${generatePage1HTML(doc)}
+            `;
+            $('#printContainer').html(html);
+            window.print();
+        }
+
+        // Workflow actions
+        function openReturn() { $('#modalReturnReason').modal('show'); }
+        function submitReturn() {
+            const note = $('#returnNote').val();
+            if(!note) { alert("ادخل السبب"); return; }
+            $.post('/demo/Return', { invoiceNumber: currentDoc.invoiceNumber, note: note }, function() { location.reload(); });
+        }
+        function approveCurrent() {
+            $.post('/demo/Approve', { invoiceNumber: currentDoc.invoiceNumber }, function() {
+                alert("تم الإجراء بنجاح");
+                location.reload();
+            });
+        }
+
+        function generatePage1HTML(doc) {
+            return `<div class="page text-end p-4 border rounded shadow-sm" dir="rtl" style="background: #ffffff !important; color: #000000 !important; width: 100%; font-family: 'Amiri', serif;">
+                
+                <div class="d-flex justify-content-between mb-4 align-items-start">
+                  <div style="max-width:30%; font-size: 8pt; text-align: right; line-height: 1.6;">
+                    ١. بناءً على كتاب مدير عام المؤسسة الاستهلاكية العسكرية رقم ت ح ١/٢٠٢٠/١ تاريخ ٢٠٢٢/٦/٢ قامت اللجنة الموقعة ادناه باستلام البضائع المبينة والموردة من قبل ${doc.company}.
+                  </div>
+                  <div class="text-center" style="flex: 1;">
+                    <h1 class="text-dark fw-bold mb-1" style="font-size: 16pt; text-decoration: underline;">المؤسسة الاستهلاكية العسكرية</h1>
+                    <h2 class="text-dark fw-bold" style="font-size: 14pt; text-decoration: underline;">ضبط لجنة الاستلام</h2>
+                  </div>
+                  <div style="font-size: 9pt; text-align: left;">
+                    ${new Date().toLocaleDateString('ar-JO')}<br><strong>شداد</strong>
+                  </div>
+                </div>
+
+                <!-- Contract Info Table -->
+                <table class="table table-bordered text-center align-middle table-sm border-dark shadow-sm" style="background: #ffffff !important; color: #000 !important; font-size: 8pt;">
+                  <thead class="table-light">
+                      <tr>
+                        <th>رقم الاتفاقية:</th><td class="fw-bold">٢٠٢٩/١٩٦</td>
+                        <th>تاريخ انتهاء الاتفاقية</th><td class="fw-bold">٢٠٢٦/١٢/٣٠</td>
+                        <th>تاريخ الضبط</th><td class="fw-bold">${new Date().toLocaleDateString('ar-JO')}</td>
+                        <th>رقم الفاتورة</th><td class="fw-bold text-primary">${doc.invoiceNumber}</td>
+                        <th>تاريخ الفاتورة</th><td class="fw-bold">${new Date(doc.date).toLocaleDateString('ar-JO')}</td>
+                      </tr>
+                  </thead>
+                </table>
+
+                <!-- Section Title -->
+                <div class="fw-bold mb-2 mt-4" style="font-size: 9pt;">ت &nbsp;&nbsp; اسم المادة بالتفصيل (بالوزن/القياس+الماركة)) &nbsp;&nbsp; :</div>
+
+                <!-- Items Table -->
+                <table class="table table-bordered text-center align-middle table-sm border-dark shadow-sm" style="background: #ffffff !important; color: #000 !important; font-size: 7.5pt;">
+                  <thead class="bg-secondary text-white">
+                    <tr>
+                      <th rowspan="2" class="align-middle border-light" style="width: 3%;">ت</th>
+                      <th rowspan="2" class="align-middle border-light" style="width: 25%;">اسم السادة التصنيل (الثقون/القياس «المتركة»)</th>
+                      <th rowspan="2" class="align-middle border-light">بلد المنشأ </th>
+                      <th rowspan="2" class="align-middle border-light">الكمية الموردة</th>
+                      <th colspan="2" class="border-light">سعر المبيع</th>
+                      <th rowspan="2" class="align-middle border-light">رقم التشغيلة</th>
+                      <th rowspan="2" class="align-middle border-light">تاريخ الإنتاج</th>
+                      <th rowspan="2" class="align-middle border-light">تاريخ الانتهاء</th>
+                      <th rowspan="2" class="align-middle border-light">عمر المنتج (كتابة)</th>
+                      <th rowspan="2" class="align-middle border-light">تجاوز الإنتاج</th>
+                      <th rowspan="2" class="align-middle border-light">تاريخ التوريد</th>
+                      <th rowspan="2" class="align-middle border-light">مدة التاخير في التوريد</th>
+                    </tr>
+                    <tr><th class="border-light">د</th><th class="border-light">ف</th></tr>
+                  </thead>
+                  <tbody>
+                    ${doc.details.map((d, i) => `<tr>
+                      <td class="fw-bold">${i+1}.</td>
+                      <td style="text-align:right" class="text-primary fw-bold">${d.itemName}</td>
+                      <td>${d.origin}</td>
+                      <td class="fw-bold">${d.quantity}</td>
+                      <td>—</td><td>—</td>
+                      <td>2236</td>
+                      <td>2025/11/1</td>
+                      <td>2026/11/1</td>
+                      <td>سنة</td>
+                      <td></td><td></td><td></td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+
+                <!-- Inspection Table -->
+                <div class="fw-bold mb-2 mt-4" style="font-size: 9pt;">ث &nbsp;&nbsp; رقم كتاب الفحص المخبري وتاريخه</div>
+                <table class="table table-bordered text-center align-middle table-sm border-dark shadow-sm" style="background: #ffffff !important; color: #000 !important; font-size: 7.5pt;">
+                  <thead class="bg-secondary text-white">
+                    <tr>
+                      <th class="border-light">رقم كتاب الفحص المخبري وتاريخه</th>
+                      <th class="border-light">تاريخ المعاينة)</th>
+                      <th class="border-light">تاريخ الصرف للتوريد المباشر)</th>
+                      <th class="border-light">تاريخ توريد المستودعات</th>
+                      <th class="border-light">رقم كتاب الطلبية وتاريخه</th>
+                      <th class="border-light">مخالفة المعاينة</th>
+                      <th class="border-light">مخالفة الفحص المخبري</th>
+
+                      <th class="border-light">ملاحظات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="text-align:right; font-size:7pt" dir="rtl">
+                        ف ٢٠٢١/٦/٤ م١١٩/٦/٤ف<br>ف ٢٠٢١/٦/٤ م٥١/٣/٦ف<br>ف ٢٠٢١/٩/٦ م٤/٩/٦ف<br>ف ٢٠٢١/١/٩ م٩٣١٥/١/٩ف<br>ف ٢٠٢١/٦/٦ م٧/١/١٦ف
+                      </td>
+                      <td style="font-size:7pt">٢٠٢١/١/١١<br>٢٠٢١/١/١٢<br>٢٠٢٢/٢/٥<br>٢٠٢٦/١/٥</td>
+                      <td>٢٠٢٣/٣</td>
+                      <td></td><td></td><td></td>
+                      <td class="text-danger fw-bold">
+المواد 3+5 غير مطابقة في نسبة الوزن المصفى ضمن الفحوصات التي اجريت ويترتب ضرر مادي بمقدار 5%                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Bottom notes -->
+                <div class="mt-3 mb-4" style="font-size: 8pt; text-align: right; line-height: 1.6;">
+قامت اللجنة بمعاينة المواد الموردة وتم فحصها في مختبر الجيش وكانت نتيجة المعاينة و الفحوصات المخبرية حسب ما هو مبين اعلاه
+سلمت البضاعة الى امين مستودع رقم (17) و ادخلت القيود بموجب مستند الادخال رقم 16404 تاريخ 31/03/2026</div>
+
+                <!-- Signatures -->
+                <div class="d-flex justify-content-between mt-4">
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">رئيس اللجنة</div><small>السقيب</small><div class="fw-bold text-primary mt-1">علام قسطنطينية</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">عضو</div><small>المقيب</small><div class="fw-bold text-primary mt-1">أسامة صلاح الدين القيسم</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">عضو</div><small>كفي١/</small><div class="fw-bold text-primary mt-1">أحمد واصف محمد</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">عضو</div><small>كفي</small><div class="fw-bold text-primary mt-1">ياسمين محمد فلاح</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">محاسب الاتفاقية</div><br><div class="fw-bold text-primary mt-1">محمد أيمن</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                  <div class="border border-dark p-2 text-center" style="flex:1; margin: 0 2px;"><div class="fw-bold mb-1">أمـين مستودع</div><small>الاسم</small><div class="fw-bold text-primary mt-1">عيسى حداد</div><div style="height:30px; border-top:1px dashed #999; margin-top:8px;"></div></div>
+                </div>
+            </div>`;
+        }
+    </script>
+}
