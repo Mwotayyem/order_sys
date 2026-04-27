@@ -166,16 +166,16 @@ namespace MCE_Electronic_Orders.Controllers
 
         [HttpPost]
         public async Task<IActionResult> Search(
-            DateTime? startDate, DateTime? endDate,
-            string receiptNo1, string receiptNo2,
-            string netValue1, string netValue2,
-            string itemCode, string barcode,
-            bool checkNew, bool checkUpdate, bool checkCancel,
-            List<int> receiptTypes, List<int> posNos, List<string> storeNos,
-            List<string> cashierNames,
-            bool hasVisa, bool hasCoupon, bool hasDiscount,
-            bool custNormal, bool custTalbat, bool custDept,
-            bool typeSale, bool typeReturn)
+       DateTime? startDate, DateTime? endDate,
+       string receiptNo1, string receiptNo2,
+       string netValue1, string netValue2,
+       string itemCode, string barcode,
+       bool checkNew, bool checkUpdate, bool checkCancel,
+       List<int> receiptTypes, List<int> posNos,
+       List<string> storeNos, List<string> cashierNames,
+       bool hasVisa, bool hasCoupon, bool hasDiscount,
+       bool custNormal, bool custTalbat, bool custDept,
+       bool typeSale, bool typeReturn)
         {
             await SetupDynamicConnectionAsync();
 
@@ -194,50 +194,46 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
+
                     StringBuilder query = new StringBuilder(@"
-                        SELECT DISTINCT 
-                            R.CURDATETIME AS RECEIPT_DATE, 
-                            TO_CHAR(R.CURDATETIME, 'HH24:MI:SS') AS RECEIPT_TIME, 
-                            R.RECEIPTno, 
-                            R.POSNO, 
-                            R.CASHIERNAME,
-                            R.NETVALUE, 
-                            R.POS_STATUS, 
-                            CASE R.POS_STATUS 
-                                WHEN 0 THEN 'New' 
-                                WHEN 1 THEN 'Transfer' 
-                                WHEN 2 THEN 'Updated' 
-                                WHEN 3 THEN 'Cancelled' 
-                                ELSE 'Unknown' 
-                            END AS STATUS_DESC,
-                            R.BranchNo,
-                            R.CURYear,
-                            R.CLIENT_NAME
-                        FROM ORION.IN_POSRECEIPT R
-                        WHERE R.CURDATETIME BETWEEN :startDate AND :endDate
-                    ");
+                SELECT DISTINCT
+                    R.CURDATETIME AS RECEIPT_DATE,
+                    TO_CHAR(R.CURDATETIME, 'HH24:MI:SS') AS RECEIPT_TIME,
+                    R.RECEIPTno,
+                    R.POSNO,
+                    R.CASHIERNAME,
+                    R.NETVALUE,
+                    R.POS_STATUS,
+                    CASE R.POS_STATUS
+                        WHEN 0 THEN 'New'
+                        WHEN 1 THEN 'Transfer'
+                        WHEN 2 THEN 'Updated'
+                        WHEN 3 THEN 'Cancelled'
+                        ELSE 'Unknown'
+                    END AS STATUS_DESC,
+                    R.BranchNo,
+                    R.CURYear,
+                    R.CLIENT_NAME
+                FROM ORION.IN_POSRECEIPT R
+                WHERE R.CURDATETIME >= :startDate
+                  AND R.CURDATETIME < :endDate
+            ");
 
-                    // Additional Filters logic mimicking legacy VB code
-
+                    // Receipt No Filter
                     if (!string.IsNullOrEmpty(receiptNo1) && !string.IsNullOrEmpty(receiptNo2))
-                    {
                         query.Append($" AND (R.RECEIPTno BETWEEN {receiptNo1} AND {receiptNo2})");
-                    }
                     else if (!string.IsNullOrEmpty(receiptNo1))
-                    {
                         query.Append($" AND (R.RECEIPTno = {receiptNo1})");
-                    }
 
+                    // Net Value Filter
                     if (!string.IsNullOrEmpty(netValue1) && !string.IsNullOrEmpty(netValue2))
-                    {
                         query.Append($" AND (R.NETVALUE BETWEEN {netValue1} AND {netValue2})");
-                    }
 
+                    // POS Filter
                     if (posNos != null && posNos.Count > 0)
-                    {
                         query.Append($" AND R.POSNO IN ({string.Join(",", posNos)})");
-                    }
 
+                    // Cashier Filter
                     if (cashierNames != null && cashierNames.Count > 0)
                     {
                         var formattedCashiers = cashierNames.Select(c => $"'{c.Replace("'", "''")}'");
@@ -247,10 +243,14 @@ namespace MCE_Electronic_Orders.Controllers
                     // Item/Barcode Filter (Subquery)
                     if (!string.IsNullOrEmpty(itemCode) || !string.IsNullOrEmpty(barcode))
                     {
-                        query.Append(@" AND (R.CURYear, R.BranchNo, R.POSNO, R.RECEIPTno) IN (
-                            SELECT D.CURYear, D.BranchNo, D.POSNO, D.RECEIPTno 
-                            FROM ORION.IN_POSRECEIPTDTL D 
-                            WHERE D.CURYear=R.CURYear AND D.BranchNo=R.BranchNo AND D.POSNO=R.POSNO AND D.RECEIPTno=R.RECEIPTno");
+                        query.Append(@"
+                    AND (R.CURYear, R.BranchNo, R.POSNO, R.RECEIPTno) IN (
+                        SELECT D.CURYear, D.BranchNo, D.POSNO, D.RECEIPTno
+                        FROM ORION.IN_POSRECEIPTDTL D
+                        WHERE D.CURYear  = R.CURYear
+                          AND D.BranchNo = R.BranchNo
+                          AND D.POSNO    = R.POSNO
+                          AND D.RECEIPTno= R.RECEIPTno");
 
                         if (!string.IsNullOrEmpty(itemCode))
                             query.Append($" AND D.itemno = '{itemCode}'");
@@ -263,14 +263,12 @@ namespace MCE_Electronic_Orders.Controllers
 
                     // Status Filter
                     List<int> statuses = new List<int>();
-                    if (checkNew) statuses.Add(0); // 0 = New
-                    if (checkUpdate) statuses.Add(2); // 2 = Updated
-                    if (checkCancel) statuses.Add(3); // 3 = Cancel
+                    if (checkNew) statuses.Add(0);
+                    if (checkUpdate) statuses.Add(2);
+                    if (checkCancel) statuses.Add(3);
 
                     if (statuses.Count > 0)
-                    {
                         query.Append($" AND R.POS_STATUS IN ({string.Join(",", statuses)})");
-                    }
 
                     // Attributes
                     if (hasVisa) query.Append(" AND R.PAYVALUEVISA <> 0");
@@ -283,10 +281,8 @@ namespace MCE_Electronic_Orders.Controllers
                     if (custTalbat) custTypes.Add(2);
                     if (custDept) custTypes.Add(3);
 
-                    if (custTypes.Count > 0)
-                    {
-                        query.Append($" AND R.CUSTTYPE IN ({string.Join(",", custTypes)})");
-                    }
+                    //if (custTypes.Count > 0)
+                    //    query.Append($" AND R.CUSTTYPE IN ({string.Join(",", custTypes)})");
 
                     // Receipt Type (Sale/Return)
                     List<int> rTypes = new List<int>();
@@ -294,16 +290,15 @@ namespace MCE_Electronic_Orders.Controllers
                     if (typeReturn) rTypes.Add(2);
 
                     if (rTypes.Count > 0)
-                    {
                         query.Append($" AND R.RECEIPTTYPE IN ({string.Join(",", rTypes)})");
-                    }
 
                     query.Append(" ORDER BY R.CURDATETIME DESC");
 
                     using (OracleCommand cmd = new OracleCommand(query.ToString(), conn))
                     {
-                        cmd.Parameters.Add("startDate", OracleDbType.Date).Value = startDate.Value.Date;
-                        cmd.Parameters.Add("endDate", OracleDbType.Date).Value = endDate.Value.Date;
+                        // ✅ الحل: startDate = بداية اليوم، endDate = بداية اليوم التالي
+                        cmd.Parameters.Add("startDate", OracleDbType.TimeStamp).Value = startDate.Value.Date;
+                        cmd.Parameters.Add("endDate", OracleDbType.TimeStamp).Value = endDate.Value.Date.AddDays(1);
 
                         using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
                         {
@@ -360,6 +355,15 @@ namespace MCE_Electronic_Orders.Controllers
                         cmd.Parameters.Add("pos", posNo);
                         cmd.Parameters.Add("rcp", receiptNo);
                         new OracleDataAdapter(cmd).Fill(ds, "Items");
+                    }
+
+                    // Fetch Branch Name
+                    string branchSql = @"SELECT BRA_DESCR FROM ORION.SYS_BRANCH WHERE BRA_NUMBER = :br AND ROWNUM = 1";
+                    using (OracleCommand cmd = new OracleCommand(branchSql, conn))
+                    {
+                        cmd.Parameters.Add("br", branchNo);
+                        object result = cmd.ExecuteScalar();
+                        ViewBag.BranchName = result != null ? result.ToString() : "";
                     }
                 }
             }

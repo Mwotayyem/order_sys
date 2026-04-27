@@ -1880,6 +1880,9 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
 
                 if (vouchers.Count == 0) return NotFound();
 
+                string branchName = GetBranchDesc(branchNo.ToString());
+                ViewBag.BranchName = branchName;
+
                 return View("PrintMultiple", vouchers);
             }
             catch (Exception ex)

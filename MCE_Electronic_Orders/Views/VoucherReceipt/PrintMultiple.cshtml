@@ -114,7 +114,8 @@
 
         <div class="header">
             <h1>المؤسسة الاستهلاكية العسكرية</h1>
-            <h2>كشف الفواتير</h2>
+            <h2>@ViewBag.BranchName</h2>
+            <h2>كشف الفواتير - حركة رقم @(string.Join(" - ", Model.Select(ds => ds.Tables["Header"].Rows[0]["VCHT_SERIAL"])))</h2>
         </div>
 
         <table class="items-table">

@@ -56,7 +56,7 @@ namespace MCE_Electronic_Orders.Repositories
             using (var conn = new OracleConnection(_connectionString))
             {
                 await conn.OpenAsync();
-                using (var cmd = new OracleCommand("MCECARD.SP_GET_ALL_MARKETS", conn))
+                using (var cmd = new OracleCommand("COMMDIV.GET_ALL_MARKETS", conn))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
@@ -229,23 +229,26 @@ namespace MCE_Electronic_Orders.Repositories
         public async Task<List<SalesNotArrivedDetailViewModel>> GetSalesNotArrivedDetailAsync(DateTime fromDate, DateTime toDate, int? marketId)
         {
             var pms = new List<OracleParameter> {
-                new OracleParameter("p_from_date", OracleDbType.Date) { Value = fromDate },
-                new OracleParameter("p_to_date", OracleDbType.Date) { Value = toDate },
-                new OracleParameter("p_market_id", OracleDbType.Int32) { Value = (object)marketId ?? DBNull.Value }
-            };
+        new OracleParameter("p_from_date", OracleDbType.Date) { Value = fromDate },
+        new OracleParameter("p_to_date", OracleDbType.Date) { Value = toDate },
+        new OracleParameter("p_market_id", OracleDbType.Int32) { Value = (object)marketId ?? DBNull.Value }
+    };
+
             return await ExecuteReaderAsync<SalesNotArrivedDetailViewModel>("MCECARD.SP_GET_SALES_NOT_ARR_DTL",
                 reader => new SalesNotArrivedDetailViewModel
                 {
-                    MarketName = reader.IsDBNull(0) ? "" : reader.GetString(0),
-                    CashierName = reader.IsDBNull(1) ? "" : reader.GetString(1),
-                    PosNo = reader.IsDBNull(2) ? 0 : Convert.ToInt32(reader.GetValue(2)),
-                    ReceiptNo = reader.IsDBNull(3) ? "" : reader.GetString(3),
-                    SlipDate = reader.IsDBNull(4) ? "" : reader.GetString(4),
-                    CompanyNo = reader.IsDBNull(5) ? "" : reader.GetString(5),
-                    CompanyName = reader.IsDBNull(6) ? "" : reader.GetString(6),
-                    Barcode = reader.IsDBNull(7) ? "" : reader.GetString(7),
-                    AccountNo = reader.IsDBNull(8) ? "" : reader.GetString(8),
-                    Amount = reader.IsDBNull(9) ? 0 : Convert.ToDecimal(reader.GetValue(9))
+                    MarketID = reader.IsDBNull(0) ? 0 : Convert.ToInt32(reader.GetValue(0)),
+                    MarketName = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                    CashierNo = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                    CashierName = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                    PosNo = reader.IsDBNull(4) ? 0 : Convert.ToInt32(reader.GetValue(4)),
+                    ReceiptNo = reader.IsDBNull(5) ? "" : reader.GetString(5),
+                    SlipDate = reader.IsDBNull(6) ? "" : reader.GetString(6),
+                    CompanyNo = reader.IsDBNull(7) ? "" : reader.GetString(7),
+                    CompanyName = reader.IsDBNull(8) ? "" : reader.GetString(8),
+                    Barcode = reader.IsDBNull(9) ? "" : reader.GetString(9),
+                    AccountNo = reader.IsDBNull(10) ? "" : reader.GetString(10),
+                    Amount = reader.IsDBNull(11) ? 0 : Convert.ToDecimal(reader.GetValue(11))
                 }, pms);
         }
 

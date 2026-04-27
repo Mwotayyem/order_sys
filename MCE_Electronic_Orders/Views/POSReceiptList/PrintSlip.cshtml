@@ -222,8 +222,8 @@
         <div class="receipt">
             <!-- Header Section -->
             <div class="header-title">المؤسسة الاستهلاكية العسكرية</div>
-            <div class="header-branch">@(branch != null ? GetStr(branch, "BRA_DESCR") : "مجمع خالد التجاري")</div>
-            <div class="box-title">بيــــــــع</div>
+            <div class="header-branch">@ViewBag.BranchName</div>
+            <div class="box-title">@(GetStr(header, "RECEIPTTYPE") == "2" ? "مرتجــــــــع" : "بيــــــــع")</div>
             <div class="box-sub">نسخة طبق الأصل</div>
 
             <hr class="thick" />
@@ -249,6 +249,20 @@
                     <td class="text-center">@GetStr(header, "RECEIPTno")</td>
                     <td class="text-right">رقم الفاتورة</td>
                 </tr>
+                @{
+                    string cType = GetStr(header, "CUSTTYPE");
+                    string cRef = GetStr(header, "CUSTREF");
+                    string cTypeLabel = "";
+                    if (cType == "2") cTypeLabel = "طلبات";
+                    else if (cType == "3") cTypeLabel = "ذمم وحدات عسكرية";
+                }
+                @if (!string.IsNullOrEmpty(cTypeLabel) || !string.IsNullOrEmpty(cRef))
+                {
+                    <tr>
+                        <td colspan="2" class="text-left font-weight-bold">@cRef</td>
+                        <td colspan="2" class="text-right font-weight-bold">@cTypeLabel</td>
+                    </tr>
+                }
 
                 <!-- Items Header -->
                 <tr class="thick-top thick-bottom">

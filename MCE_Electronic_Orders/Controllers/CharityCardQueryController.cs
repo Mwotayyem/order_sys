@@ -86,7 +86,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                var result = await _charityCardService.GetCardsByBatchAsync(companyId, zeroIn);
+                var result = await _charityCardService.GetCardsByBatchAsync(companyId, zeroIn); 
                 return PartialView("_CardsByBatchReport", result);
             }
             catch (Exception ex)

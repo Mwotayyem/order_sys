@@ -93,9 +93,9 @@ namespace MCE_Electronic_Orders.Models.CharityCard
     /// </summary>
     public class SalesNotArrivedDetailViewModel
     {
-        public int MarketId { get; set; }
+        public int MarketID { get; set; }
         public string MarketName { get; set; }
-        public int CashierNo { get; set; }
+        public string CashierNo { get; set; }
         public string CashierName { get; set; }
         public int PosNo { get; set; }
         public string ReceiptNo { get; set; }

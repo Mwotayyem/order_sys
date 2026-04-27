@@ -122,11 +122,9 @@ namespace MCE_Electronic_Orders.Controllers
                 ON siu.IU_ITEM = i.ITM_CODE
             INNER JOIN ORION.SYS_BRANCH b
                 ON siu.IU_STORE = b.BRA_CODE
-            LEFT JOIN ORION.IN_BRANCH_ITEMS ibi
+            INNER JOIN ORION.IN_BRANCH_ITEMS ibi
                 ON i.ITM_CODE = ibi.IB_ITEM
-               
             WHERE 1 = 1
- AND ibi.IB_BRANCHNO = :BranchCode
         ");
 
                 // فلترة المادة
@@ -143,7 +141,6 @@ namespace MCE_Electronic_Orders.Controllers
                 siu.IU_STORE
         ");
 
-                // تجهيز القيم
                 decimal q1 = qty1 ?? 0;
                 decimal q2 = qty2 ?? 0;
 
@@ -152,7 +149,6 @@ namespace MCE_Electronic_Orders.Controllers
                     (q1, q2) = (q2, q1);
                 }
 
-                // HAVING
                 sql.Append(" HAVING ");
 
                 if (q1 != 0 && q2 != 0)
@@ -169,14 +165,9 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     cmd.BindByName = true;
 
-                    // BranchCode (مهم)
-                    cmd.Parameters.Add("BranchCode", OracleDbType.Int32)
-                                   .Value = int.Parse(branchCode);
-
                     if (!string.IsNullOrEmpty(itemCode))
                     {
-                        cmd.Parameters.Add("ItemCode", OracleDbType.Varchar2)
-                                       .Value = itemCode;
+                        cmd.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = itemCode;
                     }
 
                     if (q1 != 0)
