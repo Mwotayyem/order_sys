@@ -1,0 +1,27 @@
+using System;
+using System.Collections.Generic;
+
+namespace MCE_Electronic_Orders.Models
+{
+    /// <summary>
+    /// Request model for saving Entry Document and its detail items.
+    /// Maps to tables: ARMYINV.ENTRY_DOCUMENT and ARMYINV.DOC_ITEMS
+    /// </summary>
+    public class SaveEntryDocumentRequest
+    {
+        // رقم الفاتورة المدخل من المستخدم - maps to BILL_NUM
+        public int BillNum { get; set; }
+
+        // تاريخ الفاتورة - maps to DOC_DATE
+        public string DocDate { get; set; }
+
+        // رقم الشركة الموردة - maps to DOC_SUPPLIER_NUM
+        public int DocSupplierNum { get; set; }
+
+        // رقم المستودع - maps to FLAG2
+        public int? StoreNum { get; set; }
+
+        // بيانات الحركات المجلوبة من الاستعلام
+        public List<HistTranQueryRow> Rows { get; set; } = new List<HistTranQueryRow>();
+    }
+}

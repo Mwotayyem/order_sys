@@ -1,0 +1,742 @@
+@{
+    ViewData["Title"] = "شاشة إدخال الفواتير";
+}
+
+<style>
+    body { font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif; direction: rtl; background: #f8f9fa; }
+
+    /* UI Theme */
+    .dashboard-card { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+
+    .page-header {
+        background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 15px rgba(26,60,110,0.3);
+    }
+    .page-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .page-header .badge-count {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    
+    /* Print Area Styles */
+    @@media screen {
+        #reportOverlay { display: none; }
+    }
+    @@media print {
+        .report-actions { display: none !important; }
+        @@page { margin: 1cm; }
+    }
+    /* Overlay styles */
+    #reportOverlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: #fff; z-index: 9999; overflow-y: auto; padding: 20px;
+    }
+    .report-actions {
+        text-align: center; padding: 10px 0 18px 0;
+    }
+    .report-actions button {
+        margin: 0 6px; padding: 8px 28px; font-size: 15px;
+        border: none; border-radius: 6px; cursor: pointer; font-weight: bold;
+    }
+    .btn-print-doc  { background: #198754; color: #fff; }
+    .btn-close-doc  { background: #dc3545; color: #fff; }
+</style>
+
+<div class="container-fluid py-4 no-print" dir="rtl">
+    <div class="page-header">
+        <div>
+            <h2><i class="fas fa-file-import me-2"></i>شاشة إدخال الفواتير</h2>
+        </div>
+    </div>
+
+    <div class="card dashboard-card p-4">
+        <h5 class="fw-bold mb-4 border-bottom pb-2 d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-search me-2 text-primary"></i>استعلام حركات المستودع</span>
+            <a href="/EntryDocument/ReturnedDocuments" class="btn btn-warning btn-sm fw-bold shadow-sm" style="border-radius: 8px;">
+                <i class="fas fa-undo me-1"></i> استعلام عن المرتجعات
+            </a>
+        </h5>
+        
+        <!-- معايير البحث -->
+        <div class="row g-3 text-end align-items-end" dir="rtl">
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted">الشركة الموردة</label>
+                <select id="u1Company" class="form-select">
+                    <option value="">-- جاري التحميل... --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small text-muted">المستودع</label>
+                <select id="u1Store" class="form-select">
+                    <option value="">-- جاري التحميل... --</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">من تاريخ</label>
+                <input type="date" id="u1DateFrom" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold small text-muted">إلى تاريخ</label>
+                <input type="date" id="u1DateTo" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100 fw-bold" onclick="u1Search()" id="u1SearchBtn">
+                    <i class="fas fa-search me-1"></i> استعلام
+                </button>
+            </div>
+        </div>
+
+        <!-- اللودر -->
+        <div id="u1LoadingSpinner" class="text-center py-5" style="display:none">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">جاري تحميل البيانات...</p>
+        </div>
+
+        <!-- رسالة الخطأ -->
+        <div id="u1ErrorMsg" class="alert alert-danger mt-3" style="display:none"></div>
+
+        <!-- نتائج البحث ومربع الحفظ -->
+        <div id="u1ResultsArea" class="mt-4" style="display:none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 text-secondary">نتائج الاستعلام</h6>
+                <span id="u1RecordCount" class="badge bg-primary fs-6"></span>
+            </div>
+            
+            <div class="table-responsive" style="max-height:400px; overflow-y:auto;">
+                <table class="table table-bordered table-hover table-sm text-center align-middle" id="u1ResultTable">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th>#</th>
+                            <th>الوحدة</th>
+                            <th>رقم القسيمة</th>
+                            <th>رقم المادة</th>
+                            <th>وصف المادة</th>
+                            <th>السعر</th>
+                            <th>الكمية</th>
+                            <th>كمية المختبر</th>
+                            <th>تاريخ الإدخال</th>
+                            <th>نوع الحركة</th>
+                            <th>رقم الاتفاقية</th>
+                            <th>بلد المنشأ</th>
+                            <th>نسبة الضريبة%</th>
+                            <th>الصافي</th>
+                            <th>الصافي بعد الضريبة</th>
+                            <th>مبلغ الضريبة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="u1Items"></tbody>
+                    <tfoot id="u1Totals" class="table-warning fw-bold"></tfoot>
+                </table>
+            </div>
+
+            <!-- الحقول السفلية للحفظ -->
+            <div class="card mt-3 border-primary">
+                <div class="card-header bg-primary text-white fw-bold py-2">
+                    <i class="fas fa-file-invoice me-2"></i>بيانات الفاتورة والحفظ
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-end" dir="rtl">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">أدخل رقم الفاتورة</label>
+                            <input type="number" id="u1InvNum" class="form-control" placeholder="أدخل رقم الفاتورة">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">تاريخ الفاتورة</label>
+                            <input type="date" id="u1InvDate" class="form-control">
+                        </div>
+                        
+                        <div class="col-12 d-flex gap-2 justify-content-start mt-2">
+                            <button class="btn btn-success px-5 fw-bold" onclick="u1Save()" id="u1SaveBtn">
+                                <i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Overlay (داخل الصفحة) -->
+<div id="reportOverlay">
+    <div class="report-actions">
+        <button class="btn-print-doc" onclick="printReport()">&#128424; طباعة</button>
+        <button class="btn-close-doc" onclick="document.getElementById('reportOverlay').style.display='none'">&#10005; إغلاق</button>
+    </div>
+    <div id="reportOverlayContent"></div>
+</div>
+
+<!-- Modal لعرض نتائج البحث للاختيار -->
+<div class="modal fade" id="searchModal" tabindex="-1" aria-labelledby="searchModalLabel" aria-hidden="true" dir="rtl">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header d-flex justify-content-between align-items-center">
+        <h5 class="modal-title" id="searchModalLabel">نتائج الاستعلام - الرجاء اختيار المواد</h5>
+        <div class="w-25">
+            <input type="text" id="modalSearchInput" class="form-control form-control-sm" placeholder="بحث في الجدول..." onkeyup="filterModalTable()">
+        </div>
+        <button type="button" class="close m-0" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover table-sm text-center align-middle" id="modalResultTable">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th><input type="checkbox" id="selectAllItems" onchange="toggleAllItems(this)"></th>
+                            <th>الوحدة</th>
+                            <th>رقم القسيمة</th>
+                            <th>رقم المادة</th>
+                            <th>وصف المادة</th>
+                            <th>السعر</th>
+                            <th>الكمية</th>
+                            <th>كمية المختبر</th>
+                            <th>تاريخ الإدخال</th>
+                            <th>نوع الحركة</th>
+                            <th>رقم الاتفاقية</th>
+                            <th>بلد المنشأ</th>
+                            <th>نسبة الضريبة%</th>
+                            <th>الصافي</th>
+                            <th>الصافي بعد الضريبة</th>
+                            <th>مبلغ الضريبة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalItems"></tbody>
+                </table>
+            </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+        <button type="button" class="btn btn-primary" onclick="confirmSelection()">موافق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/css/fontawesome/all.min.css" />
+    <script>
+        let currentQueryRows = [];
+        let windowLastSearchData = [];
+
+        $(document).ready(function() {
+            // تهيئة التواريخ الافتراضية
+            const today = new Date().toISOString().split('T')[0];
+            const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+            
+            $('#u1DateFrom').val(firstDayOfMonth);
+            $('#u1DateTo').val(today);
+            $('#u1InvDate').val(today);
+
+            // تحميل القوائم المنسدلة
+            loadCompanies();
+            loadStores();
+        });
+
+        function loadCompanies() {
+            $.getJSON('/EntryDocument/GetCompanies', function(data) {
+                if (data.error) {
+                    $('#u1Company').html('<option value="">خطأ في التحميل</option>');
+                    return;
+                }
+                let opts = '<option value="">-- اختر الشركة الموردة --</option>';
+                data.forEach(function(c) {
+                    opts += `<option value="${c.compCode}">${c.compName} (${c.compCode})</option>`;
+                });
+                $('#u1Company').html(opts);
+
+                if ($.fn.select2) {
+                    $('#u1Company').select2({ placeholder: 'ابحث عن الشركة...', width: '100%', dir: 'rtl' });
+                }
+            }).fail(function() {
+                $('#u1Company').html('<option value="">تعذّر الاتصال</option>');
+            });
+        }
+
+        function loadStores() {
+            $.getJSON('/EntryDocument/GetStores', function(data) {
+                if (data.error) {
+                    $('#u1Store').html('<option value="">خطأ في التحميل</option>');
+                    return;
+                }
+                let opts = '<option value="">-- اختر المستودع --</option>';
+                data.forEach(function(s) {
+                    opts += `<option value="${s.storeNo}">${s.storeDesc} (${s.storeNo})</option>`;
+                });
+                $('#u1Store').html(opts);
+
+                if ($.fn.select2) {
+                    $('#u1Store').select2({ placeholder: 'ابحث عن المستودع...', width: '100%', dir: 'rtl' });
+                }
+            }).fail(function() {
+                $('#u1Store').html('<option value="">تعذّر الاتصال</option>');
+            });
+        }
+
+        function u1Search() {
+            const company = $('#u1Company').val();
+            const store = $('#u1Store').val();
+            const dateFrom = $('#u1DateFrom').val();
+            const dateTo = $('#u1DateTo').val();
+
+            if (!company) { alert("الرجاء اختيار الشركة"); return; }
+            if (!store) { alert("الرجاء اختيار المستودع"); return; }
+            if (!dateFrom || !dateTo) { alert("الرجاء تحديد التاريخ"); return; }
+
+            $('#u1ResultsArea').hide();
+            $('#u1ErrorMsg').hide();
+            $('#u1LoadingSpinner').show();
+            currentQueryRows = [];
+            $('#u1SearchBtn').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> جاري البحث...');
+
+            $.getJSON('/EntryDocument/QueryHistTran', {
+                dateFrom: dateFrom,
+                dateTo: dateTo,
+                store: store,
+                company: company
+            }, function(data) {
+                $('#u1LoadingSpinner').hide();
+                $('#u1SearchBtn').prop('disabled', false).html('<i class="fas fa-search me-1"></i> استعلام');
+
+                if (data.error) {
+                    currentQueryRows = [];
+                    $('#u1ErrorMsg').text('خطأ: ' + data.error).show();
+                    return;
+                }
+
+                if (!data.length) {
+                    currentQueryRows = [];
+                    $('#u1ErrorMsg').text('لا توجد بيانات للمعايير المحددة.').show();
+                    return;
+                }
+
+                windowLastSearchData = data;
+
+                let rows = '';
+                const fmt = (v, d = 3) => v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+                data.forEach(function(row, idx) {
+                    const docBadge = row.docType === 'G1'
+                        ? `<span class="badge bg-success">وارد (G1)</span>`
+                        : `<span class="badge bg-danger">مرتجع (${row.docType || ''})</span>`;
+
+                    const qty = parseFloat(row.hisQty) || 0;
+                    const labqt = parseFloat(row.hisLabqt) || 0;
+                    const net = parseFloat(row.netValue) || 0;
+                    const netAt = parseFloat(row.netValueAfterTax) || 0;
+                    const tax = parseFloat(row.taxAmount) || 0;
+                    const taxPct = parseFloat(row.itemSaleTax) || 0;
+
+                    rows += `<tr>
+                        <td><input type="checkbox" class="item-checkbox" data-idx="${idx}"></td>
+                        <td>${row.hisUnit || '-'}</td>
+                        <td class="fw-bold">${row.hisVoucher || '-'}</td>
+                        <td class="fw-bold text-primary">${row.hisStno || '-'}</td>
+                        <td class="text-end" style="min-width:160px">${row.itemDesc || '-'}</td>
+                        <td>${fmt(parseFloat(row.hisPrice) || 0)}</td>
+                        <td class="fw-bold">${fmt(qty, 0)}</td>
+                        <td>${fmt(labqt, 0)}</td>
+                        <td class="text-muted small">${row.hisEnterDate || '-'}</td>
+                        <td>${docBadge}</td>
+                        <td>${row.agrmntNo || '-'}</td>
+                        <td>${row.countryDesc || '-'}</td>
+                        <td>${(taxPct * 100).toFixed(0)}%</td>
+                        <td class="${net < 0 ? 'text-danger' : 'text-success'} fw-bold">${fmt(net)}</td>
+                        <td>${fmt(netAt)}</td>
+                        <td>${fmt(tax)}</td>
+                    </tr>`;
+                });
+
+                $('#modalItems').html(rows);
+                $('#selectAllItems').prop('checked', false);
+                $('#modalSearchInput').val(''); // مسح حقل البحث القديم
+                
+                // عرض الـ Popup بأسلوب jQuery لـ Bootstrap 4
+                $('#searchModal').modal({ backdrop: 'static' });
+                $('#searchModal').modal('show');
+                
+            }).fail(function() {
+                currentQueryRows = [];
+                $('#u1LoadingSpinner').hide();
+                $('#u1SearchBtn').prop('disabled', false).html('<i class="fas fa-search me-1"></i> استعلام');
+                $('#u1ErrorMsg').text('تعذر الاتصال بالخادم.').show();
+            });
+        }
+
+        function toggleAllItems(obj) {
+            const isChecked = $(obj).prop('checked');
+            // تأكد من تحديد العناصر الظاهرة فقط إذا كان هناك بحث نشط
+            $('#modalItems tr:visible .item-checkbox').prop('checked', isChecked);
+        }
+
+        function filterModalTable() {
+            let value = $('#modalSearchInput').val().toLowerCase();
+            $('#modalItems tr').filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+            });
+            // إلغاء التحديد الكلي عند البحث لتجنب الأخطاء
+            $('#selectAllItems').prop('checked', false);
+        }
+
+        function confirmSelection() {
+            currentQueryRows = [];
+            let rowsHtml = '';
+            let totalQty = 0;
+            let totalLabqt = 0;
+            let totalNet = 0;
+            let totalNetAfterTax = 0;
+            let totalTax = 0;
+            let selectedCount = 0;
+            const fmt = (v, d = 3) => v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+            $('.item-checkbox:checked').each(function() {
+                const idx = $(this).data('idx');
+                const row = windowLastSearchData[idx];
+                currentQueryRows.push(row);
+
+                const docBadge = row.docType === 'G1'
+                        ? `<span class="badge bg-success">وارد (G1)</span>`
+                        : `<span class="badge bg-danger">مرتجع (${row.docType || ''})</span>`;
+
+                const qty = parseFloat(row.hisQty) || 0;
+                const labqt = parseFloat(row.hisLabqt) || 0;
+                const net = parseFloat(row.netValue) || 0;
+                const netAt = parseFloat(row.netValueAfterTax) || 0;
+                const tax = parseFloat(row.taxAmount) || 0;
+                const taxPct = parseFloat(row.itemSaleTax) || 0;
+
+                totalQty += qty;
+                totalLabqt += labqt;
+                totalNet += net;
+                totalNetAfterTax += netAt;
+                totalTax += tax;
+                selectedCount++;
+
+                rowsHtml += `<tr>
+                    <td class="text-muted small">${selectedCount}</td>
+                    <td>${row.hisUnit || '-'}</td>
+                    <td class="fw-bold">${row.hisVoucher || '-'}</td>
+                    <td class="fw-bold text-primary">${row.hisStno || '-'}</td>
+                    <td class="text-end" style="min-width:160px">${row.itemDesc || '-'}</td>
+                    <td>${fmt(parseFloat(row.hisPrice) || 0)}</td>
+                    <td class="fw-bold">${fmt(qty, 0)}</td>
+                    <td>${fmt(labqt, 0)}</td>
+                    <td class="text-muted small">${row.hisEnterDate || '-'}</td>
+                    <td>${docBadge}</td>
+                    <td>${row.agrmntNo || '-'}</td>
+                    <td>${row.countryDesc || '-'}</td>
+                    <td>${(taxPct * 100).toFixed(0)}%</td>
+                    <td class="${net < 0 ? 'text-danger' : 'text-success'} fw-bold">${fmt(net)}</td>
+                    <td>${fmt(netAt)}</td>
+                    <td>${fmt(tax)}</td>
+                </tr>`;
+            });
+
+            if (selectedCount === 0) {
+                alert("الرجاء اختيار مادة واحدة على الأقل");
+                return;
+            }
+
+            $('#u1Items').html(rowsHtml);
+            $('#u1Totals').html(`
+                <tr>
+                    <td colspan="5" class="text-end">الإجمالي (${selectedCount} سجل)</td>
+                    <td>-</td>
+                    <td>${fmt(totalQty, 0)}</td>
+                    <td>${fmt(totalLabqt, 0)}</td>
+                    <td colspan="4">-</td>
+                    <td>-</td>
+                    <td class="${totalNet < 0 ? 'text-danger' : 'text-success'}">${fmt(totalNet)}</td>
+                    <td>${fmt(totalNetAfterTax)}</td>
+                    <td>${fmt(totalTax)}</td>
+                </tr>
+            `);
+            $('#u1RecordCount').text(selectedCount + ' سجل محدد');
+            $('#u1ResultsArea').fadeIn();
+
+            $('#searchModal').modal('hide');
+        }
+
+        function u1Save() {
+            const billNum = $('#u1InvNum').val();
+            const docDate = $('#u1InvDate').val();
+            const companyNum = $('#u1Company').val();
+            const storeNum = $('#u1Store').val();
+
+            if (!billNum) { alert("الرجاء إدخال رقم الفاتورة"); return; }
+            if (!currentQueryRows || currentQueryRows.length === 0) { alert("الرجاء تنفيذ الاستعلام أولاً واختيار المواد"); return; }
+
+            const requestData = {
+                BillNum: parseInt(billNum),
+                DocDate: docDate,
+                DocSupplierNum: parseInt(companyNum),
+                StoreNum: parseInt(storeNum),
+                Rows: currentQueryRows
+            };
+
+            $('#u1SaveBtn').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...');
+
+            $.ajax({
+                url: '/EntryDocument/SaveDocument',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(requestData),
+                success: function(res) {
+                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة');
+                    if (res.success) {
+                        alert(res.message);
+                        // استدعاء الطباعة مباشرة بعد الحفظ بنجاح وتمرير رقم المستند
+                        u1Print(res.docNum);
+                        
+                        // إعادة تعيين الشاشة بعد إغلاق نافذة الطباعة
+                        setTimeout(() => {
+                            $('#u1ResultsArea').fadeOut();
+                            currentQueryRows = [];
+                            $('#u1InvNum').val('');
+                            $('#u1Items').empty();
+                            $('#u1Totals').empty();
+                        }, 1000);
+                    } else {
+                        alert(res.error || "حدث خطأ غير معروف");
+                    }
+                },
+                error: function(err) {
+                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة');
+                    const message = err.responseJSON && err.responseJSON.error 
+                        ? err.responseJSON.error 
+                        : "عذراً، حدث خطأ أثناء الحفظ.";
+                    alert(message);
+                }
+            });
+        }
+
+        function u1Print(docNum) {
+            const invDate  = $('#u1InvDate').val();
+            const billNum  = $('#u1InvNum').val();
+            const companyCode = $('#u1Company').val();
+            const companyName = $('#u1Company option:selected').text().replace('(' + companyCode + ')', '').trim();
+            const storeNum = $('#u1Store').val() || '-';
+
+            if (!currentQueryRows || currentQueryRows.length === 0) {
+                alert("لا توجد بيانات للطباعة");
+                return;
+            }
+
+            // Julian Date
+            const julianDate  = Math.floor(new Date().getTime() / 86400000) + 2440588;
+            const currentYear = new Date().getFullYear();
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-GB');
+            const dateStr = now.toLocaleDateString('en-GB');
+            const userName = '@(User.Identity?.Name ?? "المستخدم")';
+
+            let totalNet = 0, totalNetAfterTax = 0, totalTax = 0;
+            let agrmntNo = '';
+
+            const fmt  = (v, d) => parseFloat(v || 0).toFixed(d !== undefined ? d : 3);
+            const fmtN = (v)    => parseFloat(v || 0).toFixed(0);
+
+            let rowsHtml = '';
+            currentQueryRows.forEach(function(row, i) {
+                const net    = parseFloat(row.netValue        || 0);
+                const netAt  = parseFloat(row.netValueAfterTax|| 0);
+                const tax    = parseFloat(row.taxAmount       || 0);
+                const qty    = parseFloat(row.hisQty          || 0);
+                const price  = parseFloat(row.hisPrice        || 0);
+                totalNet         += net;
+                totalNetAfterTax += netAt;
+                totalTax         += tax;
+                if (!agrmntNo && row.agrmntNo) agrmntNo = row.agrmntNo;
+
+                rowsHtml += '<tr style="font-size:12px;">'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.hisStno   || '-') + '</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:right;">'  + (row.itemDesc  || '-') + '</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.countryDesc||'-') + '</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmtN(qty)             + '</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(price)            + '</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
+                    + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(net)              + '</td>'
+                    + '</tr>';
+            });
+
+            const logoPath = '/img/image004.png';
+
+            const html =
+                '<div dir="rtl" style="font-family:Arial,sans-serif;color:#000;padding:15px;font-size:13px;">'
+
+                // ===== HEADER =====
+                + '<table style="width:100%;border:none;border-collapse:collapse;margin-bottom:6px;">'
+                +   '<tr>'
+                    // Right: تسلسل / الرقم
+                +   '<td style="width:25%;vertical-align:top;text-align:right;border:none;">'
+                +     '<table style="border:none;border-collapse:collapse;width:100%;">'
+                +       '<tr><td style="border:none;font-weight:bold;white-space:nowrap;">تسلسل</td><td style="border:none;font-weight:bold;">' + julianDate + '</td></tr>'
+                +       '<tr><td style="border:none;font-weight:bold;">الرقم</td><td style="border:none;font-weight:bold;">' + currentYear + '&nbsp;&nbsp;&nbsp;' + docNum + '</td></tr>'
+                +     '</table>'
+                +   '</td>'
+                    // Center: Logo + Title
+                +   '<td style="width:50%;vertical-align:middle;text-align:center;border:none;">'
+                +     '<img src="' + logoPath + '" style="height:55px;margin-bottom:4px;" onerror="this.style.display=\'none\'">'
+                +     '<div style="font-weight:bold;font-size:14px;">قيادة مستودعات المؤسسة الاستهلاكية العسكرية</div>'
+                +     '<div style="font-weight:bold;font-size:13px;margin-top:3px;">مستند ادخال / وهمي</div>'
+                +   '</td>'
+                    // Left: Date/Time + تصرف box -> removed, placed company code
+                +   '<td style="width:25%;vertical-align:top;text-align:left;border:none;">'
+                +     '<div style="font-size:12px;margin-bottom:2px;">' + timeStr + ' ' + dateStr + '</div>'
+                +     '<div style="font-size:11px;color:#444;margin-bottom:6px;font-weight:bold;">طبع بواسطة: ' + userName + '</div>'
+                +     '<span style="font-weight:bold;margin-right:4px;">' + companyCode + '</span>'
+                +   '</td>'
+                +   '</tr>'
+                + '</table>'
+
+                // ===== SUB-HEADER: رمز الشركة + تاريخ فترة المستند =====
+                + '<table style="width:100%;border:1px solid #000;border-collapse:collapse;margin-bottom:4px;">'
+                +   '<tr>'
+                +   '<td style="border:1px solid #000;padding:4px 8px;width:15%;">رمز الشركة</td>'
+                +   '<td style="border:1px solid #000;padding:4px 8px;width:15%;font-weight:bold;">' + companyCode + '</td>'
+                +   '<td style="border:1px solid #000;padding:4px 8px;width:40%;text-align:center;"> </td>'
+                +   '<td style="border:1px solid #000;padding:4px 8px;width:30%;text-align:center;">تاريخ فترة المستند</td>'
+                +   '</tr>'
+                + '</table>'
+
+                // ===== MAIN TABLE =====
+                + '<table style="width:100%;border:2px solid #000;border-collapse:collapse;text-align:center;margin-bottom:0;">'
+                +   '<thead>'
+                +   '<tr style="background:#f0f0f0;font-weight:bold;font-size:12px;">'
+                +     '<th style="border:1px solid #000;padding:5px;">رقم المادة</th>'
+                +     '<th style="border:1px solid #000;padding:5px;min-width:140px;">اسم المادة</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">بلد المنشأ</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">الكمية</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">سعر البيع<br>الافرادي</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">سعر الشراء<br>الافرادي</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر الشراء</th>'
+                +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر البيع</th>'
+                +   '</tr>'
+                +   '</thead>'
+                +   '<tbody>' + rowsHtml + '</tbody>'
+                + '</table>'
+
+                // ===== TOTALS ROW =====
+                + '<table style="width:100%;border:2px solid #000;border-top:none;border-collapse:collapse;margin-bottom:10px;">'
+                +   '<tr style="font-weight:bold;font-size:12px;">'
+                +   '<td style="border:1px solid #000;padding:5px;width:35%;text-align:right;">المجموع كتابة: ........................................</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:15%;text-align:center;">اجمالي سعر الشراء</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">00000.000</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">الضريبة</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">' + fmt(totalTax) + '</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:8%;text-align:center;">اجمالي</td>'
+                +   '<td style="border:1px solid #000;padding:5px;width:12%;text-align:center;">' + fmt(totalNet) + '</td>'
+                +   '</tr>'
+                + '</table>'
+
+                // ===== BOTTOM: بيانات الشركة (على اليمين) + صافي الفاتورة (على اليسار) =====
+                + '<table style="width:100%;border:none;border-collapse:collapse;margin-bottom:18px;">'
+                +   '<tr>'
+                    // Company info (now on the right in RTL layout)
+                +   '<td style="width:30%;vertical-align:top;border:none;text-align:right;line-height:2;">'
+                +     '<table style="border:none;border-collapse:collapse;width:100%;">'
+                +       '<tr><td style="border:none;width:40%;text-align:right;">اسم الشركة</td><td style="border:none;font-weight:bold;">' + companyName + '</td></tr>'
+                +       '<tr><td style="border:none;text-align:right;">رقم الاتفاقية</td><td style="border:none;font-weight:bold;">' + (agrmntNo || '-') + '</td></tr>'
+                +       '<tr><td style="border:none;text-align:right;"><span style="text-decoration:underline;">ركن اتفاقيات</span></td><td style="border:none;"> </td></tr>'
+                +       '<tr><td style="border:none;text-align:right;">رقم الفاتورة</td><td style="border:none;font-weight:bold;">' + (billNum || '-') + '</td></tr>'
+                +       '<tr><td style="border:none;text-align:right;">تاريخ الفاتورة</td><td style="border:none;">' + (invDate || '-') + '</td></tr>'
+                +     '</table>'
+                +   '</td>'
+                +   '<td style="width:40%;vertical-align:top;border:none;"> </td>'
+                    // صافي الفاتورة (now on the left in RTL layout)
+                +   '<td style="width:30%;vertical-align:top;border:none;text-align:left;">'
+                +     '<table style="border:none;border-collapse:collapse;float:left;">'
+                +       '<tr>'
+                +         '<td style="border:2px solid #000;padding:8px 16px;font-weight:bold;font-size:15px;text-align:center;">' + fmt(totalNetAfterTax) + '</td>'
+                +         '<td style="border:none;padding:6px;font-weight:bold;">صافي الفاتورة</td>'
+                +       '</tr>'
+                +     '</table>'
+                +   '</td>'
+                +   '</tr>'
+                + '</table>'
+
+                // ===== SIGNATURES =====
+                + '<table style="width:100%;border:none;border-collapse:collapse;font-size:13px;margin-top:20px;">'
+                +   '<tr>'
+                +   '<td style="width:33%;vertical-align:top;text-align:right;border:none;line-height:2.4;">'
+                +     '<div style="font-weight:bold;">استلمت البضائع المذكورة اعلاه</div>'
+                +     '<div style="font-weight:bold;">ضابط مستودع رقم ( ' + storeNum + ' )</div>'
+                +     '<div style="font-weight:bold;">ادخلت في القيود المالية</div>'
+                +     '<div>التوقيع: ..........................</div>'
+                +     '<div>التاريخ: ..........................</div>'
+                +   '</td>'
+                +   '<td style="width:33%;vertical-align:top;text-align:center;border:none;line-height:2.4;padding-top:40px;">'
+                +     '<div style="font-weight:bold;">ادخلت في الليدجرات</div>'
+                +     '<div>التوقيع: ..........................</div>'
+                +     '<div>التاريخ: ..........................</div>'
+                +   '</td>'
+                +   '<td style="width:33%;vertical-align:top;text-align:center;border:none;line-height:2.4;padding-top:40px;">'
+                +     '<div style="font-weight:bold;">مصدق /</div>'
+                +     '<div style="font-weight:bold;">العقيد تزويد فني</div>'
+                +     '<div style="font-weight:bold;">قائد مستودعات المؤسسة الاستهلاكية العسكرية</div>'
+                +     '<div style="font-weight:bold;margin-top:10px;">ثائر حسـيـــــــــن القرعـــــــــان</div>'
+                +   '</td>'
+                +   '</tr>'
+                + '</table>'
+                + '</div>';
+
+            // عرض التقرير في overlay داخل الصفحة
+            $('#reportOverlayContent').html(html);
+            $('#reportOverlay').fadeIn(300);
+        }
+
+        function closeReportOverlay() {
+            $('#reportOverlay').fadeOut(200);
+        }
+
+        function printReport() {
+            const overlay = document.getElementById('reportOverlay');
+            
+            // نقل الـ overlay ليصبح ابناً مباشراً لـ body حتى لا يتأثر بأي خصائص إخفاء للآباء
+            document.body.appendChild(overlay);
+            
+            // إخفاء كل محتويات الصفحة الأخرى
+            const children = Array.from(document.body.children);
+            children.forEach(child => {
+                if (child !== overlay && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE' && child.id !== 'reportOverlay') {
+                    child.setAttribute('data-print-hidden', child.style.display || '');
+                    child.style.display = 'none';
+                }
+            });
+
+            // تغيير position من fixed الى relative حتى يظهر بالكامل في الطباعة
+            overlay.style.position = 'relative';
+            overlay.style.height   = 'auto';
+            overlay.style.overflow = 'visible';
+            overlay.style.backgroundColor = 'white';
+            
+            window.print();
+            
+            // إعادة الحالة لما كانت عليه بعد الطباعة
+            setTimeout(function() {
+                overlay.style.position = 'fixed';
+                overlay.style.height   = '100%';
+                overlay.style.overflow = 'auto';
+                
+                children.forEach(child => {
+                    if (child !== overlay && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE' && child.hasAttribute('data-print-hidden')) {
+                        child.style.display = child.getAttribute('data-print-hidden');
+                        child.removeAttribute('data-print-hidden');
+                    }
+                });
+            }, 500);
+        }
+    </script>
+}
+

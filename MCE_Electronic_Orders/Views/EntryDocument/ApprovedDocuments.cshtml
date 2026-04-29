@@ -1,0 +1,232 @@
+@{
+    ViewData["Title"] = "المستندات المعتمدة";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    body { background: #f0f2f5; }
+    .page-header {
+        background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 15px rgba(26,60,110,0.3);
+    }
+    .page-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .page-header .badge-count {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    .card-table {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+    .table thead { background: #1a3c6e; color: white; }
+    .table thead th { padding: 14px 12px; font-size: 0.88rem; border: none; text-align: center; }
+    .table tbody tr { transition: background 0.2s; }
+    .table tbody tr:hover { background: #f0f6ff; }
+    .table tbody td { vertical-align: middle; text-align: center; font-size: 0.9rem; padding: 10px 12px; }
+    .btn-details {
+        background: linear-gradient(135deg, #1a3c6e, #2e6da4);
+        color: white; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+        transition: all 0.2s; margin: 2px;
+    }
+    .btn-details:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(26,60,110,0.3); }
+    .btn-print {
+        background: linear-gradient(135deg, #7b2d00, #c0392b);
+        color: white; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+        transition: all 0.2s; margin: 2px;
+    }
+    .btn-print:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(192,57,43,0.35); }
+
+    /* Modal تفاصيل المواد */
+    .modal-header { background: #1a3c6e; color: white; }
+    .modal-title { font-weight: bold; }
+    #itemsTable thead { background: #2e6da4; color: white; }
+    #itemsTable thead th { font-size: 0.82rem; padding: 10px; text-align: center; }
+    #itemsTable tbody td { text-align: center; font-size: 0.85rem; }
+</style>
+
+<div class="container-fluid py-4" dir="rtl">
+    <div class="page-header">
+        <div>
+            <h2><i class="fas fa-file-check me-2"></i>مستندات الادخال المعتمدة</h2>
+        </div>
+        <span class="badge-count" id="docCount">جاري التحميل...</span>
+    </div>
+
+    <div class="card-table">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="docTable">
+                <thead>
+                    <tr>
+                        <th>رقم المستند</th>
+                        <th>رقم الاتفاقية</th>
+                        <th>رقم الفاتورة</th>
+                        <th>اسم الشركة</th>
+                        <th>تاريخ المستند</th>
+                        <th>معتمد بواسطة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="7">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تفاصيل المواد -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailsModalLabel">
+            <i class="fas fa-list me-2"></i>تفاصيل المستند رقم: <span id="modalDocNum"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm" id="itemsTable">
+                <thead>
+                    <tr>
+                        <th>رقم المادة</th>
+                        <th>اسم المادة</th>
+                        <th>الكمية</th>
+                        <th>رقم البلد</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="4">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal طباعة ضبط لجنة الاستلام -->
+<div class="modal fade" id="printModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content">
+      <div class="modal-header d-print-none" style="background:#1a3c6e; color:white;">
+        <h5 class="modal-title"><i class="fas fa-print me-2"></i>ضبط لجنة الاستلام</h5>
+        <div>
+            <button class="btn btn-light btn-sm me-2" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>طباعة
+            </button>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+      <div class="modal-body p-0" id="printContent">
+        <!-- يتم ملء المحتوى ديناميكياً -->
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/sweetalert2.all.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            loadApprovedList();
+        });
+
+        function loadApprovedList() {
+            $.ajax({
+                url: '/EntryDocument/GetApprovedDocumentListAPI',
+                type: 'GET',
+                success: function(res) {
+                    const tbody = $('#docTable tbody');
+                    tbody.empty();
+                    if (!res.success) {
+                        tbody.append(`<tr><td colspan="7" class="text-danger">${res.message}</td></tr>`);
+                        return;
+                    }
+                    if (res.data.length === 0) {
+                        tbody.append('<tr><td colspan="7">لا توجد مستندات معتمدة حالياً</td></tr>');
+                        $('#docCount').text('0 مستند');
+                        return;
+                    }
+                    $('#docCount').text(res.data.length + ' مستند');
+                    res.data.forEach(function(doc) {
+                        const tr = `
+                            <tr>
+                                <td>${doc.docNum}</td>
+                                <td>${doc.gurNum}</td>
+                                <td>${doc.billNum}</td>
+                                <td>${doc.compName}</td>
+                                <td>${doc.docDate}</td>
+                                <td>${doc.recUser || '---'}</td>
+                                <td>
+                                    <div class="d-flex justify-content-center align-items-center gap-1">
+                                        <button class="btn-details" onclick="showDetails(${doc.docNum})">
+                                            <i class="fas fa-eye me-1"></i>التفاصيل
+                                        </button>
+                                        <button class="btn-print" onclick="printCommitteeReport(${doc.docNum})">
+                                            <i class="fas fa-print me-1"></i>طباعة ضبط لجنة استلام
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>`;
+                        tbody.append(tr);
+                    });
+                },
+                error: function() {
+                    $('#docTable tbody').html('<tr><td colspan="7" class="text-danger">خطأ في الاتصال بالخادم</td></tr>');
+                }
+            });
+        }
+
+        // تفاصيل المواد
+        function showDetails(docNum) {
+            $('#modalDocNum').text(docNum);
+            $('#itemsTable tbody').html('<tr><td colspan="4">جاري التحميل...</td></tr>');
+            var modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+            modal.show();
+            $.ajax({
+                url: '/EntryDocument/GetDocumentItems',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function(res) {
+                    const tbody = $('#itemsTable tbody');
+                    tbody.empty();
+                    if (res.success && res.data.length > 0) {
+                        res.data.forEach(function(item) {
+                            tbody.append(`<tr>
+                                <td>${item.itemNum}</td>
+                                <td>${item.itemName}</td>
+                                <td>${item.qunt}</td>
+                                <td>${item.cuntNum}</td>
+                            </tr>`);
+                        });
+                    } else {
+                        tbody.html('<tr><td colspan="4">لا توجد تفاصيل</td></tr>');
+                    }
+                }
+            });
+        }
+
+        // طباعة ضبط لجنة الاستلام في صفحة جديدة
+        function printCommitteeReport(docNum) {
+            const printUrl = '/EntryDocument/PrintCommitteeReport?docNum=' + docNum;
+            window.open(printUrl, '_blank');
+        }
+    </script>
+}

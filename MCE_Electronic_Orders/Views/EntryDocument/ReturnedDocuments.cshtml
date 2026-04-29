@@ -1,0 +1,251 @@
+@{
+    ViewData["Title"] = "قائمة الفواتير والمستندات";
+}
+
+<style>
+    body { font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif; direction: rtl; background: #f8f9fa; }
+    .dashboard-card { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); background: white; padding: 20px; }
+    
+    table.custom-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table.custom-table th, table.custom-table td { padding: 10px; border: 1px solid #dee2e6; text-align: center; }
+    table.custom-table thead { background-color: #f1f3f5; color: #495057; font-weight: bold; }
+    table.custom-table tbody tr:hover { background-color: #f8f9fa; }
+
+    .btn-details { background-color: #0d6efd; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+    .btn-details:hover { background-color: #0b5ed7; color: white; }
+    
+    .btn-inspect { background-color: #198754; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+    .btn-inspect:hover { background-color: #157347; color: white; }
+
+    /* Modal Styling */
+    .modal-content { border-radius: 10px; }
+    .modal-header { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+    .modal-title { font-weight: bold; color: #2c3e50; }
+
+    .page-header {
+        background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 15px rgba(26,60,110,0.3);
+    }
+    .page-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .page-header .badge-count {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="container-fluid py-4" dir="rtl">
+    <div class="page-header">
+        <div>
+            <h2><i class="fas fa-undo me-2"></i>قائمة الفواتير والمستندات المرتجعة</h2>
+        </div>
+        <span class="badge-count" id="docCount">جاري التحميل...</span>
+    </div>
+    <div class="dashboard-card">
+        <h5 class="fw-bold mb-3 border-bottom pb-2">
+            <i class="fas fa-list me-2 text-primary"></i>المستندات المدخلة
+        </h5>
+        
+        <div class="table-responsive">
+            <table class="custom-table" id="docTable">
+                <thead>
+                    <tr>
+                        <th>الرقم التسلسلي </th>
+                        <th>رقم الفاتورة </th>
+                        <th>اسم الشركة</th>
+                        <th>تاريخ المستند</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="5">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal لعرض التفاصيل -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true" dir="rtl">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detailsModalLabel">تفاصيل الفاتورة رقم: <span id="modalDocNum" class="text-primary"></span></h5>
+        <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+            <table class="custom-table" id="itemsTable">
+                <thead>
+                    <tr>
+                        <th>رقم المادة (ITEM_NUM)</th>
+                        <th>اسم المادة</th>
+                        <th>الكمية (QUNT)</th>
+                        <th>بلد المنشأ (CUNT_NUM)</th>
+                        <th>إجراءات إضافية</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <!-- إضافة مكتبة SweetAlert2 -->
+    <script src="~/js/sweetalert2.all.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            loadDocumentList();
+        });
+
+        // تحميل قائمة المستندات عند فتح الصفحة
+        function loadDocumentList() {
+            $.ajax({
+                url: '/EntryDocument/GetReturnedDocumentListAPI',
+                type: 'GET',
+                success: function(res) {
+                    if (res.success) {
+                        const tbody = $('#docTable tbody');
+                        tbody.empty();
+                        
+                        if (res.data.length === 0) {
+                            tbody.append('<tr><td colspan="5">لا توجد بيانات للعرض</td></tr>');
+                            $('#docCount').text('0 مستند');
+                            return;
+                        }
+
+                        $('#docCount').text(res.data.length + ' مستند');
+
+                        res.data.forEach(function(doc) {
+                            const tr = `
+                                <tr>
+                                    <td>${doc.docNum}</td>
+                                    <td>${doc.billNum}</td>
+                                    <td>${doc.compName}</td>
+                                    <td>${doc.docDate}</td>
+                                    <td>
+                                        <div class="d-flex justify-content-center align-items-center">
+                                            <button class="btn-details" onclick="showDetails(${doc.docNum})">
+                                                <i class="fas fa-eye me-1"></i>التفاصيل
+                                            </button>
+                                            <button class="btn btn-sm btn-success me-2" onclick="saveAndResubmitDocument(${doc.docNum})" style="border-radius: 8px; font-weight: bold; padding: 6px 12px; margin-right: 8px;">
+                                                <i class="fas fa-check me-1"></i>حفظ وإعادة
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                            tbody.append(tr);
+                        });
+                    } else {
+                        alert(res.message);
+                        $('#docTable tbody').html(`<tr><td colspan="5" class="text-danger">${res.message}</td></tr>`);
+                    }
+                },
+                error: function(err) {
+                    alert('خطأ في الاتصال بالخادم');
+                    console.error(err);
+                }
+            });
+        }
+
+        // حفظ وإعادة المستند
+        function saveAndResubmitDocument(docNum) {
+            Swal.fire({
+                title: 'إعادة المستند',
+                text: 'يرجى إدخال ملاحظات للمستخدم التالي:',
+                input: 'textarea',
+                inputPlaceholder: 'اكتب ملاحظاتك هنا (اختياري)...',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'حفظ وإرسال',
+                cancelButtonText: 'إلغاء'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/EntryDocument/UpdateDocStatus',
+                        type: 'POST',
+                        data: {
+                            docNum: docNum,
+                            flag: 1,
+                            note: result.value
+                        },
+                        success: function(res) {
+                            if (res.success) {
+                                Swal.fire('تم الإرسال!', 'تم حفظ المستند وإرساله بنجاح.', 'success');
+                                loadDocumentList(); // Reload table
+                            } else {
+                                Swal.fire('خطأ!', res.message, 'error');
+                            }
+                        },
+                        error: function() {
+                            Swal.fire('خطأ!', 'فشل الاتصال بالخادم.', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        // جلب وعرض التفاصيل عند الضغط على زر "التفاصيل"
+        function showDetails(docNum) {
+            $('#modalDocNum').text(docNum);
+            const tbody = $('#itemsTable tbody');
+            tbody.html('<tr><td colspan="5">جاري التحميل...</td></tr>');
+            
+            // فتح المودال
+            var myModal = new bootstrap.Modal(document.getElementById('detailsModal'));
+            myModal.show();
+
+            $.ajax({
+                url: '/EntryDocument/GetDocumentItems',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function(res) {
+                    if (res.success) {
+                        tbody.empty();
+                        if (res.data.length === 0) {
+                            tbody.append('<tr><td colspan="5">لا توجد تفاصيل لهذا المستند</td></tr>');
+                            return;
+                        }
+
+                        res.data.forEach(function(item) {
+                            const tr = `
+                                <tr>
+                                    <td>${item.itemNum}</td>
+                                    <td>${item.itemName}</td>
+                                    <td>${item.qunt}</td>
+                                    <td>${item.cuntNum}</td>
+                                </tr>
+                            `;
+                            tbody.append(tr);
+                        });
+                    } else {
+                        tbody.html(`<tr><td colspan="5" class="text-danger">${res.message}</td></tr>`);
+                    }
+                },
+                error: function(err) {
+                    tbody.html(`<tr><td colspan="5" class="text-danger">خطأ في الاتصال بالخادم</td></tr>`);
+                    console.error(err);
+                }
+            });
+        }
+
+    </script>
+}
