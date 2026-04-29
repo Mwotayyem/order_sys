@@ -1,0 +1,310 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>طباعة ضبط لجنة الاستلام</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="~/lib/fontawesome/css/all.min.css" />
+    <style>
+        body { font-family: 'Traditional Arabic', Arial, sans-serif; direction: rtl; background: #fff; padding: 20px; }
+        .print-container { max-width: 100%; margin: 0 auto; font-size: 11pt; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        td, th { border: 1px solid #000; padding: 6px 8px; font-size: 10pt; }
+        th { background: #e8e8e8; font-weight: bold; text-align: center; }
+        .doc-header { text-align: center; margin-bottom: 10px; }
+        .doc-header h1 { font-size: 18pt; font-weight: bold; text-decoration: underline; margin: 0; }
+        .doc-header h2 { font-size: 16pt; font-weight: bold; text-decoration: underline; margin: 5px 0; }
+        .top-info { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .intro-text { font-size: 10pt; max-width: 65%; line-height: 1.5; }
+        .top-date { text-align: left; font-size: 11pt; }
+        .section-title { font-weight: bold; margin: 10px 0 6px; font-size: 11pt; }
+        .footer-note { border: 1px solid #000; padding: 10px; margin: 12px 0; font-size: 10pt; line-height: 1.6; }
+        .signatures-row { display: flex; gap: 10px; margin-top: 15px; }
+        .sig-box { flex: 1; border: 1px solid #000; padding: 8px; text-align: center; font-size: 10pt; min-height: 80px; }
+        .sig-box .role { font-weight: bold; border-bottom: 1px solid #666; margin-bottom: 6px; padding-bottom: 4px; }
+        
+        .loading-view { text-align: center; padding: 50px; font-size: 16pt; color: #666; }
+        .error-view { text-align: center; padding: 50px; font-size: 16pt; color: #d9534f; }
+        
+        @@media print {
+            body { padding: 0; margin: 0; }
+            .no-print { display: none !important; }
+            @@page { margin: 1cm; size: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div id="print-area">
+        <div class="loading-view">
+            <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>
+            جاري تحضير الضبط للطباعة...
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var docNum = '@ViewBag.DocNum';
+            if (!docNum) {
+                $('#print-area').html('<div class="error-view">رقم المستند غير متوفر.</div>');
+                return;
+            }
+
+            $.ajax({
+                url: '/EntryDocument/GetCommitteeReport',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function (res) {
+                    if (!res.success) {
+                        $('#print-area').html('<div class="error-view">' + res.message + '</div>');
+                        return;
+                    }
+                    if (!res.header || !res.items || res.items.length === 0) {
+                        $('#print-area').html('<div class="error-view">لا توجد بيانات مطابقة للطباعة. قد لا تكون المواد مسجلة في جداول الفحص المخبري أو غير مستكملة.</div>');
+                        return;
+                    }
+                    const h = res.header;
+                    const items = res.items;
+
+                    let finalHtml = `
+                        <div class="no-print" style="text-align: left; margin-bottom: 20px;">
+                            <button onclick="window.print()" class="btn btn-primary"><i class="fas fa-print me-2"></i>طباعة</button>
+                            <button onclick="window.close()" class="btn btn-secondary ms-2">إغلاق</button>
+                        </div>
+                        <style>
+                            /* التنسيقات الاحترافية للطباعة */
+                            @@media print {
+                                @@page { size: landscape; margin: 5mm; }
+                                body { margin: 0; padding: 0; }
+                                .print-container { width: 100%; page-break-after: always; }
+                                .print-container:last-child { page-break-after: auto; }
+                            }
+                            .print-container { font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif; direction: rtl; color: #000; margin-bottom: 10px; }
+                            table { width: 100%; border-collapse: collapse; margin-bottom: 4px; border: 2px solid #000; }
+                            thead { display: table-header-group; }
+                            td { border: 1px solid #000; padding: 2px; font-size: 9.5pt; text-align: center; vertical-align: middle; }
+                            th { border: 1px solid #000; padding: 2px; text-align: center; vertical-align: middle; background-color: #f2f2f2; font-size: 10pt; border-bottom: 2px solid #000; font-weight: bold; }
+                            
+                            .header-wrapper { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+                            .header-right { width: 33%; text-align: right; font-size: 9.5pt; line-height: 1.2; font-weight: bold; }
+                            .header-center { width: 34%; text-align: center; }
+                            .header-left { width: 33%; text-align: left; font-size: 9.5pt; line-height: 1.2; }
+                            
+                            .header-center h1 { font-size: 13pt; font-weight: bold; text-decoration: underline; margin: 0 0 2px 0; }
+                            .header-center h2 { font-size: 11pt; font-weight: bold; text-decoration: underline; margin: 0; }
+                            
+                            .footer-note { margin: 4px 0; font-size: 9.5pt; line-height: 1.2; text-align: right; font-weight: bold; }
+                            
+                            .signatures-row { display: flex; gap: 6px; margin-top: 6px; }
+                            .sig-box { flex: 1; border: 2px solid #000; padding: 3px; text-align: center; min-height: 70px; display: flex; flex-direction: column; justify-content: space-between; }
+                            .sig-box .role { font-weight: bold; font-size: 9.5pt; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 2px; background-color: #f2f2f2; }
+                            .sig-box .line { border-top: 1px dashed #000; margin-top: auto; padding-top: 2px; font-size: 8.5pt; }
+                        </style>
+                    `;
+
+                    const chunkSize = 5;
+                    const totalPages = Math.ceil(items.length / chunkSize) || 1;
+
+                    for (let p = 0; p < totalPages; p++) {
+                        const chunkItems = items.slice(p * chunkSize, (p + 1) * chunkSize);
+
+                        let itemsHtml = '';
+                        chunkItems.forEach(function (item, idx) {
+                            let itemIndex = (p * chunkSize) + idx + 1;
+                            let priceD = '—';
+                            let priceF = '—';
+                            if (item.price !== null && item.price !== '') {
+                                let pp = parseFloat(item.price);
+                                if (!isNaN(pp)) {
+                                    let parts = pp.toFixed(3).split('.');
+                                    priceD = parseInt(parts[0]) === 0 ? '—' : parseInt(parts[0]).toString();
+                                    priceF = parseInt(parts[1]) === 0 ? '—' : parts[1];
+                                }
+                            }
+
+                            itemsHtml += `
+                            <tr>
+                                <td>${itemIndex}.</td>
+                                <td style="text-align:right">${item.itemName || ''}</td>
+                                <td>${item.countryName || ''}</td>
+                                <td>${item.qunt || ''}</td>
+                                <td>${priceF}</td>
+                                <td>${priceD}</td>
+                                <td>${item.batchNo || ''}</td>
+                                <td>${item.startDate || ''}</td>
+                                <td>${item.endDate || ''}</td>
+                                <td>${item.itemAge ? item.itemAge + ' سنة' : ''}</td>
+                                <td></td>
+                                <td>${item.inspectDate || ''}</td>
+                                <td></td>
+                            </tr>`;
+                        });
+
+                        let inspectHtml = '';
+                        let inspectIndex = (p * chunkSize) + 1;
+                        chunkItems.forEach(function (item) {
+                            if (item.resultBookNo || item.inspectDate || item.testResult) {
+                                let resultText = '';
+                                if (item.testResult == "1") resultText += ' (راسب';
+                                else if (item.testResult == "2") resultText += ' (ناجح';
+
+                                if (resultText !== '') {
+                                    if (item.testResultStatus == "1") resultText += ' - قبل ظهور نتيجة الفحص)';
+                                    else if (item.testResultStatus == "2") resultText += ' - بعد ظهور نتيجة الفحص)';
+                                    else resultText += ')';
+                                }
+
+                                inspectHtml += `
+                                <tr>
+                                    <td>${inspectIndex++}</td>
+                                    <td style="text-align:right">${item.resultBookNo || ''} <span style="font-weight:bold;color:#444;">${resultText}</span></td>
+                                    <td>${item.inspectDate || ''}</td>
+                                    <td>${item.directSupplyDate || ''}</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td>${item.checkNotes || ''}</td>
+                                    <td>${item.resultNote || ''}</td>
+                                </tr>`;
+                            }
+                        });
+                        if (!inspectHtml) {
+                            inspectHtml = '<tr><td colspan="8" style="text-align:center">—</td></tr>';
+                        }
+
+                        finalHtml += `
+                        <div class="print-container">
+                            <div class="header-wrapper">
+                                <div class="header-right">
+                                    ١. بناءً على كتاب مدير عام المؤسسة الاستهلاكية العسكرية، قامت اللجنة الموقعة أدناه باستلام البضائع المبينة والموردة من قبل شركة:
+                                    <br><strong style="font-size:14pt;">${h.compName || ''}</strong>
+                                </div>
+                                <div class="header-center">
+                                    <h1>المؤسسة الاستهلاكية العسكرية</h1>
+                                    <h2>ضبط لجنة الاستلام</h2>
+                                </div>
+                                <div class="header-left">
+                                    تاريخ المستند: ${items[0]?.reportDate || h.docDate || ''}<br>
+                                    <strong>رقم المستند: ${h.docNum}</strong>
+                                </div>
+                            </div>
+
+                            <table>
+                                <tr>
+                                    <th>رقم الاتفاقية</th>
+                                    <td>${h.gurNum || ''}</td>
+                                    <th>تاريخ انتهاء الاتفاقية</th>
+                                    <td>${h.agrmntEndDate || ''}</td>
+                                    <th>تاريخ الضبط</th>
+                                    <td>${h.docDate || ''}</td>
+                                    <th>تاريخ الفاتورة</th>
+                                    <td>${h.docDate || ''}</td>
+                                    <th>رقم الفاتورة</th>
+                                    <td>${h.billNum || ''}</td>
+                                </tr>
+                            </table>
+
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th rowspan="2" style="width: 3%;">ت</th>
+                                        <th rowspan="2" style="width: 22%;">اسم المادة بالتفصيل (بالوزن / القياس + الماركا)</th>
+                                        <th rowspan="2" style="width: 8%;">بلد المنشأ</th>
+                                        <th rowspan="2" style="width: 8%;">الكمية الموردة</th>
+                                        <th colspan="2" style="width: 10%;">سعر المبيع</th>
+                                        <th rowspan="2" style="width: 10%;">رقم التشغيلة</th>
+                                        <th rowspan="2" style="width: 9%;">تاريخ الإنتاج</th>
+                                        <th rowspan="2" style="width: 9%;">تاريخ الانتهاء</th>
+                                        <th rowspan="2" style="width: 6%;">عمر المنتج</th>
+                                        <th rowspan="2" style="width: 5%;">تجاوز الإنتاج</th>
+                                        <th rowspan="2" style="width: 9%;">تاريخ التوريد</th>
+                                        <th rowspan="2" style="width: 5%;">مدة التأخير</th>
+                                    </tr>
+                                    <tr>
+                                        <th>ف</th>
+                                        <th>د</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${itemsHtml}
+                                </tbody>
+                            </table>
+
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 5%;">ت</th>
+                                        <th style="width: 20%;">رقم كتاب الفحص المخبري وتاريخه</th>
+                                        <th style="width: 10%;">تاريخ المعاينة</th>
+                                        <th style="width: 12%;">تاريخ الصرف (للتوريد المباشر)</th>
+                                        <th style="width: 11%;">تاريخ التوريد (مستودعات)</th>
+                                        <th style="width: 12%;">رقم كتاب الطلبية وتاريخه</th>
+                                        <th style="width: 10%;">مخالفات المعاينة</th>
+                                        <th style="width: 20%;">ملاحظات مخالفات الفحص المخبري</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${inspectHtml}
+                                </tbody>
+                            </table>
+
+                            <div class="footer-note">
+                                قامت اللجنة بمعاينة المواد الموردة وتم فحصها في مختبر الجيش وكانت نتيجة المعاينة والفحوصات المخبرية حسب ما هو مبين أعلاه.
+                                ${h.note ? '<br><span style="text-decoration:underline;">ملاحظات إضافية:</span> ' + h.note : ''}
+                                <br><br>
+                                سلمت البضاعة الى أمين مستودع رقم (${h.storeNum || '—'}) وأدخلت القيود بموجب مستند الإدخال رقم (${h.docNum}) تاريخ (${items[0]?.reportDate || h.docDate || ''})
+                            </div>
+
+                            <div class="signatures-row">
+                                <div class="sig-box">
+                                    <div class="role">أمين مستودع</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="role">محاسب الاتفاقية</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="role">عضو</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="role">عضو</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="role">عضو</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                                <div class="sig-box">
+                                    <div class="role">رئيس اللجنة</div>
+                                    <div class="line">التوقيع</div>
+                                </div>
+                            </div>
+                            
+                            <div style="display:flex; justify-content:space-between; margin-top: 15px; font-size: 10pt; font-weight: normal;">
+                                <div>طبعت بواسطة: @User.Identity.Name بتاريخ @DateTime.Now.ToString("yyyy/MM/dd HH:mm")</div>
+                                <div style="font-weight:bold;">صفحة ${p + 1} من ${totalPages}</div>
+                            </div>
+                        </div>`;
+                    }
+
+                    $('#print-area').html(finalHtml);
+
+                    // طباعة تلقائية بعد بناء الصفحة
+                    setTimeout(function () {
+                        window.print();
+                    }, 500);
+
+                },
+                error: function () {
+                    $('#print-area').html('<div class="error-view">خطأ في الاتصال بالخادم</div>');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

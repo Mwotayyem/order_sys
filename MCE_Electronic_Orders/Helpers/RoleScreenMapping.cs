@@ -13,6 +13,12 @@ namespace MCE_Electronic_Orders.Helpers
                 { "view_orders", "عرض الطلبات" },
                 { "view_finished_orders", "عرض الطلبات المنتهية" },
 
+                // فواتير التوريد
+                { "enter_doc", "إدخال مستندات الادخال" },
+                { "doc_list", "المستندات المدخلة" },
+                { "approved_docs", "تقارير مستندات الادخال" },
+                { "returned_docs", "الفواتير المرتجعة" },
+
                 // رفقاء السلاح
                 { "comrades_inquiry", "استعلام رفقاء السلاح" },
                 { "orange_comrades_inquiry", "استعلام رفقاء السلاح أورنج" },
