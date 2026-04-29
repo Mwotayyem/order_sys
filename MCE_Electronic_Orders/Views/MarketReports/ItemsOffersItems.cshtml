@@ -2,13 +2,21 @@
 @{
     @using System.Data
 
-        ViewData["Title"] = "تقرير عروض الأصناف";
+            ViewData["Title"] = "تقرير عروض الأصناف";
 }
 
 <style>
     @@media print {
-        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+        .card-header:not(.printable-header), form, .btn, .alert, header, footer, .sidebar, .navbar {
             display: none !important;
+        }
+
+        .printable-header {
+            display: flex !important;
+            background-color: #0d6efd !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .card {
@@ -117,7 +125,7 @@
             foreach (var group in groupedData)
             {
                 <div class="card mb-3 border-primary">
-                    <div class="card-header bg-primary text-white d-flex justify-content-between">
+                    <div class="card-header printable-header bg-primary text-white d-flex justify-content-between">
                         <span>
                             <strong>رقم العرض:</strong> @group.Key.Serial &nbsp;|&nbsp;
                             <strong>السنة:</strong> @group.Key.Year &nbsp;|&nbsp;
@@ -189,3 +197,4 @@
             <div class="alert alert-warning text-center">لا توجد عروض مطابقة للشروط</div>
         }
     </div>
+</div>

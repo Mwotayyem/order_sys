@@ -15,63 +15,83 @@
             margin: 10mm;
             direction: rtl;
         }
+
         .header {
             text-align: center;
             margin-bottom: 15px;
         }
-        .header h3 {
-            margin: 3px 0;
-            font-size: 14px;
-        }
+
+            .header h3 {
+                margin: 3px 0;
+                font-size: 14px;
+            }
+
         .date-range {
             text-align: center;
             margin-bottom: 10px;
             font-weight: bold;
         }
+
         table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
         }
+
         table, th, td {
             border: 1px solid black;
         }
+
         th, td {
             padding: 3px 2px;
             text-align: center;
             font-size: 8px;
         }
+
         th {
             background-color: #d0d0d0;
             font-weight: bold;
         }
+
         .summary-section {
             margin-top: 20px;
             display: flex;
             justify-content: space-between;
         }
+
         .summary-table {
             width: 48%;
         }
-        .summary-table table {
-            width: 100%;
-        }
+
+            .summary-table table {
+                width: 100%;
+            }
+
         .summary-label {
             text-align: right;
             font-weight: bold;
             background-color: #f0f0f0;
         }
+
         .summary-value {
             text-align: center;
         }
+
         .total-row {
             background-color: #ffcccc;
             font-weight: bold;
         }
+
         @@media print {
-            .no-print { display: none; }
-            body { margin: 5mm; }
+            .no-print {
+                display: none;
+            }
+
+            body {
+                margin: 5mm;
+            }
         }
+
         .btn-print {
             display: block;
             width: 200px;
@@ -109,17 +129,18 @@
                     <th>تسلسل النقطة</th>
                     <th>اسم الكاشير</th>
                     <th>النقطة</th>
-                    <th>من<br/>حتى</th>
+                    <th>من<br />حتى</th>
                     <th>التاريخ</th>
                     <th>المبيعات النقدية</th>
-                    <th>المبيعات الشبكة</th>
+                    <th>المبيعات المدخلة</th>
                     <th>مبيعات الفيزا</th>
-                    <th>المرتجعات</th>
-                    <th>صافي مبيعات<br/>On Line</th>
+                    <th>مبيعات الكابونات</th>
+                    <th>صافي مبيعات<br />On Line</th>
                     <th>الخصم</th>
-                    <th>التخفيضات</th>
+                    <th>الذمم</th>
                     <th>المرتجعات</th>
-                    <th>الحسميات</th>
+                    <th>مرتجع طلبات</th>
+                    <th>صافي النقدي</th>
                 </tr>
             </thead>
             <tbody>
@@ -150,24 +171,29 @@
                         totalTalbat += talbat;
                         totalTalbatReturn += talbatReturn;
 
-                        string fromTime = row["XZ_FROMTIME"] is DateTime ? ((DateTime)row["XZ_FROMTIME"]).ToString("h:mm tt") : row["XZ_FROMTIME"].ToString();
-                        string toTime = row["XZ_TOTIME"] is DateTime ? ((DateTime)row["XZ_TOTIME"]).ToString("h:mm tt") : row["XZ_TOTIME"].ToString();
+                        string fromTime = row["XZ_FROMTIME"] is DateTime
+                        ? ((DateTime)row["XZ_FROMTIME"]).ToString("h:mm tt")
+                        : row["XZ_FROMTIME"].ToString();
+                        string toTime = row["XZ_TOTIME"] is DateTime
+                        ? ((DateTime)row["XZ_TOTIME"]).ToString("h:mm tt")
+                        : row["XZ_TOTIME"].ToString();
 
                         <tr>
                             <td>@row["XZ_SERIAL"]</td>
                             <td>@row["USR_NAME"]</td>
                             <td>@row["XZ_POSNO"]</td>
-                            <td>@fromTime<br/>@toTime</td>
+                            <td>@fromTime<br />@toTime</td>
                             <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
                             <td>@cashSales.ToString("N2")</td>
                             <td>@inCashSales.ToString("N2")</td>
                             <td>@creditSales.ToString("N2")</td>
                             <td>@couponSales.ToString("N2")</td>
-                            <td>0.00</td>
+                            <td>@(talbat - talbatReturn).ToString("N2")</td>
                             <td>@discount.ToString("N2")</td>
                             <td>@receivable.ToString("N2")</td>
                             <td>@returnAmt.ToString("N2")</td>
                             <td>@talbatReturn.ToString("N2")</td>
+                            <td>@(cashSales - inCashSales).ToString("N2")</td>
                         </tr>
                     }
                 }
@@ -181,14 +207,10 @@
                 <table>
                     <tr>
                         <td class="summary-label">صافي المبيعات النقدية</td>
-                        <td class="summary-value">
-                            @(totalCashSales - totalReturnAmt)
-                        </td>
+                        <td class="summary-value">@(totalCashSales - totalReturnAmt).ToString("N3")</td>
                     </tr>
-
-                    
                     <tr>
-                        <td class="summary-label">مجموع مبيعات الفيزا </td>
+                        <td class="summary-label">مجموع مبيعات الفيزا</td>
                         <td class="summary-value">@totalCreditSales.ToString("N3")</td>
                     </tr>
                     <tr>
@@ -197,19 +219,20 @@
                     </tr>
                     <tr>
                         <td class="summary-label">صافي مبيعات OnLine</td>
-                        <td class="summary-value">
-                            @(totalTalbat - totalTalbatReturn)
-                        </td>
+                        <td class="summary-value">@(totalTalbat - totalTalbatReturn).ToString("N3")</td>
                     </tr>
-
                     <tr>
                         <td class="summary-label">مجموع مبيعات الذمم</td>
                         <td class="summary-value">@totalReceivable.ToString("N3")</td>
                     </tr>
+                    <tr>
+                        <td class="summary-label">صافي النقدي الإجمالي</td>
+                        <td class="summary-value">@(totalCashSales - totalInCashSales).ToString("N3")</td>
+                    </tr>
                     <tr class="total-row">
                         <td class="summary-label">إجمالي صافي المبيعات</td>
                         <td class="summary-value">
-                            @( totalCreditSales + totalCouponSales + (totalTalbat - totalTalbatReturn) + (totalCashSales - totalReturnAmt)+totalReceivable)
+                            @(totalCreditSales + totalCouponSales + (totalTalbat - totalTalbatReturn) + (totalCashSales - totalReturnAmt) + totalReceivable).ToString("N3")
                         </td>
                     </tr>
                 </table>
@@ -226,7 +249,6 @@
                         <td class="summary-label">مجموع الخصم</td>
                         <td class="summary-value">@totalDiscount.ToString("N3")</td>
                     </tr>
-                    
                 </table>
             </div>
         </div>

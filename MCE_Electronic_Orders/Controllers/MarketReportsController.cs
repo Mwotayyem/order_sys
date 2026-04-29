@@ -243,14 +243,14 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         private DataTable GetItemsSalesPeriodData(
-            string branchCode,
-            DateTime startDate,
-            DateTime endDate,
-            string itemCode,
-            decimal? qty1,
-            decimal? qty2,
-            int? topN,
-            string sortOrder)
+        string branchCode,  // you can keep this in signature or remove it
+        DateTime startDate,
+        DateTime endDate,
+        string itemCode,
+        decimal? qty1,
+        decimal? qty2,
+        int? topN,
+        string sortOrder)
         {
             DataTable dt = new DataTable();
             try
@@ -260,32 +260,24 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
-                    // المعاملات الداخلية
-                    cmd.Parameters.Add("p_branch_code", OracleDbType.Varchar2).Value = branchCode;
+                    // ❌ REMOVED: p_branch_code — not in the Oracle procedure
                     cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Date;
                     cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Date;
-
                     cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value =
                         !string.IsNullOrEmpty(itemCode) ? (object)itemCode : DBNull.Value;
-
                     cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
                         qty1.HasValue ? (object)qty1.Value : DBNull.Value;
-
                     cmd.Parameters.Add("p_qty2", OracleDbType.Decimal).Value =
                         qty2.HasValue ? (object)qty2.Value : DBNull.Value;
-
                     cmd.Parameters.Add("p_top_n", OracleDbType.Int32).Value =
                         topN.HasValue ? (object)topN.Value : DBNull.Value;
-
                     cmd.Parameters.Add("p_sort_order", OracleDbType.Varchar2).Value =
                         !string.IsNullOrEmpty(sortOrder) ? (object)sortOrder.ToUpper() : (object)"DESC";
 
-                    // معامل الإخراج (cursor)
                     var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                     cursorParam.Direction = ParameterDirection.Output;
 
                     conn.Open();
-
                     using (var da = new OracleDataAdapter(cmd))
                     {
                         da.Fill(dt);

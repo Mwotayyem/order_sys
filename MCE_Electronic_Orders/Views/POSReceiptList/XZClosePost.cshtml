@@ -8,24 +8,24 @@
         <h4 class="mb-0">ترحيل إغلاقات الصناديق (XZ Close Post)</h4>
     </div>
     <div class="card-body">
-        
+
         @if (TempData["Message"] != null)
         {
             <div class="alert alert-info">
                 @TempData["Message"]
             </div>
         }
-        
+
         @if (ViewBag.Error != null)
         {
-             <div class="alert alert-danger">
+            <div class="alert alert-danger">
                 @ViewBag.Error
             </div>
         }
 
         <form method="post" asp-action="PostXZ" id="postForm">
             <div class="mb-3">
-                 <button type="submit" class="btn btn-success" onclick="return confirm('هل أنت متأكد من ترحيل السجلات المختارة؟');">
+                <button type="submit" class="btn btn-success" onclick="return confirm('هل أنت متأكد من ترحيل السجلات المختارة؟');">
                     <i class="fa fa-upload"></i> ترحيل السجلات المختارة (Post)
                 </button>
                 <a asp-action="Index" class="btn btn-secondary">عودة</a>
@@ -49,7 +49,7 @@
                             <th>النقد</th>
                             <th>النقد المدخل</th>
                             <th>فرق النقد</th>
-                            <th style="background-color: #f8f9fa;">فرق النقد (Diff)</th>
+                            <th style="background-color:#f8f9fa;">فرق النقد (Diff)</th>
                             <th>إجمالي الوصل</th>
                             <th>الفيزا</th>
                             <th>الكوبونات</th>
@@ -67,7 +67,7 @@
                                 string year = row["XZ_YEAR"].ToString();
                                 string serial = row["XZ_SERIAL"].ToString();
                                 string uniqueId = $"{branchNo}_{year}_{serial}";
-                                
+
                                 <tr>
                                     <td>
                                         <input type="checkbox" name="selectedXZ" value="@uniqueId" class="chk-xz" />
@@ -79,16 +79,16 @@
                                     <td>@Convert.ToDateTime(row["XZ_DATE"]).ToString("dd/MM/yyyy")</td>
                                     <td>@row["USR_NAME"]</td>
                                     <td>
-                                        <input type="text" name="voucherNos[@uniqueId]" value="@row["XZ_VOUCHER"]" class="form-control form-control-sm text-center" style="min-width: 80px;" />
+                                        <input type="text" name="voucherNos[@uniqueId]" value="@row["XZ_VOUCHER"]" class="form-control form-control-sm text-center" style="min-width:80px;" />
                                     </td>
                                     <td>@row["XZ_SALESAMOUNT"]</td>
                                     <td>@row["XZ_CASHSALES"]</td>
-                                    <td style="background-color: #cce5ff;">
-                                        <input type="number" step="0.001" name="enteredCash[@uniqueId]" value="@row["XZ_DEPOSIT"]" class="form-control form-control-sm text-center" style="min-width: 80px;" />
+                                    <td style="background-color:#cce5ff;">
+                                        <input type="number" step="0.001" name="enteredCash[@uniqueId]" value="@row["XZ_DEPOSIT"]" class="form-control form-control-sm text-center" style="min-width:80px;" />
                                     </td>
                                     <td>@row["XZ_INCASHSALES"]</td>
-                                    <td style="background-color: #d4edda;">@row["CashDifference"]</td>
-                                    <td>@row["XZ_INCASHSALES"]</td> <!-- Assuming "Total Receipt" logic maps to Incash or similar for now -->
+                                    <td style="background-color:#d4edda;">@row["CashDifference"]</td>
+                                    <td>@row["XZ_INCASHSALES"]</td>
                                     <td>@row["XZ_CREDITSALES"]</td>
                                     <td>@row["XZ_COUPONSALES"]</td>
                                     <td>@row["XZ_RECEIVABLEVALUE"]</td>
@@ -133,7 +133,6 @@
                 $('.chk-xz').prop('checked', $(this).prop('checked'));
             });
 
-            // Calculate Totals
             calculateColumnSum(8, 'sumSales');
             calculateColumnSum(9, 'sumCash');
             calculateColumnSum(10, 'sumDeposit');
@@ -149,9 +148,7 @@
             let sum = 0;
             $('table tbody tr').each(function () {
                 let val = parseFloat($(this).find('td').eq(colIndex).text());
-                if (!isNaN(val)) {
-                    sum += val;
-                }
+                if (!isNaN(val)) sum += val;
             });
             $('#' + elementId).text(sum.toFixed(3));
         }

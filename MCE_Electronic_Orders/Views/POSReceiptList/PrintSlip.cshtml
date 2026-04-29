@@ -19,7 +19,8 @@
     decimal netValue = GetDec(header, "NETVALUE");
     decimal payCash = GetDec(header, "PAYCASHAMOUNT");
     decimal reminder = GetDec(header, "REMINDERVALUE"); // Change
-
+    decimal payVisa = GetDec(header, "PAYVALUEVISA");
+    decimal discountValue = GetDec(header, "DISCOUNTVALUE");
     // Total Tax
     decimal totalTaxSum = 0;
     if (taxDetails != null && taxDetails.Rows.Count > 0)
@@ -299,6 +300,22 @@
                     <td colspan="2" class="text-right" style="padding-right: 20px;">@payCash.ToString("0.000")</td>
                     <td colspan="2" class="text-right">المدفوع نقدا</td>
                 </tr>
+
+                @if (payVisa > 0)
+                {
+                    <tr>
+                        <td colspan="2" class="text-right" style="padding-right: 20px;">@payVisa.ToString("0.000")</td>
+                        <td colspan="2" class="text-right">الفيزا</td>
+                    </tr>
+                }
+                @if (discountValue > 0)
+                {
+                    <tr>
+                        <td colspan="2" class="text-right" style="padding-right: 20px;">@discountValue.ToString("0.000")</td>
+                        <td colspan="2" class="text-right">الخصم</td>
+                    </tr>
+                }
+
                 <tr>
                     <td colspan="2" class="text-right" style="padding-right: 20px;">@reminder.ToString("0.000")</td>
                     <td colspan="2" class="text-right">الباقي</td>
