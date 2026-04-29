@@ -213,25 +213,25 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownEntryDocs" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    فواتير التوريد
+                                   المطابقات الشهرية
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownEntryDocs">
                                     <!-- إدخال فواتير التوريد -->
                                     @if (User.IsInRole("enter_doc") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="Index">إدخال مستندات الادخال</a>
+                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="Index">إنشاء مستند ادخال</a>
                                     }
 
                                     <!-- قائمة فواتير التوريد -->
                                     @if (User.IsInRole("doc_list") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="DocumentList">المستندات المدخلة</a>
+                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="DocumentList">موافقة لجنة المعاينة</a>
                                     }
                                     
                                     <!-- تقارير مستندات الادخال -->
                                     @if (User.IsInRole("approved_docs") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="ApprovedDocuments">تقارير مستندات الادخال</a>
+                                        <a class="dropdown-item" asp-controller="EntryDocument" asp-action="ApprovedDocuments">ضبط لجنة الاستلام </a>
                                     }
                                     
 
