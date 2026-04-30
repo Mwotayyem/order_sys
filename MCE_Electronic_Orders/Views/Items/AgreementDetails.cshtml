@@ -141,6 +141,7 @@
                     <td>@item.FullName</td>
                     <td>@item.SalesPrice.ToString("N2")</td>
                     <td>@item.CostPrice.ToString("N2")</td>
+                            @(User.IsInRole("view_cost_price") ? item.CostPrice.ToString("N3") : "0.000")
                     <td>
                         @{
                             decimal cost = item.CostPrice;
