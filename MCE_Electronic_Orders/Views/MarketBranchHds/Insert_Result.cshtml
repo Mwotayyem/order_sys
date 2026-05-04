@@ -1,117 +1,274 @@
-﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
 @using Microsoft.AspNet.Identity
 
 @{
     Layout = null;
-    ViewData["Title"] = "تحديد النتيجة";
+    ViewData["Title"] = "ادخال نتيجة الفحص";
 }
 
-<h1>شاشة ادخال نتيجة الفحص </h1>
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
+<link href="~/lib/fontawesome/css/all.min.css" rel="stylesheet" />
 <script src="~/js/jquery3.3.1.js"></script>
 <link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 <script src="~/js/Searchable_DDL/2.1.3jquery.js"></script>
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
-<div class="row">
-    <div class="container">
-        <div class="col-md-12">
-            <form asp-action="Update" method="post" id="myForm">
-                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-                <table style="width: 100%; text-align:center" id="example" class="table table-hover table-striped table-bordered">
-                    <thead>
-                        <!-- يمكنك إضافة رؤوس هنا إذا لزم الأمر -->
-                    </thead>
-                    <tbody>
-                        <tr class="table-primary">
-                            <td style="text-align:center;">
-                                <div class="form-group">
-                                    <label asp-for="TEST_RESULT" class="control-label"></label>
-                                    <br />
-                                    <select id="result" asp-for="TEST_RESULT" class="js-example-basic-single form-control" asp-items="ViewBag.resulttype">
-                                        <option value="0">--أختر--</option>
-                                    </select>
-                                    <span asp-validation-for="TEST_RESULT" class="text-danger"></span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label asp-for="ResultBookDate" class="control-label"></label>
-                                    <input type="date" asp-for="ResultBookDate" class="form-control" />
-                                    <span asp-validation-for="ResultBookDate" class="text-danger"></span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label asp-for="RESULT_BOOKNO" class="control-label"></label>
-                                    <input asp-for="RESULT_BOOKNO" class="form-control" />
-                                    <span asp-validation-for="RESULT_BOOKNO" class="text-danger"></span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="form-group">
-                                    <label asp-for="RESULT_NOTE" class="control-label"></label>
-                                    <textarea asp-for="RESULT_NOTE" class="form-control"></textarea>
-                                    <span asp-validation-for="RESULT_NOTE" class="text-danger"></span>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr class="table-primary" style="display:none">
-                            <td>
-                                <div class="form-group">
-                                    <input asp-for="Captureno" class="form-control" value="@ViewBag.capture_no" readonly />
-                                    <input asp-for="BatchNo" class="form-control" value="@ViewBag.BatchNo" readonly />
-                                    <input asp-for="Seq" class="form-control" value="@ViewBag.SeqDtl" readonly />
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <br />
-                <div class="form-group">
-                    <input type="submit" value="اضافة" class="btn btn-outline-success" />
-                    <input type="button" onclick="closewindow()" value="رجوع" class="btn btn-danger" />
+
+<style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; direction: rtl; background: #f8f9fa; }
+    h1 { font-size: 1.4rem; font-weight: bold; color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 8px; margin-bottom: 20px; }
+
+    .upload-section { background: #fff; border: 2px dashed #3498db; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .upload-section h6 { font-weight: bold; color: #2c3e50; margin-bottom: 15px; }
+    .upload-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .upload-tab-btn { flex: 1; padding: 10px; border: 2px solid #dee2e6; background: #f8f9fa; border-radius: 8px; cursor: pointer; text-align: center; font-weight: bold; font-size: 0.9rem; transition: all 0.2s; }
+    .upload-tab-btn.active { background: #3498db; color: #fff; border-color: #3498db; }
+    .upload-tab-btn:hover { background: #2980b9; color: #fff; border-color: #2980b9; }
+    .tab-content-panel { display: none; }
+    .tab-content-panel.active { display: block; }
+
+    .file-drop-zone { border: 2px dashed #adb5bd; border-radius: 8px; padding: 30px; text-align: center; background: #f8f9fa; cursor: pointer; transition: all 0.2s; }
+    .file-drop-zone:hover { border-color: #3498db; background: #e8f4fd; }
+    .file-drop-zone i { font-size: 2.5rem; color: #3498db; margin-bottom: 10px; }
+    .file-drop-zone p { margin: 0; color: #6c757d; }
+    #fileInput { display: none; }
+
+    .scanner-area { text-align: center; }
+    #scannerVideo { width: 100%; max-width: 480px; border-radius: 8px; background: #000; display: none; border: 3px solid #3498db; }
+    .scanner-controls { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+
+    #imagePreviewContainer { margin-top: 15px; display: none; }
+    #imagePreviewContainer img { max-width: 100%; max-height: 300px; border-radius: 8px; border: 2px solid #3498db; display: block; margin: 0 auto; }
+    .preview-actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+</style>
+
+<div class="container mt-3">
+    <h1><i class="fas fa-flask me-2"></i>شاشة ادخال نتيجة الفحص</h1>
+
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert alert-info">@ViewBag.Message</div>
+    }
+
+    <form asp-action="update" method="post" id="myForm" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="card mb-3 shadow-sm">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label asp-for="TEST_RESULT" class="form-label fw-bold"></label>
+                        <select id="result" asp-for="TEST_RESULT" class="js-example-basic-single form-control" asp-items="ViewBag.resulttype">
+                            <option value="0">--أختر--</option>
+                        </select>
+                        <span asp-validation-for="TEST_RESULT" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="ResultBookDate" class="form-label fw-bold"></label>
+                        <input type="date" asp-for="ResultBookDate" class="form-control" />
+                        <span asp-validation-for="ResultBookDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="RESULT_BOOKNO" class="form-label fw-bold"></label>
+                        <input asp-for="RESULT_BOOKNO" class="form-control" />
+                        <span asp-validation-for="RESULT_BOOKNO" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="RESULT_NOTE" class="form-label fw-bold"></label>
+                        <textarea asp-for="RESULT_NOTE" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="RESULT_NOTE" class="text-danger"></span>
+                    </div>
                 </div>
-            </form>
+            </div>
         </div>
-    </div>
+
+        <!-- ===== حقل رفع الوثيقة الديناميكي ===== -->
+        <div class="upload-section">
+            <h6><i class="fas fa-file-image me-2 text-primary"></i>وثيقة الفحص المخبري (LAP_DOCU) - اختياري</h6>
+
+            <div class="upload-tabs">
+                <div class="upload-tab-btn active" onclick="switchTab('browse')" id="tabBrowse">
+                    <i class="fas fa-folder-open me-1"></i> تصفح الجهاز
+                </div>
+                <div class="upload-tab-btn" onclick="switchTab('scanner')" id="tabScanner">
+                    <i class="fas fa-camera me-1"></i> مسح بالكاميرا / السكانر
+                </div>
+            </div>
+
+            <!-- تبويب: تصفح الجهاز -->
+            <div class="tab-content-panel active" id="panelBrowse">
+                <div class="file-drop-zone" onclick="document.getElementById('fileInput').click()" id="dropZone">
+                    <i class="fas fa-cloud-upload-alt d-block"></i>
+                    <p class="mt-2">اضغط هنا أو اسحب الصورة / الملف لرفعه</p>
+                    <p style="font-size:0.8rem; color:#adb5bd;">يدعم: JPG, PNG, PDF, BMP, TIFF</p>
+                </div>
+                <input type="file" id="fileInput" name="LapDocuFile" accept="image/*,.pdf" onchange="previewFile(this)" />
+            </div>
+
+            <!-- تبويب: الكاميرا / السكانر -->
+            <div class="tab-content-panel" id="panelScanner">
+                <div class="scanner-area">
+                    <video id="scannerVideo" autoplay playsinline></video>
+                    <div class="scanner-controls mt-2">
+                        <button type="button" class="btn btn-primary" id="btnStartCamera" onclick="startCamera()">
+                            <i class="fas fa-camera me-1"></i>تشغيل الكاميرا
+                        </button>
+                        <button type="button" class="btn btn-success" id="btnCapture" onclick="capturePhoto()" style="display:none">
+                            <i class="fas fa-circle me-1"></i>التقاط الصورة
+                        </button>
+                        <button type="button" class="btn btn-warning" id="btnStopCamera" onclick="stopCamera()" style="display:none">
+                            <i class="fas fa-stop me-1"></i>إيقاف
+                        </button>
+                    </div>
+                    <canvas id="captureCanvas" style="display:none"></canvas>
+                </div>
+            </div>
+
+            <!-- معاينة الوثيقة -->
+            <div id="imagePreviewContainer">
+                <hr />
+                <p class="text-center fw-bold text-success"><i class="fas fa-check-circle me-1"></i>تم اختيار الوثيقة:</p>
+                <img id="imagePreview" src="" alt="معاينة الوثيقة" />
+                <div class="preview-actions">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="clearImage()">
+                        <i class="fas fa-trash me-1"></i>حذف
+                    </button>
+                </div>
+            </div>
+
+            <!-- بيانات الكاميرا (base64) مخفية -->
+            <input type="hidden" id="capturedImageData" name="CapturedImageData" />
+        </div>
+
+        <!-- الحقول المخفية -->
+        <div style="display:none">
+            <input asp-for="Captureno" class="form-control" value="@ViewBag.capture_no" readonly />
+            <input asp-for="BatchNo"   class="form-control" value="@ViewBag.BatchNo"    readonly />
+            <input asp-for="Seq"       class="form-control" value="@ViewBag.SeqDtl"     readonly />
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+            <input type="submit" value="حفظ النتيجة" class="btn btn-success" />
+            <input type="button" onclick="closewindow()" value="إغلاق" class="btn btn-secondary" />
+        </div>
+    </form>
 </div>
 
 <script>
-    $(document).ready(function () {
-        // كود جافا سكريبت إضافي إذا لزم الأمر
-    });
+    let stream = null;
 
-    const form = document.getElementById('myForm');
-    form.addEventListener('keypress', function (e) {
-        if (e.keyCode === 13) {
-            e.preventDefault();
+    function switchTab(tab) {
+        document.querySelectorAll('.upload-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content-panel').forEach(p => p.classList.remove('active'));
+        if (tab === 'browse') {
+            document.getElementById('tabBrowse').classList.add('active');
+            document.getElementById('panelBrowse').classList.add('active');
+        } else {
+            document.getElementById('tabScanner').classList.add('active');
+            document.getElementById('panelScanner').classList.add('active');
         }
+        stopCamera();
+    }
+
+    function previewFile(input) {
+        if (input.files && input.files[0]) {
+            const file = input.files[0];
+            document.getElementById('capturedImageData').value = '';
+            if (file.type === 'application/pdf') {
+                document.getElementById('imagePreview').src = '';
+                document.getElementById('imagePreview').alt = 'ملف PDF';
+                document.getElementById('imagePreviewContainer').style.display = 'block';
+            } else {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreviewContainer').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+    }
+
+    // Drag & Drop
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = '#3498db'; });
+    dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#adb5bd'; });
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#adb5bd';
+        const dt = new DataTransfer();
+        dt.items.add(e.dataTransfer.files[0]);
+        const fi = document.getElementById('fileInput');
+        fi.files = dt.files;
+        previewFile(fi);
     });
 
-    function closewindow() {
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            const video = document.getElementById('scannerVideo');
+            video.srcObject = stream;
+            video.style.display = 'block';
+            document.getElementById('btnStartCamera').style.display = 'none';
+            document.getElementById('btnCapture').style.display = 'inline-block';
+            document.getElementById('btnStopCamera').style.display = 'inline-block';
+        } catch (err) {
+            alert('لا يمكن الوصول إلى الكاميرا: ' + err.message);
+        }
+    }
+
+    function capturePhoto() {
+        const video = document.getElementById('scannerVideo');
+        const canvas = document.getElementById('captureCanvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        document.getElementById('imagePreview').src = dataUrl;
+        document.getElementById('imagePreviewContainer').style.display = 'block';
+        document.getElementById('capturedImageData').value = dataUrl;
+        document.getElementById('fileInput').value = '';
+        stopCamera();
+    }
+
+    function stopCamera() {
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        document.getElementById('scannerVideo').style.display = 'none';
+        document.getElementById('btnStartCamera').style.display = 'inline-block';
+        document.getElementById('btnCapture').style.display = 'none';
+        document.getElementById('btnStopCamera').style.display = 'none';
+    }
+
+    function clearImage() {
+        document.getElementById('imagePreview').src = '';
+        document.getElementById('imagePreviewContainer').style.display = 'none';
+        document.getElementById('fileInput').value = '';
+        document.getElementById('capturedImageData').value = '';
+    }
+
+    function closewindow() { window.close(); }
+    function closeAndReloadParent() {
+        if (window.opener && !window.opener.closed) window.opener.location.reload();
         window.close();
     }
 
-    function closeAndReloadParent() {
-        if (window.opener && !window.opener.closed) {
-            window.opener.location.reload(); // إعادة تحميل الصفحة الأصلية
-        }
-        window.close(); // إغلاق النافذة المنبثقة
-    }
+    document.getElementById('myForm').addEventListener('keypress', function (e) {
+        if (e.keyCode === 13) e.preventDefault();
+    });
 
-    form.addEventListener('submit', function (e) {
-        e.preventDefault(); // منع إرسال النموذج التقليدي
-
-        // إرسال البيانات عبر AJAX
+    document.getElementById('myForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
         $.ajax({
             url: $(this).attr('action'),
             type: 'POST',
-            data: $(this).serialize(),
-            success: function (response) {
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function () {
                 alert('تمت الإضافة بنجاح');
-                closeAndReloadParent(); // إغلاق النافذة وإعادة تحميل الصفحة الأصلية
+                closeAndReloadParent();
             },
-            error: function (xhr, status, error) {
+            error: function () {
                 alert('حدث خطأ أثناء الإضافة');
             }
         });

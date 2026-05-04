@@ -1,4 +1,4 @@
-﻿@model List<MCE_Electronic_Orders.Models.AgreementItemViewModel>
+@model List<MCE_Electronic_Orders.Models.AgreementItemViewModel>
 @{
     ViewData["Title"] = "نتائج البحث";
 }
@@ -153,6 +153,14 @@
             border-radius: 4px;
             font-size: 14px;
         }
+
+        .blur-text {
+            filter: blur(5px);
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
     </style>
 
 </head>
@@ -206,7 +214,11 @@
                             <td>@item.AgrmntStartDate?.ToString("yyyy-MM-dd")</td>
                             <td>@item.AgrmntEndDate?.ToString("yyyy-MM-dd")</td>
                             <td>@item.Country</td>
-                            <td>@item.CostPrice</td>
+                            <td>
+                                <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
+                                    @(User.IsInRole("view_cost_price") ? item.CostPrice.ToString("N3") : "0.000")
+                                </span>
+                            </td>
                             <td>@item.SalesPrice.ToString("N2")</td>
                             <td>
                                 @{
@@ -216,7 +228,9 @@
                                     ? ((sales / cost)).ToString("N2")
                                     : "غير متوفر";
                                 }
-                                @profitPercent
+                                <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
+                                    @(User.IsInRole("view_cost_price") ? profitPercent : "0.00")
+                                </span>
                             </td>
                             <td>@item.CompanyName</td>
                             <td>@(item.LastTransactionDate?.ToString("yyyy-MM-dd") ?? "لا يوجد")</td>

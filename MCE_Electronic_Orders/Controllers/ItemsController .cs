@@ -872,13 +872,14 @@ public class ItemsController : Controller
         }
 
         var firstItem = agreementData.First();
+        bool canViewCost = User.IsInRole("view_cost_price");
         var items = agreementData.Select(i => new AgreementItemViewModel
         {
             ItemCode = i.ItemCode,
             Barcode = i.Barcode,
             FullName = i.FullName,
             SalesPrice = i.ItemSalesPrice ?? 0,
-            CostPrice = i.COST_PRICE ?? 0,
+            CostPrice = canViewCost ? (i.COST_PRICE ?? 0) : 0,
             Country = i.Country,
             VolumeUnit = i.VolumeUnit,
             VolumeCapacity = i.VolumeCapicity,
@@ -1204,7 +1205,8 @@ public class ItemsController : Controller
             .Select(i => i.COST_PRICE)
             .FirstOrDefaultAsync();
 
-        viewModel.CostPrice = costData ?? 0;
+        bool canViewCost = User.IsInRole("view_cost_price");
+        viewModel.CostPrice = canViewCost ? (costData ?? 0) : 0;
 
         // جلب عمر المادة
         using (var connection = new OracleConnection(_connectionString))
@@ -1387,6 +1389,7 @@ public class ItemsController : Controller
             .ToListAsync();
 
         // معالجة في الذاكرة
+        bool canViewCost = User.IsInRole("view_cost_price");
         var searchResults = allItems
             .GroupBy(i => i.ItemCode)
             .Select(g => g.OrderByDescending(i => i.AgrmntNo).First())
@@ -1397,7 +1400,7 @@ public class ItemsController : Controller
                 FullName = i.FullName,
                 SalesPrice = i.ItemSalesPrice ?? 0,
                 Barcode = i.Barcode,
-                CostPrice = i.COST_PRICE ?? 0,
+                CostPrice = canViewCost ? (i.COST_PRICE ?? 0) : 0,
                 Country = i.Country,
                 VolumeUnit = i.VolumeUnit,
                 VolumeCapacity = i.VolumeCapicity,
@@ -1480,6 +1483,7 @@ public class ItemsController : Controller
                 .ToListAsync(); // جلب البيانات من قاعدة البيانات
 
             // الآن يمكننا استخدام ?? و ?. لأننا في الذاكرة وليس Expression Tree
+            bool canViewCost = User.IsInRole("view_cost_price");
             var groupedData = batchData
                 .GroupBy(i => i.ItemCode)
                 .Select(g => g.OrderByDescending(i => i.AgrmntNo).FirstOrDefault());
@@ -1494,7 +1498,7 @@ public class ItemsController : Controller
                         FullName = item.FullName,
                         SalesPrice = item.ItemSalesPrice ?? 0,
                         Barcode = item.Barcode,
-                        CostPrice = item.COST_PRICE ?? 0,
+                        CostPrice = canViewCost ? (item.COST_PRICE ?? 0) : 0,
                         Country = item.Country,
                         VolumeUnit = item.VolumeUnit,
                         VolumeCapacity = item.VolumeCapicity,

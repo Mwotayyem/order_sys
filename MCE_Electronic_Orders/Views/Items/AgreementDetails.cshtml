@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.AgreementViewModel
+@model MCE_Electronic_Orders.Models.AgreementViewModel
 @{
     ViewData["Title"] = "تفاصيل الاتفاقية";
 }
@@ -74,6 +74,14 @@
         .highlight {
             background-color: #fff3cd;
         }
+
+        .blur-text {
+            filter: blur(5px);
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
     </style>
 </head>
 <body>
@@ -140,8 +148,11 @@
                     <td>@item.Barcode</td>
                     <td>@item.FullName</td>
                     <td>@item.SalesPrice.ToString("N2")</td>
-                    <td>@item.CostPrice.ToString("N2")</td>
+                    <td>
+                        <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
                             @(User.IsInRole("view_cost_price") ? item.CostPrice.ToString("N3") : "0.000")
+                        </span>
+                    </td>
                     <td>
                         @{
                             decimal cost = item.CostPrice;
@@ -150,7 +161,9 @@
                             ? ((sales / cost)).ToString("N2") 
                             : "غير متوفر";
                         }
-                        @profitPercent
+                        <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
+                            @(User.IsInRole("view_cost_price") ? profitPercent : "0.00")
+                        </span>
                     </td>
 
                     <td>@item.Country</td>

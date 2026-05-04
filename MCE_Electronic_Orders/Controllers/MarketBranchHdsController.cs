@@ -58,8 +58,8 @@ namespace MCE_Electronic_Orders.Controllers
                 .Where(s => s.StoreStatus == 1 && storeIds.Contains(s.StoreNo)) // استخدام Contains للتحقق
                 .Select(s => new
                 {
-                    Value = s.StoreNo, // القيمة التي سيتم إرسالها عند تحديد الخيار
-                    Text = s.StoreDesc // النص الذي سيظهر في القائمة
+                Value = s.StoreNo, // القيمة التي سيتم إرسالها عند تحديد الخيار
+                Text = s.StoreDesc // النص الذي سيظهر في القائمة
                 })
                 .ToList();
 
@@ -115,8 +115,8 @@ namespace MCE_Electronic_Orders.Controllers
                     var _AggNo = _context.CommdivViews.Select(o => new { o.FullName, o.ItemCode, o.ItemSalesPrice, o.Barcode, o.AgrmntNo }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntNo);
                     var _CompNo = _context.CommdivViews.Select(o => new { o.Barcode, o.AgrmntCompCode }).Where(m => m.Barcode == MHD.Barcode).Max(d => d.AgrmntCompCode);
 
-                    // فحص الكمية المتاحة في جدول MASTER_STORE
-                    // استدعاء الfunction من قاعدة البيانات لفحص الكمية المتاحة
+            // فحص الكمية المتاحة في جدول MASTER_STORE
+            // استدعاء الـ function من قاعدة البيانات لفحص الكمية المتاحة
                     string itemCode = MHD.ItemNo.ToString();
                     decimal requestedQty = Convert.ToDecimal(MHD.ItemQty);
 
@@ -151,13 +151,13 @@ namespace MCE_Electronic_Orders.Controllers
                     }
 
 
-                    // التحقق من الكمية المطلوبة مقابل الكمية المتاحة
+                // التحقق من الكمية المطلوبة مقابل الكمية المتاحة
                     if (requestedQty > availableQty)
                     {
-                        TempData["ErrorMessage"] = "الكمية المطلوبة غير متوفرة في المخزون. الكمية المتاحة هي: " + availableQty;
+                    TempData["ErrorMessage"] = "الكمية المطلوبة غير متوفرة في المخزون. الكمية المتاحة هي: " + availableQty;
                         return View(Get_Header_Details(MHD));
                     }
-                    // إذا كانت الكمية متاحة، نتابع بعملية الحفظ
+                // إذا كانت الكمية متاحة، نتابع بعملية الحفظ
                     var _Item = (from d in _context.CommdivViews
                                  join h in _context.ItemsTotalTransactions on d.ItemCode equals h.ItemNo
                                  where d.Barcode == MHD.Barcode && d.AgrmntNo == _AggNo.ToString() && d.AgrmntCompCode == _CompNo
@@ -213,12 +213,12 @@ namespace MCE_Electronic_Orders.Controllers
                         MHD.CreatedUser2 = HttpContext.User.Identity.Name;
                         MHD.CreatedDate2 = DateTime.Now;
 
-                        // إضافة بيانات إلى الجدول MarketBranchHd
+            // إضافة بيانات إلى الجدول MarketBranchHd
                         _context.MarketBranchHds.Add(marketBranchHd);
 
                         await _context.SaveChangesAsync();
                         orderNo = long.Parse(_context.MarketBranchHds.Where(m => m.Flag == 0).Max(o => o.OrderNo).ToString());
-                        // إضافة بيانات إلى الجدول MarketBranchDtl
+            // إضافة بيانات إلى الجدول MarketBranchDtl
                         var marketBranchDtl = new MarketBranchDtl
                         {
                             OrderNo = orderNo,
@@ -248,7 +248,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                         long orderNo2 = long.Parse(_context.MarketBranchHds.Max(o => o.OrderNo).ToString());
 
-                        //إضافة بيانات إلى الجدول MarketBranchDtl
+                //إضافة بيانات إلى الجدول MarketBranchDtl
                         var marketBranchDtl = new MarketBranchDtl
                         {
                             OrderNo = orderNo2,
@@ -278,7 +278,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest("خطأ في عملية الاضافة !");
+                    return BadRequest("خطأ في عملية الاضافة !");
                 //return StatusCode(StatusCodes.Status500InternalServerError, ex);
             }
         }
@@ -400,7 +400,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (string.IsNullOrEmpty(Barcode))
             {
-                return Json(new { error = "رقم المادة/الباركود غير صحيح" });
+                    return Json(new { error = "رقم المادة/الباركود غير صحيح" });
             }
 
             // First check if input is barcode or item code
@@ -410,7 +410,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             if (item == null)
             {
-                return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
+                        return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
             }
 
             // Get item code regardless of what was entered
@@ -549,7 +549,7 @@ AND J_NNN IS NOT NULL";
             // If item is not inspected, return error message
             if (inspectionCount == 0)
             {
-                return Json(new { error = "هذه المادة غير معاينة" });
+                        return Json(new { error = "هذه المادة غير معاينة" });
             }
 
             // Query for item details with company restriction
@@ -582,7 +582,7 @@ AND J_NNN IS NOT NULL";
             }
             else
             {
-                return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
+                        return Json(new { error = "هذه المادة ليست موجودة ضمن مواد هذه الشركة" });
             }
         }
 
@@ -665,7 +665,7 @@ AND J_NNN IS NOT NULL";
                     .Where(a => a.ItemCode == details[i].Itemno.ToString())
                     .ToList();
 
-                // تحقق من وجود عناصر في itm_name قبل الوصول إلى itm_name[0]
+                            // تحقق من وجود عناصر في itm_name قبل الوصول إلى itm_name[0]
                 if (itm_name.Count > 0)
                 {
                     details[i].Itemname = itm_name[0].FullName.ToString();
@@ -679,7 +679,7 @@ AND J_NNN IS NOT NULL";
                     .Where(a => a.Type == 11 && a.Code == code)
                     .ToList();
 
-                // تحقق من وجود عناصر في itm_status قبل الوصول إلى itm_status[0]
+                            // تحقق من وجود عناصر في itm_status قبل الوصول إلى itm_status[0]
                 if (itm_status.Count > 0)
                 {
                     details[i].Result = itm_status[0].Descertion;
@@ -799,7 +799,7 @@ AND J_NNN IS NOT NULL";
 
                 if (!itemDetails.Any())
                 {
-                    return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" });
+                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" });
 
                 }
 
@@ -809,7 +809,7 @@ AND J_NNN IS NOT NULL";
             catch (Exception ex)
             {
 
-                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة" + ex.InnerException.ToString().ToString() }); ;
+                return Json(new { error = "لم يتم العثور على بيانات للمادة المدخلة: " + ex.InnerException.ToString() });
             }
 
         }
@@ -1027,7 +1027,7 @@ AND J_NNN IS NOT NULL";
         {
 
 
-            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+            // حذف السجل الرئيسي من StoreCheckItemsHd
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == x.Captureno && x.Flag == 0);
 
             if (flag_update != null)
@@ -1187,7 +1187,7 @@ AND J_NNN IS NOT NULL";
                                         cmd5.CommandType = CommandType.Text;
                                         OracleTransaction transaction = null;
 
-                                        // بدء العملية الدفترية
+            // بدء العملية الدفترية
                                         transaction = constr.BeginTransaction();
                                         cmd4.ExecuteNonQuery();
                                         cmd5.ExecuteNonQuery();
@@ -1256,9 +1256,9 @@ AND J_NNN IS NOT NULL";
 
             }
 
-            //StoreCheckItemsHd edt_flag = _context.StoreCheckItemsHds.Where(f => f.Flag==0).FirstOrDefault();
+            // حذف السجل الرئيسي من StoreCheckItemsHd
             StoreCheckItemsHd flag_update = _context.StoreCheckItemsHds.FirstOrDefault(x => x.Captureno == cap && x.Flag == curr_flag);
-            //var flag_update1 = _context.StoreCheckItemsHds.Select(o => new { o.Captureno, o.Flag }).Where(m => m.Captureno == m.Captureno && m.Flag == 0).SingleOrDefault();
+            // حذف السجل الرئيسي من StoreCheckItemsHd
 
             if (flag_update != null)
             {
@@ -1435,14 +1435,14 @@ AND J_NNN IS NOT NULL";
         //    ViewBag.store = new SelectList(store, "Storeid");
 
         //    var _Status = _context.OrdersLookupTables.Select(o => new { o.Type, o.Code, o.Descertion }).Where(x => x.Code == code && x.Type == type).OrderBy(v => v.Type);
-        //    List<StoreCheckItemsDtl> query = (from i in _context.StoreCheckItemsDtls
-        //                                      join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
+        // حذف السجلات من StoreCheckItemsDtl أولاً (الجدول الفرعي)
+        // حذف السجل الرئيسي من StoreCheckItemsHd
         //                                      where h.Flag == 0
         //                                      select i).ToList();
         //    var model = new Mixed_Check_Hd_Dtl()
         //    {
 
-        //        HdR_Collection = _context.StoreCheckItemsHds.Where(c => c.Flag == 0).ToList(),
+        // حذف السجل الرئيسي من StoreCheckItemsHd
         //        DTLS_Collection = query.AsEnumerable(),
         //        OrdersLookupTables = _context.OrdersLookupTables.Where(r => r.Type == 11 && r.Code != 0).OrderByDescending(c => c.Code).ToList(),
         //        CommdivViews = _context.CommdivViews.ToList()
@@ -1954,7 +1954,7 @@ AND J_NNN IS NOT NULL";
         //**************************************ruselt***************************************
 
         [HttpPost]
-        public IActionResult update(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD)
+        public IActionResult update(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD, IFormFile LapDocuFile, string CapturedImageData)
         {
             StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq && x.Captureno == DTL.Captureno && x.BatchNo == DTL.BatchNo);
             if (result_update != null)
@@ -1967,12 +1967,54 @@ AND J_NNN IS NOT NULL";
                 _context.Update(result_update);
                 _context.SaveChanges();
 
+                // ===== حفظ وثيقة الفحص (LAP_DOCU) باستخدام البروسيجر =====
+                byte[] lapDocuBytes = null;
+
+                var lapDocuFile = Request.Form.Files["LapDocuFile"];
+                var capturedImageData = Request.Form["CapturedImageData"].ToString();
+
+                if (lapDocuFile != null && lapDocuFile.Length > 0)
+                {
+                    using (var ms = new System.IO.MemoryStream())
+                    {
+                        lapDocuFile.CopyTo(ms);
+                        lapDocuBytes = ms.ToArray();
+                    }
+                }
+                else if (!string.IsNullOrEmpty(capturedImageData))
+                {
+                    var base64 = capturedImageData;
+                    if (base64.Contains(","))
+                        base64 = base64.Substring(base64.IndexOf(',') + 1);
+                    lapDocuBytes = Convert.FromBase64String(base64);
+                }
+
+                if (lapDocuBytes != null && lapDocuBytes.Length > 0)
+                {
+                    var connStr = _configuration.GetConnectionString("DefaultConnection");
+                    using (var conn = new OracleConnection(connStr))
+                    {
+                        conn.Open();
+                        using (var cmdBlob = conn.CreateCommand())
+                        {
+                            cmdBlob.CommandText = "COMMDIV.SP_UPDATE_LAP_DOCU";
+                            cmdBlob.CommandType = CommandType.StoredProcedure;
+                            cmdBlob.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal)
+                                { Value = DTL.Seq });
+                            cmdBlob.Parameters.Add(new OracleParameter("P_LAP_DOCU", OracleDbType.Blob)
+                                { Value = lapDocuBytes });
+                            cmdBlob.ExecuteNonQuery();
+                        }
+                    }
+                }
+                // ==========================================================
+
                 // Get the corresponding header record
                 var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
 
                 if (header != null)
                 {
-                    // Check conditions and perform operations هاي لازم تتغير لـ TEST_RESULT  == 1
+                    // Check conditions and perform operations هاي لازم تتغير لـ TEST_RESULT == 1
                     if (result_update.TEST_RESULT == 1 && result_update.Result == "1")
                     {
                         // Add a new row to MOH table
@@ -2001,7 +2043,7 @@ AND J_NNN IS NOT NULL";
             }
             else
             {
-                ViewBag.Message = "رقم التشغيلة مختلف";
+                        ViewBag.Message = "رقم التشغيلة مختلف";
             }
 
             return View("Insert_Result", Get_Header_Detailss(MHD));
@@ -2035,7 +2077,7 @@ AND J_NNN IS NOT NULL";
                     {
                         if (reader.Read())
                         {
-                            // التحقق من القيم إذا كانت `null` قبل تعيينها
+                // التحقق من القيم إذا كانت `null` قبل تعيينها
                             agrmntStartDate = reader.IsDBNull(0) ? (DateTime?)null : reader.GetDateTime(0);
                             agrmntEndDate = reader.IsDBNull(1) ? (DateTime?)null : reader.GetDateTime(1);
                         }
@@ -2110,11 +2152,91 @@ AND J_NNN IS NOT NULL";
                     {
                         Console.WriteLine($"Inner exception: {ex.InnerException.ToString()}");
                     }
-                    // يمكنك طباعة استعلام الإدخال أو المعاملات لمعرفة أي عمود يسبب الخطأ
+            // يمكنك طباعة استعلام الإدخال أو المعاملات لمعرفة أي عمود يسبب الخطأ
                     Console.WriteLine($"Query: {upsertQuery}");
-                    // قد ترغب أيضًا في طباعة القيم المستخدمة في المعاملات
+            // قد ترغب أيضاً في طباعة القيم المستخدمة في المعاملات
                 }
             }
+        }
+
+                [HttpGet]
+        public IActionResult GetLabDocument(long seq)
+        {
+            try
+            {
+                var connStr = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new Oracle.ManagedDataAccess.Client.OracleConnection(connStr))
+                {
+                    conn.Open();
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = "COMMDIV.SP_GET_LAP_DOCU";
+                        cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new Oracle.ManagedDataAccess.Client.OracleParameter("P_SEQ", Oracle.ManagedDataAccess.Client.OracleDbType.Decimal) { Value = seq });
+                        
+                        var outBlobParam = new Oracle.ManagedDataAccess.Client.OracleParameter("P_LAP_DOCU", Oracle.ManagedDataAccess.Client.OracleDbType.Blob);
+                        outBlobParam.Direction = System.Data.ParameterDirection.Output;
+                        cmd.Parameters.Add(outBlobParam);
+                        
+                        cmd.ExecuteNonQuery();
+                        
+                        if (outBlobParam.Value != null && outBlobParam.Value != DBNull.Value)
+                        {
+                            var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlobParam.Value;
+                            if (!blob.IsNull && blob.Length > 0)
+                            {
+                                byte[] imageBytes = blob.Value;
+                                return File(imageBytes, "image/jpeg");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content("Error loading image: " + ex.Message);
+            }
+            return NotFound("لا يوجد وثيقة فحص");
+        }
+
+        [HttpGet]
+        public IActionResult GetLabDocumentByItem(long captureNo, string itemNo)
+        {
+            try
+            {
+                var connStr = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new Oracle.ManagedDataAccess.Client.OracleConnection(connStr))
+                {
+                    conn.Open();
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = "COMMDIV.SP_GET_LATEST_LAP_DOCU";
+                        cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new Oracle.ManagedDataAccess.Client.OracleParameter("P_ITEMNO", Oracle.ManagedDataAccess.Client.OracleDbType.Varchar2) { Value = itemNo });
+
+                        var outBlobParam = new Oracle.ManagedDataAccess.Client.OracleParameter("P_LAP_DOCU", Oracle.ManagedDataAccess.Client.OracleDbType.Blob);
+                        outBlobParam.Direction = System.Data.ParameterDirection.Output;
+                        cmd.Parameters.Add(outBlobParam);
+
+                        cmd.ExecuteNonQuery();
+
+                        if (outBlobParam.Value != null && outBlobParam.Value != DBNull.Value)
+                        {
+                            var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlobParam.Value;
+                            if (!blob.IsNull && blob.Length > 0)
+                            {
+                                byte[] imageBytes = blob.Value;
+                                return File(imageBytes, "image/jpeg");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content("Error loading image: " + ex.Message);
+            }
+            return NotFound("لا يوجد وثيقة فحص");
         }
 
         private void DeleteRowFromMOH(string itemNo, long aggno, long Captureno)
@@ -2154,7 +2276,7 @@ AND J_NNN IS NOT NULL";
             }
             else
             {
-                TempData["Message"] = "رقم التشغيلة مختلف";
+                        TempData["Message"] = "رقم التشغيلة مختلف أو المادة غير موجودة";
             }
 
             return View("result", Get_Header_Detailss(MHD)); // Replace with your actual action and controller names
@@ -2431,11 +2553,11 @@ AND J_NNN IS NOT NULL";
         //    {
         //        if (ModelState.IsValid)
         //        {
-        //            // التحقق من أن DTL.Itemno ليس فارغًا
-        //            if (DTL.Itemno.Any())
+        // التحقق من أن DTL.Itemno ليس فارغاً
+        // التحقق من أن DTL.Itemno ليس فارغاً
         //            {
-        //                // استخدام FirstOrDefault بدلاً من SingleOrDefault
-        //                storeRecycling.ItemCode = DTL.Itemno.FirstOrDefault();
+        // استخدام FirstOrDefault بدلاً من SingleOrDefault
+        // التحقق من أن DTL.Itemno ليس فارغاً
         //                storeRecycling.ItemParcode = DTL.Barcode;
         //                storeRecycling.StoredFrom = DTL.Storeid;
         //                storeRecycling.StoredTo = DTL.Storeid2;
@@ -2444,20 +2566,20 @@ AND J_NNN IS NOT NULL";
         //                _context.StoreRecyclings.Add(storeRecycling);
         //                await _context.SaveChangesAsync();
 
-        //                // تحديث recycling قبل إرجاعه
+                // تحديث recycling قبل إرجاعه
         //                EDT();
 
         //                return View("Mixed_Check_Hd_Dtl");
         //            }
         //            else
         //            {
-        //                // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم وجود Itemno
+                // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم وجود Itemno
         //                return View("Error");
         //            }
         //        }
         //        else
         //        {
-        //            // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم صحة النموذج
+            // يمكنك إرجاع رسالة أو التعامل بأي شكل آخر في حالة عدم صحة النموذج
         //            return View("Error");
         //        }
         //    }
@@ -2491,7 +2613,7 @@ AND J_NNN IS NOT NULL";
                 }
                 ;
 
-                // قم بحفظ storeRecycling في قاعدة البيانات هنا
+            // قم بحفظ storeRecycling في قاعدة البيانات هنا
 
                 _context.StoreRecyclings.Add(store);
                 _context.SaveChanges();
@@ -2500,7 +2622,7 @@ AND J_NNN IS NOT NULL";
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
+            return Json(new { success = false, message = "حدث خطأ أثناء حفظ البيانات" });
             }
         }
 
@@ -2544,7 +2666,7 @@ AND J_NNN IS NOT NULL";
                 }
                 else
                 {
-                    return Json(new { success = false, message = "لا يمكن العثور على الطلب أو تم استلامه بالفعل" });
+                return Json(new { success = false, message = "لا يمكن العثور على الطلب أو تم استلامه بالفعل" });
                 }
             }
             catch (Exception ex)
@@ -2565,16 +2687,16 @@ AND J_NNN IS NOT NULL";
         //        {
         //            orderToUpdate.ItemQty = newQty;
         //            _context.SaveChanges();
-        //            return Json(new { success = true, message = "تم تحديث الكمية بنجاح" });
+            //            return Json(new { success = true, message = "تم تحديث الكمية بنجاح" });
         //        }
         //        else
         //        {
-        //            return Json(new { success = false, message = "لا يمكن تحديث الكمية للمادة المحددة" });
+            //            return Json(new { success = false, message = "لا يمكن تحديث الكمية للمادة المحددة" });
         //        }
         //    }
         //    catch (Exception ex)
         //    {
-        //        return Json(new { success = false, message = "حدث خطأ أثناء تحديث الكمية" });
+            //        return Json(new { success = false, message = "حدث خطأ أثناء تحديث الكمية" });
         //    }
         //}
         public IActionResult YourActionMethod()
@@ -2616,7 +2738,7 @@ AND J_NNN IS NOT NULL";
                 return Json(new
                 {
                     success = false,
-                    message = "خطأ في إضافة البيانات!",
+                        message = "خطأ في إضافة البيانات!",
                     errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
                 });
             }
@@ -2669,7 +2791,7 @@ AND J_NNN IS NOT NULL";
                 var itemDetails = JsonConvert.DeserializeObject<List<StoreCheckItemsDtl>>(dtlList);
                 if (itemDetails == null || !itemDetails.Any())
                 {
-                    return Json(new { success = false, message = "لا يوجد تفاصيل صالحة للحفظ" });
+                return Json(new { success = false, message = "لا يوجد تفاصيل صالحة للحفظ" });
                 }
 
                 foreach (var dtl in itemDetails)
@@ -2736,7 +2858,7 @@ AND J_NNN IS NOT NULL";
                         checkCommand.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = item.Itemno;
                         checkCommand.Parameters.Add("StoreId", OracleDbType.Varchar2).Value = convertedStoreId;
 
-                        // تسجيل الاستعلام والمعاملات
+            // تسجيل الاستعلام والمعاملات
 
 
                         using var reader = await checkCommand.ExecuteReaderAsync();
@@ -2773,8 +2895,8 @@ AND J_NNN IS NOT NULL";
             MSS_USERID = :MssUserId,
             MSS_EXDATE = TO_DATE(:AgreementEndDate, 'DD/MM/YYYY'),
             MSS_STDATE = TO_DATE(:AgreementStartDate, 'DD/MM/YYYY'),
-            MSS_ORDER = :CaptureNo,           -- رقم التوريدة
-            MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
+                    MSS_ORDER = :CaptureNo,           -- رقم التوريدة
+                    MSS_LINKNO = :AgreementNo        -- رقم الاتفاقية
         WHERE MSS_STNO = :ItemCode 
         AND MSS_STORE = :StoreId
         ";
@@ -2918,4 +3040,8 @@ AND J_NNN IS NOT NULL";
 
 
 }
+
+
+
+
 

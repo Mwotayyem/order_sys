@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
@@ -164,7 +164,7 @@
                                     <tbody id="myTable">
                                         @foreach (var item in Model.HdR_Collection)
                                         {
-                                            <tr class="table-light" data-order-no="@item.Captureno">
+                                            <tr class="table-light" data-order-no="@item.Captureno" data-aggno="@item.Aggno">
                                                 <td>
                                                     @Html.DisplayFor(modelItem => item.Captureno)
                                                 </td>
@@ -195,14 +195,20 @@
                                                     }
                                                 </th>
                                                 <td>
-                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-                                                    @if (User.IsInRole("trade"))
+                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno" data-aggno="@item.Aggno">عرض الطلبات</a>
+                                                    @if (User.IsInRole("trade") || User.IsInRole("admin"))
                                                     {
-                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT"
+                                                           class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
 
-                                                        <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt">طباعة نموذج اجراء</a>
+                                                        <a asp-controller="Reports" asp-action="Action_Method"
+                                                           class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt">
+                                                            طباعة نموذج اجراء
+                                                        </a>
 
-                                                        <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
+                                                        <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">
+                                                            حذف التوريدة
+                                                        </button>
                                                     }
                                                 </td>
 
@@ -464,6 +470,9 @@
 
     }
 
+    function inspectLabDoc(itemno, captureno) {
+        window.open('/MarketBranchHds/GetLabDocumentByItem?captureNo=' + captureno + '&itemNo=' + encodeURIComponent(itemno), '_blank');
+    }
 
 </script>
 
@@ -599,6 +608,7 @@
             jQuery_3_1_0(".show-order-details").click(function () {
                 jQuery_3_1_0("#loading-spinner").show();
                 var Captureno = jQuery_3_1_0(this).data("order-no");
+                var Aggno = jQuery_3_1_0(this).data("aggno");
                 var Role = jQuery_3_1_0("#UserRoleHidden").val();
                 var isAdmin = jQuery_3_1_0("#IsAdminHidden").val() === "true";
                 var ButtonSelectStore = "";
@@ -611,6 +621,23 @@
                     type: "GET",
                     data: { Captureno: Captureno },
                     success: function (response) {
+                        console.log("=== DIAGNOSTIC LOG ===");
+                        if (response.log) {
+                            response.log.forEach(msg => console.log(msg));
+                        }
+                        console.log("=== DATA ===");
+                        console.log("Success:", response.success);
+                        console.log("Total rows:", response.totalRows);
+                        console.log("Examined:", response.examined);
+
+                        if (!response.success) {
+                            console.error("ERROR LOCATION:", response.errorLocation);
+                            console.error("ERROR:", response.error);
+                            console.error("INNER:", response.inner);
+                            jQuery_3_1_0("#loading-spinner").hide();
+                            return;
+                        }
+
                         var detailsTable = `
                                     <div class="d-flex gap-2">
                                     <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
@@ -645,7 +672,11 @@
                                     <tbody id='myTable2'>
                             `;
 
-                        jQuery_3_1_0.each(response, function (index, item) {
+                        // استخدم response.data بدل response
+                        var actualData = response.data || response;
+                        jQuery_3_1_0.each(actualData, function (index, item) {
+                            console.log(`Item ${index}: batchNo=${item.batchNo}, seq=${item.seq}`);
+
                             ButtonSelectStore = `<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>تحديد المستودع</button>`;
                             Check_Button = `<button class='btn btn-success preview' onclick='openCreateCheckPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>معاينة</button>`;
                             Receive_Button = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
@@ -654,12 +685,17 @@
                                 ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
                                 : "";
 
+                            var Inspect_Doc_Button = item.batchNo
+                                ? `<button class='btn btn-info ms-1' style="color:white; font-size:12px;" onclick='inspectLabDoc("${item.itemno}", ${item.captureno})'><i class="fas fa-file-image"></i> استعلام عن الفحص</button>`
+                                : "";
+
                             var row = `<tr class='table-active'>
                                     <td>
                                         ${item.batchNo ? `<input type="checkbox" class="item-checkbox"
                                                                data-item-no="${item.itemno}"
                                                                data-batch-no="${item.batchNo}"
-                                                               data-capture-no="${item.captureno}">` : ''}
+                                                               data-capture-no="${item.captureno}"
+                                                               data-aggno="${Aggno}">` : ''}
                                     </td>
                                     <td>${item.seq}</td>
                                     <td>${item.itemno}</td>
@@ -688,13 +724,13 @@
                             if (isAdmin || Role === "examin_comm") {
                                 if (item.tesT_RESULT === 2) {
                                     colPreview = "<td>نتيجة الفحص المخبري ناجح</td>";
-                                    colResult = "<td>نتيجة الفحص المخبري ناجح</td>";
+                                    colResult = `<td>نتيجة الفحص المخبري ناجح ${Inspect_Doc_Button}</td>`;
                                 } else if (item.tesT_RESULT === 1) {
                                     colPreview = `<td>${Check_Button}</td>`;
-                                    colResult = "<td>نتيجة الفحص المخبري راسب</td>";
+                                    colResult = `<td>نتيجة الفحص المخبري راسب ${Inspect_Doc_Button}</td>`;
                                 } else {
                                     colPreview = `<td>${Check_Button}</td>`;
-                                    colResult = `<td>${Result_Button}</td>`;
+                                    colResult = `<td>${Result_Button} ${Inspect_Doc_Button}</td>`;
                                 }
                             }
 
@@ -750,6 +786,7 @@
             function updatePrintButtonVisibility() {
                 var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
                 jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
+                jQuery_3_1_0('#printLabTestForSelected').toggle(checkedItems > 0);
             }
 
              jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
@@ -758,7 +795,8 @@
                 selectedItems.push({
                     itemNo: jQuery_3_1_0(this).data('item-no'),
                     batchNo: jQuery_3_1_0(this).data('batch-no'),
-                    captureNo: jQuery_3_1_0(this).data('capture-no') // تم التصحيح هنا
+                    captureNo: jQuery_3_1_0(this).data('capture-no'),
+                    aggNo: jQuery_3_1_0(this).data('aggno')
                 });
             });
 
@@ -786,7 +824,14 @@
                 form.append(jQuery_3_1_0('<input>', {
                     'type': 'hidden',
                     'name': 'captureNo',
-                    'value': selectedItems[0].captureNo // نستخدم captureNo من العنصر الأول
+                    'value': selectedItems[0].captureNo
+                }));
+
+                // إضافة حقل aggNo (رقم الاتفاقية)
+                form.append(jQuery_3_1_0('<input>', {
+                    'type': 'hidden',
+                    'name': 'aggNo',
+                    'value': selectedItems[0].aggNo
                 }));
 
                 form.appendTo('body').submit().remove();
@@ -800,7 +845,9 @@
                 jQuery_3_1_0('.item-checkbox:checked').each(function () {
                     selectedItems.push({
                         itemNo: jQuery_3_1_0(this).data('item-no'),
-                        batchNo: jQuery_3_1_0(this).data('batch-no')
+                        batchNo: jQuery_3_1_0(this).data('batch-no'),
+                        captureNo: jQuery_3_1_0(this).data('capture-no'),
+                        aggNo: jQuery_3_1_0(this).data('aggno')
                     });
                 });
 
@@ -822,6 +869,20 @@
                             'value': item.batchNo
                         }));
                     });
+
+                    // إضافة حقل captureNo
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'captureNo',
+                        'value': selectedItems[0].captureNo
+                    }));
+
+                    // إضافة حقل aggNo (رقم الاتفاقية)
+                    form.append(jQuery_3_1_0('<input>', {
+                        'type': 'hidden',
+                        'name': 'aggNo',
+                        'value': selectedItems[0].aggNo
+                    }));
 
                     form.appendTo('body').submit().remove();
                 }
@@ -1011,22 +1072,20 @@
     });
 </script>
 <script>
-    $(document).ready(function () {
-        $('.delete-supply').click(function () {
-            var captureNo = $(this).data('capture-no');
+    jQuery_3_1_0(document).ready(function () {
+        jQuery_3_1_0('.delete-supply').click(function () {
+            var captureNo = jQuery_3_1_0(this).data('capture-no');
 
             if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
-                $.ajax({
-                    url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
+                jQuery_3_1_0.ajax({
+                    url: '/MarketBranchHds/DeleteSupply',
                     type: 'POST',
                     data: { captureNo: captureNo },
                     success: function (result) {
                         if (result.success) {
                             alert('تم حذف التوريدة بنجاح');
-                            // إزالة الصف من الجدول
-                            $('tr[data-order-no="' + captureNo + '"]').remove();
+                            jQuery_3_1_0('tr[data-order-no="' + captureNo + '"]').remove();
                         } else {
-                            // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
                             alert(result.message);
                         }
                     },
