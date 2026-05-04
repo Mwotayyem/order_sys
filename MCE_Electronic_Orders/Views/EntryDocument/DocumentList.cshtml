@@ -278,6 +278,9 @@
                                         <button class="btn-inspect" onclick="inspectItem('${item.itemNum}', ${docNum})">
                                             <i class="fas fa-search-plus me-1"></i>استعلام عن المعاينة
                                         </button>
+                                        <button class="btn btn-info ms-1" style="font-size:12px;" onclick="inspectLabDoc('${item.itemNum}', ${docNum})">
+                                            <i class="fas fa-file-image me-1"></i>استعلام عن الفحص
+                                        </button>
                                     </td>
                                 </tr>
                             `;
@@ -297,6 +300,11 @@
         // زر استعلام عن المعاينة - يفتح صفحة التقرير في نافذة جديدة
         function inspectItem(itemNum, docNum) {
             window.open('/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum), '_blank');
+        }
+
+        // زر استعلام عن الفحص - يعرض الصورة في نافذة جديدة
+        function inspectLabDoc(itemNum, docNum) {
+            window.open('/MarketBranchHds/GetLabDocumentByItem?captureNo=' + encodeURIComponent(docNum) + '&itemNo=' + encodeURIComponent(itemNum), '_blank');
         }
     </script>
 }

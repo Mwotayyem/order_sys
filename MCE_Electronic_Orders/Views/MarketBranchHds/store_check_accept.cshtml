@@ -9,9 +9,8 @@
 
 <link href="~/css/Accordion/Bootstrapv337.css" rel="stylesheet" />
 <link href="~/css/Accordion/jquery-ui.css" rel="stylesheet" />
-
 <link href="~/css/bootstrap.min.css" rel="stylesheet" />
-
+<link href="~/css/Searchable_DDL/select2.css" rel="stylesheet" />
 
 <style>
     .highlight {
@@ -73,6 +72,7 @@
 </style>
 
 <link href="~/css/main.d810cf0ae7f39f28f336.css" rel="stylesheet" />
+
 @{
     string Role = "";
     bool isAdmin = User.IsInRole("admin");
@@ -110,8 +110,6 @@
             <div id="Orders1">
                 <div class="panel-body">
                     <div class="form-group">
-
-                        @*<p>Header1</p>*@
                         <div class="col-md-12">
                             <div class="card-body">
 
@@ -125,131 +123,71 @@
 
                                 <button id="searchButton">بحث</button>
 
-
                                 <table style="width: 100%;" id="tab1" class="table table-hover table-striped table-bordered tablemanager">
                                     <thead>
                                         <tr class="table-primary">
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Captureno)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Aggno)
-                                            </th>
-
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Strdate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Enddate)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Bookno)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Qty_P)
-                                            </th>
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Bookdate)
-                                            </th>
-
-                                            <th>
-                                                @Html.DisplayNameFor(model => model.Status)
-                                            </th>
-                                            <th>
-                                                الاجراء
-                                            </th>
+                                            <th>@Html.DisplayNameFor(model => model.Captureno)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Aggno)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Strdate)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Enddate)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Bookno)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Qty_P)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Bookdate)</th>
+                                            <th>@Html.DisplayNameFor(model => model.Status)</th>
+                                            <th>الاجراء</th>
                                         </tr>
                                     </thead>
-
                                     <tbody id="myTable">
                                         @foreach (var item in Model.HdR_Collection)
                                         {
-                                            <tr class="table-light" data-order-no="@item.Captureno">
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Captureno)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Aggno)
-                                                </td>
-
-
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Strdate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Enddate)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Bookno)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Qty_P)
-                                                </td>
-                                                <td>
-                                                    @Html.DisplayFor(modelItem => item.Bookdate)
-                                                </td>
+                                            <tr class="table-light" data-order-no="@item.Captureno" data-aggno="@item.Aggno">
+                                                <td>@Html.DisplayFor(modelItem => item.Captureno)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Aggno)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Strdate)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Enddate)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Bookno)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Qty_P)</td>
+                                                <td>@Html.DisplayFor(modelItem => item.Bookdate)</td>
                                                 <th>
                                                     @foreach (var item2 in Model.OrdersLookupTables.Where(c => c.Type == 2 && c.Code == item.Status))
                                                     {
-                                                        <p> @item2.Descertion</p>
+                                                        <p>@item2.Descertion</p>
                                                     }
                                                 </th>
                                                 <td>
-                                                    <a class="btn btn-warning show-order-details" data-order-no="@item.Captureno">عرض الطلبات</a>
-                                                    @if (User.IsInRole("trade"))
+                                                    <a class="btn btn-warning show-order-details"
+                                                       data-order-no="@item.Captureno"
+                                                       data-aggno="@item.Aggno">عرض الطلبات</a>
+
+                                                    @if (User.IsInRole("trade") || User.IsInRole("admin"))
                                                     {
-                                                        <a asp-controller="Reports" id="Print" asp-action="Spend_Income_Inv_Supply_RPT" class="btn btn-outline-success" asp-route-no="@item.Captureno">طباعة</a>
+                                                        <a asp-controller="Reports" id="Print"
+                                                           asp-action="Spend_Income_Inv_Supply_RPT"
+                                                           class="btn btn-outline-success"
+                                                           asp-route-no="@item.Captureno">طباعة</a>
 
-                                                        <a asp-controller="Reports" asp-action="Action_Method" class="btn btn-outline-success" asp-route-no="@item.Captureno" id="Action_Method_Rpt">طباعة نموذج اجراء</a>
+                                                        <a asp-controller="Reports"
+                                                           asp-action="Action_Method"
+                                                           class="btn btn-outline-success"
+                                                           asp-route-no="@item.Captureno"
+                                                           id="Action_Method_Rpt">طباعة نموذج اجراء</a>
 
-                                                        <button class="btn btn-danger delete-supply" data-capture-no="@item.Captureno">حذف التوريدة</button>
+                                                        <button class="btn btn-danger delete-supply"
+                                                                data-capture-no="@item.Captureno">
+                                                            حذف التوريدة
+                                                        </button>
                                                     }
                                                 </td>
-
-
                                             </tr>
                                         }
                                     </tbody>
-
-                                    @*  <tfoot>
-                                    <tr class="table-primary">
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Captureno)
-                                    </th>
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Description)
-                                    </th>
-
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Strdate)
-                                    </th>
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Enddate)
-                                    </th>
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Bookno)
-                                    </th>
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Bookdate)
-                                    </th>
-
-                                    <th>
-                                    @Html.DisplayNameFor(model => model.Status)
-                                    </th>
-                                    <th>
-                                    الاجراء
-                                    </th>
-
-                                    </tr>
-                                    </tfoot> *@
                                 </table>
+
                                 <div id="loading-spinner" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999;">
                                     <img src="~/img/555.gif" alt="Loading..." style="width: 240px; height: 150px;" />
                                 </div>
                             </div>
-
                         </div>
-
                     </div>
                     <button type="button" class="btn btn-success btn-md pull-right" style="visibility:hidden" id="OrdersBtnNext">التالي</button>
                 </div>
@@ -264,31 +202,17 @@
             </div>
             <div id="OrderItems" class="panel-collapse collapse">
                 <div class="panel-body">
-
                     <div class="form-group">
-                        @*<p>Header</p>*@
                         <div class="col-md-12">
-
                             <div>
-                                <!-- Third Table: Order Details -->
-                                <div id="order-details" @*style="display: none;"*@>
+                                <div id="order-details">
                                     <div id="details-container">
                                         <!-- The details table will be loaded here -->
                                     </div>
-
-                                    <!--<div>-->
-                                    <!-- تم تحديد معرف الطلب الحالي باستخدام data-order-no -->
-                                    <!--<button class="btn btn-danger btn-md pull-right finish-order" data-order-no="">استلام الطلب</button>
-
-
-                                    </div>-->
                                 </div>
                             </div>
                         </div>
                     </div>
-
-
-                    @*<button type="button" class="btn btn-warning btn-md pull-left" style="visibility:hidden" id="OrderItemsPrevBtn">رجوع</button>*@
                 </div>
             </div>
         </div>
@@ -296,242 +220,108 @@
     </div>
 </div>
 
+@* ========== SCRIPTS — الترتيب الصحيح ========== *@
 
-<!-- Button trigger modal -->
-
+@* 1. jQuery أولاً *@
 <script src="~/js/Accordion/jquery310.min.js"></script>
 
+@* 2. select2 مباشرة بعد jQuery — هذا كان سبب الخطأ *@
+<script src="~/js/Searchable_DDL/select2.full.js"></script>
+<script>var jQuery_3_1_0 = jQuery.noConflict(true);</script>
+
+@* 3. باقي المكتبات *@
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
-
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
-
 <script src="~/js/tableManager.js"></script>
- 
+
 <script>
+    // ========== Popup Functions ==========
+
     function openCreatePopup(seq, captureNo, result, qty) {
-
-        var popupWidth = 100;
-        var popupHeight = 100;
-
-        var screenWidth = window.innerWidth * 100;
-        var screenHeight = window.innerHeight * 100;
-
-        // جعل النافذة بدون أي إطار أو أزرار تحكم
         var popup = window.open(
             "/StoreCheckItemsReceivedDtls/create/" + seq + "/" + captureNo + "/" + result + "/" + qty,
             "Receive Materials",
-            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth + ",height=" + popupHeight + ",top=0, left=0"
-
+            "toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=yes,resizable=no,copyhistory=no,width=100,height=100,top=0,left=0"
         );
-
-        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
         popup.document.body.style.backgroundColor = "#f5f5f5";
-
-        // إغلاق النافذة عند النقر خارجها
-        window.onclick = function (event) {
-            if (event.target == popup) {
-                popup.close();
-
-            }
-        }
-
-        // تكبير النافذة
-
-        var increasedWidth = popupWidth * 100;
-        var increasedHeight = popupHeight * 100;
-
-        popup.resizeTo(
-            increasedWidth * window.innerWidth * 100,
-            increasedHeight * window.innerHeight * 100
-        );
-
+        popup.resizeTo(window.innerWidth * 100 * 100, window.innerHeight * 100 * 100);
     }
 
     function openCreateCheckPopup(seq, captureNo, result, qty) {
-
-        var popupWidth = 100;
-        var popupHeight = 100;
-
-        var screenWidth = window.innerWidth * 100;
-        var screenHeight = window.innerHeight * 100;
-
-        // جعل النافذة بدون أي إطار أو أزرار تحكم
         var popup = window.open(
             "/StoreCheckItemsCheckDtls/create/" + seq + "/" + captureNo + "/" + result + "/" + qty,
             "Receive Materials",
-            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth + ",height=" + popupHeight + ",top=0, left=0"
-
+            "toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=yes,resizable=no,copyhistory=no,width=100,height=100,top=0,left=0"
         );
-
-        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
         popup.document.body.style.backgroundColor = "#f5f5f5";
-
-        // إغلاق النافذة عند النقر خارجها
-        window.onclick = function (event) {
-            if (event.target == popup) {
-                popup.close();
-
-            }
-        }
-
-        // تكبير النافذة
-
-        var increasedWidth = popupWidth * 100;
-        var increasedHeight = popupHeight * 100;
-
-        popup.resizeTo(
-            increasedWidth * window.innerWidth * 100,
-            increasedHeight * window.innerHeight * 100
-        );
-
+        popup.resizeTo(window.innerWidth * 100 * 100, window.innerHeight * 100 * 100);
     }
 
     function openUpdateStoreIDPopup(seq, captureNo, result, qty) {
-
-        var popupWidth = 100;
-        var popupHeight = 100;
-
-        var screenWidth = window.innerWidth * 100;
-        var screenHeight = window.innerHeight * 100;
-
-        // جعل النافذة بدون أي إطار أو أزرار تحكم
         var popup = window.open(
             "/MarketBranchHds/Add_StoreID/" + seq + "/" + captureNo + "/" + result + "/" + qty,
             "Receive Materials",
-            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth + ",height=" + popupHeight + ",top=0, left=0"
-
+            "toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=yes,resizable=no,copyhistory=no,width=100,height=100,top=0,left=0"
         );
-
-        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
         popup.document.body.style.backgroundColor = "#f5f5f5";
-
-        // إغلاق النافذة عند النقر خارجها
-        window.onclick = function (event) {
-            if (event.target == popup) {
-                popup.close();
-
-            }
-        }
-
-        // تكبير النافذة
-
-        var increasedWidth = popupWidth * 100;
-        var increasedHeight = popupHeight * 100;
-
-        popup.resizeTo(
-            increasedWidth * window.innerWidth * 100,
-            increasedHeight * window.innerHeight * 100
-        );
-
+        popup.resizeTo(window.innerWidth * 100 * 100, window.innerHeight * 100 * 100);
     }
 
     function openResultPopup(seq, captureNo, result, qty) {
-
-        var popupWidth = 100;
-        var popupHeight = 100;
-
-        var screenWidth = window.innerWidth * 100;
-        var screenHeight = window.innerHeight * 100;
-
-        // جعل النافذة بدون أي إطار أو أزرار تحكم
         var popup = window.open(
             "/MarketBranchHds/Insert_Result/" + seq + "/" + captureNo + "/" + result + "/" + qty,
             "Receive Materials",
-            "toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=no, copyhistory=no, width=" + popupWidth + ",height=" + popupHeight + ",top=0, left=0"
-
+            "toolbar=no,location=no,directories=no,status=no,menubar=no,scrollbars=yes,resizable=no,copyhistory=no,width=100,height=100,top=0,left=0"
         );
-
-        // إضافة خلفية رمادية خفيفة بدلاً من الأبيض
         popup.document.body.style.backgroundColor = "#f5f5f5";
-
-        // إغلاق النافذة عند النقر خارجها
-        window.onclick = function (event) {
-            if (event.target == popup) {
-                popup.close();
-
-            }
-        }
-
-        // تكبير النافذة
-
-        var increasedWidth = popupWidth * 100;
-        var increasedHeight = popupHeight * 100;
-
-        popup.resizeTo(
-            increasedWidth * window.innerWidth * 100,
-            increasedHeight * window.innerHeight * 100
-        );
-
+        popup.resizeTo(window.innerWidth * 100 * 100, window.innerHeight * 100 * 100);
     }
 
+    function inspectLabDoc(itemno, captureno) {
+        window.open('/MarketBranchHds/GetLabDocumentByItem?captureNo=' + captureno + '&itemNo=' + encodeURIComponent(itemno), '_blank');
+    }
 
+    function GetData(input) {
+        var value = input.value.toLowerCase();
+        jQuery_3_1_0("#myTable2 tr").filter(function () {
+            jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1);
+        });
+    }
+
+    function triggerShowOrderDetails(captureNo) {
+        jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
+    }
 </script>
 
-
 <script>
-        var jQuery_3_1_0 = jQuery.noConflict();
-        jQuery_3_1_0(document).ready(function () {
-            // إضافة دالة الاستجابة للضغط على زر البحث
-            jQuery_3_1_0('#searchButton').click(function () {
-                // استرجاع التواريخ المدخلة من حقول الإدخال
-                var fromDate = jQuery_3_1_0('#fromDateInput').val();
-                var toDate = jQuery_3_1_0('#toDateInput').val();
+    jQuery_3_1_0(document).ready(function () {
 
-                // عرض كل الصفوف
-                jQuery_3_1_0('#myTable tbody tr').show();
+        // ========== بحث بالتاريخ ==========
+        jQuery_3_1_0('#searchButton').click(function () {
+            var fromDate = jQuery_3_1_0('#fromDateInput').val();
+            var toDate   = jQuery_3_1_0('#toDateInput').val();
 
-                // مقارنة التواريخ في كل صف وإخفاء الصفوف غير المطابقة
-                jQuery_3_1_0('#myTable tbody tr').each(function () {
-                    var rowStartDate = jQuery_3_1_0(this).find('td:eq(3)').text().trim(); // تاريخ البداية في العمود الرابع
-                    var rowEndDate = jQuery_3_1_0(this).find('td:eq(4)').text().trim(); // تاريخ النهاية في العمود الخامس
+            jQuery_3_1_0('#myTable tbody tr').show();
 
-                    // مقارنة التواريخ
-                    if (rowStartDate < fromDate || rowEndDate > toDate) {
-                        jQuery_3_1_0(this).hide(); // إخفاء الصف إذا لم تكن التواريخ بين التواريخ المدخلة
-                    }
-                });
-            });
-        });
+            jQuery_3_1_0('#myTable tbody tr').each(function () {
+                var rowStartDate = jQuery_3_1_0(this).find('td:eq(3)').text().trim();
+                var rowEndDate   = jQuery_3_1_0(this).find('td:eq(4)').text().trim();
 
-
-
-        jQuery_3_1_0(document).ready(function () {
-            jQuery_3_1_0("#myInput").on("keyup", function () {
-                var value = jQuery_3_1_0(this).val().toLowerCase();
-                jQuery_3_1_0("#myTable tr").filter(function () {
-                    jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
-                });
-            });
-        });
-
-        function GetData(filter) {
-            var value = filter.value
-            value = value.toString().toLowerCase();
-
-            jQuery_3_1_0("#myTable2 tr").filter(function () {
-                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1)
-            });
-        }
-
-        function searchByDateRange() {
-            var fromDate = document.getElementById("fromDate").value;
-            var toDate = document.getElementById("toDate").value;
-
-            jQuery_3_1_0.ajax({
-                url: "/Orders/SearchByDateRange", // يجب تعديل هذا المسار وفقًا لمسار التحكم والإجراء الخاص بك
-                type: "POST",
-                data: { fromDate: fromDate, toDate: toDate },
-                success: function (response) {
-                    updateTableWithData(response);
-                },
-                error: function (error) {
-                    console.log("Error fetching data:", error);
+                if (rowStartDate < fromDate || rowEndDate > toDate) {
+                    jQuery_3_1_0(this).hide();
                 }
             });
-        }
+        });
 
+        // ========== بحث نصي ==========
+        jQuery_3_1_0("#myInput").on("keyup", function () {
+            var value = jQuery_3_1_0(this).val().toLowerCase();
+            jQuery_3_1_0("#myTable tr").filter(function () {
+                jQuery_3_1_0(this).toggle(jQuery_3_1_0(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
 
-        // basic usage
+        // ========== tablemanager ==========
         jQuery_3_1_0('.tablemanager').tablemanager({
             firstSort: [[3, 0], [2, 0], [1, 'asc']],
             disable: ["last"],
@@ -547,18 +337,11 @@
             showrows: [5, 10, 20, 50, 100],
             disableFilterBy: [1]
         });
-        // $('.tablemanager').tablemanager();
 
-        jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
-        jQuery_3_1_0('.show-order-details2').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');")
+        // ========== Accordion ==========
+        jQuery_3_1_0('.show-order-details').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');");
+        jQuery_3_1_0('.show-order-details2').attr("onclick", "return jQuery_3_1_0('#OrderItems').collapse('show');");
 
-        function ShowHide() {
-            jQuery_3_1_0('#OrderDetails').collapse('hide');
-            jQuery_3_1_0('#OrderItems').collapse('show');
-        }
-
-
-        //OrdersBtn Buttons
         jQuery_3_1_0("#OrdersBtnNext").on("click", function () {
             jQuery_3_1_0("#OrderItems").collapse('show');
             jQuery_3_1_0("#Orders").collapse('hide');
@@ -566,10 +349,6 @@
         jQuery_3_1_0("#OrdersL").on("click", function () {
             jQuery_3_1_0("#Orders").collapse('show');
         });
-
-
-        //OrderItems Buttons
-
         jQuery_3_1_0("#OrderItemsPrevBtn").on("click", function () {
             jQuery_3_1_0("#OrderDetails").collapse('show');
             jQuery_3_1_0("#OrderItems").collapse('hide');
@@ -578,15 +357,11 @@
             jQuery_3_1_0("#OrderItems").collapse('show');
         });
 
-
-        //*****************************************************
-
+        // ========== Highlight Row ==========
         var tableRows = document.querySelectorAll("#tab1 tbody tr");
-
         for (var i = 0; i < tableRows.length; i++) {
             tableRows[i].addEventListener("click", function () {
                 var current = document.getElementsByClassName("highlight");
-
                 if (current.length > 0) {
                     current[0].className = current[0].className.replace(" highlight", "");
                 }
@@ -594,439 +369,20 @@
             });
         }
 
-        jQuery_3_1_0(document).ready(function () {
-            // عرض تفاصيل الطلب
-            jQuery_3_1_0(".show-order-details").click(function () {
-                jQuery_3_1_0("#loading-spinner").show();
-                var Captureno = jQuery_3_1_0(this).data("order-no");
-                var Role = jQuery_3_1_0("#UserRoleHidden").val();
-                var isAdmin = jQuery_3_1_0("#IsAdminHidden").val() === "true";
-                var ButtonSelectStore = "";
-                var Receive_Button = "";
-                var Check_Button = "";
-                var Result_Button = "";
-
-                jQuery_3_1_0.ajax({
-                    url: "/MarketBranchHds/GetDetails",
-                    type: "GET",
-                    data: { Captureno: Captureno },
-                    success: function (response) {
-                        var detailsTable = `
-                                    <div class="d-flex gap-2">
-                                    <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
-                                    <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
-                                        طباعة نموذج معاينة للمواد
-                                    </button>
-                                        <button id="printLabTestForSelected" class="btn btn-outline-success" style="display: none;">
-                طباعة كتاب مختبرات للمواد
-            </button>
-                                </div>
-                                <table style='width: 100%;' class='table table-hover table-striped table-bordered tablemanager'>
-                                    <thead>
-                                        <tr class='table-primary'>
-                                            <th>
-                                                <input type="checkbox" id="selectAll" class="select-all-checkbox">
-                                            </th>
-                                            <th>التسلسل</th>
-                                            <th>رقم المادة</th>
-                                            <th>اسم المادة</th>
-                                            <th>الكمية</th>
-                                            <th>الصرف قبل/بعد</th>
-                                            <th>الملاحظات</th>
-                                            <th>رقم التوريد</th>
-                                             <th>حالة المعاينة</th>
-                                            <th>الاجراء</th>
-                                            <th>المعاينة</th>
-                                            <th>المستودع</th>
-                                            <th>نتيجة الفحص</th>
-
-                                        </tr>
-                                    </thead>
-                                    <tbody id='myTable2'>
-                            `;
-
-                        jQuery_3_1_0.each(response, function (index, item) {
-                            ButtonSelectStore = `<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>تحديد المستودع</button>`;
-                            Check_Button = `<button class='btn btn-success preview' onclick='openCreateCheckPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>معاينة</button>`;
-                            Receive_Button = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
-
-                            Result_Button = item.batchNo
-                                ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
-                                : "";
-
-                            var row = `<tr class='table-active'>
-                                    <td>
-                                        ${item.batchNo ? `<input type="checkbox" class="item-checkbox"
-                                                               data-item-no="${item.itemno}"
-                                                               data-batch-no="${item.batchNo}"
-                                                               data-capture-no="${item.captureno}">` : ''}
-                                    </td>
-                                    <td>${item.seq}</td>
-                                    <td>${item.itemno}</td>
-                                    <td>${item.itemname}</td>
-                                    <td class='item-qty'>${item.itemqty}</td>
-                                    <td>${item.result}</td>
-                                    <td>${item.note}</td>
-                                        <td>${item.captureno}</td>
-                                            <td>${item.batchNo ? 'تمت معاينتها' : ''}</td>
-                                        `;
-
-                            // منطق عرض الأزرار - تم التعديل ليدعم الأدمن وجمع الصلاحيات
-                            let colAction = "<td></td>";
-                            let colPreview = "<td></td>";
-                            let colStore = "<td></td>";
-                            let colResult = "<td></td>";
-
-                            // 1. صلاحيات الاستلام (Action)
-                            if (isAdmin || Role === "superviser_store") {
-                                if (item.storeid > 0 && item.storeid <= 999) {
-                                    colAction = `<td>${Receive_Button}</td>`;
-                                }
-                            }
-
-                            // 2. صلاحيات المعاينة ونتائج الفحص (Preview & Result)
-                            if (isAdmin || Role === "examin_comm") {
-                                if (item.tesT_RESULT === 2) {
-                                    colPreview = "<td>نتيجة الفحص المخبري ناجح</td>";
-                                    colResult = "<td>نتيجة الفحص المخبري ناجح</td>";
-                                } else if (item.tesT_RESULT === 1) {
-                                    colPreview = `<td>${Check_Button}</td>`;
-                                    colResult = "<td>نتيجة الفحص المخبري راسب</td>";
-                                } else {
-                                    colPreview = `<td>${Check_Button}</td>`;
-                                    colResult = `<td>${Result_Button}</td>`;
-                                }
-                            }
-
-                            // 3. صلاحيات تحديد المستودع
-                            if (isAdmin || Role === "div_head") {
-                                if (item.storeid === 1000) {
-                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
-                                } else if (item.storeid === 999) {
-                                    colStore = `<td>${ButtonSelectStore}</td>`;
-                                } else if (item.storeid > 0) {
-                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
-                                }
-                            } else if (Role === "examin_comm") {
-                                // المفتش يرى حالة المستودع فقط
-                                if (item.storeid > 0) {
-                                    colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
-                                }
-                            }
-
-                            row += colAction + colPreview + colStore + colResult;
-
-                            row += '</tr>';
-                            detailsTable += row;
-                        });
-
-                        detailsTable += "</tbody></table>";
-
-                        jQuery_3_1_0("#details-container").html(detailsTable);
-                        jQuery_3_1_0(".finish-order").data("order-no", Captureno);
-                        jQuery_3_1_0("#order-details").show();
-                        jQuery_3_1_0('.finish-order').css('display', 'block');
-
-                        // تحديث ظهور زر الطباعة عند تحديد العناصر
-                        updatePrintButtonVisibility();
-                        jQuery_3_1_0("#loading-spinner").hide();
-                    }
-                });
-            });
-
-            // تحديد/إلغاء تحديد جميع العناصر
-            jQuery_3_1_0(document).on('change', '.select-all-checkbox', function () {
-                var isChecked = jQuery_3_1_0(this).prop('checked');
-                jQuery_3_1_0('.item-checkbox').prop('checked', isChecked);
-                updatePrintButtonVisibility();
-            });
-
-            // تحديث حالة زر الطباعة عند تغيير حالة أي checkbox
-            jQuery_3_1_0(document).on('change', '.item-checkbox', function () {
-                updatePrintButtonVisibility();
-            });
-
-            // دالة تحديث ظهور زر الطباعة
-            function updatePrintButtonVisibility() {
-                var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
-                jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
-            }
-
-             jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
-            var selectedItems = [];
-            jQuery_3_1_0('.item-checkbox:checked').each(function () {
-                selectedItems.push({
-                    itemNo: jQuery_3_1_0(this).data('item-no'),
-                    batchNo: jQuery_3_1_0(this).data('batch-no'),
-                    captureNo: jQuery_3_1_0(this).data('capture-no') // تم التصحيح هنا
-                });
-            });
-
-            if (selectedItems.length > 0) {
-                var form = jQuery_3_1_0('<form>', {
-                    'method': 'POST',
-                    'action': '/Reports/Goods_Inspection_Form'
-                });
-
-                // إضافة الحقول المخفية
-                selectedItems.forEach(function (item, index) {
-                    form.append(jQuery_3_1_0('<input>', {
-                        'type': 'hidden',
-                        'name': 'itemNos[' + index + ']',
-                        'value': item.itemNo
-                    }));
-                    form.append(jQuery_3_1_0('<input>', {
-                        'type': 'hidden',
-                        'name': 'batchNos[' + index + ']',
-                        'value': item.batchNo
-                    }));
-                });
-
-                // إضافة حقل captureNo
-                form.append(jQuery_3_1_0('<input>', {
-                    'type': 'hidden',
-                    'name': 'captureNo',
-                    'value': selectedItems[0].captureNo // نستخدم captureNo من العنصر الأول
-                }));
-
-                form.appendTo('body').submit().remove();
-            }
-        });
-
-
-            // نفس التعديل لزر طباعة كتاب المختبرات
-            jQuery_3_1_0(document).on('click', '#printLabTestForSelected', function () {
-                var selectedItems = [];
-                jQuery_3_1_0('.item-checkbox:checked').each(function () {
-                    selectedItems.push({
-                        itemNo: jQuery_3_1_0(this).data('item-no'),
-                        batchNo: jQuery_3_1_0(this).data('batch-no')
-                    });
-                });
-
-                if (selectedItems.length > 0) {
-                    var form = jQuery_3_1_0('<form>', {
-                        'method': 'POST',
-                        'action': '/Reports/lab_test',
-                    });
-
-                    selectedItems.forEach(function (item, index) {
-                        form.append(jQuery_3_1_0('<input>', {
-                            'type': 'hidden',
-                            'name': 'itemNos[' + index + ']',
-                            'value': item.itemNo
-                        }));
-                        form.append(jQuery_3_1_0('<input>', {
-                            'type': 'hidden',
-                            'name': 'batchNos[' + index + ']',
-                            'value': item.batchNo
-                        }));
-                    });
-
-                    form.appendTo('body').submit().remove();
-                }
-            });
-
-            // تحديث ظهور زر طباعة كتاب المختبرات
-            function updateLabTestButtonVisibility() {
-                var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
-                jQuery_3_1_0('#printLabTestForSelected').toggle(checkedItems > 0);
-            }
-
-            // إضافة معالج تغيير حالة الـ checkboxes
-            jQuery_3_1_0(document).on('change', '.item-checkbox', function () {
-                updateLabTestButtonVisibility();
-            });
-
-            jQuery_3_1_0(document).on('change', '.select-all-checkbox', function () {
-                updateLabTestButtonVisibility();
-            });
-        });
-
-
-        function triggerShowOrderDetails(captureNo) {
-        // البحث عن الزر المطابق لرقم الطلب والضغط عليه
-        jQuery_3_1_0(`.show-order-details[data-order-no="${captureNo}"]`).click();
-    }
-
-
-        // التفاعل مع زر تعديل الكمية داخل جدول تفاصيل الطلب
-
-        jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            var oderno = jQuery_3_1_0(this).data('order-no');
-            var newQuantity = prompt("أدخل الكمية الجديدة:");
-            if (newQuantity !== null) {
-                if (parseInt(newQuantity) == 0) {
-                    alert("يجب ان تكون الكمية اكبر من صفر");
-                    return;
-                }
-                var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
-
-                if (parseInt(newQuantity) > maxQuantity) {
-                    alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
-                    return;
-                }
-
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/EditQuantity",
-                    type: "POST",
-                    data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
-                    success: function (response) {
-                        if (response.success) {
-                            alert(response.message);
-
-                            /*location.reload();*/
-                        } else {
-                            alert(response.message);
-                        }
-                    },
-                    error: function (error) {
-                        console.log(error);
-                    }
-                });
-                jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
-
-            }
-
-        });
-
-        // التفاعل مع زر انهاء داخل جدول تفاصيل الطلب
-        jQuery_3_1_0(".finish-order").click(function () {
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            if (confirm("هل أنت متأكد من أنك تريد استلام الطلب؟")) {
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/getfinshedorders",
-                    type: "POST",
-                    data: { OrderNo: OrderNo },
-                    success: function (response) {
-                        if (response.success) {
-                            //alert(response.message);
-                            // تحديث حالة الطلب في الجدول الأول
-
-                            alert(response.message);
-                            location.reload();
-                        } else {
-                            alert(response.message);
-                        }
-                    },
-                    error: function (error) {
-                        console.log(error);
-                    }
-                });
-            }
-        });
-
-
-
-        // التفاعل مع زر الحذف
-        jQuery_3_1_0(document).on("click", ".delete-item", function () {
-
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            if (confirm("هل أنت متأكد من الحذف؟")) {
-                // تعطيل الأزرار في الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit');
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').prop('disabled', false);
-                // وضع خط على الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
-
-                // استدعاء الحذف هنا باستخدام AJAX
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/Delete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                    type: "POST",
-                    data: {
-                        itemId: itemId,
-                        orderno: OrderNo
-                    },
-                    success: function (res) {
-                        if (res.success) {
-                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                            alert("تم الحذف بنجاح");
-                        } else {
-                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                            alert("فشل الحذف!");
-                        }
-                    }
-                });
-            }
-
-        });
-
-
-        // التفاعل مع زر التراجع عن الحذف
-        jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
-
-            var OrderNo = jQuery_3_1_0(this).data("order-no");
-            var itemId = jQuery_3_1_0(this).data('item-id');
-            if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
-                // وضع خط على الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
-                // تعطيل الأزرار في الصف المحذوف
-                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
-
-                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
-
-                // استدعاء الحذف هنا باستخدام AJAX
-                jQuery_3_1_0.ajax({
-                    url: "/Orders/UnDelete", // تأكد من تعديل المسار حسب موقع الويب الخاص بك
-                    type: "POST",
-                    data: {
-                        itemId: itemId,
-                        orderno: OrderNo
-                    },
-                    success: function (res) {
-                        if (res.success) {
-                            // يمكنك إظهار رسالة تأكيد أو اتخاذ إجراءات إضافية هنا
-                            alert("تم الحذف بنجاح");
-                        } else {
-                            // في حالة فشل الحذف، يمكنك إظهار رسالة خطأ أو اتخاذ إجراءات إضافية هنا
-                            alert("فشل الحذف!");
-                        }
-                    }
-                });
-            }
-
-        });
-
-
-
-
-</script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // الحصول على جميع الأزرار التي تحتوي على id يبدأ بـ "Lab_Test_Rpt_"
-        var printButtons = document.querySelectorAll('[id^="Lab_Test_Rpt_"]');
-
-        printButtons.forEach(function (button) {
-            // الحصول على قيمة BatchNo من data attribute
-            var batchNo = button.getAttribute('data-batch-no');
-
-            // إذا كانت قيمة BatchNo فارغة أو غير موجودة، إخفاء الزر
-            if (!batchNo || batchNo.trim() === "") {
-                button.style.display = 'none';
-            }
-        });
-    });
-</script>
-<script>
-    $(document).ready(function () {
-        $('.delete-supply').click(function () {
-            var captureNo = $(this).data('capture-no');
-
+        // ========== حذف التوريدة ==========
+        jQuery_3_1_0(document).on('click', '.delete-supply', function () {
+            var captureNo = jQuery_3_1_0(this).data('capture-no');
             if (confirm('هل أنت متأكد من حذف هذه التوريدة؟')) {
-                $.ajax({
-                    url: '/MarketBranchHds/DeleteSupply', // استبدل Controller باسم ال controller الخاص بك
+                jQuery_3_1_0.ajax({
+                    url: '/MarketBranchHds/DeleteSupply',
                     type: 'POST',
+                    dataType: 'json',
                     data: { captureNo: captureNo },
                     success: function (result) {
                         if (result.success) {
                             alert('تم حذف التوريدة بنجاح');
-                            // إزالة الصف من الجدول
-                            $('tr[data-order-no="' + captureNo + '"]').remove();
+                            jQuery_3_1_0('tr[data-order-no="' + captureNo + '"]').remove();
                         } else {
-                            // عرض الرسالة التفصيلية التي تتضمن أرقام المواد وأرقام التشغيلة
                             alert(result.message);
                         }
                     },
@@ -1036,7 +392,364 @@
                 });
             }
         });
+
+    });
+</script>
+<script>
+    jQuery_3_1_0(document).ready(function () {
+
+        // ========== عرض تفاصيل الطلب ==========
+        jQuery_3_1_0(document).on("click", ".show-order-details", function () {
+            jQuery_3_1_0("#loading-spinner").show();
+
+            var Captureno = jQuery_3_1_0(this).data("order-no");
+            var Aggno     = jQuery_3_1_0(this).data("aggno");
+            var Role      = jQuery_3_1_0("#UserRoleHidden").val();
+            var isAdmin   = jQuery_3_1_0("#IsAdminHidden").val() === "true";
+
+            jQuery_3_1_0.ajax({
+                url: "/MarketBranchHds/GetDetails",
+                type: "GET",
+                dataType: "json",                          // ← التعديل الأساسي
+                data: { Captureno: Captureno },
+                success: function (response) {
+
+                    // ===== Diagnostic Log =====
+                    console.log("=== DIAGNOSTIC LOG ===");
+                    if (response.log) {
+                        response.log.forEach(function(msg) { console.log(msg); });
+                    }
+                    console.log("=== DATA ===");
+                    console.log("Success:",    response.success);
+                    console.log("Total rows:", response.totalRows);
+                    console.log("Examined:",   response.examined);
+
+                    // ===== معالجة الأخطاء =====
+                    if (response.success === false) {
+                        console.error("ERROR LOCATION:", response.errorLocation);
+                        console.error("ERROR:",          response.error);
+                        console.error("INNER:",          response.inner);
+                        jQuery_3_1_0("#loading-spinner").hide();
+                        alert("خطأ في تحميل البيانات: " + (response.error || "خطأ غير معروف"));
+                        return;
+                    }
+
+                    // ===== استخراج البيانات =====
+                    var actualData = response.data || [];
+
+                    if (actualData.length === 0) {
+                        jQuery_3_1_0("#details-container").html("<p class='text-center p-3'>لا توجد بيانات لهذا الطلب</p>");
+                        jQuery_3_1_0("#loading-spinner").hide();
+                        return;
+                    }
+
+                    // ===== بناء الجدول =====
+                    var detailsTable = `
+                        <div class="d-flex gap-2 mb-2">
+                            <input id='myInput2' type='text' placeholder='بحث ...' onkeyup='GetData(this)'>
+                            <button id="printSelectedItems" class="btn btn-outline-success" style="display: none;">
+                                طباعة نموذج معاينة للمواد
+                            </button>
+                            <button id="printLabTestForSelected" class="btn btn-outline-success" style="display: none;">
+                                طباعة كتاب مختبرات للمواد
+                            </button>
+                        </div>
+                        <table style='width: 100%;' class='table table-hover table-striped table-bordered'>
+                            <thead>
+                                <tr class='table-primary'>
+                                    <th><input type="checkbox" id="selectAll" class="select-all-checkbox"></th>
+                                    <th>التسلسل</th>
+                                    <th>رقم المادة</th>
+                                    <th>اسم المادة</th>
+                                    <th>الكمية</th>
+                                    <th>الصرف قبل/بعد</th>
+                                    <th>الملاحظات</th>
+                                    <th>رقم التوريد</th>
+                                    <th>حالة المعاينة</th>
+                                    <th>الاجراء</th>
+                                    <th>المعاينة</th>
+                                    <th>المستودع</th>
+                                    <th>نتيجة الفحص</th>
+                                </tr>
+                            </thead>
+                            <tbody id='myTable2'>
+                    `;
+
+                    jQuery_3_1_0.each(actualData, function (index, item) {
+                        console.log("Item " + index + ": batchNo=" + item.batchNo + ", seq=" + item.seq);
+
+                        var ButtonSelectStore = `<button class='btn btn-warning' onclick='openUpdateStoreIDPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>تحديد المستودع</button>`;
+                        var Check_Button      = `<button class='btn btn-success preview' onclick='openCreateCheckPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>معاينة</button>`;
+                        var Receive_Button    = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
+
+                        var Result_Button = item.batchNo
+                            ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
+                            : "";
+
+                        var Inspect_Doc_Button = item.batchNo
+                            ? `<button class='btn btn-info ms-1' style="color:white;font-size:12px;" onclick='inspectLabDoc("${item.itemno}", ${item.captureno})'><i class="fas fa-file-image"></i> استعلام عن الفحص</button>`
+                            : "";
+
+                        var row = `<tr class='table-active'>
+                            <td>
+                                ${item.batchNo
+                                    ? `<input type="checkbox" class="item-checkbox"
+                                            data-item-no="${item.itemno}"
+                                            data-batch-no="${item.batchNo}"
+                                            data-capture-no="${item.captureno}"
+                                            data-aggno="${Aggno}">`
+                                    : ''}
+                            </td>
+                            <td>${item.seq}</td>
+                            <td>${item.itemno}</td>
+                            <td>${item.itemname}</td>
+                            <td class='item-qty'>${item.itemqty}</td>
+                            <td>${item.result ?? ''}</td>
+                            <td>${item.note ?? ''}</td>
+                            <td>${item.captureno}</td>
+                            <td>${item.batchNo ? 'تمت معاينتها' : ''}</td>
+                        `;
+
+                        var colAction  = "<td></td>";
+                        var colPreview = "<td></td>";
+                        var colStore   = "<td></td>";
+                        var colResult  = "<td></td>";
+
+                        // صلاحيات الاستلام
+                        if (isAdmin || Role === "superviser_store") {
+                            if (item.storeid > 0 && item.storeid <= 999) {
+                                colAction = `<td>${Receive_Button}</td>`;
+                            }
+                        }
+
+                        // صلاحيات المعاينة ونتائج الفحص
+                        if (isAdmin || Role === "examin_comm") {
+                            if (item.tesT_RESULT === 2) {
+                                colPreview = "<td>نتيجة الفحص المخبري ناجح</td>";
+                                colResult  = `<td>نتيجة الفحص المخبري ناجح ${Inspect_Doc_Button}</td>`;
+                            } else if (item.tesT_RESULT === 1) {
+                                colPreview = `<td>${Check_Button}</td>`;
+                                colResult  = `<td>نتيجة الفحص المخبري راسب ${Inspect_Doc_Button}</td>`;
+                            } else {
+                                colPreview = `<td>${Check_Button}</td>`;
+                                colResult  = `<td>${Result_Button} ${Inspect_Doc_Button}</td>`;
+                            }
+                        }
+
+                        // صلاحيات تحديد المستودع
+                        if (isAdmin || Role === "div_head") {
+                            if (item.storeid === 1000) {
+                                colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
+                            } else if (item.storeid === 999) {
+                                colStore = `<td>${ButtonSelectStore}</td>`;
+                            } else if (item.storeid > 0) {
+                                colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
+                            }
+                        } else if (Role === "examin_comm") {
+                            if (item.storeid > 0) {
+                                colStore = `<td>تم اختيار مستودع ${item.storeid}</td>`;
+                            }
+                        }
+
+                        row += colAction + colPreview + colStore + colResult + "</tr>";
+                        detailsTable += row;
+                    });
+
+                    detailsTable += "</tbody></table>";
+
+                    jQuery_3_1_0("#details-container").html(detailsTable);
+                    jQuery_3_1_0(".finish-order").data("order-no", Captureno);
+                    jQuery_3_1_0("#order-details").show();
+                    jQuery_3_1_0('.finish-order').css('display', 'block');
+                    updatePrintButtonVisibility();
+                    jQuery_3_1_0("#loading-spinner").hide();
+                },
+                error: function (xhr, status, err) {
+                    console.error("AJAX Error:", status, err);
+                    console.error("Response Text:", xhr.responseText);
+                    jQuery_3_1_0("#loading-spinner").hide();
+                    alert("حدث خطأ في الاتصال بالخادم");
+                }
+            });
+        });
+
+        // ========== Select All Checkbox ==========
+        jQuery_3_1_0(document).on('change', '.select-all-checkbox', function () {
+            var isChecked = jQuery_3_1_0(this).prop('checked');
+            jQuery_3_1_0('.item-checkbox').prop('checked', isChecked);
+            updatePrintButtonVisibility();
+        });
+
+        jQuery_3_1_0(document).on('change', '.item-checkbox', function () {
+            updatePrintButtonVisibility();
+        });
+
+        function updatePrintButtonVisibility() {
+            var checkedItems = jQuery_3_1_0('.item-checkbox:checked').length;
+            jQuery_3_1_0('#printSelectedItems').toggle(checkedItems > 0);
+            jQuery_3_1_0('#printLabTestForSelected').toggle(checkedItems > 0);
+        }
+
+        // ========== طباعة نموذج معاينة ==========
+        jQuery_3_1_0(document).on('click', '#printSelectedItems', function () {
+            var selectedItems = [];
+            jQuery_3_1_0('.item-checkbox:checked').each(function () {
+                selectedItems.push({
+                    itemNo:    jQuery_3_1_0(this).data('item-no'),
+                    batchNo:   jQuery_3_1_0(this).data('batch-no'),
+                    captureNo: jQuery_3_1_0(this).data('capture-no'),
+                    aggNo:     jQuery_3_1_0(this).data('aggno')
+                });
+            });
+
+            if (selectedItems.length > 0) {
+                var form = jQuery_3_1_0('<form>', { method: 'POST', action: '/Reports/Goods_Inspection_Form' });
+
+                selectedItems.forEach(function (item, index) {
+                    form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'itemNos[' + index + ']',  value: item.itemNo  }));
+                    form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'batchNos[' + index + ']', value: item.batchNo }));
+                });
+
+                form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'captureNo', value: selectedItems[0].captureNo }));
+                form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'aggNo',     value: selectedItems[0].aggNo     }));
+                form.appendTo('body').submit().remove();
+            }
+        });
+
+        // ========== طباعة كتاب مختبرات ==========
+        jQuery_3_1_0(document).on('click', '#printLabTestForSelected', function () {
+            var selectedItems = [];
+            jQuery_3_1_0('.item-checkbox:checked').each(function () {
+                selectedItems.push({
+                    itemNo:    jQuery_3_1_0(this).data('item-no'),
+                    batchNo:   jQuery_3_1_0(this).data('batch-no'),
+                    captureNo: jQuery_3_1_0(this).data('capture-no'),
+                    aggNo:     jQuery_3_1_0(this).data('aggno')
+                });
+            });
+
+            if (selectedItems.length > 0) {
+                var form = jQuery_3_1_0('<form>', { method: 'POST', action: '/Reports/lab_test' });
+
+                selectedItems.forEach(function (item, index) {
+                    form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'itemNos[' + index + ']',  value: item.itemNo  }));
+                    form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'batchNos[' + index + ']', value: item.batchNo }));
+                });
+
+                form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'captureNo', value: selectedItems[0].captureNo }));
+                form.append(jQuery_3_1_0('<input>', { type: 'hidden', name: 'aggNo',     value: selectedItems[0].aggNo     }));
+                form.appendTo('body').submit().remove();
+            }
+        });
+
+        // ========== تعديل الكمية ==========
+        jQuery_3_1_0(document).on("click", ".edit-quantity", function () {
+            var itemId      = jQuery_3_1_0(this).data('item-id');
+            var oderno      = jQuery_3_1_0(this).data('order-no');
+            var newQuantity = prompt("أدخل الكمية الجديدة:");
+
+            if (newQuantity !== null) {
+                if (parseInt(newQuantity) == 0) {
+                    alert("يجب ان تكون الكمية اكبر من صفر");
+                    return;
+                }
+                var maxQuantity = parseInt(jQuery_3_1_0(this).closest('tr').find('.item-qty').text());
+                if (parseInt(newQuantity) > maxQuantity) {
+                    alert("الكمية المطلوبة تتجاوز الكمية المتاحة");
+                    return;
+                }
+
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/EditQuantity",
+                    type: "POST",
+                    dataType: "json",
+                    data: { itemNo: itemId, newQuantity: newQuantity, OrderNo: oderno },
+                    success: function (response) {
+                        alert(response.success ? response.message : response.message);
+                    },
+                    error: function (err) {
+                        console.log(err);
+                    }
+                });
+                jQuery_3_1_0(this).closest('tr').find('.item-qty').text(newQuantity);
+            }
+        });
+
+        // ========== استلام الطلب ==========
+        jQuery_3_1_0(".finish-order").click(function () {
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            if (confirm("هل أنت متأكد من أنك تريد استلام الطلب؟")) {
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/getfinshedorders",
+                    type: "POST",
+                    dataType: "json",
+                    data: { OrderNo: OrderNo },
+                    success: function (response) {
+                        alert(response.message);
+                        if (response.success) location.reload();
+                    },
+                    error: function (err) {
+                        console.log(err);
+                    }
+                });
+            }
+        });
+
+        // ========== حذف مادة ==========
+        jQuery_3_1_0(document).on("click", ".delete-item", function () {
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            var itemId  = jQuery_3_1_0(this).data('item-id');
+
+            if (confirm("هل أنت متأكد من الحذف؟")) {
+                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', true);
+                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'inherit').prop('disabled', false);
+                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'line-through');
+
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/Delete",
+                    type: "POST",
+                    dataType: "json",
+                    data: { itemId: itemId, orderno: OrderNo },
+                    success: function (res) {
+                        alert(res.success ? "تم الحذف بنجاح" : "فشل الحذف!");
+                    }
+                });
+            }
+        });
+
+        // ========== التراجع عن الحذف ==========
+        jQuery_3_1_0(document).on("click", ".undodelete-item", function () {
+            var OrderNo = jQuery_3_1_0(this).data("order-no");
+            var itemId  = jQuery_3_1_0(this).data('item-id');
+
+            if (confirm("هل أنت متأكد من التراجع عن الحذف؟")) {
+                jQuery_3_1_0(this).closest('tr').css('text-decoration', 'none');
+                jQuery_3_1_0(this).closest('tr').find('button').prop('disabled', false);
+                jQuery_3_1_0(this).closest('tr').find('.undodelete-item').css('visibility', 'hidden');
+
+                jQuery_3_1_0.ajax({
+                    url: "/Orders/UnDelete",
+                    type: "POST",
+                    dataType: "json",
+                    data: { itemId: itemId, orderno: OrderNo },
+                    success: function (res) {
+                        alert(res.success ? "تم التراجع بنجاح" : "فشل التراجع!");
+                    }
+                });
+            }
+        });
+
     });
 </script>
 
-<!-- External jQuery -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var printButtons = document.querySelectorAll('[id^="Lab_Test_Rpt_"]');
+        printButtons.forEach(function (button) {
+            var batchNo = button.getAttribute('data-batch-no');
+            if (!batchNo || batchNo.trim() === "") {
+                button.style.display = 'none';
+            }
+        });
+    });
+</script>

@@ -21,6 +21,9 @@ namespace MCE_Electronic_Orders.Models
         // رقم المستودع - maps to FLAG2
         public int? StoreNum { get; set; }
 
+        // تاريخ الصرف (الشهر المختار) - maps to SARF_DATE
+        public string SarfDate { get; set; }
+
         // بيانات الحركات المجلوبة من الاستعلام
         public List<HistTranQueryRow> Rows { get; set; } = new List<HistTranQueryRow>();
     }

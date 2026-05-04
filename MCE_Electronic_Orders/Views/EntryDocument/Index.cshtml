@@ -80,13 +80,9 @@
                     <option value="">-- جاري التحميل... --</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted">من تاريخ</label>
-                <input type="date" id="u1DateFrom" class="form-control">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label fw-bold small text-muted">إلى تاريخ</label>
-                <input type="date" id="u1DateTo" class="form-control">
+            <div class="col-md-4">
+                <label class="form-label fw-bold small text-muted">اختر الشهر والسنة</label>
+                <input type="month" id="u1QueryMonth" class="form-control">
             </div>
             <div class="col-md-2">
                 <button class="btn btn-primary w-100 fw-bold" onclick="u1Search()" id="u1SearchBtn">
@@ -230,13 +226,13 @@
         let windowLastSearchData = [];
 
         $(document).ready(function() {
-            // تهيئة التواريخ الافتراضية
-            const today = new Date().toISOString().split('T')[0];
-            const firstDayOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+            // تهيئة التاريخ الافتراضي (الشهر الحالي)
+            const today = new Date();
+            const currentMonth = today.toISOString().substring(0, 7); // YYYY-MM
+            const todayStr = today.toISOString().split('T')[0];
             
-            $('#u1DateFrom').val(firstDayOfMonth);
-            $('#u1DateTo').val(today);
-            $('#u1InvDate').val(today);
+            $('#u1QueryMonth').val(currentMonth);
+            $('#u1InvDate').val(todayStr);
 
             // تحميل القوائم المنسدلة
             loadCompanies();
@@ -286,12 +282,22 @@
         function u1Search() {
             const company = $('#u1Company').val();
             const store = $('#u1Store').val();
-            const dateFrom = $('#u1DateFrom').val();
-            const dateTo = $('#u1DateTo').val();
+            const queryMonth = $('#u1QueryMonth').val();
 
             if (!company) { alert("الرجاء اختيار الشركة"); return; }
             if (!store) { alert("الرجاء اختيار المستودع"); return; }
-            if (!dateFrom || !dateTo) { alert("الرجاء تحديد التاريخ"); return; }
+            if (!queryMonth) { alert("الرجاء اختيار الشهر"); return; }
+
+            // حساب بداية ونهاية الشهر المختار
+            const parts = queryMonth.split('-');
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+            
+            // اليوم الأول
+            const dateFrom = `${queryMonth}-01`;
+            // اليوم الأخير (اليوم 0 من الشهر التالي يعطي آخر يوم في الشهر الحالي)
+            const lastDay = new Date(year, month, 0).getDate();
+            const dateTo = `${queryMonth}-${lastDay}`;
 
             $('#u1ResultsArea').hide();
             $('#u1ErrorMsg').hide();
@@ -479,6 +485,7 @@
             const requestData = {
                 BillNum: parseInt(billNum),
                 DocDate: docDate,
+                SarfDate: $('#u1QueryMonth').val(), // الشهر المختار في الاستعلام
                 DocSupplierNum: parseInt(companyNum),
                 StoreNum: parseInt(storeNum),
                 Rows: currentQueryRows

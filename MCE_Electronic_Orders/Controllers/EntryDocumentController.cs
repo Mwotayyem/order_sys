@@ -168,7 +168,12 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 if (!DateTime.TryParse(dateFrom, out var dtFrom) || !DateTime.TryParse(dateTo, out var dtTo))
                 {
-                    return Json(new { error = "Invalid date format." });
+                    return Json(new { error = "تنسيق التاريخ غير صحيح." });
+                }
+
+                if (dtFrom.Month != dtTo.Month || dtFrom.Year != dtTo.Year)
+                {
+                    return Json(new { error = "يجب أن يكون تاريخ 'من' و 'إلى' في نفس الشهر والسنة." });
                 }
 
                 using var conn = new OracleConnection(_connectionString);
@@ -235,6 +240,15 @@ namespace MCE_Electronic_Orders.Controllers
                 if (!DateTime.TryParse(request.DocDate, out var docDate))
                     docDate = DateTime.Now;
 
+                // SER = MM/YYYY string (e.g. '04/2026') from the selected query month
+                string serValue = request.SarfDate ?? DateTime.Now.ToString("MM/yyyy");
+                // If it comes as YYYY-MM format, convert it to MM/YYYY
+                if (!string.IsNullOrEmpty(serValue) && serValue.Contains("-") && serValue.Length == 7)
+                {
+                    var parts = serValue.Split('-');
+                    serValue = parts[1] + "/" + parts[0]; // MM/YYYY
+                }
+
                 using var conn = new OracleConnection(_connectionString);
                 await conn.OpenAsync();
 
@@ -272,13 +286,15 @@ namespace MCE_Electronic_Orders.Controllers
                         cmdDoc.Parameters.Add("P_GUR_NUM", OracleDbType.Decimal).Value = gurNumToSave;
                         cmdDoc.Parameters.Add("P_BILL_NUM", OracleDbType.Decimal).Value = request.BillNum;
                         cmdDoc.Parameters.Add("P_DOC_DATE", OracleDbType.Date).Value = docDate;
+                        cmdDoc.Parameters.Add("P_SER", OracleDbType.Varchar2).Value = serValue; // MM/YYYY string
                         cmdDoc.Parameters.Add("P_SUPPLIER_NUM", OracleDbType.Decimal).Value = request.DocSupplierNum;
-                        cmdDoc.Parameters.Add("P_USER_NAME", OracleDbType.Varchar2).Value = userName;
                         
                         if (request.StoreNum.HasValue)
                             cmdDoc.Parameters.Add("P_STORE_NUM", OracleDbType.Decimal).Value = request.StoreNum.Value;
                         else
                             cmdDoc.Parameters.Add("P_STORE_NUM", OracleDbType.Decimal).Value = DBNull.Value;
+
+                        cmdDoc.Parameters.Add("P_USER_NAME", OracleDbType.Varchar2).Value = userName;
                             
                         await cmdDoc.ExecuteNonQueryAsync();
                     }
@@ -622,8 +638,7 @@ namespace MCE_Electronic_Orders.Controllers
                             storeNum = reader["STORE_NUM"]?.ToString() ?? "",
                             docDate = reader["DOC_DATE"] is DBNull ? ""
                                             : Convert.ToDateTime(reader["DOC_DATE"]).ToString("yyyy-MM-dd"),
-                            sarfDate = reader["SARF_DATE"] is DBNull ? ""
-                                            : Convert.ToDateTime(reader["SARF_DATE"]).ToString("yyyy-MM-dd"),
+                            serDate = reader["تاريخ الصرف للتوريد المباشر"]?.ToString() ?? "",
                             note = reader["NOTE"]?.ToString() ?? "",
                             compName = reader["COMP_NAME"]?.ToString() ?? "",
                             agrmntEndDate = reader["AGRMNT_END_DATE"] is DBNull ? ""
