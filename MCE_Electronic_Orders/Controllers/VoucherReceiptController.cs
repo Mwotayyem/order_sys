@@ -18,7 +18,7 @@ using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
 {
-    [Authorize(Roles = "view_voucher_receipts,admin")]
+    [Authorize(Roles = "view_voucher_receipts,admin,Marketsales")]
     public class VoucherReceiptController : Controller
     {
         private readonly string _connCommdiv;

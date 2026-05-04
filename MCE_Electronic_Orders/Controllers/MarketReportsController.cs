@@ -191,8 +191,36 @@ namespace MCE_Electronic_Orders.Controllers
 
             return dt;
         }
-
-        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, string itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
+        private List<SelectListItem> GetItemsList(string connectionString)
+        {
+            var list = new List<SelectListItem>();
+            try
+            {
+                string sql = "SELECT ITEMNO, ITEMNAME FROM ORION.ITEMSDATA";
+                using (var conn = new OracleConnection(connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    conn.Open();
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            list.Add(new SelectListItem
+                            {
+                                Value = dr["ITEMNO"].ToString(),
+                                Text = $"{dr["ITEMNO"]} - {dr["ITEMNAME"]}"
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching items: {ex.Message}");
+            }
+            return list;
+        }
+        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, List<string> itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
         {
             var model = new ItemsSalesPeriodViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -205,12 +233,14 @@ namespace MCE_Electronic_Orders.Controllers
                 _connectionString = BuildDynamicConnectionString(marketIp);
             }
 
+            model.ItemsList = GetItemsList(_connectionString);
+
             if (!startDate.HasValue) startDate = DateTime.Today;
             if (!endDate.HasValue) endDate = DateTime.Today;
 
             model.StartDate = startDate.Value;
             model.EndDate = endDate.Value;
-            model.ItemCode = itemCode;
+            model.ItemCode = itemCode ?? new List<string>();
             model.Qty1 = qty1;
             model.Qty2 = qty2;
             model.TopN = topN;
@@ -222,11 +252,12 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     string branchCode = GetBranchCode(user.BRANCHID);
                     string decodedBranchCode = DecodeBranchCode(branchCode);
+                    string itemCodeStr = model.ItemCode.Count > 0 ? string.Join(",", model.ItemCode) : null;
                     model.ReportData = GetItemsSalesPeriodData(
                         decodedBranchCode,
                         startDate.Value,
                         endDate.Value,
-                        itemCode,
+                        itemCodeStr,
                         qty1,
                         qty2,
                         topN,
@@ -241,6 +272,8 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(model);
         }
+
+
 
         private DataTable GetItemsSalesPeriodData(
         string branchCode,  // you can keep this in signature or remove it
@@ -1330,7 +1363,8 @@ ORDER BY
     {
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public string ItemCode { get; set; }
+        public List<string> ItemCode { get; set; } = new List<string>();
+        public List<SelectListItem> ItemsList { get; set; } = new List<SelectListItem>();
         public decimal? Qty1 { get; set; }
         public decimal? Qty2 { get; set; }
         public int? TopN { get; set; }

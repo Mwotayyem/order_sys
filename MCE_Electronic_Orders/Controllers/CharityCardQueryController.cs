@@ -496,12 +496,12 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 worksheet.Cell(row, 1).Value = item.CompanyName;
                                 worksheet.Cell(row, 2).Value = item.BatchNo;
-                                worksheet.Cell(row, 3).Value = item.BarcodeSubstring;
+                                worksheet.Cell(row, 3).Value = "'" + item.BarcodeSubstring;
                                 worksheet.Cell(row, 4).Value = item.TotalAmount;
                                 worksheet.Cell(row, 5).Value = item.MarketName;
                                 worksheet.Cell(row, 6).Value = item.BookNo;
-                                worksheet.Cell(row, 7).Value = item.BookDate.ToShortDateString();
-                                worksheet.Cell(row, 8).Value = item.EnterDate.ToShortDateString();
+                                worksheet.Cell(row, 7).Value = "'" + item.BookDate.ToString("dd/MM/yyyy");
+                                worksheet.Cell(row, 8).Value = "'" + item.EnterDate.ToString("dd/MM/yyyy");
                                 worksheet.Cell(row, 9).Value = item.CouponAmount;
                                 row++;
                             }
@@ -545,9 +545,9 @@ namespace MCE_Electronic_Orders.Controllers
                                 worksheet.Cell(row, 2).Value = item.CashierName;
                                 worksheet.Cell(row, 3).Value = item.PosNo;
                                 worksheet.Cell(row, 4).Value = item.ReceiptNo;
-                                worksheet.Cell(row, 5).Value = item.SlipDate;
+                                worksheet.Cell(row, 5).Value = "'" + string.Format("{0:dd/MM/yyyy}", item.SlipDate);
                                 worksheet.Cell(row, 6).Value = item.CompanyName;
-                                worksheet.Cell(row, 7).Value = item.Barcode;
+                                worksheet.Cell(row, 7).Value = "'" + item.Barcode;
                                 worksheet.Cell(row, 8).Value = item.Amount;
                                 row++;
                             }
@@ -587,8 +587,8 @@ namespace MCE_Electronic_Orders.Controllers
                                 worksheet.Cell(row, 1).Value = item.MarketId;
                                 worksheet.Cell(row, 2).Value = item.MarketName;
                                 worksheet.Cell(row, 3).Value = item.BookNo;
-                                worksheet.Cell(row, 4).Value = item.BookDate.ToShortDateString();
-                                worksheet.Cell(row, 5).Value = item.EnterDate.ToShortDateString();
+                                worksheet.Cell(row, 4).Value = "'" + item.BookDate.ToString("dd/MM/yyyy");
+                                worksheet.Cell(row, 5).Value = "'" + item.EnterDate.ToString("dd/MM/yyyy");
                                 worksheet.Cell(row, 6).Value = item.Count;
                                 worksheet.Cell(row, 7).Value = item.Amount;
                                 row++;
@@ -613,7 +613,7 @@ namespace MCE_Electronic_Orders.Controllers
                             {
                                 worksheet.Cell(row, 1).Value = item.MarketDesc;
                                 worksheet.Cell(row, 2).Value = item.BookNo;
-                                worksheet.Cell(row, 3).Value = item.BookDate.ToShortDateString();
+                                worksheet.Cell(row, 3).Value = "'" + item.BookDate.ToString("dd/MM/yyyy");
                                 worksheet.Cell(row, 4).Value = item.CompanyName;
                                 worksheet.Cell(row, 5).Value = item.BatchNo;
                                 worksheet.Cell(row, 6).Value = item.Amount;
