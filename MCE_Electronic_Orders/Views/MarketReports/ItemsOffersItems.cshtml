@@ -2,7 +2,7 @@
 @{
     @using System.Data
 
-            ViewData["Title"] = "تقرير عروض الأصناف";
+                ViewData["Title"] = "تقرير عروض الأصناف";
 }
 
 <style>
@@ -143,6 +143,7 @@
                                         {
                                             <th>رقم الصنف</th>
                                             <th>اسم الصنف</th>
+                                            <th>الباركود</th>
                                             <th>السعر القديم</th>
                                             <th>السعر الجديد</th>
                                             <th>الكمية</th>
@@ -152,10 +153,8 @@
                                             <th>رقم الصنف</th>
                                             <th>اسم الصنف</th>
                                             <th>الباركود</th>
-                                            <th>الكمية</th>
-                                            <th>سعر البيع</th>
-                                            <th>سعر وت</th>
-                                            <th>سعر جديد</th>
+                                            <th>السعر القديم</th>
+                                            <th>السعر الجديد</th>
                                             <th>خصم</th>
                                         }
                                     </tr>
@@ -168,6 +167,7 @@
                                             {
                                                 <td>@row["OFF_ITEMNO"]</td>
                                                 <td>@row["ITM_NAME"]</td>
+                                                <td>@(row.Table.Columns.Contains("BARCODE") ? row["BARCODE"] : "")</td>
                                                 <td>@row["OFF_ITEMOLDPRICE"]</td>
                                                 <td>@row["OFF_ITEMNEWPRICE"]</td>
                                                 <td>@row["OFFER_QTY"]</td>
@@ -177,8 +177,6 @@
                                                 <td>@row["ITEMNO"]</td>
                                                 <td>@row["ITEMSHORTNAME"]</td>
                                                 <td>@row["BARCODE"]</td>
-                                                <td>@row["ITEMQTY"]</td>
-                                                <td>@row["ITEM_SALEPRICE"]</td>
                                                 <td>@row["OFF_ITEMOLDPRICE"]</td>
                                                 <td>@row["OFF_ITEMNEWPRICE"]</td>
                                                 <td>@row["VDTT_PRICE_DIFFERENCE"]</td>

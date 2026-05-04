@@ -8,17 +8,20 @@
         .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
             display: none !important;
         }
+
         .card {
             border: none !important;
             box-shadow: none !important;
         }
+
         .table {
             border: 1px solid #000 !important;
         }
-        .table th, .table td {
-            border: 1px solid #000 !important;
-            color: #000 !important;
-        }
+
+            .table th, .table td {
+                border: 1px solid #000 !important;
+                color: #000 !important;
+            }
     }
 </style>
 
@@ -30,11 +33,11 @@
         </button>
     </div>
     <div class="card-body">
-        
+
         @* Form *@
         <form method="get" asp-action="ItemsSalesPeriod">
             <input type="hidden" name="isSearch" value="true" />
-            
+
             <div class="row mb-3">
                 <div class="col-md-3">
                     <label class="form-label">من تاريخ</label>
@@ -46,7 +49,31 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">رقم الصنف</label>
-                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" placeholder="اختياري" />
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-end d-flex justify-content-between align-items-center bg-white" type="button" id="itemDropdownBtn" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-color: #ced4da;">
+                            <span id="selectedItemsText" class="text-truncate text-start" style="max-width: 90%; text-align: right;">اختر الأصناف...</span>
+                        </button>
+                        <div class="dropdown-menu w-100 p-0 shadow" aria-labelledby="itemDropdownBtn" id="itemDropdownMenu">
+                            <div class="p-2 border-bottom position-sticky top-0 bg-white" style="z-index: 10;">
+                                <input type="text" class="form-control form-control-sm" id="itemSearchBox" placeholder="بحث برقم أو اسم الصنف...">
+                            </div>
+                            <div id="checkboxList" class="p-2" style="max-height: 250px; overflow-y: auto;">
+                                @if (Model.ItemsList != null && Model.ItemsList.Count > 0)
+                                {
+                                    foreach (var item in Model.ItemsList)
+                                    {
+                                        bool isChecked = Model.ItemCode != null && Model.ItemCode.Contains(item.Value);
+                                        <div class="form-check item-checkbox-container mb-1">
+                                            <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="@item.Value" id="chk_@item.Value" @(isChecked ? "checked" : "")>
+                                            <label class="form-check-label text-truncate d-inline-block w-100" for="chk_@item.Value" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="@item.Text">
+                                                @item.Text
+                                            </label>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">أفضل (عدد) أصناف</label>
@@ -59,7 +86,7 @@
                     <label class="form-label">الكمية من</label>
                     <input type="number" name="qty1" value="@Model.Qty1" class="form-control" step="0.01" />
                 </div>
-                 <div class="col-md-2">
+                <div class="col-md-2">
                     <label class="form-label">الكمية إلى</label>
                     <input type="number" name="qty2" value="@Model.Qty2" class="form-control" step="0.01" />
                 </div>
@@ -129,3 +156,39 @@
         }
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // منع إغلاق القائمة المنسدلة عند النقر بداخلها
+            $('#itemDropdownMenu').on('click', function (e) {
+                e.stopPropagation();
+            });
+
+            // تفعيل البحث داخل قائمة الـ Checkboxes
+            $("#itemSearchBox").on("keyup", function () {
+                var value = $(this).val().toLowerCase();
+                $("#checkboxList .item-checkbox-container").filter(function () {
+                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
+                });
+            });
+
+            // تحديث النص الموجود على الزر ليعرض عدد المواد المختارة
+            function updateSelectedText() {
+                var count = $('.item-checkbox:checked').length;
+                if (count === 0) {
+                    $('#selectedItemsText').text('اختر الأصناف...');
+                } else if (count === 1) {
+                    $('#selectedItemsText').text($('.item-checkbox:checked').next('label').text().trim());
+                } else {
+                    $('#selectedItemsText').text('تم اختيار ' + count + ' أصناف');
+                }
+            }
+
+            $('.item-checkbox').on('change', updateSelectedText);
+
+            // تشغيل التحديث في البداية لجلب الاختيارات المحفوظة
+            updateSelectedText();
+        });
+    </script>
+}
