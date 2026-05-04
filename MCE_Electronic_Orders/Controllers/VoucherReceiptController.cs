@@ -885,9 +885,15 @@ INSERT INTO ORION.IN_VCHHDR_TRANS (
             {
                 if (HttpContext.Session.GetInt32("BranchNo").HasValue)
                     return HttpContext.Session.GetInt32("BranchNo").Value;
-                string sql = @" SELECT DISTINCT VTS_Location
+
+                int currentYear = DateTime.Now.Year;
+
+                string sql = $@"SELECT DISTINCT VTS_Location
 FROM ORION.IN_VchTypeSerialsBranch
-WHERE ROWNUM = 1 ORDER BY VTS_Location";
+WHERE ROWNUM = 1 
+  AND VTS_YEAR = {currentYear}
+ORDER BY VTS_Location";
+
                 var result = GetScalarValue<int?>(sql, _dynamicConnOrion);
                 return result ?? 1;
             }
@@ -958,20 +964,18 @@ WHERE ROWNUM = 1 ORDER BY VTS_Location";
         }
 
         // 📌 دالة للحصول على قيمة واحدة
-        private T? GetScalarValue<T>(string sql, string connectionString)
+        private T? GetScalarValue<T>(string sql, string connectionString, OracleParameter[]? parameters = null)
         {
             using var conn = new OracleConnection(connectionString);
             conn.Open();
-
             using var cmd = new OracleCommand(sql, conn);
             cmd.CommandTimeout = 120;
+            if (parameters != null)
+                cmd.Parameters.AddRange(parameters);
             object result = cmd.ExecuteScalar();
-
             if (result == null || result == DBNull.Value)
                 return default;
-
             return (T)Convert.ChangeType(result, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
-
         }
 
         // 📌 استعلام يرجع DataTable

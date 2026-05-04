@@ -534,11 +534,21 @@
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="AutoInject">استلام الكوبونات   </a>
                                     }
 
+                                   
+                                    @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="ManualInput">استلام الكوبونات (شاشة يدوية)</a>
+                                    }
+                                    @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="MultiWaysReceipt">استلام الكوبونات بعدة طرق</a>
+                                    }
                                     @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index">استعلامات بطاقات الخيرية</a>
                                     }
-                                </div>
+
+                                </div> 
                             </li>
                         }
 
