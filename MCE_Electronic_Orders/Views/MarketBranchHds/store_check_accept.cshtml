@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
 @using Microsoft.AspNet.Identity;
 @using System.Security.Claims;
 @{
@@ -219,20 +219,17 @@
 
     </div>
 </div>
-
-@* ========== SCRIPTS — الترتيب الصحيح ========== *@
-
 @* 1. jQuery أولاً *@
 <script src="~/js/Accordion/jquery310.min.js"></script>
 
-@* 2. select2 مباشرة بعد jQuery — هذا كان سبب الخطأ *@
+@* 2. كل المكتبات اللي تحتاج jQuery — قبل noConflict *@
 <script src="~/js/Searchable_DDL/select2.full.js"></script>
-<script>var jQuery_3_1_0 = jQuery.noConflict(true);</script>
-
-@* 3. باقي المكتبات *@
 <script src="~/js/Accordion/bootstrap337.min.js"></script>
 <script src="~/js/Accordion/jquery-ui-1.13.0.min.js"></script>
 <script src="~/js/tableManager.js"></script>
+
+@* 3. فقط alias — لا نستخدم noConflict لتجنب مشاكل الـ plugins *@
+<script>var jQuery_3_1_0 = jQuery;</script>
 
 <script>
     // ========== Popup Functions ==========
@@ -299,7 +296,7 @@
         // ========== بحث بالتاريخ ==========
         jQuery_3_1_0('#searchButton').click(function () {
             var fromDate = jQuery_3_1_0('#fromDateInput').val();
-            var toDate   = jQuery_3_1_0('#toDateInput').val();
+            var toDate = jQuery_3_1_0('#toDateInput').val();
 
             jQuery_3_1_0('#myTable tbody tr').show();
 
@@ -395,6 +392,7 @@
 
     });
 </script>
+
 <script>
     jQuery_3_1_0(document).ready(function () {
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -694,7 +694,23 @@ AND J_NNN IS NOT NULL";
                 details[i].CheckItem_Examined = cc;
             }
 
-            return Json(details);
+            var safeData = details.Select(d => new
+            {
+                seq = d.Seq,
+                itemno = d.Itemno,
+                itemname = d.Itemname,
+                itemqty = d.Itemqty,
+                result = d.Result,
+                resultid = d.Resultid,
+                note = d.Note,
+                captureno = d.Captureno,
+                batchNo = d.BatchNo,
+                storeid = d.Storeid,
+                tesT_RESULT = d.TesT_RESULT,
+                checkItem_Examined = d.CheckItem_Examined
+            }).ToList();
+
+            return Json(new { success = true, data = safeData, totalRows = safeData.Count });
         }
 
 
