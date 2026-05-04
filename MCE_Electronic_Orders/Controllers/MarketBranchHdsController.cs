@@ -706,7 +706,7 @@ AND J_NNN IS NOT NULL";
                 captureno = d.Captureno,
                 batchNo = d.BatchNo,
                 storeid = d.Storeid,
-                tesT_RESULT = d.TesT_RESULT,
+                tesT_RESULT = d.TEST_RESULT,
                 checkItem_Examined = d.CheckItem_Examined
             }).ToList();
 
