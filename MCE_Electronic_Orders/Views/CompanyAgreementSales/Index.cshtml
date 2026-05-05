@@ -1,0 +1,260 @@
+@model IEnumerable<MCE_Electronic_Orders.Models.MarketSalesData>
+
+@{
+    ViewData["Title"] = "تقرير مبيعات الأسواق حسب الاتفاقية";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-lg overflow-hidden mb-4">
+                <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #1a3c5e 0%, #2c5e8c 100%);">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i> تقرير مبيعات الأسواق حسب الاتفاقية</h4>
+                        <span class="badge bg-light text-primary px-3 py-2 rounded-pill shadow-sm">إدارة التقارير</span>
+                    </div>
+                </div>
+                <div class="card-body bg-white p-4">
+                    <form id="searchForm" class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label for="agrmntNo" class="form-label fw-bold text-dark mb-2">رقم الاتفاقية</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-file-contract text-primary"></i></span>
+                                <input type="number" class="form-control border-start-0 shadow-none bg-light" id="agrmntNo" name="agrmntNo" placeholder="أدخل رقم الاتفاقية (مثلاً: 123)..." required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100 shadow-sm py-2 fw-bold" id="btnSearch">
+                                <i class="fas fa-search me-1"></i> عرض التقرير
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row" id="resultsRow" style="display: none;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-body p-4">
+                    <div class="table-responsive">
+                        <table id="salesTable" class="table table-hover align-middle w-100">
+                            <thead class="bg-primary text-white">
+                                <tr>
+                                    <th class="py-3">رقم المادة</th>
+                                    <th class="py-3">اسم المادة</th>
+                                    <th class="py-3">المجموعة 1</th>
+                                    <th class="py-3">المجموعة 2</th>
+                                    <th class="py-3">المجموعة 3</th>
+                                    <th class="py-3">السوق</th>
+                                    <th class="py-3">رقم الفرع</th>
+                                    <th class="py-3">إجمالي الكمية</th>
+                                    <th class="py-3">إجمالي السعر</th>
+                                </tr>
+                            </thead>
+                            <tbody class="border-top-0">
+                            </tbody>
+                            <tfoot class="bg-light border-top border-2">
+                                <tr class="fw-bold">
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="text-end py-3">المجموع الكلي:</td>
+                                    <td class="py-3 text-primary" style="font-size: 1.1rem;">0</td>
+                                    <td class="py-3 text-success" style="font-size: 1.1rem;">0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <script src="~/js/font-awesome.min.js"></script>
+    <link rel="stylesheet" href="~/css/jquery.dataTables.min.css" />
+    <link rel="stylesheet" href="~/css/sweetalert2.min.css" />
+    <style>
+        @@font-face {
+            font-family: 'Amiri';
+            src: url('/fonts/Amiri-Regular.ttf') format('truetype');
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; }
+        .card { border-radius: 15px; }
+        .btn-primary { background: #1a3c5e; border: none; }
+        .btn-primary:hover { background: #2c5e8c; transform: translateY(-1px); }
+        .table thead th { background-color: #1a3c5e !important; border: none; font-weight: 500; color: white !important; }
+        .table tbody tr:hover { background-color: #f1f4f8; }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+            background: #1a3c5e !important;
+            color: white !important;
+            border-radius: 5px;
+        }
+        .dt-buttons .btn { margin-bottom: 1rem; border-radius: 8px; font-weight: 500; }
+        .bg-gradient-primary { background: linear-gradient(135deg, #1a3c5e 0%, #2c5e8c 100%); }
+        tfoot td { border-top: 2px solid #1a3c5e !important; }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/js/jquery.dataTables.min.js"></script>
+    <script src="~/files/bower_components/datatables.net-buttons/js/dataTables.buttons.min.js"></script>
+    <script src="~/files/assets/pages/data-table/extensions/buttons/js/jszip.min.js"></script>
+    <script src="~/files/assets/pages/data-table/extensions/buttons/js/pdfmake.min.js"></script>
+    <script src="~/files/assets/pages/data-table/extensions/buttons/js/vfs_fonts.js"></script>
+    <script src="~/files/bower_components/datatables.net-buttons/js/buttons.html5.min.js"></script>
+    <script src="~/files/bower_components/datatables.net-buttons/js/buttons.print.min.js"></script>
+    <script src="~/js/fonts.js"></script>
+    <script src="~/js/sweetalert2.all.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Configure pdfMake for Arabic support if fonts.js is loaded
+            if (window.amiriBase64) {
+                pdfMake.vfs['Amiri-Regular.ttf'] = window.amiriBase64;
+                pdfMake.fonts = {
+                    Amiri: {
+                        normal: 'Amiri-Regular.ttf',
+                        bold: 'Amiri-Regular.ttf',
+                        italics: 'Amiri-Regular.ttf',
+                        bolditalics: 'Amiri-Regular.ttf'
+                    },
+                    Roboto: {
+                        normal: 'Roboto-Regular.ttf',
+                        bold: 'Roboto-Medium.ttf',
+                        italics: 'Roboto-Italic.ttf',
+                        bolditalics: 'Roboto-MediumItalic.ttf'
+                    }
+                };
+            }
+
+            var table = $('#salesTable').DataTable({
+                language: {
+                    "sProcessing": "جارٍ التحميل...",
+                    "sLengthMenu": "أظهر _MENU_ مدخلات",
+                    "sZeroRecords": "لم يعثر على أية سجلات",
+                    "sInfo": "إظهار _START_ إلى _END_ من أصل _TOTAL_ مدخل",
+                    "sInfoEmpty": "يعرض 0 إلى 0 من أصل 0 سجل",
+                    "sInfoFiltered": "(منتقاة من مجموع _MAX_ مُدخل)",
+                    "sSearch": "ابحث:",
+                    "oPaginate": {
+                        "sFirst": "الأول",
+                        "sPrevious": "السابق",
+                        "sNext": "التالي",
+                        "sLast": "الأخير"
+                    },
+                    "buttons": {
+                        "copy": "نسخ",
+                        "excel": "تصدير إلى إكسل",
+                        "print": "طباعة"
+                    }
+                },
+                dom: '<"d-flex justify-content-between align-items-center mb-3"Bf>rt<"d-flex justify-content-between align-items-center mt-3"ip>',
+                buttons: [
+                    {
+                        extend: 'excelHtml5',
+                        className: 'btn btn-success btn-sm px-3 shadow-sm',
+                        text: '<i class="fas fa-file-excel me-1"></i> تصدير إلى إكسل',
+                        title: 'تقرير مبيعات الأسواق حسب الاتفاقية',
+                        footer: true,
+                        exportOptions: {
+                            columns: ':visible',
+                            format: {
+                                footer: function (data, row, column, node) {
+                                    // Remove formatting (commas) for Excel numbers
+                                    return data.replace(/[^\d.-]/g, '');
+                                }
+                            }
+                        }
+                    },
+                    {
+                        extend: 'print',
+                        className: 'btn btn-info btn-sm px-3 text-white shadow-sm',
+                        text: '<i class="fas fa-print me-1"></i> طباعة',
+                        title: 'تقرير مبيعات الأسواق حسب الاتفاقية',
+                        footer: true,
+                        customize: function (win) {
+                            $(win.document.body).css('direction', 'rtl');
+                            $(win.document.body).find('table').addClass('compact').css('font-size', 'inherit');
+                        }
+                    }
+                ],
+                columns: [
+                    { data: 'ITEM_CODE' },
+                    { data: 'ITEMSHORTNAME' },
+                    { data: 'GROUP1_DESC' },
+                    { data: 'GROUP2_DESC' },
+                    { data: 'GROUP3_DESC' },
+                    { data: 'BRANCH_DESC' },
+                    { data: 'BRANCHNO' },
+                    { data: 'TOTAL_QTY', render: $.fn.dataTable.render.number(',', '.', 2), className: 'text-center fw-bold' },
+                    { data: 'TOTAL_PRICE', render: $.fn.dataTable.render.number(',', '.', 3), className: 'text-center fw-bold' }
+                ],
+                footerCallback: function (row, data, start, end, display) {
+                    var api = this.api();
+                    
+                    var intVal = function (i) {
+                        return typeof i === 'string' ? i.replace(/[\$,]/g, '') * 1 : typeof i === 'number' ? i : 0;
+                    };
+
+                    // Total over all filtered pages
+                    var totalQty = api.column(7, { search: 'applied' }).data().reduce(function (a, b) {
+                        return intVal(a) + intVal(b);
+                    }, 0);
+
+                    var totalPrice = api.column(8, { search: 'applied' }).data().reduce(function (a, b) {
+                        return intVal(a) + intVal(b);
+                    }, 0);
+
+                    // Update footer
+                    $(api.column(7).footer()).html(totalQty.toLocaleString(undefined, { minimumFractionDigits: 2 }));
+                    $(api.column(8).footer()).html(totalPrice.toLocaleString(undefined, { minimumFractionDigits: 3 }));
+                }
+            });
+
+            $('#searchForm').on('submit', function(e) {
+                e.preventDefault();
+                var agrmntNo = $('#agrmntNo').val();
+                
+                showLoader();
+                
+                $.ajax({
+                    url: '@Url.Action("GetSalesData", "CompanyAgreementSales")',
+                    type: 'POST',
+                    data: { agrmntNo: agrmntNo },
+                    success: function(response) {
+                        if (response.success) {
+                            table.clear().rows.add(response.data).draw();
+                            $('#resultsRow').fadeIn();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'خطأ',
+                                text: response.message,
+                                confirmButtonText: 'موافق'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'خطأ',
+                            text: 'حدث خطأ أثناء جلب البيانات من الخادم',
+                            confirmButtonText: 'موافق'
+                        });
+                    },
+                    complete: function() {
+                        hideLoader();
+                    }
+                });
+            });
+        });
+    </script>
+}

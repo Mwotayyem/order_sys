@@ -149,7 +149,7 @@ namespace MCE_Electronic_Orders.Controllers
                 dashboard.ActiveOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "نشط");
                 dashboard.EndedOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "منتهي");
 
-                dashboard.TotalReturn = aggregatedOffers.Sum(x => x.ReturnValue); // Global Total Return
+                dashboard.TotalReturn = rawItems.Sum(x => x.ReturnValue); // المجموع الكلي الخام مباشرة من البروسيجر لضمان المطابقة
 
                 // Market Groups (For Market View Table Grouping)
                 dashboard.MarketGroups = aggregatedOffers
@@ -162,30 +162,29 @@ namespace MCE_Electronic_Orders.Controllers
                     .OrderBy(m => m.MarketName)
                     .ToList();
 
-                // Market Summaries (Bottom Table)
-                dashboard.MarketSummaries = aggregatedOffers
+                // Market Summaries (Bottom Table) - الحساب من البيانات الخام مباشرة
+                dashboard.MarketSummaries = rawItems
                     .GroupBy(x => x.MarketName)
                     .Select(g => new MarketSummary
                     {
                         MarketName = g.Key,
-                        OfferCount = g.Count(),
+                        OfferCount = g.Select(x => x.OfferId).Distinct().Count(),
                         TotalReturn = g.Sum(x => x.ReturnValue)
                     }).ToList();
 
-                // Company Summaries
-                dashboard.CompanySummaries = aggregatedOffers
+                // Company Summaries - الحساب من البيانات الخام مباشرة
+                dashboard.CompanySummaries = rawItems
                     .GroupBy(x => new { x.CompanyNo, x.CompanyName })
                     .Select(g => new CompanySummary
                     {
                         CompanyNo = g.Key.CompanyNo,
                         CompanyName = g.Key.CompanyName,
-                        OfferCount = g.Count(),
+                        OfferCount = g.Select(x => x.OfferId).Distinct().Count(),
                         TotalQuantity = g.Sum(x => x.Quantity),
                         TotalCompanyShare = g.Sum(x => x.CompanyShare),
                         TotalMceShare = g.Sum(x => x.MceShare),
-                        // TotalReturn for Company View = Share + Share as requested
-                        TotalReturn = g.Sum(x => x.CompanyShare + x.MceShare), 
-                        CompanyOffers = g.OrderBy(o => o.OfferId).ToList()
+                        TotalReturn = g.Sum(x => x.ReturnValue), 
+                        CompanyOffers = aggregatedOffers.Where(o => o.CompanyNo == g.Key.CompanyNo && o.CompanyName == g.Key.CompanyName).OrderBy(o => o.OfferId).ToList()
                     })
                     .OrderBy(c => c.CompanyName)
                     .ToList();

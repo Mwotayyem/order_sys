@@ -17,12 +17,18 @@
         </thead>
         <tbody>
             @foreach(var item in Model) {
-                <tr>
+                var itemGap = Math.Abs(item.ReturnValue - (item.CompanyShare + item.MceShare));
+                <tr class="@(itemGap > 0.01m ? "table-danger" : "")">
                     <td>@item.ItemNo</td>
                     <td>@item.ItemName</td>
                     <td>@item.OfferPrice.ToString("N3")</td>
                     <td>@item.Quantity.ToString("N0")</td>
-                    <td>@item.ReturnValue.ToString("N3")</td>
+                    <td class="font-weight-bold">
+                        @item.ReturnValue.ToString("N3")
+                        @if(itemGap > 0.01m) {
+                            <i class="fas fa-exclamation-circle text-danger ml-1" title="نقص في التكاليف: @itemGap.ToString("N3")"></i>
+                        }
+                    </td>
                     <td>@item.CompanyShare.ToString("N3")</td>
                     <td>@item.MceShare.ToString("N3")</td>
                 </tr>

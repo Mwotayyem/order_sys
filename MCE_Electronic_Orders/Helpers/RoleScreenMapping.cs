@@ -93,6 +93,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "CharityCardsInquiry", "استعلامات بطاقات الخيرية" },
                 { "top_selling_items_report", "المواد الأكثر مبيعاً" },
                 { "emp_punches_report", "سجلات دوام موظفين تحضير طلبات" },
+                { "company_agreement_sales", "مبيعات الأسواق حسب الاتفاقية" },
                 { "view_cost_price ", "اظهار سعر التكلفة" },
 
                 // صلاحيات إضافية موجودة في القائمة ولم تكن ممابة

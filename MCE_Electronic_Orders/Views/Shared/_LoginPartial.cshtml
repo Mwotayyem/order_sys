@@ -768,14 +768,14 @@
                             </li>
                         }
 
-                        <!-- قائمة التقارير والاستعلامات -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("market_sales_inquiry") || User.IsInRole("Marketsales") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS") || User.IsInRole("top_selling_items_report") || User.IsInRole("emp_punches_report")))
+                        <!-- قائمة الاستعلامات -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("inquiry_materials2") || User.IsInRole("market_sales_inquiry") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
-                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    التقارير والاستعلامات
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownQueries" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    الاستعلامات
                                 </a>
-                                <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownQueries">
                                     <!-- استعلام عن المواد -->
                                     @if (User.IsInRole("inquiry_materials") || User.IsInRole("admin"))
                                     {
@@ -792,6 +792,47 @@
                                     @if (User.IsInRole("market_sales_inquiry") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="Item_Transactions" asp-action="SEARCH">استعلام مبيعات الأسواق</a>
+                                    }
+
+                                    <!-- استعلام فواتير المبيعات -->
+                                    @if (User.IsInRole("sales_invoices_inquiry") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام فواتير المبيعات</a>
+                                    }
+
+                                    <!-- بحث سجل الجرد -->
+                                    @if (User.IsInRole("inventory_search") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Stocktaking" asp-action="Search">بحث سجل الجرد</a>
+                                    }
+
+                                    <!-- استعلام عن الكوبونات -->
+                                    @if (User.IsInRole("coupons_inquiry") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Items" asp-action="CouponInfo">استعلام عن الكوبونات</a>
+                                    }
+
+                                    <!-- استعلامات بطاقات الخيرية -->
+                                    @if (User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index">استعلامات بطاقات الخيرية</a>
+                                    }
+                                </div>
+                            </li>
+                        }
+
+                        <!-- قائمة التقارير -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("company_agreement_sales") || User.IsInRole("Marketsales") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS") || User.IsInRole("top_selling_items_report") || User.IsInRole("emp_punches_report")))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownReports" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    التقارير
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownReports">
+                                    <!-- مبيعات الأسواق حسب الاتفاقية -->
+                                    @if (User.IsInRole("company_agreement_sales") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="CompanyAgreementSales" asp-action="Index">مبيعات الأسواق حسب الاتفاقية</a>
                                     }
 
                                     <!-- الكميات المصروفة حسب المادة -->
@@ -817,48 +858,25 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales">تقرير مبيعات تجميعي</a>
                                     }
-
-                                    <!-- استعلام فواتير المبيعات -->
-                                    @if (User.IsInRole("sales_invoices_inquiry") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="Meps" asp-action="Search">استعلام فواتير المبيعات</a>
-                                    }
-
-                                    <!-- بحث سجل الجرد -->
-                                    @if (User.IsInRole("inventory_search") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="Stocktaking" asp-action="Search">بحث سجل الجرد</a>
-                                    }
-
-                                    <!-- استعلام عن الكوبونات -->
-                                    @if (User.IsInRole("coupons_inquiry") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="Items" asp-action="CouponInfo">استعلام عن الكوبونات</a>
-                                    }
                                     
-                                  
-                                  
-                                    
-                                    <!-- استعلام عن مبيعات اسواق ايمن -->
+                                    <!-- تقارير مبيعات -->
                                     @if (User.IsInRole("Report_sales") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="ConnToMarket" asp-action="Index"> تقارير مبيعات  </a>
-                                    }
-                                    @if (User.IsInRole("Marketsales") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ConnToMarket">  تقارير مبيعات الاسواق </a>
-                                    }
-                                    <!-- استعلام عن مبيعات اسواق ايمن -->
-                                    @if (User.IsInRole("LATE_RECEIPTS") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="Receipts" asp-action="Index"> الوصولات المتأخرة  </a>
+                                        <a class="dropdown-item" asp-controller="ConnToMarket" asp-action="Index">تقارير مبيعات</a>
                                     }
 
-                                    @if (User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin"))
+                                    <!-- تقارير مبيعات الاسواق -->
+                                    @if (User.IsInRole("Marketsales") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index"> استعلامات بطاقات الخيرية  </a>
+                                        <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ConnToMarket">تقارير مبيعات الاسواق</a>
                                     }
-                                    
+
+                                    <!-- الوصولات المتأخرة -->
+                                    @if (User.IsInRole("LATE_RECEIPTS") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Receipts" asp-action="Index">الوصولات المتأخرة</a>
+                                    }
+
                                     <!-- المواد الأكثر مبيعاً -->
                                     @if (User.IsInRole("top_selling_items_report") || User.IsInRole("admin"))
                                     {
@@ -870,7 +888,6 @@
                                     {
                                         <a class="dropdown-item" asp-controller="EmpPunches" asp-action="Index">سجلات دوام موظفين تحضير طلبات</a>
                                     }
-
                                 </div>
                             </li>
                         }

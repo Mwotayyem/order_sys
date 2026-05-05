@@ -264,6 +264,11 @@ namespace MCE_Electronic_Orders
                     .RequireAuthorization();
 
                 endpoints.MapControllerRoute(
+                    name: "CompanyAgreementSales",
+                    pattern: "{controller=CompanyAgreementSales}/{action=Index}/{agrmntNo?}")
+                    .RequireAuthorization();
+
+                endpoints.MapControllerRoute(
                     name: "ForReports",
                     pattern: "{controller=Reports}/{action=Spend_Income_EL_Orders_Markets_RPT}/{no?}/{Checked_Markets?}")
                     .RequireAuthorization();

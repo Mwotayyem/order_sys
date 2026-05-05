@@ -1,7 +1,37 @@
 @model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
 
 <div class="row justify-content-center">
-    <div class="col-md-6" id="marketSummaryBlock">
+    <div class="col-md-7" id="marketSummaryBlock">
+        @{
+            // حساب إجمالي الفروقات لضمان التنبيه حتى في ملخص الأسواق
+            decimal totalDiscrepancy = Model.AllOffers.Sum(o => Math.Abs(o.ReturnValue - (o.CompanyShare + o.MceShare)));
+        }
+
+        @if (totalDiscrepancy > 0.01m)
+        {
+            <div class="alert alert-custom bg-white border-left-danger shadow-sm mb-4" style="border-left: 5px solid #dc3545; border-radius: 8px;">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 bg-light-danger rounded-circle mr-3">
+                        <i class="fas fa-exclamation-triangle text-danger fa-lg"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1 font-weight-bold text-danger">تنبيه: يوجد نقص في بيانات التكاليف</h6>
+                        <p class="mb-0 text-muted small">تم اكتشاف فروقات محاسبية بقيمة <strong class="text-danger">@totalDiscrepancy.ToString("N3")</strong> تؤثر على دقة توزيع الحصص. يرجى مراجعة تقرير الشركات للتفاصيل.</p>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Print Header (Visible only in PDF/Print) -->
+        <div class="d-none d-print-block mb-4 text-center border-bottom pb-3">
+            <h3 class="fw-bold">تقرير ملخص الأسواق</h3>
+            <div class="h5 mt-2">
+                <span>الفترة من: <strong id="printFromDate"></strong></span>
+                <span class="mx-3">إلى: <strong id="printToDate"></strong></span>
+            </div>
+            <div class="small text-muted mt-2">تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+
         <div class="card border-primary">
             <div class="card-header bg-primary text-white">ملخص الأسواق</div>
             <div class="card-body p-0">
@@ -18,10 +48,18 @@
                             <tr>
                                 <td>@sum.MarketName</td>
                                 <td>@sum.OfferCount</td>
-                                <td>@sum.TotalReturn.ToString("N3")</td>
+                                <td class="font-weight-bold">@sum.TotalReturn.ToString("N3")</td>
                             </tr>
                         }
                     </tbody>
+                    <tfoot class="bg-light font-weight-bold">
+                        <tr style="border-top: 2px solid #007bff;">
+                            <td colspan="2" class="text-center py-3">المجموع الكلي</td>
+                            <td class="text-primary py-3" style="font-size: 1.1rem;">
+                                @Model.MarketSummaries.Sum(x => x.TotalReturn).ToString("N3")
+                            </td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
@@ -75,8 +113,14 @@
 
 <script>
 function exportToPdf() {
+    // جلب التواريخ من الصفحة الرئيسية لوضعها في الهيدر الخاص بالطباعة
+    var fromDate = $('#FromDate').val();
+    var toDate = $('#ToDate').val();
+    
+    $('#printFromDate').text(fromDate);
+    $('#printToDate').text(toDate);
+
     // يتيح تحويل الصفحة إلى PDF بدون أي مكتبات خارجية
-    // سيعرض نافذة الطباعة الخاصة بالمتصفح، ويمكن للمستخدم اختيار "Save as PDF"
     window.print();
 }
 </script>
