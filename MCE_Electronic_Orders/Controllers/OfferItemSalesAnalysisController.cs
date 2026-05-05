@@ -149,8 +149,7 @@ namespace MCE_Electronic_Orders.Controllers
                 dashboard.ActiveOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "نشط");
                 dashboard.EndedOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "منتهي");
 
-                dashboard.TotalReturn = aggregatedOffers.Sum(x => x.ReturnValue); // Global Total Return
-
+                dashboard.TotalReturn = aggregatedOffers.Sum(x => x.CompanyShare + x.MceShare);
                 // Market Groups (For Market View Table Grouping)
                 dashboard.MarketGroups = aggregatedOffers
                     .GroupBy(x => x.MarketName)
