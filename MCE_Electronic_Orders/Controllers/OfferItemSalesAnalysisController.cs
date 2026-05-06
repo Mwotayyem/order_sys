@@ -383,112 +383,56 @@ namespace MCE_Electronic_Orders.Controllers
         // ✅ التعديل الوحيد: إضافة COMMDIV. لاسم البروسيجر
         // ============================================================
         [HttpPost]
+        [HttpPost]
         public async Task<IActionResult> ExportToExcel(
-            OfferItemSalesAnalysisSearchModel searchModel)
+    OfferItemSalesAnalysisSearchModel searchModel)
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
 
             try
             {
-                var fileName = $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.csv";
-                var bom = new byte[] { 0xEF, 0xBB, 0xBF };
+                var rawItems = await FetchDataFromSp(searchModel);
 
-                Response.ContentType = "text/csv; charset=utf-8";
-                Response.Headers["Content-Disposition"] = $"attachment; filename=\"{fileName}\"";
-                Response.Headers["Cache-Control"] = "no-cache";
+                if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
+                    rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
+
+                if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
+                    rawItems = rawItems.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
+
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("السوق,رقم العرض,وصف العرض,رقم المادة,اسم المادة,السعر,الشركة,الكمية,المرتجع,حصة الشركة,حصة المؤسسة,بداية العرض,نهاية العرض");
+
+                foreach (var item in rawItems)
+                {
+                    sb.AppendLine(string.Join(",", new[]
+                    {
+                CsvEscape(item.MarketName),
+                CsvEscape(item.OfferId.ToString()),
+                CsvEscape(item.OfferDesc),
+                CsvEscape(item.ItemNo),
+                CsvEscape(item.ItemName),
+                CsvEscape(item.OfferPrice.ToString("F2")),
+                CsvEscape(item.CompanyName),
+                CsvEscape(item.Quantity.ToString("F2")),
+                CsvEscape(item.ReturnValue.ToString("F2")),
+                CsvEscape(item.CompanyShare.ToString("F2")),
+                CsvEscape(item.MceShare.ToString("F2")),
+                CsvEscape(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-"),
+                CsvEscape(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
+            }));
+                }
+
+                var bom = new byte[] { 0xEF, 0xBB, 0xBF };
+                var csvBytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+                var result = new byte[bom.Length + csvBytes.Length];
+                bom.CopyTo(result, 0);
+                csvBytes.CopyTo(result, bom.Length);
+
                 Response.Cookies.Append("OfferItemSalesDownloadToken", "done",
                     new Microsoft.AspNetCore.Http.CookieOptions { HttpOnly = false, Path = "/" });
 
-                await Response.Body.WriteAsync(bom, 0, bom.Length);
-
-                using (var writer = new System.IO.StreamWriter(
-                    Response.Body,
-                    new System.Text.UTF8Encoding(false),
-                    bufferSize: 65536,
-                    leaveOpen: true))
-                {
-                    await writer.WriteLineAsync(
-                        "السوق,رقم العرض,وصف العرض,رقم المادة,اسم المادة,السعر,الشركة," +
-                        "الكمية,المرتجع,حصة الشركة,حصة المؤسسة,بداية العرض,نهاية العرض");
-
-                    using (var connection = new OracleConnection(_connectionString))
-                    {
-                        await connection.OpenAsync();
-
-                        // ✅ التعديل هنا: COMMDIV.GET_OFFER_SALES_ANALYSIS
-                        using (var command = new OracleCommand(
-                            "COMMDIV.GET_OFFER_SALES_ANALYSIS", connection))
-                        {
-                            command.CommandType = CommandType.StoredProcedure;
-                            command.BindByName = true;
-                            command.CommandTimeout = 300;
-
-                            command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value =
-                                searchModel.Year;
-
-                            string branchList = null;
-                            if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
-                                branchList = string.Join(",", searchModel.BranchNos);
-                            else if (searchModel.BranchNo.HasValue)
-                                branchList = searchModel.BranchNo.Value.ToString();
-
-                            command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value =
-                                (object)branchList ?? DBNull.Value;
-                            command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value =
-                                searchModel.FromDate;
-                            command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value =
-                                searchModel.ToDate;
-                            command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value =
-                                (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0)
-                                ? searchModel.OfferId.Value
-                                : (object)DBNull.Value;
-                            command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction =
-                                ParameterDirection.Output;
-
-                            using (var reader = await command.ExecuteReaderAsync())
-                            {
-                                if (reader is OracleDataReader oraReader)
-                                    oraReader.FetchSize = 1024 * 32;
-
-                                var errs = new System.Text.StringBuilder();
-                                while (await reader.ReadAsync())
-                                {
-                                    errs.Clear();
-                                    int companyNo = SafeGetInt(reader, "CompanyNo", errs);
-
-                                    if (searchModel.CompanyId.HasValue &&
-                                        searchModel.CompanyId.Value > 0 &&
-                                        companyNo != searchModel.CompanyId.Value) continue;
-
-                                    if (searchModel.CompanyNos != null &&
-                                        searchModel.CompanyNos.Any() &&
-                                        !searchModel.CompanyNos.Contains(companyNo)) continue;
-
-                                    var line = string.Join(",", new[]
-                                    {
-                                        CsvEscape(SafeGetString(reader, "MarketName", errs)),
-                                        CsvEscape(SafeGetInt(reader, "OfferId", errs).ToString()),
-                                        CsvEscape(SafeGetString(reader, "OfferDesc", errs)),
-                                        CsvEscape(SafeGetString(reader, "ItemNo", errs)),
-                                        CsvEscape(SafeGetString(reader, "ItemName", errs)),
-                                        CsvEscape(SafeGetDecimal(reader, "OfferPrice", errs).ToString("F2")),
-                                        CsvEscape(SafeGetString(reader, "CompanyName", errs)),
-                                        CsvEscape(SafeGetDecimal(reader, "Quantity", errs).ToString("F2")),
-                                        CsvEscape(SafeGetDecimal(reader, "ReturnValue", errs).ToString("F2")),
-                                        CsvEscape(SafeGetDecimal(reader, "CompanyShare", errs).ToString("F2")),
-                                        CsvEscape(SafeGetDecimal(reader, "MceShare", errs).ToString("F2")),
-                                        CsvEscape(SafeGetDate(reader, "OfferStartDate", errs)?.ToString("dd/MM/yyyy") ?? "-"),
-                                        CsvEscape(SafeGetDate(reader, "OfferEndDate", errs)?.ToString("dd/MM/yyyy") ?? "-")
-                                    });
-
-                                    await writer.WriteLineAsync(line);
-                                }
-                            }
-                        }
-                    }
-                    await writer.FlushAsync();
-                }
-                return new EmptyResult();
+                var fileName = $"OfferItemSalesAnalysis_{DateTime.Now:yyyyMMdd}.csv";
+                return File(result, "text/csv; charset=utf-8", fileName);
             }
             catch (Exception ex)
             {
