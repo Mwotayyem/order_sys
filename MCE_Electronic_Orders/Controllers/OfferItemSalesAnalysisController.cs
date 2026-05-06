@@ -501,16 +501,17 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                // استخدم GetOrdinal + IsDBNull أولاً — الأكثر أماناً مع Oracle
                 int ordinal = reader.GetOrdinal(colName);
                 if (reader.IsDBNull(ordinal)) return 0;
 
                 var val = reader.GetValue(ordinal);
 
+                // ✅ سطر مؤقت للتشخيص — احذفه بعد الحل
+                _logger.LogWarning("COL:{C} TYPE:{T} VAL:{V}", colName, val?.GetType()?.FullName, val);
+
                 if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
                 {
                     if (oraDecimal.IsNull) return 0;
-                    // تحويل آمن عبر string لتجنب overflow
                     return decimal.Parse(oraDecimal.ToString(),
                         System.Globalization.CultureInfo.InvariantCulture);
                 }
