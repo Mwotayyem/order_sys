@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -483,24 +483,28 @@ namespace MCE_Electronic_Orders.Controllers
         // Safe Helpers
         // ============================================================
         private int SafeGetInt(System.Data.Common.DbDataReader reader,
-            string colName, System.Text.StringBuilder errs)
+     string colName, System.Text.StringBuilder errs)
         {
             try
             {
                 var val = reader[colName];
                 if (val == null || val == DBNull.Value) return 0;
+                if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
+                    return oraDecimal.IsNull ? 0 : (int)oraDecimal.Value;
                 return Convert.ToInt32(val);
             }
             catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }
         }
 
         private decimal SafeGetDecimal(System.Data.Common.DbDataReader reader,
-            string colName, System.Text.StringBuilder errs)
+    string colName, System.Text.StringBuilder errs)
         {
             try
             {
                 var val = reader[colName];
                 if (val == null || val == DBNull.Value) return 0;
+                if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
+                    return oraDecimal.IsNull ? 0 : oraDecimal.Value;
                 return Convert.ToDecimal(val);
             }
             catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }

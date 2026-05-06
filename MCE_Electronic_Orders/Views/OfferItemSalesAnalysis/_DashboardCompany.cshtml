@@ -1,318 +1,318 @@
-﻿@model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
+    @model MCE_Electronic_Orders.Models.OfferSalesDashboardViewModel
 
-<div class="card mb-4 shadow-sm" id="companySummaryBlock">
+    <div class="card mb-4 shadow-sm" id="companySummaryBlock">
 
-    <!-- Print Header -->
-    <div class="d-none d-print-block mb-4 text-center border-bottom pb-3 mt-3">
-        <h3 class="fw-bold">تقرير ملخص مبيعات الشركات</h3>
-        <div class="h5 mt-2">
-            <span>الفترة من: <strong id="printCompFromDate"></strong></span>
-            <span class="mx-3">إلى: <strong id="printCompToDate"></strong></span>
+        <!-- Print Header -->
+        <div class="d-none d-print-block mb-4 text-center border-bottom pb-3 mt-3">
+            <h3 class="fw-bold">تقرير ملخص مبيعات الشركات</h3>
+            <div class="h5 mt-2">
+                <span>الفترة من: <strong id="printCompFromDate"></strong></span>
+                <span class="mx-3">إلى: <strong id="printCompToDate"></strong></span>
+            </div>
+            <div class="small text-muted mt-2">تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
         </div>
-        <div class="small text-muted mt-2">تاريخ الطباعة: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
-    </div>
 
-    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">تقرير الشركات</h5>
-        <div class="d-print-none">
-            <button class="btn btn-sm btn-secondary ml-2" id="btnCollapseAll">
-                <i class="fas fa-compress-alt"></i> طي الكل
-            </button>
-            <button class="btn btn-sm btn-info ml-2" id="btnExpandAll">
-                <i class="fas fa-expand-alt"></i> توسيع الكل
-            </button>
-            <button class="btn btn-sm btn-danger" onclick="exportCompanyToPdf()">
-                <i class="far fa-file-pdf"></i> حفظ بصيغة PDF
-            </button>
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">تقرير الشركات</h5>
+            <div class="d-print-none">
+                <button class="btn btn-sm btn-secondary ml-2" id="btnCollapseAll">
+                    <i class="fas fa-compress-alt"></i> طي الكل
+                </button>
+                <button class="btn btn-sm btn-info ml-2" id="btnExpandAll">
+                    <i class="fas fa-expand-alt"></i> توسيع الكل
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="exportCompanyToPdf()">
+                    <i class="far fa-file-pdf"></i> حفظ بصيغة PDF
+                </button>
+            </div>
         </div>
-    </div>
 
-    <div class="card-body p-0">
-        @{
-            // ✅ حساب صحيح للفروقات
-            decimal totalDiscrepancy = Model.CompanySummaries
-            .Sum(c => Math.Abs(c.TotalReturn - (c.TotalCompanyShare + c.TotalMceShare)));
-        }
+        <div class="card-body p-0">
+            @{
+                // ✅ حساب صحيح للفروقات
+                decimal totalDiscrepancy = Model.CompanySummaries
+                .Sum(c => Math.Abs(c.TotalReturn - (c.TotalCompanyShare + c.TotalMceShare)));
+            }
 
-        @if (totalDiscrepancy > 0.01m)
-        {
-            <div class="alert bg-white shadow-sm mx-4 mt-3 mb-0"
-                 style="border-left: 5px solid #dc3545; border-radius: 8px;">
-                <div class="d-flex align-items-center">
-                    <i class="fas fa-exclamation-triangle text-danger fa-lg ml-3"></i>
-                    <div>
-                        <h6 class="mb-1 font-weight-bold text-danger">تنبيه: يوجد فروقات في بيانات التكاليف</h6>
-                        <p class="mb-0 text-muted small">
-                            مبالغ غير موزعة بقيمة
-                            <strong class="text-danger">@totalDiscrepancy.ToString("N3")</strong>
-                            — يرجى مراجعة الشركات المظللة بالأحمر
-                        </p>
+            @if (totalDiscrepancy > 0.01m)
+            {
+                <div class="alert bg-white shadow-sm mx-4 mt-3 mb-0"
+                     style="border-left: 5px solid #dc3545; border-radius: 8px;">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle text-danger fa-lg ml-3"></i>
+                        <div>
+                            <h6 class="mb-1 font-weight-bold text-danger">تنبيه: يوجد فروقات في بيانات التكاليف</h6>
+                            <p class="mb-0 text-muted small">
+                                مبالغ غير موزعة بقيمة
+                                <strong class="text-danger">@totalDiscrepancy.ToString("N3")</strong>
+                                — يرجى مراجعة الشركات المظللة بالأحمر
+                            </p>
+                        </div>
                     </div>
                 </div>
-            </div>
-        }
+            }
 
-        <div class="p-3">
-            @foreach (var item in Model.CompanySummaries)
-            {
-                var compGap = Math.Abs(item.TotalReturn - (item.TotalCompanyShare + item.TotalMceShare));
-                var hasGap = compGap > 0.01m;
+            <div class="p-3">
+                @foreach (var item in Model.CompanySummaries)
+                {
+                    var compGap = Math.Abs(item.TotalReturn - (item.TotalCompanyShare + item.TotalMceShare));
+                    var hasGap = compGap > 0.01m;
 
-                <!-- ===== بطاقة كل شركة ===== -->
-                <div class="company-card mb-3 border rounded @(hasGap ? "border-danger" : "border-secondary")">
+                    <!-- ===== بطاقة كل شركة ===== -->
+                    <div class="company-card mb-3 border rounded @(hasGap ? "border-danger" : "border-secondary")">
 
-                    <!-- Header الشركة - قابل للطي -->
-                    <div class="company-header d-flex justify-content-between align-items-center p-3
-                                    @(hasGap ? "bg-danger" : "bg-secondary") text-white rounded-top"
-                         style="cursor:pointer;"
-                         data-toggle="collapse"
-                         data-target="#comp_@item.CompanyNo">
+                        <!-- Header الشركة - قابل للطي -->
+                        <div class="company-header d-flex justify-content-between align-items-center p-3
+                                        @(hasGap ? "bg-danger" : "bg-secondary") text-white rounded-top"
+                             style="cursor:pointer;"
+                             data-toggle="collapse"
+                             data-target="#comp_@item.CompanyNo">
 
-                        <div class="d-flex align-items-center">
-                            <span class="badge badge-light text-dark ml-2">@item.CompanyNo</span>
-                            <strong>@item.CompanyName</strong>
-                            <span class="badge badge-warning mr-3">@item.OfferCount عروض</span>
-                        </div>
-
-                        <div class="d-flex align-items-center">
-                            <!-- ملخص سريع في الهيدر -->
-                            <div class="text-center ml-4" style="min-width:130px;">
-                                <div class="small opacity-75">إجمالي المرتجعات</div>
-                                <div class="font-weight-bold" style="color:black;">
-                                    @item.TotalReturn.ToString("N3")
-                                </div>
+                            <div class="d-flex align-items-center">
+                                <span class="badge badge-light text-dark ml-2">@item.CompanyNo</span>
+                                <strong>@item.CompanyName</strong>
+                                <span class="badge badge-warning mr-3">@item.OfferCount عروض</span>
                             </div>
 
-                            <div class="text-center ml-4" style="min-width:130px;">
-                                <div class="small opacity-75">حصة الشركة</div>
-                                <div class="font-weight-bold" style="color:black;">
-                                    @item.TotalCompanyShare.ToString("N3")
-                                </div>
-                            </div>
-
-                            <div class="text-center ml-4" style="min-width:130px;">
-                                <div class="small opacity-75">حصة المؤسسة</div>
-                                <div class="font-weight-bold" style="color:black;">
-                                    @item.TotalMceShare.ToString("N3")
-                                </div>
-                            </div>
-
-                            @if (hasGap)
-                            {
+                            <div class="d-flex align-items-center">
+                                <!-- ملخص سريع في الهيدر -->
                                 <div class="text-center ml-4" style="min-width:130px;">
-                                    <div class="small">فرق غير موزع</div>
+                                    <div class="small opacity-75">إجمالي المرتجعات</div>
                                     <div class="font-weight-bold" style="color:black;">
-                                        @compGap.ToString("N3")
+                                        @item.TotalReturn.ToString("N3")
                                     </div>
                                 </div>
-                            }
 
-                            <i class="fas fa-chevron-down mr-3 toggle-icon"></i>
+                                <div class="text-center ml-4" style="min-width:130px;">
+                                    <div class="small opacity-75">حصة الشركة</div>
+                                    <div class="font-weight-bold" style="color:black;">
+                                        @item.TotalCompanyShare.ToString("N3")
+                                    </div>
+                                </div>
+
+                                <div class="text-center ml-4" style="min-width:130px;">
+                                    <div class="small opacity-75">حصة المؤسسة</div>
+                                    <div class="font-weight-bold" style="color:black;">
+                                        @item.TotalMceShare.ToString("N3")
+                                    </div>
+                                </div>
+
+                                @if (hasGap)
+                                {
+                                    <div class="text-center ml-4" style="min-width:130px;">
+                                        <div class="small">فرق غير موزع</div>
+                                        <div class="font-weight-bold" style="color:black;">
+                                            @compGap.ToString("N3")
+                                        </div>
+                                    </div>
+                                }
+
+                                <i class="fas fa-chevron-down mr-3 toggle-icon"></i>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- تفاصيل العروض - قابلة للطي -->
-                    <div id="comp_@item.CompanyNo" class="collapse show">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-bordered mb-0 text-center">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th>رقم العرض</th>
-                                        <th>وصف العرض</th>
-                                        <th>فترة العرض</th>
-                                        <th>الحالة</th>
-                                        <th>إجمالي المرتجع</th>
-                                        <th class="text-success">حصة المؤسسة</th>
-                                        <th class="text-primary">حصة الشركة</th>
-                                        <th>الفرق</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var offer in item.CompanyOffers)
-                                    {
-                                        var rowGap = Math.Abs(offer.ReturnValue - (offer.CompanyShare + offer.MceShare));
-                                        <tr class="@(rowGap > 0.01m ? "table-warning" : "")">
-                                            <td><strong>@offer.OfferId</strong></td>
-                                            <td class="text-right">@offer.OfferDesc</td>
-                                            <td class="text-nowrap">
-                                                @(offer.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-")
-                                                <br />
-                                                @(offer.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
-                                            </td>
+                        <!-- تفاصيل العروض - قابلة للطي -->
+                        <div id="comp_@item.CompanyNo" class="collapse show">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered mb-0 text-center">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th>رقم العرض</th>
+                                            <th>وصف العرض</th>
+                                            <th>فترة العرض</th>
+                                            <th>الحالة</th>
+                                            <th>إجمالي المرتجع</th>
+                                            <th class="text-success">حصة المؤسسة</th>
+                                            <th class="text-primary">حصة الشركة</th>
+                                            <th>الفرق</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var offer in item.CompanyOffers)
+                                        {
+                                            var rowGap = Math.Abs(offer.ReturnValue - (offer.CompanyShare + offer.MceShare));
+                                            <tr class="@(rowGap > 0.01m ? "table-warning" : "")">
+                                                <td><strong>@offer.OfferId</strong></td>
+                                                <td class="text-right">@offer.OfferDesc</td>
+                                                <td class="text-nowrap">
+                                                    @(offer.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-")
+                                                    <br />
+                                                    @(offer.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
+                                                </td>
+                                                <td>
+                                                    @if (offer.OfferStatus == "نشط")
+                                                    {
+                                                        <span class="badge badge-success" style="color:black;">نشط</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge badge-danger" style="color:black;">منتهي</span>
+                                                    }
+                                                </td>
+                                                <td class="font-weight-bold text-primary">
+                                                    @offer.ReturnValue.ToString("N4")
+                                                </td>
+                                                <td class="text-success font-weight-bold">
+                                                    @offer.MceShare.ToString("N4")
+                                                </td>
+                                                <td class="text-primary font-weight-bold">
+                                                    @offer.CompanyShare.ToString("N4")
+                                                </td>
+                                                <td>
+                                                    @if (rowGap > 0.01m)
+                                                    {
+                                                        <span class="text-danger font-weight-bold">
+                                                            @rowGap.ToString("N4")
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-success">✓</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot class="bg-secondary text-white font-weight-bold">
+                                        <tr>
+                                            <td colspan="4" class="text-center">مجموع @item.CompanyName</td>
+                                            <td>@item.TotalReturn.ToString("N4")</td>
+                                            <td>@item.TotalMceShare.ToString("N4")</td>
+                                            <td>@item.TotalCompanyShare.ToString("N4")</td>
                                             <td>
-                                                @if (offer.OfferStatus == "نشط")
+                                                @if (compGap > 0.01m)
                                                 {
-                                                    <span class="badge badge-success" style="color:black;">نشط</span>
+                                                    <span class="text-warning">@compGap.ToString("N4")</span>
                                                 }
                                                 else
                                                 {
-                                                    <span class="badge badge-danger" style="color:black;">منتهي</span>
-                                                }
-                                            </td>
-                                            <td class="font-weight-bold text-primary">
-                                                @offer.ReturnValue.ToString("N4")
-                                            </td>
-                                            <td class="text-success font-weight-bold">
-                                                @offer.MceShare.ToString("N4")
-                                            </td>
-                                            <td class="text-primary font-weight-bold">
-                                                @offer.CompanyShare.ToString("N4")
-                                            </td>
-                                            <td>
-                                                @if (rowGap > 0.01m)
-                                                {
-                                                    <span class="text-danger font-weight-bold">
-                                                        @rowGap.ToString("N4")
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-success">✓</span>
+                                                    <span>✓</span>
                                                 }
                                             </td>
                                         </tr>
-                                    }
-                                </tbody>
-                                <tfoot class="bg-secondary text-white font-weight-bold">
-                                    <tr>
-                                        <td colspan="4" class="text-center">مجموع @item.CompanyName</td>
-                                        <td>@item.TotalReturn.ToString("N4")</td>
-                                        <td>@item.TotalMceShare.ToString("N4")</td>
-                                        <td>@item.TotalCompanyShare.ToString("N4")</td>
-                                        <td>
-                                            @if (compGap > 0.01m)
-                                            {
-                                                <span class="text-warning">@compGap.ToString("N4")</span>
-                                            }
-                                            else
-                                            {
-                                                <span>✓</span>
-                                            }
-                                        </td>
-                                    </tr>
-                                </tfoot>
-                            </table>
+                                    </tfoot>
+                                </table>
+                            </div>
                         </div>
                     </div>
-                </div>
-            }
-        </div>
+                }
+            </div>
 
-        <!-- ===== المجموع الكلي ===== -->
-        <div class="mx-3 mb-3">
-            <div class="card border-dark">
-                <div class="card-header bg-dark text-white text-center font-weight-bold">
-                    المجموع الكلي لجميع الشركات
-                </div>
-                <div class="card-body p-0">
-                    <table class="table table-bordered mb-0 text-center">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>عدد الشركات</th>
-                                <th>عدد العروض</th>
-                                <th>إجمالي المرتجعات</th>
-                                <th class="text-success">إجمالي حصة المؤسسة</th>
-                                <th class="text-primary">إجمالي حصة الشركات</th>
-                                <th>الفروقات</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>@Model.CompanySummaries.Count</strong></td>
-                                <td><strong>@Model.CompanySummaries.Sum(x => x.OfferCount)</strong></td>
-                                <td class="font-weight-bold text-dark" style="font-size:1.1rem;">
-                                    @Model.TotalReturn.ToString("N4")
-                                </td>
-                                <td class="font-weight-bold text-success" style="font-size:1.1rem;">
-                                    @Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N4")
-                                </td>
-                                <td class="font-weight-bold text-primary" style="font-size:1.1rem;">
-                                    @Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N4")
-                                </td>
-                                <td class="@(totalDiscrepancy > 0.01m ? "text-danger font-weight-bold" : "text-success")">
-                                    @(totalDiscrepancy > 0.01m ? totalDiscrepancy.ToString("N4") : "✓ لا توجد فروقات")
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+            <!-- ===== المجموع الكلي ===== -->
+            <div class="mx-3 mb-3">
+                <div class="card border-dark">
+                    <div class="card-header bg-dark text-white text-center font-weight-bold">
+                        المجموع الكلي لجميع الشركات
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-bordered mb-0 text-center">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>عدد الشركات</th>
+                                    <th>عدد العروض</th>
+                                    <th>إجمالي المرتجعات</th>
+                                    <th class="text-success">إجمالي حصة المؤسسة</th>
+                                    <th class="text-primary">إجمالي حصة الشركات</th>
+                                    <th>الفروقات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>@Model.CompanySummaries.Count</strong></td>
+                                    <td><strong>@Model.CompanySummaries.Sum(x => x.OfferCount)</strong></td>
+                                    <td class="font-weight-bold text-dark" style="font-size:1.1rem;">
+                                        @Model.TotalReturn.ToString("N4")
+                                    </td>
+                                    <td class="font-weight-bold text-success" style="font-size:1.1rem;">
+                                        @Model.CompanySummaries.Sum(x => x.TotalMceShare).ToString("N4")
+                                    </td>
+                                    <td class="font-weight-bold text-primary" style="font-size:1.1rem;">
+                                        @Model.CompanySummaries.Sum(x => x.TotalCompanyShare).ToString("N4")
+                                    </td>
+                                    <td class="@(totalDiscrepancy > 0.01m ? "text-danger font-weight-bold" : "text-success")">
+                                        @(totalDiscrepancy > 0.01m ? totalDiscrepancy.ToString("N4") : "✓ لا توجد فروقات")
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
+
         </div>
-
     </div>
-</div>
 
-<style>
-    .company-header .toggle-icon {
-        transition: transform 0.3s;
-    }
-
-    .company-header[aria-expanded="false"] .toggle-icon {
-        transform: rotate(-90deg);
-    }
-
-    @@media print {
-        body * {
-            visibility: hidden;
+    <style>
+        .company-header .toggle-icon {
+            transition: transform 0.3s;
         }
 
-        #companySummaryBlock, #companySummaryBlock * {
-            visibility: visible;
+        .company-header[aria-expanded="false"] .toggle-icon {
+            transform: rotate(-90deg);
         }
 
-        #companySummaryBlock {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-        }
-
-        .d-print-none {
-            display: none !important;
-        }
-
-        .collapse {
-            display: block !important;
-        }
-
-        @@page {
-            margin: 1cm;
-        }
-    }
-</style>
-
-<script>
-    $(document).ready(function () {
-
-        // Collapse/Expand على كل بطاقة
-        $('[data-toggle="collapse"]').on('click', function () {
-            var icon = $(this).find('.toggle-icon');
-            var target = $($(this).data('target'));
-            if (target.hasClass('show')) {
-                icon.css('transform', 'rotate(-90deg)');
-            } else {
-                icon.css('transform', 'rotate(0deg)');
+        @@media print {
+            body * {
+                visibility: hidden;
             }
+
+            #companySummaryBlock, #companySummaryBlock * {
+                visibility: visible;
+            }
+
+            #companySummaryBlock {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+
+            .d-print-none {
+                display: none !important;
+            }
+
+            .collapse {
+                display: block !important;
+            }
+
+            @@page {
+                margin: 1cm;
+            }
+        }
+    </style>
+
+    <script>
+        $(document).ready(function () {
+
+            // Collapse/Expand على كل بطاقة
+            $('[data-toggle="collapse"]').on('click', function () {
+                var icon = $(this).find('.toggle-icon');
+                var target = $($(this).data('target'));
+                if (target.hasClass('show')) {
+                    icon.css('transform', 'rotate(-90deg)');
+                } else {
+                    icon.css('transform', 'rotate(0deg)');
+                }
+            });
+
+            // طي الكل
+            $('#btnCollapseAll').on('click', function () {
+                $('.company-card .collapse').collapse('hide');
+                $('.toggle-icon').css('transform', 'rotate(-90deg)');
+            });
+
+            // توسيع الكل
+            $('#btnExpandAll').on('click', function () {
+                $('.company-card .collapse').collapse('show');
+                $('.toggle-icon').css('transform', 'rotate(0deg)');
+            });
         });
 
-        // طي الكل
-        $('#btnCollapseAll').on('click', function () {
-            $('.company-card .collapse').collapse('hide');
-            $('.toggle-icon').css('transform', 'rotate(-90deg)');
-        });
-
-        // توسيع الكل
-        $('#btnExpandAll').on('click', function () {
+        function exportCompanyToPdf() {
+            $('#printCompFromDate').text($('#FromDate').val());
+            $('#printCompToDate').text($('#ToDate').val());
+            // توسيع الكل قبل الطباعة
             $('.company-card .collapse').collapse('show');
-            $('.toggle-icon').css('transform', 'rotate(0deg)');
-        });
-    });
-
-    function exportCompanyToPdf() {
-        $('#printCompFromDate').text($('#FromDate').val());
-        $('#printCompToDate').text($('#ToDate').val());
-        // توسيع الكل قبل الطباعة
-        $('.company-card .collapse').collapse('show');
-        setTimeout(function() { window.print(); }, 500);
-    }
-</script>
+            setTimeout(function() { window.print(); }, 500);
+        }
+    </script>
