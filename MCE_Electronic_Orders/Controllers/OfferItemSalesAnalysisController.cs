@@ -497,15 +497,31 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         private decimal SafeGetDecimal(System.Data.Common.DbDataReader reader,
-    string colName, System.Text.StringBuilder errs)
+     string colName, System.Text.StringBuilder errs)
         {
             try
             {
-                var val = reader[colName];
-                if (val == null || val == DBNull.Value) return 0;
+                // استخدم GetOrdinal + IsDBNull أولاً — الأكثر أماناً مع Oracle
+                int ordinal = reader.GetOrdinal(colName);
+                if (reader.IsDBNull(ordinal)) return 0;
+
+                var val = reader.GetValue(ordinal);
+
                 if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
-                    return oraDecimal.IsNull ? 0 : oraDecimal.Value;
-                return Convert.ToDecimal(val);
+                {
+                    if (oraDecimal.IsNull) return 0;
+                    // تحويل آمن عبر string لتجنب overflow
+                    return decimal.Parse(oraDecimal.ToString(),
+                        System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                if (val is double d) return (decimal)d;
+                if (val is float f) return (decimal)f;
+                if (val is long l) return (decimal)l;
+                if (val is int i) return (decimal)i;
+
+                return decimal.Parse(val.ToString(),
+                    System.Globalization.CultureInfo.InvariantCulture);
             }
             catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }
         }
