@@ -1,4 +1,4 @@
-@model MCE_Electronic_Orders.Models.OfferItemSalesAnalysisSearchModel
+﻿@model MCE_Electronic_Orders.Models.OfferItemSalesAnalysisSearchModel
 @{
     ViewData["Title"] = "تحليل مبيعات أصناف العروض";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -84,7 +84,7 @@
                     <input type="number" class="form-control" asp-for="OfferId" placeholder="الكل" />
                     <input type="hidden" asp-for="CompanyId" />
                 </div>
-                 <div class="col-md-6 form-group">
+                <div class="col-md-6 form-group">
                     <label class="d-block">نوع التقرير</label>
                     <div class="form-check form-check-inline">
                         <input class="form-check-input" type="radio" asp-for="ReportType" id="typeSummary" value="1" checked>
@@ -149,7 +149,6 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/xlsx.full.min.js"></script>
     <script>
         $(document).ready(function () {
              // منع إغلاق القائمة المنسدلة عند الضغط بالداخل
@@ -239,7 +238,7 @@
             $('#btnSearch').click(function () {
                 var selectedBranches = $('.market-chk:checked').map(function() { return parseInt($(this).val()); }).get();
                 var selectedCompanies = $('.company-chk:checked').map(function() { return parseInt($(this).val()); }).get();
-                
+
                 if (selectedBranches.length === 0) {
                     alert('الرجاء اختيار فرع واحد على الأقل');
                     return;
@@ -272,73 +271,88 @@
                 });
             });
 
-            // زر التصدير من الواجهة الأمامية بدون استدعاء السيرفر
-            $('#btnExport').click(function () {
-                var tables = $('#resultsContainer table');
-                if (tables.length === 0) {
-                    alert('لا توجد بيانات للتصدير. الرجاء عرض التقرير أولاً.');
-                    return;
+            // زر التصدير - تصدير ذكي بدون AJAX لتجنب مشاكل الذاكرة
+                // زر التصدير - الحل الصحيح
+        $('#btnExport').click(function () {
+            var selectedBranches = $('.market-chk:checked').map(function() {
+                return $(this).val();
+            }).get();
+            var selectedCompanies = $('.company-chk:checked').map(function() {
+                return $(this).val();
+            }).get();
+
+            if (selectedBranches.length === 0) {
+                alert('الرجاء اختيار فرع واحد على الأقل');
+                return;
+            }
+
+            var btn = $(this);
+            var originalHtml = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التصدير...');
+
+            deleteCookie('OfferItemSalesDownloadToken');
+
+            // ✅ الحل: أبقِ الفورم في الـ DOM حتى بعد الـ submit
+            var formId = 'exportForm_' + Date.now();
+            var form = $('<form>', {
+                id: formId,
+                action: '@Url.Action("ExportToExcel", "OfferItemSalesAnalysis")',
+                method: 'POST',
+                target: '_self'   // ✅ نفس النافذة
+            }).appendTo('body');
+
+            function addInput(name, value) {
+                $('<input>').attr({ type: 'hidden', name: name, value: value }).appendTo(form);
+            }
+
+            addInput('Year', $('#Year').val());
+            addInput('FromDate', $('#FromDate').val());
+            addInput('ToDate', $('#ToDate').val());
+            addInput('OfferId', $('#OfferId').val() || '');
+            addInput('CompanyId', $('#CompanyId').val() || '');
+            addInput('ReportType', $('input[name="ReportType"]:checked').val());
+
+            selectedBranches.forEach(function(val) { addInput('BranchNos', val); });
+            selectedCompanies.forEach(function(val) { addInput('CompanyNos', val); });
+
+            form[0].submit(); // ✅ استخدم DOM submit مباشرة
+
+            // ✅ احذف الفورم بعد ثانية (بعد ما يبدأ الـ download)
+            setTimeout(function() {
+                $('#' + formId).remove();
+            }, 2000);
+
+            // فحص الكوكي
+            var pollTimer = setInterval(function() {
+                if (getCookie('OfferItemSalesDownloadToken')) {
+                    clearInterval(pollTimer);
+                    btn.prop('disabled', false).html(originalHtml);
+                    deleteCookie('OfferItemSalesDownloadToken');
                 }
+            }, 1000);
 
-                var btn = $(this);
-                var originalHtml = btn.html();
-                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> جاري التصدير...');
+            // timeout احتياطي 10 دقائق
+            setTimeout(function() {
+                clearInterval(pollTimer);
+                btn.prop('disabled', false).html(originalHtml);
+            }, 600000);
+        });
 
-                setTimeout(function() {
-                    try {
-                        if (typeof XLSX === 'undefined') {
-                            alert('مكتبة التصدير غير محملة، يرجى التحقق من اتصالك بالإنترنت.');
-                            btn.prop('disabled', false).html(originalHtml);
-                            return;
-                        }
+            // دالتان لمساعدة التعامل مع الكوكيز
+            function getCookie(name) {
+                var nameEQ = name + "=";
+                var ca = document.cookie.split(';');
+                for (var i = 0; i < ca.length; i++) {
+                    var c = ca[i];
+                    while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                    if (c.indexOf(nameEQ) == 0) return c.substring(nameEQ.length, c.length);
+                }
+                return null;
+            }
 
-                        var wb = XLSX.utils.book_new();
-                        
-                        tables.each(function(index) {
-                            var ws = XLSX.utils.table_to_sheet(this);
-                            
-                            // تعيين اتجاه الشيت ليكون من اليمين لليسار
-                            if(!ws['!views']) ws['!views'] = [];
-                            ws['!views'].push({rightToLeft: true});
-
-                            // --- كود جعل عرض الأعمدة احترافي وديناميكي (Auto-fit) ---
-                            var objectMaxLength = []; 
-                            var range = XLSX.utils.decode_range(ws['!ref']);
-                            for (var C = range.s.c; C <= range.e.c; ++C) {
-                                var max = 10; // العرض الافتراضي الأدنى
-                                for (var R = range.s.r; R <= range.e.r; ++R) {
-                                    var cell = ws[XLSX.utils.encode_cell({c: C, r: R})];
-                                    if(cell && cell.v) {
-                                        var len = cell.v.toString().length;
-                                        if (len > max) max = len;
-                                    }
-                                }
-                                objectMaxLength[C] = { wch: max + 2 }; // إضافة مسافة بسيطة لجمالية العرض
-                            }
-                            ws['!cols'] = objectMaxLength;
-                            // -------------------------------------------------------------
-
-                            var sheetName = "التقرير " + (index + 1);
-                            var prevHeading = $(this).prevAll('h4, h5, h6, h3').first();
-                            if (prevHeading.length > 0) {
-                                var text = prevHeading.text().replace(/[\\/*?:\[\]]/g, '').trim();
-                                if(text) sheetName = text.substring(0, 31);
-                            }
-                            
-                            XLSX.utils.book_append_sheet(wb, ws, sheetName);
-                        });
-
-                        var formattedDate = new Date().toISOString().slice(0,10).replace(/-/g,"");
-                        var fileName = "تحليل_مبيعات_العروض_" + formattedDate + ".xlsx";
-
-                        XLSX.writeFile(wb, fileName);
-                    } catch (e) {
-                        alert('حدث خطأ أثناء التصدير: ' + e.message);
-                    } finally {
-                        btn.prop('disabled', false).html(originalHtml);
-                    }
-                }, 100); // إعطاء واجهة المستخدم فرصة للتحديث قبل بدء التصدير
-            });
+            function deleteCookie(name) {
+                document.cookie = name + '=; Max-Age=-99999999; path=/;';
+            }
         });
     </script>
 }

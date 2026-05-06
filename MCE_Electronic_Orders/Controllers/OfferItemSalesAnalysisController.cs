@@ -6,7 +6,6 @@ using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -17,12 +16,17 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly string _connectionString;
         private readonly ILogger<OfferItemSalesAnalysisController> _logger;
 
-        public OfferItemSalesAnalysisController(IConfiguration configuration, ILogger<OfferItemSalesAnalysisController> logger)
+        public OfferItemSalesAnalysisController(
+            IConfiguration configuration,
+            ILogger<OfferItemSalesAnalysisController> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
         }
 
+        // ============================================================
+        // GET: Index
+        // ============================================================
         public async Task<IActionResult> Index()
         {
             var marketHelper = new MarketHelper(_connectionString, _logger);
@@ -40,10 +44,12 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
+        // ============================================================
+        // Private: GetCompaniesAsync
+        // ============================================================
         private async Task<List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> GetCompaniesAsync()
         {
             var companies = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
-            
             try
             {
                 using (var conn = new OracleConnection(_connectionString))
@@ -54,7 +60,7 @@ namespace MCE_Electronic_Orders.Controllers
                         FROM COMMDIV.COMPANIES 
                         WHERE COMP_STATUS = 1 
                         ORDER BY COMP_NAME", conn);
-                    
+
                     using (var reader = await cmd.ExecuteReaderAsync())
                     {
                         while (await reader.ReadAsync())
@@ -72,12 +78,15 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 _logger.LogError(ex, "Error retrieving companies");
             }
-            
             return companies;
         }
 
+        // ============================================================
+        // POST: GetReportData - الرئيسية للتقارير
+        // ============================================================
         [HttpPost]
-        public async Task<IActionResult> GetReportData([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
+        public async Task<IActionResult> GetReportData(
+            [FromBody] OfferItemSalesAnalysisSearchModel searchModel)
         {
             if (searchModel == null) return BadRequest("Invalid search parameters.");
 
@@ -85,21 +94,18 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 var rawItems = await FetchDataFromSp(searchModel);
 
+                // فلتر الشركة المفردة
                 if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
-                {
                     rawItems = rawItems.Where(x => x.CompanyNo == searchModel.CompanyId.Value).ToList();
-                }
 
-                // Apply multi-select company filter
+                // فلتر الشركات المتعددة
                 if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
-                {
                     rawItems = rawItems.Where(x => searchModel.CompanyNos.Contains(x.CompanyNo)).ToList();
-                }
 
-                // Aggregate Items into Offers
+                // تجميع المواد في عروض
                 var aggregatedOffers = rawItems
                     .GroupBy(x => new { x.OfferId, x.BranchNo })
-                    .Select(g => 
+                    .Select(g =>
                     {
                         var first = g.First();
                         var offer = new OfferItemSalesAnalysisViewModel
@@ -114,55 +120,44 @@ namespace MCE_Electronic_Orders.Controllers
                             OfferEndDate = first.OfferEndDate,
                             FirstSaleDate = g.Min(i => i.FirstSaleDate),
                             LastSaleDate = g.Max(i => i.LastSaleDate),
-                            
                             Quantity = g.Sum(i => i.Quantity),
-                            // Market View Return Value logic: (Sum(ItemQty) * (CurrPrice - OfferPrice))
-                            // This matches the SP's "ReturnValue" calculation logic which was per item.
                             ReturnValue = g.Sum(i => i.ReturnValue),
                             CompanyShare = g.Sum(i => i.CompanyShare),
                             MceShare = g.Sum(i => i.MceShare),
                         };
 
-                        // Logic for Statuses
-                        // 1. Offer Status (Time Based)
-                        if (offer.OfferEndDate.HasValue && offer.OfferEndDate.Value.Date >= DateTime.Now.Date)
-                            offer.OfferStatus = "نشط";
-                        else
-                            offer.OfferStatus = "منتهي";
+                        offer.OfferStatus = (offer.OfferEndDate.HasValue &&
+                            offer.OfferEndDate.Value.Date >= DateTime.Now.Date)
+                            ? "نشط" : "منتهي";
 
-                        // 2. Sales Status (Transaction Based)
-                        if (offer.OfferEndDate.HasValue && offer.LastSaleDate.HasValue && offer.LastSaleDate.Value.Date > offer.OfferEndDate.Value.Date)
-                            offer.SalesStatus = "بيع بعد انتهاء العرض";
-                        else
-                            offer.SalesStatus = "طبيعي";
+                        offer.SalesStatus = (offer.OfferEndDate.HasValue &&
+                            offer.LastSaleDate.HasValue &&
+                            offer.LastSaleDate.Value.Date > offer.OfferEndDate.Value.Date)
+                            ? "بيع بعد انتهاء العرض" : "طبيعي";
 
                         return offer;
                     })
                     .ToList();
 
+                var dashboard = new OfferSalesDashboardViewModel
+                {
+                    AllOffers = aggregatedOffers,
+                    TotalOffers = aggregatedOffers.Count,
+                    ActiveOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "نشط"),
+                    EndedOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "منتهي"),
+                    TotalReturn = rawItems.Sum(x => x.ReturnValue)
+                };
 
-                var dashboard = new OfferSalesDashboardViewModel();
-                dashboard.AllOffers = aggregatedOffers;
-
-                // Stats
-                dashboard.TotalOffers = aggregatedOffers.Count;
-                dashboard.ActiveOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "نشط");
-                dashboard.EndedOffersCount = aggregatedOffers.Count(x => x.OfferStatus == "منتهي");
-
-                dashboard.TotalReturn = rawItems.Sum(x => x.ReturnValue); // المجموع الكلي الخام مباشرة من البروسيجر لضمان المطابقة
-
-                // Market Groups (For Market View Table Grouping)
                 dashboard.MarketGroups = aggregatedOffers
                     .GroupBy(x => x.MarketName)
-                    .Select(g => new MarketGroup 
-                    { 
-                        MarketName = g.Key, 
-                        Offers = g.OrderBy(o => o.OfferId).ToList() 
+                    .Select(g => new MarketGroup
+                    {
+                        MarketName = g.Key,
+                        Offers = g.OrderBy(o => o.OfferId).ToList()
                     })
                     .OrderBy(m => m.MarketName)
                     .ToList();
 
-                // Market Summaries (Bottom Table) - الحساب من البيانات الخام مباشرة
                 dashboard.MarketSummaries = rawItems
                     .GroupBy(x => x.MarketName)
                     .Select(g => new MarketSummary
@@ -172,24 +167,45 @@ namespace MCE_Electronic_Orders.Controllers
                         TotalReturn = g.Sum(x => x.ReturnValue)
                     }).ToList();
 
-                // Company Summaries - الحساب من البيانات الخام مباشرة
                 dashboard.CompanySummaries = rawItems
-                    .GroupBy(x => new { x.CompanyNo, x.CompanyName })
-                    .Select(g => new CompanySummary
-                    {
-                        CompanyNo = g.Key.CompanyNo,
-                        CompanyName = g.Key.CompanyName,
-                        OfferCount = g.Select(x => x.OfferId).Distinct().Count(),
-                        TotalQuantity = g.Sum(x => x.Quantity),
-                        TotalCompanyShare = g.Sum(x => x.CompanyShare),
-                        TotalMceShare = g.Sum(x => x.MceShare),
-                        TotalReturn = g.Sum(x => x.ReturnValue), 
-                        CompanyOffers = aggregatedOffers.Where(o => o.CompanyNo == g.Key.CompanyNo && o.CompanyName == g.Key.CompanyName).OrderBy(o => o.OfferId).ToList()
-                    })
-                    .OrderBy(c => c.CompanyName)
-                    .ToList();
+     .GroupBy(x => new { x.CompanyNo, x.CompanyName })
+     .Select(g => new CompanySummary
+     {
+         CompanyNo = g.Key.CompanyNo,
+         CompanyName = g.Key.CompanyName,
+         OfferCount = g.Select(x => x.OfferId).Distinct().Count(),
+         TotalQuantity = g.Sum(x => x.Quantity),
+         TotalCompanyShare = g.Sum(x => x.CompanyShare),
+         TotalMceShare = g.Sum(x => x.MceShare),
+         TotalReturn = g.Sum(x => x.ReturnValue),
 
-                // Global Summary
+         // ✅ التعديل هنا فقط - بدل aggregatedOffers استخدم rawItems مع GroupBy بـ OfferId فقط
+         CompanyOffers = rawItems
+             .Where(o => o.CompanyNo == g.Key.CompanyNo &&
+                         o.CompanyName == g.Key.CompanyName)
+             .GroupBy(o => o.OfferId)
+             .Select(og => new OfferItemSalesAnalysisViewModel
+             {
+                 OfferId = og.Key,
+                 OfferDesc = og.First().OfferDesc,
+                 OfferStartDate = og.First().OfferStartDate,
+                 OfferEndDate = og.First().OfferEndDate,
+                 CompanyNo = og.First().CompanyNo,
+                 CompanyName = og.First().CompanyName,
+                 ReturnValue = og.Sum(x => x.ReturnValue),
+                 CompanyShare = og.Sum(x => x.CompanyShare),
+                 MceShare = og.Sum(x => x.MceShare),
+                 Quantity = og.Sum(x => x.Quantity),
+                 OfferStatus = og.First().OfferEndDate.HasValue &&
+                                  og.First().OfferEndDate.Value.Date >= DateTime.Now.Date
+                                  ? "نشط" : "منتهي"
+             })
+             .OrderBy(o => o.OfferId)
+             .ToList()
+     })
+     .OrderBy(c => c.CompanyName)
+     .ToList();
+
                 dashboard.GlobalSummary = new GlobalSummary
                 {
                     MarketCount = dashboard.MarketSummaries.Count,
@@ -197,11 +213,12 @@ namespace MCE_Electronic_Orders.Controllers
                     TotalReturn = dashboard.TotalReturn
                 };
 
-                // Late Offers for Warning Table
-                dashboard.LateOffers = aggregatedOffers.Where(x => x.SalesStatus == "بيع بعد انتهاء العرض").ToList();
+                dashboard.LateOffers = aggregatedOffers
+                    .Where(x => x.SalesStatus == "بيع بعد انتهاء العرض")
+                    .ToList();
 
                 ViewBag.ReportType = searchModel.ReportType;
-                
+
                 if (searchModel.ReportType == 4)
                     return PartialView("_DashboardMarketSummary", dashboard);
                 else if (searchModel.ReportType == 3)
@@ -216,50 +233,78 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+        // ============================================================
+        // POST: GetOfferDetails - تفاصيل مواد عرض محدد
+        // ✅ التعديل: فلتر BranchNo بعد الجلب لضمان عدم التكرار
+        // ============================================================
         [HttpPost]
-        public async Task<IActionResult> GetOfferDetails([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
+        public async Task<IActionResult> GetOfferDetails(
+            [FromBody] OfferItemSalesAnalysisSearchModel searchModel)
         {
-            // Just Filter the SP by OfferId. The SP returns Items.
-            if (!searchModel.OfferId.HasValue || searchModel.OfferId <= 0) return BadRequest("Offer Id Required");
-            
-            // Calls the same SP, but with Offer ID logic to get items for specific offer
+            if (!searchModel.OfferId.HasValue || searchModel.OfferId <= 0)
+                return BadRequest("Offer Id Required");
+
             var list = await FetchDataFromSp(searchModel);
+
+            // ✅ فلتر الفرع لضمان إن التفاصيل للسوق الصح فقط
+            if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
+            {
+                list = list.Where(x => searchModel.BranchNos.Contains(x.BranchNo)).ToList();
+            }
+            else if (searchModel.BranchNo.HasValue && searchModel.BranchNo.Value > 0)
+            {
+                list = list.Where(x => x.BranchNo == searchModel.BranchNo.Value).ToList();
+            }
+
             return PartialView("_RowDetails_Items", list);
         }
 
+        // ============================================================
+        // POST: GetCompanyOffers - غير مستخدم (Client Side)
+        // ============================================================
         [HttpPost]
-        public async Task<IActionResult> GetCompanyOffers([FromBody] OfferItemSalesAnalysisSearchModel searchModel)
+        public async Task<IActionResult> GetCompanyOffers(
+            [FromBody] OfferItemSalesAnalysisSearchModel searchModel)
         {
-             return BadRequest("Client side toggle used.");
+            return BadRequest("Client side toggle used.");
         }
 
-        private async Task<List<OfferItemSalesAnalysisViewModel>> FetchDataFromSp(OfferItemSalesAnalysisSearchModel searchModel)
+        // ============================================================
+        // Private: FetchDataFromSp - استدعاء البروسيجر الأساسي
+        // ============================================================
+        private async Task<List<OfferItemSalesAnalysisViewModel>> FetchDataFromSp(
+            OfferItemSalesAnalysisSearchModel searchModel)
         {
-             var results = new List<OfferItemSalesAnalysisViewModel>();
-             using (var connection = new OracleConnection(_connectionString))
-             {
+            var results = new List<OfferItemSalesAnalysisViewModel>();
+
+            using (var connection = new OracleConnection(_connectionString))
+            {
                 await connection.OpenAsync();
-                using (var command = new OracleCommand("GET_OFFER_SALES_ANALYSIS", connection))
+                using (var command = new OracleCommand("COMMDIV.GET_OFFER_SALES_ANALYSIS", connection))
                 {
                     command.CommandType = CommandType.StoredProcedure;
                     command.BindByName = true;
+
                     command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
-                    
+
                     string branchList = null;
                     if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
-                    {
                         branchList = string.Join(",", searchModel.BranchNos);
-                    }
                     else if (searchModel.BranchNo.HasValue)
-                    {
                         branchList = searchModel.BranchNo.Value.ToString();
-                    }
 
-                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = (object)branchList ?? DBNull.Value;
-                    command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
-                    command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
-                    command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
-                    command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value =
+                        (object)branchList ?? DBNull.Value;
+                    command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value =
+                        searchModel.FromDate;
+                    command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value =
+                        searchModel.ToDate;
+                    command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value =
+                        (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0)
+                        ? searchModel.OfferId.Value
+                        : (object)DBNull.Value;
+                    command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction =
+                        ParameterDirection.Output;
 
                     using (var reader = await command.ExecuteReaderAsync())
                     {
@@ -267,119 +312,61 @@ namespace MCE_Electronic_Orders.Controllers
                         {
                             var row = new OfferItemSalesAnalysisViewModel();
                             var errs = new System.Text.StringBuilder();
-
-                            try 
+                            try
                             {
-                                // 1. Read Identifiers FIRST so they are available even if later fields fail
                                 row.ItemNo = SafeGetString(reader, "ItemNo", errs);
                                 row.ItemName = SafeGetString(reader, "ItemName", errs);
                                 row.BranchNo = SafeGetInt(reader, "Branchno", errs);
                                 row.MarketName = SafeGetString(reader, "MarketName", errs);
                                 row.OfferId = SafeGetInt(reader, "OfferId", errs);
                                 row.OfferDesc = SafeGetString(reader, "OfferDesc", errs);
-
-                                // 2. Read Numeric Data
                                 row.OriginalPrice = SafeGetDecimal(reader, "OriginalPrice", errs);
                                 row.OfferPrice = SafeGetDecimal(reader, "OfferPrice", errs);
-                                
                                 row.CompanyNo = SafeGetInt(reader, "CompanyNo", errs);
                                 row.CompanyName = SafeGetString(reader, "CompanyName", errs);
-                                
                                 row.Quantity = SafeGetDecimal(reader, "Quantity", errs);
                                 row.ReturnValue = SafeGetDecimal(reader, "ReturnValue", errs);
                                 row.CompanyShare = SafeGetDecimal(reader, "CompanyShare", errs);
                                 row.MceShare = SafeGetDecimal(reader, "MceShare", errs);
-                                
-                                // 3. Read Dates
                                 row.OfferStartDate = SafeGetDate(reader, "OfferStartDate", errs);
                                 row.OfferEndDate = SafeGetDate(reader, "OfferEndDate", errs);
                                 row.FirstSaleDate = SafeGetDate(reader, "FirstSaleDate", errs);
                                 row.LastSaleDate = SafeGetDate(reader, "LastSaleDate", errs);
 
-                                // If any errors occurred, append to ItemName for visibility
                                 if (errs.Length > 0)
-                                {
-                                    row.ItemName += $" [تنبيه: {errs.ToString()}]";
-                                }
-                                
+                                    row.ItemName += $" [تنبيه: {errs}]";
+
                                 results.Add(row);
                             }
                             catch (Exception ex)
                             {
-                                // Fallback for catastrophic row failure - Preserve what we can
                                 row.ItemName += $" [خطأ في السطر: {ex.Message}]";
                                 results.Add(row);
+                                _logger.LogError("❌ ROW ERROR => OfferId:{O} Item:{I} Error:{E}",
+                                    row.OfferId, row.ItemNo, ex.Message);
                             }
                         }
                     }
                 }
-             }
-             return results;
+            }
+
+            _logger.LogInformation(
+                "📊 SUMMARY => Rows:{C} | ReturnValue:{RV} | CompanyShare:{CS} | MceShare:{MS}",
+                results.Count,
+                results.Sum(x => x.ReturnValue),
+                results.Sum(x => x.CompanyShare),
+                results.Sum(x => x.MceShare));
+
+            return results;
         }
 
-        // --- Safe Conversion Helpers with Error Logging ---
-        private int SafeGetInt(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
-        {
-            try
-            {
-                var val = reader[colName];
-                if (val == null || val == DBNull.Value) return 0;
-                return Convert.ToInt32(val);
-            }
-            catch (Exception ex) 
-            { 
-                errs.Append($"{colName}: {ex.Message}; ");
-                return 0; 
-            }
-        }
-
-        private decimal SafeGetDecimal(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
-        {
-            try
-            {
-                var val = reader[colName];
-                if (val == null || val == DBNull.Value) return 0;
-                return Convert.ToDecimal(val);
-            }
-            catch (Exception ex) 
-            { 
-                errs.Append($"{colName}: {ex.Message}; ");
-                return 0; 
-            }
-        }
-
-        private string SafeGetString(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
-        {
-            try
-            {
-                var val = reader[colName];
-                if (val == null || val == DBNull.Value) return "-";
-                return val.ToString();
-            }
-            catch (Exception ex) 
-            { 
-                errs.Append($"{colName}: {ex.Message}; ");
-                return "-"; 
-            }
-        }
-
-        private DateTime? SafeGetDate(System.Data.Common.DbDataReader reader, string colName, System.Text.StringBuilder errs)
-        {
-            try
-            {
-                var val = reader[colName];
-                if (val == null || val == DBNull.Value) return null;
-                return Convert.ToDateTime(val);
-            }
-            catch (Exception ex) 
-            { 
-                errs.Append($"{colName}: {ex.Message}; ");
-                return null; 
-            }
-        }
-
+        // ============================================================
+        // POST: ExportToExcel
+        // ✅ التعديل الوحيد: إضافة COMMDIV. لاسم البروسيجر
+        // ============================================================
         [HttpPost]
-        public async Task<IActionResult> ExportToExcel(OfferItemSalesAnalysisSearchModel searchModel)
+        public async Task<IActionResult> ExportToExcel(
+            OfferItemSalesAnalysisSearchModel searchModel)
         {
             if (searchModel == null) return BadRequest("Invalid parameters");
 
@@ -396,12 +383,12 @@ namespace MCE_Electronic_Orders.Controllers
 
                 await Response.Body.WriteAsync(bom, 0, bom.Length);
 
-                using (var writer = new System.IO.StreamWriter(Response.Body,
-                    new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                using (var writer = new System.IO.StreamWriter(
+                    Response.Body,
+                    new System.Text.UTF8Encoding(false),
                     bufferSize: 65536,
                     leaveOpen: true))
                 {
-                    // Header (Arabic)
                     await writer.WriteLineAsync(
                         "السوق,رقم العرض,وصف العرض,رقم المادة,اسم المادة,السعر,الشركة," +
                         "الكمية,المرتجع,حصة الشركة,حصة المؤسسة,بداية العرض,نهاية العرض");
@@ -409,87 +396,71 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var connection = new OracleConnection(_connectionString))
                     {
                         await connection.OpenAsync();
-                        using (var command = new OracleCommand("GET_OFFER_SALES_ANALYSIS", connection))
+
+                        // ✅ التعديل هنا: COMMDIV.GET_OFFER_SALES_ANALYSIS
+                        using (var command = new OracleCommand(
+                            "COMMDIV.GET_OFFER_SALES_ANALYSIS", connection))
                         {
                             command.CommandType = CommandType.StoredProcedure;
                             command.BindByName = true;
-                            command.CommandTimeout = 300; // 5 minutes timeout for large data
+                            command.CommandTimeout = 300;
 
-                            command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
+                            command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value =
+                                searchModel.Year;
 
                             string branchList = null;
                             if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
-                            {
                                 branchList = string.Join(",", searchModel.BranchNos);
-                            }
                             else if (searchModel.BranchNo.HasValue)
-                            {
                                 branchList = searchModel.BranchNo.Value.ToString();
-                            }
 
-                            command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = (object)branchList ?? DBNull.Value;
-                            command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value = searchModel.FromDate;
-                            command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value = searchModel.ToDate;
-                            command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value = (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0) ? searchModel.OfferId.Value : (object)DBNull.Value;
-                            command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                            command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value =
+                                (object)branchList ?? DBNull.Value;
+                            command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value =
+                                searchModel.FromDate;
+                            command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value =
+                                searchModel.ToDate;
+                            command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value =
+                                (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0)
+                                ? searchModel.OfferId.Value
+                                : (object)DBNull.Value;
+                            command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction =
+                                ParameterDirection.Output;
 
                             using (var reader = await command.ExecuteReaderAsync())
                             {
-                                // ✅ Control Oracle FetchSize to prevent OutOfMemoryException
-                                // Default FetchSize loads huge chunks; limit to ~32KB per fetch
-                                if (reader is Oracle.ManagedDataAccess.Client.OracleDataReader oraReader)
-                                {
-                                    oraReader.FetchSize = 1024 * 32; // 32 KB per fetch batch
-                                }
+                                if (reader is OracleDataReader oraReader)
+                                    oraReader.FetchSize = 1024 * 32;
 
                                 var errs = new System.Text.StringBuilder();
                                 while (await reader.ReadAsync())
                                 {
                                     errs.Clear();
-                                    
-                                    // Row-by-row filtering to save memory
                                     int companyNo = SafeGetInt(reader, "CompanyNo", errs);
-                                    
-                                    if (searchModel.CompanyId.HasValue && searchModel.CompanyId.Value > 0)
-                                    {
-                                        if (companyNo != searchModel.CompanyId.Value) continue;
-                                    }
 
-                                    if (searchModel.CompanyNos != null && searchModel.CompanyNos.Any())
-                                    {
-                                        if (!searchModel.CompanyNos.Contains(companyNo)) continue;
-                                    }
+                                    if (searchModel.CompanyId.HasValue &&
+                                        searchModel.CompanyId.Value > 0 &&
+                                        companyNo != searchModel.CompanyId.Value) continue;
 
-                                    // Map data (Minimal mapping, just for export)
-                                    var marketName = SafeGetString(reader, "MarketName", errs);
-                                    var offerId = SafeGetInt(reader, "OfferId", errs);
-                                    var offerDesc = SafeGetString(reader, "OfferDesc", errs);
-                                    var itemNo = SafeGetString(reader, "ItemNo", errs);
-                                    var itemName = SafeGetString(reader, "ItemName", errs);
-                                    var offerPrice = SafeGetDecimal(reader, "OfferPrice", errs);
-                                    var companyName = SafeGetString(reader, "CompanyName", errs);
-                                    var quantity = SafeGetDecimal(reader, "Quantity", errs);
-                                    var returnValue = SafeGetDecimal(reader, "ReturnValue", errs);
-                                    var companyShare = SafeGetDecimal(reader, "CompanyShare", errs);
-                                    var mceShare = SafeGetDecimal(reader, "MceShare", errs);
-                                    var offerStartDate = SafeGetDate(reader, "OfferStartDate", errs);
-                                    var offerEndDate = SafeGetDate(reader, "OfferEndDate", errs);
+                                    if (searchModel.CompanyNos != null &&
+                                        searchModel.CompanyNos.Any() &&
+                                        !searchModel.CompanyNos.Contains(companyNo)) continue;
 
                                     var line = string.Join(",", new[]
                                     {
-                                        CsvEscape(marketName),
-                                        CsvEscape(offerId.ToString()),
-                                        CsvEscape(offerDesc),
-                                        CsvEscape(itemNo ?? "-"),
-                                        CsvEscape(itemName),
-                                        CsvEscape(offerPrice.ToString("F2")),
-                                        CsvEscape(companyName),
-                                        CsvEscape(quantity.ToString("F2")),
-                                        CsvEscape(returnValue.ToString("F2")),
-                                        CsvEscape(companyShare.ToString("F2")),
-                                        CsvEscape(mceShare.ToString("F2")),
-                                        CsvEscape(offerStartDate?.ToString("dd/MM/yyyy") ?? "-"),
-                                        CsvEscape(offerEndDate?.ToString("dd/MM/yyyy") ?? "-")
+                                        CsvEscape(SafeGetString(reader, "MarketName", errs)),
+                                        CsvEscape(SafeGetInt(reader, "OfferId", errs).ToString()),
+                                        CsvEscape(SafeGetString(reader, "OfferDesc", errs)),
+                                        CsvEscape(SafeGetString(reader, "ItemNo", errs)),
+                                        CsvEscape(SafeGetString(reader, "ItemName", errs)),
+                                        CsvEscape(SafeGetDecimal(reader, "OfferPrice", errs).ToString("F2")),
+                                        CsvEscape(SafeGetString(reader, "CompanyName", errs)),
+                                        CsvEscape(SafeGetDecimal(reader, "Quantity", errs).ToString("F2")),
+                                        CsvEscape(SafeGetDecimal(reader, "ReturnValue", errs).ToString("F2")),
+                                        CsvEscape(SafeGetDecimal(reader, "CompanyShare", errs).ToString("F2")),
+                                        CsvEscape(SafeGetDecimal(reader, "MceShare", errs).ToString("F2")),
+                                        CsvEscape(SafeGetDate(reader, "OfferStartDate", errs)?.ToString("dd/MM/yyyy") ?? "-"),
+                                        CsvEscape(SafeGetDate(reader, "OfferEndDate", errs)?.ToString("dd/MM/yyyy") ?? "-")
                                     });
 
                                     await writer.WriteLineAsync(line);
@@ -497,23 +468,71 @@ namespace MCE_Electronic_Orders.Controllers
                             }
                         }
                     }
-
                     await writer.FlushAsync();
                 }
-
                 return new EmptyResult();
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error exporting to CSV through stream.");
+                _logger.LogError(ex, "Error exporting to CSV.");
                 return StatusCode(500, "حدث خطأ أثناء تصدير البيانات: " + ex.Message);
             }
+        }
+
+        // ============================================================
+        // Safe Helpers
+        // ============================================================
+        private int SafeGetInt(System.Data.Common.DbDataReader reader,
+            string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return 0;
+                return Convert.ToInt32(val);
+            }
+            catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }
+        }
+
+        private decimal SafeGetDecimal(System.Data.Common.DbDataReader reader,
+            string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return 0;
+                return Convert.ToDecimal(val);
+            }
+            catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }
+        }
+
+        private string SafeGetString(System.Data.Common.DbDataReader reader,
+            string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return "-";
+                return val.ToString();
+            }
+            catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return "-"; }
+        }
+
+        private DateTime? SafeGetDate(System.Data.Common.DbDataReader reader,
+            string colName, System.Text.StringBuilder errs)
+        {
+            try
+            {
+                var val = reader[colName];
+                if (val == null || val == DBNull.Value) return null;
+                return Convert.ToDateTime(val);
+            }
+            catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return null; }
         }
 
         private static string CsvEscape(string value)
         {
             if (value == null) return "";
-            // إذا احتوت على فاصلة أو علامة اقتباس أو سطر جديد → يُلفّ بعلامات اقتباس
             if (value.Contains(',') || value.Contains('"') || value.Contains('\n'))
                 return "\"" + value.Replace("\"", "\"\"") + "\"";
             return value;
