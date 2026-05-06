@@ -483,14 +483,14 @@ namespace MCE_Electronic_Orders.Controllers
         // Safe Helpers
         // ============================================================
         private int SafeGetInt(System.Data.Common.DbDataReader reader,
-     string colName, System.Text.StringBuilder errs)
+    string colName, System.Text.StringBuilder errs)
         {
             try
             {
                 var val = reader[colName];
                 if (val == null || val == DBNull.Value) return 0;
                 if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
-                    return oraDecimal.IsNull ? 0 : (int)oraDecimal.Value;
+                    return oraDecimal.IsNull ? 0 : Convert.ToInt32(oraDecimal.Value);
                 return Convert.ToInt32(val);
             }
             catch (Exception ex) { errs.Append($"{colName}: {ex.Message}; "); return 0; }
