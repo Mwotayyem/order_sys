@@ -39,15 +39,22 @@
                     <div class="col-md-4">
                         <label class="d-block">&nbsp;</label>
                         <button type="submit" class="btn btn-primary btn-block">
-                            <i class="fas fa-search"></i> بحث وتحديث
+                            <i class="fas fa-search"></i> بحث
                         </button>
                     </div>
                 </div>
-                <div class="alert alert-info mt-2 mb-0">
-                    <i class="fas fa-info-circle"></i>
-                    <small>يتم تحديث البيانات تلقائياً من المديرية عند كل بحث</small>
-                </div>
             </form>
+
+            <!-- زر المزامنة اليدوية -->
+            <div class="mb-3">
+                <button id="syncBtn" class="btn btn-warning" onclick="syncFromHQ()">
+                    <i class="fas fa-sync-alt"></i> مزامنة من المديرية
+                </button>
+                <span id="syncStatus" class="ml-2 text-muted" style="display:none;">
+                    <span class="spinner-border spinner-border-sm" role="status"></span> جاري المزامنة...
+                </span>
+                <div id="syncMessage" class="mt-2" style="display:none;"></div>
+            </div>
 
             <!-- Results Table -->
             @if (Model.QOHMasters != null && Model.QOHMasters.Any())
@@ -59,13 +66,13 @@
                                 <th>رقم الحصر</th>
                                 <th>السنة</th>
                                 <th>نوع الحصر</th>
-                              
+
                                 <th>تاريخ الحصر</th>
-                                
+
                                 <th> رمز الحالة</th>
                                 <th>الحالة</th>
                                 <th>مجموع الكميات</th>
-                               
+
                             </tr>
                         </thead>
                         <tbody>
@@ -75,7 +82,7 @@
                                     <td>@item.QohNo</td>
                                     <td>@item.QohYear</td>
                                     <td>@item.QohTypeDesc</td>
-                                    
+
                                     <td>@item.QohInsertDate.ToString("dd/MM/yyyy")</td>
                                     <td>
                                         <span class="badge badge-@(item.QohStatus == 1 ? "success" : "warning") qoh-status-badge">
@@ -124,9 +131,10 @@
 </div>
 
 <style>
-    .table th {‌
-        white-space: nowrap;
+    .table th {
+        ‌ white-space: nowrap;
     }
+
     .badge {
         font-size: 0.9rem;
         padding: 0.4em 0.8em;
@@ -145,3 +153,50 @@
         --bs-badge-color: unset;
     }
 </style>
+
+@section Scripts {
+    <script>
+        function syncFromHQ() {
+            var year = document.querySelector('input[name="Year"]').value || new Date().getFullYear();
+
+            document.getElementById('syncBtn').disabled = true;
+            document.getElementById('syncStatus').style.display = 'inline';
+            document.getElementById('syncMessage').style.display = 'none';
+
+            $.ajax({
+                url: '@Url.Action("SyncQOHFromHQ", "VoucherReceipt")',
+                type: 'POST',
+                data: { year: year },
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (result) {
+                    document.getElementById('syncStatus').style.display = 'none';
+                    document.getElementById('syncBtn').disabled = false;
+
+                    var msgDiv = document.getElementById('syncMessage');
+                    msgDiv.style.display = 'block';
+
+                    if (result.success) {
+                        msgDiv.className = 'alert alert-success mt-2';
+                        msgDiv.innerHTML = '<i class="fas fa-check-circle"></i> ' + (result.message || 'تمت المزامنة بنجاح');
+                        // تحديث الصفحة بعد ثانيتين
+                        setTimeout(function () { location.reload(); }, 2000);
+                    } else {
+                        msgDiv.className = 'alert alert-danger mt-2';
+                        msgDiv.innerHTML = '<i class="fas fa-times-circle"></i> ' + (result.message || 'فشل في المزامنة');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    document.getElementById('syncStatus').style.display = 'none';
+                    document.getElementById('syncBtn').disabled = false;
+
+                    var msgDiv = document.getElementById('syncMessage');
+                    msgDiv.style.display = 'block';
+                    msgDiv.className = 'alert alert-danger mt-2';
+                    msgDiv.innerHTML = '<i class="fas fa-times-circle"></i> خطأ في الاتصال: ' + error;
+                }
+            });
+        }
+    </script>
+}

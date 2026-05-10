@@ -1,0 +1,256 @@
+﻿@model System.Data.DataTable
+@{
+    ViewData["Title"] = "طباعة بطاقات الرفوف";
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fa fa-tags"></i> طباعة بطاقات الرفوف (Shelf Tags)</h5>
+        <a asp-action="Index" class="btn btn-sm btn-outline-light">عودة</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <!-- جانب البحث واختيار المواد -->
+            <div class="col-md-7 border-end">
+                <h6 class="text-primary border-bottom pb-2">البحث عن المواد</h6>
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="small fw-bold">الباركود / الكود</label>
+                        <input type="text" id="txtItemCode" class="form-control" placeholder="ابحث بالباركود..." />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="small fw-bold">اسم المادة</label>
+                        <input type="text" id="txtItemDesc" class="form-control" placeholder="ابحث بالاسم..." />
+                    </div>
+                    <div class="col-md-3">
+                        <button id="btnSearchServer" class="btn btn-primary w-100">
+                            <i class="fa fa-search"></i> بحث عميق
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-hover table-bordered text-center" id="searchTable">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>الباركود</th>
+                                <th>اسم المادة</th>
+                                <th>السعر</th>
+                                <th>إضافة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="searchBody">
+                            @if (Model != null && Model.Rows.Count > 0)
+                            {
+                                foreach (System.Data.DataRow row in Model.Rows)
+                                {
+                                    var itemJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
+                                    {
+                                        itmCode = row["IB_UPC"],
+                                        itmDesc = row["ITM_NAME"],
+                                        itmPrice = row["ITEMPRICE"],
+                                        itmId = row["ITM_CODE"]
+                                    });
+                                    <tr style="cursor:pointer" class="item-row" data-json='@itemJson' onclick="addItemFromRow(this)">
+                                        <td>@row["IB_UPC"]</td>
+                                        <td class="text-start small">@row["ITM_NAME"]</td>
+                                        <td class="fw-bold text-danger">@((Convert.ToDecimal(row["ITEMPRICE"])).ToString("N3"))</td>
+                                        <td>
+                                            <button class="btn btn-primary btn-add-large" onclick="event.stopPropagation(); addItemFromRow($(this).closest('tr'))">
+                                                <i class="fa fa-plus"></i> إضافة
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-muted small">لا توجد مواد محملة حالياً...</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- جانب المواد المختارة للطباعة -->
+            <div class="col-md-5 ps-md-4">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                    <h6 class="text-success mb-0">المواد المختارة للطباعة</h6>
+                    <button id="btnPrint" class="btn btn-success btn-lg">
+                        <i class="fa fa-print"></i> عرض للطباعة
+                    </button>
+                </div>
+
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-hover table-bordered text-center" id="selectedTable">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>الباركود</th>
+                                <th>اسم المادة</th>
+                                <th>السعر</th>
+                                <th>حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="selectedBody">
+                            <!-- تضاف المواد هنا برمجياً -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="emptySelectionMsg" class="alert alert-light border small text-center mt-3">
+                    لم يتم اختيار أي مواد بعد. انقر على "إضافة" من الجدول المقابل.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // فلترة محلية سريعة داخل الجدول
+            $('#txtItemCode, #txtItemDesc').on('input', function () {
+                let code = $('#txtItemCode').val().toLowerCase();
+                let desc = $('#txtItemDesc').val().toLowerCase();
+
+                $('#searchBody tr.item-row').each(function () {
+                    let rowCode = $(this).find('td:eq(0)').text().toLowerCase();
+                    let rowDesc = $(this).find('td:eq(1)').text().toLowerCase();
+
+                    if (rowCode.includes(code) && rowDesc.includes(desc)) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+
+            // بحث في السيرفر عند الضغط على الزر
+            $('#btnSearchServer').on('click', function() {
+                performSearch();
+            });
+
+            function performSearch() {
+                let code = $('#txtItemCode').val();
+                let desc = $('#txtItemDesc').val();
+
+                if (code.length < 2 && desc.length < 2) {
+                    alert('يرجى إدخال حرفين على الأقل للبحث في السيرفر');
+                    return;
+                }
+
+                $('#searchBody').html('<tr><td colspan="4"><div class="spinner-border spinner-border-sm text-primary"></div> جاري البحث في السيرفر...</td></tr>');
+
+                $.ajax({
+                    url: '@Url.Action("GetShelfItems", "POSReceiptList")',
+                    type: 'POST',
+                    data: { itemCode: code, itemDesc: desc },
+                    success: function (data) {
+                        $('#searchBody').empty();
+                        if (data.length === 0) {
+                            $('#searchBody').append('<tr><td colspan="4">لا توجد نتائج مطابقة في السيرفر</td></tr>');
+                            return;
+                        }
+
+                        $.each(data, function (i, item) {
+                            let tr = $('<tr class="item-row">').css('cursor', 'pointer');
+                            tr.attr('data-json', JSON.stringify(item));
+                            tr.append(`<td>${item.itmCode}</td>`);
+                            tr.append(`<td class="text-start small">${item.itmDesc}</td>`);
+                            tr.append(`<td class="fw-bold text-danger">${parseFloat(item.itmPrice).toFixed(3)}</td>`);
+                            tr.append(`<td><button class="btn btn-primary btn-add-large"><i class="fa fa-plus"></i> إضافة</button></td>`);
+
+                            tr.on('click', function() { addItem(item); });
+                            tr.find('.btn-add-large').on('click', function(e) {
+                                e.stopPropagation();
+                                addItem(item);
+                            });
+
+                            $('#searchBody').append(tr);
+                        });
+                    },
+                    error: function(err) {
+                        $('#searchBody').html('<tr><td colspan="4" class="text-danger">حدث خطأ أثناء البحث</td></tr>');
+                    }
+                });
+            }
+
+            window.addItemFromRow = function(row) {
+                let item = $(row).data('json');
+                addItem(item);
+            };
+
+            function addItem(item) {
+                if (!item || !item.itmCode) return;
+
+                // منع التكرار
+                if ($(`#selectedBody tr[data-code="${item.itmCode}"]`).length > 0) {
+                    $(`#selectedBody tr[data-code="${item.itmCode}"]`).fadeOut(100).fadeIn(100);
+                    return;
+                }
+
+                $('#emptySelectionMsg').hide();
+
+                let tr = $(`<tr data-code="${item.itmCode}">`);
+                tr.append(`<td>${item.itmCode}</td>`);
+                tr.append(`<td class="text-start small">${item.itmDesc}</td>`);
+                tr.append(`<td class="fw-bold text-danger">${parseFloat(item.itmPrice).toFixed(3)}</td>`);
+                tr.append(`<td><button class="btn btn-danger"><i class="fa fa-trash"></i></button></td>`);
+
+                tr.find('.btn-danger').on('click', function() {
+                    $(this).closest('tr').remove();
+                    if ($('#selectedBody tr').length === 0) $('#emptySelectionMsg').show();
+                });
+
+                $('#selectedBody').append(tr);
+            }
+
+            $('#btnPrint').on('click', function () {
+                let selectedCodes = [];
+                $('#selectedBody tr').each(function () {
+                    selectedCodes.push($(this).data('code'));
+                });
+
+                if (selectedCodes.length === 0) {
+                    alert('الرجاء اختيار مادة واحدة على الأقل');
+                    return;
+                }
+
+                let form = $('<form>').attr({
+                    method: 'POST',
+                    action: '@Url.Action("PrintShelfTagsReport", "POSReceiptList")',
+                    target: '_blank'
+                });
+
+                $.each(selectedCodes, function (i, code) {
+                    form.append($('<input>').attr({ type: 'hidden', name: 'selectedCodes', value: code }));
+                });
+
+                $('body').append(form);
+                form.submit();
+                form.remove();
+            });
+        });
+    </script>
+    <style>
+        .btn-add-large {
+            padding: 0.2rem 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .sticky-top {
+            top: -1px;
+            z-index: 10;
+        }
+
+        .item-row:hover {
+            background-color: #f8f9fa !important;
+        }
+
+        #searchTable td, #selectedTable td {
+            vertical-align: middle;
+        }
+    </style>
+}

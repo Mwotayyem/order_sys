@@ -22,5 +22,6 @@ namespace MCE_Electronic_Orders.Models.VoucherReceipt
         public DateTime ToDate { get; set; } = DateTime.Now.AddDays(-1);
         public string ResultMessage { get; set; }
         public bool IsSuccess { get; set; }
+        public List<string> SelectedMarkets { get; set; } = new List<string>(); // ✅ لحفظ الأسواق المحددة
     }
 }

@@ -193,7 +193,7 @@
                             <td>@receivable.ToString("N2")</td>
                             <td>@returnAmt.ToString("N2")</td>
                             <td>@talbatReturn.ToString("N2")</td>
-                            <td>@(cashSales - inCashSales)</td>
+                            <td>@(inCashSales - (cashSales - returnAmt))</td>
                         </tr>
                     }
                 }

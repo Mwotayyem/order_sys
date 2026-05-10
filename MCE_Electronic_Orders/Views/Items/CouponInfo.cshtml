@@ -105,9 +105,12 @@
     </div>
 </div>
 
-<div id="exportButtonContainer" class="text-center export-btn" style="display: none;">
-    <button id="exportToExcel" class="btn btn-excel">
+<div id="exportButtonContainer" class="text-center export-btn mb-4" style="display: none;">
+    <button id="exportToExcel" class="btn btn-excel mx-1">
         <i class="fas fa-file-excel"></i> تصدير إلى Excel
+    </button>
+    <button id="printTable" class="btn btn-dark mx-1">
+        <i class="fas fa-print"></i> طباعة النتائج
     </button>
 </div>
 
@@ -433,6 +436,10 @@
             // زر التصدير إلى Excel
             document.getElementById('exportToExcel').addEventListener('click', function() {
                 exportTableToExcel();
+            });
+
+            document.getElementById('printTable').addEventListener('click', function() {
+                printTableResults();
             });
 
             // أزرار التنقل
@@ -842,6 +849,86 @@
             XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
         }
         });
+
+
+        function printTableResults() {
+            if (!allSearchResults || allSearchResults.length === 0) {
+                alert('لا توجد بيانات للطباعة');
+                return;
+            }
+
+            let filteredResults = allSearchResults;
+            const searchText = document.getElementById('tableSearchInput').value.trim().toLowerCase();
+
+            if (searchText) {
+                filteredResults = allSearchResults.filter(item => {
+                    const values = Object.values(item).map(val => val ? val.toString().toLowerCase() : '');
+                    const searchableText = values.join(' ');
+                    return searchableText.includes(searchText);
+                });
+            }
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write('<html><head><title>طباعة معلومات الكوبونات<\/title>');
+            printWindow.document.write('<style>');
+            printWindow.document.write('body { font-family: Arial, sans-serif; direction: rtl; padding: 20px; }');
+            printWindow.document.write('table { width: 100%; border-collapse: collapse; margin-top: 20px; }');
+            printWindow.document.write('th, td { border: 1px solid #000; padding: 8px; text-align: center; font-size: 12px; }');
+            printWindow.document.write('th { background-color: #f2f2f2; }');
+            printWindow.document.write('h2 { text-align: center; }');
+            printWindow.document.write('.footer { margin-top: 20px; font-size: 10px; text-align: left; }');
+            printWindow.document.write('<\/style><\/head><body>');
+            printWindow.document.write('<h2>تقرير معلومات الكوبونات</h2>');
+            printWindow.document.write('<p>تاريخ التقرير: ' + new Date().toLocaleString('ar-JO') + '</p>');
+
+            printWindow.document.write('<table><thead><tr>');
+            visibleKeys.forEach(key => {
+                printWindow.document.write('<th>' + (key === 'END_DATE' ? 'تاريخ الانتهاء' : key) + '</th>');
+            });
+            printWindow.document.write('<\/tr><\/thead><tbody>');
+
+            let totalOriginal = 0;
+            let totalUsed = 0;
+
+            filteredResults.forEach(item => {
+                printWindow.document.write('<tr>');
+                visibleKeys.forEach(key => {
+                    let val = item[key];
+                    if (key === 'END_DATE' && val) val = formatDate(val);
+                    printWindow.document.write('<td>' + (val !== null && val !== undefined ? val : '-') + '</td>');
+                });
+                printWindow.document.write('</tr>');
+
+                totalOriginal += parseFloat(item['قيمة الكوبون الأصلية']) || 0;
+                totalUsed += parseFloat(item['المبلغ المستخدم من الكوبون']) || 0;
+            });
+
+            // إضافة صف المجموع
+            printWindow.document.write('<tr style="font-weight: bold; background-color: #eee;">');
+            visibleKeys.forEach(key => {
+                if (key === 'باركود الكوبون' || key === 'الرقم التسلسلي') {
+                    printWindow.document.write('<td>المجموع</td>');
+                } else if (key === 'قيمة الكوبون الأصلية') {
+                    printWindow.document.write('<td>' + totalOriginal.toFixed(2) + '</td>');
+                } else if (key === 'المبلغ المستخدم من الكوبون') {
+                    printWindow.document.write('<td>' + totalUsed.toFixed(2) + '</td>');
+                } else {
+                    printWindow.document.write('<td>-</td>');
+                }
+            });
+            printWindow.document.write('</tr>');
+
+            printWindow.document.write('<\/table>');
+            printWindow.document.write('<div class="footer">طبع بواسطة نظام إدارة الكوبونات<\/div>');
+            printWindow.document.write('<\/body><\/html>');
+            printWindow.document.close();
+
+            setTimeout(() => {
+                printWindow.print();
+                printWindow.close();
+            }, 500);
+        }
+         });
 
 
                 function formatDateTime(dateString) {

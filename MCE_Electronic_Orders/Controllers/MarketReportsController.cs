@@ -274,6 +274,93 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        public async Task<IActionResult> SearchItemsForPeriod(string q)
+        {
+            var list = new List<object>();
+            if (string.IsNullOrEmpty(q)) return Json(list);
+
+            try
+            {
+                var user = await _userManager.GetUserAsync(HttpContext.User);
+                string branchId = user.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                string branchConn = _connectionString;
+                if (!string.IsNullOrEmpty(marketIp)) branchConn = BuildDynamicConnectionString(marketIp);
+
+                using (var conn = new OracleConnection(branchConn))
+                {
+                    conn.Open();
+
+                    // 1. Search by Item Code or Name
+                    string sqlItems = @"
+                        SELECT ITEMNO, ITEMNAME 
+                        FROM (
+                            SELECT ITEMNO, ITEMNAME 
+                            FROM ORION.ITEMSDATA 
+                            WHERE ITEMNO LIKE :q OR ITEMNAME LIKE :q
+                        ) WHERE ROWNUM <= 50";
+
+                    using (var cmd = new OracleCommand(sqlItems, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("q", $"%{q}%");
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                list.Add(new
+                                {
+                                    value = dr["ITEMNO"].ToString(),
+                                    text = $"{dr["ITEMNO"]} - {dr["ITEMNAME"]}",
+                                    type = "item"
+                                });
+                            }
+                        }
+                    }
+
+                    // 2. Search by Agreement Number (using the new query provided)
+                    string sqlAgreements = @"
+                        SELECT DISTINCT I.ITM_CODE, I.ITM_NAME 
+                        FROM ORION.IN_ITEMS_AGGREMANT AG
+                        JOIN ORION.IN_ITEMS I ON AG.AGG_ITEMNO = I.ITM_CODE
+                        JOIN ORION.IN_BRANCH_ITEMS B ON AG.AGG_ITEMNO = B.IB_ITEM
+                        JOIN ORION.IN_ITEMS_UPC UP ON B.IB_ITEM = UP.IB_ITEM
+                        WHERE AG.AGG_AGRMNT_NO = :q
+                        AND AG.AGG_ENDATE >= SYSDATE
+                        AND AG.AGG_STATUS = 1";
+
+                    using (var cmd = new OracleCommand(sqlAgreements, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("q", q);
+                        using (var dr = cmd.ExecuteReader())
+                        {
+                            while (dr.Read())
+                            {
+                                string code = dr["ITM_CODE"].ToString();
+                                // Avoid duplicates
+                                if (!list.Any(x => ((dynamic)x).value == code))
+                                {
+                                    list.Add(new
+                                    {
+                                        value = code,
+                                        text = $"{code} - {dr["ITM_NAME"]} (اتفاقية)",
+                                        type = "agreement"
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in SearchItemsForPeriod: {ex.Message}");
+                return BadRequest(ex.Message);
+            }
+
+            return Json(list);
+        }
 
         private DataTable GetItemsSalesPeriodData(
         string branchCode,  // you can keep this in signature or remove it

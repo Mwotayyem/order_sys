@@ -860,30 +860,23 @@ namespace MCE_Electronic_Orders.Controllers
 
                 string sql = @"
                     SELECT 
-                        XZ_BRANCHNO, XZ_POSNO, XZ_YEAR, XZ_SERIAL, XZ_DATE, 
-                        XZ_FROMTIME, XZ_TOTIME, XZ_CASHEIR, XZ_USERNUMBER, 
-                        XZ_COUNTBEGIN, XZ_COUNTCOUNTER, XZ_LEAVE, XZ_DEPOSIT,
-                        XZ_SALESAMOUNT, XZ_RETURNAMOUNT, XZ_SALESCOUNT, XZ_RETURNCOUNT, 
-                        XZ_STORENO, XZ_PRINTED, XZ_CREATEDDATE, XZ_TYPE,
-                        (XZ_CASHSALES - XZ_RETURNAMOUNT) AS XZ_CASHSALES,
+                        XZ_BRANCHNO, XZ_POSNO, XZ_YEAR, XZ_SERIAL, XZ_DATE, XZ_FROMTIME, XZ_TOTIME, XZ_CASHEIR, 
+                        XZ_USERNUMBER, XZ_COUNTBEGIN, XZ_COUNTCOUNTER, XZ_LEAVE, XZ_DEPOSIT, 
+                        XZ_SALESAMOUNT, XZ_RETURNAMOUNT, XZ_SALESCOUNT, XZ_RETURNCOUNT, XZ_STORENO, 
+                        XZ_PRINTED, XZ_CREATEDDATE, XZ_TYPE,
+                        (XZ_CASHSALES - XZ_RETURNAMOUNT) AS XZ_CASHSALES, 
                         XZ_INCASHSALES, XZ_CREDITSALES, XZ_INCREDITSALES, 
                         XZ_COUPONSALES, XZ_INCOUPONSALES, XZ_DISCOUNTVALUE, 
-                        XZ_VOUCHER, XZ_ISCLOSE, XZ_ISPOST,
+                        XZ_VOUCHER, XZ_ISCLOSE, XZ_ISPOST, 
                         XZ_VISACOUNT, XZ_COUPONCOUNT, XZ_WALLETVALUE, XZ_WALLETCOUNT, 
-                        XZ_RECEIVABLEVALUE, XZ_RECEIVABLECOUNT,
-                        (XZ_TALBATVALUE - XZ_TALBATRETURN) AS XZ_TALBATVALUE,
-                        XZ_TALBATCOUNT, XZ_TALBATRETURN, XZ_TALBATRETURNCOUNT,
-                        U.USR_NAME,
-                        B.Bra_Descr,
-                        SB.Bra_Descr AS Store_Name,
-                        0 AS Different -- Placeholder for calculated difference in code if needed, or mapped
-                    FROM ORION.IN_POSXZ R
-                    JOIN ORION.SYS_BRANCH B ON R.XZ_BranchNo = B.BRA_NUMBER AND B.Bra_Level = 1
-                    JOIN ORION.SYS_BRANCH SB ON R.XZ_StoreNo = SB.BRA_CODE
-                    LEFT JOIN ORION.Sys_Users U ON R.XZ_CASHEIR = U.USR_NUMBER
-                    WHERE R.XZ_ISPOST = 0 
-                    AND R.XZ_TYPE = 'Z'
-                    ORDER BY R.XZ_DATE DESC, R.XZ_SERIAL DESC";
+                        XZ_RECEIVABLEVALUE, XZ_RECEIVABLECOUNT, 
+                        (XZ_TALBATVALUE - XZ_TALBATRETURN) AS XZ_TALBATVALUE, XZ_TALBATCOUNT, 
+                        XZ_TALBATRETURN, XZ_TALBATRETURNCOUNT, 
+                        USR_NAME, BRA_DESCR, STORE_DESCR, 
+                        0 AS Different 
+                    FROM ORION.V_POSXZ 
+                    WHERE XZ_ISCLOSE = 0 AND XZ_TYPE = 'Z'
+                    ORDER BY XZ_DATE DESC, XZ_SERIAL DESC";
 
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
@@ -1067,5 +1060,124 @@ namespace MCE_Electronic_Orders.Controllers
 
             return RedirectToAction("XZClosePost");
         }
+
+        public async Task<IActionResult> PrintShelfTag()
+        {
+            await SetupDynamicConnectionAsync();
+
+            DataTable dt = new DataTable();
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    // Load 200 items initially as requested
+                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO WHERE ROWNUM <= 200";
+                    using (OracleCommand cmd = new OracleCommand(sql, conn))
+                    {
+                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return View(dt);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> GetShelfItems(string itemCode, string itemDesc)
+        {
+            await SetupDynamicConnectionAsync();
+            DataTable dt = new DataTable();
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO WHERE 1=1";
+
+                    if (!string.IsNullOrEmpty(itemCode))
+                        sql += " AND (IB_UPC LIKE :code OR ITM_CODE LIKE :code)";
+                    if (!string.IsNullOrEmpty(itemDesc))
+                        sql += " AND ITM_NAME LIKE :desc";
+
+                    sql += " AND ROWNUM <= 500";
+
+                    using (OracleCommand cmd = new OracleCommand(sql, conn))
+                    {
+                        if (!string.IsNullOrEmpty(itemCode))
+                            cmd.Parameters.Add("code", OracleDbType.Varchar2).Value = "%" + itemCode + "%";
+                        if (!string.IsNullOrEmpty(itemDesc))
+                            cmd.Parameters.Add("desc", OracleDbType.Varchar2).Value = "%" + itemDesc + "%";
+
+                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+
+            var results = new List<object>();
+            foreach (DataRow row in dt.Rows)
+            {
+                results.Add(new
+                {
+                    itmId = row["ITM_CODE"],
+                    itmDesc = row["ITM_NAME"],
+                    itmPrice = row["ITEMPRICE"],
+                    itmCode = row["IB_UPC"]
+                });
+            }
+
+            return Json(results);
+        }
+
+        public async Task<IActionResult> PrintShelfTagsReport(string[] selectedCodes)
+        {
+            await SetupDynamicConnectionAsync();
+            DataTable dt = new DataTable();
+            if (selectedCodes == null || selectedCodes.Length == 0) return Content("No items selected.");
+
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    // Build IN clause
+                    var codes = selectedCodes.Select(c => $"'{c.Replace("'", "''")}'");
+                    string sql = $"SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO WHERE IB_UPC IN ({string.Join(",", codes)})";
+
+                    using (OracleCommand cmd = new OracleCommand(sql, conn))
+                    {
+                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+
+                    // Get Branch Name for report header
+                    string branchSql = @"SELECT BRA_DESCR FROM ORION.SYS_BRANCH WHERE BRA_LEVEL = 1 AND ROWNUM = 1";
+                    using (OracleCommand cmd = new OracleCommand(branchSql, conn))
+                    {
+                        ViewBag.BranchName = cmd.ExecuteScalar()?.ToString() ?? "";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content("Error: " + ex.Message);
+            }
+
+            return View(dt);
+        }
+
     }
 }

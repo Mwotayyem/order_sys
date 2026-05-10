@@ -516,9 +516,10 @@
                         {
                             foreach (var market in Model.MarketList)
                             {
-                                <label class="market-item" data-name="@market.MarketDesc">
+                                bool isChecked = Model.SelectedMarkets != null && Model.SelectedMarkets.Contains(market.MarketId);
+                                <label class="market-item @(isChecked ? "selected" : "")" data-name="@market.MarketDesc">
                                     <input type="checkbox" name="selectedMarkets" value="@market.MarketId"
-                                           class="market-chk" onchange="updateCount()" />
+                                           class="market-chk" onchange="updateCount()" @(isChecked ? "checked" : "") />
                                     <span>@market.MarketDesc</span>
                                 </label>
                             }
@@ -801,6 +802,11 @@
                 win.focus();
                 setTimeout(() => { win.print(); }, 600);
             }
+
+            // ── تهيئة العداد عند تحميل الصفحة ─────────────────────────
+            document.addEventListener('DOMContentLoaded', function () {
+                updateCount();
+            });
     </script>
 }
 

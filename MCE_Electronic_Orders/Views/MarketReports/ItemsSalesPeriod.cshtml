@@ -165,13 +165,78 @@
                 e.stopPropagation();
             });
 
-            // تفعيل البحث داخل قائمة الـ Checkboxes
+            var searchTimeout;
             $("#itemSearchBox").on("keyup", function () {
-                var value = $(this).val().toLowerCase();
-                $("#checkboxList .item-checkbox-container").filter(function () {
-                    $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1)
-                });
+                var q = $(this).val().trim();
+
+                clearTimeout(searchTimeout);
+                if (q.length < 2) return;
+
+                // إظهار مؤشر التحميل
+                $("#checkboxList").prepend('<div id="searchLoading" class="text-center p-2"><div class="spinner-border spinner-border-sm text-primary" role="status"></div> جاري البحث...</div>');
+
+                searchTimeout = setTimeout(function() {
+                    $.ajax({
+                        url: '@Url.Action("SearchItemsForPeriod", "MarketReports")',
+                        data: { q: q },
+                        type: 'GET',
+                        dataType: 'json',
+                        success: function(data) {
+                            $("#searchLoading").remove();
+
+                            // الاحتفاظ بالمواد المختارة حالياً
+                            var checkedItems = {};
+                            $('.item-checkbox:checked').each(function() {
+                                checkedItems[$(this).val()] = $(this).closest('.item-checkbox-container').find('label').text().trim();
+                            });
+
+                            var html = '';
+
+                            // إضافة النتائج الجديدة من البحث
+                            if (data && data.length > 0) {
+                                data.forEach(function(item) {
+                                    // تخطي إذا كانت المادة مختارة بالفعل لتجنب التكرار
+                                    if (checkedItems[item.value]) return;
+
+                                    html += `
+                                        <div class="form-check item-checkbox-container mb-1">
+                                            <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="${item.value}" id="chk_${item.value}">
+                                            <label class="form-check-label text-truncate d-inline-block w-100" for="chk_${item.value}" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="${item.text}">
+                                                ${item.text}
+                                            </label>
+                                        </div>`;
+                                });
+                            } else {
+                                html = '<div class="text-center p-2 text-muted">لا توجد نتائج</div>';
+                            }
+
+                            // إعادة عرض المواد المختارة في أعلى القائمة
+                            var checkedHtml = '';
+                            for (var val in checkedItems) {
+                                checkedHtml += `
+                                    <div class="form-check item-checkbox-container mb-1">
+                                        <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="${val}" id="chk_${val}" checked>
+                                        <label class="form-check-label text-truncate d-inline-block w-100" for="chk_${val}" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="${checkedItems[val]}">
+                                            ${checkedItems[val]}
+                                        </label>
+                                    </div>`;
+                            }
+
+                            $("#checkboxList").html(checkedHtml + html);
+                            bindCheckboxEvents();
+                        },
+                        error: function(xhr, status, error) {
+                            $("#searchLoading").remove();
+                            console.error("Search Error: ", error);
+                            $("#checkboxList").prepend('<div class="alert alert-danger p-1" style="font-size: 0.8rem;">خطأ في البحث: ' + error + '</div>');
+                        }
+                    });
+                }, 500);
             });
+
+            function bindCheckboxEvents() {
+                $('.item-checkbox').off('change').on('change', updateSelectedText);
+            }
 
             // تحديث النص الموجود على الزر ليعرض عدد المواد المختارة
             function updateSelectedText() {
@@ -179,15 +244,14 @@
                 if (count === 0) {
                     $('#selectedItemsText').text('اختر الأصناف...');
                 } else if (count === 1) {
-                    $('#selectedItemsText').text($('.item-checkbox:checked').next('label').text().trim());
+                    var labelText = $('.item-checkbox:checked').first().next('label').text().trim();
+                    $('#selectedItemsText').text(labelText);
                 } else {
                     $('#selectedItemsText').text('تم اختيار ' + count + ' أصناف');
                 }
             }
 
-            $('.item-checkbox').on('change', updateSelectedText);
-
-            // تشغيل التحديث في البداية لجلب الاختيارات المحفوظة
+            bindCheckboxEvents();
             updateSelectedText();
         });
     </script>
