@@ -297,9 +297,9 @@
             });
         }
 
-        // زر استعلام عن المعاينة - يفتح صفحة التقرير في نافذة جديدة
+        // زر استعلام عن المعاينة - يفتح نموذج المعاينة الكامل (نفس نموذج store_check_accept)
         function inspectItem(itemNum, docNum) {
-            window.open('/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum), '_blank');
+            window.open('/Reports/Goods_Inspection_Form_Direct?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum), '_blank');
         }
 
         // زر استعلام عن الفحص - يعرض الصورة في نافذة جديدة

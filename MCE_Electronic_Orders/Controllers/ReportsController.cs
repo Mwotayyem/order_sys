@@ -455,6 +455,122 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
 
+        /// <summary>
+        /// GET: نموذج معاينة مباشر — يُستخدم من شاشة DocumentList بدلاً من InspectItem
+        /// يجلب raqm الدفعة من SP ثم يعيد نفس بيانات VStoreCheckItems مع نفس التخصيب
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> Goods_Inspection_Form_Direct(string itemNum, int docNum)
+        {
+            try
+            {
+                var connectionString = _configuration.GetConnectionString("DefaultConnection");
+
+                // 1) جلب أرقام الدفعات المرتبطة بهذا المستند والمادة عبر الـ SP
+                var batchNos = new List<string>();
+                using (var conn = new OracleConnection(connectionString))
+                {
+                    await conn.OpenAsync();
+                    using var cmd = new OracleCommand("ARMYINV.GET_INSPECT_ITEM_DTLS", conn);
+                    cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                    cmd.Parameters.Add(new OracleParameter("p_doc_num", OracleDbType.Decimal) { Value = docNum });
+                    cmd.Parameters.Add(new OracleParameter("p_item_num", OracleDbType.Varchar2) { Value = itemNum });
+                    cmd.Parameters.Add(new OracleParameter("p_result", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
+
+                    using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        var bn = !reader.IsDBNull(9) ? reader.GetValue(9)?.ToString() : null;
+                        if (!string.IsNullOrEmpty(bn) && !batchNos.Contains(bn))
+                            batchNos.Add(bn);
+                    }
+                }
+
+                if (!batchNos.Any())
+                {
+                    return View("Goods_Inspection_Form",
+                        new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
+                }
+
+                // 2) جلب البيانات من VStoreCheckItems باستخدام رقم المادة + أرقام الدفعات
+                var allItems = _context.VStoreCheckItems
+                    .Where(d => d.Itemno == itemNum && batchNos.Contains(d.BatchNoH))
+                    .ToList();
+
+                var header = allItems
+                    .Distinct(new VStoreCheckItemComparer())
+                    .ToList();
+
+                if (!header.Any())
+                {
+                    return View("Goods_Inspection_Form",
+                        new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
+                }
+
+                // 3) تخصيب البيانات — نفس منطق Goods_Inspection_Form POST
+                var uniqueItemCodes = header.Select(h => h.Itemno).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+                var uniqueBarcodes  = header.Select(h => h.Barcode).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
+                var commdivData = _context.CommdivViews
+                    .Where(c => uniqueItemCodes.Contains(c.ItemCode) || uniqueBarcodes.Contains(c.Barcode))
+                    .Select(c => new CommdivView
+                    {
+                        ItemCode      = c.ItemCode,
+                        Barcode       = c.Barcode,
+                        AgrmntEndDate = c.AgrmntEndDate,
+                        CompName      = c.CompName
+                    })
+                    .ToList();
+
+                var latestAgreementsMap = commdivData
+                    .GroupBy(c => c.ItemCode ?? c.Barcode)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.OrderByDescending(c => c.AgrmntEndDate).FirstOrDefault()
+                    );
+
+                var seqs = header.Select(h => h.SeqD).ToList();
+
+                // نبحث في StoreCheckItemsCheckDtls باستخدام CapturenoH الذي جلبناه من VStoreCheckItems
+                var captureNos = header.Select(h => (long?)h.CapturenoH).Distinct().ToList();
+
+                var checkDetails = _context.StoreCheckItemsCheckDtls
+                    .Where(d => captureNos.Contains(d.CaptureNo) && seqs.Contains(d.SeqDtl))
+                    .ToList();
+
+                var detailsMap = checkDetails
+                    .GroupBy(d => d.SeqDtl)
+                    .ToDictionary(g => g.Key, g => g.ToList());
+
+                foreach (var item in header)
+                {
+                    string lookupKey = item.Itemno ?? item.Barcode;
+                    if (lookupKey != null && latestAgreementsMap.TryGetValue(lookupKey, out var latestAgrmnt))
+                        item.CommdivData = latestAgrmnt;
+
+                    if (item.SeqD.HasValue && detailsMap.TryGetValue((long)item.SeqD.Value, out var itemDetails))
+                    {
+                        item.CheckNotes   = string.Join(", ", itemDetails.Select(d => d.CheckNotes).Where(n => !string.IsNullOrEmpty(n)));
+                        var firstDetail   = itemDetails.FirstOrDefault();
+                        if (firstDetail != null)
+                        {
+                            item.StartDateCd   = firstDetail.StartDate;
+                            item.EndDateCd     = firstDetail.EndDate;
+                            item.CaretedDateCd = firstDetail.CaretedDate;
+                            item.CheckQty      = firstDetail.CheckQty;
+                        }
+                    }
+                }
+
+                return View("Goods_Inspection_Form", new VStoreCheckItem { View_Collection = header });
+            }
+            catch (Exception)
+            {
+                return View("Goods_Inspection_Form",
+                    new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
+            }
+        }
+
         public bool HasBatchNo(decimal captureNo)
         {
             return _context.VStoreCheckItems
