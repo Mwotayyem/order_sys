@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "معلومات الكوبون";
 }
 
@@ -16,7 +16,7 @@
                     </div>
 
 
-                   @*  <div id="loadingSpinner" style="display: none;" class="text-center">
+                    @*  <div id="loadingSpinner" style="display: none;" class="text-center">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">جاري التحميل...</span>
                         </div>
@@ -301,7 +301,7 @@
                 // تصفية النتائج حسب النص المدخل
                 allSearchResults.forEach(item => {
                     // البحث في جميع الحقول ديناميكياً
-                    const values = Object.values(item).map(val => 
+                    const values = Object.values(item).map(val =>
                         val ? val.toString().toLowerCase() : ''
                     );
                     const searchableText = values.join(' ');
@@ -374,13 +374,13 @@
 
             if (row.style.display === 'none') {
                 row.style.display = 'table-row';
-                
+
                 const contentDiv = row.querySelector('td');
                 if (contentDiv.innerHTML.includes('جاري تحميل التفاصيل...')) {
                     try {
                         const response = await fetch(`/Items/GetCouponUsageDetails/${barcode}`);
                         const data = await response.json();
-                        
+
                         // Find the original item to get static fields (Balance, Type)
                         const originalItem = allSearchResults.find(i => i['باركود الكوبون'] === barcode) || {};
 
@@ -391,7 +391,7 @@
                                 detailsHtml += `<th class="text-center">${key}</th>`;
                             });
                             detailsHtml += '</tr></thead><tbody>';
-                            
+
                             data.results.forEach(detail => {
                                 detailsHtml += '<tr>';
                                 detailKeys.forEach(key => {
@@ -506,11 +506,11 @@
             function displaySerialSearchResults(data) {
                 const searchResultsBody = document.getElementById('searchResultsBody');
                 const searchResultsHead = document.getElementById('searchResultsHead');
-                searchResultsBody.innerHTML = ''; 
+                searchResultsBody.innerHTML = '';
                 searchResultsHead.innerHTML = '';
-                
+
                 const tableSearchInput = document.getElementById('tableSearchInput');
-                tableSearchInput.value = ''; 
+                tableSearchInput.value = '';
 
                 // Ensure data is array
                 allSearchResults = Array.isArray(data) ? data : [data];
@@ -587,7 +587,7 @@
 
                 // إضافة صف المجموع إذا كانت هذه الصفحة الأخيرة
                 if (currentPage === totalPages && totalPages > 0) {
-                    addTotalRowToResultsTable(currentUsedTotal, currentOriginalTotal); 
+                    addTotalRowToResultsTable(currentUsedTotal, currentOriginalTotal);
                 }
 
                 // تحديث معلومات الترقيم
@@ -736,7 +736,7 @@
             const dashboard = document.getElementById('summaryDashboard');
             // If data is just a results list (from local filtering), we calculate manually
             // If backend values are provided, we use them directly for total accuracy
-            
+
             let sold = 0;
             let unsold = 0;
 
@@ -766,23 +766,23 @@
         function addTotalRowToResultsTable(totalUsedAmount, totalOriginalAmount) {
             const searchResultsBody = document.getElementById('searchResultsBody');
             const row = document.createElement('tr');
-            row.className = 'table-info font-weight-bold'; 
+            row.className = 'table-info font-weight-bold';
 
             visibleKeys.forEach(key => {
                 const td = document.createElement('td');
                 td.className = 'text-center';
                 if (key === 'المبلغ المستخدم من الكوبون') {
-                    td.textContent = totalUsedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
+                    td.textContent = totalUsedAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 } else if (key === 'قيمة الكوبون الأصلية') {
-                    td.textContent = totalOriginalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
+                    td.textContent = totalOriginalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 } else if (key === 'باركود الكوبون' || key === 'الرقم التسلسلي') {
-                    td.textContent = 'المجموع'; 
+                    td.textContent = 'المجموع';
                 } else {
-                    td.textContent = '-'; 
+                    td.textContent = '-';
                 }
                 row.appendChild(td);
             });
-            
+
             // Empty cell for "Details" column
             const tdDetails = document.createElement('td');
             tdDetails.textContent = '-';
@@ -815,7 +815,7 @@
 
             if (searchText) {
                 filteredResults = allSearchResults.filter(item => {
-                    const values = Object.values(item).map(val => 
+                    const values = Object.values(item).map(val =>
                         val ? val.toString().toLowerCase() : ''
                     );
                     const searchableText = values.join(' ');
@@ -848,7 +848,6 @@
             XLSX.utils.book_append_sheet(workbook, worksheet, 'نتائج البحث');
             XLSX.writeFile(workbook, `معلومات_الكوبونات_${dateString}.xlsx`);
         }
-        });
 
 
         function printTableResults() {
@@ -938,7 +937,7 @@
                 let date = new Date(dateString);
                 if (isNaN(date.getTime())) {
                     // Try to parse manually if standard parse fails (e.g. dd/MM/yyyy HH:mm:ss)
-                     return dateString; 
+                     return dateString;
                 }
 
                 if (date.getFullYear() < 1000) {
@@ -978,7 +977,7 @@
             }
         }
     </script>
-    
+
     <!-- استخدام نسخة محلية من مكتبة SheetJS (XLSX) لدعم تصدير Excel بدون إنترنت -->
     <script src="~/js/xlsx.full.min.js"></script>
 
@@ -1012,6 +1011,7 @@
             padding: 8px 20px;
             cursor: pointer;
         }
+
             .dropdown-item:hover {
                 background-color: #f1f1f1;
             }
@@ -1024,10 +1024,10 @@
             position: relative;
         }
 
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
-        }
+            .stat-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+            }
 
         .sold-card {
             background: linear-gradient(135deg, #d35400 0%, #f39c12 100%);
@@ -1072,77 +1072,77 @@
         }
 
         /* تنسيق أزرار التقسيم */
-      /* تنسيق محسن لأزرار التقسيم */
-.pagination {
-    display: flex;
-    justify-content: center;
-    margin: 25px 0;
-    direction: ltr; /* لضمان عرض الأزرار بشكل صحيح */
-}
+        /* تنسيق محسن لأزرار التقسيم */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin: 25px 0;
+            direction: ltr; /* لضمان عرض الأزرار بشكل صحيح */
+        }
 
-.page-item {
-    margin: 0 2px;
-}
+        .page-item {
+            margin: 0 2px;
+        }
 
-.page-link {
-    color: #2464a5;
-    border-radius: 4px;
-    border: 1px solid #dee2e6;
-    transition: all 0.2s ease-in-out;
-    padding: 8px 14px;
-    font-weight: 500;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
+        .page-link {
+            color: #2464a5;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            transition: all 0.2s ease-in-out;
+            padding: 8px 14px;
+            font-weight: 500;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
 
-.page-item.active .page-link {
-    background-color: #2464a5;
-    border-color: #2464a5;
-    color: white;
-    box-shadow: 0 2px 5px rgba(36, 100, 165, 0.3);
-}
+        .page-item.active .page-link {
+            background-color: #2464a5;
+            border-color: #2464a5;
+            color: white;
+            box-shadow: 0 2px 5px rgba(36, 100, 165, 0.3);
+        }
 
-.page-item.disabled .page-link {
-    color: #adb5bd;
-    background-color: #f8f9fa;
-    pointer-events: none;
-    cursor: not-allowed;
-    opacity: 0.7;
-}
+        .page-item.disabled .page-link {
+            color: #adb5bd;
+            background-color: #f8f9fa;
+            pointer-events: none;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
 
-.page-link:hover:not(.disabled) {
-    background-color: #e9f0f7;
-    color: #2464a5;
-    border-color: #2464a5;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 5px rgba(0,0,0,0.1);
-}
+        .page-link:hover:not(.disabled) {
+            background-color: #e9f0f7;
+            color: #2464a5;
+            border-color: #2464a5;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+        }
 
-/* تنسيق زر السابق والتالي */
-#prevPage .page-link, #nextPage .page-link {
-    padding: 8px 12px;
-    background-color: #f8f9fa;
-}
+        /* تنسيق زر السابق والتالي */
+        #prevPage .page-link, #nextPage .page-link {
+            padding: 8px 12px;
+            background-color: #f8f9fa;
+        }
 
-/* تنسيق إطار أزرار التقسيم */
-#pagination {
-    padding: 10px;
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    display: inline-flex !important;
-    margin: 0 auto;
-}
+        /* تنسيق إطار أزرار التقسيم */
+        #pagination {
+            padding: 10px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: inline-flex !important;
+            margin: 0 auto;
+        }
 
-/* تغيير حجم الخط في الأزرار عند تصغير الشاشة */
-@@media (max-width: 576px) {
-    .page-link {
-        padding: 6px 10px;
-        font-size: 0.9rem;
-    }
-    
-    .pagination {
-        flex-wrap: wrap;
-    }
-}
+        /* تغيير حجم الخط في الأزرار عند تصغير الشاشة */
+        @@media (max-width: 576px) {
+            .page-link {
+                padding: 6px 10px;
+                font-size: 0.9rem;
+            }
+
+            .pagination {
+                flex-wrap: wrap;
+            }
+        }
     </style>
-    }
+}
