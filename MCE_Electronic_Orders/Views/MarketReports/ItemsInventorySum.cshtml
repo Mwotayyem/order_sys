@@ -1,0 +1,302 @@
+﻿@using System.Data
+@model MCE_Electronic_Orders.Controllers.ItemsInventorySumViewModel
+@{
+    ViewData["Title"] = "تقرير جرد الأصناف";
+}
+
+<style>
+    @@media print {
+        form, .btn, .alert, .no-print, header, footer, .sidebar, .navbar, .card-header:not(.printable-header) {
+            display: none !important;
+        }
+
+        .printable-header {
+            display: flex !important;
+            background-color: #0d6efd !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .table {
+            border: 1px solid #000 !important;
+        }
+
+            .table th, .table td {
+                border: 1px solid #000 !important;
+                color: #000 !important;
+                font-size: 11px !important;
+            }
+    }
+
+    /* منع إغلاق الدروب داون عند الضغط بالداخل */
+    #sectionsDropdownContainer .dropdown-menu {
+        min-width: 250px;
+    }
+</style>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+    </div>
+
+    <div class="card-body">
+
+        <form method="get" asp-action="ItemsInventorySum">
+            <input type="hidden" name="isSearch" value="true" />
+            <input type="hidden" name="dateFilterEnabled" value="true" />
+
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">نوع التقرير</label>
+                    <div class="pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="reportType" id="rdbSummary"
+                                   value="Summary" @(Model.ReportType == "Summary" ? "checked" : "") />
+                            <label class="form-check-label" for="rdbSummary">ملخص</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="reportType" id="rdbDetails"
+                                   value="Details" @(Model.ReportType == "Details" ? "checked" : "") />
+                            <label class="form-check-label" for="rdbDetails">تفصيلي</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">رقم الصنف</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">من تاريخ</label>
+                    <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">إلى تاريخ</label>
+                    <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+            </div>
+
+            <div class="row mb-3">
+                <!-- الأقسام Dropdown -->
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">الأقسام</label>
+                    <div class="dropdown w-100" id="sectionsDropdownContainer">
+                        <button type="button"
+                                class="btn btn-outline-primary w-100 dropdown-toggle text-right"
+                                id="btnSelectedSections"
+                                data-toggle="dropdown"
+                                aria-haspopup="true"
+                                aria-expanded="false">
+                            اختيار الأقسام
+                        </button>
+
+                        <div class="dropdown-menu w-100 p-3" aria-labelledby="btnSelectedSections" style="max-height: 300px; overflow-y: auto; z-index: 2000;">
+                            <div class="form-check border-bottom pb-2 mb-2">
+                                <input class="form-check-input" type="checkbox" id="chkAllSections">
+                                <label class="form-check-label fw-bold" for="chkAllSections" style="cursor:pointer;">تحديد الكل</label>
+                            </div>
+
+                            @if (Model.SectionsList != null && Model.SectionsList.Any())
+                            {
+                                foreach (var sec in Model.SectionsList)
+                                {
+                                    bool isChk = Model.SelectedSections != null && Model.SelectedSections.Contains(sec.Value);
+                                    <div class="form-check">
+                                        <input class="form-check-input section-check"
+                                               type="checkbox"
+                                               name="selectedSections"
+                                               id="sec_@sec.Value"
+                                               value="@sec.Value"
+                                               @(isChk ? "checked" : "") />
+                                        <label class="form-check-label" for="sec_@sec.Value" style="cursor:pointer;">@sec.Text</label>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">عرض التقرير</button>
+                </div>
+
+                <div class="col-md-3 d-flex align-items-end">
+                    <a asp-action="ItemsInventorySum" class="btn btn-secondary w-100">مسح</a>
+                </div>
+            </div>
+        </form>
+
+        <hr />
+
+        @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
+        {
+            int totalRows = Model.ReportData.Rows.Count;
+            decimal totalQty = 0, totalAmount = 0;
+            try { totalQty = Model.ReportData.AsEnumerable().Sum(r => r["QTY"] != DBNull.Value ? Convert.ToDecimal(r["QTY"]) : 0); } catch { }
+            try { totalAmount = Model.ReportData.AsEnumerable().Sum(r => r["TOTAL"] != DBNull.Value ? Convert.ToDecimal(r["TOTAL"]) : 0); } catch { }
+
+            <div class="d-flex justify-content-between align-items-center mb-2 no-print">
+                <span class="badge bg-primary fs-6 p-2">عدد السجلات: @totalRows</span>
+                <div>
+                    <span class="badge bg-success fs-6 me-2 p-2">إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")</span>
+                    <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">طباعة الجدول</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel();">Excel</button>
+                </div>
+            </div>
+
+            <div class="table-responsive" id="reportTable">
+                <table class="table table-bordered table-striped table-hover table-sm" id="tblInventory">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>رقم الجرد</th>
+                            <th>تاريخ فتح الجرد</th>
+                            <th>رقم الصنف</th>
+                            <th>اسم الصنف</th>
+                            <th>الباركود</th>
+                            <th>القسم</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
+                            <th>الإجمالي</th>
+                            <th>المستخدم</th>
+                            <th>حالة الجرد</th>
+                            @if (Model.ReportType == "Details")
+                            {
+                                <th>تاريخ الإغلاق</th>
+                                <th>رقم الإغلاق</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int rowNum = 0;
+                            foreach (DataRow row in Model.ReportData.Rows)
+                            {
+                                rowNum++;
+                                string status = row.Table.Columns.Contains("INV_STATUS") && row["INV_STATUS"] != DBNull.Value ? row["INV_STATUS"].ToString() : "";
+                                string badgeClass = status == "1" ? "bg-success" : status == "2" ? "bg-secondary" : "bg-warning text-dark";
+                                string statusText = status == "1" ? "مفتوح" : status == "2" ? "مغلق" : status;
+                                <tr>
+                                    <td>@rowNum</td>
+                                    <td>@row["INVENTORYID"]</td>
+                                    <td>@(row["OPEN_INV"] != DBNull.Value ? Convert.ToDateTime(row["OPEN_INV"]).ToString("yyyy-MM-dd") : "-")</td>
+                                    <td>@row["ITM_CODE"]</td>
+                                    <td>@row["ITM_NAME"]</td>
+                                    <td>@(row.Table.Columns.Contains("BARCODE") && row["BARCODE"] != DBNull.Value ? row["BARCODE"] : "-")</td>
+                                    <td>@(row.Table.Columns.Contains("SECTION") && row["SECTION"] != DBNull.Value ? row["SECTION"] : "-")</td>
+                                    <td class="text-end">@(row["QTY"] != DBNull.Value ? Convert.ToDecimal(row["QTY"]).ToString("N2") : "0")</td>
+                                    <td class="text-end">@(row["PRICE"] != DBNull.Value ? Convert.ToDecimal(row["PRICE"]).ToString("N2") : "0")</td>
+                                    <td class="text-end fw-bold">@(row["TOTAL"] != DBNull.Value ? Convert.ToDecimal(row["TOTAL"]).ToString("N2") : "0")</td>
+                                    <td>@(row.Table.Columns.Contains("USERNO") && row["USERNO"] != DBNull.Value ? row["USERNO"] : "-")</td>
+                                    <td><span class="badge @badgeClass">@statusText</span></td>
+                                    @if (Model.ReportType == "Details")
+                                    {
+                                        <td>@(row["CLOSE_INV"] != DBNull.Value ? Convert.ToDateTime(row["CLOSE_INV"]).ToString("yyyy-MM-dd") : "-")</td>
+                                        <td>@(row.Table.Columns.Contains("INV_NO") && row["INV_NO"] != DBNull.Value ? row["INV_NO"] : "-")</td>
+                                    }
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                    <tfoot class="table-warning fw-bold">
+                        <tr>
+                            <td colspan="7" class="text-end">الإجمالي:</td>
+                            <td class="text-end">@totalQty.ToString("N2")</td>
+                            <td></td>
+                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td colspan="@(Model.ReportType == "Details" ? "4" : "2")"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+        else if (Context.Request.Query.ContainsKey("isSearch"))
+        {
+            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط المحددة.</div>
+        }
+
+    </div>
+</div>
+
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        // منع إغلاق القائمة عند الضغط على الـ Checkbox
+        $('#sectionsDropdownContainer .dropdown-menu').on('click', function (e) {
+            e.stopPropagation();
+        });
+
+        const chkAll = document.getElementById('chkAllSections');
+        const sectionChecks = document.querySelectorAll('.section-check');
+        const btnText = document.getElementById('btnSelectedSections');
+
+        function updateButtonText() {
+            const checkedCount = document.querySelectorAll('.section-check:checked').length;
+            if (checkedCount === 0) {
+                btnText.innerText = 'اختيار الأقسام';
+            } else if (checkedCount === sectionChecks.length) {
+                btnText.innerText = 'جميع الأقسام مختارة';
+                chkAll.checked = true;
+            } else {
+                btnText.innerText = checkedCount + ' أقسام مختارة';
+                chkAll.checked = false;
+            }
+        }
+
+        chkAll.addEventListener('change', function () {
+            sectionChecks.forEach(cb => cb.checked = chkAll.checked);
+            updateButtonText();
+        });
+
+        sectionChecks.forEach(cb => {
+            cb.addEventListener('change', updateButtonText);
+        });
+
+        // تحديث النص عند التحميل
+        updateButtonText();
+    });
+
+    function printTable() {
+        var tableEl = document.getElementById('tblInventory');
+        if (!tableEl) return;
+        var printWin = window.open('', '_blank');
+        printWin.document.write('<html dir="rtl"><head><title>تقرير جرد الأصناف</title>');
+        printWin.document.write('<style>');
+        printWin.document.write('body { font-family: Arial, sans-serif; direction: rtl; margin: 20px; }');
+        printWin.document.write('h2 { text-align: center; margin-bottom: 15px; }');
+        printWin.document.write('table { width: 100%; border-collapse: collapse; font-size: 12px; }');
+        printWin.document.write('th, td { border: 1px solid #333; padding: 5px 8px; text-align: right; }');
+        printWin.document.write('th { background-color: #343a40; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
+        printWin.document.write('tfoot td { background-color: #fff3cd; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
+        printWin.document.write('tr:nth-child(even) { background-color: #f2f2f2; }');
+        printWin.document.write('.badge { padding: 2px 6px; border-radius: 4px; font-size: 11px; }');
+        printWin.document.write('.bg-success { background-color: #198754; color: #fff; }');
+        printWin.document.write('.bg-secondary { background-color: #6c757d; color: #fff; }');
+        printWin.document.write('.bg-warning { background-color: #ffc107; color: #000; }');
+        printWin.document.write('</style></head><body>');
+        printWin.document.write('<h2>تقرير جرد الأصناف</h2>');
+        printWin.document.write('<p style="text-align:center;">تاريخ الطباعة: ' + new Date().toLocaleDateString('ar-JO') + '</p>');
+        printWin.document.write(tableEl.outerHTML);
+        printWin.document.write('</body' + '></html>');
+        printWin.document.close();
+        printWin.focus();
+        setTimeout(function () { printWin.print(); }, 500);
+    }
+
+    function exportToExcel() {
+        var table = document.getElementById('tblInventory');
+        if (!table) return;
+        var wb = XLSX.utils.book_new();
+        var ws = XLSX.utils.table_to_sheet(table);
+        XLSX.utils.book_append_sheet(wb, ws, 'جرد الأصناف');
+        XLSX.writeFile(wb, 'InventoryReport_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+    }
+</script>
+<script src="~/js/xlsx.full.min.js"></script>

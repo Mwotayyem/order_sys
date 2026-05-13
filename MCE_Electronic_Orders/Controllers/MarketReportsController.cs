@@ -191,12 +191,15 @@ namespace MCE_Electronic_Orders.Controllers
 
             return dt;
         }
-        private List<SelectListItem> GetItemsList(string connectionString)
+        private List<SelectListItem> GetSelectedItemsList(string connectionString, List<string> selectedCodes)
         {
             var list = new List<SelectListItem>();
+            if (selectedCodes == null || selectedCodes.Count == 0) return list;
+
             try
             {
-                string sql = "SELECT ITEMNO, ITEMNAME FROM ORION.ITEMSDATA";
+                string codes = string.Join("','", selectedCodes.Select(c => c.Replace("'", "")));
+                string sql = $"SELECT ITEMNO, ITEMNAME FROM ORION.ITEMSDATA WHERE ITEMNO IN ('{codes}')";
                 using (var conn = new OracleConnection(connectionString))
                 using (var cmd = new OracleCommand(sql, conn))
                 {
@@ -208,72 +211,18 @@ namespace MCE_Electronic_Orders.Controllers
                             list.Add(new SelectListItem
                             {
                                 Value = dr["ITEMNO"].ToString(),
-                                Text = $"{dr["ITEMNO"]} - {dr["ITEMNAME"]}"
+                                Text = $"{dr["ITEMNO"]} - {dr["ITEMNAME"]}",
+                                Selected = true
                             });
                         }
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error fetching items: {ex.Message}");
-            }
+            catch { }
             return list;
         }
-        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, List<string> itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
-        {
-            var model = new ItemsSalesPeriodViewModel();
-            var user = await _userManager.GetUserAsync(HttpContext.User);
-            if (user == null) return RedirectToAction("Login", "Account");
 
-            string branchId = user.BRANCHID;
-            string marketIp = GetMarketIpAddress(branchId);
-            if (!string.IsNullOrEmpty(marketIp))
-            {
-                _connectionString = BuildDynamicConnectionString(marketIp);
-            }
-
-            model.ItemsList = GetItemsList(_connectionString);
-
-            if (!startDate.HasValue) startDate = DateTime.Today;
-            if (!endDate.HasValue) endDate = DateTime.Today;
-
-            model.StartDate = startDate.Value;
-            model.EndDate = endDate.Value;
-            model.ItemCode = itemCode ?? new List<string>();
-            model.Qty1 = qty1;
-            model.Qty2 = qty2;
-            model.TopN = topN;
-            model.SortOrder = sortOrder ?? "desc";
-
-            if (isSearch)
-            {
-                try
-                {
-                    string branchCode = GetBranchCode(user.BRANCHID);
-                    string decodedBranchCode = DecodeBranchCode(branchCode);
-                    string itemCodeStr = model.ItemCode.Count > 0 ? string.Join(",", model.ItemCode) : null;
-                    model.ReportData = GetItemsSalesPeriodData(
-                        decodedBranchCode,
-                        startDate.Value,
-                        endDate.Value,
-                        itemCodeStr,
-                        qty1,
-                        qty2,
-                        topN,
-                        model.SortOrder
-                    );
-                }
-                catch (Exception ex)
-                {
-                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات مبيعات الأصناف: {ex.Message}");
-                }
-            }
-
-            return View(model);
-        }
-
-
+        [HttpGet]
         public async Task<IActionResult> SearchItemsForPeriod(string q)
         {
             var list = new List<object>();
@@ -360,6 +309,67 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return Json(list);
+        }
+
+        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, List<string> itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
+        {
+            var model = new ItemsSalesPeriodViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+            {
+                _connectionString = BuildDynamicConnectionString(marketIp);
+            }
+
+            // Fetch only already selected items if any
+            if (itemCode != null && itemCode.Count > 0)
+            {
+                model.ItemsList = GetSelectedItemsList(_connectionString, itemCode);
+            }
+            else
+            {
+                model.ItemsList = new List<SelectListItem>();
+            }
+
+            if (!startDate.HasValue) startDate = DateTime.Today;
+            if (!endDate.HasValue) endDate = DateTime.Today;
+
+            model.StartDate = startDate.Value;
+            model.EndDate = endDate.Value;
+            model.ItemCode = itemCode ?? new List<string>();
+            model.Qty1 = qty1;
+            model.Qty2 = qty2;
+            model.TopN = topN;
+            model.SortOrder = sortOrder ?? "desc";
+
+            if (isSearch)
+            {
+                try
+                {
+                    string branchCode = GetBranchCode(user.BRANCHID);
+                    string decodedBranchCode = DecodeBranchCode(branchCode);
+                    string itemCodeStr = model.ItemCode.Count > 0 ? string.Join(",", model.ItemCode) : null;
+                    model.ReportData = GetItemsSalesPeriodData(
+                        decodedBranchCode,
+                        startDate.Value,
+                        endDate.Value,
+                        itemCodeStr,
+                        qty1,
+                        qty2,
+                        topN,
+                        model.SortOrder
+                    );
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات مبيعات الأصناف: {ex.Message}");
+                }
+            }
+
+            return View(model);
         }
 
         private DataTable GetItemsSalesPeriodData(
@@ -1435,6 +1445,205 @@ ORDER BY
                 Console.WriteLine($"Error getting branch code: {ex.Message}");
                 return branchId;
             }
+
+
+        }
+
+        public async Task<IActionResult> ItemsInventorySum(
+     DateTime? startDate,
+     DateTime? endDate,
+     bool dateFilterEnabled = false,
+     string itemCode = "",
+     List<string> selectedSections = null,
+     string reportType = "Summary",
+     bool isSearch = false)
+        {
+            var model = new ItemsInventorySumViewModel();
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+                _connectionString = BuildDynamicConnectionString(marketIp);
+
+            model.StartDate = startDate ?? DateTime.Today;
+            model.EndDate = endDate ?? DateTime.Today;
+            model.DateFilterEnabled = dateFilterEnabled;
+            model.ItemCode = itemCode;
+            model.SelectedSections = selectedSections ?? new List<string>();
+            model.ReportType = reportType;
+            model.SectionsList = GetInventorySections();
+
+            string branchCode = GetBranchCode(branchId);
+            string marketCode = DecodeBranchCode(branchCode);
+
+            if (isSearch)
+            {
+                try
+                {
+                    model.ReportData = GetItemsInventorySumData(
+                        marketCode,
+                        startDate,
+                        endDate,
+                        dateFilterEnabled,
+                        itemCode,
+                        selectedSections,
+                        reportType);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب تقرير الجرد: {ex.Message}");
+                }
+            }
+
+            return View(model);
+        }
+
+        private List<SelectListItem> GetInventorySections()
+        {
+            var list = new List<SelectListItem>();
+            try
+            {
+                string sql = "SELECT SECTIONID, SECTIONNAME FROM SECTIONS ORDER BY SECTIONNAME";
+                using (var conn = new OracleConnection(_connCommdiv))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    conn.Open();
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            list.Add(new SelectListItem
+                            {
+                                Value = dr["SECTIONID"].ToString(),
+                                Text = dr["SECTIONNAME"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching sections: {ex.Message}");
+            }
+            return list;
+        }
+
+        private DataTable GetItemsInventorySumData(
+            string marketCode,
+            DateTime? startDate,
+            DateTime? endDate,
+            bool dateFilterEnabled,
+            string itemCode,
+            List<string> selectedSections,
+            string reportType)
+        {
+            DataTable dt = new DataTable();
+            try
+            {
+                StringBuilder sql = new StringBuilder();
+
+                if (reportType == "Details")
+                {
+                    sql.Append(@"SELECT INVENTORYID, ITM_CODE, ITM_NAME, QTY, PRICE, TOTAL, 
+                                CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, BARCODE, 
+                                SECTION, SECTION_ID, MARKET, USERNO, ROWID1, OPEN_INV 
+                         FROM INVENTORY_NEW 
+                         WHERE 1=1");
+                }
+                else
+                {
+                    sql.Append(@"SELECT INVENTORYID, OPEN_INV, ITM_CODE, ITM_NAME, 
+                                SUM(QTY) QTY, USERNO, PRICE, SUM(TOTAL) TOTAL, 
+                                CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, 
+                                BARCODE, SECTION, SECTION_ID 
+                         FROM INVENTORY_NEW 
+                         WHERE 1=1");
+                }
+
+                // ✅ فلتر التاريخ
+                if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
+                {
+                    if (startDate > endDate)
+                    {
+                        var tmp = startDate;
+                        startDate = endDate;
+                        endDate = tmp;
+                    }
+
+                    sql.Append($@" AND OPEN_INV BETWEEN 
+                TO_DATE('{startDate.Value:dd/MM/yyyy} 00:00:00','dd/mm/yyyy HH24:mi:ss') 
+                AND 
+                TO_DATE('{endDate.Value:dd/MM/yyyy} 23:59:59','dd/mm/yyyy HH24:mi:ss')");
+                }
+
+                // ✅ فلتر رقم الصنف
+                if (!string.IsNullOrWhiteSpace(itemCode))
+                {
+                    sql.Append(" AND ITM_CODE = :ItemCode");
+                }
+
+                // ✅ فلتر الأقسام
+                if (selectedSections != null && selectedSections.Count > 0)
+                {
+                    string sIds = string.Join("','", selectedSections.Select(s => s.Replace("'", "")));
+                    sql.Append($" AND SECTION_ID IN ('{sIds}')");
+                }
+
+                // ✅ فلتر السوق - بدون quotes لأن MARKET_ID من نوع NUMBER
+                int marketValue = marketCode switch
+                {
+                    "3" => 202,
+                    "4" => 100,
+                    "2" => 216,
+                    "7" => 225,
+                    "8" => 132,
+                    _ => int.TryParse(marketCode, out int parsed) ? parsed : -1
+                };
+
+                if (marketValue != -1)
+                {
+                    sql.Append(" AND MARKET = :MarketId");
+                }
+                else
+                {
+                    throw new Exception($"كود السوق غير صالح: {marketCode}");
+                }
+
+                // ✅ GROUP BY للملخص
+                if (reportType == "Summary")
+                {
+                    sql.Append(@" GROUP BY ITM_CODE, INVENTORYID, OPEN_INV, ITM_NAME, PRICE, 
+                                  USERNO, CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, 
+                                  BARCODE, SECTION, SECTION_ID 
+                         ORDER BY USERNO");
+                }
+
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                {
+                    cmd.BindByName = true;
+
+                    // ✅ Parameter رقم الصنف
+                    if (!string.IsNullOrWhiteSpace(itemCode))
+                        cmd.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = itemCode;
+
+                    // ✅ Parameter السوق كـ NUMBER وليس String
+                    cmd.Parameters.Add("MarketId", OracleDbType.Int32).Value = marketValue;
+
+                    conn.Open();
+                    using (var da = new OracleDataAdapter(cmd))
+                        da.Fill(dt);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetItemsInventorySumData: {ex.Message}");
+                throw;
+            }
+
+            return dt;
         }
     }
 
@@ -1530,5 +1739,16 @@ ORDER BY
         public string AgreementStatus { get; set; } // "Active" / "Not Active"
         public bool IsAgreementActive { get; set; }
         public string CompanyName { get; set; }
+    }
+    public class ItemsInventorySumViewModel
+    {
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public bool DateFilterEnabled { get; set; }
+        public string ItemCode { get; set; }
+        public List<string> SelectedSections { get; set; } = new List<string>();
+        public List<SelectListItem> SectionsList { get; set; } = new List<SelectListItem>();
+        public string ReportType { get; set; } = "Summary"; // "Summary" or "Details"
+        public DataTable ReportData { get; set; }
     }
 }
