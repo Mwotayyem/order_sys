@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -33,60 +33,84 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         /// <summary>
-        /// عرض صفحة معاينة مادة واحدة بناء على رقم المادة ورقم المستند
+        /// عرض نموذج معاينة البضاعة — نفس Goods_Inspection_Form — بناءً على رقم المادة ورقم المستند
         /// </summary>
         [HttpGet("InspectItem")]
         public async Task<IActionResult> InspectItem(string itemNum, int docNum)
         {
-            var result = new List<dynamic>();
             try
             {
-                using var conn = new OracleConnection(_connectionString);
-                await conn.OpenAsync();
+                var header = new List<VStoreCheckItem>();
 
-                using var cmd = new OracleCommand("ARMYINV.GET_INSPECT_ITEM_DTLS", conn);
-                cmd.CommandType = System.Data.CommandType.StoredProcedure;
-                cmd.Parameters.Add(new OracleParameter("p_doc_num", OracleDbType.Decimal) { Value = docNum });
-                cmd.Parameters.Add(new OracleParameter("p_item_num", OracleDbType.Varchar2) { Value = itemNum });
-                cmd.Parameters.Add(new OracleParameter("p_result", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
-
-                var items = new List<dynamic>();
-                using var reader = await cmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
+                using (var conn = new OracleConnection(_connectionString))
                 {
-                    dynamic obj = new System.Dynamic.ExpandoObject();
-                    obj.itemNum  = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "";
-                    obj.qunt     = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "";
-                    obj.cuntNum  = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "";
-                    obj.itemName = !reader.IsDBNull(3) ? reader.GetValue(3).ToString() : "";
-                    obj.fullName = !reader.IsDBNull(4) ? reader.GetValue(4).ToString() : "";
-                    obj.country  = !reader.IsDBNull(5) ? reader.GetValue(5).ToString() : "";
-                    obj.docDate  = !reader.IsDBNull(6) ? Convert.ToDateTime(reader.GetValue(6)).ToString("yyyy-MM-dd") : "";
-                    obj.billNum  = !reader.IsDBNull(7) ? reader.GetValue(7).ToString() : "";
-                    obj.compName = !reader.IsDBNull(8) ? reader.GetValue(8).ToString() : "";
-                    obj.batchNo  = !reader.IsDBNull(9) ? reader.GetValue(9).ToString() : "";
-                    obj.startDate = !reader.IsDBNull(10) ? Convert.ToDateTime(reader.GetValue(10)).ToString("yyyy-MM-dd") : "";
-                    obj.endDate   = !reader.IsDBNull(11) ? Convert.ToDateTime(reader.GetValue(11)).ToString("yyyy-MM-dd") : "";
-                    obj.resultDate= !reader.IsDBNull(12) ? Convert.ToDateTime(reader.GetValue(12)).ToString("yyyy-MM-dd") : "";
-                    obj.provCountry= !reader.IsDBNull(13) ? reader.GetValue(13).ToString() : "";
-                    obj.checkNotes = !reader.IsDBNull(14) ? reader.GetValue(14).ToString() : "";
-                    obj.checkQty   = !reader.IsDBNull(15) ? reader.GetValue(15).ToString() : "";
-                    
-                    items.Add(obj);
+                    await conn.OpenAsync();
+
+                    // استدعاء البروسيجر الجديد المخصص الذي يربط المستند بالمعاينة ويجلب جميع البيانات
+                    using (var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn))
+                    {
+                        cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
+                        cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
+
+                        using var reader = await cmd.ExecuteReaderAsync();
+                        while (await reader.ReadAsync())
+                        {
+                            var item = new VStoreCheckItem();
+                            item.CapturenoH = reader["CAPTURENO_H"] != DBNull.Value ? Convert.ToDecimal(reader["CAPTURENO_H"]) : 0;
+                            item.Itemno = reader["ITEMNO"] != DBNull.Value ? reader["ITEMNO"].ToString().Trim() : null;
+                            item.BatchNoH = reader["BATCH_NO_H"] != DBNull.Value ? reader["BATCH_NO_H"].ToString().Trim() : null;
+                            item.SeqD = reader["SEQ_D"] != DBNull.Value ? Convert.ToDecimal(reader["SEQ_D"]) : null;
+                            item.Barcode = reader["BARCODE"] != DBNull.Value ? reader["BARCODE"].ToString().Trim() : null;
+                            item.Aggno = reader["AGGNO"] != DBNull.Value ? Convert.ToDecimal(reader["AGGNO"]) : null;
+                            item.Compname = reader["COMPNAME"] != DBNull.Value ? reader["COMPNAME"].ToString().Trim() : null;
+                            item.StoreId = reader["STORE_ID"] != DBNull.Value ? Convert.ToDecimal(reader["STORE_ID"]) : null;
+                            item.CaretedDateCd = reader["CARETED_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["CARETED_DATE_CD"]) : null;
+                            item.FullName = reader["FULL_NAME"] != DBNull.Value ? reader["FULL_NAME"].ToString().Trim() : null;
+                            item.Country = reader["COUNTRY"] != DBNull.Value ? reader["COUNTRY"].ToString().Trim() : null;
+                            item.CheckQty = reader["CHECK_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["CHECK_QTY"]) : null;
+                            item.StartDateCd = reader["START_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["START_DATE_CD"]) : null;
+                            item.EndDateCd = reader["END_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["END_DATE_CD"]) : null;
+                            item.VolumeCapicity = reader["VOLUME_CAPICITY"] != DBNull.Value ? Convert.ToDecimal(reader["VOLUME_CAPICITY"]) : 0;
+                            item.VolumeUnit = reader["VOLUME_UNIT"] != DBNull.Value ? reader["VOLUME_UNIT"].ToString().Trim() : null;
+                            item.BrandName = reader["BRAND_NAME"] != DBNull.Value ? reader["BRAND_NAME"].ToString().Trim() : null;
+                            item.CheckNotes = reader["CHECK_NOTES"] != DBNull.Value ? reader["CHECK_NOTES"].ToString().Trim() : null;
+                            item.CreatedUserCd = reader["CREATED_USER_CD"] != DBNull.Value ? reader["CREATED_USER_CD"].ToString().Trim() : null;
+                            item.CostPrice = reader["COST_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["COST_PRICE"]) : null;
+                            item.Itemqty = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : null;
+                            item.ProvenanceCountry = reader["PROVENANCE_COUNTRY"] != DBNull.Value ? reader["PROVENANCE_COUNTRY"].ToString().Trim() : null;
+                            item.AgrmntNo = reader["AGRMNT_NO"] != DBNull.Value ? reader["AGRMNT_NO"].ToString().Trim() : null;
+
+                            string compName1 = reader["COMP_NAME"] != DBNull.Value ? reader["COMP_NAME"].ToString().Trim() : null;
+                            DateTime? agrmntEndDate = reader["AGRMNT_END_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["AGRMNT_END_DATE"]) : null;
+
+                            item.CommdivData = new CommdivView
+                            {
+                                ItemCode = item.Itemno,
+                                Barcode = item.Barcode,
+                                CompName = compName1 ?? item.Compname,
+                                AgrmntEndDate = agrmntEndDate
+                            };
+
+                            header.Add(item);
+                        }
+                    }
                 }
 
-                ViewBag.Items   = items;
-                ViewBag.DocNum  = docNum;
-                ViewBag.ItemNum = itemNum;
-                ViewBag.PrintDate = DateTime.Now.ToString("yyyy-MM-dd");
+                // إزالة التكرار من النتائج بنفس طريقة شاشة التقارير
+                header = header.GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH }).Select(g => g.First()).ToList();
 
-                return View();
+                // تمرير مسار الرجوع لكي يرجع إلى نفس الشاشة
+                ViewBag.ReturnUrl = Url.Action("DocumentList", "EntryDocument");
+
+                return View("~/Views/Reports/Goods_Inspection_Form.cshtml",
+                    new VStoreCheckItem { View_Collection = header });
             }
             catch (Exception ex)
             {
-                ViewBag.Error = "حدث خطأ: " + ex.Message;
-                ViewBag.Items = new List<object>();
-                return View();
+                ViewBag.DiagLog = ex.Message;
+                return View("~/Views/Reports/Goods_Inspection_Form.cshtml",
+                    new VStoreCheckItem { View_Collection = Enumerable.Empty<VStoreCheckItem>() });
             }
         }
 
@@ -288,14 +312,14 @@ namespace MCE_Electronic_Orders.Controllers
                         cmdDoc.Parameters.Add("P_DOC_DATE", OracleDbType.Date).Value = docDate;
                         cmdDoc.Parameters.Add("P_SER", OracleDbType.Varchar2).Value = serValue; // MM/YYYY string
                         cmdDoc.Parameters.Add("P_SUPPLIER_NUM", OracleDbType.Decimal).Value = request.DocSupplierNum;
-                        
+
                         if (request.StoreNum.HasValue)
                             cmdDoc.Parameters.Add("P_STORE_NUM", OracleDbType.Decimal).Value = request.StoreNum.Value;
                         else
                             cmdDoc.Parameters.Add("P_STORE_NUM", OracleDbType.Decimal).Value = DBNull.Value;
 
                         cmdDoc.Parameters.Add("P_USER_NAME", OracleDbType.Varchar2).Value = userName;
-                            
+
                         await cmdDoc.ExecuteNonQueryAsync();
                     }
 
@@ -514,9 +538,9 @@ namespace MCE_Electronic_Orders.Controllers
                 await conn.OpenAsync();
                 using var cmd = new OracleCommand("ARMYINV.UPDATE_DOC_STATUS", conn);
                 cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value  = docNum;
-                cmd.Parameters.Add("p_flag",    OracleDbType.Decimal).Value  = flag;
-                cmd.Parameters.Add("p_note",    OracleDbType.Varchar2).Value = note ?? "";
+                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+                cmd.Parameters.Add("p_flag", OracleDbType.Decimal).Value = flag;
+                cmd.Parameters.Add("p_note", OracleDbType.Varchar2).Value = note ?? "";
 
                 await cmd.ExecuteNonQueryAsync();
                 return Json(new { success = true, message = "تم الحفظ بنجاح!" });
@@ -541,7 +565,7 @@ namespace MCE_Electronic_Orders.Controllers
                 await conn.OpenAsync();
                 using var cmd = new OracleCommand("ARMYINV.SAVE_DOC_USER2", conn);
                 cmd.CommandType = CommandType.StoredProcedure;
-                cmd.Parameters.Add("p_doc_num",  OracleDbType.Decimal).Value  = docNum;
+                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
                 cmd.Parameters.Add("p_username", OracleDbType.Varchar2).Value = userName;
 
                 await cmd.ExecuteNonQueryAsync();
@@ -589,14 +613,14 @@ namespace MCE_Electronic_Orders.Controllers
                 {
                     result.Add(new
                     {
-                        docNum   = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
-                        gurNum   = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
-                        billNum  = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
+                        docNum = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
+                        gurNum = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
+                        billNum = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
                         compName = !reader.IsDBNull(3) ? reader.GetValue(3).ToString() : "",
-                        docDate  = !reader.IsDBNull(4) ? Convert.ToDateTime(reader.GetValue(4)).ToString("yyyy-MM-dd") : "",
+                        docDate = !reader.IsDBNull(4) ? Convert.ToDateTime(reader.GetValue(4)).ToString("yyyy-MM-dd") : "",
                         sarfDate = !reader.IsDBNull(5) ? Convert.ToDateTime(reader.GetValue(5)).ToString("yyyy-MM-dd") : "",
-                        note     = !reader.IsDBNull(6) ? reader.GetValue(6).ToString() : "",
-                        recUser  = !reader.IsDBNull(7) ? reader.GetValue(7).ToString() : ""
+                        note = !reader.IsDBNull(6) ? reader.GetValue(6).ToString() : "",
+                        recUser = !reader.IsDBNull(7) ? reader.GetValue(7).ToString() : ""
                     });
                 }
                 return Json(new { success = true, data = result });
@@ -622,7 +646,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using var cmd = new OracleCommand("ARMYINV.GET_COMMITTEE_REPORT", conn);
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
-                cmd.Parameters.Add("p_result",  OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                 bool isFirst = true;
                 using var reader = await cmd.ExecuteReaderAsync();

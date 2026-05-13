@@ -411,12 +411,12 @@ namespace MCE_Electronic_Orders.Controllers
                 CsvEscape(item.OfferDesc),
                 CsvEscape(item.ItemNo),
                 CsvEscape(item.ItemName),
-                CsvEscape(item.OfferPrice.ToString("F2")),
                 CsvEscape(item.CompanyName),
-                CsvEscape(item.Quantity.ToString("F2")),
-                CsvEscape(item.ReturnValue.ToString("F2")),
-                CsvEscape(item.CompanyShare.ToString("F2")),
-                CsvEscape(item.MceShare.ToString("F2")),
+                CsvEscape(item.OfferPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                CsvEscape(item.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                CsvEscape(item.ReturnValue.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                CsvEscape(item.CompanyShare.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                CsvEscape(item.MceShare.ToString(System.Globalization.CultureInfo.InvariantCulture)),    
                 CsvEscape(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-"),
                 CsvEscape(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
             }));
