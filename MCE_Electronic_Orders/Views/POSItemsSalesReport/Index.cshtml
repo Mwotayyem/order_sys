@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
     ViewData["Title"] = "تقرير مبيعات المواد - نقاط البيع";
@@ -133,12 +133,16 @@
             <div class="modal-body">
                 <div class="row mb-3 align-items-end">
                     <div class="col-md-4">
-                        <label for="onlineYearInput" class="form-label font-weight-bold">السنة:</label>
-                        <input type="number" id="onlineYearInput" class="form-control" value="@DateTime.Now.Year" min="2000" max="2100" />
+                        <label for="onlineFromDateInput" class="form-label font-weight-bold">من تاريخ:</label>
+                        <input type="date" id="onlineFromDateInput" class="form-control" value="@ViewBag.FromDate" />
                     </div>
                     <div class="col-md-4">
-                        <button id="searchOnlineBtn" class="btn btn-primary">
-                            <i class="fas fa-search"></i> عرض النتائج
+                        <label for="onlineToDateInput" class="form-label font-weight-bold">إلى تاريخ:</label>
+                        <input type="date" id="onlineToDateInput" class="form-control" value="@ViewBag.ToDate" />
+                    </div>
+                    <div class="col-md-4">
+                        <button id="searchOnlineBtn" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> عرض البيانات
                         </button>
                     </div>
                 </div>
@@ -150,10 +154,15 @@
                         <thead class="table-dark">
                             <tr>
                                 <th>#</th>
-                                <th>رقم المادة</th>
-                                <th>اسم المادة</th>
-                                <th>الوحدة</th>
-                                <th>الكمية الإجمالية</th>
+                                <th>الفرع</th>
+                                <th>رقم الوصل</th>
+                                <th>تاريخ الوقت</th>
+                                <th>الكاشير</th>
+                                <th>العميل</th>
+                                <th>إجمالي البيع</th>
+                                <th>وصل المرتجع</th>
+                                <th>قيمة المرتجع</th>
+                                <th>الصافي (Diff)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -420,10 +429,11 @@
 
         // دوال نافذة المواد الاكثر مبيعا Online
         document.getElementById('searchOnlineBtn').addEventListener('click', function () {
-            const year = document.getElementById('onlineYearInput').value;
+            let fromDate = document.getElementById('onlineFromDateInput').value;
+            let toDate = document.getElementById('onlineToDateInput').value;
 
-            if (!year) {
-                alert('الرجاء إدخال السنة');
+            if (!fromDate || !toDate) {
+                alert('الرجاء اختيار التواريخ');
                 return;
             }
 
@@ -431,13 +441,18 @@
             document.getElementById('onlineReportTable').querySelector('tbody').innerHTML = '';
             document.getElementById('exportOnlineBtn').style.display = 'none';
 
+            // تحويل التاريخ
+            const formattedFromDate = formatDateForOracle(fromDate);
+            const formattedToDate = formatDateForOracle(toDate);
+
             fetch('@Url.Action("GetTopOnlineItems", "POSItemsSalesReport")', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    year: parseInt(year)
+                    fromDate: formattedFromDate,
+                    toDate: formattedToDate
                 })
             })
             .then(response => response.json())
@@ -463,21 +478,29 @@
 
             if (data.length === 0) {
                 const row = document.createElement('tr');
-                row.innerHTML = '<td colspan="5" class="text-center text-muted">لا توجد بيانات</td>';
+                row.innerHTML = '<td colspan="10" class="text-center text-muted">لا توجد بيانات</td>';
                 tbody.appendChild(row);
                 return;
             }
 
             data.forEach((item, index) => {
                 const row = document.createElement('tr');
-                const qty = parseFloat(item.TOTAL_QTY) || 0;
+                
+                const realTotal = parseFloat(item.REAL_TOTAL) || 0;
+                const refundTotal = parseFloat(item.REAL_TOTAL_REFUND) || 0;
+                const diff = parseFloat(item.DIFF) || 0;
 
                 row.innerHTML = `
                     <td>${index + 1}</td>
-                    <td>${item.ITEMNO || ''}</td>
-                    <td>${item.ITEMSHORTNAME || ''}</td>
-                    <td>${item.ITMUNIT || ''}</td>
-                    <td class="text-end">${qty.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${item.BRANCHNO || ''}</td>
+                    <td>${item.RECEIPTNO || ''}</td>
+                    <td>${item.CURDATETIME ? new Date(item.CURDATETIME).toLocaleString() : ''}</td>
+                    <td>${item.CASHIERNAME || ''}</td>
+                    <td>${item.CUSTREF || ''}</td>
+                    <td class="text-end">${realTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${item.RECEIPTNO_REFUND || '-'}</td>
+                    <td class="text-end text-danger">${refundTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="text-end fw-bold">${diff.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 `;
                 tbody.appendChild(row);
             });
@@ -486,9 +509,10 @@
         }
 
         document.getElementById('exportOnlineBtn').addEventListener('click', function () {
-            const year = document.getElementById('onlineYearInput').value;
+            const fromDate = document.getElementById('onlineFromDateInput').value;
+            const toDate = document.getElementById('onlineToDateInput').value;
             const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-            const fileName = `Top_Online_Items_${year}_${timestamp}.xlsx`;
+            const fileName = `Online_Sales_${fromDate}_to_${toDate}.xlsx`;
 
             const workbook = XLSX.utils.table_to_book(document.getElementById('onlineReportTable'));
             XLSX.writeFile(workbook, fileName);

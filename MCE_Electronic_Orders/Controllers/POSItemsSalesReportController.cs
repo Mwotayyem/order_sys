@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
@@ -139,14 +139,18 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
-                if (model == null || model.Year <= 0)
+                if (model == null || string.IsNullOrWhiteSpace(model.FromDate) || string.IsNullOrWhiteSpace(model.ToDate))
                 {
-                    return Json(new { success = false, message = "سنة غير صحيحة" });
+                    return Json(new { success = false, message = "التواريخ غير صحيحة" });
                 }
 
-                _logger.LogInformation($"GetTopOnlineItems called with: year={model.Year}");
+                _logger.LogInformation($"GetTopOnlineItems (GET_ONLINE_SALES_DATA) called with: fromDate={model.FromDate}, toDate={model.ToDate}");
 
-                var data = await ExecuteOnlineStoredProcedure(model.Year);
+                // تحويل التواريخ
+                var fromDate = ConvertDateFormat(model.FromDate);
+                var toDate = ConvertDateFormat(model.ToDate);
+
+                var data = await ExecuteOnlineStoredProcedure(fromDate, toDate);
 
                 return Json(new { success = true, data = data });
             }
@@ -157,7 +161,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-        private async Task<List<Dictionary<string, object>>> ExecuteOnlineStoredProcedure(int year)
+        private async Task<List<Dictionary<string, object>>> ExecuteOnlineStoredProcedure(string fromDate, string toDate)
         {
             var result = new List<Dictionary<string, object>>();
 
@@ -166,12 +170,13 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection conn = new OracleConnection(_connectionString))
                 {
                     await conn.OpenAsync();
-                    using (OracleCommand cmd = new OracleCommand("COMMDIV.get_top_online_items", conn))
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.GET_ONLINE_SALES_DATA", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
-                        cmd.Parameters.Add("p_year", OracleDbType.Int32).Value = year;
-                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add("P_FROM_DATE", OracleDbType.Date).Value = DateTime.ParseExact(fromDate, "dd/MM/yyyy", null);
+                        cmd.Parameters.Add("P_TO_DATE", OracleDbType.Date).Value = DateTime.ParseExact(toDate, "dd/MM/yyyy", null);
+                        cmd.Parameters.Add("P_RESULT", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                         using (OracleDataReader reader = (OracleDataReader)await cmd.ExecuteReaderAsync())
                         {
@@ -180,7 +185,13 @@ namespace MCE_Electronic_Orders.Controllers
                                 var row = new Dictionary<string, object>();
                                 for (int i = 0; i < reader.FieldCount; i++)
                                 {
-                                    row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                                    string colName = reader.GetName(i);
+                                    // التعامل مع الأسماء المتكررة من الـ Join
+                                    if (row.ContainsKey(colName))
+                                    {
+                                        colName = colName + "_REFUND";
+                                    }
+                                    row[colName] = reader.IsDBNull(i) ? null : reader.GetValue(i);
                                 }
                                 result.Add(row);
                             }
@@ -200,7 +211,8 @@ namespace MCE_Electronic_Orders.Controllers
 
     public class TopOnlineQueryModel
     {
-        public int Year { get; set; }
+        public string FromDate { get; set; }
+        public string ToDate { get; set; }
     }
 
     public class ReportQueryModel
