@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Oracle.ManagedDataAccess.Client;
 using System;
@@ -28,8 +28,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var markets = await _marketHelper.GetMarketsAsync();
             ViewBag.Markets = markets;
-            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy");
-            ViewBag.ToDate = DateTime.Now.ToString("dd/MM/yyyy");
+            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd");
+            ViewBag.ToDate = DateTime.Now.ToString("yyyy-MM-dd");
             return View();
         }
 
@@ -70,7 +70,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection conn = new OracleConnection(_connectionString))
                 {
                     await conn.OpenAsync();
-                    using (OracleCommand cmd = new OracleCommand("SP_GET_TOP_SELLING_ITEMS", conn))
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.SP_GET_TOP_SELLING_ITEMS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
@@ -133,6 +133,74 @@ namespace MCE_Electronic_Orders.Controllers
                 return dateString;
             }
         }
+
+        [HttpPost]
+        public async Task<IActionResult> GetTopOnlineItems([FromBody] TopOnlineQueryModel model)
+        {
+            try
+            {
+                if (model == null || model.Year <= 0)
+                {
+                    return Json(new { success = false, message = "سنة غير صحيحة" });
+                }
+
+                _logger.LogInformation($"GetTopOnlineItems called with: year={model.Year}");
+
+                var data = await ExecuteOnlineStoredProcedure(model.Year);
+
+                return Json(new { success = true, data = data });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error in GetTopOnlineItems: {ex.Message}\nStackTrace: {ex.StackTrace}");
+                return Json(new { success = false, message = $"خطأ في قاعدة البيانات: {ex.Message}" });
+            }
+        }
+
+        private async Task<List<Dictionary<string, object>>> ExecuteOnlineStoredProcedure(int year)
+        {
+            var result = new List<Dictionary<string, object>>();
+
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.get_top_online_items", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        cmd.Parameters.Add("p_year", OracleDbType.Int32).Value = year;
+                        cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        using (OracleDataReader reader = (OracleDataReader)await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var row = new Dictionary<string, object>();
+                                for (int i = 0; i < reader.FieldCount; i++)
+                                {
+                                    row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                                }
+                                result.Add(row);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Database query error in ExecuteOnlineStoredProcedure: {ex.Message}");
+                throw;
+            }
+
+            return result;
+        }
+    }
+
+    public class TopOnlineQueryModel
+    {
+        public int Year { get; set; }
     }
 
     public class ReportQueryModel

@@ -37,6 +37,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "offers_groups_inquiry", "استعلام مجاميع العروض" },
                 { "agg_offers_report", "تقرير العروض المجمع" },
                 { "offers_report", "تقرير العروض" },
+                { "ITEM_OFFER_HISTORY", "استعلام عن مادة عرض" },
 
                 // المستودعات
                 { "supply_warehouse_materials", "توريد مواد المستودعات" },

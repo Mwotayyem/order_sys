@@ -1,0 +1,211 @@
+@model MCE_Electronic_Orders.Models.ItemOfferHistoryViewModel
+
+@{
+    ViewData["Title"] = "استعلام عن مادة عرض";
+}
+
+<div class="container-fluid mt-4" dir="rtl">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 rounded-3">
+                <div class="card-header bg-gradient-primary text-white py-3">
+                    <h3 class="mb-0 fs-4">
+                        <i class="fas fa-history me-2"></i> استعلام عن تاريخ عروض مادة
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Search" method="post" id="searchForm" class="row g-3 align-items-end mb-4">
+                        <div class="col-md-2">
+                            <label asp-for="Year" class="form-label fw-bold">السنة:</label>
+                            <input asp-for="Year" type="number" class="form-control" required min="2000" max="2100" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="ItemNo" class="form-label fw-bold">رقم المادة:</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-barcode"></i></span>
+                                <input asp-for="ItemNo" type="text" class="form-control" required placeholder="ادخل رقم المادة..." />
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="FromDate" class="form-label fw-bold">من تاريخ:</label>
+                            <input asp-for="FromDate" type="date" class="form-control" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="ToDate" class="form-label fw-bold">إلى تاريخ:</label>
+                            <input asp-for="ToDate" type="date" class="form-control" required />
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary w-100 py-2 shadow-sm">
+                                <i class="fas fa-search me-1"></i> عرض النتائج
+                            </button>
+                            @if (Model.Results.Any())
+                            {
+                                <button type="button" class="btn btn-success w-100 py-2 shadow-sm" onclick="exportToExcel()">
+                                    <i class="fas fa-file-excel me-1"></i> تصدير Excel
+                                </button>
+                            }
+                        </div>
+                    </form>
+
+                    @if (Model.Results.Any())
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="search-box">
+                                <input type="text" id="tableSearch" class="form-control" placeholder="بحث سريع في النتائج..." style="width: 300px;">
+                            </div>
+                            <div>
+                                <span class="badge bg-primary fs-6 p-2 rounded-pill shadow-sm">
+                                    <i class="fas fa-list-ol me-1"></i> إجمالي النتائج: @Model.Results.Count
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive shadow-sm rounded-3 border">
+                            <table class="table table-hover table-striped mb-0 align-middle text-center" id="historyTable">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>السوق</th>
+                                        <th>رقم العرض</th>
+                                        <th>الوصف</th>
+                                        <th>المادة</th>
+                                        <th>السعر</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>المردود</th>
+                                        <th>الشركة</th>
+                                        <th>تاريخ البدء</th>
+                                        <th>تاريخ الانتهاء</th>
+                                        <th>الحالة</th>
+                                        <th>الأيام</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Results)
+                                    {
+                                        <tr>
+                                            <td class="text-nowrap">
+                                                <small class="text-muted d-block">(@item.Branchno)</small>
+                                                <span class="fw-bold">@item.MarketName</span>
+                                            </td>
+                                            <td><span class="badge bg-secondary">@item.OfferId</span></td>
+                                            <td class="text-truncate" style="max-width: 150px;" title="@item.OfferDesc">@item.OfferDesc</td>
+                                            <td>
+                                                <small class="text-muted d-block">@item.ItemNo</small>
+                                                <span class="fw-bold">@item.ItemName</span>
+                                            </td>
+                                            <td class="text-nowrap">
+                                                <div class="text-decoration-line-through text-muted small">@item.OriginalPrice.ToString("N0")</div>
+                                                <div class="fw-bold text-primary">@item.OfferPrice.ToString("N0")</div>
+                                            </td>
+                                            <td><span class="badge bg-success">@item.DiscountPct.ToString("N1")%</span></td>
+                                            <td class="fw-bold">@item.Quantity.ToString("N0")</td>
+                                            <td class="text-danger fw-bold">@item.ReturnValue.ToString("N0")</td>
+                                            <td class="small">@item.CompanyName</td>
+                                            <td>@item.OfferStartDate.ToString("dd/MM/yyyy")</td>
+                                            <td>@item.OfferEndDate.ToString("dd/MM/yyyy")</td>
+                                            <td>
+                                                @if (item.OfferStatus == "نشط")
+                                                {
+                                                    <span class="badge bg-success rounded-pill px-3">نشط</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger rounded-pill px-3">منتهي</span>
+                                                }
+                                            </td>
+                                            <td class="fw-bold text-secondary">@item.OfferDays</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else if (ViewBag.Searched == true)
+                    {
+                        <div class="alert alert-warning d-flex align-items-center rounded-3 border-0 shadow-sm" role="alert">
+                            <i class="fas fa-exclamation-circle fs-4 me-3"></i>
+                            <div>لا توجد بيانات عروض لهذه المادة في النطاق الزمني المحدد.</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // بحث سريع في الجدول
+        document.getElementById('tableSearch')?.addEventListener('keyup', function() {
+            let value = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#historyTable tbody tr');
+            rows.forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(value) ? '' : 'none';
+            });
+        });
+
+        // تصدير للـ Excel
+        function exportToExcel() {
+            const year = document.querySelector('input[name="Year"]').value;
+            const itemNo = document.querySelector('input[name="ItemNo"]').value;
+            const fromDate = document.querySelector('input[name="FromDate"]').value;
+            const toDate = document.querySelector('input[name="ToDate"]').value;
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '@Url.Action("ExportToExcel", "ItemOfferHistory")';
+
+            const addParam = (name, val) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = val;
+                form.appendChild(input);
+            };
+
+            addParam('year', year);
+            addParam('itemNo', itemNo);
+            addParam('fromDate', fromDate);
+            addParam('toDate', toDate);
+
+            document.body.appendChild(form);
+            form.submit();
+            document.body.removeChild(form);
+        }
+    </script>
+}
+
+@section Styles {
+    <style>
+        .bg-gradient-primary {
+            background: linear-gradient(45deg, #0d6efd, #0dcaf0);
+        }
+        .table thead th {
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            border: none;
+            padding: 12px;
+        }
+        .table tbody td {
+            font-size: 0.9rem;
+            padding: 12px;
+        }
+        .form-control:focus {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+            border-color: #0d6efd;
+        }
+        .card {
+            border: none;
+            overflow: hidden;
+        }
+        .table-responsive {
+            max-height: 650px;
+            scrollbar-width: thin;
+        }
+        .badge {
+            font-weight: 500;
+        }
+    </style>
+}

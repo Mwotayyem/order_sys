@@ -1,4 +1,4 @@
-﻿using ClosedXML.Excel;
+using ClosedXML.Excel;
 using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -38,16 +38,31 @@ namespace MCE_Electronic_Orders.Controllers
         {
             if (ModelState.IsValid)
             {
-                model.Results = await GetLateReceiptsAsync(model.FromDate, model.ToDate);
+                if (model.IsLateReceipts)
+                {
+                    model.Results = await GetLateReceiptsFromProcAsync(model.DaysLate);
+                }
+                else
+                {
+                    model.Results = await GetLateReceiptsAsync(model.FromDate, model.ToDate);
+                }
                 ViewBag.Searched = true;
             }
             return View("Index", model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> ExportToExcel(DateTime fromDate, DateTime toDate)
+        public async Task<IActionResult> ExportToExcel(DateTime fromDate, DateTime toDate, bool isLateReceipts, int daysLate)
         {
-            var data = await GetLateReceiptsAsync(fromDate, toDate);
+            List<ReceiptModel> data;
+            if (isLateReceipts)
+            {
+                data = await GetLateReceiptsFromProcAsync(daysLate);
+            }
+            else
+            {
+                data = await GetLateReceiptsAsync(fromDate, toDate);
+            }
 
             using (var workbook = new XLWorkbook())
             {
@@ -57,21 +72,32 @@ namespace MCE_Electronic_Orders.Controllers
                 worksheet.Cell(1, 1).Value = "رقم الوصل";
                 worksheet.Cell(1, 2).Value = "تاريخ الوصل";
                 worksheet.Cell(1, 3).Value = "تاريخ طباعة الوصل";
-                worksheet.Cell(1, 4).Value = "تاريخ التحويل الى فاتورة (التسليم)";
-                worksheet.Cell(1, 5).Value = "رقم الفاتورة";
-                worksheet.Cell(1, 6).Value = "قيمة الفاتورة";
-                worksheet.Cell(1, 7).Value = "ملاحظات";
-                worksheet.Cell(1, 8).Value = "اسم السوق";
-                worksheet.Cell(1, 9).Value = "اسم الشركة";
-                worksheet.Cell(1, 10).Value = "المدة المقررة للتسليم";
-                worksheet.Cell(1, 11).Value = "الفرق";
+                
+                int nextCol = 4;
+                if (!isLateReceipts)
+                {
+                    worksheet.Cell(1, nextCol++).Value = "تاريخ التحويل الى فاتورة (التسليم)";
+                    worksheet.Cell(1, nextCol++).Value = "رقم الفاتورة";
+                    worksheet.Cell(1, nextCol++).Value = "قيمة الفاتورة";
+                }
+                
+                worksheet.Cell(1, nextCol++).Value = "ملاحظات";
+                worksheet.Cell(1, nextCol++).Value = "اسم السوق";
+                worksheet.Cell(1, nextCol++).Value = "اسم الشركة";
+                
+                if (!isLateReceipts)
+                {
+                    worksheet.Cell(1, nextCol++).Value = "المدة المقررة للتسليم";
+                }
+                
+                worksheet.Cell(1, nextCol++).Value = "الفرق بالأيام";
 
                 // ✅ تنسيق العناوين
-                var headerRow = worksheet.Range("A1:K1");
-                headerRow.Style.Font.Bold = true;
-                headerRow.Style.Fill.BackgroundColor = XLColor.LightBlue;
-                headerRow.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                headerRow.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
+                var headerRange = worksheet.Range(1, 1, 1, nextCol - 1);
+                headerRange.Style.Font.Bold = true;
+                headerRange.Style.Fill.BackgroundColor = XLColor.LightBlue;
+                headerRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                headerRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thick;
 
                 // ✅ تعبئة البيانات
                 int row = 2;
@@ -80,14 +106,25 @@ namespace MCE_Electronic_Orders.Controllers
                     worksheet.Cell(row, 1).Value = item.RECIPT_NO;
                     worksheet.Cell(row, 2).Value = item.ENT_DATE?.ToString("dd/MM/yyyy");
                     worksheet.Cell(row, 3).Value = item.PRINT_DATE?.ToString("dd/MM/yyyy");
-                    worksheet.Cell(row, 4).Value = item.VOUCHER_DATE?.ToString("dd/MM/yyyy");
-                    worksheet.Cell(row, 5).Value = item.MAX_HIS_VOUCHER;    // ✅ رقم الفاتورة
-                    worksheet.Cell(row, 6).Value = item.TOTAL_PRICE;        // ✅ قيمة الفاتورة
-                    worksheet.Cell(row, 7).Value = item.NOTES;
-                    worksheet.Cell(row, 8).Value = item.MARKET_NAME;
-                    worksheet.Cell(row, 9).Value = item.COMP_NAME;
-                    worksheet.Cell(row, 10).Value = item.RECIVE_TYPE;
-                    worksheet.Cell(row, 11).Value = item.DIFF;
+                    
+                    int nextDataCol = 4;
+                    if (!isLateReceipts)
+                    {
+                        worksheet.Cell(row, nextDataCol++).Value = item.VOUCHER_DATE?.ToString("dd/MM/yyyy");
+                        worksheet.Cell(row, nextDataCol++).Value = item.MAX_HIS_VOUCHER;
+                        worksheet.Cell(row, nextDataCol++).Value = item.TOTAL_PRICE;
+                    }
+                    
+                    worksheet.Cell(row, nextDataCol++).Value = item.NOTES;
+                    worksheet.Cell(row, nextDataCol++).Value = item.MARKET_NAME;
+                    worksheet.Cell(row, nextDataCol++).Value = item.COMP_NAME;
+                    
+                    if (!isLateReceipts)
+                    {
+                        worksheet.Cell(row, nextDataCol++).Value = item.RECIVE_TYPE;
+                    }
+                    
+                    worksheet.Cell(row, nextDataCol++).Value = item.DIFF;
                     row++;
                 }
 
@@ -159,6 +196,55 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
                 Console.WriteLine($"Error: {ex.Message}");
+                throw;
+            }
+
+            return receipts;
+        }
+
+        private async Task<List<ReceiptModel>> GetLateReceiptsFromProcAsync(int daysLate)
+        {
+            var receipts = new List<ReceiptModel>();
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = new OracleCommand("BRANCHES.GET_LATE_RECEIPTS", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+
+                        command.Parameters.Add("P_DAYS_LATE", OracleDbType.Int32).Value = daysLate;
+
+                        var cursorParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor);
+                        cursorParam.Direction = ParameterDirection.Output;
+                        command.Parameters.Add(cursorParam);
+
+                        using (var reader = await command.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                receipts.Add(new ReceiptModel
+                                {
+                                    RECIPT_NO = GetSafeString(reader, "RECIPT_NO"),
+                                    ENT_DATE = GetSafeDateTime(reader, "ENT_DATE"),
+                                    PRINT_DATE = GetSafeDateTime(reader, "PRINT_DATE"),
+                                    VOUCHER_DATE = GetSafeDateTime(reader, "VOUCHER_DATE"),
+                                    NOTES = GetSafeString(reader, "NOTES"),
+                                    MARKET_NAME = GetSafeString(reader, "MARKET_NAME"), // الحقل الجديد
+                                    COMP_NAME = GetSafeString(reader, "COMP_NAME"),     // الحقل الجديد
+                                    DIFF = reader["DAYS_LATE"] != DBNull.Value ? Convert.ToInt32(reader["DAYS_LATE"]) : 0
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in GetLateReceiptsFromProcAsync: {ex.Message}");
                 throw;
             }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Models
@@ -24,6 +24,8 @@ namespace MCE_Electronic_Orders.Models
     {
         public DateTime FromDate { get; set; } = DateTime.Now.AddMonths(-1);
         public DateTime ToDate { get; set; } = DateTime.Now;
+        public bool IsLateReceipts { get; set; } = false;
+        public int DaysLate { get; set; } = 21;
         public List<ReceiptModel> Results { get; set; } = new List<ReceiptModel>();
     }
 }

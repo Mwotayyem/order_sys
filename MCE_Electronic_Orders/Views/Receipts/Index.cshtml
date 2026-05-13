@@ -1,4 +1,4 @@
-﻿@model MCE_Electronic_Orders.Models.SarfModel
+@model MCE_Electronic_Orders.Models.SarfModel
 
 @{
     ViewData["Title"] = "تقرير الوصولات المتأخرة";
@@ -16,14 +16,33 @@
                 <div class="card-body">
                     <form asp-action="Search" method="post" id="searchForm">
                         <div class="row mb-4">
-                            <div class="col-md-4">
-                                <label asp-for="FromDate" class="form-label fw-bold">من تاريخ:</label>
-                                <input asp-for="FromDate" type="date" class="form-control" required />
+                            <div class="col-md-12 mb-3">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" asp-for="IsLateReceipts" value="false" id="typeDefault">
+                                    <label class="form-check-label" for="typeDefault">الوصولات المتأخرة حسب التاريخ</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" asp-for="IsLateReceipts" value="true" id="typeLate">
+                                    <label class="form-check-label" for="typeLate">الوصولات الغير محولة (أكثر من X يوم)</label>
+                                </div>
                             </div>
-                            <div class="col-md-4">
-                                <label asp-for="ToDate" class="form-label fw-bold">إلى تاريخ:</label>
-                                <input asp-for="ToDate" type="date" class="form-control" required />
+
+                            <div id="dateRangeSection" class="col-md-8 row @(Model.IsLateReceipts ? "d-none" : "")">
+                                <div class="col-md-6">
+                                    <label asp-for="FromDate" class="form-label fw-bold">من تاريخ:</label>
+                                    <input asp-for="FromDate" type="date" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="ToDate" class="form-label fw-bold">إلى تاريخ:</label>
+                                    <input asp-for="ToDate" type="date" class="form-control" />
+                                </div>
                             </div>
+
+                            <div id="daysLateSection" class="col-md-4 @(!Model.IsLateReceipts ? "d-none" : "")">
+                                <label asp-for="DaysLate" class="form-label fw-bold">عدد الأيام المتأخرة:</label>
+                                <input asp-for="DaysLate" type="number" class="form-control" />
+                            </div>
+
                             <div class="col-md-4 d-flex align-items-end">
                                 <button type="submit" class="btn btn-success me-2">
                                     <i class="fas fa-search"></i> بحث
@@ -56,16 +75,25 @@
                                         <th>رقم الوصل</th>
                                       
                                         <th>تاريخ الطباعة</th>
-                                        <th>تاريخ الفاتورة </th>
+                                        @if (!Model.IsLateReceipts)
+                                        {
+                                            <th>تاريخ الفاتورة </th>
+                                        }
                                         <th>تاريخ الإدخال</th>
                                         <th>الملاحظات</th>
                                         <th>اسم السوق</th>
                                         <th>اسم الشركة</th>
-                                        <th>المدة المقررة للتسليم</th>
+                                        @if (!Model.IsLateReceipts)
+                                        {
+                                            <th>المدة المقررة للتسليم</th>
+                                        }
                                         <th>الفرق بالأيام</th>
-                                        <th> رقم فاتورة</th>
-                                        <th>إجمالي السعر</th>
-                                        <th>الإجراءات</th>
+                                        @if (!Model.IsLateReceipts)
+                                        {
+                                            <th> رقم فاتورة</th>
+                                            <th>إجمالي السعر</th>
+                                            <th>الإجراءات</th>
+                                        }
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -74,27 +102,36 @@
                                         <tr>
                                             <td>@item.RECIPT_NO</td>
                                             <td>@item.PRINT_DATE?.ToString("dd/MM/yyyy")</td>
-                                            <td>@item.VOUCHER_DATE?.ToString("dd/MM/yyyy")</td>
+                                            @if (!Model.IsLateReceipts)
+                                            {
+                                                <td>@item.VOUCHER_DATE?.ToString("dd/MM/yyyy")</td>
+                                            }
                                             <td>@item.ENT_DATE?.ToString("dd/MM/yyyy")</td>
                                             <td>@item.NOTES</td>
                                             <td>@item.MARKET_NAME</td>
                                             <td>@item.COMP_NAME</td>
-                                            <td>@item.RECIVE_TYPE</td>
+                                            @if (!Model.IsLateReceipts)
+                                            {
+                                                <td>@item.RECIVE_TYPE</td>
+                                            }
                                             <td><span class="badge bg-danger">@item.DIFF</span></td>
 
-                                            <!-- ✅ الحقول الجديدة -->
-                                            <td>@item.MAX_HIS_VOUCHER</td>
-                                            <td>@item.TOTAL_PRICE.ToString("N2")</td>
-                                            <td>
-                                                @if (!string.IsNullOrEmpty(item.MAX_HIS_VOUCHER))
-                                                {
-                                                    <button type="button" 
-                                                            class="btn btn-sm btn-info" 
-                                                            onclick="showInvoiceItems('@item.MAX_HIS_VOUCHER')">
-                                                        <i class="fas fa-list"></i> مواد الفاتورة
-                                                    </button>
-                                                }
-                                            </td>
+                                            @if (!Model.IsLateReceipts)
+                                            {
+                                                <!-- ✅ الحقول الجديدة -->
+                                                <td>@item.MAX_HIS_VOUCHER</td>
+                                                <td>@item.TOTAL_PRICE.ToString("N2")</td>
+                                                <td>
+                                                    @if (!string.IsNullOrEmpty(item.MAX_HIS_VOUCHER))
+                                                    {
+                                                        <button type="button" 
+                                                                class="btn btn-sm btn-info" 
+                                                                onclick="showInvoiceItems('@item.MAX_HIS_VOUCHER')">
+                                                            <i class="fas fa-list"></i> مواد الفاتورة
+                                                        </button>
+                                                    }
+                                                </td>
+                                            }
                                         </tr>
                                     }
                                 </tbody>
@@ -157,27 +194,57 @@
             document.getElementById('resultCount').textContent = visibleCount;
         });
 
+        // تبديل الحقول بناءً على نوع البحث
+        document.querySelectorAll('input[name="IsLateReceipts"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.value === 'true') {
+                    document.getElementById('dateRangeSection').classList.add('d-none');
+                    document.getElementById('daysLateSection').classList.remove('d-none');
+                } else {
+                    document.getElementById('dateRangeSection').classList.remove('d-none');
+                    document.getElementById('daysLateSection').classList.add('d-none');
+                }
+            });
+        });
+
         // تصدير إلى Excel
         function exportToExcel() {
+            var isLate = document.querySelector('input[name="IsLateReceipts"]:checked').value === 'true';
             var fromDate = document.querySelector('input[name="FromDate"]').value;
             var toDate = document.querySelector('input[name="ToDate"]').value;
+            var daysLate = document.querySelector('input[name="DaysLate"]').value;
 
             var form = document.createElement('form');
             form.method = 'POST';
             form.action = '@Url.Action("ExportToExcel", "Receipts")';
 
-            var inputFrom = document.createElement('input');
-            inputFrom.type = 'hidden';
-            inputFrom.name = 'fromDate';
-            inputFrom.value = fromDate;
+            if (isLate) {
+                // ملاحظة: قد تحتاج لتعديل الأكشن في الكنترول ليدعم تصدير الوصولات المتأخرة بالبروسيجر الجديد
+                var inputDays = document.createElement('input');
+                inputDays.type = 'hidden';
+                inputDays.name = 'daysLate';
+                inputDays.value = daysLate;
+                form.appendChild(inputDays);
+                
+                var inputIsLate = document.createElement('input');
+                inputIsLate.type = 'hidden';
+                inputIsLate.name = 'isLateReceipts';
+                inputIsLate.value = 'true';
+                form.appendChild(inputIsLate);
+            } else {
+                var inputFrom = document.createElement('input');
+                inputFrom.type = 'hidden';
+                inputFrom.name = 'fromDate';
+                inputFrom.value = fromDate;
+                form.appendChild(inputFrom);
 
-            var inputTo = document.createElement('input');
-            inputTo.type = 'hidden';
-            inputTo.name = 'toDate';
-            inputTo.value = toDate;
+                var inputTo = document.createElement('input');
+                inputTo.type = 'hidden';
+                inputTo.name = 'toDate';
+                inputTo.value = toDate;
+                form.appendChild(inputTo);
+            }
 
-            form.appendChild(inputFrom);
-            form.appendChild(inputTo);
             document.body.appendChild(form);
             form.submit();
             document.body.removeChild(form);
