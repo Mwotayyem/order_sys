@@ -33,6 +33,11 @@
                 font-size: 11px !important;
             }
     }
+
+    /* منع إغلاق الدروب داون عند الضغط بالداخل */
+    #sectionsDropdownContainer .dropdown-menu {
+        min-width: 250px;
+    }
 </style>
 
 <div class="card shadow mb-4">
@@ -49,7 +54,7 @@
             <div class="row mb-3">
                 <div class="col-md-3">
                     <label class="form-label fw-bold">نوع التقرير</label>
-                    <div>
+                    <div class="pt-2">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="reportType" id="rdbSummary"
                                    value="Summary" @(Model.ReportType == "Summary" ? "checked" : "") />
@@ -62,68 +67,74 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="col-md-3">
-                    <label class="form-label">رقم الصنف (اختياري)</label>
-                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" placeholder="أدخل رقم الصنف..." />
+                    <label class="form-label">رقم الصنف</label>
+                    <input type="text" name="itemCode" value="@Model.ItemCode" class="form-control" />
                 </div>
+
                 <div class="col-md-3">
                     <label class="form-label">من تاريخ</label>
-                    <input type="date" name="startDate" id="startDate"
-                           value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
+                    <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
                 </div>
+
                 <div class="col-md-3">
                     <label class="form-label">إلى تاريخ</label>
-                    <input type="date" name="endDate" id="endDate"
-                           value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
+                    <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
                 </div>
             </div>
 
             <div class="row mb-3">
+                <!-- الأقسام Dropdown -->
                 <div class="col-md-6">
                     <label class="form-label fw-bold">الأقسام</label>
-                    <select name="selectedSections" id="ddlSections" class="form-control" multiple size="5">
-                        @if (Model.SectionsList != null && Model.SectionsList.Any())
-                        {
-                            foreach (var sec in Model.SectionsList)
+                    <div class="dropdown w-100" id="sectionsDropdownContainer">
+                        <button type="button"
+                                class="btn btn-outline-primary w-100 dropdown-toggle text-right"
+                                id="btnSelectedSections"
+                                data-toggle="dropdown"
+                                aria-haspopup="true"
+                                aria-expanded="false">
+                            اختيار الأقسام
+                        </button>
+
+                        <div class="dropdown-menu w-100 p-3" aria-labelledby="btnSelectedSections" style="max-height: 300px; overflow-y: auto; z-index: 2000;">
+                            <div class="form-check border-bottom pb-2 mb-2">
+                                <input class="form-check-input" type="checkbox" id="chkAllSections">
+                                <label class="form-check-label fw-bold" for="chkAllSections" style="cursor:pointer;">تحديد الكل</label>
+                            </div>
+
+                            @if (Model.SectionsList != null && Model.SectionsList.Any())
                             {
-                                bool isChk = Model.SelectedSections != null && Model.SelectedSections.Contains(sec.Value);
-                                if (isChk)
+                                foreach (var sec in Model.SectionsList)
                                 {
-                                    <option value="@sec.Value" selected="selected">@sec.Text</option>
-                                }
-                                else
-                                {
-                                    <option value="@sec.Value">@sec.Text</option>
+                                    bool isChk = Model.SelectedSections != null && Model.SelectedSections.Contains(sec.Value);
+                                    <div class="form-check">
+                                        <input class="form-check-input section-check"
+                                               type="checkbox"
+                                               name="selectedSections"
+                                               id="sec_@sec.Value"
+                                               value="@sec.Value"
+                                               @(isChk ? "checked" : "") />
+                                        <label class="form-check-label" for="sec_@sec.Value" style="cursor:pointer;">@sec.Text</label>
+                                    </div>
                                 }
                             }
-                        }
-                    </select>
-                    <small class="text-muted">اضغط Ctrl لاختيار أكثر من قسم</small>
+                        </div>
+                    </div>
                 </div>
+
                 <div class="col-md-3 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-search"></i> عرض التقرير
-                    </button>
+                    <button type="submit" class="btn btn-primary w-100">عرض التقرير</button>
                 </div>
+
                 <div class="col-md-3 d-flex align-items-end">
-                    <a asp-action="ItemsInventorySum" class="btn btn-secondary w-100">
-                        <i class="fas fa-undo"></i> مسح
-                    </a>
+                    <a asp-action="ItemsInventorySum" class="btn btn-secondary w-100">مسح</a>
                 </div>
             </div>
         </form>
 
         <hr />
-
-        @if (!ViewData.ModelState.IsValid)
-        {
-            <div class="alert alert-danger">
-                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                {
-                    <div>@err.ErrorMessage</div>
-                }
-            </div>
-        }
 
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
@@ -133,15 +144,11 @@
             try { totalAmount = Model.ReportData.AsEnumerable().Sum(r => r["TOTAL"] != DBNull.Value ? Convert.ToDecimal(r["TOTAL"]) : 0); } catch { }
 
             <div class="d-flex justify-content-between align-items-center mb-2 no-print">
-                <span class="badge bg-primary fs-6">عدد السجلات: @totalRows</span>
+                <span class="badge bg-primary fs-6 p-2">عدد السجلات: @totalRows</span>
                 <div>
-                    <span class="badge bg-success fs-6 me-2">إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")</span>
-                    <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">
-                        <i class="fas fa-print"></i> طباعة الجدول
-                    </button>
-                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel();">
-                        <i class="fas fa-file-excel"></i> Excel
-                    </button>
+                    <span class="badge bg-success fs-6 me-2 p-2">إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")</span>
+                    <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">طباعة الجدول</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel();">Excel</button>
                 </div>
             </div>
 
@@ -213,15 +220,49 @@
         }
         else if (Context.Request.Query.ContainsKey("isSearch"))
         {
-            <div class="alert alert-warning text-center">
-                <i class="fas fa-info-circle"></i> لا توجد بيانات مطابقة للشروط المحددة.
-            </div>
+            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط المحددة.</div>
         }
 
     </div>
 </div>
 
 <script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        // منع إغلاق القائمة عند الضغط على الـ Checkbox
+        $('#sectionsDropdownContainer .dropdown-menu').on('click', function (e) {
+            e.stopPropagation();
+        });
+
+        const chkAll = document.getElementById('chkAllSections');
+        const sectionChecks = document.querySelectorAll('.section-check');
+        const btnText = document.getElementById('btnSelectedSections');
+
+        function updateButtonText() {
+            const checkedCount = document.querySelectorAll('.section-check:checked').length;
+            if (checkedCount === 0) {
+                btnText.innerText = 'اختيار الأقسام';
+            } else if (checkedCount === sectionChecks.length) {
+                btnText.innerText = 'جميع الأقسام مختارة';
+                chkAll.checked = true;
+            } else {
+                btnText.innerText = checkedCount + ' أقسام مختارة';
+                chkAll.checked = false;
+            }
+        }
+
+        chkAll.addEventListener('change', function () {
+            sectionChecks.forEach(cb => cb.checked = chkAll.checked);
+            updateButtonText();
+        });
+
+        sectionChecks.forEach(cb => {
+            cb.addEventListener('change', updateButtonText);
+        });
+
+        // تحديث النص عند التحميل
+        updateButtonText();
+    });
+
     function printTable() {
         var tableEl = document.getElementById('tblInventory');
         if (!tableEl) return;
@@ -258,4 +299,4 @@
         XLSX.writeFile(wb, 'InventoryReport_' + new Date().toISOString().slice(0, 10) + '.xlsx');
     }
 </script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="~/js/xlsx.full.min.js"></script>

@@ -1450,13 +1450,13 @@ ORDER BY
         }
 
         public async Task<IActionResult> ItemsInventorySum(
-       DateTime? startDate,
-       DateTime? endDate,
-       bool dateFilterEnabled = false,
-       string itemCode = "",
-       List<string> selectedSections = null,
-       string reportType = "Summary", // "Summary" or "Details"
-       bool isSearch = false)
+     DateTime? startDate,
+     DateTime? endDate,
+     bool dateFilterEnabled = false,
+     string itemCode = "",
+     List<string> selectedSections = null,
+     string reportType = "Summary",
+     bool isSearch = false)
         {
             var model = new ItemsInventorySumViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -1467,18 +1467,14 @@ ORDER BY
             if (!string.IsNullOrEmpty(marketIp))
                 _connectionString = BuildDynamicConnectionString(marketIp);
 
-            // تعيين القيم الافتراضية
             model.StartDate = startDate ?? DateTime.Today;
             model.EndDate = endDate ?? DateTime.Today;
             model.DateFilterEnabled = dateFilterEnabled;
             model.ItemCode = itemCode;
             model.SelectedSections = selectedSections ?? new List<string>();
             model.ReportType = reportType;
-
-            // جلب قائمة الأقسام
             model.SectionsList = GetInventorySections();
 
-            // جلب رقم الفرع
             string branchCode = GetBranchCode(branchId);
             string marketCode = DecodeBranchCode(branchCode);
 
@@ -1487,8 +1483,13 @@ ORDER BY
                 try
                 {
                     model.ReportData = GetItemsInventorySumData(
-                        marketCode, startDate, endDate, dateFilterEnabled,
-                        itemCode, selectedSections, reportType);
+                        marketCode,
+                        startDate,
+                        endDate,
+                        dateFilterEnabled,
+                        itemCode,
+                        selectedSections,
+                        reportType);
                 }
                 catch (Exception ex)
                 {
@@ -1545,56 +1546,91 @@ ORDER BY
 
                 if (reportType == "Details")
                 {
-                    sql.Append("SELECT INVENTORYID, ITM_CODE, ITM_NAME, QTY, PRICE, TOTAL, CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, BARCODE, SECTION, SECTION_ID, MARKET, USERNO, ROWID1, OPEN_INV FROM INVENTORY_NEW WHERE 1=1");
+                    sql.Append(@"SELECT INVENTORYID, ITM_CODE, ITM_NAME, QTY, PRICE, TOTAL, 
+                                CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, BARCODE, 
+                                SECTION, SECTION_ID, MARKET, USERNO, ROWID1, OPEN_INV 
+                         FROM INVENTORY_NEW 
+                         WHERE 1=1");
                 }
-                else // Summary
+                else
                 {
-                    sql.Append("SELECT INVENTORYID, OPEN_INV, ITM_CODE, ITM_NAME, SUM(QTY) QTY, USERNO, PRICE, SUM(TOTAL) TOTAL, CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, BARCODE, SECTION, SECTION_ID FROM INVENTORY_NEW WHERE 1=1");
+                    sql.Append(@"SELECT INVENTORYID, OPEN_INV, ITM_CODE, ITM_NAME, 
+                                SUM(QTY) QTY, USERNO, PRICE, SUM(TOTAL) TOTAL, 
+                                CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, 
+                                BARCODE, SECTION, SECTION_ID 
+                         FROM INVENTORY_NEW 
+                         WHERE 1=1");
                 }
 
-                // فلتر التاريخ
+                // ✅ فلتر التاريخ
                 if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
                 {
-                    if (startDate > endDate) { var tmp = startDate; startDate = endDate; endDate = tmp; }
-                    sql.Append($" AND OPEN_INV BETWEEN TO_DATE('{startDate.Value:dd/MM/yyyy} 00:00:00','dd/mm/yyyy HH24:mi:ss') AND TO_DATE('{endDate.Value:dd/MM/yyyy} 23:59:59','dd/mm/yyyy HH24:mi:ss')");
+                    if (startDate > endDate)
+                    {
+                        var tmp = startDate;
+                        startDate = endDate;
+                        endDate = tmp;
+                    }
+
+                    sql.Append($@" AND OPEN_INV BETWEEN 
+                TO_DATE('{startDate.Value:dd/MM/yyyy} 00:00:00','dd/mm/yyyy HH24:mi:ss') 
+                AND 
+                TO_DATE('{endDate.Value:dd/MM/yyyy} 23:59:59','dd/mm/yyyy HH24:mi:ss')");
                 }
 
-                // فلتر رقم الصنف
+                // ✅ فلتر رقم الصنف
                 if (!string.IsNullOrWhiteSpace(itemCode))
                 {
                     sql.Append(" AND ITM_CODE = :ItemCode");
                 }
 
-                // فلتر الأقسام
+                // ✅ فلتر الأقسام
                 if (selectedSections != null && selectedSections.Count > 0)
                 {
                     string sIds = string.Join("','", selectedSections.Select(s => s.Replace("'", "")));
                     sql.Append($" AND SECTION_ID IN ('{sIds}')");
                 }
 
-                // فلتر السوق
-                switch (marketCode)
+                // ✅ فلتر السوق - بدون quotes لأن MARKET_ID من نوع NUMBER
+                int marketValue = marketCode switch
                 {
-                    case "3": sql.Append(" AND MARKET = '202'"); break;
-                    case "4": sql.Append(" AND MARKET = '100'"); break;
-                    case "2": sql.Append(" AND MARKET = '216'"); break;
-                    case "7": sql.Append(" AND MARKET = '225'"); break;
-                    case "8": sql.Append(" AND MARKET = '132'"); break;
-                    default: sql.Append($" AND MARKET = '{marketCode}'"); break;
+                    "3" => 202,
+                    "4" => 100,
+                    "2" => 216,
+                    "7" => 225,
+                    "8" => 132,
+                    _ => int.TryParse(marketCode, out int parsed) ? parsed : -1
+                };
+
+                if (marketValue != -1)
+                {
+                    sql.Append(" AND MARKET = :MarketId");
+                }
+                else
+                {
+                    throw new Exception($"كود السوق غير صالح: {marketCode}");
                 }
 
-                // GROUP BY للملخص
+                // ✅ GROUP BY للملخص
                 if (reportType == "Summary")
                 {
-                    sql.Append(" GROUP BY ITM_CODE, INVENTORYID, OPEN_INV, ITM_NAME, PRICE, USERNO, CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, BARCODE, SECTION, SECTION_ID ORDER BY USERNO");
+                    sql.Append(@" GROUP BY ITM_CODE, INVENTORYID, OPEN_INV, ITM_NAME, PRICE, 
+                                  USERNO, CLOSE_INV, INV_NO, INV_STATUS, MANAGER_NAME, 
+                                  BARCODE, SECTION, SECTION_ID 
+                         ORDER BY USERNO");
                 }
 
                 using (var conn = new OracleConnection(_connectionString))
                 using (var cmd = new OracleCommand(sql.ToString(), conn))
                 {
                     cmd.BindByName = true;
+
+                    // ✅ Parameter رقم الصنف
                     if (!string.IsNullOrWhiteSpace(itemCode))
                         cmd.Parameters.Add("ItemCode", OracleDbType.Varchar2).Value = itemCode;
+
+                    // ✅ Parameter السوق كـ NUMBER وليس String
+                    cmd.Parameters.Add("MarketId", OracleDbType.Int32).Value = marketValue;
 
                     conn.Open();
                     using (var da = new OracleDataAdapter(cmd))
@@ -1606,6 +1642,7 @@ ORDER BY
                 Console.WriteLine($"Error in GetItemsInventorySumData: {ex.Message}");
                 throw;
             }
+
             return dt;
         }
     }
