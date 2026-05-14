@@ -80,6 +80,16 @@ namespace MCE_Electronic_Orders.Controllers
                 if (string.IsNullOrEmpty(storeCode))
                     return null;
 
+                var map = new Dictionary<string, string>
+                {
+                    { "2", "216" },
+                    { "3", "202" },
+                    { "4", "100" },
+                    { "7", "225" },
+                    { "8", "132" }
+                };
+                string mappedStoreCode = map.ContainsKey(storeCode) ? map[storeCode] : storeCode;
+
                 string sql = @"
                     SELECT IP_ADDRESS 
                     FROM COMMDIV.MARKETS 
@@ -90,7 +100,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using var conn = new OracleConnection(_connCommdiv);
                 conn.Open();
                 using var cmd = new OracleCommand(sql, conn);
-                cmd.Parameters.Add("storeCode", OracleDbType.Varchar2).Value = storeCode;
+                cmd.Parameters.Add("storeCode", OracleDbType.Varchar2).Value = mappedStoreCode;
 
                 object result = cmd.ExecuteScalar();
                 return result?.ToString();
@@ -99,6 +109,33 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 Console.WriteLine($"❌ خطأ في جلب IP السوق: {ex.Message}");
                 return null;
+            }
+        }
+
+        private string GetMarketName(string storeCode)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(storeCode))
+                    return "";
+
+                string sql = @"
+                    SELECT MARKET_NAME 
+                    FROM COMMDIV.MARKETS 
+                    WHERE STORE_CODE = :storeCode 
+                    AND ROWNUM = 1";
+
+                using var conn = new OracleConnection(_connCommdiv);
+                conn.Open();
+                using var cmd = new OracleCommand(sql, conn);
+                cmd.Parameters.Add("storeCode", OracleDbType.Varchar2).Value = storeCode;
+
+                object result = cmd.ExecuteScalar();
+                return result != null ? result.ToString() : "";
+            }
+            catch
+            {
+                return "";
             }
         }
 
@@ -1880,50 +1917,38 @@ ORDER BY VTS_Location";
         private DataSet GetVoucherDetails(string type, int year, int serial, int branchNo)
         {
             DataSet ds = new DataSet();
-
             try
             {
                 using (var conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
-
                     string headerSql = @"
-                        SELECT *
-                        FROM ORION.IN_VCHHDR_TRANS
-                        WHERE VCHT_TYPE = :Type
-                        AND VCHT_YEAR = :Year
-                        AND VCHT_SERIAL = :Serial
-                        AND VCHT_BRANCHNO = :BranchNo";
-
+                SELECT *
+                FROM ORION.IN_VCHHDR_TRANS
+                WHERE VCHT_TYPE = :Type
+                AND VCHT_YEAR = :Year
+                AND VCHT_SERIAL = :Serial";
                     using (var headerCmd = new OracleCommand(headerSql, conn))
                     {
                         headerCmd.Parameters.Add("Type", type);
                         headerCmd.Parameters.Add("Year", year);
                         headerCmd.Parameters.Add("Serial", serial);
-                        headerCmd.Parameters.Add("BranchNo", branchNo);
-
                         new OracleDataAdapter(headerCmd).Fill(ds, "Header");
                     }
-
                     string detailSql = @"
-                        SELECT D.*, I.ITM_NAME
-                        FROM ORION.IN_VCHDTL_TRANS D
-                        LEFT JOIN ORION.IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
-                        WHERE D.VDTT_TYPE = :Type
-                        AND D.VDTT_YEAR = :Year
-                        AND D.VDTT_NUMBER = :Serial
-                        AND D.VDTT_BRANCHNO = :BranchNo";
-
+                SELECT D.*, I.ITM_NAME
+                FROM ORION.IN_VCHDTL_TRANS D
+                LEFT JOIN ORION.IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
+                WHERE D.VDTT_TYPE = :Type
+                AND D.VDTT_YEAR = :Year
+                AND D.VDTT_NUMBER = :Serial";
                     using (var detailCmd = new OracleCommand(detailSql, conn))
                     {
                         detailCmd.Parameters.Add("Type", type);
                         detailCmd.Parameters.Add("Year", year);
                         detailCmd.Parameters.Add("Serial", serial);
-                        detailCmd.Parameters.Add("BranchNo", branchNo);
-
                         new OracleDataAdapter(detailCmd).Fill(ds, "Items");
                     }
-
                     // Print count update removed - now handled in Print action only
                 }
             }
@@ -1932,7 +1957,6 @@ ORDER BY VTS_Location";
                 Console.WriteLine($"❌ خطأ في جلب تفاصيل الفاتورة: {ex.Message}");
                 throw;
             }
-
             return ds;
         }
 
@@ -1953,18 +1977,44 @@ ORDER BY VTS_Location";
 
                 if (selectedSerials == null || selectedSerials.Count == 0)
                 {
-                    // إذا لم يتم اختيار أي شيء، ارجع للصفحة السابقة
                     return RedirectToAction("TransferVouchers");
                 }
 
                 List<DataSet> vouchers = new List<DataSet>();
 
-                foreach (var serial in selectedSerials)
+                // ✅ فتح اتصال واحد للتحديث على كل الفواتير دفعة واحدة
+                using (var conn = new OracleConnection(_dynamicConnOrion))
                 {
-                    DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
-                    if (ds != null && ds.Tables[0].Rows.Count > 0)
+                    conn.Open();
+
+                    foreach (var serial in selectedSerials)
                     {
-                        vouchers.Add(ds);
+                        // ✅ تحديث عداد الطباعة لكل فاتورة (فقط إذا لم تُطبع مسبقاً)
+                        string updateSql = @"
+                    UPDATE ORION.IN_VCHHDR_TRANS 
+                    SET VCHT_PRINT_COUNT = NVL(VCHT_PRINT_COUNT, 0) + 1,
+                        VCHT_PRINTED = 1
+                    WHERE VCHT_TYPE = :Type
+                    AND VCHT_YEAR = :Year
+                    AND VCHT_SERIAL = :Serial
+                    AND VCHT_BRANCHNO = :BranchNo
+                    AND NVL(VCHT_PRINTED, 0) = 0";
+
+                        using (var updateCmd = new OracleCommand(updateSql, conn))
+                        {
+                            updateCmd.Parameters.Add("Type", type);
+                            updateCmd.Parameters.Add("Year", year);
+                            updateCmd.Parameters.Add("Serial", serial);
+                            updateCmd.Parameters.Add("BranchNo", branchNo);
+                            updateCmd.ExecuteNonQuery();
+                        }
+
+                        // ✅ جلب بيانات الفاتورة بعد التحديث
+                        DataSet ds = GetVoucherDetails(type, year, serial, branchNo);
+                        if (ds != null && ds.Tables[0].Rows.Count > 0)
+                        {
+                            vouchers.Add(ds);
+                        }
                     }
                 }
 
@@ -4439,6 +4489,146 @@ WHERE ROWNUM <= {limit}";
                    $"(SERVICE_NAME=orcl)));Persist Security Info=True;" +
                    $"User Id=orion;Password=orion;Connection Timeout=5;";
         }
+        // 📌 واجهة طباعة فاتورة كاشير ضريبية مفصلة (بناءً على طلب CrRepTaxDetails)
+        [HttpGet]
+        public async Task<IActionResult> PrintSlip(int branchNo, int year, int posNo, int receiptNo)
+        {
+            DataSet ds = new DataSet();
+            try
+            {
+                // التحقق من صلاحيات المستخدم وجلب الفرع
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null) return Content("غير مصرح بالدخول");
+
+                string marketIp = GetMarketIpAddress(currentUser.BRANCHID);
+                if (string.IsNullOrEmpty(marketIp)) return Content("الفرع غير متوفر");
+                string dynamicConn = BuildDynamicConnectionString(marketIp);
+                _dynamicConnOrion = dynamicConn;
+
+                using (OracleConnection conn = new OracleConnection(dynamicConn))
+                {
+                    await conn.OpenAsync();
+
+                    // 1. Header (IN_POSRECEIPT)
+                    string headerSql = @"SELECT R.*, 
+                                        R.PAYVALUE AS PAYCASHAMOUNT, 
+                                        R.PAYVALUEVISA AS PAYVISAAMOUNT, 
+                                        R.PAYVALUEWALLET AS PAYWALLETAMOUNT, 
+                                        R.PAYRECEIVABLEVALUE AS PAYRECEIVABLEAMOUNT
+                                        FROM ORION.IN_POSRECEIPT R 
+                                        WHERE BranchNo=:br AND CURYear=:yr AND POSNO=:pos AND RECEIPTno=:rcp";
+                    using (OracleCommand cmd = new OracleCommand(headerSql, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("br", branchNo);
+                        cmd.Parameters.Add("yr", year);
+                        cmd.Parameters.Add("pos", posNo);
+                        cmd.Parameters.Add("rcp", receiptNo);
+                        new OracleDataAdapter(cmd).Fill(ds, "Header");
+                    }
+
+                    // 2. Items
+                    string dtlSql = branchNo == 507
+                        ? @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
+                            FROM ORION.IN_POSRECEIPTDTL A 
+                            LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE IN (8)
+                            LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
+                            WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+                            ORDER BY A.ITEMNO"
+                        : @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
+                            FROM ORION.IN_POSRECEIPTDTL A 
+                            LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE NOT IN (3,4,8)
+                            LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
+                            WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+                            ORDER BY A.ITEMNO";
+
+                    using (OracleCommand cmd = new OracleCommand(dtlSql, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("br", branchNo);
+                        cmd.Parameters.Add("yr", year);
+                        cmd.Parameters.Add("pos", posNo);
+                        cmd.Parameters.Add("rcp", receiptNo);
+                        new OracleDataAdapter(cmd).Fill(ds, "Items");
+                    }
+
+                    // 3. Tax Details (Grouping from Details)
+                    string taxSql = branchNo == 507
+                        ? @"SELECT 'ضريبة مبيعات ' || (TaxType * 100) || '%' AS ""TaxLabel"", SUM(TotalTaxSum) AS ""TotalTaxSum""
+                            FROM (
+                                SELECT 
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
+                                FROM ORION.IN_POSRECEIPTDTL A 
+                                LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE IN (8)
+                                WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+                            ) WHERE TaxType > 0 GROUP BY TaxType"
+                        : @"SELECT 'ضريبة مبيعات ' || (TaxType * 100) || '%' AS ""TaxLabel"", SUM(TotalTaxSum) AS ""TotalTaxSum""
+                            FROM (
+                                SELECT 
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
+                                FROM ORION.IN_POSRECEIPTDTL A 
+                                LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE NOT IN (3,4,8)
+                                WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+                            ) WHERE TaxType > 0 GROUP BY TaxType";
+
+                    using (OracleCommand cmd = new OracleCommand(taxSql, conn))
+                    {
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("br", branchNo);
+                        cmd.Parameters.Add("yr", year);
+                        cmd.Parameters.Add("pos", posNo);
+                        cmd.Parameters.Add("rcp", receiptNo);
+                        new OracleDataAdapter(cmd).Fill(ds, "TaxDetails");
+                    }
+
+                    // 4. Branch Info
+                    string branchSql = @"SELECT BRA_CODE, BRA_DESCR, BRA_TEL, BRA_FAX 
+                                         FROM ORION.SYS_BRANCH WHERE BRA_NUMBER=:br AND BRA_LEVEL=1";
+                    using (OracleCommand cmd = new OracleCommand(branchSql, conn))
+                    {
+                        cmd.Parameters.Add("br", OracleDbType.Int32).Value = branchNo;
+                        new OracleDataAdapter(cmd).Fill(ds, "Branch");
+                    }
+
+                    // 5. Customer Type
+                    if (ds.Tables["Header"].Rows.Count > 0)
+                    {
+                        var custTypeObj = ds.Tables["Header"].Rows[0]["CUSTTYPE"];
+                        if (custTypeObj != DBNull.Value && custTypeObj.ToString() != "")
+                        {
+                            string custSql = "SELECT VISADECR FROM ORION.SYS_VISATYPE WHERE VISATYPE=:vtype";
+                            using (OracleCommand cmd = new OracleCommand(custSql, conn))
+                            {
+                                cmd.Parameters.Add("vtype", Convert.ToInt32(custTypeObj));
+                                new OracleDataAdapter(cmd).Fill(ds, "CustType");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content("خطأ في قراءة الفاتورة الضريبية: " + ex.Message);
+            }
+
+            string marketName = GetMarketName(branchNo.ToString());
+            if (string.IsNullOrEmpty(marketName))
+            {
+                marketName = GetBranchDesc(branchNo.ToString());
+            }
+            ViewBag.BranchName = marketName;
+
+            return View("~/Views/POSReceiptList/PrintSlip.cshtml", ds);
+        }
+
+
+
         [HttpGet]
         public IActionResult ItemsCardsReport()
         {

@@ -38,6 +38,29 @@
     #sectionsDropdownContainer .dropdown-menu {
         min-width: 250px;
     }
+
+    /* تنسيق قائمة الأسواق */
+    #marketsDropdownContainer .dropdown-menu {
+        min-width: 280px;
+        z-index: 9999;
+    }
+
+    #marketsDropdownContainer .dropdown-item {
+        padding: 6px 12px;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-bottom: 2px;
+    }
+
+        #marketsDropdownContainer .dropdown-item:hover {
+            background-color: #e7f1ff;
+            color: #0d6efd;
+        }
+
+        #marketsDropdownContainer .dropdown-item.active {
+            background-color: #0d6efd;
+            color: #fff;
+        }
 </style>
 
 <div class="card shadow mb-4">
@@ -51,6 +74,40 @@
             <input type="hidden" name="isSearch" value="true" />
             <input type="hidden" name="dateFilterEnabled" value="true" />
 
+            <!-- ==================== الصف الأول: اختيار السوق ==================== -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">السوق:</label>
+                    <div class="dropdown w-100" id="marketsDropdownContainer">
+                        <button type="button"
+                                class="btn btn-outline-primary w-100 dropdown-toggle text-start"
+                                id="marketDropdownBtn"
+                                data-toggle="dropdown"
+                                aria-haspopup="true"
+                                aria-expanded="false">
+                            <i class="fas fa-store me-2"></i>
+                            <span id="marketDropdownLabel">اختر السوق</span>
+                        </button>
+                        <div class="dropdown-menu w-100 p-3 shadow"
+                             aria-labelledby="marketDropdownBtn"
+                             style="max-height:300px; overflow-y:auto;">
+                            <input type="text"
+                                   class="form-control form-control-sm mb-2 border-primary"
+                                   id="marketSearchInput"
+                                   placeholder="ابحث عن سوق..." />
+                            <div id="marketsList">
+                                <div class="text-center py-3">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                    <small class="d-block mt-2 text-muted">جاري تحميل الأسواق...</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="selectedMarket" id="selectedMarketInput" value="@Model.SelectedMarket" />
+                </div>
+            </div>
+
+            <!-- ==================== الصف الثاني: نوع التقرير + رقم الصنف + التواريخ ==================== -->
             <div class="row mb-3">
                 <div class="col-md-3">
                     <label class="form-label fw-bold">نوع التقرير</label>
@@ -84,6 +141,7 @@
                 </div>
             </div>
 
+            <!-- ==================== الصف الثالث: الأقسام + أزرار ==================== -->
             <div class="row mb-3">
                 <!-- الأقسام Dropdown -->
                 <div class="col-md-6">
@@ -125,17 +183,22 @@
                 </div>
 
                 <div class="col-md-3 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">عرض التقرير</button>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-1"></i> عرض التقرير
+                    </button>
                 </div>
 
                 <div class="col-md-3 d-flex align-items-end">
-                    <a asp-action="ItemsInventorySum" class="btn btn-secondary w-100">مسح</a>
+                    <a asp-action="ItemsInventorySum" class="btn btn-secondary w-100">
+                        <i class="fas fa-undo me-1"></i> مسح
+                    </a>
                 </div>
             </div>
         </form>
 
         <hr />
 
+        <!-- ==================== جدول النتائج ==================== -->
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
             int totalRows = Model.ReportData.Rows.Count;
@@ -146,9 +209,18 @@
             <div class="d-flex justify-content-between align-items-center mb-2 no-print">
                 <span class="badge bg-primary fs-6 p-2">عدد السجلات: @totalRows</span>
                 <div>
-                    <span class="badge bg-success fs-6 me-2 p-2">إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")</span>
-                    <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">طباعة الجدول</button>
-                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel();">Excel</button>
+                    <span class="badge bg-success fs-6 me-2 p-2">
+                        إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")
+                    </span>
+                    <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">
+                        <i class="fas fa-print me-1"></i> طباعة الجدول
+                    </button>
+                    <button type="submit"
+                            formaction="@Url.Action("ExportInventoryToExcel", "MarketReports")"
+                            formmethod="post"
+                            class="btn btn-success btn-sm">
+                        <i class="fas fa-file-excel me-1"></i> Excel
+                    </button>
                 </div>
             </div>
 
@@ -181,7 +253,8 @@
                             foreach (DataRow row in Model.ReportData.Rows)
                             {
                                 rowNum++;
-                                string status = row.Table.Columns.Contains("INV_STATUS") && row["INV_STATUS"] != DBNull.Value ? row["INV_STATUS"].ToString() : "";
+                                string status = row.Table.Columns.Contains("INV_STATUS") && row["INV_STATUS"] != DBNull.Value
+                                ? row["INV_STATUS"].ToString() : "";
                                 string badgeClass = status == "1" ? "bg-success" : status == "2" ? "bg-secondary" : "bg-warning text-dark";
                                 string statusText = status == "1" ? "مفتوح" : status == "2" ? "مغلق" : status;
                                 <tr>
@@ -220,83 +293,186 @@
         }
         else if (Context.Request.Query.ContainsKey("isSearch"))
         {
-            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط المحددة.</div>
+            <div class="alert alert-warning text-center">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                لا توجد بيانات مطابقة للشروط المحددة.
+            </div>
         }
 
     </div>
 </div>
 
-<script type="text/javascript">
-    document.addEventListener('DOMContentLoaded', function () {
-        // منع إغلاق القائمة عند الضغط على الـ Checkbox
-        $('#sectionsDropdownContainer .dropdown-menu').on('click', function (e) {
-            e.stopPropagation();
-        });
+@section Scripts {
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
 
-        const chkAll = document.getElementById('chkAllSections');
-        const sectionChecks = document.querySelectorAll('.section-check');
-        const btnText = document.getElementById('btnSelectedSections');
+            // ══════════════════════════════════════════════════
+            //  قائمة الأسواق
+            // ══════════════════════════════════════════════════
 
-        function updateButtonText() {
-            const checkedCount = document.querySelectorAll('.section-check:checked').length;
-            if (checkedCount === 0) {
-                btnText.innerText = 'اختيار الأقسام';
-            } else if (checkedCount === sectionChecks.length) {
-                btnText.innerText = 'جميع الأقسام مختارة';
-                chkAll.checked = true;
-            } else {
-                btnText.innerText = checkedCount + ' أقسام مختارة';
-                chkAll.checked = false;
+            function loadMarkets() {
+                fetch('@Url.Action("GetMarketsJson", "MarketReports")')
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        var container = document.getElementById('marketsList');
+                        if (!data || data.length === 0) {
+                            container.innerHTML = '<div class="text-danger p-2">لا توجد أسواق متاحة</div>';
+                            return;
+                        }
+
+                        var html = '';
+                        data.forEach(function (market) {
+                            html += '<a class="dropdown-item market-item" href="#" data-value="'
+                                  + market.value + '">' + market.text + '</a>';
+                        });
+                        container.innerHTML = html;
+
+                        // ✅ تحديث اسم السوق في الزر إذا كان محدد مسبقاً (بعد Submit)
+                        var savedVal = document.getElementById('selectedMarketInput').value;
+                        if (savedVal && savedVal !== '') {
+                            var matchedItem = container.querySelector('.market-item[data-value="' + savedVal + '"]');
+                            if (matchedItem) {
+                                document.getElementById('marketDropdownLabel').innerText = matchedItem.innerText;
+                                matchedItem.classList.add('active');
+                            }
+                        }
+                    })
+                    .catch(function () {
+                        document.getElementById('marketsList').innerHTML =
+                            '<div class="text-danger p-2"><i class="fas fa-exclamation-triangle me-1"></i>فشل في الاتصال بالخادم</div>';
+                    });
             }
-        }
 
-        chkAll.addEventListener('change', function () {
-            sectionChecks.forEach(cb => cb.checked = chkAll.checked);
+            loadMarkets();
+
+            // البحث في قائمة الأسواق
+            document.getElementById('marketSearchInput').addEventListener('keyup', function () {
+                var val = this.value.toLowerCase();
+                document.querySelectorAll('.market-item').forEach(function (el) {
+                    el.style.display = el.innerText.toLowerCase().includes(val) ? '' : 'none';
+                });
+            });
+
+            // اختيار سوق من القائمة
+            document.addEventListener('click', function (e) {
+                if (e.target.classList.contains('market-item')) {
+                    e.preventDefault();
+
+                    // إزالة التحديد القديم
+                    document.querySelectorAll('.market-item').forEach(function (el) {
+                        el.classList.remove('active');
+                    });
+
+                    // تحديد العنصر الجديد
+                    e.target.classList.add('active');
+                    document.getElementById('marketDropdownLabel').innerText = e.target.innerText;
+                    document.getElementById('selectedMarketInput').value = e.target.dataset.value;
+
+                    // إغلاق الدروبداون بعد الاختيار
+                    var dropdownEl = document.getElementById('marketDropdownBtn');
+                    if (typeof bootstrap !== 'undefined') {
+                        var dd = bootstrap.Dropdown.getInstance(dropdownEl);
+                        if (dd) dd.hide();
+                    } else if ($(dropdownEl).dropdown) {
+                        $(dropdownEl).dropdown('hide');
+                    }
+                }
+            });
+
+            // منع إغلاق دروبداون الأسواق عند الضغط داخله
+            var marketsMenu = document.querySelector('#marketsDropdownContainer .dropdown-menu');
+            if (marketsMenu) {
+                marketsMenu.addEventListener('click', function (e) {
+                    // السماح فقط لعناصر market-item بالإغلاق
+                    if (!e.target.classList.contains('market-item')) {
+                        e.stopPropagation();
+                    }
+                });
+            }
+
+            // ══════════════════════════════════════════════════
+            //  قائمة الأقسام
+            // ══════════════════════════════════════════════════
+
+            // منع إغلاق القائمة عند الضغط على الـ Checkbox
+            var sectionsMenu = document.querySelector('#sectionsDropdownContainer .dropdown-menu');
+            if (sectionsMenu) {
+                sectionsMenu.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                });
+            }
+
+            // jQuery fallback لمنع الإغلاق
+            $('#sectionsDropdownContainer .dropdown-menu').on('click', function (e) {
+                e.stopPropagation();
+            });
+
+            var chkAll = document.getElementById('chkAllSections');
+            var sectionChecks = document.querySelectorAll('.section-check');
+            var btnText = document.getElementById('btnSelectedSections');
+
+            function updateButtonText() {
+                var checkedCount = document.querySelectorAll('.section-check:checked').length;
+                if (checkedCount === 0) {
+                    btnText.innerText = 'اختيار الأقسام';
+                } else if (checkedCount === sectionChecks.length) {
+                    btnText.innerText = 'جميع الأقسام مختارة';
+                    chkAll.checked = true;
+                } else {
+                    btnText.innerText = checkedCount + ' أقسام مختارة';
+                    chkAll.checked = false;
+                }
+            }
+
+            if (chkAll) {
+                chkAll.addEventListener('change', function () {
+                    sectionChecks.forEach(function (cb) { cb.checked = chkAll.checked; });
+                    updateButtonText();
+                });
+            }
+
+            sectionChecks.forEach(function (cb) {
+                cb.addEventListener('change', updateButtonText);
+            });
+
+            // تحديث النص عند تحميل الصفحة
             updateButtonText();
-        });
 
-        sectionChecks.forEach(cb => {
-            cb.addEventListener('change', updateButtonText);
-        });
+        }); // end DOMContentLoaded
 
-        // تحديث النص عند التحميل
-        updateButtonText();
-    });
 
-    function printTable() {
-        var tableEl = document.getElementById('tblInventory');
-        if (!tableEl) return;
-        var printWin = window.open('', '_blank');
-        printWin.document.write('<html dir="rtl"><head><title>تقرير جرد الأصناف</title>');
-        printWin.document.write('<style>');
-        printWin.document.write('body { font-family: Arial, sans-serif; direction: rtl; margin: 20px; }');
-        printWin.document.write('h2 { text-align: center; margin-bottom: 15px; }');
-        printWin.document.write('table { width: 100%; border-collapse: collapse; font-size: 12px; }');
-        printWin.document.write('th, td { border: 1px solid #333; padding: 5px 8px; text-align: right; }');
-        printWin.document.write('th { background-color: #343a40; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
-        printWin.document.write('tfoot td { background-color: #fff3cd; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
-        printWin.document.write('tr:nth-child(even) { background-color: #f2f2f2; }');
-        printWin.document.write('.badge { padding: 2px 6px; border-radius: 4px; font-size: 11px; }');
-        printWin.document.write('.bg-success { background-color: #198754; color: #fff; }');
-        printWin.document.write('.bg-secondary { background-color: #6c757d; color: #fff; }');
-        printWin.document.write('.bg-warning { background-color: #ffc107; color: #000; }');
-        printWin.document.write('</style></head><body>');
-        printWin.document.write('<h2>تقرير جرد الأصناف</h2>');
-        printWin.document.write('<p style="text-align:center;">تاريخ الطباعة: ' + new Date().toLocaleDateString('ar-JO') + '</p>');
-        printWin.document.write(tableEl.outerHTML);
-        printWin.document.write('</body' + '></html>');
-        printWin.document.close();
-        printWin.focus();
-        setTimeout(function () { printWin.print(); }, 500);
-    }
+        // ══════════════════════════════════════════════════
+        //  دالة الطباعة
+        // ══════════════════════════════════════════════════
+        function printTable() {
+            var tableEl = document.getElementById('tblInventory');
+            if (!tableEl) return;
 
-    function exportToExcel() {
-        var table = document.getElementById('tblInventory');
-        if (!table) return;
-        var wb = XLSX.utils.book_new();
-        var ws = XLSX.utils.table_to_sheet(table);
-        XLSX.utils.book_append_sheet(wb, ws, 'جرد الأصناف');
-        XLSX.writeFile(wb, 'InventoryReport_' + new Date().toISOString().slice(0, 10) + '.xlsx');
-    }
-</script>
-<script src="~/js/xlsx.full.min.js"></script>
+            var marketLabel = document.getElementById('marketDropdownLabel').innerText.trim();
+
+            var printWin = window.open('', '_blank');
+            printWin.document.write('<html dir="rtl"><head><title>تقرير جرد الأصناف</title>');
+            printWin.document.write('<style>');
+            printWin.document.write('body { font-family: Arial, sans-serif; direction: rtl; margin: 20px; }');
+            printWin.document.write('h2 { text-align: center; margin-bottom: 5px; }');
+            printWin.document.write('p.sub { text-align: center; margin: 0 0 15px; color: #555; font-size: 13px; }');
+            printWin.document.write('table { width: 100%; border-collapse: collapse; font-size: 11px; }');
+            printWin.document.write('th, td { border: 1px solid #333; padding: 5px 8px; text-align: right; }');
+            printWin.document.write('th { background-color: #343a40; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
+            printWin.document.write('tfoot td { background-color: #fff3cd; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }');
+            printWin.document.write('tr:nth-child(even) { background-color: #f2f2f2; }');
+            printWin.document.write('.badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; }');
+            printWin.document.write('.bg-success { background-color: #198754; color: #fff; }');
+            printWin.document.write('.bg-secondary { background-color: #6c757d; color: #fff; }');
+            printWin.document.write('.bg-warning { background-color: #ffc107; color: #000; }');
+            printWin.document.write('</' + 'style></' + 'head><body' + '>');
+            printWin.document.write('<h2>تقرير جرد الأصناف</h2>');
+            printWin.document.write('<p class="sub">السوق: ' + marketLabel + ' &nbsp;|&nbsp; تاريخ الطباعة: ' + new Date().toLocaleDateString('ar-JO') + '</p>');
+            printWin.document.write(tableEl.outerHTML);
+            printWin.document.write('</' + 'body></' + 'html>');
+            printWin.document.close();
+            printWin.focus();
+            setTimeout(function () { printWin.print(); }, 500);
+        }
+    </script>
+}

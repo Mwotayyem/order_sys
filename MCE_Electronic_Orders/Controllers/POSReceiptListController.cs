@@ -1066,13 +1066,22 @@ namespace MCE_Electronic_Orders.Controllers
             await SetupDynamicConnectionAsync();
 
             DataTable dt = new DataTable();
+
             try
             {
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
-                    // Load 200 items initially as requested
-                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO WHERE ROWNUM <= 200";
+
+                    string sql = @"
+                SELECT 
+                    ITM_CODE,
+                    ITM_NAME,
+                    ITEMPRICE,
+                    IB_UPC
+                FROM ORION.ITEMINFO
+                ORDER BY ITM_CODE";
+
                     using (OracleCommand cmd = new OracleCommand(sql, conn))
                     {
                         using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
@@ -1082,11 +1091,13 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
 
             return View(dt);
         }
-
         [HttpPost]
         public async Task<IActionResult> GetShelfItems(string itemCode, string itemDesc)
         {
