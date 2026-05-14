@@ -4,11 +4,11 @@
     ViewData["Title"] = "Voucher Receipt";
 }
 
+
 @section Styles {
     <link href="~/css/datatables.bootstrap4.min.css" rel="stylesheet" />
-  
-}
 
+}
 <h2> إستلام الفواتير (لجنة الإستلام)  </h2>
 
 @if (ViewBag.Error != null)
@@ -99,7 +99,7 @@
                                        style="width: 18px; height: 18px; cursor: pointer;" />
                             </td>
                             <td>@row["HIS_DOCDesc"]</td>
-                            <td data-sort="@(row["HIS_ENTER_DATE"] != DBNull.Value ? Convert.ToDateTime(row["HIS_ENTER_DATE"]).ToString("yyyyMMddHHmmss") : "00000000000000")">
+                            <td data-sort="@(row["HIS_ENTER_DATE"] != DBNull.Value ? DateTime.ParseExact(row["HIS_ENTER_DATE"].ToString(), new[] { "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy" }, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None).ToString("yyyyMMddHHmmss") : "00000000000000")">
                                 @row["HIS_ENTER_DATE"]
                             </td>
                             <td data-sort="@row["HIS_VOUCHER"]"><strong>@row["HIS_VOUCHER"]</strong></td>
@@ -161,9 +161,8 @@
     <link href="~/css/sweetalert2.min.css" rel="stylesheet" />
 
     <!-- DataTables JS -->
-
-    <script src="~/js/jquery.datatables.min.js"></script>
-    <script src="~/js/datatables.bootstrap.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
     <script>
         $(function() {
             var table = null;
