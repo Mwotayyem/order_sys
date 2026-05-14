@@ -366,6 +366,12 @@
                                     {
                                         <a class="dropdown-item" asp-controller="OfferItemSalesAnalysis" asp-action="Index">سحب العروض</a>
                                     }
+
+                                    <!-- استعلام عن مادة عرض -->
+                                    @if (User.IsInRole("ITEM_OFFER_HISTORY") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item fw-bold text-primary" asp-controller="ItemOfferHistory" asp-action="Index">استعلام عن مادة عرض</a>
+                                    }
                                 </div>
                             </li>
                         }

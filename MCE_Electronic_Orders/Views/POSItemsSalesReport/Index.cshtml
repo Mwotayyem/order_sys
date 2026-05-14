@@ -30,12 +30,12 @@
 
                         <div class="col-md-4">
                             <label for="fromDateInput" class="form-label font-weight-bold">من التاريخ:</label>
-                            <input type="text" id="fromDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.FromDate" />
+                            <input type="date" id="fromDateInput" class="form-control" value="@ViewBag.FromDate" />
                         </div>
 
                         <div class="col-md-4">
                             <label for="toDateInput" class="form-label font-weight-bold">إلى التاريخ:</label>
-                            <input type="text" id="toDateInput" class="form-control datepicker" placeholder="dd/mm/yyyy" value="@ViewBag.ToDate" />
+                            <input type="date" id="toDateInput" class="form-control" value="@ViewBag.ToDate" />
                         </div>
                     </div>
 
@@ -50,6 +50,9 @@
                             </button>
                             <button id="exportBtn" class="btn btn-success" style="display:none;">
                                 <i class="fas fa-download"></i> تصدير Excel
+                            </button>
+                            <button type="button" id="openOnlineModalBtn" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#onlineItemsModal" data-toggle="modal" data-target="#onlineItemsModal">
+                                <i class="fas fa-globe"></i> المواد الاكثر مبيعا Online
                             </button>
                         </div>
                     </div>
@@ -117,6 +120,66 @@
     </div>
 </div>
 
+<!-- Modal المواد الاكثر مبيعا Online -->
+<div class="modal fade" id="onlineItemsModal" tabindex="-1" aria-labelledby="onlineItemsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="onlineItemsModalLabel"><i class="fas fa-globe"></i> المواد الاكثر مبيعا Online</h5>
+                <button type="button" class="close btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="onlineFromDateInput" class="form-label font-weight-bold">من تاريخ:</label>
+                        <input type="date" id="onlineFromDateInput" class="form-control" value="@ViewBag.FromDate" />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="onlineToDateInput" class="form-label font-weight-bold">إلى تاريخ:</label>
+                        <input type="date" id="onlineToDateInput" class="form-control" value="@ViewBag.ToDate" />
+                    </div>
+                    <div class="col-md-4">
+                        <button id="searchOnlineBtn" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> عرض البيانات
+                        </button>
+                    </div>
+                </div>
+                <div id="onlineLoadingMessage" class="alert alert-info" style="display:none;">
+                    <i class="fas fa-spinner fa-spin"></i> جاري التحميل...
+                </div>
+                <div class="table-responsive">
+                    <table id="onlineReportTable" class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>الفرع</th>
+                                <th>رقم الوصل</th>
+                                <th>تاريخ الوقت</th>
+                                <th>الكاشير</th>
+                                <th>العميل</th>
+                                <th>إجمالي البيع</th>
+                                <th>وصل المرتجع</th>
+                                <th>قيمة المرتجع</th>
+                                <th>الصافي (Diff)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">إغلاق</button>
+                <button type="button" id="exportOnlineBtn" class="btn btn-success" style="display:none;">
+                    <i class="fas fa-download"></i> تصدير Excel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <link rel="stylesheet" href="~/css/jquery-ui.min.css" />
 <link href="~/css/tom-select.bootstrap5.min.css" rel="stylesheet" />
 
@@ -127,21 +190,21 @@
         border: 1px solid #ced4da;
         direction: rtl;
     }
-    
-    .ts-control.focus {
-        border-color: #80bdff;
-        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-    }
-    
+
+        .ts-control.focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
     .ts-dropdown {
         direction: rtl;
     }
-    
+
     .ts-dropdown-content {
         direction: rtl;
         text-align: right;
     }
-    
+
     .ts-control input {
         direction: rtl;
         text-align: right;
@@ -149,7 +212,6 @@
 </style>
 
 @section Scripts {
-    <script src="~/js/jquery-3.6.0.min.js"></script>
     <script src="~/js/jquery-ui-1.12.1.min.js"></script>
     <script src="~/js/xlsx.full.min.js"></script>
     <script src="~/js/tom-select.complete.min.js"></script>
@@ -189,7 +251,7 @@
 
                 $(".datepicker").datepicker({
                     dateFormat: "dd/mm/yy",  // غيّر من mm/dd/yy إلى dd/mm/yy
-                    showOn: "both",
+                    showOn: "focus",
                     buttonImageOnly: false
                 });
             }
@@ -221,10 +283,8 @@
             }
 
             // التحقق من صحة التواريخ
-            const fromParts = fromDate.split('/');
-            const toParts = toDate.split('/');
-            const fromDateObj = new Date(fromParts[2], fromParts[1] - 1, fromParts[0]);
-            const toDateObj = new Date(toParts[2], toParts[1] - 1, toParts[0]);
+            const fromDateObj = new Date(fromDate);
+            const toDateObj = new Date(toDate);
 
             if (fromDateObj > toDateObj) {
                 alert('تاريخ البداية يجب أن يكون قبل تاريخ النهاية');
@@ -238,30 +298,25 @@
             searchReport(branchNo, year, fromDate, toDate);
         });
 
-              function formatDateForOracle(dateString) {
-            // التأكد من أن التاريخ بصيغة dd/mm/yyyy وتحويله إلى MM/DD/YYYY للإرسال
+        function formatDateForOracle(dateString) {
+            // dateString is YYYY-MM-DD
             if (!dateString || dateString.trim() === '') {
                 return '';
             }
 
             const trimmed = dateString.trim();
-            const parts = trimmed.split('/');
+            const parts = trimmed.split('-');
 
             if (parts.length !== 3) {
                 console.warn('Invalid date format:', dateString);
                 return trimmed;
             }
 
-            let day = parts[0].padStart(2, '0');
-            let month = parts[1].padStart(2, '0');
-            let year = parts[2];
+            let year = parts[0];
+            let month = parts[1];
+            let day = parts[2];
 
-            // إذا كان السنة 2 أرقام، تحويلها إلى 4 أرقام
-            if (year.length === 2) {
-                year = '20' + year;
-            }
-
-            // إرجاع بصيغة MM/DD/YYYY للـ Oracle
+            // إرجاع بصيغة MM/DD/YYYY للـ Oracle / Server
             const result = month + '/' + day + '/' + year;
             console.log('Formatted date:', dateString, '->', result);
             return result;
@@ -273,7 +328,7 @@
             if (tomSelectInstance) {
                 tomSelectInstance.clear();
             }
-            
+
             document.getElementById('fromDateInput').value = '@ViewBag.FromDate';
             document.getElementById('toDateInput').value = '@ViewBag.ToDate';
             document.getElementById('reportTable').querySelector('tbody').innerHTML = '';
@@ -370,6 +425,116 @@
 
             const workbook = XLSX.utils.table_to_book(document.getElementById('reportTable'));
             XLSX.writeFile(workbook, fileName);
+        });
+
+        // دوال نافذة المواد الاكثر مبيعا Online
+        document.getElementById('searchOnlineBtn').addEventListener('click', function () {
+            let fromDate = document.getElementById('onlineFromDateInput').value;
+            let toDate = document.getElementById('onlineToDateInput').value;
+
+            if (!fromDate || !toDate) {
+                alert('الرجاء اختيار التواريخ');
+                return;
+            }
+
+            document.getElementById('onlineLoadingMessage').style.display = 'block';
+            document.getElementById('onlineReportTable').querySelector('tbody').innerHTML = '';
+            document.getElementById('exportOnlineBtn').style.display = 'none';
+
+            // تحويل التاريخ
+            const formattedFromDate = formatDateForOracle(fromDate);
+            const formattedToDate = formatDateForOracle(toDate);
+
+            fetch('@Url.Action("GetTopOnlineItems", "POSItemsSalesReport")', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    fromDate: formattedFromDate,
+                    toDate: formattedToDate
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('onlineLoadingMessage').style.display = 'none';
+
+                if (data.success) {
+                    displayOnlineReport(data.data);
+                } else {
+                    alert('خطأ: ' + data.message);
+                }
+            })
+            .catch(error => {
+                document.getElementById('onlineLoadingMessage').style.display = 'none';
+                console.error('Error:', error);
+                alert('حدث خطأ في الحصول على البيانات');
+            });
+        });
+
+        function displayOnlineReport(data) {
+            const tbody = document.getElementById('onlineReportTable').querySelector('tbody');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="10" class="text-center text-muted">لا توجد بيانات</td>';
+                tbody.appendChild(row);
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                const realTotal = parseFloat(item.REAL_TOTAL) || 0;
+                const refundTotal = parseFloat(item.REAL_TOTAL_REFUND) || 0;
+                const diff = parseFloat(item.DIFF) || 0;
+
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.BRANCHNO || ''}</td>
+                    <td>${item.RECEIPTNO || ''}</td>
+                    <td>${item.CURDATETIME ? new Date(item.CURDATETIME).toLocaleString() : ''}</td>
+                    <td>${item.CASHIERNAME || ''}</td>
+                    <td>${item.CUSTREF || ''}</td>
+                    <td class="text-end">${realTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td>${item.RECEIPTNO_REFUND || '-'}</td>
+                    <td class="text-end text-danger">${refundTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="text-end fw-bold">${diff.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('exportOnlineBtn').style.display = 'inline-block';
+        }
+
+        document.getElementById('exportOnlineBtn').addEventListener('click', function () {
+            const fromDate = document.getElementById('onlineFromDateInput').value;
+            const toDate = document.getElementById('onlineToDateInput').value;
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            const fileName = `Online_Sales_${fromDate}_to_${toDate}.xlsx`;
+
+            const workbook = XLSX.utils.table_to_book(document.getElementById('onlineReportTable'));
+            XLSX.writeFile(workbook, fileName);
+        });
+
+        // تشغيل النافذة المنبثقة بطريقة مرنة تدعم جميع إصدارات Bootstrap
+        $(document).ready(function() {
+            $('#openOnlineModalBtn').on('click', function() {
+                if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                    // Bootstrap 5 (Vanilla JS)
+                    var myModal = new bootstrap.Modal(document.getElementById('onlineItemsModal'));
+                    myModal.show();
+                } else if ($.fn.modal) {
+                    // Bootstrap 3/4 (jQuery plugin)
+                    $('#onlineItemsModal').modal('show');
+                } else {
+                    console.error("لم يتم العثور على مكتبة Bootstrap لإظهار النافذة المنبثقة.");
+                    // حل بديل لإظهار النافذة يدوياً في حال فشل كل ما سبق
+                    $('#onlineItemsModal').addClass('show').css('display', 'block');
+                    $('body').addClass('modal-open').append('<div class="modal-backdrop fade show"></div>');
+                }
+            });
         });
     </script>
 }

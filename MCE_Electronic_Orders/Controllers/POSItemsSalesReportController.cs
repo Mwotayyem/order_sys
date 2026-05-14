@@ -28,8 +28,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var markets = await _marketHelper.GetMarketsAsync();
             ViewBag.Markets = markets;
-            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy");
-            ViewBag.ToDate = DateTime.Now.ToString("dd/MM/yyyy");
+            ViewBag.FromDate = DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd");
+            ViewBag.ToDate = DateTime.Now.ToString("yyyy-MM-dd");
             return View();
         }
 
@@ -70,7 +70,7 @@ namespace MCE_Electronic_Orders.Controllers
                 using (OracleConnection conn = new OracleConnection(_connectionString))
                 {
                     await conn.OpenAsync();
-                    using (OracleCommand cmd = new OracleCommand("SP_GET_TOP_SELLING_ITEMS", conn))
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.SP_GET_TOP_SELLING_ITEMS", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
 
@@ -133,6 +133,86 @@ namespace MCE_Electronic_Orders.Controllers
                 return dateString;
             }
         }
+
+        [HttpPost]
+        public async Task<IActionResult> GetTopOnlineItems([FromBody] TopOnlineQueryModel model)
+        {
+            try
+            {
+                if (model == null || string.IsNullOrWhiteSpace(model.FromDate) || string.IsNullOrWhiteSpace(model.ToDate))
+                {
+                    return Json(new { success = false, message = "التواريخ غير صحيحة" });
+                }
+
+                _logger.LogInformation($"GetTopOnlineItems (GET_ONLINE_SALES_DATA) called with: fromDate={model.FromDate}, toDate={model.ToDate}");
+
+                // تحويل التواريخ
+                var fromDate = ConvertDateFormat(model.FromDate);
+                var toDate = ConvertDateFormat(model.ToDate);
+
+                var data = await ExecuteOnlineStoredProcedure(fromDate, toDate);
+
+                return Json(new { success = true, data = data });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error in GetTopOnlineItems: {ex.Message}\nStackTrace: {ex.StackTrace}");
+                return Json(new { success = false, message = $"خطأ في قاعدة البيانات: {ex.Message}" });
+            }
+        }
+
+        private async Task<List<Dictionary<string, object>>> ExecuteOnlineStoredProcedure(string fromDate, string toDate)
+        {
+            var result = new List<Dictionary<string, object>>();
+
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+                    using (OracleCommand cmd = new OracleCommand("COMMDIV.GET_ONLINE_SALES_DATA", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        cmd.Parameters.Add("P_FROM_DATE", OracleDbType.Date).Value = DateTime.ParseExact(fromDate, "dd/MM/yyyy", null);
+                        cmd.Parameters.Add("P_TO_DATE", OracleDbType.Date).Value = DateTime.ParseExact(toDate, "dd/MM/yyyy", null);
+                        cmd.Parameters.Add("P_RESULT", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                        using (OracleDataReader reader = (OracleDataReader)await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                var row = new Dictionary<string, object>();
+                                for (int i = 0; i < reader.FieldCount; i++)
+                                {
+                                    string colName = reader.GetName(i);
+                                    // التعامل مع الأسماء المتكررة من الـ Join
+                                    if (row.ContainsKey(colName))
+                                    {
+                                        colName = colName + "_REFUND";
+                                    }
+                                    row[colName] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                                }
+                                result.Add(row);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Database query error in ExecuteOnlineStoredProcedure: {ex.Message}");
+                throw;
+            }
+
+            return result;
+        }
+    }
+
+    public class TopOnlineQueryModel
+    {
+        public string FromDate { get; set; }
+        public string ToDate { get; set; }
     }
 
     public class ReportQueryModel
