@@ -158,7 +158,9 @@
             <!-- Row 4: Item Price -->
             <tr>
                 <td class="pc-label">سعر المادة</td>
-                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: left; padding-left: 15px !important;">@(Model.Found? Model.Price.ToString("N2") : "")</td>
+                <td class="pc-value bg-teal-custom" colspan="3" style="text-align: left; padding-left: 15px !important;">
+                    @(Model.Found? Model.Price.ToString("0.###") : "")
+                </td>
             </tr>
 
             <!-- Row 5: Item Status -->

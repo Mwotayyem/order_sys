@@ -394,7 +394,26 @@
                     $('<div class="modal-backdrop fade show"></div>').appendTo('body');
                 }
             }
-
+                    table = $('#voucherTable').DataTable({
+            "destroy": true,          // ← هاد هو الحل
+            "language": {
+                "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/ar.json"
+            },
+            "paging": false,
+            "info": false,
+            "lengthChange": false,
+            "searching": true,
+            "order": [],
+            "columnDefs": [
+                { "orderable": false, "targets": 0 },
+                { "type": "num", "targets": 2 },
+                { "type": "num", "targets": 3 }
+            ],
+            "autoWidth": false,
+            "drawCallback": function(settings) {
+                updateSelectedCount();
+            }
+        });
             // لو الجدول يستخدم DataTable، تأكد من تحديث حالة header عند كل redraw
             if (table) {
                 table.on('draw', function () {

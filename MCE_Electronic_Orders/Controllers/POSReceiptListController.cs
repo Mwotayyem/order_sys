@@ -173,7 +173,7 @@ namespace MCE_Electronic_Orders.Controllers
        bool checkNew, bool checkUpdate, bool checkCancel,
        List<int> receiptTypes, List<int> posNos,
        List<string> storeNos, List<string> cashierNames,
-       bool hasVisa, bool hasCoupon, bool hasDiscount,
+       bool hasVisa, bool hasCoupon, bool hasDiscount, bool hasReceivable,
        bool custNormal, bool custTalbat, bool custDept,
        bool typeSale, bool typeReturn)
         {
@@ -274,6 +274,7 @@ namespace MCE_Electronic_Orders.Controllers
                     if (hasVisa) query.Append(" AND R.PAYVALUEVISA <> 0");
                     if (hasCoupon) query.Append(" AND R.PAYVALUECHECKNUMBER = 99");
                     if (hasDiscount) query.Append(" AND R.DISCOUNTVALUE <> 0");
+                    if (hasReceivable) query.Append(" AND R.PAYRECEIVABLEVALUE <> 0");
 
                     // Customer Type
                     List<int> custTypes = new List<int>();
@@ -1061,44 +1062,6 @@ namespace MCE_Electronic_Orders.Controllers
             return RedirectToAction("XZClosePost");
         }
 
-        public async Task<IActionResult> PrintShelfTag()
-        {
-            await SetupDynamicConnectionAsync();
-
-            DataTable dt = new DataTable();
-
-            try
-            {
-                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
-                {
-                    conn.Open();
-
-                    string sql = @"
-                SELECT 
-                    ITM_CODE,
-                    ITM_NAME,
-                    ITEMPRICE,
-                    IB_UPC
-                FROM ORION.ITEMINFO
-                ORDER BY ITM_CODE";
-
-                    using (OracleCommand cmd = new OracleCommand(sql, conn))
-                    {
-                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
-                        {
-                            adapter.Fill(dt);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                ViewBag.Error = ex.Message;
-            }
-
-            return View(dt);
-        }
-        [HttpPost]
         public async Task<IActionResult> GetShelfItems(string itemCode, string itemDesc)
         {
             await SetupDynamicConnectionAsync();
@@ -1189,6 +1152,37 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(dt);
         }
+        public async Task<IActionResult> PrintShelfTag()
+        {
+            await SetupDynamicConnectionAsync();
+            DataTable dt = new DataTable();
 
+            try
+            {
+                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
+                {
+                    conn.Open();
+                    // Load a default set of items, or leave empty if using AJAX.
+                    // The user requested to load all items into memory (client-side JSON) instead of limiting it.
+                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO";
+
+                    using (OracleCommand cmd = new OracleCommand(sql, conn))
+                    {
+                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
+                        {
+                            adapter.Fill(dt);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = ex.Message;
+            }
+
+            return View(dt);
+        }
     }
+
 }
+

@@ -21,8 +21,6 @@
     decimal reminder = GetDec(header, "REMINDERVALUE"); // Change
     decimal payVisa = GetDec(header, "PAYVALUEVISA");
     decimal discountValue = GetDec(header, "DISCOUNTVALUE");
-    decimal payCheck = GetDec(header, "PAYCHECKVALUE"); // ← add this
-
     // Total Tax
     decimal totalTaxSum = 0;
     if (taxDetails != null && taxDetails.Rows.Count > 0)
@@ -77,10 +75,13 @@
         }
 
         .receipt {
-            width: 85mm; /* Typical width */
+            width: 80mm; /* Standard 80mm thermal printer width */
+            max-width: 100%;
             background: #fff;
-            padding: 10px;
+            padding: 2mm;
+            margin: 0 auto;
             color: #000;
+            box-sizing: border-box;
         }
 
         .header-title {
@@ -194,10 +195,35 @@
             margin-top: 10px;
         }
 
+        .editable-note {
+            width: 90%;
+            min-height: 25px;
+            margin: 8px auto;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            border: 1px dashed #999;
+            padding: 4px;
+            outline: none;
+        }
+
+            .editable-note:empty:before {
+                content: attr(data-placeholder);
+                color: #888;
+                font-weight: normal;
+            }
+
+        @@page {
+            margin: 0;
+            size: 80mm auto;
+        }
+
         @@media print {
             body {
                 background: none;
                 padding: 0;
+                margin: 0;
+                width: 80mm;
             }
 
             .no-print {
@@ -206,7 +232,20 @@
 
             .receipt {
                 width: 100%;
+                padding: 2mm;
+                box-sizing: border-box;
+                border: none;
             }
+
+            .editable-note {
+                border: none;
+                margin: 2px auto;
+                padding: 0;
+            }
+
+                .editable-note:empty {
+                    display: none;
+                }
         }
     </style>
 </head>
@@ -228,6 +267,8 @@
             <div class="header-branch">@ViewBag.BranchName</div>
             <div class="box-title">@(GetStr(header, "RECEIPTTYPE") == "2" ? "مرتجــــــــع" : "بيــــــــع")</div>
             <div class="box-sub">نسخة طبق الأصل</div>
+
+            <div class="editable-note" contenteditable="true" data-placeholder="اكتب اسم العميل أو أي ملاحظة هنا..."></div>
 
             <hr class="thick" />
             <hr class="thin" />
@@ -316,6 +357,9 @@
                         <td colspan="2" class="text-right" style="padding-right: 20px;">@payVisa.ToString("0.000")</td>
                         <td colspan="2" class="text-right">الفيزا</td>
                     </tr>
+                }
+                @{
+                    decimal payCheck = GetDec(header, "PAYVALUECHECK");
                 }
                 @if (payCheck > 0)
                 {
