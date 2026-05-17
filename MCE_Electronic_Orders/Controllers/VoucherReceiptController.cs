@@ -155,27 +155,24 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                // ✅ جلب المستخدم الحالي
+                // ✅ جلب المستخدم
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
                 if (currentUser == null)
                     return RedirectToAction("Login", "Account");
 
                 string branchId = currentUser.BRANCHID;
 
-                // ✅ جلب IP السوق وبناء الاتصال الديناميكي
+                // ✅ جلب IP وبناء الاتصال
                 string marketIp = GetMarketIpAddress(branchId);
-
-                if (!string.IsNullOrEmpty(marketIp))
+                if (string.IsNullOrEmpty(marketIp))
                 {
-                    _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
-                }
-                else
-                {
-                    TempData["Message"] = $"❌ خطأ: لم يتم العثور على عنوان IP للفرع {branchId}.";
+                    TempData["Message"] = $"❌ خطأ: لم يتم العثور على IP للفرع {branchId}.";
                     return RedirectToAction("Index");
                 }
 
-                // 1) حساب التواريخ
+                _dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+
+                // ✅ حساب التواريخ
                 DateTime dat1 = DateTime.Now.AddMonths(-1);
                 DateTime dat2 = DateTime.Now.AddHours(-10);
 
@@ -189,41 +186,39 @@ namespace MCE_Electronic_Orders.Controllers
                 TempData["DebugInfo"] =
                     $"📅 الفترة: {dat1Str} إلى {dat2Str} | الفرع: {branchId}";
 
-                // -------------------------
-                // 2) GroupInvoice
-                // -------------------------
+                // ✅ GroupInvoice — لمعرفة هل في بيانات أصلاً
                 string sqlGroup = $@"
-SELECT HIS_DOCID,
-       HIS_VOUCHER,
-       SUM(HIS_TOT_PRICE) AS SUM_TOT,
-       HIS_STORE,
-       HIS_UNIT,
-       HIS_ERC
+SELECT
+    HIS_DOCID,
+    HIS_VOUCHER,
+    SUM(HIS_TOT_PRICE) AS SUM_TOT,
+    HIS_STORE,
+    HIS_UNIT,
+    HIS_ERC
 FROM ARMYINV.HIST_TRAN@Commdiv
 WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
   AND HIS_ENTER_DATE {dateFilter}
   AND (HIS_ERC IS NULL OR HIS_ERC <> '{branchId}')
-GROUP BY HIS_DOCID,
-         HIS_VOUCHER,
-         HIS_STORE,
-         HIS_UNIT,
-         HIS_ERC
+GROUP BY
+    HIS_DOCID,
+    HIS_VOUCHER,
+    HIS_STORE,
+    HIS_UNIT,
+    HIS_ERC
 ORDER BY HIS_VOUCHER";
 
                 DataTable groupInvoice = GetDataTable(sqlGroup, _dynamicConnOrion);
 
-                // -------------------------
-                // 3) فحص الفروقات
-                // -------------------------
+                // ✅ فحص الفروقات قبل الإدراج
                 string sqlDiff = $@"
-SELECT COUNT(*)
-FROM (
-    SELECT t.HIS_VOUCHER,
-           SUM(t.HIS_TOT_PRICE) AS TARGET_TOTAL,
-           SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
+SELECT COUNT(*) FROM (
+    SELECT
+        t.HIS_VOUCHER,
+        SUM(t.HIS_TOT_PRICE) AS TARGET_TOTAL,
+        SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
     FROM ORION.IN_HIST_TRAN t
     JOIN ARMYINV.HIST_TRAN@Commdiv s
-         ON t.HIS_VOUCHER = s.HIS_VOUCHER
+      ON t.HIS_VOUCHER = s.HIS_VOUCHER
     WHERE (s.HIS_UNIT = '{branchId}' OR s.HIS_STORE = '{branchId}')
       AND s.HIS_ENTER_DATE {dateFilter}
     GROUP BY t.HIS_VOUCHER
@@ -232,40 +227,94 @@ FROM (
 
                 int diffBefore = GetScalarValueSafe<int>(sqlDiff, _dynamicConnOrion);
 
-                // -------------------------
-                // إذا لا توجد بيانات
-                // -------------------------
+                // ✅ إذا لا توجد فواتير جديدة
                 if (groupInvoice.Rows.Count == 0)
                 {
                     if (diffBefore > 0)
                     {
                         RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
-
                         TempData["Message"] =
-                            $"⚠️ لم توجد فواتير جديدة للنقل. لكن وُجِدت فروقات: {diffBefore} فاتورة {branchId}.";
+                            $"⚠️ لا توجد فواتير جديدة، لكن توجد فروقات: {diffBefore} فاتورة. الفرع: {branchId}";
                     }
                     else
                     {
                         TempData["Message"] =
-                            $"ℹ️ لا توجد فواتير جديدة أو فروقات للفترة المحددة. الفرع: {branchId}";
+                            $"ℹ️ لا توجد فواتير جديدة أو فروقات. الفرع: {branchId}";
                     }
-
                     return RedirectToAction("Index");
                 }
 
-                // -------------------------
-                // 4) فتح الاتصال و Transaction
-                // -------------------------
+                // ✅ فتح الاتصال و Transaction
                 conn = new OracleConnection(_dynamicConnOrion);
                 conn.Open();
-
                 tx = conn.BeginTransaction();
 
-                // -------------------------
-                // 5) INSERT
-                // -------------------------
-                string sqlInsert = $@"
-INSERT INTO ORION.IN_HIST_TRAN
+                // ✅ MERGE — يحل مشكلة التكرار بشكل كامل
+                string sqlMerge = $@"
+MERGE INTO ORION.IN_HIST_TRAN t
+
+/*
+    ============================================
+    USING: هو مصدر البيانات القادمة من Commdiv
+    ============================================
+    - يجلب كل السجلات الخاصة بالفرع
+    - يطبق منطق الفرع 507 على HIS_PRICE
+    - يحول HIS_CAP الفارغ إلى 9999
+*/
+USING (
+    SELECT
+        src.HIS_DOCID,
+        src.HIS_STNO,
+        src.HIS_VOUCHER,
+        src.HIS_PHONE,
+        src.HIS_QTY,
+        NVL(src.HIS_CAP, 9999) AS HIS_CAP,
+
+        CASE WHEN '{branchId}' = '507'
+             THEN src.HIS_COST
+             ELSE src.HIS_PRICE
+        END AS HIS_PRICE,
+
+        src.HIS_TOT_PRICE,
+        src.HIS_STORE,
+        src.HIS_UNIT,
+        src.HIS_ENTER_DATE
+
+    FROM ARMYINV.HIST_TRAN@Commdiv src
+
+    WHERE (src.HIS_UNIT = '{branchId}' OR src.HIS_STORE = '{branchId}')
+      AND src.HIS_ENTER_DATE {dateFilter}
+      AND (src.HIS_ERC IS NULL OR src.HIS_ERC <> '{branchId}')
+) src
+
+/*
+    ============================================
+    ON: شرط المطابقة بين المصدر والهدف
+    ============================================
+    - Oracle يبحث عن سجل مطابق في ORION
+    - إذا وجد → لا يفعل شيء (السجل موجود مسبقاً)
+    - إذا لم يجد → يُدرج سجل جديد
+    - هذا هو جوهر حل مشكلة التكرار
+*/
+ON (
+    t.HIS_VOUCHER    = src.HIS_VOUCHER
+    AND t.HIS_DOCID  = src.HIS_DOCID
+    AND t.HIS_STNO   = src.HIS_STNO
+    AND t.HIS_STORE  = src.HIS_STORE
+    AND t.HIS_UNIT   = src.HIS_UNIT
+    AND t.HIS_ENTER_DATE = src.HIS_ENTER_DATE
+)
+
+/*
+    ============================================
+    WHEN NOT MATCHED: يُدرج فقط إذا لم يجد تطابق
+    ============================================
+    - لا يحتاج NOT EXISTS
+    - لا يحتاج NVL للمقارنة
+    - Oracle يتكفل بكل شيء
+*/
+WHEN NOT MATCHED THEN
+INSERT
 (
     HIS_DOCID,
     HIS_STNO,
@@ -280,75 +329,30 @@ INSERT INTO ORION.IN_HIST_TRAN
     HIS_ENTER_DATE,
     HIS_FLAG
 )
-
-SELECT
+VALUES
+(
     src.HIS_DOCID,
     src.HIS_STNO,
     src.HIS_VOUCHER,
     src.HIS_PHONE,
     src.HIS_QTY,
-
-    NVL(src.HIS_CAP,9999),
-
-    CASE
-        WHEN '{branchId}' = '507'
-            THEN src.HIS_COST
-        ELSE src.HIS_PRICE
-    END,
-
+    src.HIS_CAP,
+    src.HIS_PRICE,
     src.HIS_TOT_PRICE,
     src.HIS_STORE,
     src.HIS_UNIT,
     src.HIS_ENTER_DATE,
     '0'
-
-FROM ARMYINV.HIST_TRAN@Commdiv src
-
-WHERE (src.HIS_UNIT = '{branchId}' OR src.HIS_STORE = '{branchId}')
-  AND src.HIS_ENTER_DATE {dateFilter}
-  AND (src.HIS_ERC IS NULL OR src.HIS_ERC <> '{branchId}')
-
-  AND NOT EXISTS
-  (
-      SELECT 1
-      FROM ORION.IN_HIST_TRAN t
-
-      WHERE t.HIS_VOUCHER = src.HIS_VOUCHER
-        AND t.HIS_DOCID = src.HIS_DOCID
-        AND t.HIS_STNO = src.HIS_STNO
-
-        AND NVL(t.HIS_PHONE,'NULL')
-            = NVL(src.HIS_PHONE,'NULL')
-
-        AND t.HIS_QTY = src.HIS_QTY
-
-        AND NVL(t.HIS_CAP,9999)
-            = NVL(src.HIS_CAP,9999)
-
-        AND t.HIS_PRICE =
-            CASE
-                WHEN '{branchId}' = '507'
-                    THEN src.HIS_COST
-                ELSE src.HIS_PRICE
-            END
-
-        AND t.HIS_TOT_PRICE = src.HIS_TOT_PRICE
-        AND t.HIS_STORE = src.HIS_STORE
-        AND t.HIS_UNIT = src.HIS_UNIT
-        AND t.HIS_ENTER_DATE = src.HIS_ENTER_DATE
-  )";
+)";
 
                 int rowsInserted;
-
-                using (var cmdInsert = new OracleCommand(sqlInsert, conn))
+                using (var cmdMerge = new OracleCommand(sqlMerge, conn))
                 {
-                    cmdInsert.Transaction = tx;
-                    rowsInserted = cmdInsert.ExecuteNonQuery();
+                    cmdMerge.Transaction = tx;
+                    rowsInserted = cmdMerge.ExecuteNonQuery();
                 }
 
-                // -------------------------
-                // 6) تحديث HIS_ERC
-                // -------------------------
+                // ✅ تحديث HIS_ERC فقط إذا تم إدراج سجلات
                 if (rowsInserted > 0)
                 {
                     string sqlUpdate = $@"
@@ -356,17 +360,14 @@ UPDATE ARMYINV.HIST_TRAN@Commdiv
 SET HIS_ERC =
     DECODE(
         HIS_DOCID,
-        'H1',
-            DECODE(HIS_ERC, NULL, '{branchId}', 1),
+        'H1', DECODE(HIS_ERC, NULL, '{branchId}', 1),
         1
     )
-
 WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
   AND HIS_ENTER_DATE {dateFilter}
   AND (
         HIS_ERC IS NULL
-        OR
-        (HIS_ERC <> '{branchId}' AND HIS_ERC <> 1)
+        OR (HIS_ERC <> '{branchId}' AND HIS_ERC <> 1)
       )";
 
                     using (var cmdUpdate = new OracleCommand(sqlUpdate, conn))
@@ -376,71 +377,53 @@ WHERE (HIS_UNIT = '{branchId}' OR HIS_STORE = '{branchId}')
                     }
                 }
 
-                // -------------------------
-                // 7) Commit
-                // -------------------------
+                // ✅ Commit
                 tx.Commit();
-
                 conn.Close();
-
                 tx = null;
                 conn = null;
 
-                // -------------------------
-                // 8) فحص الفروقات بعد الإدراج
-                // -------------------------
+                // ✅ فحص الفروقات بعد الإدراج
                 int diffAfter = GetScalarValueSafe<int>(sqlDiff, _dynamicConnOrion);
-
                 if (diffAfter > 0)
                 {
                     RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
                 }
 
-                // -------------------------
-                // 9) رسالة النجاح
-                // -------------------------
+                // ✅ رسالة النجاح
                 TempData["Message"] = $@"
-✅ تمت العملية بنجاح:
+✅ تمت العملية بنجاح
 
-📊 عدد مجموعات الفواتير: {groupInvoice.Rows.Count}
+📊 عدد مجموعات الفواتير : {groupInvoice.Rows.Count}
+➕ تم إدراج             : {rowsInserted} سجل
+⚠️ فروقات قبل الإدراج  : {diffBefore}
+⚠️ فروقات بعد الإدراج  : {diffAfter}";
 
-➕ تم إدراج: {rowsInserted} سجل
-
-⚠️ فروقات قبل الإدراج: {diffBefore}
-
-⚠️ فروقات بعد الإدراج: {diffAfter}";
-
+                return RedirectToAction("Index");
+            }
+            catch (OracleException oex) when (oex.Number == 1)
+            {
+                tx?.Rollback();
+                TempData["Message"] = "⚠️ تم منع تكرار بيانات (Duplicate Key).";
                 return RedirectToAction("Index");
             }
             catch (OracleException oex) when (oex.Number == 2019)
             {
                 tx?.Rollback();
-
-                TempData["Message"] =
-                    "❌ خطأ في الاتصال: Database Link غير موجود أو غير صحيح.";
-
+                TempData["Message"] = "❌ خطأ: Database Link غير موجود أو غير صحيح.";
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
                 tx?.Rollback();
-
                 TempData["Message"] = $"❌ خطأ عام: {ex.Message}";
-
                 return RedirectToAction("Index");
             }
             finally
             {
-                try
-                {
-                    conn?.Close();
-                }
-                catch
-                {
-                }
+                try { conn?.Close(); } catch { }
             }
         }
-
         // 📌 دالة حفظ بيانات الفاتورة
         // POST: VoucherReceipt/ProcessInvoiceReceipt - معدل حسب كود VB
         [HttpPost]
