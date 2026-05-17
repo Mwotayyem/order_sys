@@ -4511,22 +4511,29 @@ WHERE ROWNUM <= {limit}";
                     }
 
                     // 2. Items
-                    string dtlSql = branchNo == 507  ? @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
-                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
-                                COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
-                            FROM ORION.IN_POSRECEIPTDTL A 
-                            LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE IN (8)
-                            LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
-                            WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
-                            ORDER BY A.ITEMNO"
-                        : @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
-          COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
-          COALESCE( CASE  WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX) / (100 + B.ITEM_SALE_TAX)   ELSE 0  END 0) AS TotalTaxSum
-                            FROM ORION.IN_POSRECEIPTDTL A 
-                            LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE NOT IN (3,4,8)
-                            LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
-                            WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
-                            ORDER BY A.ITEMNO";
+                    string dtlSql = branchNo == 507
+   ? @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
+      COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+      COALESCE(CASE WHEN B.ITEM_PRICE_TYPE IN (8) THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX)/100 ELSE 0 END, 0) AS TotalTaxSum
+  FROM ORION.IN_POSRECEIPTDTL A 
+  LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE IN (8)
+  LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
+  WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+  ORDER BY A.ITEMNO"
+   : @"SELECT A.*, A.TOTAL_PRICE, I.ITM_NAME,
+      COALESCE(CASE WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) THEN (B.ITEM_SALE_TAX/100) ELSE 0 END, 0) AS TaxType,
+      COALESCE(
+          CASE  
+              WHEN B.ITEM_PRICE_TYPE NOT IN (3,4,8) 
+              THEN (A.TOTAL_PRICE * B.ITEM_SALE_TAX) / (100 + B.ITEM_SALE_TAX)
+              ELSE 0  
+          END,
+      0) AS TotalTaxSum
+  FROM ORION.IN_POSRECEIPTDTL A 
+  LEFT JOIN COMMDIV.ITEM_PRICE@CommDiv B ON B.ITEM_CODE = A.ITEMNO AND B.ITEM_PRICE_TYPE NOT IN (3,4,8)
+  LEFT JOIN ORION.IN_ITEMS I ON A.ITEMNO = I.ITM_CODE
+  WHERE A.BranchNo = :br AND A.CURYear = :yr AND A.POSNO = :pos AND A.RECEIPTno = :rcp
+  ORDER BY A.ITEMNO";
 
                     using (OracleCommand cmd = new OracleCommand(dtlSql, conn))
                     {
