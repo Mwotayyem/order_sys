@@ -1065,27 +1065,84 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> GetShelfItems(string itemCode, string itemDesc)
         {
             await SetupDynamicConnectionAsync();
+            itemCode = itemCode?.Trim();
+            itemDesc = itemDesc?.Trim();
+
+            bool hasCode = !string.IsNullOrEmpty(itemCode) && itemCode.Length >= 2;
+            bool hasDesc = !string.IsNullOrEmpty(itemDesc) && itemDesc.Length >= 2;
+            if (!hasCode && !hasDesc)
+            {
+                return Json(Array.Empty<object>());
+            }
+
             DataTable dt = new DataTable();
             try
             {
                 using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
                 {
                     conn.Open();
-                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO WHERE 1=1";
+                    const int maxRows = 200;
+                    var whereParts = new List<string> { "IB_UPC IS NOT NULL" };
+                    var descTerms = new List<string>();
 
-                    if (!string.IsNullOrEmpty(itemCode))
-                        sql += " AND (IB_UPC LIKE :code OR ITM_CODE LIKE :code)";
-                    if (!string.IsNullOrEmpty(itemDesc))
-                        sql += " AND ITM_NAME LIKE :desc";
+                    if (hasCode)
+                    {
+                        whereParts.Add("(IB_UPC = :codeExact OR ITM_CODE = :codeExact OR IB_UPC LIKE :codePrefix OR ITM_CODE LIKE :codePrefix)");
+                    }
 
-                    sql += " AND ROWNUM <= 500";
+                    if (hasDesc)
+                    {
+                        descTerms = itemDesc
+                            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                            .Select(t => t.Trim())
+                            .Where(t => t.Length >= 2)
+                            .Take(4)
+                            .ToList();
+
+                        for (int i = 0; i < descTerms.Count; i++)
+                        {
+                            whereParts.Add($"UPPER(ITM_NAME) LIKE :desc{i}");
+                        }
+                    }
+
+                    if (whereParts.Count == 1)
+                    {
+                        return Json(Array.Empty<object>());
+                    }
+
+                    string orderBy = hasCode
+                        ? @" ORDER BY CASE
+                                WHEN IB_UPC = :codeExact OR ITM_CODE = :codeExact THEN 0
+                                WHEN IB_UPC LIKE :codePrefix OR ITM_CODE LIKE :codePrefix THEN 1
+                                ELSE 2
+                            END, ITM_NAME"
+                        : "";
+
+                    string sql = $@"
+                        SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC
+                        FROM (
+                            SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC
+                            FROM ORION.ITEMINFO
+                            WHERE {string.Join(" AND ", whereParts)}
+                            {orderBy}
+                        )
+                        WHERE ROWNUM <= :maxRows";
 
                     using (OracleCommand cmd = new OracleCommand(sql, conn))
                     {
-                        if (!string.IsNullOrEmpty(itemCode))
-                            cmd.Parameters.Add("code", OracleDbType.Varchar2).Value = "%" + itemCode + "%";
-                        if (!string.IsNullOrEmpty(itemDesc))
-                            cmd.Parameters.Add("desc", OracleDbType.Varchar2).Value = "%" + itemDesc + "%";
+                        cmd.BindByName = true;
+                        cmd.Parameters.Add("maxRows", OracleDbType.Int32).Value = maxRows;
+
+                        if (hasCode)
+                        {
+                            cmd.Parameters.Add("codeExact", OracleDbType.Varchar2).Value = itemCode;
+                            cmd.Parameters.Add("codePrefix", OracleDbType.Varchar2).Value = itemCode + "%";
+                        }
+
+                        for (int i = 0; i < descTerms.Count; i++)
+                        {
+                            cmd.Parameters.Add($"desc{i}", OracleDbType.Varchar2).Value = "%" + descTerms[i].ToUpperInvariant() + "%";
+                        }
 
                         using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
                         {
@@ -1152,35 +1209,9 @@ namespace MCE_Electronic_Orders.Controllers
 
             return View(dt);
         }
-        public async Task<IActionResult> PrintShelfTag()
+        public IActionResult PrintShelfTag()
         {
-            await SetupDynamicConnectionAsync();
-            DataTable dt = new DataTable();
-
-            try
-            {
-                using (OracleConnection conn = new OracleConnection(_dynamicConnOrion))
-                {
-                    conn.Open();
-                    // Load a default set of items, or leave empty if using AJAX.
-                    // The user requested to load all items into memory (client-side JSON) instead of limiting it.
-                    string sql = "SELECT ITM_CODE, ITM_NAME, ITEMPRICE, IB_UPC FROM ORION.ITEMINFO";
-
-                    using (OracleCommand cmd = new OracleCommand(sql, conn))
-                    {
-                        using (OracleDataAdapter adapter = new OracleDataAdapter(cmd))
-                        {
-                            adapter.Fill(dt);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                ViewBag.Error = ex.Message;
-            }
-
-            return View(dt);
+            return View(new DataTable());
         }
     }
 

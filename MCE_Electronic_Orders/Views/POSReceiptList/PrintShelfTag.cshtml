@@ -24,7 +24,7 @@
                     </div>
                     <div class="col-md-3">
                         <button id="btnSearchServer" class="btn btn-primary w-100">
-                            <i class="fa fa-search"></i> بحث عميق
+                            <i class="fa fa-search"></i> بحث 
                         </button>
                     </div>
                 </div>
@@ -85,111 +85,132 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
-            // تحميل كافة المواد من السيرفر كمتغير JSON لتسريع البحث
-            var allItems = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model));
+            let searchTimer = null;
+            let activeSearch = null;
+            const minSearchLength = 2;
 
-            // فلترة محلية سريعة من الذاكرة
             $('#txtItemCode, #txtItemDesc').on('input', function () {
-                let code = $('#txtItemCode').val().toLowerCase();
-                let desc = $('#txtItemDesc').val().toLowerCase();
+                scheduleSearch();
+            });
+
+            $('#txtItemCode, #txtItemDesc').on('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performSearch();
+                }
+            });
+
+            $('#btnSearchServer').on('click', function () {
+                performSearch();
+            });
+
+            function scheduleSearch() {
+                clearTimeout(searchTimer);
+
+                let code = $('#txtItemCode').val().trim();
+                let desc = $('#txtItemDesc').val().trim();
 
                 if (code.length === 0 && desc.length === 0) {
-                    $('#searchBody').html('<tr><td colspan="4" class="text-muted small">اكتب في خانة البحث لعرض المواد...</td></tr>');
+                    renderMessage('اكتب في خانة البحث لعرض المواد...', 'text-muted small');
                     return;
                 }
 
-                let filtered = allItems.filter(item => {
-                    let itemCode = (item.IB_UPC || '').toLowerCase();
-                    let itemName = (item.ITM_NAME || '').toLowerCase();
-                    return itemCode.includes(code) && itemName.includes(desc);
-                });
+                if (code.length < minSearchLength && desc.length < minSearchLength) {
+                    renderMessage('أدخل حرفين على الأقل للبحث...', 'text-muted small');
+                    return;
+                }
 
-                // عرض أول 100 نتيجة فقط لتجنب تعليق المتصفح
-                renderTable(filtered.slice(0, 100));
-            });
+                searchTimer = setTimeout(performSearch, 350);
+            }
+
+            function renderMessage(message, className) {
+                $('#searchBody').empty().append(
+                    $('<tr>').append(
+                        $('<td>').attr('colspan', 4).addClass(className || '').text(message)
+                    )
+                );
+            }
+
+            function renderLoading() {
+                $('#searchBody').html('<tr><td colspan="4"><div class="spinner-border spinner-border-sm text-primary"></div> جاري البحث...</td></tr>');
+            }
+
+            function formatPrice(value) {
+                let priceVal = parseFloat(value);
+                return isNaN(priceVal) ? '0.000' : priceVal.toFixed(3);
+            }
 
             function renderTable(data) {
                 $('#searchBody').empty();
-                if (data.length === 0) {
-                     $('#searchBody').append('<tr><td colspan="4">لا توجد نتائج مطابقة</td></tr>');
-                     return;
+                if (!Array.isArray(data) || data.length === 0) {
+                    renderMessage('لا توجد نتائج مطابقة', '');
+                    return;
                 }
 
                 $.each(data, function (i, item) {
-                    let mappedItem = {
-                        itmCode: item.IB_UPC,
-                        itmDesc: item.ITM_NAME,
-                        itmPrice: item.ITEMPRICE,
-                        itmId: item.ITM_CODE
-                    };
-
                     let tr = $('<tr class="item-row">').css('cursor', 'pointer');
-                    tr.attr('data-json', JSON.stringify(mappedItem));
-                    tr.append(`<td>${mappedItem.itmCode}</td>`);
-                    tr.append(`<td class="text-start small">${mappedItem.itmDesc}</td>`);
-                    let priceVal = parseFloat(mappedItem.itmPrice);
-                    let priceStr = isNaN(priceVal) ? "0.000" : priceVal.toFixed(3);
-                    tr.append(`<td class="fw-bold text-danger">${priceStr}</td>`);
-                    tr.append(`<td><button class="btn btn-primary btn-add-large"><i class="fa fa-plus"></i> إضافة</button></td>`);
+                    tr.attr('data-json', JSON.stringify(item));
+                    $('<td>').text(item.itmCode || '').appendTo(tr);
+                    $('<td>').addClass('text-start small').text(item.itmDesc || '').appendTo(tr);
+                    $('<td>').addClass('fw-bold text-danger').text(formatPrice(item.itmPrice)).appendTo(tr);
 
-                    tr.on('click', function() { addItem(mappedItem); });
-                    tr.find('.btn-add-large').on('click', function(e) {
+                    let addButton = $('<button type="button" class="btn btn-primary btn-add-large">')
+                        .append('<i class="fa fa-plus"></i>')
+                        .append(' إضافة');
+                    $('<td>').append(addButton).appendTo(tr);
+
+                    tr.on('click', function () { addItem(item); });
+                    addButton.on('click', function (e) {
                         e.stopPropagation();
-                        addItem(mappedItem);
+                        addItem(item);
                     });
 
                     $('#searchBody').append(tr);
                 });
             }
 
-            // بحث في السيرفر عند الضغط على الزر
-            $('#btnSearchServer').on('click', function() {
-                performSearch();
-            });
-
             function performSearch() {
-                let code = $('#txtItemCode').val();
-                let desc = $('#txtItemDesc').val();
+                clearTimeout(searchTimer);
 
-                if (code.length < 2 && desc.length < 2) {
-                    alert('يرجى إدخال حرفين على الأقل للبحث في السيرفر');
+                let code = $('#txtItemCode').val().trim();
+                let desc = $('#txtItemDesc').val().trim();
+
+                if (code.length === 0 && desc.length === 0) {
+                    renderMessage('اكتب في خانة البحث لعرض المواد...', 'text-muted small');
                     return;
                 }
 
-                $('#searchBody').html('<tr><td colspan="4"><div class="spinner-border spinner-border-sm text-primary"></div> جاري البحث في السيرفر...</td></tr>');
+                if (code.length < minSearchLength && desc.length < minSearchLength) {
+                    renderMessage('أدخل حرفين على الأقل للبحث...', 'text-muted small');
+                    return;
+                }
 
-                $.ajax({
+                if (activeSearch && activeSearch.readyState !== 4) {
+                    activeSearch.abort();
+                }
+
+                renderLoading();
+
+                let request = $.ajax({
                     url: '@Url.Action("GetShelfItems", "POSReceiptList")',
                     type: 'POST',
                     data: { itemCode: code, itemDesc: desc },
                     success: function (data) {
-                        $('#searchBody').empty();
-                        if (data.length === 0) {
-                            $('#searchBody').append('<tr><td colspan="4">لا توجد نتائج مطابقة في السيرفر</td></tr>');
-                            return;
-                        }
-
-                        $.each(data, function (i, item) {
-                            let tr = $('<tr class="item-row">').css('cursor', 'pointer');
-                            tr.attr('data-json', JSON.stringify(item));
-                            tr.append(`<td>${item.itmCode}</td>`);
-                            tr.append(`<td class="text-start small">${item.itmDesc}</td>`);
-                            tr.append(`<td class="fw-bold text-danger">${parseFloat(item.itmPrice).toFixed(3)}</td>`);
-                            tr.append(`<td><button class="btn btn-primary btn-add-large"><i class="fa fa-plus"></i> إضافة</button></td>`);
-
-                            tr.on('click', function() { addItem(item); });
-                            tr.find('.btn-add-large').on('click', function(e) {
-                                e.stopPropagation();
-                                addItem(item);
-                            });
-
-                            $('#searchBody').append(tr);
-                        });
+                        renderTable(data);
                     },
-                    error: function(err) {
-                        $('#searchBody').html('<tr><td colspan="4" class="text-danger">حدث خطأ أثناء البحث</td></tr>');
+                    error: function (xhr, status) {
+                        if (status !== 'abort') {
+                            renderMessage('حدث خطأ أثناء البحث', 'text-danger');
+                        }
+                    },
+                    complete: function () {
+                        if (activeSearch === request) {
+                            activeSearch = null;
+                        }
                     }
                 });
+
+                activeSearch = request;
             }
 
             window.addItemFromRow = function(row) {
@@ -199,22 +220,30 @@
 
             function addItem(item) {
                 if (!item || !item.itmCode) return;
+                let itemCode = item.itmCode.toString();
 
                 // منع التكرار
-                if ($(`#selectedBody tr[data-code="${item.itmCode}"]`).length > 0) {
-                    $(`#selectedBody tr[data-code="${item.itmCode}"]`).fadeOut(100).fadeIn(100);
+                let existingRow = $('#selectedBody tr').filter(function () {
+                    return $(this).data('code') === itemCode;
+                });
+
+                if (existingRow.length > 0) {
+                    existingRow.fadeOut(100).fadeIn(100);
                     return;
                 }
 
                 $('#emptySelectionMsg').hide();
 
-                let tr = $(`<tr data-code="${item.itmCode}">`);
-                tr.append(`<td>${item.itmCode}</td>`);
-                tr.append(`<td class="text-start small">${item.itmDesc}</td>`);
-                tr.append(`<td class="fw-bold text-danger">${parseFloat(item.itmPrice).toFixed(3)}</td>`);
-                tr.append(`<td><button class="btn btn-danger"><i class="fa fa-trash"></i></button></td>`);
+                let tr = $('<tr>').attr('data-code', itemCode).data('code', itemCode);
+                $('<td>').text(itemCode).appendTo(tr);
+                $('<td>').addClass('text-start small').text(item.itmDesc || '').appendTo(tr);
+                $('<td>').addClass('fw-bold text-danger').text(formatPrice(item.itmPrice)).appendTo(tr);
 
-                tr.find('.btn-danger').on('click', function() {
+                let removeButton = $('<button type="button" class="btn btn-danger">')
+                    .append('<i class="fa fa-trash"></i>');
+                $('<td>').append(removeButton).appendTo(tr);
+
+                removeButton.on('click', function() {
                     $(this).closest('tr').remove();
                     if ($('#selectedBody tr').length === 0) $('#emptySelectionMsg').show();
                 });
