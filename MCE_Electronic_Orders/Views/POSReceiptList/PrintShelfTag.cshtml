@@ -40,35 +40,10 @@
                             </tr>
                         </thead>
                         <tbody id="searchBody">
-                            @if (Model != null && Model.Rows.Count > 0)
-                            {
-                                foreach (System.Data.DataRow row in Model.Rows)
-                                {
-                                    var itemJson = Newtonsoft.Json.JsonConvert.SerializeObject(new
-                                    {
-                                        itmCode = row["IB_UPC"],
-                                        itmDesc = row["ITM_NAME"],
-                                        itmPrice = row["ITEMPRICE"],
-                                        itmId = row["ITM_CODE"]
-                                    });
-                                    <tr style="cursor:pointer" class="item-row" data-json='@itemJson' onclick="addItemFromRow(this)">
-                                        <td>@row["IB_UPC"]</td>
-                                        <td class="text-start small">@row["ITM_NAME"]</td>
-                                        <td class="fw-bold text-danger">@((Convert.ToDecimal(row["ITEMPRICE"])).ToString("N3"))</td>
-                                        <td>
-                                            <button class="btn btn-primary btn-add-large" onclick="event.stopPropagation(); addItemFromRow($(this).closest('tr'))">
-                                                <i class="fa fa-plus"></i> إضافة
-                                            </button>
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                            else
-                            {
-                                <tr>
-                                    <td colspan="4" class="text-muted small">لا توجد مواد محملة حالياً...</td>
-                                </tr>
-                            }
+                            <!-- يتم إضافة المواد هنا برمجياً بناءً على البحث لتخفيف الحمل -->
+                            <tr>
+                                <td colspan="4" class="text-muted small">اكتب في خانة البحث لعرض المواد...</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -110,22 +85,62 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
-            // فلترة محلية سريعة داخل الجدول
+            // تحميل كافة المواد من السيرفر كمتغير JSON لتسريع البحث
+            var allItems = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model));
+
+            // فلترة محلية سريعة من الذاكرة
             $('#txtItemCode, #txtItemDesc').on('input', function () {
                 let code = $('#txtItemCode').val().toLowerCase();
                 let desc = $('#txtItemDesc').val().toLowerCase();
 
-                $('#searchBody tr.item-row').each(function () {
-                    let rowCode = $(this).find('td:eq(0)').text().toLowerCase();
-                    let rowDesc = $(this).find('td:eq(1)').text().toLowerCase();
+                if (code.length === 0 && desc.length === 0) {
+                    $('#searchBody').html('<tr><td colspan="4" class="text-muted small">اكتب في خانة البحث لعرض المواد...</td></tr>');
+                    return;
+                }
 
-                    if (rowCode.includes(code) && rowDesc.includes(desc)) {
-                        $(this).show();
-                    } else {
-                        $(this).hide();
-                    }
+                let filtered = allItems.filter(item => {
+                    let itemCode = (item.IB_UPC || '').toLowerCase();
+                    let itemName = (item.ITM_NAME || '').toLowerCase();
+                    return itemCode.includes(code) && itemName.includes(desc);
                 });
+
+                // عرض أول 100 نتيجة فقط لتجنب تعليق المتصفح
+                renderTable(filtered.slice(0, 100));
             });
+
+            function renderTable(data) {
+                $('#searchBody').empty();
+                if (data.length === 0) {
+                     $('#searchBody').append('<tr><td colspan="4">لا توجد نتائج مطابقة</td></tr>');
+                     return;
+                }
+
+                $.each(data, function (i, item) {
+                    let mappedItem = {
+                        itmCode: item.IB_UPC,
+                        itmDesc: item.ITM_NAME,
+                        itmPrice: item.ITEMPRICE,
+                        itmId: item.ITM_CODE
+                    };
+
+                    let tr = $('<tr class="item-row">').css('cursor', 'pointer');
+                    tr.attr('data-json', JSON.stringify(mappedItem));
+                    tr.append(`<td>${mappedItem.itmCode}</td>`);
+                    tr.append(`<td class="text-start small">${mappedItem.itmDesc}</td>`);
+                    let priceVal = parseFloat(mappedItem.itmPrice);
+                    let priceStr = isNaN(priceVal) ? "0.000" : priceVal.toFixed(3);
+                    tr.append(`<td class="fw-bold text-danger">${priceStr}</td>`);
+                    tr.append(`<td><button class="btn btn-primary btn-add-large"><i class="fa fa-plus"></i> إضافة</button></td>`);
+
+                    tr.on('click', function() { addItem(mappedItem); });
+                    tr.find('.btn-add-large').on('click', function(e) {
+                        e.stopPropagation();
+                        addItem(mappedItem);
+                    });
+
+                    $('#searchBody').append(tr);
+                });
+            }
 
             // بحث في السيرفر عند الضغط على الزر
             $('#btnSearchServer').on('click', function() {

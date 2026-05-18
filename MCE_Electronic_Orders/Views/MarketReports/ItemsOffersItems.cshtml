@@ -137,8 +137,8 @@
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped table-hover table-sm mb-0">
-                                <thead class="table-secondary">
-                                    <tr>
+                                <thead style="background-color: white; color: black;">
+                                    <tr style="background-color: white; color: black;">
                                         @if (Model.DetailedView)
                                         {
                                             <th>رقم الصنف</th>
@@ -162,7 +162,7 @@
                                 <tbody>
                                     @foreach (var row in group)
                                     {
-                                        <tr>
+                                        <tr style="font-size: 13px;">
                                             @if (Model.DetailedView)
                                             {
                                                 <td>@row["OFF_ITEMNO"]</td>

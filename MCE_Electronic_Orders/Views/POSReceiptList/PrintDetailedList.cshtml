@@ -148,6 +148,7 @@
                     decimal totalCashSales = 0, totalInCashSales = 0, totalCreditSales = 0, totalCouponSales = 0;
                     decimal totalReturnAmt = 0, totalDiscount = 0, totalReceivable = 0, totalTalbat = 0;
                     decimal totalTalbatReturn = 0;
+                    decimal totalDeficit = 0, totalSurplus = 0;
 
                     foreach (System.Data.DataRow row in Model.Rows)
                     {
@@ -171,6 +172,10 @@
                         totalTalbat += talbat;
                         totalTalbatReturn += talbatReturn;
 
+                        decimal result = inCashSales - (cashSales - returnAmt);
+                        if (result < 0) totalDeficit += result;
+                        else totalSurplus += result;
+
                         string fromTime = row["XZ_FROMTIME"] is DateTime
                         ? ((DateTime)row["XZ_FROMTIME"]).ToString("h:mm tt")
                         : row["XZ_FROMTIME"].ToString();
@@ -193,7 +198,7 @@
                             <td>@receivable.ToString("N2")</td>
                             <td>@returnAmt.ToString("N2")</td>
                             <td>@talbatReturn.ToString("N2")</td>
-                            <td>@(inCashSales - (cashSales - returnAmt))</td>
+                            <td>@result.ToString("N2")</td>
                         </tr>
                     }
                 }
@@ -248,6 +253,14 @@
                     <tr>
                         <td class="summary-label">مجموع الخصم</td>
                         <td class="summary-value">@totalDiscount.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع النقص</td>
+                        <td class="summary-value" style="color: red;">@totalDeficit.ToString("N3")</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">مجموع الفائض</td>
+                        <td class="summary-value" style="color: green;">@totalSurplus.ToString("N3")</td>
                     </tr>
                 </table>
             </div>
