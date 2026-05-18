@@ -215,8 +215,8 @@
                             <td>@item.AgrmntEndDate?.ToString("yyyy-MM-dd")</td>
                             <td>@item.Country</td>
                             <td>
-                                <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
-                                    @(User.IsInRole("view_cost_price") ? item.CostPrice.ToString("N3") : "0.000")
+                                <span class="@(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? "" : "blur-text")">
+                                    @(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? item.CostPrice.ToString("N3") : "0.000")
                                 </span>
                             </td>
                             <td>@item.SalesPrice.ToString("N2")</td>
@@ -228,8 +228,8 @@
                                     ? ((sales / cost)).ToString("N2")
                                     : "غير متوفر";
                                 }
-                                <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")">
-                                    @(User.IsInRole("view_cost_price") ? profitPercent : "0.00")
+                                <span class="@(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? "" : "blur-text")">
+                                    @(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? profitPercent : "0.00")
                                 </span>
                             </td>
                             <td>@item.CompanyName</td>

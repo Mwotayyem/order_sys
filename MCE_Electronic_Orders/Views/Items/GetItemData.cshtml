@@ -635,9 +635,9 @@
                     <tr>
                         <td>سعر التكلفة</td>
                         <td>
-                            <span class="@(User.IsInRole("view_cost_price") ? "" : "blur-text")" 
-                                  title="@(User.IsInRole("view_cost_price") ? "" : "ليس لديك صلاحية لمشاهدة التكلفة")">
-                                @(User.IsInRole("view_cost_price") ? Model.CostPrice.ToString("N3") : "0.000")
+                            <span class="@(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? "" : "blur-text")" 
+                                  title="@(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? "" : "ليس لديك صلاحية لمشاهدة التكلفة")">
+                                @(User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ") ? Model.CostPrice.ToString("N3") : "0.000")
                             </span>
                         </td>
                     </tr>

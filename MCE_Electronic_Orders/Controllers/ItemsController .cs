@@ -872,7 +872,7 @@ public class ItemsController : Controller
         }
 
         var firstItem = agreementData.First();
-        bool canViewCost = User.IsInRole("view_cost_price");
+        bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
         var items = agreementData.Select(i => new AgreementItemViewModel
         {
             ItemCode = i.ItemCode,
@@ -1205,7 +1205,7 @@ public class ItemsController : Controller
             .Select(i => i.COST_PRICE)
             .FirstOrDefaultAsync();
 
-        bool canViewCost = User.IsInRole("view_cost_price");
+        bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
         viewModel.CostPrice = canViewCost ? (costData ?? 0) : 0;
 
         // جلب عمر المادة
@@ -1389,7 +1389,7 @@ public class ItemsController : Controller
             .ToListAsync();
 
         // معالجة في الذاكرة
-        bool canViewCost = User.IsInRole("view_cost_price");
+        bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
         var searchResults = allItems
             .GroupBy(i => i.ItemCode)
             .Select(g => g.OrderByDescending(i => i.AgrmntNo).First())
@@ -1483,7 +1483,7 @@ public class ItemsController : Controller
                 .ToListAsync(); // جلب البيانات من قاعدة البيانات
 
             // الآن يمكننا استخدام ?? و ?. لأننا في الذاكرة وليس Expression Tree
-            bool canViewCost = User.IsInRole("view_cost_price");
+            bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
             var groupedData = batchData
                 .GroupBy(i => i.ItemCode)
                 .Select(g => g.OrderByDescending(i => i.AgrmntNo).FirstOrDefault());

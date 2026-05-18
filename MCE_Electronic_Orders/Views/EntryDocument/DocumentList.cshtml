@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "قائمة الفواتير والمستندات";
 }
 
@@ -369,7 +369,26 @@
 
         // زر استعلام عن المعاينة - يفتح صفحة التقرير في نفس النافذة
         function inspectItem(itemNum, docNum) {
-            window.location.href = '/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum);
+            $.ajax({
+                url: '/EntryDocument/CheckInspectionExists',
+                type: 'GET',
+                data: { itemNum: itemNum },
+                success: function(res) {
+                    if (res.exists) {
+                        window.location.href = '/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum);
+                    } else {
+                        Swal.fire({
+                            title: 'تنبيه',
+                            text: 'لا يوجد له معاينة بضاعة لهذا المستند.',
+                            icon: 'warning',
+                            confirmButtonText: 'موافق'
+                        });
+                    }
+                },
+                error: function() {
+                    Swal.fire('خطأ!', 'فشل الاتصال بالخادم للتحقق من المعاينة.', 'error');
+                }
+            });
         }
 
         // زر استعلام عن الفحص - يعرض الصورة في نافذة جديدة

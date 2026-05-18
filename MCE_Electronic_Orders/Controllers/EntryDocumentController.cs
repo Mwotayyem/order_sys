@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -114,6 +114,38 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
+
+        /// <summary>
+        /// التحقق من وجود بيانات معاينة قبل الانتقال للشاشة
+        /// </summary>
+        [HttpGet("CheckInspectionExists")]
+        public async Task<IActionResult> CheckInspectionExists(string itemNum)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn))
+                    {
+                        cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
+                        cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
+
+                        using var reader = await cmd.ExecuteReaderAsync();
+                        if (await reader.ReadAsync())
+                        {
+                            return Json(new { exists = true });
+                        }
+                    }
+                }
+                return Json(new { exists = false });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { exists = false, error = ex.Message });
+            }
+        }
 
         /// <summary>
         /// جلب قائمة الشركات الموردة من COMMDIV.SP_GET_COMPANIES_LOOKUP

@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders.Models;
+using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
@@ -35,16 +35,33 @@ namespace MCE_Electronic_Orders
 
             foreach (var role in roles)
             {
-                // ✅ إضافة الدور بطريقتين لضمان التوافق
-                if (!identity.HasClaim(ClaimTypes.Role, role))
+                var trimmedRole = role?.Trim();
+                if (!string.IsNullOrEmpty(trimmedRole))
                 {
-                    identity.AddClaim(new Claim(ClaimTypes.Role, role));
-                }
+                    // ✅ إضافة الدور بطريقتين لضمان التوافق (النسخة النظيفة بدون مسافات)
+                    if (!identity.HasClaim(ClaimTypes.Role, trimmedRole))
+                    {
+                        identity.AddClaim(new Claim(ClaimTypes.Role, trimmedRole));
+                    }
 
-                // ✅ إضافة أيضاً بـ RoleClaimType الخاص بـ Identity
-                if (!identity.HasClaim(identity.RoleClaimType, role))
-                {
-                    identity.AddClaim(new Claim(identity.RoleClaimType, role));
+                    if (!identity.HasClaim(identity.RoleClaimType, trimmedRole))
+                    {
+                        identity.AddClaim(new Claim(identity.RoleClaimType, trimmedRole));
+                    }
+
+                    // ✅ إضافة أيضاً النسخة الأصلية بالفراغات لو كانت مختلفة
+                    if (role != trimmedRole)
+                    {
+                        if (!identity.HasClaim(ClaimTypes.Role, role))
+                        {
+                            identity.AddClaim(new Claim(ClaimTypes.Role, role));
+                        }
+
+                        if (!identity.HasClaim(identity.RoleClaimType, role))
+                        {
+                            identity.AddClaim(new Claim(identity.RoleClaimType, role));
+                        }
+                    }
                 }
             }
 

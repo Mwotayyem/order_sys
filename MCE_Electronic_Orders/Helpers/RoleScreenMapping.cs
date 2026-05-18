@@ -95,7 +95,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "top_selling_items_report", "المواد الأكثر مبيعاً" },
                 { "emp_punches_report", "سجلات دوام موظفين تحضير طلبات" },
                 { "company_agreement_sales", "مبيعات الأسواق حسب الاتفاقية" },
-                { "view_cost_price ", "اظهار سعر التكلفة" },
+                { "view_cost_price", "اظهار سعر التكلفة" },
 
                 // صلاحيات إضافية موجودة في القائمة ولم تكن ممابة
                 { "Marketsales", "تقارير مبيعات الأسواق" },
@@ -109,8 +109,12 @@ namespace MCE_Electronic_Orders.Helpers
 
         public static string GetScreenName(string roleName)
         {
+            if (string.IsNullOrEmpty(roleName)) return "غير محدد";
+            var trimmedRole = roleName.Trim();
             var map = GetRoleScreenMap();
-            return map.ContainsKey(roleName) ? map[roleName] : "غير محدد";
+            if (map.ContainsKey(trimmedRole)) return map[trimmedRole];
+            if (map.ContainsKey(roleName)) return map[roleName];
+            return "غير محدد";
         }
     }
 }
