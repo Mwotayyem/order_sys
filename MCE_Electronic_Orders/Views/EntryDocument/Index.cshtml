@@ -1,12 +1,20 @@
-@{
+﻿@{
     ViewData["Title"] = "شاشة إدخال الفواتير";
 }
 
 <style>
-    body { font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif; direction: rtl; background: #f8f9fa; }
+    body {
+        font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif;
+        direction: rtl;
+        background: #f8f9fa;
+    }
 
     /* UI Theme */
-    .dashboard-card { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .dashboard-card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
 
     .page-header {
         background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
@@ -19,36 +27,73 @@
         justify-content: space-between;
         box-shadow: 0 4px 15px rgba(26,60,110,0.3);
     }
-    .page-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
-    .page-header .badge-count {
-        background: rgba(255,255,255,0.2);
-        padding: 4px 14px;
-        border-radius: 20px;
-        font-size: 0.9rem;
-    }
-    
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .page-header .badge-count {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
     /* Print Area Styles */
     @@media screen {
-        #reportOverlay { display: none; }
+        #reportOverlay {
+            display: none;
+        }
     }
+
     @@media print {
-        .report-actions { display: none !important; }
-        @@page { margin: 1cm; }
+        .report-actions {
+            display: none !important;
+        }
+
+        @@page {
+            margin: 1cm;
+        }
     }
     /* Overlay styles */
     #reportOverlay {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: #fff; z-index: 9999; overflow-y: auto; padding: 20px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #fff;
+        z-index: 9999;
+        overflow-y: auto;
+        padding: 20px;
     }
+
     .report-actions {
-        text-align: center; padding: 10px 0 18px 0;
+        text-align: center;
+        padding: 10px 0 18px 0;
     }
-    .report-actions button {
-        margin: 0 6px; padding: 8px 28px; font-size: 15px;
-        border: none; border-radius: 6px; cursor: pointer; font-weight: bold;
+
+        .report-actions button {
+            margin: 0 6px;
+            padding: 8px 28px;
+            font-size: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+    .btn-print-doc {
+        background: #198754;
+        color: #fff;
     }
-    .btn-print-doc  { background: #198754; color: #fff; }
-    .btn-close-doc  { background: #dc3545; color: #fff; }
+
+    .btn-close-doc {
+        background: #dc3545;
+        color: #fff;
+    }
 </style>
 
 <div class="container-fluid py-4 no-print" dir="rtl">
@@ -65,7 +110,7 @@
                 <i class="fas fa-undo me-1"></i> استعلام عن المرتجعات
             </a>
         </h5>
-        
+
         <!-- معايير البحث -->
         <div class="row g-3 text-end align-items-end" dir="rtl">
             <div class="col-md-3">
@@ -106,7 +151,7 @@
                 <h6 class="fw-bold mb-0 text-secondary">نتائج الاستعلام</h6>
                 <span id="u1RecordCount" class="badge bg-primary fs-6"></span>
             </div>
-            
+
             <div class="table-responsive" style="max-height:400px; overflow-y:auto;">
                 <table class="table table-bordered table-hover table-sm text-center align-middle" id="u1ResultTable">
                     <thead class="table-dark sticky-top">
@@ -149,10 +194,10 @@
                             <label class="form-label fw-bold small text-muted">تاريخ الفاتورة</label>
                             <input type="date" id="u1InvDate" class="form-control">
                         </div>
-                        
+
                         <div class="col-12 d-flex gap-2 justify-content-start mt-2">
                             <button class="btn btn-success px-5 fw-bold" onclick="u1Save()" id="u1SaveBtn">
-                                <i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة
+                                <i class="fas fa-save me-2"></i>حفظ الفاتورة
                             </button>
                         </div>
                     </div>
@@ -173,50 +218,50 @@
 
 <!-- Modal لعرض نتائج البحث للاختيار -->
 <div class="modal fade" id="searchModal" tabindex="-1" aria-labelledby="searchModalLabel" aria-hidden="true" dir="rtl">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <div class="modal-header d-flex justify-content-between align-items-center">
-        <h5 class="modal-title" id="searchModalLabel">نتائج الاستعلام - الرجاء اختيار المواد</h5>
-        <div class="w-25">
-            <input type="text" id="modalSearchInput" class="form-control form-control-sm" placeholder="بحث في الجدول..." onkeyup="filterModalTable()">
-        </div>
-        <button type="button" class="close m-0" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover table-sm text-center align-middle" id="modalResultTable">
-                    <thead class="table-dark sticky-top">
-                        <tr>
-                            <th><input type="checkbox" id="selectAllItems" onchange="toggleAllItems(this)"></th>
-                            <th>الوحدة</th>
-                            <th>رقم القسيمة</th>
-                            <th>رقم المادة</th>
-                            <th>وصف المادة</th>
-                            <th>السعر</th>
-                            <th>الكمية</th>
-                            <th>كمية المختبر</th>
-                            <th>تاريخ الإدخال</th>
-                            <th>نوع الحركة</th>
-                            <th>رقم الاتفاقية</th>
-                            <th>بلد المنشأ</th>
-                            <th>نسبة الضريبة%</th>
-                            <th>الصافي</th>
-                            <th>الصافي بعد الضريبة</th>
-                            <th>مبلغ الضريبة</th>
-                        </tr>
-                    </thead>
-                    <tbody id="modalItems"></tbody>
-                </table>
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header d-flex justify-content-between align-items-center">
+                <h5 class="modal-title" id="searchModalLabel">نتائج الاستعلام - الرجاء اختيار المواد</h5>
+                <div class="w-25">
+                    <input type="text" id="modalSearchInput" class="form-control form-control-sm" placeholder="بحث في الجدول..." onkeyup="filterModalTable()">
+                </div>
+                <button type="button" class="close m-0" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
-        <button type="button" class="btn btn-primary" onclick="confirmSelection()">موافق</button>
-      </div>
+            <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm text-center align-middle" id="modalResultTable">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                <th><input type="checkbox" id="selectAllItems" onchange="toggleAllItems(this)"></th>
+                                <th>الوحدة</th>
+                                <th>رقم القسيمة</th>
+                                <th>رقم المادة</th>
+                                <th>وصف المادة</th>
+                                <th>السعر</th>
+                                <th>الكمية</th>
+                                <th>كمية المختبر</th>
+                                <th>تاريخ الإدخال</th>
+                                <th>نوع الحركة</th>
+                                <th>رقم الاتفاقية</th>
+                                <th>بلد المنشأ</th>
+                                <th>نسبة الضريبة%</th>
+                                <th>الصافي</th>
+                                <th>الصافي بعد الضريبة</th>
+                                <th>مبلغ الضريبة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalItems"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary" onclick="confirmSelection()">موافق</button>
+            </div>
+        </div>
     </div>
-  </div>
 </div>
 
 @section Scripts {
@@ -230,7 +275,7 @@
             const today = new Date();
             const currentMonth = today.toISOString().substring(0, 7); // YYYY-MM
             const todayStr = today.toISOString().split('T')[0];
-            
+
             $('#u1QueryMonth').val(currentMonth);
             $('#u1InvDate').val(todayStr);
 
@@ -292,7 +337,7 @@
             const parts = queryMonth.split('-');
             const year = parseInt(parts[0], 10);
             const month = parseInt(parts[1], 10);
-            
+
             // اليوم الأول
             const dateFrom = `${queryMonth}-01`;
             // اليوم الأخير (اليوم 0 من الشهر التالي يعطي آخر يوم في الشهر الحالي)
@@ -366,11 +411,11 @@
                 $('#modalItems').html(rows);
                 $('#selectAllItems').prop('checked', false);
                 $('#modalSearchInput').val(''); // مسح حقل البحث القديم
-                
+
                 // عرض الـ Popup بأسلوب jQuery لـ Bootstrap 4
                 $('#searchModal').modal({ backdrop: 'static' });
                 $('#searchModal').modal('show');
-                
+
             }).fail(function() {
                 currentQueryRows = [];
                 $('#u1LoadingSpinner').hide();
@@ -474,6 +519,7 @@
         }
 
         function u1Save() {
+            const printAfterSave = false;
             const billNum = $('#u1InvNum').val();
             const docDate = $('#u1InvDate').val();
             const companyNum = $('#u1Company').val();
@@ -499,13 +545,14 @@
                 contentType: 'application/json',
                 data: JSON.stringify(requestData),
                 success: function(res) {
-                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة');
+                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ الفاتورة');
                     if (res.success) {
                         alert(res.message);
-                        // استدعاء الطباعة مباشرة بعد الحفظ بنجاح وتمرير رقم المستند
-                        u1Print(res.docNum);
-                        
-                        // إعادة تعيين الشاشة بعد إغلاق نافذة الطباعة
+                        if (printAfterSave) {
+                            u1Print(res.docNum);
+                        }
+
+                        // إعادة تعيين الشاشة بعد الحفظ بنجاح
                         setTimeout(() => {
                             $('#u1ResultsArea').fadeOut();
                             currentQueryRows = [];
@@ -518,9 +565,9 @@
                     }
                 },
                 error: function(err) {
-                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ وطباعة الفاتورة');
-                    const message = err.responseJSON && err.responseJSON.error 
-                        ? err.responseJSON.error 
+                    $('#u1SaveBtn').prop('disabled', false).html('<i class="fas fa-save me-2"></i>حفظ الفاتورة');
+                    const message = err.responseJSON && err.responseJSON.error
+                        ? err.responseJSON.error
                         : "عذراً، حدث خطأ أثناء الحفظ.";
                     alert(message);
                 }
@@ -709,10 +756,10 @@
 
         function printReport() {
             const overlay = document.getElementById('reportOverlay');
-            
+
             // نقل الـ overlay ليصبح ابناً مباشراً لـ body حتى لا يتأثر بأي خصائص إخفاء للآباء
             document.body.appendChild(overlay);
-            
+
             // إخفاء كل محتويات الصفحة الأخرى
             const children = Array.from(document.body.children);
             children.forEach(child => {
@@ -727,15 +774,15 @@
             overlay.style.height   = 'auto';
             overlay.style.overflow = 'visible';
             overlay.style.backgroundColor = 'white';
-            
+
             window.print();
-            
+
             // إعادة الحالة لما كانت عليه بعد الطباعة
             setTimeout(function() {
                 overlay.style.position = 'fixed';
                 overlay.style.height   = '100%';
                 overlay.style.overflow = 'auto';
-                
+
                 children.forEach(child => {
                     if (child !== overlay && child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE' && child.hasAttribute('data-print-hidden')) {
                         child.style.display = child.getAttribute('data-print-hidden');
@@ -746,4 +793,3 @@
         }
     </script>
 }
-
