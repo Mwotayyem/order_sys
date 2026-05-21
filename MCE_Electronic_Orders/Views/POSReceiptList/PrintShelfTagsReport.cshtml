@@ -18,76 +18,94 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #fff;
-            width: 4in;
-            margin: 0 auto;
-            padding: 5px;
+            margin: 0;
+            padding: 0;
         }
 
         .tags-container {
             display: grid;
-            grid-template-columns: repeat(2, 1fr); /* بطاقتين بالصف على ورق 4x6 */
-            gap: 6px;
-            width: 100%;
+            grid-template-columns: 5.7cm 5.7cm;
+            column-gap: 0.1cm;
+            row-gap: 0.1cm;
+            padding: 0.2cm;
+            justify-content: start;
         }
 
         .tag-card {
-            border: 2px solid #000;
-            padding: 6px;
-            text-align: center;
-            height: 110px;
+            width: 5.7cm;
+            height: 3.0cm;
+            border: 1px solid #000;
+            padding: 0.1cm 0.15cm;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             justify-content: space-between;
+            direction: ltr; /* base layout direction is LTR */
             page-break-inside: avoid;
         }
 
-        .branch-name {
-            font-size: 9px;
-            font-weight: bold;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 2px;
+        .left-col {
+            width: 2.0cm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-start;
+            height: 100%;
+        }
+
+        .right-col {
+            width: 3.2cm;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            direction: rtl; /* RTL direction for Arabic item names */
+            height: 100%;
         }
 
         .item-name {
-            font-size: 12px;
+            font-size: 10pt;
             font-weight: bold;
-            line-height: 1.2;
+            color: #000;
+            line-height: 1.25;
+            text-align: right;
             display: -webkit-box;
-            -webkit-line-clamp: 2;
+            -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
+            word-wrap: break-word;
         }
 
         .price-container {
-            margin-top: auto;
-        }
-
-        .price-label {
-            font-size: 9px;
-            color: #555;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1;
         }
 
         .price-value {
-            font-size: 20px;
+            font-size: 16pt;
             font-weight: 900;
             color: #000;
-            line-height: 1.1;
         }
 
         .currency {
-            font-size: 11px;
-            font-weight: normal;
+            font-size: 8pt;
+            font-weight: bold;
+            color: #333;
+            margin-top: 1px;
         }
 
         .barcode {
-            font-size: 9px;
-            letter-spacing: 1px;
+            font-size: 8pt;
+            font-family: monospace;
+            color: #000;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         @@media print {
             @@page {
-                size: 4in 6in;
-                margin: 3mm; /* Minimum margin */
+                margin: 0;
             }
 
             .no-print {
@@ -102,6 +120,7 @@
             .tag-card {
                 border: 1px solid #000;
                 -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
         }
 
@@ -131,7 +150,7 @@
 
     <div class="controls no-print">
         <h3 style="margin-top:0">معاينة بطاقات الرفوف</h3>
-        <p>إعدادات الطباعة: ورق 4×6 | Scale 90% | Margins: Minimum</p>
+        @*       <p>إعدادات الطباعة: هوامش: بلا (Margins: None) | حجم الورق: تلقائي أو حسب الطابعة</p> *@
         <button class="btn-print" onclick="window.print()">إبدأ الطباعة الآن</button>
         <button style="padding:8px 15px; cursor:pointer; margin-right:8px" onclick="window.close()">إغلاق</button>
     </div>
@@ -142,18 +161,16 @@
             foreach (System.Data.DataRow row in Model.Rows)
             {
                 <div class="tag-card">
-                    <div class="branch-name">@ViewBag.BranchName</div>
-                    <div class="item-name">@row["ITM_NAME"]</div>
-
-                    <div class="price-container">
-                        <span class="price-label">السعر:</span>
-                        <div class="price-value">
-                            @parseFloat(row["ITEMPRICE"].ToString()).ToString("0.000")
+                    <div class="left-col">
+                        <div class="barcode">@row["IB_UPC"]</div>
+                        <div class="price-container">
+                            <span class="price-value">@parseFloat(row["ITEMPRICE"].ToString()).ToString("0.000")</span>
                             <span class="currency">د.أ</span>
                         </div>
                     </div>
-
-                    <div class="barcode">@row["IB_UPC"]</div>
+                    <div class="right-col">
+                        <div class="item-name">@row["ITM_NAME"]</div>
+                    </div>
                 </div>
             }
         }

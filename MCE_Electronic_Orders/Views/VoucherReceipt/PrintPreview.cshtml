@@ -183,8 +183,12 @@
                     <span class="info-value">@header["VCHT_BRANCH_INVOICE_NO"]</span>
                 </div>
                 <div class="info-item">
-                    <span class="info-label">تاريخ:</span>
-                    <span class="info-value">@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd")</span>
+                    <span class="info-label">تاريخ الصرف:</span>
+                    <span class="info-value">@(header["VCHT_INVOICE_DATE"] != DBNull.Value ? Convert.ToDateTime(header["VCHT_INVOICE_DATE"]).ToString("yyyy/MM/dd") : "")</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">تاريخ الطباعة:</span>
+                    <span class="info-value">@(header["VCHT_CURRENTDATE"] != DBNull.Value ? Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd") : "")</span>
                 </div>
             </div>
         </div>

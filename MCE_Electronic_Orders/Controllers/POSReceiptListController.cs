@@ -274,7 +274,7 @@ namespace MCE_Electronic_Orders.Controllers
                     if (hasVisa) query.Append(" AND R.PAYVALUEVISA <> 0");
                     if (hasCoupon) query.Append(" AND R.PAYVALUECHECKNUMBER = 99");
                     if (hasDiscount) query.Append(" AND R.DISCOUNTVALUE <> 0");
-                    if (hasReceivable) query.Append(" AND R.PAYRECEIVABLEVALUE <> 0");
+                    if (hasReceivable) query.Append(" AND R.PAYRECEIVABLEVALUE <> 0 AND NVL(R.CUSTTYPE, 1) <> 2");
 
                     // Customer Type
                     List<int> custTypes = new List<int>();
