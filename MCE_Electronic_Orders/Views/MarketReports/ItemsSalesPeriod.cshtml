@@ -118,6 +118,16 @@
         @* Report Results *@
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
+            var totalQty = Model.ReportData.Rows.Cast<System.Data.DataRow>()
+            .Sum(r => r["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(r["ITEMQTY"]) : 0);
+            var totalAmount = Model.ReportData.Rows.Cast<System.Data.DataRow>()
+            .Sum(r =>
+            {
+                var q = r["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(r["ITEMQTY"]) : 0;
+                var p = r["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(r["ITEMPRICE"]) : 0;
+                return q * p;
+            });
+
             <div class="table-responsive">
                 <table class="table table-bordered table-striped table-hover" id="reportTable">
                     <thead class="table-dark">
@@ -147,6 +157,13 @@
                             </tr>
                         }
                     </tbody>
+                    <tfoot>
+                        <tr class="table-dark fw-bold">
+                            <td colspan="4" class="text-end">المجموع الكلي</td>
+                            <td class="text-center text-warning" style="direction: ltr;">@totalQty.ToString("N2")</td>
+                            <td class="text-warning">@totalAmount.ToString("N3")</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         }
@@ -155,7 +172,6 @@
             <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط</div>
         }
     </div>
-</div>
 
 
 

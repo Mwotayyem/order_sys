@@ -175,7 +175,8 @@
                     <th style="width: 50px;">ت</th>
                     <th style="width: 150px;">رقم الفاتورة</th>
                     <th>إلى قسم</th>
-                    <th style="width: 120px;">التاريخ</th>
+                    <th style="width: 120px;">تاريخ الصرف</th>
+                    <th style="width: 120px;">تاريخ الطباعة</th>
                     <th style="width: 120px;">المجموع</th>
                 </tr>
             </thead>
@@ -193,11 +194,12 @@
                     <td>1</td>
                     <td>@header["VCHT_BRANCH_INVOICE_NO"]</td>
                     <td>@header["VCHT_BRANCHNO_TO"]</td>
-                    <td>@Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd")</td>
+                    <td>@(header["VCHT_INVOICE_DATE"] != DBNull.Value ? Convert.ToDateTime(header["VCHT_INVOICE_DATE"]).ToString("yyyy/MM/dd") : "")</td>
+                    <td>@(header["VCHT_CURRENTDATE"] != DBNull.Value ? Convert.ToDateTime(header["VCHT_CURRENTDATE"]).ToString("yyyy/MM/dd") : "")</td>
                     <td>@summaryTotal.ToString("N2")</td>
                 </tr>
                 <tr class="total-row">
-                    <td colspan="4" style="text-align: center;">المجموع</td>
+                    <td colspan="5" style="text-align: center;">المجموع</td>
                     <td>@summaryTotal.ToString("N2")</td>
                 </tr>
             </tbody>

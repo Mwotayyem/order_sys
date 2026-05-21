@@ -1454,23 +1454,36 @@ ORDER BY
         // ===== تقرير جرد الأصناف (تفصيلي / ملخص) =====
         [HttpPost]
         public async Task<IActionResult> ExportInventoryToExcel(
-              DateTime? startDate,
-              DateTime? endDate,
-              bool dateFilterEnabled,
-              string itemCode,
-              List<string> selectedSections,
-              string reportType)
+             DateTime? startDate,
+             DateTime? endDate,
+             bool dateFilterEnabled,
+             string itemCode,
+             List<string> selectedSections,
+             string reportType,
+             string selectedMarket = "")
         {
             var user = await _userManager.GetUserAsync(HttpContext.User);
             if (user == null) return RedirectToAction("Login", "Account");
 
-            string branchId = user.BRANCHID;
-            string marketIp = GetMarketIpAddress(branchId);
-            if (!string.IsNullOrEmpty(marketIp))
-                _connectionString = BuildDynamicConnectionString(marketIp);
+            if (!string.IsNullOrEmpty(selectedMarket))
+            {
+                string ipAddress = GetIpAddressForMarket(selectedMarket);
+                if (!string.IsNullOrEmpty(ipAddress))
+                    _connectionString = BuildConnectionStringFromIp(ipAddress);
+            }
+            else
+            {
+                string branchId = user.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                if (!string.IsNullOrEmpty(marketIp))
+                    _connectionString = BuildDynamicConnectionString(marketIp);
+            }
 
-            string branchCode = GetBranchCode(branchId);
+            string branchCode = GetBranchCode(user.BRANCHID);
             string marketCode = DecodeBranchCode(branchCode);
+
+            if (!string.IsNullOrEmpty(selectedMarket))
+                marketCode = selectedMarket;
 
             DataTable dt = GetItemsInventorySumData(marketCode, startDate, endDate, dateFilterEnabled, itemCode, selectedSections, reportType);
 

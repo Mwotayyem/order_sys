@@ -70,7 +70,7 @@
 
     <div class="card-body">
 
-        <form method="get" asp-action="ItemsInventorySum">
+        <form id="inventoryForm" method="get" asp-action="ItemsInventorySum">
             <input type="hidden" name="isSearch" value="true" />
             <input type="hidden" name="dateFilterEnabled" value="true" />
 
@@ -210,12 +210,13 @@
                 <span class="badge bg-primary fs-6 p-2">عدد السجلات: @totalRows</span>
                 <div>
                     <span class="badge bg-success fs-6 me-2 p-2">
-                        إجمالي الكمية: @totalQty.ToString("N2") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N2")
+                        إجمالي الكمية: @totalQty.ToString("N3") &nbsp;|&nbsp; إجمالي القيمة: @totalAmount.ToString("N3")
                     </span>
                     <button type="button" class="btn btn-info btn-sm me-1" onclick="printTable();">
                         <i class="fas fa-print me-1"></i> طباعة الجدول
                     </button>
                     <button type="submit"
+                            form="inventoryForm"
                             formaction="@Url.Action("ExportInventoryToExcel", "MarketReports")"
                             formmethod="post"
                             class="btn btn-success btn-sm">
@@ -265,9 +266,9 @@
                                     <td>@row["ITM_NAME"]</td>
                                     <td>@(row.Table.Columns.Contains("BARCODE") && row["BARCODE"] != DBNull.Value ? row["BARCODE"] : "-")</td>
                                     <td>@(row.Table.Columns.Contains("SECTION") && row["SECTION"] != DBNull.Value ? row["SECTION"] : "-")</td>
-                                    <td class="text-end">@(row["QTY"] != DBNull.Value ? Convert.ToDecimal(row["QTY"]).ToString("N2") : "0")</td>
-                                    <td class="text-end">@(row["PRICE"] != DBNull.Value ? Convert.ToDecimal(row["PRICE"]).ToString("N2") : "0")</td>
-                                    <td class="text-end fw-bold">@(row["TOTAL"] != DBNull.Value ? Convert.ToDecimal(row["TOTAL"]).ToString("N2") : "0")</td>
+                                    <td class="text-end">@(row["QTY"] != DBNull.Value ? Convert.ToDecimal(row["QTY"]).ToString("N3") : "0")</td>
+                                    <td class="text-end">@(row["PRICE"] != DBNull.Value ? Convert.ToDecimal(row["PRICE"]).ToString("N3") : "0")</td>
+                                    <td class="text-end fw-bold">@(row["TOTAL"] != DBNull.Value ? Convert.ToDecimal(row["TOTAL"]).ToString("N3") : "0")</td>
                                     <td>@(row.Table.Columns.Contains("USERNO") && row["USERNO"] != DBNull.Value ? row["USERNO"] : "-")</td>
                                     <td><span class="badge @badgeClass">@statusText</span></td>
                                     @if (Model.ReportType == "Details")
@@ -282,9 +283,9 @@
                     <tfoot class="table-warning fw-bold">
                         <tr>
                             <td colspan="7" class="text-end">الإجمالي:</td>
-                            <td class="text-end">@totalQty.ToString("N2")</td>
+                            <td class="text-end">@totalQty.ToString("N3")</td>
                             <td></td>
-                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td class="text-end">@totalAmount.ToString("N3")</td>
                             <td colspan="@(Model.ReportType == "Details" ? "4" : "2")"></td>
                         </tr>
                     </tfoot>
