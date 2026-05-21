@@ -38,6 +38,7 @@ namespace MCE_Electronic_Orders.Models
         public string FromDate { get; set; }
         public string ToDate { get; set; }
         public int? OfferId { get; set; }
+        public string OfferIds { get; set; }
         public int? CompanyId { get; set; }
         public int ReportType { get; set; } = 1; 
         public System.Collections.Generic.List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Markets { get; set; } = new List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>();
