@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Models;
@@ -114,7 +115,6 @@ namespace MCE_Electronic_Orders.Controllers
             }
         }
 
-
         /// <summary>
         /// التحقق من وجود بيانات معاينة قبل الانتقال للشاشة
         /// </summary>
@@ -146,6 +146,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { exists = false, error = ex.Message });
             }
         }
+
 
         /// <summary>
         /// جلب قائمة الشركات الموردة من COMMDIV.SP_GET_COMPANIES_LOOKUP
@@ -619,6 +620,7 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet("PrintCommitteeReport")]
+        [Authorize(Roles = "print_committee_report")]
         public IActionResult PrintCommitteeReport(int docNum)
         {
             ViewBag.DocNum = docNum;
@@ -667,6 +669,7 @@ namespace MCE_Electronic_Orders.Controllers
         /// جلب بيانات ضبط لجنة الاستلام الكاملة لمستند واحد
         /// </summary>
         [HttpGet("GetCommitteeReport")]
+        [Authorize(Roles = "print_committee_report")]
         public async Task<IActionResult> GetCommitteeReport(int docNum)
         {
             var items = new List<object>();
