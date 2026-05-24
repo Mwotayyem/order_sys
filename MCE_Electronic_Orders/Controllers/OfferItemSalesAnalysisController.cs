@@ -1,4 +1,4 @@
-using MCE_Electronic_Orders.Models;
+﻿using MCE_Electronic_Orders.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -241,7 +241,8 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> GetOfferDetails(
             [FromBody] OfferItemSalesAnalysisSearchModel searchModel)
         {
-            if (!searchModel.OfferId.HasValue || searchModel.OfferId <= 0)
+            if ((!searchModel.OfferId.HasValue || searchModel.OfferId <= 0) &&
+                string.IsNullOrWhiteSpace(searchModel.OfferIds))
                 return BadRequest("Offer Id Required");
 
             var list = await FetchDataFromSp(searchModel);
@@ -276,6 +277,24 @@ namespace MCE_Electronic_Orders.Controllers
             OfferItemSalesAnalysisSearchModel searchModel)
         {
             var results = new List<OfferItemSalesAnalysisViewModel>();
+            var branchNumbers = searchModel.BranchNos != null && searchModel.BranchNos.Any()
+                ? searchModel.BranchNos.Where(x => x > 0).Distinct().ToList()
+                : new List<int>();
+
+            if (!branchNumbers.Any() && searchModel.BranchNo.HasValue && searchModel.BranchNo.Value > 0)
+                branchNumbers.Add(searchModel.BranchNo.Value);
+
+            if (!branchNumbers.Any())
+                return results;
+
+            var branchList = NormalizeNumberList(branchNumbers);
+            var offerList = NormalizeNumberList(searchModel.OfferIds);
+
+            if (string.IsNullOrWhiteSpace(offerList) && searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0)
+                offerList = searchModel.OfferId.Value.ToString();
+
+            if (string.IsNullOrWhiteSpace(offerList))
+                offerList = "0";
 
             using (var connection = new OracleConnection(_connectionString))
             {
@@ -285,26 +304,18 @@ namespace MCE_Electronic_Orders.Controllers
                     command.CommandType = CommandType.StoredProcedure;
                     command.BindByName = true;
 
-                    command.Parameters.Add("P_YEAR", OracleDbType.Int32).Value = searchModel.Year;
+                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = branchList;
 
-                    string branchList = null;
-                    if (searchModel.BranchNos != null && searchModel.BranchNos.Any())
-                        branchList = string.Join(",", searchModel.BranchNos);
-                    else if (searchModel.BranchNo.HasValue)
-                        branchList = searchModel.BranchNo.Value.ToString();
+                    command.Parameters.Add("P_FROM_DATE", OracleDbType.Date).Value =
+                        DateTime.Parse(searchModel.FromDate);
 
-                    command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value =
-                        (object)branchList ?? DBNull.Value;
-                    command.Parameters.Add("P_FROM_DATE", OracleDbType.Varchar2).Value =
-                        searchModel.FromDate;
-                    command.Parameters.Add("P_TO_DATE", OracleDbType.Varchar2).Value =
-                        searchModel.ToDate;
-                    command.Parameters.Add("P_OFFER_ID", OracleDbType.Int32).Value =
-                        (searchModel.OfferId.HasValue && searchModel.OfferId.Value > 0)
-                        ? searchModel.OfferId.Value
-                        : (object)DBNull.Value;
-                    command.Parameters.Add("P_CURSOR", OracleDbType.RefCursor).Direction =
-                        ParameterDirection.Output;
+                    command.Parameters.Add("P_TO_DATE", OracleDbType.Date).Value =
+                        DateTime.Parse(searchModel.ToDate);
+
+                    command.Parameters.Add("P_OFFER_ID", OracleDbType.Varchar2).Value = offerList;
+
+                    command.Parameters.Add("P_RESULT", OracleDbType.RefCursor)
+                        .Direction = ParameterDirection.Output;
 
                     using (var reader = await command.ExecuteReaderAsync())
                     {
@@ -378,6 +389,29 @@ namespace MCE_Electronic_Orders.Controllers
 
             return results;
         }
+
+        private static string NormalizeNumberList(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return string.Empty;
+
+            var separators = new[] { ',', '،', ';', ' ', '\r', '\n', '\t' };
+            var numbers = value
+                .Split(separators, StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => int.TryParse(x.Trim(), out var number) ? number : 0)
+                .Where(x => x > 0)
+                .Distinct();
+
+            return string.Join(",", numbers);
+        }
+
+        private static string NormalizeNumberList(IEnumerable<int> values)
+        {
+            if (values == null)
+                return string.Empty;
+
+            return string.Join(",", values.Where(x => x > 0).Distinct());
+        }
         // ============================================================
         // POST: ExportToExcel
         // ✅ التعديل الوحيد: إضافة COMMDIV. لاسم البروسيجر
@@ -416,7 +450,7 @@ namespace MCE_Electronic_Orders.Controllers
                 CsvEscape(item.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 CsvEscape(item.ReturnValue.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 CsvEscape(item.CompanyShare.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                CsvEscape(item.MceShare.ToString(System.Globalization.CultureInfo.InvariantCulture)),    
+                CsvEscape(item.MceShare.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 CsvEscape(item.OfferStartDate?.ToString("dd/MM/yyyy") ?? "-"),
                 CsvEscape(item.OfferEndDate?.ToString("dd/MM/yyyy") ?? "-")
             }));

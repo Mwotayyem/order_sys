@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Helpers
 {
@@ -17,6 +17,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "enter_doc", "إدخال مستندات الادخال" },
                 { "doc_list", "المستندات المدخلة" },
                 { "approved_docs", "تقارير مستندات الادخال" },
+                { "print_committee_report", "طباعة ضبط لجنة الاستلام" },
                 { "returned_docs", "الفواتير المرتجعة" },
 
                 // رفقاء السلاح

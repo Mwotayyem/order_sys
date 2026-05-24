@@ -81,7 +81,7 @@
             <div class="row align-items-center">
                 <div class="col-md-2 form-group">
                     <label>رقم العرض (اختياري)</label>
-                    <input type="number" class="form-control" asp-for="OfferId" placeholder="الكل" />
+                    <input type="text" class="form-control" asp-for="OfferIds" placeholder="الكل أو 25,26,74" inputmode="numeric" />
                     <input type="hidden" asp-for="CompanyId" />
                 </div>
                 <div class="col-md-6 form-group">
@@ -250,7 +250,7 @@
                     CompanyNos: selectedCompanies,
                     FromDate: $('#FromDate').val(),
                     ToDate: $('#ToDate').val(),
-                    OfferId: $('#OfferId').val() ? parseInt($('#OfferId').val()) : null,
+                    OfferIds: $('#OfferIds').val(),
                     CompanyId: $('#CompanyId').val() ? parseInt($('#CompanyId').val()) : null,
                     ReportType: parseInt($('input[name="ReportType"]:checked').val())
                 };
@@ -308,7 +308,7 @@
             addInput('Year', $('#Year').val());
             addInput('FromDate', $('#FromDate').val());
             addInput('ToDate', $('#ToDate').val());
-            addInput('OfferId', $('#OfferId').val() || '');
+            addInput('OfferIds', $('#OfferIds').val() || '');
             addInput('CompanyId', $('#CompanyId').val() || '');
             addInput('ReportType', $('input[name="ReportType"]:checked').val());
 
