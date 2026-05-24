@@ -1,11 +1,12 @@
 @model MCE_Electronic_Orders.Controllers.ItemsSalesPeriodViewModel
 @{
-    ViewData["Title"] = "تقرير مبيعات الأصناف لفترة";
+    ViewData["Title"] = "تقرير مبيعات الأصناف حسب الفترة";
 }
 
 <style>
     @@media print {
-        .card-header, form, .btn, .alert, header, footer, .sidebar, .navbar {
+        .card-header, form, .btn, .alert,
+        header, footer, .sidebar, .navbar {
             display: none !important;
         }
 
@@ -18,266 +19,620 @@
             border: 1px solid #000 !important;
         }
 
-            .table th, .table td {
+            .table th,
+            .table td {
                 border: 1px solid #000 !important;
                 color: #000 !important;
             }
     }
+
+    #itemDropdownMenu {
+        border-radius: 0.5rem;
+        border: 1px solid rgba(0,0,0,.15);
+    }
+
+    #checkboxList::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    #checkboxList::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    #checkboxList::-webkit-scrollbar-thumb {
+        background: #ced4da;
+        border-radius: 4px;
+    }
+
+        #checkboxList::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+    .item-checkbox-container {
+        padding: 4px 8px;
+        border-radius: 0.25rem;
+        transition: background-color 0.2s;
+    }
+
+        .item-checkbox-container:hover {
+            background-color: #f8f9fa;
+        }
+
+    .form-check-input {
+        cursor: pointer;
+    }
 </style>
 
 <div class="card shadow mb-4">
+
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
+
         <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
             <i class="fas fa-print"></i> طباعة
         </button>
     </div>
+
     <div class="card-body">
 
-        @* Form *@
-        <form method="get" asp-action="ItemsSalesPeriod">
+        <form method="post" asp-action="ItemsSalesPeriod">
+
+            @Html.AntiForgeryToken()
+
             <input type="hidden" name="isSearch" value="true" />
 
             <div class="row mb-3">
+
+                <!-- من تاريخ -->
                 <div class="col-md-3">
                     <label class="form-label">من تاريخ</label>
-                    <input type="date" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" class="form-control" />
+
+                    <input type="date"
+                           name="startDate"
+                           value="@Model.StartDate.ToString("yyyy-MM-dd")"
+                           class="form-control" />
                 </div>
+
+                <!-- إلى تاريخ -->
                 <div class="col-md-3">
                     <label class="form-label">إلى تاريخ</label>
-                    <input type="date" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" class="form-control" />
+
+                    <input type="date"
+                           name="endDate"
+                           value="@Model.EndDate.ToString("yyyy-MM-dd")"
+                           class="form-control" />
                 </div>
-                <div class="col-md-3">
+
+                <!-- الأصناف -->
+                <div class="col-md-6">
+
                     <label class="form-label">رقم الصنف</label>
+
                     <div class="dropdown">
-                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-end d-flex justify-content-between align-items-center bg-white" type="button" id="itemDropdownBtn" data-toggle="dropdown" data-bs-toggle="dropdown" aria-expanded="false" style="border-color: #ced4da;">
-                            <span id="selectedItemsText" class="text-truncate text-start" style="max-width: 90%; text-align: right;">اختر الأصناف...</span>
+
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-end d-flex justify-content-between align-items-center bg-white"
+                                type="button"
+                                id="itemDropdownBtn"
+                                data-toggle="dropdown"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                style="border-color: #ced4da; min-height: 38px;">
+
+                            <span id="selectedItemsText"
+                                  class="text-truncate text-start"
+                                  style="max-width: 90%; text-align: right; color: #495057;">
+
+                                اختر الأصناف...
+                            </span>
                         </button>
-                        <div class="dropdown-menu w-100 p-0 shadow" aria-labelledby="itemDropdownBtn" id="itemDropdownMenu">
-                            <div class="p-2 border-bottom position-sticky top-0 bg-white" style="z-index: 10;">
-                                <input type="text" class="form-control form-control-sm" id="itemSearchBox" placeholder="بحث برقم أو اسم الصنف...">
+
+                        <div class="dropdown-menu w-100 p-0 shadow"
+                             aria-labelledby="itemDropdownBtn"
+                             id="itemDropdownMenu"
+                             style="min-width: 320px;">
+
+                            <!-- البحث -->
+                            <div class="p-2 border-bottom position-sticky top-0 bg-white"
+                                 style="z-index: 10;">
+
+                                <input type="text"
+                                       class="form-control form-control-sm mb-2"
+                                       id="itemSearchBox"
+                                       placeholder="بحث برقم أو اسم الصنف..." />
+
+                                <!-- اختيار الكل لنتائج البحث - تحت البحث مباشرة -->
+                                <div class="d-flex align-items-center pt-1 border-top"
+                                     id="selectAllContainer"
+                                     style="display: none !important; direction: ltr; justify-content: flex-start;">
+
+                                    <input class="form-check-input me-2"
+                                           type="checkbox"
+                                           id="selectAllCheckbox">
+
+                                    <label class="form-check-label fw-bold text-primary"
+                                           for="selectAllCheckbox"
+                                           style="font-size: 0.9rem; cursor: pointer;">
+                                        اختيار الكل (نتائج البحث)
+                                    </label>
+                                </div>
                             </div>
-                            <div id="checkboxList" class="p-2" style="max-height: 250px; overflow-y: auto;">
-                                @if (Model.ItemsList != null && Model.ItemsList.Count > 0)
-                                {
-                                    foreach (var item in Model.ItemsList)
+
+                            <!-- القائمة -->
+                            <div id="checkboxList"
+                                 class="p-2"
+                                 style="max-height: 250px; overflow-y: auto;">
+
+                                <!-- الأصناف المختارة -->
+                                <div id="selectedItemsSection"
+                                     class="border-bottom mb-2 pb-2"
+                                     style="@(Model.ItemsList != null && Model.ItemsList.Count > 0 ? "" : "display:none;")">
+
+                                    @if (Model.ItemsList != null && Model.ItemsList.Count > 0)
                                     {
-                                        bool isChecked = Model.ItemCode != null && Model.ItemCode.Contains(item.Value);
-                                        <div class="form-check item-checkbox-container mb-1">
-                                            <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="@item.Value" id="chk_@item.Value" @(isChecked ? "checked" : "")>
-                                            <label class="form-check-label text-truncate d-inline-block w-100" for="chk_@item.Value" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="@item.Text">
-                                                @item.Text
-                                            </label>
-                                        </div>
+                                        foreach (var item in Model.ItemsList)
+                                        {
+                                            <div class="form-check item-checkbox-container mb-1"
+                                                 data-value="@item.Value"
+                                                 data-text="@item.Text">
+
+                                                <input class="form-check-input item-checkbox-selected"
+                                                       type="checkbox"
+                                                       name="itemCode"
+                                                       value="@item.Value"
+                                                       id="selected_chk_@item.Value"
+                                                       checked>
+
+                                                <label class="form-check-label text-truncate d-inline-block w-100"
+                                                       for="selected_chk_@item.Value"
+                                                       style="font-size:0.9rem; text-align:right;"
+                                                       title="@item.Text">
+
+                                                    @item.Text
+                                                </label>
+                                            </div>
+                                        }
                                     }
-                                }
+                                </div>
+
+                                <!-- نتائج البحث -->
+                                <div id="searchResultsSection">
+
+                                    <div class="text-muted text-center py-3"
+                                         id="noResultsText"
+                                         style="font-size:0.85rem;">
+
+                                        ابتدئ الكتابة للبحث عن الأصناف...
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">أفضل (عدد) أصناف</label>
-                    <input type="number" name="topN" value="@Model.TopN" class="form-control" placeholder="مثال: 50" />
+
+                    <small class="text-muted">
+                        ابحث واختر أصناف متعددة من القائمة
+                    </small>
                 </div>
             </div>
 
+            <!-- الفلاتر -->
             <div class="row mb-3">
+
                 <div class="col-md-2">
-                    <label class="form-label">الكمية من</label>
-                    <input type="number" name="qty1" value="@Model.Qty1" class="form-control" step="0.01" />
+                    <label class="form-label">كمية من</label>
+
+                    <input type="number"
+                           name="qty1"
+                           value="@Model.Qty1"
+                           class="form-control"
+                           step="0.001"
+                           placeholder="اختياري" />
                 </div>
+
                 <div class="col-md-2">
-                    <label class="form-label">الكمية إلى</label>
-                    <input type="number" name="qty2" value="@Model.Qty2" class="form-control" step="0.01" />
+                    <label class="form-label">كمية إلى</label>
+
+                    <input type="number"
+                           name="qty2"
+                           value="@Model.Qty2"
+                           class="form-control"
+                           step="0.001"
+                           placeholder="اختياري" />
                 </div>
-                <div class="col-md-4">
+
+                <div class="col-md-2">
+                    <label class="form-label">أعلى N صنف</label>
+
+                    <input type="number"
+                           name="topN"
+                           value="@Model.TopN"
+                           class="form-control"
+                           min="1"
+                           placeholder="اختياري" />
+                </div>
+
+                <div class="col-md-2">
+
                     <label class="form-label">الترتيب</label>
-                    <div class="d-flex gap-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="sortOrder" id="sortDesc" value="desc" @(Model.SortOrder == "desc" ? "checked" : "")>
-                            <label class="form-check-label" for="sortDesc">الأكثر مبيعاً</label>
-                        </div>
-                        <div class="form-check ms-3">
-                            <input class="form-check-input" type="radio" name="sortOrder" id="sortAsc" value="asc" @(Model.SortOrder == "asc" ? "checked" : "")>
-                            <label class="form-check-label" for="sortAsc">الأقل مبيعاً</label>
-                        </div>
-                    </div>
+
+                    <select name="sortOrder" class="form-control">
+
+                        <option value="desc"
+                                selected="@(Model.SortOrder?.ToLower() == "desc" ? "selected" : null)">
+                            تنازلي
+                        </option>
+
+                        <option value="asc"
+                                selected="@(Model.SortOrder?.ToLower() == "asc" ? "selected" : null)">
+                            تصاعدي
+                        </option>
+                    </select>
                 </div>
-                <div class="col-md-4 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-search"></i> عرض التقرير
+
+                <div class="col-md-4 d-flex align-items-end gap-2">
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                        بحث
                     </button>
-                    <a asp-action="ItemsSalesPeriod" class="btn btn-secondary ms-2">مسح الفلاتر</a>
+
+                    <a asp-action="ItemsSalesPeriod"
+                       class="btn btn-secondary">
+
+                        مسح
+                    </a>
                 </div>
             </div>
-
         </form>
 
         <hr />
 
-        @* Report Results *@
         @if (Model.ReportData != null && Model.ReportData.Rows.Count > 0)
         {
-            var totalQty = Model.ReportData.Rows.Cast<System.Data.DataRow>()
-            .Sum(r => r["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(r["ITEMQTY"]) : 0);
-            var totalAmount = Model.ReportData.Rows.Cast<System.Data.DataRow>()
-            .Sum(r =>
-            {
-                var q = r["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(r["ITEMQTY"]) : 0;
-                var p = r["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(r["ITEMPRICE"]) : 0;
-                return q * p;
-            });
+            <div class="alert alert-success py-1">
+                إجمالي النتائج:
+                <strong>@Model.ReportData.Rows.Count</strong>
+                صنف
+            </div>
 
             <div class="table-responsive">
-                <table class="table table-bordered table-striped table-hover" id="reportTable">
+
+                <table class="table table-bordered table-striped table-hover table-sm">
+
                     <thead class="table-dark">
+
                         <tr>
+                            <th>#</th>
                             <th>رقم الصنف</th>
                             <th>اسم الصنف</th>
                             <th>الباركود</th>
-                            <th>سعر البيع</th>
-                            <th>الكمية المباعة</th>
-                            <th>الإجمالي</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
+                        @{
+                            int rowNum = 1;
+                        }
+
                         @foreach (System.Data.DataRow row in Model.ReportData.Rows)
                         {
-                            var qty = row["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(row["ITEMQTY"]) : 0;
-                            var price = row["ITEMPRICE"] != DBNull.Value ? Convert.ToDecimal(row["ITEMPRICE"]) : 0;
-                            var total = qty * price;
+                            var qty = row["ITEMQTY"] != DBNull.Value
+                            ? Convert.ToDecimal(row["ITEMQTY"])
+                            : 0m;
+
+                            var price = row["ITEMPRICE"] != DBNull.Value
+                            ? Convert.ToDecimal(row["ITEMPRICE"])
+                            : 0m;
+
+                            var qtyClass = qty >= 0
+                            ? "text-success"
+                            : "text-danger";
 
                             <tr>
+                                <td>@rowNum++</td>
                                 <td>@row["ITM_CODE"]</td>
                                 <td>@row["ITM_NAME"]</td>
                                 <td>@row["BARCODE"]</td>
-                                <td>@price.ToString("N3")</td>
-                                <td class="text-center text-primary fw-bold" style="direction: ltr;">@qty.ToString("N2")</td>
-                                <td>@total.ToString("N3")</td>
+
+                                <td class="text-center fw-bold @qtyClass"
+                                    style="direction:ltr;">
+
+                                    @qty.ToString("N3")
+                                </td>
+
+                                <td class="text-center"
+                                    style="direction:ltr;">
+
+                                    @price.ToString("N3")
+                                </td>
                             </tr>
                         }
                     </tbody>
-                    <tfoot>
-                        <tr class="table-dark fw-bold">
-                            <td colspan="4" class="text-end">المجموع الكلي</td>
-                            <td class="text-center text-warning" style="direction: ltr;">@totalQty.ToString("N2")</td>
-                            <td class="text-warning">@totalAmount.ToString("N3")</td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         }
         else if (Context.Request.Query.ContainsKey("isSearch"))
         {
-            <div class="alert alert-warning text-center">لا توجد بيانات مطابقة للشروط</div>
+            <div class="alert alert-warning text-center">
+                لا توجد بيانات مطابقة للشروط
+            </div>
         }
     </div>
-
-
-
-
-
-
-
-
-
+</div>
 
 @section Scripts {
+
     <script>
+
         $(document).ready(function () {
-            // منع إغلاق القائمة المنسدلة عند النقر بداخلها
-            $('#itemDropdownMenu').on('click', function (e) {
+
+            var $searchBox = $('#itemSearchBox');
+            var $searchResults = $('#searchResultsSection');
+            var $selectedSection = $('#selectedItemsSection');
+            var $selectAllContainer = $('#selectAllContainer');
+            var $selectAllCheckbox = $('#selectAllCheckbox');
+            var $btnText = $('#selectedItemsText');
+
+            // منع الإغلاق
+            $(document).on('click', '#itemDropdownMenu', function (e) {
                 e.stopPropagation();
             });
 
-            var searchTimeout;
-            $("#itemSearchBox").on("keyup", function () {
-                var q = $(this).val().trim();
+            updateButtonText();
 
-                clearTimeout(searchTimeout);
-                if (q.length < 2) return;
+            // تحديد / إلغاء عنصر محدد
+            $(document).on('change', '.item-checkbox-selected', function () {
 
-                // إظهار مؤشر التحميل
-                $("#checkboxList").prepend('<div id="searchLoading" class="text-center p-2"><div class="spinner-border spinner-border-sm text-primary" role="status"></div> جاري البحث...</div>');
+                var val = $(this).val();
 
-                searchTimeout = setTimeout(function() {
-                    $.ajax({
-                        url: '@Url.Action("SearchItemsForPeriod", "MarketReports")',
-                        data: { q: q },
-                        type: 'GET',
-                        dataType: 'json',
-                        success: function(data) {
-                            $("#searchLoading").remove();
-
-                            // الاحتفاظ بالمواد المختارة حالياً
-                            var checkedItems = {};
-                            $('.item-checkbox:checked').each(function() {
-                                checkedItems[$(this).val()] = $(this).closest('.item-checkbox-container').find('label').text().trim();
-                            });
-
-                            var html = '';
-
-                            // إضافة النتائج الجديدة من البحث
-                            if (data && data.length > 0) {
-                                data.forEach(function(item) {
-                                    // تخطي إذا كانت المادة مختارة بالفعل لتجنب التكرار
-                                    if (checkedItems[item.value]) return;
-
-                                    html += `
-                                        <div class="form-check item-checkbox-container mb-1">
-                                            <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="${item.value}" id="chk_${item.value}">
-                                            <label class="form-check-label text-truncate d-inline-block w-100" for="chk_${item.value}" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="${item.text}">
-                                                ${item.text}
-                                            </label>
-                                        </div>`;
-                                });
-                            } else {
-                                html = '<div class="text-center p-2 text-muted">لا توجد نتائج</div>';
-                            }
-
-                            // إعادة عرض المواد المختارة في أعلى القائمة
-                            var checkedHtml = '';
-                            for (var val in checkedItems) {
-                                checkedHtml += `
-                                    <div class="form-check item-checkbox-container mb-1">
-                                        <input class="form-check-input item-checkbox" type="checkbox" name="itemCode" value="${val}" id="chk_${val}" checked>
-                                        <label class="form-check-label text-truncate d-inline-block w-100" for="chk_${val}" style="font-size: 0.9rem; cursor: pointer; text-align: right;" title="${checkedItems[val]}">
-                                            ${checkedItems[val]}
-                                        </label>
-                                    </div>`;
-                            }
-
-                            $("#checkboxList").html(checkedHtml + html);
-                            bindCheckboxEvents();
-                        },
-                        error: function(xhr, status, error) {
-                            $("#searchLoading").remove();
-                            console.error("Search Error: ", error);
-                            $("#checkboxList").prepend('<div class="alert alert-danger p-1" style="font-size: 0.8rem;">خطأ في البحث: ' + error + '</div>');
-                        }
-                    });
-                }, 500);
+                if (!$(this).prop('checked')) {
+                    unselectItem(val);
+                }
             });
 
-            function bindCheckboxEvents() {
-                $('.item-checkbox').off('change').on('change', updateSelectedText);
+            // تحديد من نتائج البحث
+            $(document).on('change', '.item-checkbox-search', function () {
+
+                var val = $(this).val();
+
+                var text = $(this)
+                    .closest('.item-checkbox-container')
+                    .data('text');
+
+                if ($(this).prop('checked')) {
+                    selectItem(val, text);
+                }
+                else {
+                    unselectItem(val);
+                }
+            });
+
+            // اختيار عنصر
+            function selectItem(value, text) {
+
+                if ($selectedSection.find('input[value="' + value + '"]').length === 0) {
+
+                    var html =
+                        '<div class="form-check item-checkbox-container mb-1" data-value="' + value + '" data-text="' + text + '">' +
+                            '<input class="form-check-input item-checkbox-selected" type="checkbox" name="itemCode" value="' + value + '" id="selected_chk_' + value + '" checked>' +
+                            '<label class="form-check-label text-truncate d-inline-block w-100" for="selected_chk_' + value + '" style="font-size:0.9rem;text-align:right;" title="' + text + '">' +
+                                text +
+                            '</label>' +
+                        '</div>';
+
+                    $selectedSection.append(html);
+                }
+
+                $selectedSection.show();
+
+                $('#search_chk_' + value).prop('checked', true);
+
+                updateButtonText();
+                updateSelectAllState();
             }
 
-            // تحديث النص الموجود على الزر ليعرض عدد المواد المختارة
-            function updateSelectedText() {
-                var count = $('.item-checkbox:checked').length;
+            // حذف عنصر
+            function unselectItem(value) {
+
+                $selectedSection
+                    .find('div[data-value="' + value + '"]')
+                    .remove();
+
+                if ($selectedSection.find('.item-checkbox-selected').length === 0) {
+                    $selectedSection.hide();
+                }
+
+                $('#search_chk_' + value).prop('checked', false);
+
+                updateButtonText();
+                updateSelectAllState();
+            }
+
+            // تحديث نص الزر
+            function updateButtonText() {
+
+                var count = $selectedSection
+                    .find('.item-checkbox-selected')
+                    .length;
+
                 if (count === 0) {
-                    $('#selectedItemsText').text('اختر الأصناف...');
-                } else if (count === 1) {
-                    var labelText = $('.item-checkbox:checked').first().next('label').text().trim();
-                    $('#selectedItemsText').text(labelText);
-                } else {
-                    $('#selectedItemsText').text('تم اختيار ' + count + ' أصناف');
+
+                    $btnText
+                        .text('اختر الأصناف...')
+                        .css('color', '#6c757d');
+                }
+                else if (count === 1) {
+
+                    var firstText = $selectedSection
+                        .find('.item-checkbox-selected')
+                        .first()
+                        .closest('.item-checkbox-container')
+                        .data('text');
+
+                    $btnText
+                        .text(firstText)
+                        .css('color', '#495057');
+                }
+                else {
+
+                    $btnText
+                        .text('تم اختيار ' + count + ' أصناف')
+                        .css('color', '#495057');
                 }
             }
 
-            bindCheckboxEvents();
-            updateSelectedText();
+            // اختيار الكل لنتائج البحث
+            $selectAllCheckbox.on('change', function () {
+
+                var isChecked = $(this).prop('checked');
+
+                $('.item-checkbox-search').each(function () {
+
+                    var val = $(this).val();
+
+                    var text = $(this)
+                        .closest('.item-checkbox-container')
+                        .data('text');
+
+                    if (isChecked) {
+
+                        $(this).prop('checked', true);
+
+                        selectItem(val, text);
+                    }
+                    else {
+
+                        $(this).prop('checked', false);
+
+                        unselectItem(val);
+                    }
+                });
+            });
+
+            // تحديث حالة اختيار الكل
+            function updateSelectAllState() {
+
+                var $searchChecks = $('.item-checkbox-search');
+
+                if ($searchChecks.length === 0) {
+
+                    $selectAllCheckbox.prop('checked', false);
+                    return;
+                }
+
+                var allChecked = true;
+
+                $searchChecks.each(function () {
+
+                    if (!$(this).prop('checked')) {
+
+                        allChecked = false;
+                        return false;
+                    }
+                });
+
+                $selectAllCheckbox.prop('checked', allChecked);
+            }
+
+            // البحث
+            var searchTimeout;
+
+            $searchBox.on('input', function () {
+
+                clearTimeout(searchTimeout);
+
+                var query = $(this).val().trim();
+
+                if (query.length === 0) {
+
+                    $searchResults.html(
+                        '<div class="text-muted text-center py-3">ابتدئ الكتابة للبحث عن الأصناف...</div>'
+                    );
+
+                    $selectAllContainer.hide();
+
+                    return;
+                }
+
+                searchTimeout = setTimeout(function () {
+
+                    $searchResults.html(
+                        '<div class="text-center py-3">' +
+                        '<div class="spinner-border spinner-border-sm text-primary"></div>' +
+                        '</div>'
+                    );
+
+                    $.ajax({
+
+                        url: '@Url.Action("SearchItemsForPeriod", "MarketReports")',
+
+                        type: 'GET',
+
+                        data: {
+                            q: query
+                        },
+
+                        dataType: 'json',
+
+                        success: function (data) {
+
+                            $searchResults.empty();
+
+                            if (data && data.length > 0) {
+
+                                var selectedVals =
+                                    $selectedSection.find('.item-checkbox-selected')
+                                        .map(function () {
+                                            return $(this).val();
+                                        }).get();
+
+                                data.forEach(function (item) {
+
+                                    var isChecked =
+                                        selectedVals.indexOf(item.value) > -1;
+
+                                    var chkHtml =
+                                        '<div class="form-check item-checkbox-container mb-1" data-value="' + item.value + '" data-text="' + item.text + '">' +
+                                            '<input class="form-check-input item-checkbox-search" type="checkbox" value="' + item.value + '" id="search_chk_' + item.value + '" ' + (isChecked ? 'checked' : '') + '>' +
+                                            '<label class="form-check-label text-truncate d-inline-block w-100" for="search_chk_' + item.value + '" style="font-size:0.9rem;text-align:right;" title="' + item.text + '">' +
+                                                item.text +
+                                            '</label>' +
+                                        '</div>';
+
+                                    $searchResults.append(chkHtml);
+                                });
+
+                                $selectAllContainer.css('display', 'flex');
+
+                                updateSelectAllState();
+                            }
+                            else {
+
+                                $searchResults.html(
+                                    '<div class="text-muted text-center py-3">لا توجد نتائج مطابقة</div>'
+                                );
+
+                                $selectAllContainer.hide();
+                            }
+                        },
+
+                        error: function () {
+
+                            $searchResults.html(
+                                '<div class="text-danger text-center py-3">حدث خطأ أثناء البحث</div>'
+                            );
+
+                            $selectAllContainer.hide();
+                        }
+                    });
+
+                }, 300);
+            });
+
         });
+
     </script>
 }

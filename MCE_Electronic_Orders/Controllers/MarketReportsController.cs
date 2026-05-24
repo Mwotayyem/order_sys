@@ -313,7 +313,16 @@ namespace MCE_Electronic_Orders.Controllers
             return Json(list);
         }
 
-        public async Task<IActionResult> ItemsSalesPeriod(DateTime? startDate, DateTime? endDate, List<string> itemCode, decimal? qty1, decimal? qty2, int? topN, string sortOrder, bool isSearch = false)
+        [HttpGet]
+        public async Task<IActionResult> ItemsSalesPeriod(
+     DateTime? startDate,
+     DateTime? endDate,
+     List<string> itemCode,
+     decimal? qty1,
+     decimal? qty2,
+     int? topN,
+     string sortOrder,
+     bool isSearch = false)
         {
             var model = new ItemsSalesPeriodViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -326,15 +335,10 @@ namespace MCE_Electronic_Orders.Controllers
                 _connectionString = BuildDynamicConnectionString(marketIp);
             }
 
-            // Fetch only already selected items if any
             if (itemCode != null && itemCode.Count > 0)
-            {
                 model.ItemsList = GetSelectedItemsList(_connectionString, itemCode);
-            }
             else
-            {
                 model.ItemsList = new List<SelectListItem>();
-            }
 
             if (!startDate.HasValue) startDate = DateTime.Today;
             if (!endDate.HasValue) endDate = DateTime.Today;
@@ -351,11 +355,11 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 try
                 {
-                    string branchCode = GetBranchCode(user.BRANCHID);
-                    string decodedBranchCode = DecodeBranchCode(branchCode);
-                    string itemCodeStr = model.ItemCode.Count > 0 ? string.Join(",", model.ItemCode) : null;
+                    string itemCodeStr = model.ItemCode.Count > 0
+                        ? string.Join(",", model.ItemCode)
+                        : null;
+
                     model.ReportData = GetItemsSalesPeriodData(
-                        decodedBranchCode,
                         startDate.Value,
                         endDate.Value,
                         itemCodeStr,
@@ -367,58 +371,83 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 catch (Exception ex)
                 {
-                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب بيانات مبيعات الأصناف: {ex.Message}");
+                    ModelState.AddModelError("", $"حدث خطأ: {ex.Message}");
                 }
             }
 
             return View(model);
         }
 
-        private DataTable GetItemsSalesPeriodData(
-        string branchCode,  // you can keep this in signature or remove it
-        DateTime startDate,
-        DateTime endDate,
-        string itemCode,
-        decimal? qty1,
-        decimal? qty2,
-        int? topN,
-        string sortOrder)
+        [HttpPost]
+        [ActionName("ItemsSalesPeriod")]
+        public async Task<IActionResult> ItemsSalesPeriodPost(
+            DateTime? startDate,
+            DateTime? endDate,
+            List<string> itemCode,
+            decimal? qty1,
+            decimal? qty2,
+            int? topN,
+            string sortOrder,
+            bool isSearch = false)
         {
-            DataTable dt = new DataTable();
+            return await ItemsSalesPeriod(startDate, endDate, itemCode, qty1, qty2, topN, sortOrder, isSearch);
+        }
+
+        private DataTable GetItemsSalesPeriodData(
+            DateTime startDate,
+            DateTime endDate,
+            string itemCode,
+            decimal? qty1,
+            decimal? qty2,
+            int? topN,
+            string sortOrder)
+        {
+            var dt = new DataTable();
             try
             {
-                using (var conn = new OracleConnection(_connectionString))
-                using (var cmd = new OracleCommand("GET_ITEMS_SALES_PERIOD", conn))
+                using var conn = new OracleConnection(_connectionString);
+                using var cmd = new OracleCommand("ORION.GET_ITEMS_SALES_PERIOD", conn)
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
+                    CommandType = CommandType.StoredProcedure,
+                    CommandTimeout = 120
+                };
 
-                    // ❌ REMOVED: p_branch_code — not in the Oracle procedure
-                    cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Date;
-                    cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Date;
-                    cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value =
-                        !string.IsNullOrEmpty(itemCode) ? (object)itemCode : DBNull.Value;
-                    cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
-                        qty1.HasValue ? (object)qty1.Value : DBNull.Value;
-                    cmd.Parameters.Add("p_qty2", OracleDbType.Decimal).Value =
-                        qty2.HasValue ? (object)qty2.Value : DBNull.Value;
-                    cmd.Parameters.Add("p_top_n", OracleDbType.Int32).Value =
-                        topN.HasValue ? (object)topN.Value : DBNull.Value;
-                    cmd.Parameters.Add("p_sort_order", OracleDbType.Varchar2).Value =
-                        !string.IsNullOrEmpty(sortOrder) ? (object)sortOrder.ToUpper() : (object)"DESC";
+                cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value =
+                    startDate.Date;
 
-                    var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
-                    cursorParam.Direction = ParameterDirection.Output;
+                cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value =
+                    endDate.Date;
 
-                    conn.Open();
-                    using (var da = new OracleDataAdapter(cmd))
-                    {
-                        da.Fill(dt);
-                    }
-                }
+                // VARCHAR2 يقبل حتى 32767 حرف في PL/SQL — كافي لمئات الأصناف
+                var itemParam = cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2, 32767);
+                itemParam.Value = !string.IsNullOrEmpty(itemCode)
+                    ? (object)itemCode
+                    : DBNull.Value;
+
+                cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
+                    qty1.HasValue ? (object)qty1.Value : DBNull.Value;
+
+                cmd.Parameters.Add("p_qty2", OracleDbType.Decimal).Value =
+                    qty2.HasValue ? (object)qty2.Value : DBNull.Value;
+
+                cmd.Parameters.Add("p_top_n", OracleDbType.Int32).Value =
+                    topN.HasValue ? (object)topN.Value : DBNull.Value;
+
+                cmd.Parameters.Add("p_sort_order", OracleDbType.Varchar2).Value =
+                    !string.IsNullOrEmpty(sortOrder)
+                        ? (object)sortOrder.ToUpper()
+                        : (object)"DESC";
+
+                var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
+                cursorParam.Direction = ParameterDirection.Output;
+
+                conn.Open();
+                using var da = new OracleDataAdapter(cmd);
+                da.Fill(dt);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error fetching ItemsSalesPeriod: {ex.Message}");
+                Console.WriteLine($"Error in GetItemsSalesPeriodData: {ex.Message}");
                 throw;
             }
             return dt;
@@ -1889,14 +1918,14 @@ ORDER BY
 
     public class ItemsSalesPeriodViewModel
     {
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
-        public List<string> ItemCode { get; set; } = new List<string>();
-        public List<SelectListItem> ItemsList { get; set; } = new List<SelectListItem>();
+        public DateTime StartDate { get; set; } = DateTime.Today;
+        public DateTime EndDate { get; set; } = DateTime.Today;
+        public List<string> ItemCode { get; set; } = new();
         public decimal? Qty1 { get; set; }
         public decimal? Qty2 { get; set; }
         public int? TopN { get; set; }
-        public string SortOrder { get; set; }
+        public string SortOrder { get; set; } = "desc";
+        public List<SelectListItem> ItemsList { get; set; } = new();
         public DataTable ReportData { get; set; }
     }
 
