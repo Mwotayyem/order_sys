@@ -1,399 +1,431 @@
-@{
-    ViewData["Title"] = "قائمة الفواتير والمستندات";
+﻿@{
+    ViewData["Title"] = "نموذج معاينة البضاعة";
+    Layout = null; // صفحة مستقلة بدون Layout
+    var items = ViewBag.Items as IEnumerable<dynamic> ?? new List<dynamic>();
+    var firstItem = items.FirstOrDefault();
 }
-
-<style>
-    body {
-        font-family: 'Traditional Arabic', 'Sakkal Majalla', Arial, sans-serif;
-        direction: rtl;
-        background: #f8f9fa;
-    }
-
-    .dashboard-card {
-        border-radius: 15px;
-        border: none;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        background: white;
-        padding: 20px;
-    }
-
-    table.custom-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 15px;
-    }
-
-        table.custom-table th, table.custom-table td {
-            padding: 10px;
-            border: 1px solid #dee2e6;
-            text-align: center;
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نموذج معاينة البضاعة</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            direction: rtl;
+            margin: 10mm;
+            font-size: 12px;
         }
 
-        table.custom-table thead {
-            background-color: #f1f3f5;
-            color: #495057;
+        table.MsoTableGrid td {
+            padding: 0px;
+            line-height: 1;
             font-weight: bold;
         }
 
-        table.custom-table tbody tr:hover {
-            background-color: #f8f9fa;
+        @@media print {
+            @@page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+
+            body {
+                margin: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
         }
 
-    .btn-details {
-        background-color: #0d6efd;
-        color: white;
-        border: none;
-        padding: 5px 15px;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 14px;
-    }
-
-        .btn-details:hover {
-            background-color: #0b5ed7;
-            color: white;
+        .page-break {
+            page-break-after: always;
         }
 
-    .btn-inspect {
-        background-color: #198754;
-        color: white;
-        border: none;
-        padding: 5px 15px;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 14px;
-    }
-
-        .btn-inspect:hover {
-            background-color: #157347;
-            color: white;
-        }
-
-    /* Modal Styling */
-    .modal-content {
-        border-radius: 10px;
-    }
-
-    .modal-header {
-        background-color: #f8f9fa;
-        border-bottom: 2px solid #dee2e6;
-        border-top-left-radius: 10px;
-        border-top-right-radius: 10px;
-    }
-
-    .modal-title {
-        font-weight: bold;
-        color: #2c3e50;
-    }
-
-    .page-header {
-        background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
-        color: white;
-        padding: 20px 30px;
-        border-radius: 12px;
-        margin-bottom: 25px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        box-shadow: 0 4px 15px rgba(26,60,110,0.3);
-    }
-
-        .page-header h2 {
+        p.MsoNormal {
             margin: 0;
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-weight: bold;
         }
 
-        .page-header .badge-count {
-            background: rgba(255,255,255,0.2);
-            padding: 4px 14px;
-            border-radius: 20px;
-            font-size: 0.9rem;
+        span {
+            font-weight: bold;
         }
-</style>
 
-<div class="container-fluid py-4" dir="rtl">
-    <div class="page-header">
-        <div>
-            <h2><i class="fas fa-list me-2"></i>قائمة الفواتير والمستندات</h2>
-        </div>
-        <span class="badge-count" id="docCount">جاري التحميل...</span>
-    </div>
+        .btn-print {
+            background: #198754;
+            color: white;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-family: 'Arial', sans-serif;
+        }
 
-    <div class="dashboard-card">
-        <h5 class="fw-bold mb-3 border-bottom pb-2">
-            <i class="fas fa-list me-2 text-primary"></i>المستندات المدخلة
-        </h5>
+        .btn-back {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-family: 'Arial', sans-serif;
+            margin-right: 8px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
 
-        <div class="table-responsive">
-            <table class="custom-table" id="docTable">
-                <thead>
-                    <tr>
-                        <th>رقم المستند</th>
-                        <th>رقم الفاتورة </th>
-                        <th>اسم الشركة</th>
-                        <th>تاريخ المستند</th>
-                        <th>إجراءات</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td colspan="5">جاري التحميل...</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+    @if (!string.IsNullOrEmpty(ViewBag.Error as string))
+    {
+        <style>
+            .alert-box {
+                animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+                opacity: 0;
+                transform: scale(0.8);
+            }
 
-<!-- Modal لعرض التفاصيل -->
-<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true" dir="rtl">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="detailsModalLabel">تفاصيل الفاتورة رقم: <span id="modalDocNum" class="text-primary"></span></h5>
-                <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
+            @@keyframes scaleIn {
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+
+            .btn-elegant {
+                background-color: #dc3545;
+                color: white;
+                border: none;
+                padding: 12px 25px;
+                border-radius: 8px;
+                font-size: 16px;
+                cursor: pointer;
+                transition: all 0.2s;
+                font-family: 'Arial', sans-serif;
+                box-shadow: 0 4px 6px rgba(220, 53, 69, 0.2);
+            }
+
+                .btn-elegant:hover {
+                    background-color: #c82333;
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 12px rgba(220, 53, 69, 0.3);
+                }
+        </style>
+        <div style="display: flex; justify-content: center; align-items: center; min-height: 90vh; background-color: #f9fafb;">
+            <div class="alert-box" style="background-color: white; border-top: 5px solid #dc3545; border-radius: 12px; padding: 40px; text-align: center; max-width: 450px; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#dc3545" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:20px;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <h2 style="margin-top: 0; margin-bottom: 15px; color: #343a40; font-family: 'Arial', sans-serif; font-size: 24px;">عذراً، حدث خطأ!</h2>
+                <p style="font-size: 16px; margin-bottom: 30px; color: #6c757d; line-height: 1.6;">@ViewBag.Error</p>
+                <button class="btn-elegant" onclick="window.history.back()" style="width: 100%;">العودة للصفحة السابقة</button>
             </div>
-            <div class="modal-body">
-                <div class="table-responsive">
-                    <table class="custom-table" id="itemsTable">
-                        <thead>
-                            <tr>
-                                <th>رقم المادة </th>
-                                <th>اسم المادة</th>
-                                <th>الكمية </th>
-                                <th>بلد المنشأ </th>
-                                <th>إجراءات إضافية</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                        </tbody>
+        </div>
+    }
+    else if (!items.Any())
+    {
+        <style>
+            .empty-state {
+                animation: slideUpFade 0.5s ease forwards;
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            @@keyframes slideUpFade {
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .btn-elegant-red {
+                background: linear-gradient(135deg, #ff416c, #ff4b2b);
+                color: white;
+                border: none;
+                padding: 14px 28px;
+                border-radius: 50px;
+                font-size: 16px;
+                font-weight: bold;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                font-family: 'Arial', sans-serif;
+                box-shadow: 0 4px 15px rgba(255, 75, 43, 0.4);
+            }
+
+                .btn-elegant-red:hover {
+                    transform: translateY(-3px);
+                    box-shadow: 0 8px 20px rgba(255, 75, 43, 0.6);
+                }
+        </style>
+        <div style="display: flex; justify-content: center; align-items: center; min-height: 90vh; background-color: #f8f9fa;">
+            <div class="empty-state" style="background-color: white; border-radius: 20px; padding: 50px 40px; text-align: center; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.05); position: relative; overflow: hidden;">
+                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 6px; background: linear-gradient(90deg, #ff416c, #ff4b2b);"></div>
+
+                <div style="background-color: #fff0f0; width: 90px; height: 90px; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 25px;">
+                    <svg width="45" height="45" viewBox="0 0 24 24" fill="none" stroke="#ff4b2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                    </svg>
+                </div>
+
+                <h2 style="margin-top: 0; color: #2d3436; font-family: 'Arial', sans-serif; font-size: 26px; font-weight: 800; margin-bottom: 10px;">لا توجد تفاصيل معاينة</h2>
+
+                <div style="display: inline-block; background-color: #ffeaa7; color: #d63031; padding: 6px 15px; border-radius: 30px; font-weight: bold; font-size: 14px; margin-bottom: 20px;">
+                    المادة رقم: @ViewBag.ItemNum
+                </div>
+
+                <p style="font-size: 16px; margin-bottom: 35px; color: #636e72; line-height: 1.7;">
+                    عذراً، لم يتم العثور على أي نموذج معاينة لهذه المادة ضمن المستند <strong style="color:#2d3436;">(@ViewBag.DocNum)</strong>.
+                    <br />ربما لم يتم إدخال بيانات الفحص بعد، أو أن المادة غير خاضعة للفحص.
+                </p>
+
+                <button class="btn-elegant-red" onclick="window.history.back()" style="width: 100%;">
+                    إغلاق النافذة والعودة
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="WordSection1" dir="RTL">
+
+            <!-- رأس الصفحة -->
+            <div style="text-align:center; margin-top:20px; margin-bottom:4px;">
+                <img src="/img/image003.png" style="max-height:55px; width:auto;" onerror="this.style.display='none'" />
+            </div>
+
+            <div style="text-align:center; font-size:13pt; font-weight:bold; border-bottom:2px solid black; padding-bottom:4px; margin-bottom:8px;">
+                نموذج معاينـــــة البضاعــــة
+            </div>
+
+            @foreach (var item in items)
+            {
+                <!-- جدول المعلومات العامة -->
+                <div align="right" dir="rtl" style="margin-bottom:6px;">
+                    <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" width="100%"
+                           style="border-collapse:collapse; border:none;">
+                        <tr style="background:#B4C6E7; font-weight:bold; text-align:center;">
+                            <td style="border:solid windowtext 1.0pt; padding:4px; white-space:nowrap; text-align:center;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">تاريخ اليوم</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px; white-space:nowrap; text-align:center;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">المورد / اسم الشركة</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px; white-space:nowrap; text-align:center;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">رقم الفاتورة</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px; white-space:nowrap; text-align:center;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">تاريخ المستند</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px; white-space:nowrap; text-align:center;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">توريد إلى مستودع</p>
+                            </td>
+                        </tr>
+                        <tr style="text-align:center;">
+                            <td style="border:solid windowtext 1.0pt; padding:4px;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">@ViewBag.PrintDate</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">@item.compName</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">@item.billNum</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">@item.docDate</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:4px;">
+                                <p class="MsoNormal" style="text-align:center; margin:0;">17</p>
+                            </td>
+                        </tr>
                     </table>
                 </div>
+                break;
+            }
+
+            <div style="border-top:2px solid black; margin-top:4px; margin-bottom:6px;"></div>
+
+            <!-- جدول تفاصيل المواد (الجدول الأول) -->
+            <div align="right" dir="rtl">
+                <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" width="100%"
+                       style="width:100%; border-collapse:collapse; border:none;">
+                    <tr style="background:#B4C6E7; height:18pt;">
+                        <td style="border:solid windowtext 1.0pt; background:#B4C6E7; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                            <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">ت</p>
+                        </td>
+                        <td style="border:solid windowtext 1.0pt; background:#B4C6E7; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                            <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">رقم المادة</p>
+                        </td>
+                        <td style="border:solid windowtext 1.0pt; background:#B4C6E7; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                            <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">اسم المادة</p>
+                        </td>
+                        <td style="border:solid windowtext 1.0pt; background:#B4C6E7; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                            <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">بلد المنشأ</p>
+                        </td>
+                        <td style="border:solid windowtext 1.0pt; background:#B4C6E7; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                            <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">الكمية</p>
+                        </td>
+                    </tr>
+
+                    @{
+                        int seq1 = 1; int itemCount = 0;
+                    }
+                    @foreach (var item in items)
+                    {
+                        itemCount++;
+                        <tr style="height:18pt;">
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                                <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">@seq1</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                                <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">@item.itemNum</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                                <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">@(string.IsNullOrEmpty((string)item.fullName) ? item.itemName : item.fullName)</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                                <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">@item.country</p>
+                            </td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt; text-align:center; font-size:12px;">
+                                <p class="MsoNormal" style="margin-bottom:0; line-height:normal;">@item.qunt</p>
+                            </td>
+                        </tr>
+                        seq1++;
+                    }
+
+                    @* صفوف فارغة لاستكمال 9 صفوف *@
+                    @for (int e = 0; e < Math.Max(0, 9 - itemCount); e++)
+                    {
+                        <tr style="height:18pt;">
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:0cm 2pt; height:18pt;">&nbsp;</td>
+                        </tr>
+                    }
+                </table>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">إغلاق</button>
+
+            <br />
+
+            <!-- جدول تفاصيل الدفعات (الجدول الثاني) -->
+            <div align="right" dir="rtl">
+                <table style="border-collapse:collapse; font-size:10px; width:100%; font-weight:bold; table-layout:fixed;">
+                    <tr style="background:#B4C6E7; border:solid windowtext 1.0pt;">
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:3%;">ت</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:10%;">رقم الدفعة</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:10%;">تاريخ الانتاج</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:10%;">تاريخ الانتهاء</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:8%;">بلد المنشأ</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:5%;">الوزن</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:8%;">الماركة</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:15%;">الملاحظات</td>
+                        <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center; background:#B4C6E7; white-space:nowrap; width:10%;">تاريخ المعاينة</td>
+                    </tr>
+
+                    @{
+                        int seq2 = 1; int itemCount2 = 0;
+                    }
+                    @foreach (var item in items)
+                    {
+                        itemCount2++;
+                        <tr style="font-size:10px; height:18pt;">
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@seq2</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@item.batchNo</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@item.startDate</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@item.endDate</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@(string.IsNullOrEmpty((string)item.provCountry) ? item.country : item.provCountry)</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@item.checkQty</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;"></td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@item.checkNotes</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px; text-align:center;">@(string.IsNullOrEmpty((string)item.resultDate) ? ViewBag.PrintDate : item.resultDate)</td>
+                        </tr>
+                        seq2++;
+                    }
+
+                    @for (int e = 0; e < Math.Max(0, 9 - itemCount2); e++)
+                    {
+                        <tr style="font-size:10px; height:18pt;">
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                            <td style="border:solid windowtext 1.0pt; padding:2px;">&nbsp;</td>
+                        </tr>
+                    }
+                </table>
             </div>
+
+            <br />
+
+            <!-- جدول التوقيعات -->
+            <div style="width:100%;" align="right" dir="rtl">
+                <table class="MsoTableGrid" dir="rtl" border="1" cellspacing="0" cellpadding="0" width="100%"
+                       style="width:100%; border-collapse:collapse; border:none;">
+                    <tr style="background:#B4C6E7; height:15pt;">
+                        <td width="7%" style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center; font-size:12pt; background:#B4C6E7; white-space:nowrap;">المعني</td>
+                        <td width="20%" style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center; font-size:12pt; background:#B4C6E7; white-space:nowrap;">مندوب الشركة</td>
+                        <td width="20%" style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center; font-size:12pt; background:#B4C6E7; white-space:nowrap;">المعاين</td>
+                        <td width="20%" style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center; font-size:12pt; background:#B4C6E7; white-space:nowrap;">محاسب الاتفاقيات</td>
+                        <td width="20%" style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center; font-size:12pt; background:#B4C6E7; white-space:nowrap;">رئيس لجنة الاستلام</td>
+                    </tr>
+                    <tr style="height:15pt;">
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center;">الاسم</td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                    </tr>
+                    <tr style="height:15pt;">
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt; text-align:center;">التوقيع</td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                        <td style="border:solid windowtext 1.0pt; padding:4px; height:15pt;"></td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- تذييل الصفحة -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+                <div style="text-align:right; font-family:'Arial',sans-serif; font-size:11px;">
+                    <b>لا يعتبر هذا الضبط رسمياً ما لم يكن ممهوراً بالتوقيع والختم الرسمي</b>
+                    <span style="margin-right:10px;"> | تاريخ الطباعة: @ViewBag.PrintDate</span>
+                </div>
+                <div style="text-align:center; font-size:11px;">
+                    <p style="margin:0;">رقم المستند: @ViewBag.DocNum &nbsp;|&nbsp; رقم المادة: @ViewBag.ItemNum</p>
+                </div>
+            </div>
+
         </div>
+    }
+
+    <!-- أزرار الطباعة والرجوع (تختفي عند الطباعة) -->
+    <div class="no-print" style="margin-top:20px; padding:10px; display:flex; gap:10px;">
+        <button class="btn-print" onclick="doPrint()">&#128424; طباعة</button>
+        <button class="btn-back" onclick="window.history.back()">&#10005; العودة</button>
     </div>
-</div>
 
-@section Scripts {
-    <!-- إضافة مكتبة SweetAlert2 -->
-    <script src="~/js/sweetalert2.all.min.js"></script>
     <script>
-        $(document).ready(function() {
-            loadDocumentList();
-        });
-
-        // تحميل قائمة المستندات عند فتح الصفحة
-        function loadDocumentList() {
-            $.ajax({
-                url: '/EntryDocument/GetDocumentListAPI',
-                type: 'GET',
-                success: function(res) {
-                    if (res.success) {
-                        const tbody = $('#docTable tbody');
-                        tbody.empty();
-
-                        if (res.data.length === 0) {
-                            tbody.append('<tr><td colspan="5">لا توجد بيانات للعرض</td></tr>');
-                            $('#docCount').text('0 مستند');
-                            return;
-                        }
-
-                        $('#docCount').text(res.data.length + ' مستند');
-
-                        res.data.forEach(function(doc) {
-                            const tr = `
-                                <tr>
-                                    <td>${doc.docNum}</td>
-                                    <td>${doc.billNum}</td>
-                                    <td>${doc.compName}</td>
-                                    <td>${doc.docDate}</td>
-                                    <td>
-                                        <div class="d-flex justify-content-center align-items-center gap-1">
-                                            <button class="btn-details" onclick="showDetails(${doc.docNum})">
-                                                <i class="fas fa-eye me-1"></i>التفاصيل
-                                            </button>
-                                            <button class="btn btn-sm btn-success" onclick="saveDocument(${doc.docNum})" style="border-radius: 8px; font-weight: bold; padding: 6px 12px;">
-                                                <i class="fas fa-check me-1"></i>حفظ
-                                            </button>
-                                            <button class="btn btn-sm btn-danger" onclick="returnDocument(${doc.docNum})" style="border-radius: 8px; font-weight: bold; padding: 6px 12px;">
-                                                <i class="fas fa-undo me-1"></i>إرجاع
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            `;
-                            tbody.append(tr);
-                        });
-                    } else {
-                        alert(res.message);
-                        $('#docTable tbody').html(`<tr><td colspan="5" class="text-danger">${res.message}</td></tr>`);
-                    }
-                },
-                error: function(err) {
-                    alert('خطأ في الاتصال بالخادم');
-                    console.error(err);
-                }
-            });
-        }
-
-        // حفظ المستند (FLAG = 3) - اعتماد المستخدم الثاني
-        function saveDocument(docNum) {
-            Swal.fire({
-                title: 'حفظ المستند',
-                text: 'هل تريد حفظ واعتماد المستند وإرساله للمستخدم الثالث؟',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#198754',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: '<i class="fas fa-check"></i> حفظ واعتماد',
-                cancelButtonText: 'إلغاء'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '/EntryDocument/SaveDocUser2',
-                        type: 'POST',
-                        data: { docNum: docNum },
-                        success: function(res) {
-                            if (res.success) {
-                                Swal.fire('تم الحفظ!', 'تم اعتماد المستند بنجاح.', 'success');
-                                loadDocumentList();
-                            } else {
-                                Swal.fire('خطأ!', res.message, 'error');
-                            }
-                        },
-                        error: function() {
-                            Swal.fire('خطأ!', 'فشل الاتصال بالخادم.', 'error');
-                        }
-                    });
-                }
-            });
-        }
-
-        // إرجاع المستند (FLAG = 0)
-        function returnDocument(docNum) {
-            Swal.fire({
-                title: 'إرجاع المستند',
-                text: 'يرجى إدخال سبب الإرجاع للمستخدم السابق:',
-                input: 'textarea',
-                inputPlaceholder: 'اكتب ملاحظاتك هنا...',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'إرجاع وحفظ',
-                cancelButtonText: 'إلغاء',
-                inputValidator: (value) => {
-                    if (!value) {
-                        return 'يجب إدخال سبب الإرجاع!'
-                    }
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: '/EntryDocument/UpdateDocStatus',
-                        type: 'POST',
-                        data: {
-                            docNum: docNum,
-                            flag: 0,
-                            note: result.value
-                        },
-                        success: function(res) {
-                            if (res.success) {
-                                Swal.fire('تم الإرجاع!', 'تم إرجاع المستند بنجاح.', 'success');
-                                loadDocumentList(); // Reload table
-                            } else {
-                                Swal.fire('خطأ!', res.message, 'error');
-                            }
-                        },
-                        error: function() {
-                            Swal.fire('خطأ!', 'فشل الاتصال بالخادم.', 'error');
-                        }
-                    });
-                }
-            });
-        }
-
-        // جلب وعرض التفاصيل عند الضغط على زر "التفاصيل"
-        function showDetails(docNum) {
-            $('#modalDocNum').text(docNum);
-            const tbody = $('#itemsTable tbody');
-            tbody.html('<tr><td colspan="5">جاري التحميل...</td></tr>');
-
-            // فتح المودال
-            var myModal = new bootstrap.Modal(document.getElementById('detailsModal'));
-            myModal.show();
-
-            $.ajax({
-                url: '/EntryDocument/GetDocumentItems',
-                type: 'GET',
-                data: { docNum: docNum },
-                success: function(res) {
-                    if (res.success) {
-                        tbody.empty();
-                        if (res.data.length === 0) {
-                            tbody.append('<tr><td colspan="5">لا توجد تفاصيل لهذا المستند</td></tr>');
-                            return;
-                        }
-
-                        res.data.forEach(function(item) {
-                            const tr = `
-                                <tr>
-                                    <td>${item.itemNum}</td>
-                                    <td>${item.itemName}</td>
-                                    <td>${item.qunt}</td>
-                                    <td>${item.cuntNum}</td>
-                                    <td>
-                                        <button class="btn-inspect" onclick="inspectItem('${item.itemNum}', ${docNum})">
-                                            <i class="fas fa-search-plus me-1"></i>استعلام عن المعاينة
-                                        </button>
-                                        <button class="btn btn-info ms-1" style="font-size:12px;" onclick="inspectLabDoc('${item.itemNum}', ${docNum})">
-                                            <i class="fas fa-file-image me-1"></i>استعلام عن الفحص
-                                        </button>
-                                    </td>
-                                </tr>
-                            `;
-                            tbody.append(tr);
-                        });
-                    } else {
-                        tbody.html(`<tr><td colspan="5" class="text-danger">${res.message}</td></tr>`);
-                    }
-                },
-                error: function(err) {
-                    tbody.html(`<tr><td colspan="5" class="text-danger">خطأ في الاتصال بالخادم</td></tr>`);
-                    console.error(err);
-                }
-            });
-        }
-
-        // زر استعلام عن المعاينة - يفتح صفحة التقرير في نفس النافذة
-        function inspectItem(itemNum, docNum) {
-            $.ajax({
-                url: '/EntryDocument/CheckInspectionExists',
-                type: 'GET',
-                data: { itemNum: itemNum },
-                success: function(res) {
-                    if (res.exists) {
-                        window.location.href = '/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum);
-                    } else {
-                        Swal.fire({
-                            title: 'تنبيه',
-                            text: 'لا يوجد له معاينة بضاعة لهذا المستند.',
-                            icon: 'warning',
-                            confirmButtonText: 'موافق'
-                        });
-                    }
-                },
-                error: function() {
-                    Swal.fire('خطأ!', 'فشل الاتصال بالخادم للتحقق من المعاينة.', 'error');
-                }
-            });
-        }
-
-        // زر استعلام عن الفحص - يعرض الصورة في نافذة جديدة
-        function inspectLabDoc(itemNum, docNum) {
-            window.open('/MarketBranchHds/GetLabDocumentByItem?captureNo=' + encodeURIComponent(docNum) + '&itemNo=' + encodeURIComponent(itemNum), '_blank');
+        function doPrint() {
+            var btns = document.querySelectorAll('.no-print');
+            btns.forEach(function(el) { el.style.display = 'none'; });
+            setTimeout(function() {
+                window.print();
+                btns.forEach(function(el) { el.style.display = 'flex'; });
+            }, 300);
         }
     </script>
-}
+</body>
+</html>
