@@ -308,6 +308,7 @@
                             <th>الباركود</th>
                             <th>الكمية</th>
                             <th>السعر</th>
+                            <th>الإجمالي</th>
                         </tr>
                     </thead>
 
@@ -315,6 +316,7 @@
 
                         @{
                             int rowNum = 1;
+                            decimal grandTotal = 0m;
                         }
 
                         @foreach (System.Data.DataRow row in Model.ReportData.Rows)
@@ -326,6 +328,9 @@
                             var price = row["ITEMPRICE"] != DBNull.Value
                             ? Convert.ToDecimal(row["ITEMPRICE"])
                             : 0m;
+
+                            var rowTotal = qty * price;
+                            grandTotal += rowTotal;
 
                             var qtyClass = qty >= 0
                             ? "text-success"
@@ -348,9 +353,22 @@
 
                                     @price.ToString("N3")
                                 </td>
+
+                                <td class="text-center fw-bold"
+                                    style="direction:ltr;">
+
+                                    @rowTotal.ToString("N3")
+                                </td>
                             </tr>
                         }
                     </tbody>
+
+                    <tfoot class="table-dark">
+                        <tr>
+                            <td colspan="6" class="text-end fw-bold">الإجمالي الكلي</td>
+                            <td class="text-center fw-bold" style="direction:ltr;">@grandTotal.ToString("N3")</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         }
