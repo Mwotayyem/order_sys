@@ -397,7 +397,6 @@
     @*<script src="~/js/jquery-1.12.4.min.js"></script>*@
     <script src="~/js/jquery.validate.min.js"></script>
     <script src="~/js/jquery.validate.unobtrusive.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     @* <script>
         $(window).on('load', function () {
             //$('.uloader').css('display', 'block');
@@ -424,14 +423,6 @@
                     }
                 });
             });
-
-            // تفعيل البحث داخل جميع القوائم المنسدلة في النظام
-            if ($.fn.select2) {
-                $('.form-select, select').select2({
-                    dir: "rtl",
-                    width: '100%'
-                });
-            }
         });
 
         // لودر عند أي طلب Ajax (مع استثناء عناصر no-loader)
