@@ -20,7 +20,7 @@
 		<None Remove="wwwroot\css\NewFolder\**" />
 		<None Remove="wwwroot\FINAL_PHOTOS\**" />
 		<EmbeddedResource Remove="AAA\*.resx" />
-	</ItemGroup>
+	</ItemGroup> 
 
 	<ItemGroup>
 		<Compile Remove="Models\IdentityUser_Metadata.cs" />
