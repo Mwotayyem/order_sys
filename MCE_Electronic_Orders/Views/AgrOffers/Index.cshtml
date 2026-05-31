@@ -1,0 +1,124 @@
+@model MCE_Electronic_Orders.Models.BossScreens.AgrOffersViewModel
+@{ ViewData["Title"] = "خلاصة العروض"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header" style="background:linear-gradient(135deg,#4527a0,#311b92);">
+        <div class="boss-header-icon"><i class="fas fa-tags"></i></div>
+        <h1>خلاصة العروض</h1>
+        <p class="boss-subtitle">استعراض شامل لأداء العروض المقدمة من الشركات</p>
+    </div>
+
+    <div class="boss-card">
+        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
+        <div class="boss-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>السنة</label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" />
+                    </div>
+                    <div class="filter-item">
+                        <label>الشركة</label>
+                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select">
+                            <option value="">-- كل الشركات --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn" style="background:#4527a0;color:#fff;"><i class="fas fa-search"></i> عرض الخلاصة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.OfferRows?.Count > 0)
+    {
+        <div class="boss-card">
+            <div class="boss-card-header"><i class="fas fa-building"></i> العروض حسب الشركة</div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table">
+                    <thead style="background:linear-gradient(90deg,#4527a0,#311b92);color:#fff;">
+                        <tr>
+                            <th>الشركة</th><th>إجمالي المبيعات (أصلي)</th><th>مبيعات العروض</th>
+                            <th>حصة المؤسسة</th><th>حصة الشركة</th><th>إجمالي المرتجع</th><th>عدد العروض</th><th>التفاصيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.OfferRows)
+                        {
+                            <tr>
+                                <td><strong>@r.CompName</strong></td>
+                                <td class="num-cell">@r.TotOriginal.ToString("N2")</td>
+                                <td class="num-cell price-cell">@r.TotOffer.ToString("N2")</td>
+                                <td class="num-cell">@r.MceShare.ToString("N2")</td>
+                                <td class="num-cell">@r.CompShare.ToString("N2")</td>
+                                <td class="num-cell" style="color:#c62828;">@r.TotReturn.ToString("N2")</td>
+                                <td>@r.OfferCount</td>
+                                <td>
+                                    <button class="btn-detail" onclick="loadOfferDetails('@r.CompName')"><i class="fas fa-list"></i> العروض</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="offerDetailsPanel" class="boss-card" style="display:none;">
+            <div class="boss-card-header">تفاصيل عروض شركة: <span id="compName"></span></div>
+            <div class="boss-card-body p-0" id="offerDetailsContent"></div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    function loadOfferDetails(compName) {
+        document.getElementById('compName').innerText = compName;
+        document.getElementById('offerDetailsPanel').style.display = 'block';
+        document.getElementById('offerDetailsContent').innerHTML = '<div style="padding:20px;text-align:center;">جاري التحميل...</div>';
+
+        const year = document.getElementById('FilterYear').value;
+
+        fetch('/AgrOffers/GetOfferDetails', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            },
+            body: JSON.stringify({ compName, year })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if(!data.success) { document.getElementById('offerDetailsContent').innerHTML = 'خطأ'; return; }
+            let html = '<table class="boss-table"><thead><tr><th>رقم العرض</th><th>وصف العرض</th><th>أصلي</th><th>العرض</th><th>مرتجع</th></tr></thead><tbody>';
+            data.rows.forEach(r => {
+                html += `<tr>
+                    <td>${r.offerNo}</td><td>${r.offerDesc}</td>
+                    <td class="num-cell">${r.totOriginal}</td><td class="num-cell price-cell">${r.totOffer}</td>
+                    <td class="num-cell" style="color:#c62828;">${r.totReturn}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('offerDetailsContent').innerHTML = html;
+        });
+    }
+</script>
+<style>
+    .boss-container{max-width:1400px;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
+    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
+    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;}
+    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;}
+    .boss-card-body{padding:20px;}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:20px;}
+    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:8px;}
+    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;}
+    .boss-table{width:100%;border-collapse:collapse;}
+    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;}
+    .p-0{padding:0!important;}
+    .num-cell{font-family:monospace;}
+    .price-cell{color:#2e7d32;font-weight:bold;}
+    .btn-detail{background:#ede7f6;border:none;color:#4527a0;padding:5px 10px;border-radius:5px;cursor:pointer;}
+</style>
+}

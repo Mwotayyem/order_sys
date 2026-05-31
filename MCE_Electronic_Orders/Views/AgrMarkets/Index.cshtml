@@ -1,0 +1,204 @@
+@model MCE_Electronic_Orders.Models.BossScreens.AgrMarketsViewModel
+@{
+    ViewData["Title"] = "تفاصيل أسواق الاتفاقية";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header" style="background:linear-gradient(135deg,#00695c,#004d40);">
+        <div class="boss-header-icon"><i class="fas fa-shopping-cart"></i></div>
+        <h1>تفاصيل أسواق الاتفاقية</h1>
+        <p class="boss-subtitle">استعراض أداء أسواق الاتفاقية والتفصيل في المواد لكل سوق</p>
+    </div>
+
+    <div class="boss-card">
+        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
+        <div class="boss-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>الاتفاقية <span class="req">*</span></label>
+                        <select asp-for="FilterAgrNo" asp-items="Model.Agreements" class="boss-select" required>
+                            <option value="">-- اختر الاتفاقية --</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>السنة <span class="req">*</span></label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" required />
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn" style="background:#00695c;color:#fff;"><i class="fas fa-search"></i> عرض الأسواق</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="boss-alert boss-alert-danger"><i class="fas fa-exclamation-circle"></i> @ViewBag.Error</div>
+    }
+
+    @if (Model.MarketRows?.Count > 0)
+    {
+        var totalQty = Model.MarketRows.Sum(r => r.TotQty);
+        var totalSales = Model.MarketRows.Sum(r => r.TotSales);
+        var totalDiscount = Model.MarketRows.Sum(r => r.TotDiscount);
+
+        <div class="boss-card">
+            <div class="boss-card-header"><i class="fas fa-store"></i> الأسواق</div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table">
+                    <thead style="background:linear-gradient(90deg,#00695c,#004d40);color:#fff;">
+                        <tr>
+                            <th>رقم السوق</th>
+                            <th>السوق</th>
+                            <th>إجمالي الكمية</th>
+                            <th>إجمالي المبيعات</th>
+                            <th>إجمالي الخصومات</th>
+                            <th>المواد</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.MarketRows)
+                        {
+                            <tr>
+                                <td class="num-cell">@row.MarketId</td>
+                                <td><strong>@row.MarketDesc</strong></td>
+                                <td class="num-cell">@row.TotQty.ToString("N2")</td>
+                                <td class="num-cell price-cell">@row.TotSales.ToString("N2")</td>
+                                <td class="num-cell disc-cell">@row.TotDiscount.ToString("N2")</td>
+                                <td>
+                                    <button type="button" class="btn-detail" onclick='loadMarketItems(@row.MarketId, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(row.MarketDesc)), this)'>
+                                        <i class="fas fa-eye"></i> استعراض المواد
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2"><strong>الإجمالي</strong></td>
+                            <td class="num-cell"><strong>@totalQty.ToString("N2")</strong></td>
+                            <td class="num-cell price-cell"><strong>@totalSales.ToString("N2")</strong></td>
+                            <td class="num-cell disc-cell"><strong>@totalDiscount.ToString("N2")</strong></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div id="itemsPanel" class="boss-card" style="display:none;">
+            <div class="boss-card-header">مواد سوق: <span id="marketName"></span></div>
+            <div class="boss-card-body p-0" id="itemsContent"></div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    function loadMarketItems(marketId, marketDesc, button) {
+        const panel = document.getElementById('itemsPanel');
+        const content = document.getElementById('itemsContent');
+
+        document.querySelectorAll('.btn-detail.is-loading, .btn-detail.is-active').forEach(btn => {
+            btn.classList.remove('is-loading', 'is-active');
+            btn.disabled = false;
+            if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
+        });
+        document.querySelectorAll('.market-selected').forEach(row => row.classList.remove('market-selected'));
+
+        if (button) {
+            button.dataset.originalHtml = button.dataset.originalHtml || button.innerHTML;
+            button.classList.add('is-loading', 'is-active');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
+            button.closest('tr')?.classList.add('market-selected');
+        }
+
+        document.getElementById('marketName').innerText = marketDesc;
+        document.getElementById('itemsPanel').style.display = 'block';
+        document.getElementById('itemsContent').innerHTML = '<div style="padding:20px;text-align:center;">جاري التحميل...</div>';
+
+        content.innerHTML = '<div class="loading-block"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        const agrNo = document.getElementById('FilterAgrNo').value;
+        const year = parseInt(document.getElementById('FilterYear').value, 10) || 0;
+
+        fetch('/AgrMarkets/GetMarketItems', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            },
+            body: JSON.stringify({ agrNo, year, marketId })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) {
+                document.getElementById('itemsContent').innerHTML = `<div class="boss-alert boss-alert-danger">${escapeHtml(data.message || 'حدث خطأ أثناء جلب المواد')}</div>`;
+                return;
+            }
+
+            let html = '<table class="boss-table"><thead><tr><th>رقم المادة</th><th>الاسم</th><th>الكمية</th><th>المبيعات</th><th>الخصومات</th></tr></thead><tbody>';
+            data.rows.forEach(r => {
+                html += `<tr><td>${escapeHtml(r.itemNo)}</td><td>${escapeHtml(r.itemDesc)}</td><td class="num-cell">${formatNumber(r.totQty)}</td><td class="num-cell price-cell">${formatNumber(r.totPrice)}</td><td class="num-cell disc-cell">${formatNumber(r.totDiscount)}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('itemsContent').innerHTML = html;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        })
+        .catch(err => {
+            document.getElementById('itemsContent').innerHTML = `<div class="boss-alert boss-alert-danger">${escapeHtml(err.message || err)}</div>`;
+        })
+        .finally(() => {
+            if (button) {
+                button.classList.remove('is-loading');
+                button.disabled = false;
+                if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml;
+            }
+        });
+    }
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(value) {
+        const div = document.createElement('div');
+        div.textContent = value == null ? '' : value;
+        return div.innerHTML;
+    }
+</script>
+<style>
+    .container{max-width:100%!important;width:100%!important;padding-left:15px!important;padding-right:15px!important;}
+    body{overflow-x:hidden;}
+    .boss-container{width:100%;max-width:100%;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
+    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
+    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;}
+    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;}
+    .boss-card-body{padding:20px;}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:20px;}
+    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:8px;}
+    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;}
+    .boss-table{width:100%;border-collapse:collapse;}
+    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;}
+    .boss-table tfoot tr{background:#e0f2f1;font-weight:bold;}
+    .p-0{padding:0!important;}
+    .num-cell{font-family:monospace;}
+    .price-cell{color:#2e7d32;font-weight:bold;}
+    .disc-cell{color:#c62828;font-weight:bold;}
+    .btn-detail{background:#e0f2f1;border:none;color:#00695c;padding:7px 14px;border-radius:7px;cursor:pointer;transition:all .18s ease;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+    .btn-detail:hover{background:#00695c;color:#fff;transform:translateY(-1px);}
+    .btn-detail:active,.btn-detail.is-active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.18);background:#004d40;color:#fff;}
+    .btn-detail.is-loading{opacity:.9;cursor:wait;}
+    .boss-table tbody tr.market-selected{background:#d1e7dd!important;box-shadow:inset 0 0 0 2px #0f5132;}
+    .loading-block{padding:28px;text-align:center;color:#00695c;font-weight:700;}
+    .loading-block i{margin-left:8px;}
+    .boss-alert{padding:12px 20px;border-radius:8px;background:#e8f4fd;color:#1a5276;margin:12px 0;}
+    .boss-alert-danger{background:#fde8e8;color:#c0392b;}
+</style>
+}

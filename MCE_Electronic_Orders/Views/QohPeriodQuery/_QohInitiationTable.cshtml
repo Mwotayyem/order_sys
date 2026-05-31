@@ -1,0 +1,44 @@
+@model List<MCE_Electronic_Orders.Models.BossScreens.QohInitiationRow>
+
+<div class="table-responsive">
+    <table class="boss-table details-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>رقم المادة</th>
+                <th>اسم المادة</th>
+                <th>الشركة</th>
+                <th>اسم الشركة</th>
+                <th>سعر الحصر</th>
+                <th>السعر الحالي</th>
+                <th>الكمية</th>
+                <th>فرق السعر</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ var i = 1; }
+            @foreach (var row in Model)
+            {
+                <tr>
+                    <td class="row-num">@i</td>
+                    <td class="item-code">@row.QohItemNo</td>
+                    <td>@row.ItemName</td>
+                    <td class="num-cell">@row.QohCompany</td>
+                    <td>@row.CompName</td>
+                    <td class="num-cell">@row.QohItemPrice.ToString("N3")</td>
+                    <td class="num-cell">@row.ItemCurrPrice.ToString("N3")</td>
+                    <td class="num-cell qty-cell">@row.QohItemQty.ToString("N0")</td>
+                    <td class="num-cell diff-cell">@row.PriceDiff.ToString("N3")</td>
+                </tr>
+                i++;
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="7"><strong>الإجمالي</strong></td>
+                <td class="num-cell qty-cell"><strong>@Model.Sum(r => r.QohItemQty).ToString("N0")</strong></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

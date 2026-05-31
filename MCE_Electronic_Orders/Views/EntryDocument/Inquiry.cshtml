@@ -1,0 +1,450 @@
+@{
+    ViewData["Title"] = "استعلام مستند ادخال";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var canViewBillImage = User.IsInRole("view_entry_document_bill_image") || User.IsInRole("admin");
+}
+
+<style>
+    body { background: #f4f6f8; }
+    .entry-inquiry-page { direction: rtl; }
+    .page-header {
+        background: linear-gradient(135deg, #183b63 0%, #2f6f8f 100%);
+        color: white;
+        padding: 20px 28px;
+        border-radius: 8px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 6px 18px rgba(24, 59, 99, 0.18);
+    }
+    .page-header h2 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+    .badge-count {
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+    }
+    .filter-bar, .table-surface {
+        background: white;
+        border: 1px solid #dfe5ea;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(22, 34, 51, 0.06);
+    }
+    .filter-bar { padding: 14px; margin-bottom: 16px; }
+    .table-surface { overflow: hidden; }
+    .table thead { background: #183b63; color: white; }
+    .table thead th {
+        border: 0;
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+        font-size: 0.82rem;
+        padding: 12px 10px;
+    }
+    .table tbody td {
+        text-align: center;
+        vertical-align: middle;
+        font-size: 0.86rem;
+        padding: 9px 10px;
+        white-space: nowrap;
+    }
+    .table tbody tr:hover { background: #f2f8fb; }
+    .btn-action {
+        border: 0;
+        border-radius: 6px;
+        color: white;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        margin: 2px;
+    }
+    .btn-details { background: #1f6feb; }
+    .btn-image { background: #198754; }
+    .btn-muted-state {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 88px;
+        color: #6c757d;
+        font-size: 0.78rem;
+    }
+    .status-pill {
+        display: inline-block;
+        min-width: 82px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .status-0 { background: #fde8e8; color: #b42318; }
+    .status-1 { background: #fff4d6; color: #9a5b00; }
+    .status-3 { background: #dff6e7; color: #10743a; }
+    .status-other { background: #e9ecef; color: #495057; }
+    .note-cell {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .modal-header { background: #183b63; color: white; }
+    .modal-title { font-weight: 700; }
+    #billImagePreview {
+        max-width: 100%;
+        max-height: 78vh;
+        object-fit: contain;
+        background: #f8f9fa;
+        border: 1px solid #dfe5ea;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="container-fluid py-4 entry-inquiry-page" dir="rtl">
+    <div class="page-header">
+        <h2><i class="fas fa-file-invoice me-2"></i>استعلام مستند ادخال</h2>
+        <span class="badge-count" id="docCount">أدخل رقم الفاتورة</span>
+    </div>
+
+    <form class="filter-bar" id="filterForm">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label fw-bold">رقم الفاتورة</label>
+                <input type="number" class="form-control text-start" id="billNumFilter" min="1" dir="ltr">
+            </div>
+            <div class="col-lg-3 col-md-6 d-flex gap-2">
+                <button type="submit" class="btn btn-primary fw-bold">
+                    <i class="fas fa-search me-1"></i>استعلام
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-surface">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="docTable">
+                <thead>
+                    <tr>
+                        <th>رقم المستند</th>
+                        <th>رقم الاتفاقية</th>
+                        <th>رقم الفاتورة</th>
+                        <th>الشركة</th>
+                        <th>رقم الشركة</th>
+                        <th>المستودع</th>
+                        <th>تاريخ المستند</th>
+                        <th>فترة الصرف</th>
+                        <th>تاريخ الحفظ</th>
+                        <th>الحالة</th>
+                        <th>مدخل المستند</th>
+                        <th>المعتمد</th>
+                        <th>عدد المواد</th>
+                        <th>إجمالي الكمية</th>
+                        <th>إجمالي القيمة</th>
+                        <th>الملاحظة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="17">أدخل رقم الفاتورة ثم اضغط استعلام</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-hidden="true" dir="rtl">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-list me-2"></i>مواد المستند رقم: <span id="detailsDocNum"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeDetailsModal()"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>رقم المادة</th>
+                                <th>اسم المادة</th>
+                                <th>بلد المنشأ</th>
+                                <th>الكمية</th>
+                                <th>السعر</th>
+                                <th>الإجمالي</th>
+                                <th>رقم الاتفاقية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <strong id="itemsTotals">الإجمالي: 0</strong>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeDetailsModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true" dir="rtl">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-image me-2"></i>صورة فاتورة الشركة رقم: <span id="imageBillNum"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeImageModal()"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="imageLoading" class="py-4">جاري تحميل الصورة...</div>
+                <div id="imageError" class="alert alert-warning d-none">لا يمكن عرض صورة الفاتورة.</div>
+                <img id="billImagePreview" class="d-none" alt="صورة فاتورة الشركة">
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const canViewBillImage = @Html.Raw(Json.Serialize(canViewBillImage));
+
+        $(document).ready(function () {
+            $('#filterForm').on('submit', function (event) {
+                event.preventDefault();
+                loadDocuments();
+            });
+        });
+
+        function loadDocuments() {
+            const tbody = $('#docTable tbody');
+            const billNum = $('#billNumFilter').val();
+
+            if (!billNum) {
+                tbody.html('<tr><td colspan="17" class="text-danger">الرجاء إدخال رقم الفاتورة</td></tr>');
+                $('#docCount').text('أدخل رقم الفاتورة');
+                return;
+            }
+
+            tbody.html('<tr><td colspan="17">جاري التحميل...</td></tr>');
+            $('#docCount').text('جاري التحميل...');
+
+            $.ajax({
+                url: '/EntryDocument/GetEntryDocumentInquiryAPI',
+                type: 'GET',
+                data: {
+                    billNum: billNum
+                },
+                success: function (res) {
+                    tbody.empty();
+                    if (!res.success) {
+                        tbody.html(`<tr><td colspan="17" class="text-danger">${safe(res.message)}</td></tr>`);
+                        $('#docCount').text('خطأ');
+                        return;
+                    }
+
+                    if (!res.data || res.data.length === 0) {
+                        tbody.html('<tr><td colspan="17">لا توجد بيانات للعرض</td></tr>');
+                        $('#docCount').text('0 مستند');
+                        return;
+                    }
+
+                    $('#docCount').text(res.data.length + ' مستند');
+                    res.data.forEach(function (doc) {
+                        tbody.append(renderDocumentRow(doc));
+                    });
+                },
+                error: function () {
+                    tbody.html('<tr><td colspan="17" class="text-danger">خطأ في الاتصال بالخادم</td></tr>');
+                    $('#docCount').text('خطأ');
+                }
+            });
+        }
+
+        function renderDocumentRow(doc) {
+            const storeText = [doc.storeNum, doc.storeDesc].filter(Boolean).join(' - ');
+            const imageButton = getImageButton(doc);
+            return `
+                <tr>
+                    <td>${safe(doc.docNum)}</td>
+                    <td>${safe(doc.gurNum)}</td>
+                    <td>${safe(doc.billNum)}</td>
+                    <td>${safe(doc.compName)}</td>
+                    <td>${safe(doc.supplierNum)}</td>
+                    <td>${safe(storeText)}</td>
+                    <td>${safe(doc.docDate)}</td>
+                    <td>${safe(doc.ser)}</td>
+                    <td>${safe(doc.sarfDate)}</td>
+                    <td>${statusBadge(doc.flag, doc.flagDesc)}</td>
+                    <td>${safe(doc.userName)}</td>
+                    <td>${safe(doc.recUser || '---')}</td>
+                    <td>${formatNumber(doc.itemCount, 0)}</td>
+                    <td>${formatNumber(doc.totalQty, 3)}</td>
+                    <td>${formatNumber(doc.totalValue, 3)}</td>
+                    <td class="note-cell" title="${safe(doc.note)}">${safe(doc.note || '---')}</td>
+                    <td>
+                        <button class="btn-action btn-details" onclick="showDetails(${Number(doc.docNum) || 0})">
+                            <i class="fas fa-eye me-1"></i>التفاصيل
+                        </button>
+                        ${imageButton}
+                    </td>
+                </tr>`;
+        }
+
+        function getImageButton(doc) {
+            if (!doc.hasBillImage) {
+                return '<span class="btn-muted-state">لا توجد صورة</span>';
+            }
+
+            if (!canViewBillImage) {
+                return '<span class="btn-muted-state">صورة مرفقة</span>';
+            }
+
+            return `<button class="btn-action btn-image" onclick="showBillImage(${Number(doc.docNum) || 0}, '${safeAttr(doc.billNum)}')">
+                        <i class="fas fa-image me-1"></i>صورة الفاتورة
+                    </button>`;
+        }
+
+        function showDetails(docNum) {
+            $('#detailsDocNum').text(docNum);
+            $('#itemsTotals').text('الإجمالي: 0');
+            $('#itemsTable tbody').html('<tr><td colspan="7">جاري التحميل...</td></tr>');
+            showModalById('detailsModal');
+
+            $.ajax({
+                url: '/EntryDocument/GetEntryDocumentInquiryItems',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function (res) {
+                    const tbody = $('#itemsTable tbody');
+                    tbody.empty();
+                    if (!res.success) {
+                        tbody.html(`<tr><td colspan="7" class="text-danger">${safe(res.message)}</td></tr>`);
+                        return;
+                    }
+
+                    if (!res.data || res.data.length === 0) {
+                        tbody.html('<tr><td colspan="7">لا توجد مواد لهذا المستند</td></tr>');
+                        return;
+                    }
+
+                    let totalQty = 0;
+                    let totalValue = 0;
+                    res.data.forEach(function (item) {
+                        totalQty += Number(item.qunt) || 0;
+                        totalValue += Number(item.totalValue) || 0;
+                        tbody.append(`
+                            <tr>
+                                <td>${safe(item.itemNum)}</td>
+                                <td>${safe(item.itemName)}</td>
+                                <td>${safe(item.cuntNum)}</td>
+                                <td>${formatNumber(item.qunt, 3)}</td>
+                                <td>${formatNumber(item.price, 3)}</td>
+                                <td>${formatNumber(item.totalValue, 3)}</td>
+                                <td>${safe(item.grNum)}</td>
+                            </tr>`);
+                    });
+                    $('#itemsTotals').text(`إجمالي الكمية: ${formatNumber(totalQty, 3)} | إجمالي القيمة: ${formatNumber(totalValue, 3)}`);
+                },
+                error: function () {
+                    $('#itemsTable tbody').html('<tr><td colspan="7" class="text-danger">خطأ في الاتصال بالخادم</td></tr>');
+                }
+            });
+        }
+
+        function showBillImage(docNum, billNum) {
+            $('#imageBillNum').text(billNum || docNum);
+            $('#imageLoading').removeClass('d-none');
+            $('#imageError').addClass('d-none');
+            $('#billImagePreview').addClass('d-none').removeAttr('src');
+
+            showModalById('imageModal');
+
+            const imageUrl = '/EntryDocument/GetBillImage?docNum=' + encodeURIComponent(docNum) + '&v=' + Date.now();
+            $('#billImagePreview')
+                .off('load error')
+                .on('load', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#billImagePreview').removeClass('d-none');
+                })
+                .on('error', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#imageError').removeClass('d-none');
+                })
+                .attr('src', imageUrl);
+        }
+
+        function closeDetailsModal() {
+            hideModalById('detailsModal');
+        }
+
+        function closeImageModal() {
+            hideModalById('imageModal');
+        }
+
+        function showModalById(id) {
+            const element = document.getElementById(id);
+            if (window.bootstrap && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getOrCreateInstance
+                    ? bootstrap.Modal.getOrCreateInstance(element)
+                    : new bootstrap.Modal(element);
+                modal.show();
+                return;
+            }
+
+            if (window.$ && typeof $('#' + id).modal === 'function') {
+                $('#' + id).modal('show');
+            }
+        }
+
+        function hideModalById(id) {
+            const element = document.getElementById(id);
+            if (window.bootstrap && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getInstance
+                    ? bootstrap.Modal.getInstance(element)
+                    : new bootstrap.Modal(element);
+                if (modal) {
+                    modal.hide();
+                    return;
+                }
+            }
+
+            if (window.$ && typeof $('#' + id).modal === 'function') {
+                $('#' + id).modal('hide');
+                return;
+            }
+
+            $('#' + id).removeClass('show').hide();
+            $('.modal-backdrop').remove();
+            $('body').removeClass('modal-open').css('padding-right', '');
+        }
+
+        function statusBadge(flag, text) {
+            const className = flag === '0' ? 'status-0' : flag === '1' ? 'status-1' : flag === '3' ? 'status-3' : 'status-other';
+            return `<span class="status-pill ${className}">${safe(text || flag || '---')}</span>`;
+        }
+
+        function formatNumber(value, decimals) {
+            const num = Number(value);
+            if (!Number.isFinite(num)) return '0';
+            return num.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function safe(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeAttr(value) {
+            return safe(value).replace(/`/g, '&#96;');
+        }
+    </script>
+}

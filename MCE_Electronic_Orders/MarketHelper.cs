@@ -20,7 +20,7 @@ namespace MCE_Electronic_Orders
         }
 
         public async Task<List<SelectListItem>> GetMarketsAsync()
-        { 
+        {
             var markets = new List<SelectListItem>();
 
             try
@@ -29,7 +29,7 @@ namespace MCE_Electronic_Orders
                 {
                     await connection.OpenAsync();
 
-                    using (var command = new OracleCommand("GET_ALL_MARKETS", connection))
+                    using (var command = new OracleCommand("commdiv.GET_ALL_MARKETS", connection))
                     {
                         command.CommandType = CommandType.StoredProcedure;
                         command.Parameters.Add("p_cursor", OracleDbType.RefCursor, ParameterDirection.Output);
@@ -41,7 +41,7 @@ namespace MCE_Electronic_Orders
                                 markets.Add(new SelectListItem
                                 {
                                     Value = reader.GetInt32(0).ToString(),
-                                    Text = $"{reader.GetString(1)} ({reader.GetInt32(0)})"
+                                    Text = $"{reader.GetInt32(0)} - {reader.GetString(1)}"
                                 });
                             }
                         }

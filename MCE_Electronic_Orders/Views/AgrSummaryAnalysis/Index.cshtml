@@ -1,0 +1,552 @@
+﻿@model MCE_Electronic_Orders.Models.BossScreens.AgrSummaryAnalysisViewModel
+@{
+    ViewData["Title"] = "ملخص تحليل الاتفاقيات";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="boss-container" dir="rtl">
+
+    <!-- ═══ HEADER ═══════════════════════════════════════════════════════════ -->
+    <div class="boss-header">
+        <div class="boss-header-icon"><i class="fas fa-chart-bar"></i></div>
+        <h1>ملخص تحليل الاتفاقيات</h1>
+        <p class="boss-subtitle">عرض وتحليل شامل لأداء الاتفاقيات مع الشركات</p>
+    </div>
+
+    <!-- ═══ FILTER FORM ══════════════════════════════════════════════════════ -->
+    <div class="boss-card">
+        <div class="boss-card-header">
+            <i class="fas fa-filter"></i> فلاتر البحث
+        </div>
+        <div class="boss-card-body">
+            <form method="post" id="mainForm">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+
+                    <div class="filter-item">
+                        <label>السنة</label>
+                        <select asp-for="FilterYear" asp-items="Model.Years" class="boss-select">
+                            <option value="">-- الكل --</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>الشركة</label>
+                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select">
+                            <option value="">-- الكل --</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>عرض</label>
+                        <select asp-for="ShowHide" class="boss-select">
+                            <option value="0">الكل</option>
+                            <option value="1">النشطة فقط</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>ينتهي خلال (أيام)</label>
+                        <input asp-for="EndsIn" type="number" class="boss-input" placeholder="مثال: 30" min="0" />
+                    </div>
+
+
+
+                    <div class="filter-item">
+                        <label>ترتيب حسب</label>
+                        <select asp-for="SortBy" class="boss-select">
+                            <option value="ITEMS_CNT">عدد المواد</option>
+                            <option value="AGRMNT_START_DATE">تاريخ البداية</option>
+                            <option value="AGRMNT_END_DATE">تاريخ النهاية</option>
+                            <option value="VALID_TO_DATE">صالح لغاية</option>
+                            <option value="EXPIERS_IN">تنتهي خلال</option>
+                            <option value="AGRMNT_TARGET">الهدف</option>
+                            <option value="GRAND_QTY">إجمالي الكميات</option>
+                            <option value="GRAND_PRICE">إجمالي المبيعات</option>
+                            <option value="GRAND_DISCOUNT">إجمالي الخصومات</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>الاتجاه</label>
+                        <select asp-for="AscDesc" class="boss-select">
+                            <option value="DESC">تنازلي</option>
+                            <option value="ASC">تصاعدي</option>
+                        </select>
+                    </div>
+
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn boss-btn-primary">
+                        <i class="fas fa-search"></i> بحث وتحليل
+                    </button>
+                    <button type="button" class="boss-btn boss-btn-secondary" onclick="window.location.href='/AgrSummaryAnalysis'">
+                        <i class="fas fa-redo"></i> إعادة تعيين
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="boss-alert boss-alert-danger">
+            <i class="fas fa-exclamation-circle"></i> @ViewBag.Error
+        </div>
+    }
+
+    @if (Model.AgreementRows?.Count > 0)
+    {
+        <!-- ═══ STATS BAR ═════════════════════════════════════════════════════ -->
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="stat-value">@Model.AgreementRows.Count</div>
+                <div class="stat-label">عدد الاتفاقيات</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">@Model.AgreementRows.Sum(r => r.GrandPrice).ToString("N0")</div>
+                <div class="stat-label">إجمالي المبيعات</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">@Model.AgreementRows.Sum(r => r.GrandDiscount).ToString("N0")</div>
+                <div class="stat-label">إجمالي الخصومات</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">@Model.AgreementRows.Count(r => r.ExpiersIn.HasValue && r.ExpiersIn <= 30)</div>
+                <div class="stat-label">تنتهي خلال 30 يوم</div>
+            </div>
+        </div>
+
+        <!-- ═══ AGREEMENTS TABLE ══════════════════════════════════════════════ -->
+        <div class="boss-card mt-3">
+            <div class="boss-card-header" style="justify-content: space-between; display: flex;">
+                <div>
+                    <i class="fas fa-table"></i> قائمة الاتفاقيات
+                    <span class="badge-count" id="agrCountBadge">@Model.AgreementRows.Count</span>
+                </div>
+                <div>
+                    <input type="text" id="agrSearchInput" class="boss-input" placeholder="بحث سريع في الاتفاقيات..." onkeyup="filterAgrTable()" style="max-width: 300px; padding: 4px 8px; font-size: 0.9rem;">
+                </div>
+            </div>
+            <div class="boss-card-body p-0">
+                <div class="table-responsive">
+                    <table class="boss-table" id="agreementsTable">
+                        <thead>
+                            <tr>
+                                <th>رقم الاتفاقية</th>
+                                <th>تاريخ البداية</th>
+                                <th>تاريخ الانتهاء</th>
+                                <th>ينتهي بعد</th>
+                                <th>الكمية</th>
+                                <th>المبيعات</th>
+                                <th>الخصومات</th>
+                                <th>عمر الاتفاقية</th>
+                                <th>نسبة الهدف</th>
+                                <th>وضع الهدف</th>
+                                <th>إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.AgreementRows)
+                            {
+                                var expClass = row.ExpiersIn.HasValue
+                                    ? (row.ExpiersIn <= 7 ? "row-danger"
+                                       : row.ExpiersIn <= 30 ? "row-warning" : "")
+                                    : "row-expired";
+
+                                <tr class="agr-row @expClass" data-agr="@row.AgrNo" onclick="highlightRow(this)">
+                                    <td class="agr-no-cell">
+                                        <strong class="agr-link" onclick="loadAgreementDetail('@row.AgrNo')" title="عرض تفاصيل وتحليل الاتفاقية">@row.AgrNo</strong>
+                                    </td>
+                                    <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
+                                    <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
+                                    <td>
+                                        @if (row.ExpiersIn.HasValue)
+                                        {
+                                            <span class="expiry-badge @(row.ExpiersIn <= 7 ? "badge-red" : row.ExpiersIn <= 30 ? "badge-orange" : "badge-green")">
+                                                @row.ExpiersIn يوم
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="expiry-badge badge-gray">منتهية</span>
+                                        }
+                                    </td>
+                                    <td class="num-cell">@row.GrandQty.ToString("N0")</td>
+                                    <td class="num-cell price-cell">@row.GrandPrice.ToString("N2")</td>
+                                    <td class="num-cell disc-cell">@row.GrandDiscount.ToString("N2")</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(row.AgrAge))
+                                        {
+                                            <div class="age-bar-wrap">
+                                                <span>@row.AgrAge</span>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>@row.AgrTarget</td>
+                                    <td>@row.TargetStatus</td>
+                                    <td>
+                                        <button class="btn-detail" onclick="loadAgreementDetail('@row.AgrNo')">
+                                            <i class="fas fa-eye"></i> تفاصيل
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.InvestRows?.Count > 0)
+    {
+        <!-- ═══ INVEST SUMMARY ════════════════════════════════════════════════ -->
+        <div class="boss-card mt-3">
+            <div class="boss-card-header">
+                <i class="fas fa-coins"></i> ملخص الاستثمار حسب المجموعة
+            </div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table invest-summary-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 34%;">المجموعة</th>
+                            <th style="width: 22%;">إجمالي الكمية</th>
+                            <th style="width: 22%;">إجمالي المبيعات</th>
+                            <th style="width: 22%;">إجمالي الخصومات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.InvestRows)
+                        {
+                            <tr>
+                                <td><strong>@r.GroupDesc</strong></td>
+                                <td class="num-cell">@r.GrandQty.ToString("N0")</td>
+                                <td class="num-cell price-cell">@r.GrandPrice.ToString("N2")</td>
+                                <td class="num-cell disc-cell">@r.GrandDiscount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <!-- ═══ DETAIL PANEL (AJAX) ═══════════════════════════════════════════════ -->
+    <div id="detailPanel" class="boss-card mt-3" style="display:none;">
+        <div class="boss-card-header">
+            <i class="fas fa-info-circle"></i> تفاصيل الاتفاقية
+            <button class="close-panel" onclick="closeDetail()"><i class="fas fa-times"></i> إغلاق</button>
+        </div>
+        <div id="detailContent" class="boss-card-body">
+            <div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> جارٍ التحميل...</div>
+        </div>
+    </div>
+
+</div><!-- end boss-container -->
+
+@section Scripts {
+<script>
+// ─── تحميل تفاصيل اتفاقية ───────────────────────────────────────────────────
+function loadAgreementDetail(agrNo) {
+    const panel = document.getElementById('detailPanel');
+    const content = document.getElementById('detailContent');
+    panel.style.display = 'block';
+    content.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> جارٍ التحميل...</div>';
+    panel.scrollIntoView({ behavior: 'smooth' });
+
+    fetch('/AgrSummaryAnalysis/GetAgreementDetail', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+        },
+        body: new URLSearchParams({ agrNo: agrNo })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) {
+            content.innerHTML = `<div class="boss-alert boss-alert-danger"><i class="fas fa-exclamation"></i> ${data.message}</div>`;
+            return;
+        }
+        renderDetail(data.detail, data.summary, agrNo);
+    })
+    .catch(err => {
+        content.innerHTML = `<div class="boss-alert boss-alert-danger">خطأ: ${err}</div>`;
+    });
+}
+
+function closeDetail() {
+    document.getElementById('detailPanel').style.display = 'none';
+}
+
+// ─── رسم التفاصيل ────────────────────────────────────────────────────────────
+function renderDetail(det, summary, agrNo) {
+    let html = '';
+
+    // معلومات الاتفاقية
+    if (det) {
+        html += `
+        <div class="detail-info-grid">
+            <div class="detail-info-item"><span class="di-label">الشركة</span><span class="di-value text-primary">${det.compName || '-'}</span></div>
+            <div class="detail-info-item"><span class="di-label">رقم الاتفاقية</span><span class="di-value text-primary">${det.agrNo}</span></div>
+            <div class="detail-info-item"><span class="di-label">البداية (حسب الاتفاقية)</span><span class="di-value">${fmtDate(det.startDate)}</span></div>
+            <div class="detail-info-item"><span class="di-label">النهاية (حسب الاتفاقية)</span><span class="di-value">${fmtDate(det.endDate)}</span></div>
+            
+            <div class="detail-info-item"><span class="di-label">أول حركة (Min Date)</span><span class="di-value text-info">${fmtDate(det.minDateFrom)}</span></div>
+            <div class="detail-info-item"><span class="di-label">آخر حركة (Max Date)</span><span class="di-value text-info">${fmtDate(det.maxDateTo)}</span></div>
+
+            <div class="detail-info-item"><span class="di-label">إجمالي مواد الاتفاقية</span><span class="di-value text-danger">${det.agrItems}</span></div>
+            <div class="detail-info-item"><span class="di-label">مبيعات الاتفاقية الكلية</span><span class="di-value price-cell">${fmtNum(det.totAgrSales)}</span></div>
+            
+            <div class="detail-info-item"><span class="di-label">مبيعات MCE (طيلة الاتفاقية)</span><span class="di-value">${fmtNum(det.mceTotSales)}</span></div>
+            <div class="detail-info-item"><span class="di-label">مبيعات MCE (فترة التحليل)</span><span class="di-value">${fmtNum(det.mceTotSales1)}</span></div>
+            
+            <div class="detail-info-item"><span class="di-label">% من مبيعات MCE (1)</span><span class="di-value text-success fw-bold">${det.agrMcePercent || '-'}</span></div>
+            <div class="detail-info-item"><span class="di-label">% من مبيعات MCE (2)</span><span class="di-value text-success fw-bold">${det.agrMcePercent1 || '-'}</span></div>
+        </div>`;
+    }
+
+    // جدول TIER
+    if (summary && summary.length > 0) {
+        let sumItems = 0;
+        let sumSales = 0;
+        
+        html += `<h4 class="tier-title mt-4"><i class="fas fa-layer-group"></i> تحليل الفئات (Tier)</h4>
+        <table class="boss-table mt-2" dir="rtl" style="table-layout: fixed; width: 100%;">
+            <thead>
+                <tr>
+                    <th style="width: 15%; text-align: center;">المجموعة</th>
+                    <th style="width: 15%; text-align: center;">عدد المواد</th>
+                    <th style="width: 15%; text-align: center;">نسبة المواد</th>
+                    <th style="width: 25%; text-align: center;">مجموع المبيعات</th>
+                    <th style="width: 15%; text-align: center;">نسبة المبيعات</th>
+                    <th style="width: 15%; text-align: center;">تفاصيل</th>
+                </tr>
+            </thead>
+            <tbody>`;
+        for (const t of summary) {
+            sumItems += t.itemsCount || 0;
+            sumSales += t.totSales || 0;
+            html += `<tr>
+                <td style="text-align: center;"><strong class="agr-link fs-5" onclick="loadTierItems('${agrNo}', ${t.finalTier})" title="عرض مواد هذه المجموعة">${t.finalTier}</strong></td>
+                <td class="num-cell" style="text-align: center; font-weight: bold;">${t.itemsCount}</td>
+                <td style="text-align: center; color: #1a7a4a; font-weight: bold;">${t.itemsPercent}</td>
+                <td class="num-cell price-cell" style="text-align: center;">${fmtNum(t.totSales)}</td>
+                <td style="text-align: center; color: #1a7a4a; font-weight: bold;">${t.salesPercent}</td>
+                <td style="text-align: center;"><button type="button" class="btn-detail no-loader" onclick="loadTierItems('${agrNo}', ${t.finalTier})">
+                    <i class="fas fa-list"></i> إستعلام
+                </button></td>
+            </tr>`;
+        }
+        
+        html += `<tr style="background-color: #e8f8f0; border-top: 2px solid #2a5298;">
+            <td style="text-align: center; font-weight: bold; color: #c0392b;">المجموع</td>
+            <td class="num-cell" style="text-align: center; font-weight: bold;">${sumItems}</td>
+            <td style="text-align: center; font-weight: bold; color: #1a7a4a;">100 %</td>
+            <td class="num-cell price-cell" style="text-align: center; font-weight: bold;">${fmtNum(sumSales)}</td>
+            <td style="text-align: center; font-weight: bold; color: #1a7a4a;">100 %</td>
+            <td></td>
+        </tr>`;
+
+        html += '</tbody></table>';
+    } else {
+        html += '<div class="boss-alert">لا توجد بيانات تحليل لهذه الاتفاقية.</div>';
+    }
+
+    html += '<div id="tierItemsSection"></div>';
+    document.getElementById('detailContent').innerHTML = html;
+}
+
+// ─── تفاصيل TIER ──────────────────────────────────────────────────────────────
+function loadTierItems(agrNo, tier) {
+    const sec = document.getElementById('tierItemsSection');
+    sec.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> جارٍ التحميل...</div>';
+    sec.scrollIntoView({ behavior: 'smooth' });
+
+    fetch('/AgrSummaryAnalysis/GetTierData', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+        },
+        body: new URLSearchParams({ agrNo: agrNo, finalTier: tier })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success || !data.rows?.length) {
+            sec.innerHTML = '<div class="boss-alert">لا توجد بيانات.</div>';
+            return;
+        }
+        let html = `<h4 class="tier-title mt-4"><i class="fas fa-boxes"></i> مواد الفئة ${tier}</h4>
+        <table class="boss-table mt-2" dir="rtl" style="table-layout: fixed; width: 100%;">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">المجموعة</th>
+                    <th style="width: 10%;">رقم المادة</th>
+                    <th style="width: 25%;">المادة</th>
+                    <th style="width: 10%;">تاريخ أول بيع</th>
+                    <th style="width: 10%;">تاريخ آخر بيع</th>
+                    <th style="width: 8%;">عدد الأيام</th>
+                    <th style="width: 8%;">الكمية</th>
+                    <th style="width: 8%;">الكمية باليوم</th>
+                    <th style="width: 8%;">قيمة المبيعات</th>
+                    <th style="width: 8%;">المبيعات باليوم</th>
+                </tr>
+            </thead>
+            <tbody>`;
+        data.rows.forEach((r, i) => {
+            html += `<tr>
+                <td class="num-cell" style="text-align: center;">${r.finalTier}</td>
+                <td class="num-cell" style="text-align: center;">${r.itemNo}</td>
+                <td style="text-align: right; white-space: normal; word-wrap: break-word;">${r.itemDesc || '-'}</td>
+                <td class="num-cell" style="text-align: center;">${fmtDate(r.dateFrom)}</td>
+                <td class="num-cell" style="text-align: center;">${fmtDate(r.dateTo)}</td>
+                <td class="num-cell" style="text-align: center; background-color:#e8f4fd;">${r.daysCount}</td>
+                <td class="num-cell" style="text-align: center; font-weight:bold;">${fmtNum(r.totQty)}</td>
+                <td class="num-cell" style="text-align: center; font-weight:bold; color:#1a5276;">${fmtNum(r.qtyDay)}</td>
+                <td class="num-cell price-cell" style="text-align: center;">${fmtNum(r.totPrice)}</td>
+                <td class="num-cell" style="text-align: center; font-weight:bold; color:#1a7a4a; background-color:#e8f8f0;">${fmtNum(r.jdDay)}</td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        sec.innerHTML = html;
+    })
+    .catch(err => { sec.innerHTML = `<div class="boss-alert boss-alert-danger">خطأ: ${err}</div>`; });
+}
+
+// ─── Utility ───────────────────────────────────────────────────────────────────
+function fmtNum(v) { 
+    if (v == null || v === '') return '0';
+    // Use en-US to ensure standard English digits
+    return parseFloat(v).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2}); 
+}
+function fmtDate(d) { 
+    if (!d) return '-'; 
+    const dt = new Date(d); 
+    // Use en-GB to get standard English digits in DD/MM/YYYY format
+    return isNaN(dt) ? d : dt.toLocaleDateString('en-GB'); 
+}
+
+function filterAgrTable() {
+    const input = document.getElementById("agrSearchInput");
+    if (!input) return;
+    const filter = input.value.trim().toLowerCase();
+    const rows = document.querySelectorAll("#agreementsTable tbody .agr-row");
+    let count = 0;
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        if (text.includes(filter)) {
+            row.style.display = "";
+            count++;
+        } else {
+            row.style.display = "none";
+        }
+    });
+    
+    const badge = document.getElementById("agrCountBadge");
+    if (badge) badge.textContent = count;
+}
+
+function highlightRow(row) {
+    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+    row.classList.add('active-row');
+}
+</script>
+
+<style>
+/* ─── Boss Container & Full Screen Override ────────────────────────────── */
+.container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+}
+body { overflow-x: hidden; }
+.boss-container { width: 100%; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+.boss-header { background: linear-gradient(135deg,#1e3c72,#2a5298); color:#fff; border-radius:16px; padding:30px 40px; text-align:center; margin-bottom:24px; box-shadow:0 8px 32px rgba(30,60,114,.3); }
+.boss-header-icon { font-size:3rem; margin-bottom:12px; opacity:.9; }
+.boss-header h1 { font-size:2rem; font-weight:700; margin:0 0 8px; }
+.boss-subtitle { opacity:.85; font-size:1rem; margin:0; }
+
+/* ─── Card ───────────────────────────────────────────────────────────────── */
+.boss-card { background:#fff; border-radius:12px; box-shadow:0 2px 16px rgba(0,0,0,.08); margin-bottom:20px; overflow:hidden; }
+.boss-card-header { background:linear-gradient(90deg,#f8f9fa,#fff); border-bottom:2px solid #e9ecef; padding:14px 20px; font-weight:600; font-size:1.05rem; color:#2c3e50; display:flex; align-items:center; gap:8px; }
+.boss-card-header i { color:#2a5298; }
+.boss-card-body { padding:20px; }
+.badge-count { margin-right:auto; background:#2a5298; color:#fff; padding:2px 10px; border-radius:12px; font-size:.85rem; }
+
+/* ─── Filter Grid ────────────────────────────────────────────────────────── */
+.filter-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; margin-bottom:20px; }
+.filter-item label { display:block; font-size:.85rem; font-weight:600; color:#555; margin-bottom:6px; }
+.boss-select, .boss-input { width:100%; padding:8px 12px; border:1.5px solid #dee2e6; border-radius:8px; font-size:.95rem; transition:border-color .2s; }
+.boss-select:focus, .boss-input:focus { border-color:#2a5298; outline:none; box-shadow:0 0 0 3px rgba(42,82,152,.1); }
+.filter-actions { display:flex; gap:12px; }
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+.boss-btn { padding:10px 24px; border:none; border-radius:8px; font-size:.95rem; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:all .2s; }
+.boss-btn-primary { background:#2a5298; color:#fff; }
+.boss-btn-primary:hover { background:#1e3c72; transform:translateY(-1px); box-shadow:0 4px 12px rgba(42,82,152,.3); }
+.boss-btn-secondary { background:#6c757d; color:#fff; }
+.boss-btn-secondary:hover { background:#5a6268; }
+
+/* ─── Stats Bar ──────────────────────────────────────────────────────────── */
+.stats-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:4px; }
+.stat-box { background:#fff; border-radius:12px; padding:20px; text-align:center; box-shadow:0 2px 12px rgba(0,0,0,.08); border-top:4px solid #2a5298; }
+.stat-value { font-size:1.8rem; font-weight:700; color:#2a5298; }
+.stat-label { font-size:.85rem; color:#666; margin-top:4px; }
+
+/* ─── Table ──────────────────────────────────────────────────────────────── */
+.boss-table { width:100%; border-collapse:collapse; font-size:.9rem; }
+.boss-table thead tr { background:linear-gradient(90deg,#1e3c72,#2a5298); color:#fff; }
+.boss-table th { padding:12px 14px; text-align:right; font-weight:600; white-space:nowrap; }
+.boss-table td { padding:10px 14px; border-bottom:1px solid #f0f0f0; }
+.boss-table tbody tr:hover { background:#f5f8ff; }
+.boss-table tbody tr.row-danger { background:#fff5f5; }
+.boss-table tbody tr.row-warning { background:#fffbf0; }
+.boss-table tbody tr.row-expired { color:#999; font-style:italic; }
+.boss-table tbody tr.active-row { background-color: #d1e7dd !important; box-shadow: inset 0 0 0 2px #0f5132; }
+.invest-summary-table { table-layout: fixed; }
+.invest-summary-table th, .invest-summary-table td { text-align: center; vertical-align: middle; }
+.invest-summary-table th:first-child, .invest-summary-table td:first-child { text-align: right; }
+.invest-summary-table .num-cell { text-align: center; }
+.num-cell { text-align:left; font-family:monospace; }
+.price-cell { color:#1a7a4a; font-weight:600; }
+.disc-cell  { color:#c0392b; }
+
+/* ─── Badges ─────────────────────────────────────────────────────────────── */
+.expiry-badge { padding:3px 10px; border-radius:12px; font-size:.8rem; font-weight:600; }
+.badge-red    { background:#fde8e8; color:#c0392b; }
+.badge-orange { background:#fef3e2; color:#d68910; }
+.badge-green  { background:#e8f8f0; color:#1a7a4a; }
+.badge-gray   { background:#f0f0f0; color:#888; }
+
+/* ─── Detail buttons ─────────────────────────────────────────────────────── */
+.btn-detail { background:#eef2ff; border:1.5px solid #c7d2fe; color:#2a5298; border-radius:6px; padding:5px 12px; cursor:pointer; transition:all .2s; }
+.btn-detail:hover { background:#2a5298; color:#fff; }
+.agr-link { color:#2a5298; cursor:pointer; text-decoration:underline dotted; }
+.agr-link:hover { color:#1e3c72; }
+
+/* ─── Detail Panel ───────────────────────────────────────────────────────── */
+.close-panel { margin-right:auto; background:none; border:none; font-size:1.1rem; cursor:pointer; color:#666; padding:4px 8px; border-radius:4px; }
+.close-panel:hover { background:#f8d7da; color:#c0392b; }
+.detail-info-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; margin-bottom:20px; }
+.detail-info-item { background:#f8f9fa; border-radius:8px; padding:12px 16px; border-right:4px solid #2a5298; }
+.di-label { display:block; font-size:.8rem; color:#666; margin-bottom:4px; }
+.di-value { font-size:1rem; font-weight:600; color:#2c3e50; }
+.tier-title { font-size:1.1rem; font-weight:600; color:#2c3e50; margin:20px 0 8px; border-bottom:2px solid #e9ecef; padding-bottom:8px; }
+.tier-title i { color:#2a5298; }
+
+/* ─── Loading ────────────────────────────────────────────────────────────── */
+.loading-spinner { text-align:center; padding:40px; color:#2a5298; font-size:1.1rem; }
+.loading-spinner i { font-size:2rem; margin-bottom:12px; display:block; }
+.boss-alert { padding:12px 20px; border-radius:8px; background:#e8f4fd; color:#1a5276; margin:12px 0; }
+.boss-alert-danger { background:#fde8e8; color:#c0392b; }
+.p-0 { padding:0 !important; }
+.mt-2 { margin-top:8px; }
+.mt-3 { margin-top:16px; }
+</style>
+}

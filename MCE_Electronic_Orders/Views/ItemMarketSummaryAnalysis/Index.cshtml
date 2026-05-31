@@ -1,0 +1,269 @@
+@model MCE_Electronic_Orders.Models.BossScreens.ItemMarketSummaryAnalysisViewModel
+@{ ViewData["Title"] = "تحليل ملخص بند-سوق"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header" style="background:linear-gradient(135deg,#5e35b1,#311b92);">
+        <div class="boss-header-icon"><i class="fas fa-layer-group"></i></div>
+        <h1>تحليل مبيعات سوق مادة</h1>
+    </div>
+
+    <!-- بلوك الفلاتر -->
+    <div class="boss-card">
+        <div class="boss-card-body" style="padding: 10px 20px;">
+            <form method="post" id="searchForm">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid" style="grid-template-columns: repeat(5, 1fr); align-items: end;">
+                    <div class="filter-item">
+                        <label>الاتفاقية <span class="req">*</span></label>
+                        <select asp-for="FilterAgrNo" asp-items="Model.Agreements" class="boss-select" required>
+                            <option value="">-- اختر --</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>السنة <span class="req">*</span></label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" max="2030" required />
+                    </div>
+                    <div class="filter-item">
+                        <label>السوق</label>
+                        <select asp-for="FilterMarketId" asp-items="Model.Markets" class="boss-select">
+                            <option value="">-- الكل --</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>الفئة التصنيفية</label>
+                        <select asp-for="FilterCategoryType" asp-items="Model.Categories" class="boss-select">
+                            <option value="">-- الكل --</option>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="boss-btn" style="background:#5e35b1;color:#fff;width:100%;">تحليل المبيعات</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="side-by-side-grid">
+        
+        <!-- البلوك الأيمن: جدول الإجماليات GET_ANALYSIS_TOTALS -->
+        @if (Model.Totals != null)
+        {
+            var t = Model.Totals;
+            <div class="boss-card m-0" style="border: 2px solid #5e35b1;">
+                <div class="boss-card-body p-0">
+                    <table class="boss-table text-center" style="table-layout: fixed;">
+                        <thead style="background-color: #ede7f6; color: #311b92;">
+                            <tr>
+                                <th style="color: #d32f2f; width: 25%;">المادة</th>
+                                <th style="color: #d32f2f; width: 15%;">العدد</th>
+                                <th style="color: #d32f2f; width: 15%;">النسبة</th>
+                                <th style="color: #d32f2f; width: 30%;">مبيعاتها</th>
+                                <th style="color: #d32f2f; width: 15%;">النسبة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- المواد الغذائية -->
+                            <tr>
+                                <td style="color: #d32f2f; font-weight: bold;">المواد الغذائية</td>
+                                <td class="num-cell fw-bold">@t.FoodCnt</td>
+                                <td class="num-cell fw-bold">@t.FoodCntPercent</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">@t.FoodSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                <td class="num-cell fw-bold">@t.FoodSalesPercent</td>
+                            </tr>
+                            <!-- المواد غير الغذائية -->
+                            <tr>
+                                <td style="color: #d32f2f; font-weight: bold;">المواد غير الغذائية</td>
+                                <td class="num-cell fw-bold">@t.NonFoodCnt</td>
+                                <td class="num-cell fw-bold">@t.NonFoodCntPercent</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">@t.NonFoodSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                <td class="num-cell fw-bold">@t.NonFoodSalesPercent</td>
+                            </tr>
+                            <!-- مواد الاستثمار -->
+                            <tr>
+                                <td style="color: #d32f2f; font-weight: bold;">مواد الاستثمار</td>
+                                <td class="num-cell fw-bold">@t.InvestCnt</td>
+                                <td class="num-cell fw-bold">@t.InvestCntPercent</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">@t.InvestSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                <td class="num-cell fw-bold">@t.InvestSalesPercent</td>
+                            </tr>
+                            <!-- الإجمالي -->
+                            <tr style="background-color: #f5f5f5; border-top: 2px solid #5e35b1;">
+                                <td></td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">@t.TotCnt</td>
+                                <td></td>
+                                <td class="num-cell fw-bold" style="color: #d32f2f; font-size: 1.1rem;">@t.TotSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- البلوك الأيسر: جدول المجموعات GET_ANALYSIS_SUMMARY -->
+        @if (Model.TierRows?.Count > 0)
+        {
+            int sumItems = 0;
+            decimal sumSales = 0;
+
+            <div class="boss-card m-0" style="border: 2px solid #5e35b1;">
+                <div class="boss-card-body p-0">
+                    <table class="boss-table text-center" style="table-layout: fixed;">
+                        <thead style="background-color: #e3f2fd; color: #0d47a1;">
+                            <tr>
+                                <th style="color: #d32f2f; width: 15%;">المجموعة</th>
+                                <th style="color: #d32f2f; width: 20%;">عدد المواد</th>
+                                <th style="color: #d32f2f; width: 30%;">مجموع المبيعات</th>
+                                <th style="color: #d32f2f; width: 15%;">نسبة المواد</th>
+                                <th style="color: #d32f2f; width: 20%;">نسبة المبيعات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.TierRows)
+                            {
+                                sumItems += row.ItemsCount;
+                                sumSales += row.TotSales;
+                                <tr>
+                                    <td>
+                                        <button type="button" class="btn-tier" onclick="loadTierDetails(@row.FinalTier)">@row.FinalTier</button>
+                                    </td>
+                                    <td class="num-cell fw-bold" style="color: #0d47a1;">@row.ItemsCount</td>
+                                    <td class="num-cell fw-bold" style="color: #2e7d32;">@row.TotSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                    <td class="num-cell fw-bold">@row.ItemsPercent</td>
+                                    <td class="num-cell fw-bold">@row.SalesPercent</td>
+                                </tr>
+                            }
+                            <!-- الإجمالي -->
+                            <tr style="background-color: #f5f5f5; border-top: 2px solid #5e35b1;">
+                                <td></td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">@sumItems</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1; font-size: 1.1rem;">@sumSales.ToString("N3", new System.Globalization.CultureInfo("en-US"))</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">100 %</td>
+                                <td class="num-cell fw-bold" style="color: #0d47a1;">100 %</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- البلوك السفلي: تفاصيل المواد GET_ANALYSIS_DETAILS -->
+    <div id="tierDetailsSection"></div>
+</div>
+
+@section Scripts {
+<script>
+    function loadTierDetails(tier) {
+        const sec = document.getElementById('tierDetailsSection');
+        sec.innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin fa-2x" style="color:#5e35b1;"></i> جاري جلب التفاصيل...</div>';
+
+        const agrNo = document.getElementById('FilterAgrNo').value;
+        const year = document.getElementById('FilterYear').value;
+        const marketId = document.getElementById('FilterMarketId').value;
+        const catId = document.getElementById('FilterCategoryType').value;
+
+        fetch('/ItemMarketSummaryAnalysis/GetTierData', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+            },
+            body: new URLSearchParams({ agrNo: agrNo, year: year, marketId: marketId || '', catId: catId || '', finalTier: tier })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if(!data.success) { sec.innerHTML = `<div class="boss-alert boss-alert-danger">${data.message}</div>`; return; }
+            if(!data.rows || data.rows.length === 0) { sec.innerHTML = '<div class="boss-alert">لا توجد تفاصيل لهذه الفئة.</div>'; return; }
+            
+            let html = `<div class="boss-card mt-3" style="border: 2px solid #5e35b1;">
+            <div class="boss-card-body p-0" style="max-height: 400px; overflow-y: auto;">
+            <table class="boss-table text-center" dir="rtl" style="table-layout: fixed; width: 100%;">
+                <thead style="background-color: #e3f2fd; color: #0d47a1; position: sticky; top: 0;">
+                    <tr>
+                        <th style="color: #d32f2f; width: 7%;">المجموعة</th>
+                        <th style="color: #d32f2f; width: 12%;">رقم المادة</th>
+                        <th style="color: #d32f2f; width: 25%;">المادة</th>
+                        <th style="color: #d32f2f; width: 10%;">تاريخ أول بيع</th>
+                        <th style="color: #d32f2f; width: 10%;">تاريخ آخر بيع</th>
+                        <th style="color: #d32f2f; width: 8%;">عدد الايام</th>
+                        <th style="color: #d32f2f; width: 10%;">الكمية</th>
+                        <th style="color: #d32f2f; width: 13%;">قيمة المبيعات</th>
+                        <th style="color: #d32f2f; width: 10%;">المبيعات باليوم</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+            data.rows.forEach(r => {
+                html += `<tr>
+                    <td class="num-cell fw-bold">${r.finalTier}</td>
+                    <td class="num-cell fw-bold" style="color: #2e7d32;">${r.itemNo}</td>
+                    <td style="text-align: right; font-weight: bold; color: #0d47a1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${r.itemDesc || '-'}">${r.itemDesc || '-'}</td>
+                    <td class="num-cell date-val">${fmtDate(r.dateFrom)}</td>
+                    <td class="num-cell date-val">${fmtDate(r.dateTo)}</td>
+                    <td class="num-cell fw-bold" style="color: #0d47a1;">${r.daysCount}</td>
+                    <td class="num-cell fw-bold" style="color: #2e7d32;">${fmtNum(r.totQty)}</td>
+                    <td class="num-cell fw-bold" style="color: #0d47a1;">${fmtNum(r.totPrice)}</td>
+                    <td class="num-cell fw-bold" style="color: #2e7d32;">${fmtNum(r.jdDay)}</td>
+                </tr>`;
+            });
+            html += '</tbody></table></div></div>';
+            sec.innerHTML = html;
+        })
+        .catch(err => {
+            sec.innerHTML = `<div class="boss-alert boss-alert-danger">حدث خطأ أثناء الاتصال بالخادم.</div>`;
+        });
+    }
+
+    function fmtNum(v) { 
+        if (v == null || v === '') return '0';
+        return parseFloat(v).toLocaleString('en-US', {minimumFractionDigits:3, maximumFractionDigits:3}); 
+    }
+    function fmtDate(d) { 
+        if (!d) return '-'; 
+        const dt = new Date(d); 
+        return isNaN(dt) ? d : dt.toLocaleDateString('en-GB'); 
+    }
+</script>
+
+<style>
+    .boss-container{max-width:1400px;margin:0 auto;padding:10px;font-family:'Segoe UI',Tahoma,sans-serif;}
+    .boss-header{border-radius:12px;padding:20px;text-align:center;margin-bottom:15px;color:#fff;}
+    .boss-header-icon{font-size:2rem;margin-bottom:8px;}
+    .boss-header h1{font-size:1.8rem;font-weight:700;margin:0;}
+    .boss-card{background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1);margin-bottom:15px;}
+    .filter-grid{display:grid;gap:10px;margin-bottom:0;}
+    .filter-item label{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px;}
+    .boss-select,.boss-input{width:100%;padding:6px 10px;border:1px solid #ccc;border-radius:4px;}
+    .boss-btn{padding:8px 20px;border:none;border-radius:4px;cursor:pointer;font-weight:bold;}
+    
+    .side-by-side-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+    
+    .boss-table{width:100%;border-collapse:collapse;}
+    .boss-table th,.boss-table td{padding:8px 5px;border:1px solid #b3e5fc;}
+    .boss-table th{font-weight:bold;font-size:0.95rem;}
+    .boss-table td{font-size:0.9rem;}
+    .text-center{text-align:center;}
+    .fw-bold{font-weight:bold;}
+    .num-cell{font-family:monospace; font-size: 0.95rem;}
+    
+    .btn-tier {
+        background-color: #bbdefb;
+        color: #0d47a1;
+        border: 1px solid #1976d2;
+        padding: 4px 15px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 1.1rem;
+    }
+    .btn-tier:hover {
+        background-color: #1976d2;
+        color: #fff;
+    }
+    
+    .boss-table tbody tr:hover { background-color: #f1f8e9; }
+</style>
+}

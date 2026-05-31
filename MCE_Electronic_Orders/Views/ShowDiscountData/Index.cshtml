@@ -1,0 +1,558 @@
+@model MCE_Electronic_Orders.Models.BossScreens.ShowDiscountDataViewModel
+@{
+    ViewData["Title"] = "بيانات خصومات MEPS";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header disc-header">
+        <div class="boss-header-icon"><i class="fas fa-percentage"></i></div>
+        <h1>بيانات خصومات MEPS</h1>
+        <p class="boss-subtitle">خصومات CIA / CSS / JOPOST لكل سوق مع مقارنة السنوات السابقة</p>
+    </div>
+
+    <div class="boss-card">
+        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
+        <div class="boss-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>السنة <span class="req">*</span></label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" max="2030" required />
+                    </div>
+                    <div class="filter-item">
+                        <label>الشهر</label>
+                        <select asp-for="FilterMonth" asp-items="Model.Months" class="boss-select">
+                            <option value="">-- الكل --</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>يوم محدد</label>
+                        <input asp-for="FilterDay" type="date" class="boss-input" />
+                    </div>
+                    <div class="filter-item">
+                        <label>الإقليم</label>
+                        <select asp-for="FilterRegion" asp-items="Model.Regions" class="boss-select">
+                            <option value="">الكل</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn boss-btn-primary"><i class="fas fa-search"></i> عرض البيانات</button>
+                    <button type="button" class="boss-btn boss-btn-compare" onclick="loadAllCompare()"><i class="fas fa-balance-scale"></i> مقارنة السنوات</button>
+                    <button type="reset" class="boss-btn boss-btn-secondary"><i class="fas fa-redo"></i> مسح</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="boss-alert boss-alert-danger"><i class="fas fa-exclamation-circle"></i> @ViewBag.Error</div>
+    }
+
+    <div id="allComparePanel" class="boss-card mt-3" style="display:none;">
+        <div class="boss-card-header">
+            <i class="fas fa-balance-scale"></i> مقارنة السنوات لكل الأسواق
+            <button type="button" class="close-panel" onclick="document.getElementById('allComparePanel').style.display='none'"><i class="fas fa-times"></i> إغلاق</button>
+        </div>
+        <div id="allCompareContent" class="boss-card-body"></div>
+    </div>
+
+    @if (Model.MarketRows?.Count > 0)
+    {
+        var totCia = Model.MarketRows.Sum(r => r.Cia);
+        var totCss = Model.MarketRows.Sum(r => r.Css);
+        var totJopost = Model.MarketRows.Sum(r => r.Jopost);
+        var totDisc = Model.MarketRows.Sum(r => r.TotDiscount);
+        var currYear = Model.MarketRows.FirstOrDefault()?.CurrYear ?? Model.FilterYear;
+
+        <div class="stats-bar">
+            <div class="stat-box"><div class="stat-value">@Model.MarketRows.Count</div><div class="stat-label">عدد الأسواق</div></div>
+            <div class="stat-box cia"><div class="stat-value">@totCia.ToString("N0")</div><div class="stat-label">إجمالي CIA</div></div>
+            <div class="stat-box css"><div class="stat-value">@totCss.ToString("N0")</div><div class="stat-label">إجمالي CSS</div></div>
+            <div class="stat-box jp"><div class="stat-value">@totJopost.ToString("N0")</div><div class="stat-label">إجمالي JOPOST</div></div>
+            <div class="stat-box tot"><div class="stat-value">@totDisc.ToString("N0")</div><div class="stat-label">الإجمالي الكلي</div></div>
+        </div>
+
+        <div class="boss-card mt-3">
+            <div class="boss-card-header" style="justify-content: space-between; display: flex; align-items: center;">
+                <div>
+                    <i class="fas fa-table"></i> خصومات الأسواق (@currYear)
+                    <span class="badge-count" id="marketCountBadge">@Model.MarketRows.Count سوق</span>
+                </div>
+                <div>
+                    <input type="text" id="marketSearchInput" class="boss-input" placeholder="بحث سريع في الأسواق..." onkeyup="filterMarketsTable()" style="max-width: 300px; padding: 4px 8px; font-size: 0.9rem;">
+                </div>
+            </div>
+            <div class="boss-card-body p-0">
+                <div class="table-responsive">
+                    <table class="boss-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>السوق</th>
+                                <th>CIA</th>
+                                <th>CSS</th>
+                                <th>JOPOST</th>
+                                <th>الإجمالي</th>
+                                <th>نسبة</th>
+                                <th>مقارنة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var row in Model.MarketRows)
+                            {
+                                var pct = totDisc > 0 ? (row.TotDiscount / totDisc * 100) : 0;
+                                <tr class="market-row" data-market-id="@row.MarketId" onclick="highlightRow(this)">
+                                    <td class="row-num">@i</td>
+                                    <td><strong class="market-link">@row.MarketDesc</strong></td>
+                                    <td class="num-cell cia-cell">@row.Cia.ToString("N2")</td>
+                                    <td class="num-cell css-cell">@row.Css.ToString("N2")</td>
+                                    <td class="num-cell jp-cell">@row.Jopost.ToString("N2")</td>
+                                    <td class="num-cell tot-cell">@row.TotDiscount.ToString("N2")</td>
+                                    <td>
+                                        <div class="pct-bar-wrap">
+                                            <div class="pct-bar" style="width:@Math.Min((double)pct,100)%"></div>
+                                            <span class="pct-label">@pct.ToString("N1")%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-compare" onclick="loadCompare(@row.MarketId)">
+                                            <i class="fas fa-chart-line"></i> مقارنة
+                                        </button>
+                                    </td>
+                                </tr>
+                                i++;
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr class="total-row">
+                                <td colspan="2"><strong>الإجمالي</strong></td>
+                                <td class="num-cell cia-cell"><strong>@totCia.ToString("N2")</strong></td>
+                                <td class="num-cell css-cell"><strong>@totCss.ToString("N2")</strong></td>
+                                <td class="num-cell jp-cell"><strong>@totJopost.ToString("N2")</strong></td>
+                                <td class="num-cell tot-cell"><strong>@totDisc.ToString("N2")</strong></td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="comparePanel" class="boss-card mt-3" style="display:none;">
+            <div class="boss-card-header">
+                <i class="fas fa-chart-bar"></i> مقارنة السنوات - <span id="compareMarketName"></span>
+                <button type="button" class="close-panel" onclick="document.getElementById('comparePanel').style.display='none'"><i class="fas fa-times"></i> إغلاق</button>
+            </div>
+            <div id="compareContent" class="boss-card-body"></div>
+        </div>
+    }
+    else if (Model.MarketRows != null)
+    {
+        <div class="boss-alert"><i class="fas fa-info-circle"></i> لا توجد بيانات للفلاتر المحددة.</div>
+    }
+</div>
+
+@section Scripts {
+<script>
+function token() {
+    return document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+}
+
+function currentFilters() {
+    const year = parseInt(document.getElementById('FilterYear')?.value || '0', 10);
+    const monthValue = document.getElementById('FilterMonth')?.value || '';
+    const dayValue = document.getElementById('FilterDay')?.value || '';
+    const regionValue = document.getElementById('FilterRegion')?.value || '';
+
+    return {
+        year,
+        month: monthValue ? parseInt(monthValue, 10) : null,
+        day: dayValue || null,
+        regionName: regionValue || null
+    };
+}
+
+function postJson(url, body) {
+    return fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'RequestVerificationToken': token()
+        },
+        body: JSON.stringify(body)
+    }).then(r => r.json());
+}
+
+function fmtNum(v) {
+    return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+}
+
+function esc(value) {
+    const div = document.createElement('div');
+    div.textContent = value == null ? '' : value;
+    return div.innerHTML;
+}
+
+function loadAllCompare() {
+    const filters = currentFilters();
+    const panel = document.getElementById('allComparePanel');
+    const content = document.getElementById('allCompareContent');
+
+    if (!filters.year) {
+        content.innerHTML = '<div class="boss-alert boss-alert-danger">يرجى إدخال السنة.</div>';
+        panel.style.display = 'block';
+        return;
+    }
+
+    panel.style.display = 'block';
+    content.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> جاري تحميل المقارنة...</div>';
+    panel.scrollIntoView({ behavior: 'smooth' });
+
+    postJson('/ShowDiscountData/GetMarketsCompare', filters)
+        .then(data => {
+            if (!data.success) {
+                content.innerHTML = `<div class="boss-alert boss-alert-danger">${esc(data.message)}</div>`;
+                return;
+            }
+            renderAllCompare(data);
+        })
+        .catch(e => {
+            content.innerHTML = `<div class="boss-alert boss-alert-danger">خطأ: ${esc(e)}</div>`;
+        });
+}
+
+function loadCompare(marketId) {
+    const row = document.querySelector(`tr[data-market-id="${marketId}"]`);
+    const marketName = row?.querySelector('.market-link')?.textContent || '';
+    const filters = currentFilters();
+
+    document.getElementById('compareMarketName').textContent = marketName;
+    const panel = document.getElementById('comparePanel');
+    const content = document.getElementById('compareContent');
+
+    panel.style.display = 'block';
+    content.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+    panel.scrollIntoView({ behavior: 'smooth' });
+
+    postJson('/ShowDiscountData/GetMarketCompare', { ...filters, marketId })
+        .then(data => {
+            if (!data.success) {
+                content.innerHTML = `<div class="boss-alert boss-alert-danger">${esc(data.message)}</div>`;
+                return;
+            }
+            renderCompare(data.row, filters.year);
+        })
+        .catch(e => {
+            content.innerHTML = `<div class="boss-alert boss-alert-danger">خطأ: ${esc(e)}</div>`;
+        });
+}
+
+function renderCompare(r, year) {
+    const content = document.getElementById('compareContent');
+    if (!r) {
+        content.innerHTML = '<div class="boss-alert">لا توجد بيانات.</div>';
+        return;
+    }
+
+    content.innerHTML = `
+        <table class="boss-table compare-single-table">
+            <thead>
+                <tr><th>البيان</th><th>${year}</th><th>${year - 1}</th><th>${year - 2}</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>CIA</td><td class="cia-cell">${fmtNum(r.cia)}</td><td>${fmtNum(r.cia1)}</td><td>${fmtNum(r.cia2)}</td></tr>
+                <tr><td>CSS</td><td class="css-cell">${fmtNum(r.css)}</td><td>${fmtNum(r.css1)}</td><td>${fmtNum(r.css2)}</td></tr>
+                <tr><td>JOPOST</td><td class="jp-cell">${fmtNum(r.jopost)}</td><td>${fmtNum(r.jopost1)}</td><td>${fmtNum(r.jopost2)}</td></tr>
+                <tr><td><strong>الإجمالي</strong></td><td class="tot-cell"><strong>${fmtNum(r.totDiscount)}</strong></td><td><strong>${fmtNum(r.totDiscount1)}</strong></td><td><strong>${fmtNum(r.totDiscount2)}</strong></td></tr>
+            </tbody>
+        </table>`;
+}
+
+function renderAllCompare(data) {
+    const rows = data.rows || [];
+    const totals = rows.reduce((acc, r) => {
+        acc.cia += Number(r.cia || 0); acc.css += Number(r.css || 0); acc.jopost += Number(r.jopost || 0); acc.totDiscount += Number(r.totDiscount || 0);
+        acc.cia1 += Number(r.cia1 || 0); acc.css1 += Number(r.css1 || 0); acc.jopost1 += Number(r.jopost1 || 0); acc.totDiscount1 += Number(r.totDiscount1 || 0);
+        acc.cia2 += Number(r.cia2 || 0); acc.css2 += Number(r.css2 || 0); acc.jopost2 += Number(r.jopost2 || 0); acc.totDiscount2 += Number(r.totDiscount2 || 0);
+        return acc;
+    }, { cia:0, css:0, jopost:0, totDiscount:0, cia1:0, css1:0, jopost1:0, totDiscount1:0, cia2:0, css2:0, jopost2:0, totDiscount2:0 });
+
+    const yearBlock = (title, suffix, cls) => `
+        <div class="year-block ${cls}">
+            <div class="year-title">${title}</div>
+            <table class="year-compare-table">
+                <thead><tr><th>الإجمالي</th><th>JOPOST</th><th>CSS</th><th>CIA</th></tr></thead>
+                <tbody>
+                    ${rows.map((r, idx) => `
+                        <tr data-row-idx="${idx}" data-market-id="${r.marketId}" onmouseover="syncRowHover(${idx}, true)" onmouseout="syncRowHover(${idx}, false)" onclick="syncRowClick(${idx}, ${r.marketId})">
+                            <td class="num-cell tot-cell">${fmtNum(r['totDiscount' + suffix])}</td>
+                            <td class="num-cell jp-cell">${fmtNum(r['jopost' + suffix])}</td>
+                            <td class="num-cell css-cell">${fmtNum(r['css' + suffix])}</td>
+                            <td class="num-cell cia-cell">${fmtNum(r['cia' + suffix])}</td>
+                        </tr>`).join('')}
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td class="num-cell tot-cell">${fmtNum(totals['totDiscount' + suffix])}</td>
+                        <td class="num-cell jp-cell">${fmtNum(totals['jopost' + suffix])}</td>
+                        <td class="num-cell css-cell">${fmtNum(totals['css' + suffix])}</td>
+                        <td class="num-cell cia-cell">${fmtNum(totals['cia' + suffix])}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>`;
+
+    document.getElementById('allCompareContent').innerHTML = `
+        <div class="oracle-compare-wrap">
+            <div class="market-name-table">
+                <div class="year-title">الأسواق والمقارنات</div>
+                <table>
+                    <thead><tr><th>اسم السوق</th><th>رقم السوق</th></tr></thead>
+                    <tbody>
+                        ${rows.map((r, idx) => `
+                            <tr data-row-idx="${idx}" data-market-id="${r.marketId}" onmouseover="syncRowHover(${idx}, true)" onmouseout="syncRowHover(${idx}, false)" onclick="syncRowClick(${idx}, ${r.marketId})">
+                                <td><strong>${esc(r.marketDesc)}</strong></td>
+                                <td class="num-cell text-center" style="font-family: inherit;">${r.marketId}</td>
+                            </tr>`).join('')}
+                    </tbody>
+                    <tfoot><tr><td>عدد الأسواق</td><td class="text-center"><strong>${rows.length}</strong></td></tr></tfoot>
+                </table>
+            </div>
+            ${yearBlock(data.year, '', 'current-year')}
+            ${yearBlock(data.pastYear, '1', 'past-year')}
+            ${yearBlock(data.twoYears, '2', 'two-years')}
+        </div>`;
+}
+
+function syncRowHover(idx, isHover) {
+    document.querySelectorAll(`.oracle-compare-wrap tr[data-row-idx="${idx}"]`).forEach(tr => {
+        if (isHover) {
+            tr.classList.add('row-hover');
+        } else {
+            tr.classList.remove('row-hover');
+        }
+    });
+}
+
+function syncRowClick(idx, marketId) {
+    document.querySelectorAll('.oracle-compare-wrap tr.row-active').forEach(tr => {
+        tr.classList.remove('row-active');
+    });
+    document.querySelectorAll(`.oracle-compare-wrap tr[data-row-idx="${idx}"]`).forEach(tr => {
+        tr.classList.add('row-active');
+    });
+    
+    // Highlight in the main markets table if it exists
+    if (marketId) {
+        document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+        const mainRow = document.querySelector(`.boss-table tbody tr[data-market-id="${marketId}"]`);
+        if (mainRow) {
+            mainRow.classList.add('active-row');
+            mainRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+}
+
+function filterMarketsTable() {
+    const input = document.getElementById("marketSearchInput");
+    if (!input) return;
+    const filter = input.value.trim().toLowerCase();
+    const rows = document.querySelectorAll(".market-row");
+    let count = 0;
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        if (text.includes(filter)) {
+            row.style.display = "";
+            count++;
+        } else {
+            row.style.display = "none";
+        }
+    });
+    
+    const badge = document.getElementById("marketCountBadge");
+    if (badge) badge.textContent = count + " سوق";
+}
+
+function highlightRow(row) {
+    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+    row.classList.add('active-row');
+    
+    // Also sync to comparison tables if open
+    const marketId = row.getAttribute('data-market-id');
+    if (marketId) {
+        document.querySelectorAll('.oracle-compare-wrap tr.row-active').forEach(tr => tr.classList.remove('row-active'));
+        const compRows = document.querySelectorAll(`.oracle-compare-wrap tr[data-market-id="${marketId}"]`);
+        compRows.forEach(tr => tr.classList.add('row-active'));
+        if (compRows.length > 0) {
+            compRows[0].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+}
+</script>
+<style>
+/* ─── Boss Container & Full Screen Override ────────────────────────────── */
+.container {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+}
+body { overflow-x: hidden; }
+.boss-container { width: 100%; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+.boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
+.disc-header{background:linear-gradient(135deg,#1e3c72,#2a5298);box-shadow:0 8px 32px rgba(30,60,114,.3);}
+.boss-header-icon{font-size:3rem;margin-bottom:12px;}
+.boss-header h1{font-size:2rem;font-weight:700;margin:0 0 8px;}
+.boss-subtitle{opacity:.85;font-size:1rem;margin:0;}
+.boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;overflow:hidden;}
+.boss-card-header{background:linear-gradient(90deg,#f8f9fa,#fff);border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;font-size:1.05rem;color:#2c3e50;display:flex;align-items:center;gap:8px;}
+.boss-card-header i{color:#2a5298;}
+.boss-card-body{padding:20px;}
+.badge-count{margin-right:auto;background:#2a5298;color:#fff;padding:2px 10px;border-radius:12px;font-size:.85rem;}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:20px;}
+.filter-item label{display:block;font-size:.85rem;font-weight:600;color:#555;margin-bottom:6px;}
+.req{color:#e74c3c;}
+.boss-select,.boss-input{width:100%;padding:8px 12px;border:1.5px solid #dee2e6;border-radius:8px;font-size:.95rem;}
+.filter-actions{display:flex;gap:12px;flex-wrap:wrap;}
+.boss-btn{padding:10px 24px;border:none;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;}
+.boss-btn-primary{background:#2a5298;color:#fff;}
+.boss-btn-primary:hover{background:#1e3c72;}
+.boss-btn-secondary{background:#6c757d;color:#fff;}
+.boss-btn-compare{background:#1565c0;color:#fff;}
+.boss-btn-compare:hover{background:#0d47a1;}
+.stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:4px;}
+.stat-box{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 12px rgba(0,0,0,.08);}
+.stat-box.cia{border-top:4px solid #1565c0;} .stat-box.cia .stat-value{color:#1565c0;}
+.stat-box.css{border-top:4px solid #2e7d32;} .stat-box.css .stat-value{color:#2e7d32;}
+.stat-box.jp{border-top:4px solid #e65100;} .stat-box.jp .stat-value{color:#e65100;}
+.stat-box.tot{border-top:4px solid #2a5298;} .stat-box.tot .stat-value{color:#2a5298;}
+.stat-value{font-size:1.5rem;font-weight:700;color:#2a5298;}
+.stat-label{font-size:.8rem;color:#666;margin-top:4px;}
+.boss-table{width:100%;border-collapse:collapse;font-size:.9rem;}
+.boss-table thead tr{background:linear-gradient(90deg,#2a5298,#1e3c72);color:#fff;}
+.boss-table th,.boss-table td{padding:10px 14px;text-align:right;}
+.boss-table td{border-bottom:1px solid #f0f0f0;}
+.boss-table tbody tr:hover{background:#f5f8ff;}
+.boss-table tbody tr.active-row { background-color: #d1e7dd !important; box-shadow: inset 0 0 0 2px #0f5132; }
+.boss-table tfoot tr{background:#f8f9fa;font-weight:700;}
+.num-cell{text-align:left;font-family:monospace;}
+.cia-cell{color:#1565c0;} .css-cell{color:#2e7d32;} .jp-cell{color:#e65100;} .tot-cell{color:#2a5298;font-weight:700;}
+.row-num{color:#999;width:40px;}
+.pct-bar-wrap{position:relative;background:#f0f0f0;border-radius:4px;height:20px;min-width:80px;}
+.pct-bar{background:linear-gradient(90deg,#2a5298,#1e3c72);border-radius:4px;height:100%;}
+.pct-label{position:absolute;right:6px;top:2px;font-size:.75rem;color:#000000;font-weight:700;}
+.btn-compare{background:#eef2ff;border:1.5px solid #c7d2fe;color:#2a5298;border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .2s;}
+.btn-compare:hover{background:#2a5298;color:#fff;}
+.close-panel{margin-right:auto;background:none;border:none;font-size:1.1rem;cursor:pointer;color:#666;padding:4px 8px;border-radius:4px;}
+.close-panel:hover{background:#f8d7da;color:#c0392b;}
+.loading-spinner{text-align:center;padding:40px;color:#2a5298;font-size:1.1rem;}
+.boss-alert{padding:12px 20px;border-radius:8px;background:#e8f4fd;color:#1a5276;margin:12px 0;}
+.boss-alert-danger{background:#fde8e8;color:#c0392b;}
+
+/* ─── Premium Oracle Compare Tables ────────────────────────────── */
+.oracle-compare-wrap {
+    display: grid;
+    grid-template-columns: minmax(320px, 1.2fr) repeat(3, minmax(300px, 1fr));
+    gap: 18px;
+    align-items: start;
+    overflow-x: auto;
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.year-block,
+.market-name-table {
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+}
+.market-name-table table, .year-compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+    box-shadow: none;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+}
+.market-name-table th, .market-name-table td, .year-compare-table th, .year-compare-table td {
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    text-align: right;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+}
+.market-name-table th {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff;
+    font-weight: 700;
+}
+.year-title {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    font-weight: 800;
+    color: #1e3c72;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.year-compare-table thead th {
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+}
+.year-compare-table td {
+    text-align: left;
+    font-family: Consolas, 'Courier New', monospace;
+    font-weight: 600;
+}
+.market-name-table tbody tr, .year-compare-table tbody tr {
+    cursor: pointer;
+}
+.market-name-table tbody tr:nth-child(even) td, .year-compare-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+/* Unified Hover Syncing */
+.oracle-compare-wrap tr.row-hover td {
+    background-color: #f1f5f9 !important;
+}
+/* Unified Active Syncing */
+.oracle-compare-wrap tr.row-active td {
+    background-color: #dbeafe !important;
+    border-color: #93c5fd !important;
+    color: #1e3a8a !important;
+    font-weight: 700;
+}
+/* Totals style */
+.year-compare-table tfoot td, .market-name-table tfoot td {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    font-weight: 800;
+    border-top: 2px solid #94a3b8 !important;
+}
+.market-name-table tfoot td {
+    text-align: right;
+}
+.compare-single-table th { text-align: center; }
+.compare-single-table td:not(:first-child) { text-align: center; font-family: Consolas, 'Courier New', monospace; font-weight: 700; }
+.p-0 { padding: 0 !important; } .mt-3 { margin-top: 16px; }
+@@media (max-width: 900px) { .oracle-compare-wrap { grid-template-columns: 1fr; } .boss-header { padding: 22px 18px; } }
+</style>
+}

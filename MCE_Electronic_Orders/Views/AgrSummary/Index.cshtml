@@ -1,0 +1,225 @@
+@model MCE_Electronic_Orders.Models.BossScreens.AgrSummaryViewModel
+@{ ViewData["Title"] = "خلاصة الاتفاقيات"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header" style="background:linear-gradient(135deg,#1e3c72,#2a5298); box-shadow: 0 8px 32px rgba(30,60,114,.3);">
+        <div class="boss-header-icon"><i class="fas fa-file-contract"></i></div>
+        <h1>خلاصة الاتفاقيات</h1>
+        <p class="boss-subtitle">ملخص أداء ووضع الاتفاقيات (الكميات، الخصومات، والمدة المتبقية)</p>
+    </div>
+
+    <div class="boss-card">
+        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
+        <div class="boss-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>السنة</label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" />
+                    </div>
+                    <div class="filter-item">
+                        <label>الشركة</label>
+                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select">
+                            <option value="">-- كل الشركات --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn" style="background:#2a5298;color:#fff;"><i class="fas fa-search"></i> عرض الخلاصة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.InvestRows?.Count > 0)
+    {
+        var totalInvestQty = Model.InvestRows.Sum(r => r.GrandQty);
+        var totalInvestPrice = Model.InvestRows.Sum(r => r.GrandPrice);
+        var totalInvestDiscount = Model.InvestRows.Sum(r => r.GrandDiscount);
+
+        <div class="boss-card mb-3">
+            <div class="boss-card-header"><i class="fas fa-chart-pie"></i> ملخص الاستثمار</div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table">
+                    <thead style="background:linear-gradient(90deg,#2a5298,#1e3c72);">
+                        <tr><th>نوع المجموعة</th><th>الكمية</th><th>المبيعات</th><th>الخصم</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.InvestRows)
+                        {
+                            <tr class="invest-row" onclick="highlightRow(this)">
+                                <td><strong>@r.GroupDesc</strong></td>
+                                <td class="num-cell">@r.GrandQty.ToString("N0")</td>
+                                <td class="num-cell price-cell">@r.GrandPrice.ToString("N2")</td>
+                                <td class="num-cell disc-cell">@r.GrandDiscount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td><strong>الإجمالي</strong></td>
+                            <td class="num-cell"><strong>@totalInvestQty.ToString("N0")</strong></td>
+                            <td class="num-cell price-cell"><strong>@totalInvestPrice.ToString("N2")</strong></td>
+                            <td class="num-cell disc-cell"><strong>@totalInvestDiscount.ToString("N2")</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+
+    @if (Model.SummaryRows?.Count > 0)
+    {
+        var totalSummaryQty = Model.SummaryRows.Sum(r => r.GrandQty);
+        var totalSummaryPrice = Model.SummaryRows.Sum(r => r.GrandPrice);
+        var totalSummaryDiscount = Model.SummaryRows.Sum(r => r.GrandDiscount);
+
+        <div class="boss-card">
+            <div class="boss-card-header" style="justify-content: space-between; display: flex; align-items: center;">
+                <div>
+                    <i class="fas fa-table"></i> تفاصيل الاتفاقيات
+                    <span class="badge-count" id="summaryCountBadge" style="background:#2a5298;">@Model.SummaryRows.Count اتفاقية</span>
+                </div>
+                <div>
+                    <input type="text" id="summarySearchInput" class="boss-input" placeholder="بحث سريع في الاتفاقيات..." onkeyup="filterSummaryTable()" style="max-width: 300px; padding: 4px 8px; font-size: 0.9rem;">
+                </div>
+            </div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table">
+                    <thead style="background:linear-gradient(90deg,#2a5298,#1e3c72);">
+                        <tr>
+                            <th>رقم الاتفاقية</th><th>عمر الاتفاقية</th>
+                            <th>تاريخ البداية</th><th>تاريخ النهاية</th><th>ينتهي بعد (يوم)</th>
+                            <th>إجمالي الكمية</th><th>المبيعات</th><th>الخصومات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.SummaryRows)
+                        {
+                            <tr class="summary-row" onclick="highlightRow(this)">
+                                <td><strong>@row.AgrNo</strong></td>
+                                <td>@row.AgrAge</td>
+                                <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
+                                <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
+                                <td>
+                                    @if(row.ExpiresIn < 30) { <span style="color:#c62828;font-weight:bold;">@row.ExpiresIn</span> }
+                                    else { <span>@row.ExpiresIn</span> }
+                                </td>
+                                <td class="num-cell">@row.GrandQty.ToString("N0")</td>
+                                <td class="num-cell price-cell">@row.GrandPrice.ToString("N2")</td>
+                                <td class="num-cell disc-cell">@row.GrandDiscount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="5"><strong>الإجمالي</strong></td>
+                            <td id="summaryTotalQty" class="num-cell"><strong>@totalSummaryQty.ToString("N0")</strong></td>
+                            <td id="summaryTotalPrice" class="num-cell price-cell"><strong>@totalSummaryPrice.ToString("N2")</strong></td>
+                            <td id="summaryTotalDiscount" class="num-cell disc-cell"><strong>@totalSummaryDiscount.ToString("N2")</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+function filterSummaryTable() {
+    const input = document.getElementById("summarySearchInput");
+    if (!input) return;
+    const filter = input.value.trim().toLowerCase();
+    const rows = document.querySelectorAll(".summary-row");
+    let count = 0;
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        if (text.includes(filter)) {
+            row.style.display = "";
+            count++;
+        } else {
+            row.style.display = "none";
+        }
+    });
+    
+    const badge = document.getElementById("summaryCountBadge");
+    if (badge) badge.textContent = count + " اتفاقية";
+}
+
+function parseNumber(text) {
+    const normalized = (text || "").replace(/[^\d.-]/g, "");
+    const value = Number(normalized);
+    return Number.isFinite(value) ? value : 0;
+}
+
+function formatNumber(value, digits) {
+    return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function updateSummaryVisibleTotals() {
+    let qty = 0;
+    let price = 0;
+    let discount = 0;
+
+    document.querySelectorAll(".summary-row").forEach(row => {
+        if (row.style.display === "none") return;
+
+        qty += parseNumber(row.querySelector("td:nth-child(6)")?.innerText);
+        price += parseNumber(row.querySelector("td:nth-child(7)")?.innerText);
+        discount += parseNumber(row.querySelector("td:nth-child(8)")?.innerText);
+    });
+
+    const qtyCell = document.getElementById("summaryTotalQty");
+    const priceCell = document.getElementById("summaryTotalPrice");
+    const discountCell = document.getElementById("summaryTotalDiscount");
+
+    if (qtyCell) qtyCell.innerHTML = "<strong>" + formatNumber(qty, 0) + "</strong>";
+    if (priceCell) priceCell.innerHTML = "<strong>" + formatNumber(price, 2) + "</strong>";
+    if (discountCell) discountCell.innerHTML = "<strong>" + formatNumber(discount, 2) + "</strong>";
+}
+
+document.addEventListener("keyup", function (event) {
+    if (event.target && event.target.id === "summarySearchInput") {
+        updateSummaryVisibleTotals();
+    }
+});
+
+function highlightRow(row) {
+    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+    row.classList.add('active-row');
+}
+</script>
+<style>
+    /* ─── Boss Container & Full Screen Override ────────────────────────────── */
+    .container {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding-left: 15px !important;
+        padding-right: 15px !important;
+    }
+    body { overflow-x: hidden; }
+    .boss-container { width: 100%; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
+    .boss-header-icon{font-size:3rem;margin-bottom:12px;}
+    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;border: 1px solid #e2e8f0;overflow: hidden;}
+    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;color:#2c3e50;}
+    .boss-card-body{padding:20px;}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:20px;}
+    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #dee2e6;border-radius:8px;}
+    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:600;}
+    .boss-table{width:100%;border-collapse:collapse;}
+    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;}
+    .boss-table th{color:#fff;}
+    .boss-table tfoot tr{background:#e8f4fd;font-weight:700;border-top:2px solid #2a5298;}
+    .boss-table tfoot td{border-bottom:0;}
+    .boss-table tbody tr { cursor: pointer; transition: all 0.15s ease; }
+    .boss-table tbody tr:hover{background:#f5f8ff;}
+    .boss-table tbody tr.active-row { background-color: #d1e7dd !important; box-shadow: inset 0 0 0 2px #0f5132; }
+    .p-0{padding:0!important;}
+    .num-cell{font-family:monospace;}
+    .price-cell{color:#2e7d32;font-weight:bold;} .disc-cell{color:#c62828;font-weight:bold;}
+    .badge-count{color:#fff;padding:2px 10px;border-radius:12px;font-size:.85rem;float:left;}
+</style>
+}

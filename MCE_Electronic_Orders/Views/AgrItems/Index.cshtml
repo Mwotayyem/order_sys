@@ -1,0 +1,170 @@
+@model MCE_Electronic_Orders.Models.BossScreens.AgrItemsViewModel
+@{
+    ViewData["Title"] = "اتفاقيات المواد";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="boss-container" dir="rtl">
+    <div class="boss-header" style="background:linear-gradient(135deg,#f57f17,#fbc02d);">
+        <div class="boss-header-icon"><i class="fas fa-cubes"></i></div>
+        <h1>اتفاقيات المواد</h1>
+        <p class="boss-subtitle">استعراض الاتفاقيات حسب المادة أو الشركة والسنة</p>
+    </div>
+
+    <div class="boss-card">
+        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
+        <div class="boss-card-body">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>رقم المادة</label>
+                        <input asp-for="FilterItemNo" type="number" class="boss-input" />
+                    </div>
+                    <div class="filter-item">
+                        <label>الشركة</label>
+                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select">
+                            <option value="">-- كل الشركات --</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label>السنة <span class="req">*</span></label>
+                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" required />
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn" style="background:#f57f17;color:#fff;">
+                        <i class="fas fa-search"></i> عرض النتائج
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="boss-alert boss-alert-danger"><i class="fas fa-exclamation-circle"></i> @ViewBag.Error</div>
+    }
+
+    @if (Model.AgreementRows?.Count > 0)
+    {
+        var totalQty = Model.AgreementRows.Sum(r => r.TotQty);
+        var totalPrice = Model.AgreementRows.Sum(r => r.TotPrice);
+        var totalDiscount = Model.AgreementRows.Sum(r => r.TotDiscount);
+        var totalTarget = Model.AgreementRows.Sum(r => r.Target);
+        var totalItems = Model.AgreementRows.Sum(r => r.ItemCount);
+
+        <div class="stats-bar mb-3">
+            <div class="stat-box" style="border-top-color:#f57f17;">
+                <div class="stat-value">@Model.AgreementRows.Count</div>
+                <div class="stat-label">عدد الاتفاقيات</div>
+            </div>
+            <div class="stat-box" style="border-top-color:#f57f17;">
+                <div class="stat-value">@totalQty.ToString("N0")</div>
+                <div class="stat-label">إجمالي الكمية</div>
+            </div>
+            <div class="stat-box" style="border-top-color:#f57f17;">
+                <div class="stat-value">@totalPrice.ToString("N2")</div>
+                <div class="stat-label">إجمالي المبيعات</div>
+            </div>
+            <div class="stat-box" style="border-top-color:#f57f17;">
+                <div class="stat-value">@totalDiscount.ToString("N2")</div>
+                <div class="stat-label">إجمالي الخصومات</div>
+            </div>
+        </div>
+
+        <div class="boss-card">
+            <div class="boss-card-header"><i class="fas fa-list"></i> الاتفاقيات</div>
+            <div class="boss-card-body p-0">
+                <table class="boss-table">
+                    <thead style="background:linear-gradient(90deg,#f57f17,#fbc02d);color:#fff;">
+                        <tr>
+                            <th>رقم الاتفاقية</th>
+                            <th>الشركة</th>
+                            <th>تاريخ البداية</th>
+                            <th>تاريخ النهاية</th>
+                            <th>الهدف</th>
+                            <th>عدد المواد</th>
+                            <th>إجمالي الكمية</th>
+                            <th>إجمالي المبيعات</th>
+                            <th>إجمالي الخصومات</th>
+                            <th>المدة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.AgreementRows)
+                        {
+                            <tr onclick="highlightRow(this)">
+                                <td><strong>@row.AgrNo</strong></td>
+                                <td class="num-cell">@row.CompCode</td>
+                                <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
+                                <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
+                                <td class="num-cell">@row.Target.ToString("N2")</td>
+                                <td class="num-cell">@row.ItemCount.ToString("N0")</td>
+                                <td class="num-cell">@row.TotQty.ToString("N0")</td>
+                                <td class="num-cell price-cell">@row.TotPrice.ToString("N2")</td>
+                                <td class="num-cell disc-cell">@row.TotDiscount.ToString("N2")</td>
+                                <td>@row.Period</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4"><strong>الإجمالي</strong></td>
+                            <td class="num-cell"><strong>@totalTarget.ToString("N2")</strong></td>
+                            <td class="num-cell"><strong>@totalItems.ToString("N0")</strong></td>
+                            <td class="num-cell"><strong>@totalQty.ToString("N0")</strong></td>
+                            <td class="num-cell price-cell"><strong>@totalPrice.ToString("N2")</strong></td>
+                            <td class="num-cell disc-cell"><strong>@totalDiscount.ToString("N2")</strong></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+function highlightRow(row) {
+    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+    row.classList.add('active-row');
+}
+</script>
+<style>
+    .container{max-width:100%!important;width:100%!important;padding-left:15px!important;padding-right:15px!important;}
+    body{overflow-x:hidden;}
+    .boss-container{width:100%;max-width:100%;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
+    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
+    .boss-header-icon{font-size:3rem;margin-bottom:12px;color:#fff;}
+    .boss-subtitle{margin:0;opacity:.95;}
+    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;border:1px solid #eee;overflow:hidden;}
+    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;color:#2c3e50;}
+    .boss-card-body{padding:20px;}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:20px;}
+    .filter-item label{display:block;margin-bottom:6px;font-weight:600;color:#333;}
+    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:8px;}
+    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:700;transition:all .15s ease;}
+    .boss-btn:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.18);}
+    .stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+    .stat-box{background:#fff;border-radius:12px;padding:18px;text-align:center;border-top:4px solid;box-shadow:0 2px 12px rgba(0,0,0,.07);}
+    .stat-value{font-size:1.45rem;font-weight:700;line-height:1.25;}
+    .stat-label{color:#666;font-size:.92rem;}
+    .boss-table{width:100%;border-collapse:collapse;}
+    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;vertical-align:middle;}
+    .boss-table tbody tr{cursor:pointer;transition:background .15s ease;}
+    .boss-table tbody tr:hover{background:#fff8e1;}
+    .boss-table tbody tr.active-row{background:#fff3cd!important;box-shadow:inset 0 0 0 2px #f57f17;}
+    .boss-table tfoot tr{background:#fff8e1;font-weight:700;border-top:2px solid #f57f17;}
+    .boss-table tfoot td{border-bottom:0;}
+    .p-0{padding:0!important;}
+    .mb-3{margin-bottom:1rem;}
+    .num-cell{font-family:monospace;}
+    .price-cell{color:#2e7d32;font-weight:bold;}
+    .disc-cell{color:#c62828;font-weight:bold;}
+    .req{color:#c62828;}
+    .boss-alert{padding:12px 20px;border-radius:8px;margin-bottom:16px;}
+    .boss-alert-danger{background:#fde8e8;color:#c0392b;}
+</style>
+}

@@ -18,6 +18,8 @@ namespace MCE_Electronic_Orders.Helpers
                 { "doc_list", "المستندات المدخلة" },
                 { "approved_docs", "تقارير مستندات الادخال" },
                 { "print_committee_report", "طباعة ضبط لجنة الاستلام" },
+                { "entry_document_inquiry", "استعلام مستند ادخال" },
+                { "view_entry_document_bill_image", "عرض صورة فاتورة الشركة" },
                 { "returned_docs", "الفواتير المرتجعة" },
 
                 // رفقاء السلاح
@@ -103,18 +105,22 @@ namespace MCE_Electronic_Orders.Helpers
                 { "inquiry_materials2", "استعلام عن مواد الموردين" },
                 { "INSPECT", "معاينة الأسعار" },
                 { "aqsat", "تقرير الاقساط" },
-                { "charity_card_query", "استلام واستعلامات بطاقات الخيرية" }
+                { "charity_card_query", "استعلام واستلامات بطاقات الخيرية" }
 
             };
         }
 
         public static string GetScreenName(string roleName)
         {
-            if (string.IsNullOrEmpty(roleName)) return "غير محدد";
-            var trimmedRole = roleName.Trim();
             var map = GetRoleScreenMap();
-            if (map.ContainsKey(trimmedRole)) return map[trimmedRole];
-            if (map.ContainsKey(roleName)) return map[roleName];
+            var trimmedRole = roleName?.Trim();
+            foreach (var kvp in map)
+            {
+                if (kvp.Key.Trim() == trimmedRole)
+                {
+                    return kvp.Value;
+                }
+            }
             return "غير محدد";
         }
     }

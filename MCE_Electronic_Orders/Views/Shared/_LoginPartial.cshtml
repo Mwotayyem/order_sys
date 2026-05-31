@@ -1,4 +1,4 @@
-@using Microsoft.AspNet.Identity
+﻿@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
 @{
@@ -34,11 +34,11 @@
         }
     }
 
-        .navbar-nav .nav-link {
-            font-size: 0.9rem;
-            font-weight: bold;
-            white-space: nowrap;
-        }
+    .navbar-nav .nav-link {
+        font-size: 0.9rem;
+        font-weight: bold;
+        white-space: nowrap;
+    }
 
     .navbar-nav .nav-item {
         font-weight: bold;
@@ -48,7 +48,7 @@
     .navbar-nav .dropdown-menu {
         position: absolute !important;
         z-index: 1000;
-        right: 0; 
+        right: 0;
     }
 
     .DDL {
@@ -93,14 +93,14 @@
         }
     }
 
-        .navbar-nav .nav-link {
-            font-size: 1.0rem;
-            font-weight: bold;
-        }
+    .navbar-nav .nav-link {
+        font-size: 1.0rem;
+        font-weight: bold;
+    }
 
-        .navbar-nav .nav-item {
-            font-weight: bold;
-        }
+    .navbar-nav .nav-item {
+        font-weight: bold;
+    }
 
     .DDL {
         direction: rtl;
@@ -161,16 +161,16 @@
             </div>
 
 
-                    <ul class="navbar-nav text-right" style="flex-grow: 1; width: 100%;">
-                        <!-- باقي القوائم كما هي -->
-                        <!-- الصفحة الرئيسية - متاحة لجميع المستخدمين المسجلين -->
-                        @*   <li class="nav-item active" style="font-weight:bold">
+            <ul class="navbar-nav text-right" style="flex-grow: 1; width: 100%;">
+                <!-- باقي القوائم كما هي -->
+                <!-- الصفحة الرئيسية - متاحة لجميع المستخدمين المسجلين -->
+                @*   <li class="nav-item active" style="font-weight:bold">
                             <a class="nav-link active" asp-controller="Home" asp-action="index">
                                 الصفحة الرئيسية
                             </a>
                         </li> *@
-                        <!-- لوحة التحكم (Dashboard) -->
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+                <!-- لوحة التحكم (Dashboard) -->
+                @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-primary font-weight-bold" asp-controller="Dashboard" asp-action="Index">لوحة تحكم (Dashboard)</a>
@@ -213,7 +213,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownEntryDocs" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                   المطابقات الشهرية
+                                    المطابقات الشهرية
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownEntryDocs">
                                     <!-- إدخال فواتير التوريد -->
@@ -227,13 +227,13 @@
                                     {
                                         <a class="dropdown-item" asp-controller="EntryDocument" asp-action="DocumentList">موافقة لجنة المعاينة</a>
                                     }
-                                    
+
                                     <!-- تقارير مستندات الادخال -->
                                     @if (User.IsInRole("approved_docs") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="EntryDocument" asp-action="ApprovedDocuments">ضبط لجنة الاستلام </a>
                                     }
-                                    
+
 
                                 </div>
                             </li>
@@ -470,7 +470,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    حركات السوق  
+                                    حركات السوق
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
@@ -495,11 +495,11 @@
                                 </div>
                             </li>
                         }
-                        @if (User.Identity.IsAuthenticated && ( User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  تصدير البيانات
+                                    تصدير البيانات
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
@@ -508,7 +508,7 @@
                                         <a class="dropdown-item" asp-controller="ApiExport" asp-action="Index">  تصدير البيانات </a>
                                     }
 
-                                 
+
                                 </div>
                             </li>
                         }
@@ -516,7 +516,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  الاقساط
+                                    الاقساط
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
@@ -524,7 +524,7 @@
                                     {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="PmtPersonalInfoLog">     تقرير الاقساط  </a>
                                     }
-                                 
+
                                 </div>
                             </li>
                         }
@@ -532,7 +532,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                  الكوبونات
+                                    الكوبونات
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
@@ -540,7 +540,7 @@
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="AutoInject">استلام الكوبونات   </a>
                                     }
 
-                                   
+
                                     @if (User.IsInRole("charity_card_query") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="ManualInput">استلام الكوبونات (شاشة يدوية)</a>
@@ -554,7 +554,7 @@
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index">استعلامات بطاقات الخيرية</a>
                                     }
 
-                                </div> 
+                                </div>
                             </li>
                         }
 
@@ -562,7 +562,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    نقاط البيع 
+                                    نقاط البيع
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
@@ -584,17 +584,17 @@
                                     {
                                         <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="XZClosePost">   اغلاق المبيعات   </a>
                                     }
-                                
+
 
                                 </div>
                             </li>
                         }
 
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin") || User.IsInRole("INSPECT") || User.IsInRole("ItemsInventory")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin") || User.IsInRole("INSPECT")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                   تقارير الاسواق 
+                                    تقارير الاسواق
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
                                     <!-- عرض إيصالات الفواتير -->
@@ -612,7 +612,7 @@
                                     }
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
-                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsStopItems">   المواد الموقوفة عن البيع    </a>
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsStopItems">   المواد الموقوفه عن البيع    </a>
                                     }
                                     @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
                                     {
@@ -624,7 +624,7 @@
                                     }
 
 
-                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")|| User.IsInRole("INSPECT"))
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin") || User.IsInRole("INSPECT"))
                                     {
                                         <a class="dropdown-item" asp-controller="MarketReports" asp-action="ShowPriceItem">     معاينة الاسعار    </a>
                                     }
@@ -632,15 +632,6 @@
                                     {
                                         <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ItemTradeData">     كرت المادة    </a>
                                     }
-                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="PrintShelfTag">     طباعة الاسعار     </a>
-                                    }
-                                    @if (User.IsInRole("ItemsInventory") || User.IsInRole("admin"))
-                                    {
-                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsInventorySum">      كشوفات الجرد    </a>
-                                    }
-
 
 
 
@@ -699,7 +690,7 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Pos" asp-action="Index">
-                                   اصدار نقاط البيع
+                                    اصدار نقاط البيع
                                 </a>
                             </li>
                         }
@@ -720,6 +711,7 @@
                                     <hr />
                                     <a class="dropdown-item" asp-controller="MceStores" asp-action="index">المستودعات</a>
                                     <a class="dropdown-item" asp-controller="ItemImages" asp-action="Index">صور المواد</a>
+                                    <a class="dropdown-item" asp-controller="DahuaMonitor" asp-action="Index">مراقبة الكاميرات</a>
                                 </div>
                             </li>
                         }
@@ -873,7 +865,7 @@
                                     {
                                         <a class="dropdown-item" asp-controller="Talabat" asp-action="TalabatSales">تقرير مبيعات تجميعي</a>
                                     }
-                                    
+
                                     <!-- تقارير مبيعات -->
                                     @if (User.IsInRole("Report_sales") || User.IsInRole("admin"))
                                     {
@@ -903,6 +895,36 @@
                                     {
                                         <a class="dropdown-item" asp-controller="EmpPunches" asp-action="Index">سجلات دوام موظفين تحضير طلبات</a>
                                     }
+                                </div>
+                            </li>
+                        }
+
+                        <!-- قائمة شاشات المدير -->
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("boss_screens") || User.IsInRole("admin")))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownBoss" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="color: #c2185b; font-weight: bold;">
+                                    <i class="fas fa-briefcase"></i> شاشات المدير
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownBoss">
+                                    <h6 class="dropdown-header">Analytics & Sales</h6>
+                                    <a class="dropdown-item" asp-controller="AgrSummaryAnalysis" asp-action="Index">Agr Summary Analysis</a>
+                                    <a class="dropdown-item" asp-controller="AgrMarketAnalysis" asp-action="Index">Agr Market Analysis</a>
+                                    <a class="dropdown-item" asp-controller="ItemMarketSummaryAnalysis" asp-action="Index">Item Market Summary Analysis</a>
+                                    <a class="dropdown-item" asp-controller="ItemMarketSummaryAnaCat" asp-action="Index">Item Market Summary Ana Cat</a>
+                                    <a class="dropdown-item" asp-controller="ShowSalesData" asp-action="Index">Show Sales Data</a>
+                                    <a class="dropdown-item" asp-controller="ShowDiscountData" asp-action="Index">Show Discount Data</a>
+                                    <div class="dropdown-divider"></div>
+                                    <h6 class="dropdown-header">Comparisons & Balances</h6>
+                                    <a class="dropdown-item" asp-controller="CompareItems" asp-action="Index">Compare Items</a>
+                                    <a class="dropdown-item" asp-controller="QohPeriodQuery" asp-action="Index">Qoh Period Query</a>
+                                    <a class="dropdown-item" asp-controller="ReceiptVoucherBoss" asp-action="Index">Receipt Voucher Boss</a>
+                                    <div class="dropdown-divider"></div>
+                                    <h6 class="dropdown-header">Agreements & Offers Details</h6>
+                                    <a class="dropdown-item" asp-controller="AgrSummary" asp-action="Index">Agr Summary</a>
+                                    <a class="dropdown-item" asp-controller="AgrItems" asp-action="Index">Agr Items</a>
+                                    <a class="dropdown-item" asp-controller="AgrMarkets" asp-action="Index">Agr Markets</a>
+                                    <a class="dropdown-item" asp-controller="AgrOffers" asp-action="Index">Agr Offers</a>
                                 </div>
                             </li>
                         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace MCE_Electronic_Orders.Models
@@ -26,5 +26,8 @@ namespace MCE_Electronic_Orders.Models
 
         // بيانات الحركات المجلوبة من الاستعلام
         public List<HistTranQueryRow> Rows { get; set; } = new List<HistTranQueryRow>();
+
+        // صورة فاتورة الشركة بصيغة Base64 - maps to ARMYINV.ENTRY_DOCUMENT.BILL_IMAGE
+        public string BillImageBase64 { get; set; }
     }
 }

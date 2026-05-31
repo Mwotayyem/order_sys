@@ -33,6 +33,13 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
         }
 
+        [HttpGet("Inquiry")]
+        [Authorize(Roles = "entry_document_inquiry,admin")]
+        public IActionResult Inquiry()
+        {
+            return View();
+        }
+
         /// <summary>
         /// عرض نموذج معاينة البضاعة — نفس Goods_Inspection_Form — بناءً على رقم المادة ورقم المستند
         /// </summary>
@@ -306,6 +313,27 @@ namespace MCE_Electronic_Orders.Controllers
                     serValue = parts[1] + "/" + parts[0]; // MM/YYYY
                 }
 
+                byte[] billImageBytes = null;
+                if (!string.IsNullOrWhiteSpace(request.BillImageBase64))
+                {
+                    var base64Image = request.BillImageBase64.Trim();
+                    var commaIndex = base64Image.IndexOf(',');
+                    if (commaIndex >= 0)
+                        base64Image = base64Image.Substring(commaIndex + 1);
+
+                    try
+                    {
+                        billImageBytes = Convert.FromBase64String(base64Image);
+                    }
+                    catch
+                    {
+                        return BadRequest(new { success = false, error = "صورة الفاتورة غير صالحة" });
+                    }
+
+                    if (billImageBytes.Length > 10 * 1024 * 1024)
+                        return BadRequest(new { success = false, error = "حجم صورة الفاتورة يجب أن لا يتجاوز 10MB" });
+                }
+
                 using var conn = new OracleConnection(_connectionString);
                 await conn.OpenAsync();
 
@@ -339,6 +367,7 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         cmdDoc.CommandType = CommandType.StoredProcedure;
                         cmdDoc.Transaction = transaction;
+                        cmdDoc.BindByName = true;
                         cmdDoc.Parameters.Add("P_DOC_NUM", OracleDbType.Decimal).Value = docNum;
                         cmdDoc.Parameters.Add("P_GUR_NUM", OracleDbType.Decimal).Value = gurNumToSave;
                         cmdDoc.Parameters.Add("P_BILL_NUM", OracleDbType.Decimal).Value = request.BillNum;
@@ -352,6 +381,10 @@ namespace MCE_Electronic_Orders.Controllers
                             cmdDoc.Parameters.Add("P_STORE_NUM", OracleDbType.Decimal).Value = DBNull.Value;
 
                         cmdDoc.Parameters.Add("P_USER_NAME", OracleDbType.Varchar2).Value = userName;
+                        cmdDoc.Parameters.Add("P_BILL_IMAGE", OracleDbType.Blob).Value =
+                            billImageBytes != null && billImageBytes.Length > 0
+                                ? (object)billImageBytes
+                                : DBNull.Value;
 
                         await cmdDoc.ExecuteNonQueryAsync();
                     }
@@ -445,6 +478,32 @@ namespace MCE_Electronic_Orders.Controllers
             return DateTime.TryParse(raw, out var dateValue) ? dateValue.ToString("yyyy-MM-dd") : raw;
         }
 
+        private static string DetectImageContentType(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length < 4)
+                return "application/octet-stream";
+
+            if (bytes.Length >= 8 &&
+                bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)
+                return "image/png";
+
+            if (bytes[0] == 0xFF && bytes[1] == 0xD8)
+                return "image/jpeg";
+
+            if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46)
+                return "image/gif";
+
+            if (bytes[0] == 0x42 && bytes[1] == 0x4D)
+                return "image/bmp";
+
+            if (bytes.Length >= 12 &&
+                bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
+                bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50)
+                return "image/webp";
+
+            return "application/octet-stream";
+        }
+
         #endregion
 
         /// <summary>
@@ -517,6 +576,149 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { success = false, message = "حدث خطأ أثناء جلب التفاصيل: " + ex.Message });
             }
         }
+
+        [HttpGet("GetEntryDocumentInquiryAPI")]
+        [Authorize(Roles = "entry_document_inquiry,admin")]
+        public async Task<IActionResult> GetEntryDocumentInquiryAPI(int? billNum)
+        {
+            var result = new List<object>();
+            if (!billNum.HasValue || billNum.Value <= 0)
+                return Json(new { success = false, message = "الرجاء إدخال رقم الفاتورة" });
+
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand("ARMYINV.GET_ENTRY_DOCUMENT_INQUIRY_BY_BILL", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true;
+                cmd.Parameters.Add("p_bill_num", OracleDbType.Decimal).Value = billNum.Value;
+                cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    result.Add(new
+                    {
+                        docNum = reader["DOC_NUM"]?.ToString() ?? "",
+                        gurNum = reader["GUR_NUM"]?.ToString() ?? "",
+                        billNum = reader["BILL_NUM"]?.ToString() ?? "",
+                        docDate = reader["DOC_DATE"] is DBNull ? "" : Convert.ToDateTime(reader["DOC_DATE"]).ToString("yyyy-MM-dd"),
+                        ser = reader["SER"]?.ToString() ?? "",
+                        sarfDate = reader["SARF_DATE"] is DBNull ? "" : Convert.ToDateTime(reader["SARF_DATE"]).ToString("yyyy-MM-dd"),
+                        supplierNum = reader["DOC_SUPPLIER_NUM"]?.ToString() ?? "",
+                        compName = reader["COMP_NAME"]?.ToString() ?? "",
+                        storeNum = reader["STORE_NUM"]?.ToString() ?? "",
+                        storeDesc = reader["STORE_DESC"]?.ToString() ?? "",
+                        flag = reader["FLAG"]?.ToString() ?? "",
+                        flagDesc = reader["FLAG_DESC"]?.ToString() ?? "",
+                        userName = reader["USER_NAME"]?.ToString() ?? "",
+                        note = reader["NOTE"]?.ToString() ?? "",
+                        itemCount = reader["ITEM_COUNT"] is DBNull ? 0 : Convert.ToInt32(reader["ITEM_COUNT"]),
+                        totalQty = reader["TOTAL_QTY"] is DBNull ? 0m : Convert.ToDecimal(reader["TOTAL_QTY"]),
+                        totalValue = reader["TOTAL_VALUE"] is DBNull ? 0m : Convert.ToDecimal(reader["TOTAL_VALUE"]),
+                        hasBillImage = !(reader["HAS_BILL_IMAGE"] is DBNull) && Convert.ToInt32(reader["HAS_BILL_IMAGE"]) == 1
+                    });
+                }
+
+                return Json(new { success = true, data = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء الاستعلام عن مستندات الإدخال: " + ex.Message });
+            }
+        }
+
+        [HttpGet("GetEntryDocumentInquiryItems")]
+        [Authorize(Roles = "entry_document_inquiry,admin")]
+        public async Task<IActionResult> GetEntryDocumentInquiryItems(int docNum)
+        {
+            var result = new List<object>();
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand(@"
+                    SELECT
+                        DI.DOC_NUM1,
+                        DI.ITEM_NUM,
+                        NVL(I.SHORT_NAME, I.FULL_NAME) AS ITEM_NAME,
+                        DI.CUNT_NUM,
+                        DI.QUNT,
+                        DI.PRICE,
+                        DI.GR_NUM,
+                        NVL(DI.QUNT, 0) * NVL(DI.PRICE, 0) AS TOTAL_VALUE
+                    FROM ARMYINV.DOC_ITEMS DI
+                    LEFT JOIN COMMDIV.ITEMS I
+                        ON TO_CHAR(I.ITEM_CODE) = TO_CHAR(DI.ITEM_NUM)
+                    WHERE DI.DOC_NUM1 = :p_doc_num
+                    ORDER BY DI.ITEM_NUM", conn);
+                cmd.BindByName = true;
+                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    result.Add(new
+                    {
+                        docNum = reader["DOC_NUM1"]?.ToString() ?? "",
+                        itemNum = reader["ITEM_NUM"]?.ToString() ?? "",
+                        itemName = reader["ITEM_NAME"]?.ToString() ?? "",
+                        cuntNum = reader["CUNT_NUM"]?.ToString() ?? "",
+                        qunt = reader["QUNT"] is DBNull ? 0m : Convert.ToDecimal(reader["QUNT"]),
+                        price = reader["PRICE"] is DBNull ? 0m : Convert.ToDecimal(reader["PRICE"]),
+                        grNum = reader["GR_NUM"]?.ToString() ?? "",
+                        totalValue = reader["TOTAL_VALUE"] is DBNull ? 0m : Convert.ToDecimal(reader["TOTAL_VALUE"])
+                    });
+                }
+
+                return Json(new { success = true, data = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء جلب مواد المستند: " + ex.Message });
+            }
+        }
+
+        [HttpGet("GetBillImage")]
+        [Authorize(Roles = "view_entry_document_bill_image,admin")]
+        public async Task<IActionResult> GetBillImage(int docNum)
+        {
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand(@"
+                    SELECT BILL_IMAGE
+                    FROM ARMYINV.ENTRY_DOCUMENT
+                    WHERE DOC_NUM = :p_doc_num
+                      AND BILL_IMAGE IS NOT NULL", conn);
+                cmd.BindByName = true;
+                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+
+                using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+                if (!await reader.ReadAsync() || reader.IsDBNull(0))
+                    return NotFound("لا توجد صورة مرفقة لهذه الفاتورة");
+
+                var oracleReader = (OracleDataReader)reader;
+                using var blob = oracleReader.GetOracleBlob(0);
+                if (blob == null || blob.Length == 0)
+                    return NotFound("لا توجد صورة مرفقة لهذه الفاتورة");
+
+                if (blob.Length > int.MaxValue)
+                    return BadRequest("حجم الصورة كبير جداً");
+
+                var bytes = new byte[(int)blob.Length];
+                blob.Read(bytes, 0, bytes.Length);
+
+                return File(bytes, DetectImageContentType(bytes));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest("حدث خطأ أثناء جلب صورة الفاتورة: " + ex.Message);
+            }
+        }
+
         [HttpGet("ReturnedDocuments")]
         public IActionResult ReturnedDocuments()
         {

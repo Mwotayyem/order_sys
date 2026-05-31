@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - نظام الطلبيات</title>
-@* jQuery moved to footer for better compatibility *@
+    @* jQuery moved to footer for better compatibility *@
 
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/css/jquery.dataTables.min.css" rel="stylesheet" />
@@ -21,8 +21,10 @@
         #global-loader {
             display: none;
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             z-index: 99999;
             background: rgba(255, 255, 255, 0.7);
             backdrop-filter: blur(4px);
@@ -34,8 +36,13 @@
         }
 
         @@keyframes loaderFadeIn {
-            from { opacity: 0; }
-            to   { opacity: 1; }
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
         }
 
         #global-loader .loader-box {
@@ -47,8 +54,15 @@
         }
 
         @@keyframes loaderPop {
-            from { transform: scale(0.8); opacity: 0; }
-            to   { transform: scale(1);   opacity: 1; }
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
         }
 
         #global-loader .loader-box img {
@@ -71,8 +85,13 @@
         }
 
         @@keyframes loaderPulse {
-            0%, 100% { opacity: 1; }
-            50%      { opacity: 0.5; }
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
         }
 
         #footer {
@@ -116,12 +135,12 @@
     <p></p>
     <p></p>
     <p></p>
-   @*  <footer class="footer text-muted ignorForPdf" id="footer">
+    @*  <footer class="footer text-muted ignorForPdf" id="footer">
         <div class="container">
             &copy;  تم الاصدار بواسطة شعبة تكنولوجيا المعلومات -المؤسسة الاستهلاكية العسكرية - @DateTime.Now.Year
         </div>
     </footer> *@
-   @*  <div class="created-by">
+    @*  <div class="created-by">
         <div class="inner">
             <div class="front">
                 &copy; MOHAMMAD ALTAYYEM <span class="author">:CREATED BY</span>
@@ -211,7 +230,13 @@
     <bold-script-manager></bold-script-manager>
     <script src="~/js/Searchable_DDL/select2.full.js"></script>
 
-    <script>$('.js-example-basic-single').select2();</script>
+    <script>
+        if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+            jQuery(function () {
+                jQuery('.js-example-basic-single').select2();
+            });
+        }
+    </script>
     <script>
         $("[id$=CompName_DDL]").on('change', function () {
             $('#CompNo').val($("#CompName_DDL").val());
@@ -356,7 +381,7 @@
 
     </script>
     @section Scripts {
-      @*   <script>
+        @*   <script>
             // إرسال طلب كل 5 دقائق للحفاظ على الجلسة نشطة
             setInterval(function() {
                 fetch('/api/heartbeat')
@@ -372,6 +397,7 @@
     @*<script src="~/js/jquery-1.12.4.min.js"></script>*@
     <script src="~/js/jquery.validate.min.js"></script>
     <script src="~/js/jquery.validate.unobtrusive.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     @* <script>
         $(window).on('load', function () {
             //$('.uloader').css('display', 'block');
@@ -398,8 +424,16 @@
                     }
                 });
             });
+
+            // تفعيل البحث داخل جميع القوائم المنسدلة في النظام
+            if ($.fn.select2) {
+                $('.form-select, select').select2({
+                    dir: "rtl",
+                    width: '100%'
+                });
+            }
         });
-         
+
         // لودر عند أي طلب Ajax (مع استثناء عناصر no-loader)
         $(document).ajaxStart(function () {
             const activeElement = document.activeElement;

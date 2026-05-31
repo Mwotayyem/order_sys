@@ -1,0 +1,387 @@
+﻿@model MCE_Electronic_Orders.Models.BossScreens.CompareItemsViewModel
+@{
+    ViewData["Title"] = "مقارنة مواد الأسواق";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var totalSales1 = Model.ItemRows?.Sum(r => r.Sales1) ?? 0;
+    var totalSales2 = Model.ItemRows?.Sum(r => r.Sales2) ?? 0;
+}
+
+<div class="boss-container" dir="rtl">
+    
+    <!-- ─── Header ────────────────────────────── -->
+    <div class="boss-header compare-header">
+        <div class="boss-header-icon"><i class="fas fa-balance-scale"></i></div>
+        <h1>مقارنة مواد الأسواق</h1>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="boss-alert boss-alert-danger shadow-sm">
+            <i class="fas fa-exclamation-triangle"></i> @ViewBag.Error
+        </div>
+    }
+
+    <form method="post" asp-action="Index" id="compareForm">
+        @Html.AntiForgeryToken()
+        
+        <!-- ─── Filter Controls Card ────────────────────────────── -->
+        <div class="boss-card">
+            <div class="boss-card-header">
+                <i class="fas fa-filter"></i> إعدادات المقارنة
+            </div>
+            <div class="boss-card-body">
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label>السوق  <span class="req">*</span></label>
+                        <select asp-for="FilterMarket1" asp-items="Model.Markets" class="boss-select shadow-sm" required>
+                            <option value="">-- اختر السوق  --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>السوق المراد المقارنة به <span class="req">*</span></label>
+                        <select asp-for="FilterMarket2" asp-items="Model.Markets" class="boss-select shadow-sm" required>
+                            <option value="">-- اختر سوق المقارنة --</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <label>السنة</label>
+                        <input asp-for="FilterYear" type="number" class="boss-input text-center shadow-sm" min="2020" max="2030" required />
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>الحد الأقصى للمواد</label>
+                        <input asp-for="NumberMaxSales" type="number" class="boss-input text-center shadow-sm" min="1" max="5000" />
+                    </div>
+
+                    <div class="filter-item flex-row gap-3 align-items-center pt-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="MnMx" value="1" id="radMax" checked>
+                            <label class="form-check-label fw-bold" for="radMax">أعلى مبيعات</label>
+                        </div>
+                        <div class="form-check ms-3">
+                            <input class="form-check-input" type="radio" asp-for="MnMx" value="2" id="radMin">
+                            <label class="form-check-label fw-bold" for="radMin">أقل مبيعات</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="boss-btn boss-btn-primary"><i class="fas fa-search"></i> استعلام ومقارنة</button>
+                    <button type="button" class="boss-btn boss-btn-success no-loader" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> تصدير إكسل</button>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.ItemRows?.Count > 0)
+        {
+            <!-- ─── Search & Global Input ────────────────────────────── -->
+            <div class="boss-card search-card">
+                <div class="boss-card-body" style="padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-search text-primary"></i>
+                        <span class="fw-bold text-dark">بحث سريع:</span>
+                    </div>
+                    <div class="flex-grow-1" style="max-width: 500px;">
+                        <input type="text" id="globalSearchInput" class="boss-input" placeholder="اكتب اسم المادة أو رقمها للبحث المزدوج..." onkeyup="filterCompareTables()">
+                    </div>
+                    <div class="badge-count bg-primary" id="rowCountBadge">@Model.ItemRows.Count مادة معروضة</div>
+                </div>
+            </div>
+
+            <!-- ─── Side-by-Side Comparison Tables ────────────────────────────── -->
+            <div class="row g-4 mt-1">
+                <!-- جدول السوق المرجع -->
+                <div class="col-lg-6">
+                    <div class="boss-card border-primary">
+                        <div class="boss-card-header bg-primary-light">
+                            <i class="fas fa-arrow-circle-right text-primary"></i> <span id="market1Title">مبيعات السوق المرجعي (الأساسي)</span>
+                        </div>
+                        <div class="boss-card-body p-0">
+                            <div class="table-responsive">
+                                <table class="boss-table" id="tableRef">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 20%; text-align: center;">رقم المادة</th>
+                                            <th style="width: 55%; text-align: right;">اسم المادة</th>
+                                            <th style="width: 25%; text-align: center;">المبيعات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var r in Model.ItemRows)
+                                        {
+                                            <tr class="table-row compare-row-ref" data-item-no="@r.ItemNo" onclick="highlightRowByItemNo('@r.ItemNo')">
+                                                <td class="num-cell" style="text-align: center; font-weight: bold; color: #475569;">@r.ItemNo</td>
+                                                <td style="text-align: right; font-weight: 500;">@r.ItemDesc</td>
+                                                <td class="num-cell val-cell" style="text-align: center; font-weight: bold; color: @(r.Sales1 > r.Sales2 ? "#16a34a" : "#1e293b");">
+                                                    @r.Sales1.ToString("N0")
+                                                    @if (r.Sales1 > r.Sales2 && r.Sales2 > 0)
+                                                    {
+                                                        <span class="up-badge" title="أعلى من السوق المقارن"><i class="fas fa-caret-up"></i></span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="total-row">
+                                            <td colspan="2" style="text-align: left;">المجموع</td>
+                                            <td id="totalSalesRef" class="num-cell total-sales" style="text-align: center;">@totalSales1.ToString("N0")</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- جدول السوق المقارن -->
+                <div class="col-lg-6">
+                    <div class="boss-card border-info">
+                        <div class="boss-card-header bg-info-light">
+                            <i class="fas fa-arrow-circle-left text-info"></i> <span id="market2Title">مبيعات السوق المقارن</span>
+                        </div>
+                        <div class="boss-card-body p-0">
+                            <div class="table-responsive">
+                                <table class="boss-table" id="tableComp">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 20%; text-align: center;">رقم المادة</th>
+                                            <th style="width: 55%; text-align: right;">اسم المادة</th>
+                                            <th style="width: 25%; text-align: center;">المبيعات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var r in Model.ItemRows)
+                                        {
+                                            <tr class="table-row compare-row-comp" data-item-no="@r.ItemNo" onclick="highlightRowByItemNo('@r.ItemNo')">
+                                                <td class="num-cell" style="text-align: center; font-weight: bold; color: #475569;">@r.ItemNo</td>
+                                                <td style="text-align: right; font-weight: 500;">@r.ItemDesc</td>
+                                                <td class="num-cell val-cell" style="text-align: center; font-weight: bold; color: @(r.Sales2 > r.Sales1 ? "#16a34a" : "#1e293b");">
+                                                    @r.Sales2.ToString("N0")
+                                                    @if (r.Sales2 > r.Sales1 && r.Sales1 > 0)
+                                                    {
+                                                        <span class="up-badge text-success" title="أعلى من السوق المرجع"><i class="fas fa-caret-up"></i></span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="total-row">
+                                            <td colspan="2" style="text-align: left;">المجموع</td>
+                                            <td id="totalSalesComp" class="num-cell total-sales" style="text-align: center;">@totalSales2.ToString("N0")</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (Model.ItemRows != null)
+        {
+            <div class="boss-alert shadow-sm mt-4">
+                <i class="fas fa-info-circle"></i> لا توجد بيانات مطابقة لخيارات المقارنة المحددة.
+            </div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+<script>
+    function filterCompareTables() {
+        const input = document.getElementById("globalSearchInput");
+        if (!input) return;
+        const filter = input.value.trim().toLowerCase();
+        
+        const refRows = document.querySelectorAll(".compare-row-ref");
+        const compRows = document.querySelectorAll(".compare-row-comp");
+        
+        let visibleCount = 0;
+        
+        refRows.forEach(row => {
+            const itemNo = row.getAttribute("data-item-no") || "";
+            const text = row.textContent.toLowerCase();
+            const matches = text.includes(filter) || itemNo.toLowerCase().includes(filter);
+            
+            row.style.display = matches ? "" : "none";
+            
+            // Sync with corresponding row in comparison table
+            const compRow = document.querySelector(`.compare-row-comp[data-item-no="${itemNo}"]`);
+            if (compRow) {
+                compRow.style.display = matches ? "" : "none";
+            }
+            
+            if (matches) visibleCount++;
+        });
+        
+        const badge = document.getElementById("rowCountBadge");
+        if (badge) {
+            badge.textContent = visibleCount + " مادة معروضة";
+        }
+
+        updateVisibleTotals();
+    }
+
+    function parseSalesValue(text) {
+        const normalized = (text || "").replace(/[^\d.-]/g, "");
+        const value = Number(normalized);
+        return Number.isFinite(value) ? value : 0;
+    }
+
+    function formatSalesValue(value) {
+        return value.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    }
+
+    function updateVisibleTotals() {
+        let totalRef = 0;
+        let totalComp = 0;
+
+        document.querySelectorAll(".compare-row-ref").forEach(row => {
+            if (row.style.display === "none") return;
+
+            const itemNo = row.getAttribute("data-item-no") || "";
+            totalRef += parseSalesValue(row.querySelector("td:nth-child(3)")?.innerText);
+
+            const compRow = document.querySelector(`.compare-row-comp[data-item-no="${itemNo}"]`);
+            if (compRow && compRow.style.display !== "none") {
+                totalComp += parseSalesValue(compRow.querySelector("td:nth-child(3)")?.innerText);
+            }
+        });
+
+        const refTotalCell = document.getElementById("totalSalesRef");
+        const compTotalCell = document.getElementById("totalSalesComp");
+
+        if (refTotalCell) refTotalCell.textContent = formatSalesValue(totalRef);
+        if (compTotalCell) compTotalCell.textContent = formatSalesValue(totalComp);
+    }
+
+    function highlightRowByItemNo(itemNo) {
+        // Remove active class from all rows in both tables
+        document.querySelectorAll('.boss-table tbody tr').forEach(el => el.classList.remove('active-row'));
+        
+        // Highlight in both tables
+        const refRow = document.querySelector(`.compare-row-ref[data-item-no="${itemNo}"]`);
+        const compRow = document.querySelector(`.compare-row-comp[data-item-no="${itemNo}"]`);
+        
+        if (refRow) refRow.classList.add('active-row');
+        if (compRow) compRow.classList.add('active-row');
+    }
+
+    function exportToExcel() {
+        let html = '\x3chtml xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"\x3e';
+        html += '\x3chead\x3e\x3cmeta charset="utf-8"/\x3e\x3c/head\x3e\x3cbody\x3e';
+        html += '\x3ch2\x3eمقارنة مواد الأسواق\x3c/h2\x3e';
+        let title1 = document.getElementById("market1Title") ? document.getElementById("market1Title").innerText : "مبيعات المرجع";
+        let title2 = document.getElementById("market2Title") ? document.getElementById("market2Title").innerText : "مبيعات المقارن";
+        html += '\x3ctable\x3e\x3ctr\x3e\x3cth\x3eرقم المادة\x3c/th\x3e\x3cth\x3eالاسم\x3c/th\x3e\x3cth\x3e' + title1 + '\x3c/th\x3e\x3cth\x3e' + title2 + '\x3c/th\x3e\x3c/tr\x3e';
+        
+        const refRows = document.querySelectorAll(".compare-row-ref");
+        refRows.forEach(row => {
+            if (row.style.display !== "none") {
+                const itemNo = row.querySelector("td:nth-child(1)").innerText;
+                const name = row.querySelector("td:nth-child(2)").innerText;
+                const sales1 = row.querySelector("td:nth-child(3)").innerText.replace(/,/g, '');
+                
+                const compRow = document.querySelector(`.compare-row-comp[data-item-no="${row.getAttribute('data-item-no')}"]`);
+                const sales2 = compRow ? compRow.querySelector("td:nth-child(3)").innerText.replace(/,/g, '') : "0";
+                
+                html += '\x3ctr\x3e\x3ctd\x3e' + itemNo + '\x3c/td\x3e\x3ctd\x3e' + name + '\x3c/td\x3e\x3ctd\x3e' + sales1 + '\x3c/td\x3e\x3ctd\x3e' + sales2 + '\x3c/td\x3e\x3c/tr\x3e';
+            }
+        });
+        const total1 = document.getElementById("totalSalesRef") ? document.getElementById("totalSalesRef").innerText.replace(/,/g, '') : "0";
+        const total2 = document.getElementById("totalSalesComp") ? document.getElementById("totalSalesComp").innerText.replace(/,/g, '') : "0";
+        html += '\x3ctr style="font-weight:bold;background:#f1f5f9;"\x3e\x3ctd colspan="2"\x3eالمجموع\x3c/td\x3e\x3ctd\x3e' + total1 + '\x3c/td\x3e\x3ctd\x3e' + total2 + '\x3c/td\x3e\x3c/tr\x3e';
+        html += '\x3c/table\x3e\x3c/body\x3e\x3c/html\x3e';
+        
+        const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'مقارنة_المواد_' + new Date().toISOString().slice(0, 10) + '.xls';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const sel1 = document.getElementById("FilterMarket1");
+        const sel2 = document.getElementById("FilterMarket2");
+        
+        if (sel1 && sel1.options[sel1.selectedIndex] && sel1.options[sel1.selectedIndex].value !== "") {
+            const title1 = document.getElementById("market1Title");
+            if (title1) title1.innerText = "مبيعات " + sel1.options[sel1.selectedIndex].text;
+        }
+        
+        if (sel2 && sel2.options[sel2.selectedIndex] && sel2.options[sel2.selectedIndex].value !== "") {
+            const title2 = document.getElementById("market2Title");
+            if (title2) title2.innerText = "مبيعات " + sel2.options[sel2.selectedIndex].text;
+        }
+    });
+</script>
+<style>
+    /* ─── Boss Container & Full Screen Override ────────────────────────────── */
+    .container {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding-left: 15px !important;
+        padding-right: 15px !important;
+    }
+    body { overflow-x: hidden; }
+    .boss-container { width: 100%; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    
+    .boss-header { border-radius: 16px; padding: 30px 40px; text-align: center; margin-bottom: 24px; color: #fff; }
+    .compare-header { background: linear-gradient(135deg, #1e3c72, #2a5298); box-shadow: 0 8px 32px rgba(30,60,114,.3); }
+    .boss-header-icon { font-size: 3rem; margin-bottom: 12px; }
+    .boss-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 8px; }
+    .boss-subtitle { opacity: .85; font-size: 1rem; margin: 0; }
+    
+    .boss-card { background: #fff; border-radius: 12px; box-shadow: 0 2px 16px rgba(0,0,0,.08); margin-bottom: 20px; overflow: hidden; border: 1px solid #e2e8f0; }
+    .boss-card-header { background: linear-gradient(90deg, #f8f9fa, #fff); border-bottom: 2px solid #e9ecef; padding: 14px 20px; font-weight: 600; font-size: 1.05rem; color: #2c3e50; display: flex; align-items: center; gap: 8px; }
+    .boss-card-header i { color: #2a5298; }
+    .boss-card-body { padding: 20px; }
+    
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .filter-item { display: flex; flex-direction: column; justify-content: center; }
+    .filter-item label { display: block; font-size: .85rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+    .req { color: #e74c3c; }
+    .boss-select, .boss-input { width: 100%; padding: 8px 12px; border: 1.5px solid #dee2e6; border-radius: 8px; font-size: .95rem; }
+    
+    .filter-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .boss-btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: #fff; }
+    .boss-btn-primary { background: #2a5298; }
+    .boss-btn-primary:hover { background: #1e3c72; }
+    .boss-btn-success { background: #16a34a; }
+    .boss-btn-success:hover { background: #15803d; }
+    
+    .search-card { border-left: 4px solid #2a5298; background-color: #f8fafc; }
+    .badge-count { background: #2a5298; color: #fff; padding: 4px 14px; border-radius: 12px; font-size: .9rem; font-weight: 700; }
+    
+    .boss-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    .boss-table thead tr { background: #f1f5f9; color: #1e293b; border-bottom: 2px solid #cbd5e1; }
+    .boss-table th { padding: 12px; font-weight: 700; color: #334155; }
+    .boss-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+    .boss-table tfoot td { padding: 14px 12px; border-top: 2px solid #cbd5e1; border-bottom: 0; background: #f8fafc; color: #0f172a; font-weight: 800; }
+    .boss-table tfoot .total-sales { color: #1e40af; font-size: 1.05rem; }
+    
+    .boss-table tbody tr { cursor: pointer; transition: all 0.15s ease; }
+    .boss-table tbody tr:hover { background-color: #f8fafc; }
+    .boss-table tbody tr.active-row { background-color: #d1e7dd !important; box-shadow: inset 0 0 0 2px #0f5132; }
+    
+    .num-cell { font-family: monospace; }
+    
+    .border-primary { border-top: 4px solid #2a5298 !important; }
+    .bg-primary-light { background: #eff6ff !important; color: #1e40af !important; }
+    .border-info { border-top: 4px solid #06b6d4 !important; }
+    .bg-info-light { background: #ecfeff !important; color: #0891b2 !important; }
+    
+    .up-badge { background: #dcfce7; color: #15803d; border-radius: 4px; padding: 2px 6px; font-size: 0.75rem; margin-right: 6px; display: inline-flex; align-items: center; }
+    
+    .boss-alert { padding: 12px 20px; border-radius: 8px; background: #e8f4fd; color: #1a5276; margin: 12px 0; display: flex; align-items: center; gap: 8px; }
+    .boss-alert-danger { background: #fde8e8; color: #c0392b; }
+</style>
+}

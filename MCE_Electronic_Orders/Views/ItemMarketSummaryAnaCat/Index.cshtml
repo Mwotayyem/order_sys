@@ -1,0 +1,896 @@
+@model MCE_Electronic_Orders.Models.BossScreens.ItemMarketSummaryAnaCatViewModel
+@{
+    ViewData["Title"] = "تحليل حسب الفئات";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var en = new System.Globalization.CultureInfo("en-US");
+}
+
+<div class="ana-page" dir="rtl">
+
+    <!--===== HEADER =====-->
+    <div class="ana-header">
+        <div class="ana-header-right">
+            <div class="ana-header-icon">
+                <i class="fas fa-chart-bar"></i>
+            </div>
+            <div>
+                <h1 class="ana-header-title">تحليل المبيعات حسب الفئات</h1>
+                <span class="ana-header-sub">ITEM_MARKET_SUMMARY_ANA_CAT</span>
+            </div>
+        </div>
+    </div>
+
+    <!--===== FILTER BAR =====-->
+    <form method="post" id="analysisForm" class="ana-filter-card">
+        @Html.AntiForgeryToken()
+        <div class="ana-filter-grid">
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterMarketId">السوق</label>
+                <select id="FilterMarketId" asp-for="FilterMarketId" asp-items="Model.Markets" class="ana-input">
+                    <option value="">الكل</option>
+                </select>
+            </div>
+
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterAgrNo">
+                    الاتفاقية <span class="ana-required">*</span>
+                </label>
+                <select id="FilterAgrNo" asp-for="FilterAgrNo" asp-items="Model.Agreements" class="ana-input" required>
+                    <option value="">-- اختر الاتفاقية --</option>
+                </select>
+            </div>
+
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterYear">
+                    السنة <span class="ana-required">*</span>
+                </label>
+                <input id="FilterYear" asp-for="FilterYear" type="number" min="2020" max="2035" class="ana-input" required />
+            </div>
+
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterItemCat">فئة المواد</label>
+                <select id="FilterItemCat" asp-for="FilterItemCat" asp-items="Model.ItemCats" class="ana-input"></select>
+            </div>
+
+       @*      <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterMainCat">رئيسية</label>
+                <input id="FilterMainCat" asp-for="FilterMainCat" type="number" class="ana-input" placeholder="-" />
+            </div>
+
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterSubCat">فرعية</label>
+                <input id="FilterSubCat" asp-for="FilterSubCat" type="number" class="ana-input" placeholder="-" />
+            </div> *@
+
+            <button type="submit" class="ana-run-btn">
+                <i class="fas fa-chart-bar"></i>
+                تحليل
+            </button>
+        </div>
+    </form>
+
+    <!--===== ERROR ALERTS =====-->
+    @if (!string.IsNullOrEmpty(ViewBag.TotalsError as string))
+    {
+        <div class="ana-alert">
+            <i class="fas fa-exclamation-circle"></i>
+            <div><strong>خطأ في GET_ANALYSIS_CAT_TOTALS:</strong> @ViewBag.TotalsError</div>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(ViewBag.SummaryError as string))
+    {
+        <div class="ana-alert">
+            <i class="fas fa-exclamation-circle"></i>
+            <div><strong>خطأ في GET_ANALYSIS_CAT_SUMMARY:</strong> @ViewBag.SummaryError</div>
+        </div>
+    }
+
+    <!--===== RESULTS =====-->
+    @if (Model.Totals != null || Model.CategoryRows?.Count > 0)
+    {
+        var tierItemsTotal = 0;
+        var tierSalesTotal = 0m;
+
+        <div class="ana-results-grid">
+
+            <!--TIER BLOCK-->
+            <div class="ana-block-card">
+                <div class="ana-block-header">
+                    <div class="ana-block-header-right">
+                        <div class="ana-block-dot ana-dot-blue"></div>
+                        <div>
+                            <div class="ana-block-title">توزيع المجموعات</div>
+                            <div class="ana-block-meta">
+                                TIER_BLOCK
+                                @if (Model.CategoryRows?.Count > 0)
+                                {
+                                    <span> — @Model.CategoryRows.Count مجموعات</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    @if (Model.CategoryRows?.Count > 0)
+                    {
+                        <button type="button" class="ana-export-btn" onclick="exportTable('tierSummaryTable', 'tier-summary.csv')">
+                            <i class="fas fa-file-excel"></i> تصدير Excel
+                        </button>
+                    }
+                </div>
+
+                @if (Model.CategoryRows?.Count > 0)
+                {
+                    <table id="tierSummaryTable" class="ana-table">
+                        <thead>
+                            <tr>
+                                <th>المجموعة</th>
+                                <th>عدد المواد</th>
+                                <th>مجموع المبيعات</th>
+                                <th>نسبة المواد</th>
+                                <th>نسبة المبيعات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int rowIdx = 0;
+                            }
+                            @foreach (var row in Model.CategoryRows)
+                            {
+                                tierItemsTotal += row.ItemsCount;
+                                tierSalesTotal += row.TotSales;
+                                <tr class="@(rowIdx == 0 ? "ana-row-first" : "")">
+                                    <td>
+                                        <button type="button" class="ana-tier-btn" onclick="loadTierX(@row.FinalTier)" title="عرض مواد المجموعة @row.FinalTier">
+                                            @row.FinalTier
+                                        </button>
+                                    </td>
+                                    <td class="num">@row.ItemsCount.ToString("N0", en)</td>
+                                    <td class="num val-blue">@row.TotSales.ToString("N3", en)</td>
+                                    <td class="num">@row.ItemsPercent</td>
+                                    <td class="num">@row.SalesPercent</td>
+                                </tr>
+                                rowIdx++;
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="foot-label">الإجمالي</td>
+                                <td class="num">@tierItemsTotal.ToString("N0", en)</td>
+                                <td class="num val-blue">@tierSalesTotal.ToString("N3", en)</td>
+                                <td class="num">100%</td>
+                                <td class="num">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+                else
+                {
+                    <div class="ana-empty">
+                        <i class="fas fa-inbox"></i>
+                        لا توجد بيانات في TIER_BLOCK
+                    </div>
+                }
+            </div>
+
+            <!--CNT BLOCK-->
+            <div class="ana-block-card">
+                <div class="ana-block-header">
+                    <div class="ana-block-header-right">
+                        <div class="ana-block-dot ana-dot-teal"></div>
+                        <div>
+                            <div class="ana-block-title">توزيع حسب نوع المادة</div>
+                            <div class="ana-block-meta">CNT_BLOCK</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Totals != null)
+                {
+                    var t = Model.Totals;
+                    <table id="catTotalsTable" class="ana-table">
+                        <thead>
+                            <tr>
+                                <th class="th-right">نوع المادة</th>
+                                <th>العدد</th>
+                                <th>النسبة</th>
+                                <th>المبيعات</th>
+                                <th>النسبة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="cell-label">المواد الغذائية</td>
+                                <td class="num">@t.FoodCnt.ToString("N0", en)</td>
+                                <td class="num">@t.FoodCntPercent</td>
+                                <td class="num val-blue">@t.FoodSales.ToString("N3", en)</td>
+                                <td class="num">@t.FoodSalesPercent</td>
+                            </tr>
+                            <tr>
+                                <td class="cell-label">المواد غير الغذائية</td>
+                                <td class="num">@t.NonFoodCnt.ToString("N0", en)</td>
+                                <td class="num">@t.NonFoodCntPercent</td>
+                                <td class="num val-blue">@t.NonFoodSales.ToString("N3", en)</td>
+                                <td class="num">@t.NonFoodSalesPercent</td>
+                            </tr>
+                            <tr>
+                                <td class="cell-label">مواد الاستثمار</td>
+                                <td class="num">@t.InvestCnt.ToString("N0", en)</td>
+                                <td class="num">@t.InvestCntPercent</td>
+                                <td class="num val-blue">@t.InvestSales.ToString("N3", en)</td>
+                                <td class="num">@t.InvestSalesPercent</td>
+                            </tr>
+                            <tr>
+                                <td class="cell-label">مواد الأقساط</td>
+                                <td class="num">@t.AqsatCnt.ToString("N0", en)</td>
+                                <td class="num">@t.AqsatCntPercent</td>
+                                <td class="num val-blue">@t.AqsatSales.ToString("N3", en)</td>
+                                <td class="num">@t.AqsatSalesPercent</td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td class="foot-label cell-label">الإجمالي</td>
+                                <td class="num">@t.TotCnt.ToString("N0", en)</td>
+                                <td class="num">100%</td>
+                                <td class="num val-red">@t.TotSales.ToString("N3", en)</td>
+                                <td class="num">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                }
+                else
+                {
+                    <div class="ana-empty">
+                        <i class="fas fa-inbox"></i>
+                        لا توجد بيانات في CNT_BLOCK
+                    </div>
+                }
+            </div>
+
+        </div>
+
+        <!--DETAIL PANEL-->
+        <div id="tierxPanel" class="ana-block-card ana-detail-card" style="display:none; margin-top:14px;">
+            <div class="ana-block-header">
+                <div class="ana-block-header-right">
+                    <div class="ana-block-dot ana-dot-amber"></div>
+                    <div>
+                        <div class="ana-block-title">
+                            تفاصيل المجموعة — <span id="tierxNumber" class="ana-tier-badge"></span>
+                        </div>
+                        <div class="ana-block-meta">LAST_BLOCK</div>
+                    </div>
+                </div>
+                <button type="button" class="ana-close-btn" onclick="closeTierX()" style="width: auto; padding: 0 12px; border-radius: 6px; font-weight: bold;">
+                    <i class="fas fa-times"></i> إغلاق
+                </button>
+            </div>
+            <div id="tierxContent" class="ana-detail-scroll"></div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function nullableInt(id) {
+            const el = document.getElementById(id);
+            if (!el || el.value === '') return null;
+            const v = parseInt(el.value, 10);
+            return Number.isNaN(v) ? null : v;
+        }
+
+        function loadTierX(tier) {
+            const panel   = document.getElementById('tierxPanel');
+            const content = document.getElementById('tierxContent');
+            const token   = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            document.getElementById('tierxNumber').innerText = tier;
+            panel.style.display = 'block';
+            content.innerHTML = '<div class="ana-loading"><i class="fas fa-spinner fa-spin"></i> جاري جلب بيانات المجموعة...</div>';
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            fetch('/ItemMarketSummaryAnaCat/GetTierData', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': token
+                },
+                body: JSON.stringify({
+                    marketId:  nullableInt('FilterMarketId'),
+                    year:      nullableInt('FilterYear') || 0,
+                    agrNo:     document.getElementById('FilterAgrNo').value || null,
+                    itemCat:   nullableInt('FilterItemCat') || 4,
+                    mainCat:   nullableInt('FilterMainCat'),
+                    subCat:    nullableInt('FilterSubCat'),
+                    finalTier: tier
+                })
+            })
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(data => {
+                if (!data.success) {
+                    content.innerHTML = '<div class="ana-alert"><i class="fas fa-exclamation-circle"></i><div><strong>خطأ في GET_TIERX_DATA:</strong> ' + esc(data.message || 'خطأ غير معروف') + '</div></div>';
+                    return;
+                }
+                if (!data.rows || data.rows.length === 0) {
+                    content.innerHTML = '<div class="ana-empty"><i class="fas fa-inbox"></i> لا توجد مواد لهذه المجموعة</div>';
+                    return;
+                }
+
+                let html = '<div class="ana-detail-inner"><table id="tierxTable" class="ana-table ana-details-table"><thead><tr>' +
+                    '<th>المجموعة</th><th>رقم المادة</th><th class="th-right">اسم المادة</th>' +
+                    '<th>أول بيع</th><th>آخر بيع</th><th>الأيام</th>' +
+                    '<th>الكمية</th><th>كمية/يوم</th><th>المبيعات</th><th>مبيعات/يوم</th>' +
+                    '</tr></thead><tbody>';
+
+                data.rows.forEach(row => {
+                    html += '<tr>' +
+                        '<td><span class="ana-tier-badge">' + esc(row.finalTier) + '</span></td>' +
+                        '<td class="num val-green">'  + esc(row.itemNo  || '')   + '</td>' +
+                        '<td class="cell-desc" title="' + esc(row.itemDesc || '') + '">' + esc(row.itemDesc || '-') + '</td>' +
+                        '<td class="num">' + fmtDate(row.dateFrom) + '</td>' +
+                        '<td class="num">' + fmtDate(row.dateTo)   + '</td>' +
+                        '<td class="num">' + esc(row.daysCount || 0) + '</td>' +
+                        '<td class="num">' + fmtNum(row.totQty)   + '</td>' +
+                        '<td class="num">' + fmtNum(row.qtyDay)   + '</td>' +
+                        '<td class="num val-blue">'  + fmtNum(row.totPrice) + '</td>' +
+                        '<td class="num val-green">' + fmtNum(row.jdDay)    + '</td>' +
+                        '</tr>';
+                });
+
+                html += '</tbody></table></div>';
+                content.innerHTML = html;
+            })
+            .catch(err => {
+                content.innerHTML = '<div class="ana-alert"><i class="fas fa-exclamation-circle"></i><div><strong>خطأ في الاتصال:</strong> ' + esc(err.message) + '</div></div>';
+            });
+        }
+
+        function closeTierX() {
+            document.getElementById('tierxPanel').style.display = 'none';
+        }
+
+        function fmtNum(v) {
+            return parseFloat(v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        }
+
+        function fmtDate(v) {
+            if (!v) return '-';
+            const d = new Date(v);
+            return Number.isNaN(d.getTime()) ? esc(v) : d.toLocaleDateString('en-GB');
+        }
+
+        function esc(v) {
+            return String(v ?? '')
+                .replace(/&/g,  '&amp;')
+                .replace(/</g,  '&lt;')
+                .replace(/>/g,  '&gt;')
+                .replace(/"/g,  '&quot;')
+                .replace(/'/g,  '&#039;');
+        }
+
+        function exportTable(tableId, fileName) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
+                Array.from(tr.children).map(c => '"' + c.innerText.replace(/"/g, '""').trim() + '"').join(',')
+            );
+            const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+    </script>
+
+    <style>
+        /* Override Bootstrap Container */
+        .container {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding-left: 15px !important;
+            padding-right: 15px !important;
+        }
+        body {
+            overflow-x: hidden;
+        }
+        /* ===================== PAGE ===================== */
+
+        .ana-page {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 24px;
+            font-family: 'Tajawal', "Segoe UI", Tahoma, Arial, sans-serif;
+            direction: rtl;
+            background-color: #f4f7fa;
+            color: #1e293b;
+        }
+
+        /* ===================== HEADER ===================== */
+        .ana-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border-radius: 16px;
+            padding: 20px 28px;
+            margin-bottom: 24px;
+        }
+
+        .ana-header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .ana-header-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2563eb;
+            font-size: 26px;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);
+        }
+
+        .ana-header-title {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+        }
+
+        .ana-header-sub {
+            display: block;
+            font-size: 0.95rem;
+            color: #64748b;
+            font-weight: 700;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .ana-header-badge {
+            background: #f1f5f9;
+            color: #334155;
+            font-size: 1.05rem;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===================== FILTER CARD ===================== */
+        .ana-filter-card {
+            background: #ffffff;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            border-radius: 16px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+        }
+
+        .ana-filter-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1.5fr 0.8fr 1fr 0.8fr 0.8fr auto;
+            gap: 20px;
+            align-items: end;
+        }
+
+        .ana-filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ana-filter-label {
+            font-size: 1.05rem;
+            color: #334155;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .ana-required {
+            color: #ef4444;
+            font-weight: 900;
+            margin-right: 4px;
+        }
+
+        .ana-input {
+            height: 46px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 0 14px;
+            font-family: inherit;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .ana-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .ana-run-btn {
+            height: 46px;
+            padding: 0 32px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+            font-family: inherit;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .ana-run-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
+        }
+
+        /* ===================== ALERT ===================== */
+        .ana-alert {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #fef2f2;
+            border-right: 6px solid #ef4444;
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #991b1b;
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 10px rgba(239, 68, 68, 0.1);
+        }
+
+        .ana-alert i {
+            font-size: 24px;
+        }
+
+        /* ===================== RESULTS GRID ===================== */
+        .ana-results-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        /* ===================== BLOCK CARD ===================== */
+        .ana-block-card {
+            background: #ffffff;
+            border: none;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ana-block-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .ana-block-header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .ana-block-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .ana-dot-blue { color: #3b82f6; background: #3b82f6; }
+        .ana-dot-teal { color: #10b981; background: #10b981; }
+        .ana-dot-amber { color: #f59e0b; background: #f59e0b; }
+
+        .ana-block-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .ana-block-meta {
+            font-size: 0.95rem;
+            color: #64748b;
+            margin-top: 4px;
+            font-weight: 700;
+        }
+
+        .ana-export-btn {
+            height: 38px;
+            padding: 0 18px;
+            background: #ffffff;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            color: #334155;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .ana-export-btn:hover {
+            border-color: #10b981;
+            color: #047857;
+            background: #ecfdf5;
+        }
+
+        .ana-close-btn {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .ana-close-btn:hover {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        /* ===================== TABLE ===================== */
+        .ana-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1.15rem;
+            flex-grow: 1;
+        }
+
+        .ana-table thead th {
+            background: #ffffff;
+            color: #475569;
+            font-weight: 800;
+            text-align: center;
+            padding: 16px 14px;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+            text-transform: uppercase;
+            font-size: 1.05rem;
+            letter-spacing: 0.5px;
+        }
+
+        .th-right {
+            text-align: right !important;
+            padding-right: 24px !important;
+        }
+
+        .ana-table tbody td {
+            color: #1e293b;
+            padding: 14px;
+            text-align: center;
+            border-bottom: 1px solid #f1f5f9;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .ana-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+
+        .ana-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ana-table tfoot td {
+            background: #f8fafc;
+            color: #0f172a;
+            font-weight: 800;
+            padding: 18px 14px;
+            text-align: center;
+            border-top: 3px solid #cbd5e1;
+            font-size: 1.25rem;
+        }
+
+        /* first row highlight */
+        .ana-row-first td {
+            background: #f0fdf4;
+            color: #065f46;
+        }
+
+        .ana-row-first:hover td {
+            background: #dcfce7 !important;
+        }
+
+        /* value colors */
+        .num {
+            font-family: 'Segoe UI', Tahoma, monospace;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .val-blue { color: #2563eb !important; font-weight: 900; }
+        .val-red { color: #dc2626 !important; font-weight: 900; }
+        .val-green { color: #059669 !important; font-weight: 900; }
+
+        .cell-label {
+            text-align: right !important;
+            padding-right: 24px !important;
+            color: #0f172a !important;
+            font-weight: 800 !important;
+            font-size: 1.2rem;
+        }
+
+        .foot-label {
+            text-align: right !important;
+            padding-right: 24px !important;
+        }
+
+        /* tier button */
+        .ana-tier-btn {
+            background: #eff6ff;
+            border: 2px solid #bfdbfe;
+            border-radius: 8px;
+            color: #1d4ed8;
+            font-size: 1.15rem;
+            font-weight: 800;
+            padding: 6px 16px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .ana-tier-btn:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+        }
+
+        /* tier badge (detail panel label) */
+        .ana-tier-badge {
+            display: inline-block;
+            background: #fffbeb;
+            border: 2px solid #fde68a;
+            border-radius: 8px;
+            color: #b45309;
+            font-size: 1.15rem;
+            font-weight: 800;
+            padding: 4px 12px;
+        }
+
+        /* ===================== DETAIL PANEL ===================== */
+        .ana-detail-card {
+            border-top: 4px solid #f59e0b;
+        }
+
+        .ana-detail-scroll {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .ana-detail-inner {
+            padding: 0;
+        }
+
+        .ana-details-table {
+            min-width: 1200px;
+        }
+
+        .ana-details-table thead th {
+            font-size: 1.05rem;
+            padding: 14px;
+            background: #fffbeb;
+            border-bottom-color: #fde68a;
+        }
+
+        .ana-details-table tbody td {
+            font-size: 1.15rem;
+            padding: 12px 14px;
+        }
+
+        .cell-desc {
+            text-align: right !important;
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        /* ===================== EMPTY / LOADING ===================== */
+        .ana-empty, .ana-loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 64px 32px;
+            color: #64748b;
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: #f8fafc;
+        }
+
+        .ana-empty i, .ana-loading i {
+            font-size: 48px;
+            color: #cbd5e1;
+        }
+
+        /* ===================== RESPONSIVE ===================== */
+        @@media (max-width: 1400px) {
+            .ana-results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 1200px) {
+            .ana-filter-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .ana-run-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @@media (max-width: 700px) {
+            .ana-page {
+                padding: 12px;
+            }
+
+            .ana-filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .ana-table {
+                font-size: 1rem;
+            }
+
+            .ana-header-title {
+                font-size: 1.3rem;
+            }
+            .num {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+}

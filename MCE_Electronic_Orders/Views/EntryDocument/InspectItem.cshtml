@@ -83,7 +83,7 @@
             </svg>
             <h2 style="margin-top: 0; margin-bottom: 15px; color: #343a40; font-family: 'Arial', sans-serif; font-size: 24px;">عذراً، حدث خطأ!</h2>
             <p style="font-size: 16px; margin-bottom: 30px; color: #6c757d; line-height: 1.6;">@ViewBag.Error</p>
-            <button class="btn-elegant" onclick="window.close()" style="width: 100%;">العودة للصفحة السابقة</button>
+            <button class="btn-elegant" onclick="window.history.back()" style="width: 100%;">العودة للصفحة السابقة</button>
         </div>
     </div>
 }
@@ -116,7 +116,7 @@ else if (!items.Any())
                 <br />ربما لم يتم إدخال بيانات الفحص بعد، أو أن المادة غير خاضعة للفحص.
             </p>
             
-            <button class="btn-elegant-red" onclick="window.close()" style="width: 100%;">
+            <button class="btn-elegant-red" onclick="window.history.back()" style="width: 100%;">
                 إغلاق النافذة والعودة
             </button>
         </div>
@@ -341,7 +341,7 @@ else
 <!-- أزرار الطباعة والرجوع (تختفي عند الطباعة) -->
 <div class="no-print" style="margin-top:20px; padding:10px; display:flex; gap:10px;">
     <button class="btn-print" onclick="doPrint()">&#128424; طباعة</button>
-    <button class="btn-back" onclick="window.close()">&#10005; إغلاق</button>
+    <button class="btn-back" onclick="window.history.back()">&#10005; العودة</button>
 </div>
 
 <script>
