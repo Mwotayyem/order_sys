@@ -590,7 +590,7 @@
                             </li>
                         }
 
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin") || User.IsInRole("INSPECT")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin") || User.IsInRole("INSPECT") || User.IsInRole("ItemsInventory")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -632,6 +632,15 @@
                                     {
                                         <a class="dropdown-item" asp-controller="VoucherReceipt" asp-action="ItemTradeData">     كرت المادة    </a>
                                     }
+                                    @if (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="POSReceiptList" asp-action="PrintShelfTag">     طباعة الاسعار     </a>
+                                    }
+                                    @if (User.IsInRole("ItemsInventory") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MarketReports" asp-action="ItemsInventorySum">      كشوفات الجرد    </a>
+                                    }
+
 
 
 
