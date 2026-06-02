@@ -155,3 +155,4 @@ namespace MCE_Electronic_Orders.Controllers
         private DateTime? DT(DbDataReader r, string c) { try { int o = r.GetOrdinal(c); return r.IsDBNull(o) ? (DateTime?)null : Convert.ToDateTime(r.GetValue(o)); } catch { return null; } }
     }
 }
+ 
