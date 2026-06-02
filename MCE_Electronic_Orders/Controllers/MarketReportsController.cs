@@ -318,10 +318,13 @@ namespace MCE_Electronic_Orders.Controllers
             try
             {
                 if (string.IsNullOrEmpty(branchId)) return "";
-                string sql = $"SELECT Bra_Descr FROM ORION.SYS_BRANCH WHERE ORION.GetBranchNo(Bra_Code) = {branchId} AND Bra_Main <> 0";
+                if (!int.TryParse(branchId, out int br)) return "";
+
+                string sql = "SELECT BRA_DESCR FROM ORION.SYS_BRANCH WHERE BRA_NUMBER = :br AND ROWNUM = 1";
                 using (var conn = new OracleConnection(_connectionString))
                 using (var cmd = new OracleCommand(sql, conn))
                 {
+                    cmd.Parameters.Add("br", OracleDbType.Int32).Value = br;
                     conn.Open();
                     var result = cmd.ExecuteScalar();
                     return result != null ? result.ToString() : "";
