@@ -37,8 +37,8 @@ namespace MCE_Electronic_Orders.Controllers
             var model = new OfferItemSalesAnalysisSearchModel
             {
                 Year = DateTime.Now.Year,
-                FromDate = DateTime.Now.AddDays(-30).ToString("dd/MM/yyyy"),
-                ToDate = DateTime.Now.ToString("dd/MM/yyyy"),
+                FromDate = DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd"),
+                ToDate = DateTime.Now.ToString("yyyy-MM-dd"),
                 Markets = markets,
                 Companies = companies
             };

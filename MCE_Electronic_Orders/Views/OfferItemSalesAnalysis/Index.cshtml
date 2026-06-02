@@ -71,11 +71,11 @@
                 </div>
                 <div class="col-md-2 form-group">
                     <label>من تاريخ</label>
-                    <input type="text" class="form-control datepicker" asp-for="FromDate" required autocomplete="off" readonly />
+                    <input type="date" class="form-control" asp-for="FromDate" required autocomplete="off" />
                 </div>
                 <div class="col-md-2 form-group">
                     <label>إلى تاريخ</label>
-                    <input type="text" class="form-control datepicker" asp-for="ToDate" required autocomplete="off" readonly />
+                    <input type="date" class="form-control" asp-for="ToDate" required autocomplete="off" />
                 </div>
             </div>
             <div class="row align-items-center">
@@ -151,18 +151,6 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
-            if ($.datepicker) {
-                if ($.datepicker.regional && $.datepicker.regional['ar']) {
-                    $.datepicker.setDefaults($.datepicker.regional['ar']);
-                }
-
-                $(".datepicker").datepicker({
-                    dateFormat: "dd/mm/yy",
-                    changeMonth: true,
-                    changeYear: true
-                });
-            }
-
              // منع إغلاق القائمة المنسدلة عند الضغط بالداخل
             $('.dropdown-menu').on('click', function (e) {
                 if ($(e.target).attr('id') !== 'marketSearch') {
